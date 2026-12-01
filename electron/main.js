@@ -23,6 +23,9 @@ let pendingVaultPayload = null;
 let mainWindow = null;
 let serverProcess = null;
 let activeServerUrl = null;
+let activeServerPort = null;
+let isAppQuitting = false;
+let serverCrashRetries = 0;
 let captureServer = null;
 const pendingExtensionWords = [];
 const EXTENSION_CAPTURE_PORT = 51789;
@@ -301,7 +304,8 @@ async function startEmbeddedServer() {
     );
   }
 
-  const port = await findFreePort(3210);
+  const port = activeServerPort || (await findFreePort(3210));
+  activeServerPort = port;
   const url = `http://127.0.0.1:${port}`;
 
   serverProcess = spawn(process.execPath, [serverEntry], {
@@ -322,8 +326,25 @@ async function startEmbeddedServer() {
 
   serverProcess.on('exit', (code, signal) => {
     exitedEarly = { code, signal };
+    const wasRunning = Boolean(activeServerUrl);
     activeServerUrl = null;
     serverProcess = null;
+
+    // Auto-heal: if embedded Next.js server ever crashes or drops after laptop sleep/wake,
+    // transparently respawn on the exact same port so /api/* routes keep working seamlessly!
+    if (wasRunning && !isAppQuitting && serverCrashRetries < 5) {
+      serverCrashRetries++;
+      console.warn(
+        `[WordNest Server] Exited unexpectedly (code=${code}, signal=${signal}). Auto-restarting on port ${port} (attempt ${serverCrashRetries}/5)...`
+      );
+      setTimeout(() => {
+        if (!isAppQuitting && !serverProcess) {
+          startEmbeddedServer().catch((err) =>
+            console.error('[WordNest Server Auto-Restart Failed]', err)
+          );
+        }
+      }, 600);
+    }
   });
 
   serverProcess.stderr?.on('data', (chunk) => {
@@ -349,10 +370,12 @@ async function startEmbeddedServer() {
     }),
   ]);
   activeServerUrl = url;
+  serverCrashRetries = 0;
   return url;
 }
 
 function stopEmbeddedServer() {
+  isAppQuitting = true;
   activeServerUrl = null;
   if (serverProcess && !serverProcess.killed) {
     try {

@@ -234,10 +234,40 @@ export function DictationView() {
 
     setLoadingVideo(true);
     try {
-      const res = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(trimmed)}`);
-      const data = await res.json();
+      const fetchTranscriptOnce = async () => {
+        const res = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
+          signal: AbortSignal.timeout(25000),
+        });
+        const rawText = await res.text();
+        let parsed: Record<string, unknown> | null = null;
+        try {
+          parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+        } catch {
+          parsed = null;
+        }
+        return { res, parsed };
+      };
+
+      let attempt = await fetchTranscriptOnce().catch(() => null);
+      if (!attempt || attempt.res.status >= 500 || !attempt.parsed) {
+        await new Promise((r) => setTimeout(r, 750));
+        attempt = await fetchTranscriptOnce();
+      }
+
+      const { res, parsed } = attempt;
+      if (!parsed) {
+        showToast(
+          `Máy chủ phụ đề phản hồi chậm (HTTP ${res.status}). Vui lòng bấm thử lại sau vài giây!`,
+          'error'
+        );
+        return;
+      }
+
       if (!res.ok) {
-        showToast(data.error || 'Không thể tải video này', 'error');
+        showToast(
+          typeof parsed.error === 'string' ? parsed.error : 'Không thể tải video này',
+          'error'
+        );
         return;
       }
 
@@ -245,13 +275,16 @@ export function DictationView() {
         id: `yt_${vid}`,
         youtubeId: vid,
         sourceType: 'youtube',
-        title: data.title || `YouTube Video (${vid})`,
-        channel: data.channel || 'YouTube',
+        title: typeof parsed.title === 'string' ? parsed.title : `YouTube Video (${vid})`,
+        channel: typeof parsed.channel === 'string' ? parsed.channel : 'YouTube',
         category: 'custom',
         level: 'medium',
-        durationSec: data.durationSec || 120,
-        thumbnail: data.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
-        segments: Array.isArray(data.segments) ? data.segments : [],
+        durationSec: typeof parsed.durationSec === 'number' ? parsed.durationSec : 120,
+        thumbnail:
+          typeof parsed.thumbnail === 'string'
+            ? parsed.thumbnail
+            : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+        segments: Array.isArray(parsed.segments) ? (parsed.segments as DictationLesson['segments']) : [],
         isCustom: true,
         addedAt: new Date().toISOString().slice(0, 10),
       };
@@ -260,13 +293,19 @@ export function DictationView() {
       openDictationLesson(newLesson.id);
       setUrlInput('');
 
-      if (data.warning) {
-        showToast(data.warning, 'default');
+      if (typeof parsed.warning === 'string' && parsed.warning) {
+        showToast(parsed.warning, 'default');
       } else {
         showToast(`Đã bóc trọn bộ ${newLesson.segments.length} câu Full Video!`, 'success');
       }
-    } catch {
-      showToast('Lỗi kết nối khi lấy phụ đề YouTube', 'error');
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'TimeoutError';
+      showToast(
+        isTimeout
+          ? 'YouTube phản hồi quá chậm (>25 giây). Vui lòng kiểm tra mạng rồi bấm thử lại!'
+          : 'Không kết nối được tới máy chủ nội bộ để lấy phụ đề. Hãy kiểm tra mạng hoặc khởi động lại app.',
+        'error'
+      );
     } finally {
       setLoadingVideo(false);
     }

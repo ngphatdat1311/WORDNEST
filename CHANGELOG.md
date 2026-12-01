@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.4.4] - 2026-12-01
+
+- **Sửa triệt để lỗi "Lỗi kết nối khi lấy phụ đề YouTube" & tối ưu chuẩn xác thời điểm câu phụ đề**:
+  - Loại bỏ client `TVHTML5_SIMPLY_EMBEDDED_PLAYER` đã bị YouTube khai tử; chạy song song **ANDROID + IOS + oEmbed** (`maxDuration = 30s`) và tự động chuyển tầng tải nội dung phụ đề qua cả **ANDROID → IOS → WatchPage** nếu 1 nguồn trả rỗng.
+  - Chuẩn hóa mốc thời gian kết thúc cho phụ đề tự động ASR (khắc phục lỗi câu trước tràn sang câu sau 3–4 giây).
+  - Thêm tự động thử lại (auto-retry) + gửi sạch ID video (`11` ký tự thay vì URL playlist dài) trong [`DictationView.tsx`](src/components/DictationView.tsx) và tự động hồi sinh máy chủ nội bộ trên đúng cổng trong [`electron/main.js`](electron/main.js) sau khi máy tính ngủ đông (sleep/wake).
+
 ## [2.4.3] - 2026-11-27
 
 - **Sửa dứt điểm lỗi bấm loa phát âm không ra tiếng trên cả 3 hệ điều hành & Web**:
