@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Clock,
@@ -29,6 +29,7 @@ import {
   extractYoutubeId,
   formatTime,
 } from '@/lib/dictation-engine';
+import { getLocalAudioBlob } from '@/lib/storage-adapter';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
 import { AudioUploadModal } from './dictation/AudioUploadModal';
@@ -73,6 +74,7 @@ export function DictationView() {
   const customLessons = useWordNestStore((s) => s.customLessons);
   const addCustomLesson = useWordNestStore((s) => s.addCustomLesson);
   const deleteCustomLesson = useWordNestStore((s) => s.deleteCustomLesson);
+  const updateLessonSegments = useWordNestStore((s) => s.updateLessonSegments);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
   const showToast = useWordNestStore((s) => s.showToast);
 
@@ -87,16 +89,40 @@ export function DictationView() {
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
   const [showAudioModal, setShowAudioModal] = useState(false);
 
-  // Ephemeral in-memory audio lessons (Blob URLs live for current session)
-  const [sessionAudioLessons, setSessionAudioLessons] = useState<DictationLesson[]>([]);
+  // Live ObjectURLs for persisted local audio lessons (hydrated from IndexedDB on demand)
+  const [audioUrlMap, setAudioUrlMap] = useState<Record<string, string>>({});
+  const [audioHydratedIds, setAudioHydratedIds] = useState<Record<string, true>>({});
+  const audioUrlMapRef = useRef<Record<string, string>>({});
+  const ytFetchAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const urlsRef = audioUrlMapRef;
+    return () => {
+      mountedRef.current = false;
+      ytFetchAbortRef.current?.abort();
+      Object.values(urlsRef.current).forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // Ignore
+        }
+      });
+      urlsRef.current = {};
+    };
+  }, []);
+
   // Lazy-loaded curated lesson transcripts keyed by lesson ID
   const [curatedSegmentsMap, setCuratedSegmentsMap] = useState<Record<string, TranscriptSegment[]>>(
     {}
   );
+  const [curatedLoadFailedId, setCuratedLoadFailedId] = useState<string | null>(null);
+  const [curatedRetryTick, setCuratedRetryTick] = useState(0);
 
   const allLessons = useMemo(
-    () => [...sessionAudioLessons, ...customLessons, ...CURATED_LESSONS_META],
-    [sessionAudioLessons, customLessons]
+    () => [...customLessons, ...CURATED_LESSONS_META],
+    [customLessons]
   );
 
   const activeLessonBase = useMemo(
@@ -104,13 +130,46 @@ export function DictationView() {
     [allLessons, activeLessonId]
   );
 
+  // Hydrate binary audio blob from IndexedDB when opening a persisted local audio lesson
+  useEffect(() => {
+    if (!activeLessonBase || activeLessonBase.sourceType !== 'audio') return;
+    if (audioUrlMapRef.current[activeLessonBase.id] || activeLessonBase.audioUrl) return;
+    let cancelled = false;
+    const targetId = activeLessonBase.id;
+    getLocalAudioBlob(targetId)
+      .then((blob) => {
+        if (cancelled) return;
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          audioUrlMapRef.current[targetId] = url;
+          setAudioUrlMap((prev) => ({ ...prev, [targetId]: url }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAudioHydratedIds((prev) => (prev[targetId] ? prev : { ...prev, [targetId]: true }));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLessonBase]);
+
+  const isHydratingAudio = Boolean(
+    activeLessonBase &&
+      activeLessonBase.sourceType === 'audio' &&
+      !audioUrlMap[activeLessonBase.id] &&
+      !activeLessonBase.audioUrl &&
+      !audioHydratedIds[activeLessonBase.id]
+  );
+
   const needsCuratedSegments = Boolean(
     activeLessonBase &&
       !activeLessonBase.isCustom &&
       activeLessonBase.sourceType !== 'audio' &&
       activeLessonBase.segments.length === 0 &&
-      !curatedSegmentsMap[activeLessonBase.id] &&
-      !getCachedLessonSegments(activeLessonBase.id)
+      !curatedSegmentsMap[activeLessonBase.id]?.length &&
+      !getCachedLessonSegments(activeLessonBase.id)?.length
   );
 
   useEffect(() => {
@@ -118,23 +177,38 @@ export function DictationView() {
     let cancelled = false;
     loadCuratedLessonSegments(activeLessonBase.id).then((segs) => {
       if (cancelled) return;
-      setCuratedSegmentsMap((prev) => ({ ...prev, [activeLessonBase.id]: segs }));
+      if (segs.length > 0) {
+        setCuratedLoadFailedId(null);
+        setCuratedSegmentsMap((prev) => ({ ...prev, [activeLessonBase.id]: segs }));
+      } else {
+        setCuratedLoadFailedId(activeLessonBase.id);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [activeLessonBase, needsCuratedSegments]);
+  }, [activeLessonBase, needsCuratedSegments, curatedRetryTick]);
 
   const activeLesson = useMemo(() => {
     if (!activeLessonBase) return null;
-    if (activeLessonBase.segments.length > 0) return activeLessonBase;
+    const hydratedAudioUrl =
+      activeLessonBase.sourceType === 'audio'
+        ? audioUrlMap[activeLessonBase.id] || activeLessonBase.audioUrl
+        : activeLessonBase.audioUrl;
+    if (activeLessonBase.segments.length > 0) {
+      return hydratedAudioUrl !== activeLessonBase.audioUrl
+        ? { ...activeLessonBase, audioUrl: hydratedAudioUrl }
+        : activeLessonBase;
+    }
     const loaded =
       curatedSegmentsMap[activeLessonBase.id] || getCachedLessonSegments(activeLessonBase.id);
-    if (loaded) {
-      return { ...activeLessonBase, segments: loaded };
+    if (loaded && loaded.length > 0) {
+      return { ...activeLessonBase, segments: loaded, audioUrl: hydratedAudioUrl };
     }
-    return activeLessonBase;
-  }, [activeLessonBase, curatedSegmentsMap]);
+    return hydratedAudioUrl !== activeLessonBase.audioUrl
+      ? { ...activeLessonBase, audioUrl: hydratedAudioUrl }
+      : activeLessonBase;
+  }, [activeLessonBase, curatedSegmentsMap, audioUrlMap]);
 
   const activeFiltersCount =
     (catFilter !== 'all' ? 1 : 0) +
@@ -225,18 +299,27 @@ export function DictationView() {
 
     const existing = allLessons.find((l) => l.youtubeId === vid);
     const existingCount = existing ? getLessonSegmentCount(existing) : 0;
-    if (existing && existingCount > 10) {
+    if (existing && (!existing.isCustom || existingCount > 0)) {
       openDictationLesson(existing.id);
       setUrlInput('');
       showToast(`Mở bài học có sẵn: ${existing.title} (${existingCount} câu)`, 'default');
       return;
     }
 
+    ytFetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    ytFetchAbortRef.current = controller;
+
     setLoadingVideo(true);
     try {
       const fetchTranscriptOnce = async () => {
+        const timeoutSignal = AbortSignal.timeout(25000);
+        const combinedSignal =
+          typeof AbortSignal.any === 'function'
+            ? AbortSignal.any([controller.signal, timeoutSignal])
+            : controller.signal;
         const res = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
-          signal: AbortSignal.timeout(25000),
+          signal: combinedSignal,
         });
         const rawText = await res.text();
         let parsed: Record<string, unknown> | null = null;
@@ -248,11 +331,18 @@ export function DictationView() {
         return { res, parsed };
       };
 
-      let attempt = await fetchTranscriptOnce().catch(() => null);
+      let attempt = await fetchTranscriptOnce().catch((err) => {
+        if (controller.signal.aborted) throw err;
+        return null;
+      });
       if (!attempt || attempt.res.status >= 500 || !attempt.parsed) {
+        if (controller.signal.aborted) return;
         await new Promise((r) => setTimeout(r, 750));
+        if (controller.signal.aborted) return;
         attempt = await fetchTranscriptOnce();
       }
+
+      if (!mountedRef.current || controller.signal.aborted) return;
 
       const { res, parsed } = attempt;
       if (!parsed) {
@@ -286,7 +376,7 @@ export function DictationView() {
             : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
         segments: Array.isArray(parsed.segments) ? (parsed.segments as DictationLesson['segments']) : [],
         isCustom: true,
-        addedAt: new Date().toISOString().slice(0, 10),
+        addedAt: new Date().toISOString(),
       };
 
       addCustomLesson(newLesson);
@@ -299,6 +389,7 @@ export function DictationView() {
         showToast(`Đã bóc trọn bộ ${newLesson.segments.length} câu Full Video!`, 'success');
       }
     } catch (err) {
+      if (!mountedRef.current || controller.signal.aborted) return;
       const isTimeout = err instanceof Error && err.name === 'TimeoutError';
       showToast(
         isTimeout
@@ -307,12 +398,45 @@ export function DictationView() {
         'error'
       );
     } finally {
-      setLoadingVideo(false);
+      if (mountedRef.current && ytFetchAbortRef.current === controller) {
+        setLoadingVideo(false);
+      }
     }
   };
 
   if (activeLesson) {
     if (needsCuratedSegments) {
+      if (curatedLoadFailedId === activeLesson.id) {
+        return (
+          <div className="bg-warm-card rounded-3xl p-10 text-center space-y-3">
+            <p className="font-serif-display text-lg font-medium">{activeLesson.title}</p>
+            <p className="text-xs" style={{ color: 'var(--text3)' }}>
+              Không tải được tệp phụ đề của bài học này. Kiểm tra kết nối rồi thử lại nhé.
+            </p>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => openDictationLesson(null)}
+                className="px-4 py-2 rounded-xl text-xs border cursor-pointer"
+                style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCuratedLoadFailedId(null);
+                  setCuratedRetryTick((t) => t + 1);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Thử tải lại
+              </button>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
           <Loader2 className="w-7 h-7 animate-spin mx-auto" style={{ color: 'var(--accent)' }} />
@@ -325,12 +449,12 @@ export function DictationView() {
     }
     return (
       <DictationPlayerStudio
+        key={activeLesson.id}
         lesson={activeLesson}
+        loadingAudio={isHydratingAudio}
         onBack={() => openDictationLesson(null)}
         onUpdateSessionAudioSegments={(lessonId, segs) => {
-          setSessionAudioLessons((prev) =>
-            prev.map((l) => (l.id === lessonId ? { ...l, segments: segs } : l))
-          );
+          updateLessonSegments(lessonId, segs);
         }}
       />
     );
@@ -487,7 +611,7 @@ export function DictationView() {
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
             const active = catFilter === key;
-            const customCount = sessionAudioLessons.length + customLessons.length;
+            const customCount = customLessons.length;
             return (
               <button
                 key={key}
@@ -655,7 +779,7 @@ export function DictationView() {
           <Video className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="font-medium text-sm">Không tìm thấy bài nghe phù hợp với bộ lọc</p>
           <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-            Hãy thử đổi từ khóa tìm kiếm hoặc bấm &quot;Đặt lại&quot; bộ lọc để xem toàn bộ 18+ video.
+            Hãy thử đổi từ khóa tìm kiếm hoặc bấm &quot;Đặt lại&quot; bộ lọc để xem toàn bộ {CURATED_LESSONS_META.length} video.
           </p>
           <button
             type="button"
@@ -672,7 +796,7 @@ export function DictationView() {
             const prog = dictationProgress[lesson.id];
             const doneCount = prog?.completedSegmentIds.length || 0;
             const totalSegs = getLessonSegmentCount(lesson);
-            const pct = totalSegs > 0 ? Math.round((doneCount / totalSegs) * 100) : 0;
+            const pct = totalSegs > 0 ? Math.min(100, Math.round((doneCount / totalSegs) * 100)) : 0;
             const lvl = LEVEL_STYLES[lesson.level] || LEVEL_STYLES.medium;
             const isAudio = lesson.sourceType === 'audio';
 
@@ -680,8 +804,16 @@ export function DictationView() {
               <div
                 key={lesson.id}
                 data-testid="lesson-card"
+                role="button"
+                tabIndex={0}
                 onClick={() => openDictationLesson(lesson.id)}
-                className="group bg-warm-card rounded-2xl overflow-hidden cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openDictationLesson(lesson.id);
+                  }
+                }}
+                className="group bg-warm-card rounded-2xl overflow-hidden cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-black/10">
                   {isAudio ? (
@@ -730,11 +862,16 @@ export function DictationView() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (isAudio) {
-                            setSessionAudioLessons((prev) => prev.filter((l) => l.id !== lesson.id));
-                          } else {
-                            deleteCustomLesson(lesson.id);
+                          if (audioUrlMapRef.current[lesson.id]) {
+                            URL.revokeObjectURL(audioUrlMapRef.current[lesson.id]);
+                            delete audioUrlMapRef.current[lesson.id];
+                            setAudioUrlMap((prev) => {
+                              const next = { ...prev };
+                              delete next[lesson.id];
+                              return next;
+                            });
                           }
+                          deleteCustomLesson(lesson.id);
                           showToast('Đã xóa bài nghe khỏi danh sách', 'default');
                         }}
                         className="w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-600 transition-colors cursor-pointer"
@@ -809,8 +946,10 @@ export function DictationView() {
       {showAudioModal && (
         <AudioUploadModal
           onClose={() => setShowAudioModal(false)}
-          onCreated={(audioLesson) => {
-            setSessionAudioLessons((prev) => [audioLesson, ...prev]);
+          onCreated={(audioLesson, liveAudioUrl) => {
+            audioUrlMapRef.current[audioLesson.id] = liveAudioUrl;
+            setAudioUrlMap((prev) => ({ ...prev, [audioLesson.id]: liveAudioUrl }));
+            addCustomLesson(audioLesson);
             setShowAudioModal(false);
             openDictationLesson(audioLesson.id);
             showToast(`Đã nạp Audio (${audioLesson.segments.length} câu)!`, 'success');

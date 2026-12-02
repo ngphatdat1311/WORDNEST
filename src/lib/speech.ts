@@ -7,6 +7,9 @@ let speakSeq = 0;
 
 function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
+  if (cachedAudioCtx && cachedAudioCtx.state === 'closed') {
+    cachedAudioCtx = null;
+  }
   if (!cachedAudioCtx) {
     const AudioCtx =
       window.AudioContext ||
@@ -22,8 +25,11 @@ function getAudioCtx(): AudioContext | null {
 function stopActiveAudio(): void {
   if (activeAudioEl) {
     try {
+      activeAudioEl.onerror = null;
+      activeAudioEl.onended = null;
       activeAudioEl.pause();
       activeAudioEl.currentTime = 0;
+      activeAudioEl.removeAttribute('src');
     } catch {
       // Ignore audio cleanup errors
     }
@@ -37,6 +43,11 @@ function stopActiveAudio(): void {
     }
   }
   activeUtterance = null;
+}
+
+function clampRate(rate: number): number {
+  const safe = Number.isFinite(rate) ? rate : 0.95;
+  return Math.max(0.5, Math.min(1.5, safe));
 }
 
 function playHtmlAudioSync(
@@ -56,7 +67,7 @@ function playHtmlAudioSync(
   try {
     const audio = new Audio(url);
     audio.preload = 'auto';
-    audio.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+    audio.playbackRate = clampRate(rate);
     audio.volume = 1;
     activeAudioEl = audio;
 
@@ -88,7 +99,7 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
 
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
-      utter.rate = Math.max(0.5, Math.min(1.5, rate));
+      utter.rate = clampRate(rate);
       utter.volume = 1;
 
       const voices = synth.getVoices();
@@ -127,13 +138,14 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
       runSpeak();
     } else {
       let triggered = false;
+      const synth = window.speechSynthesis;
       const onVoices = () => {
         if (triggered) return;
         triggered = true;
-        window.speechSynthesis.onvoiceschanged = null;
+        synth.removeEventListener?.('voiceschanged', onVoices);
         runSpeak();
       };
-      window.speechSynthesis.onvoiceschanged = onVoices;
+      synth.addEventListener?.('voiceschanged', onVoices);
       setTimeout(onVoices, 200);
     }
   } catch {

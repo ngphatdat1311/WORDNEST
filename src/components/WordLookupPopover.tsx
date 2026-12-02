@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, Loader2, Send, Sparkles, Volume2, X } from 'lucide-react';
 import { LookupResult } from '@/types/wordnest';
 import { playAudioUrlOrSpeak } from '@/lib/speech';
@@ -33,34 +33,91 @@ export function WordLookupPopover({
   const [data, setData] = useState<LookupResult | null>(null);
   const [customMeaning, setCustomMeaning] = useState('');
   const [error, setError] = useState('');
-  const [showCoach, setShowCoach] = useState(false);
-  const [practiceSentence, setPracticeSentence] = useState('');
-  const [coachLoading, setCoachLoading] = useState(false);
-  const [coachResult, setCoachResult] = useState<CoachFeedback | null>(null);
+  const [coachState, setCoachState] = useState<{
+    key: string;
+    open: boolean;
+    sentence: string;
+    loading: boolean;
+    result: CoachFeedback | null;
+  }>({ key: '', open: false, sentence: '', loading: false, result: null });
+
+  const coachAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      coachAbortRef.current?.abort();
+      coachAbortRef.current = null;
+    };
+  }, []);
 
   const words = useWordNestStore((s) => s.words);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const addWord = useWordNestStore((s) => s.addWord);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const cleanWord = (word || '').replace(/^[^a-zA-Z0-9']+|[^a-zA-Z0-9']+$/g, '');
+  const cleanWord = (word || '').replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
+  const coachKey = cleanWord ? `${cleanWord}::${contextSentence || ''}` : '';
   const loading = Boolean(cleanWord) && fetchedFor !== cleanWord;
   const alreadySaved = words.some(
     (w) => w.word.toLowerCase() === cleanWord.toLowerCase()
   );
 
+  // Scope AI Coach state to current word + context sentence (zero stale carry-over & zero setState-in-effect)
+  const isSameCoachScope = Boolean(coachKey) && coachState.key === coachKey;
+  const showCoach = isSameCoachScope && coachState.open;
+  const practiceSentence = isSameCoachScope ? coachState.sentence : '';
+  const coachLoading = isSameCoachScope && coachState.loading;
+  const coachResult = isSameCoachScope ? coachState.result : null;
+
+  const handleClose = useCallback(() => {
+    coachAbortRef.current?.abort();
+    coachAbortRef.current = null;
+    setCoachState({ key: '', open: false, sentence: '', loading: false, result: null });
+    setFetchedFor('');
+    setData(null);
+    setCustomMeaning('');
+    setError('');
+    onClose();
+  }, [onClose]);
+
+  // Abort any in-flight AI Coach request when target scope changes
+  useEffect(() => {
+    return () => {
+      coachAbortRef.current?.abort();
+      coachAbortRef.current = null;
+    };
+  }, [coachKey]);
+
+  // Escape key closes popover
+  useEffect(() => {
+    if (!word || !cleanWord) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [word, cleanWord, handleClose]);
+
   useEffect(() => {
     if (!cleanWord) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
-    fetch(`/api/lookup?word=${encodeURIComponent(cleanWord)}`)
-      .then((r) => r.json())
-      .then((res) => {
-        if (cancelled) return;
-        if (res.error) {
+    fetch(`/api/lookup?word=${encodeURIComponent(cleanWord)}`, {
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        const res = await r.json().catch(() => null);
+        if (controller.signal.aborted) return;
+        if (!r.ok || !res || res.error) {
           setData(null);
           setCustomMeaning('');
-          setError(res.error);
+          setError(res?.error || 'Không tra được từ lúc này.');
         } else {
           setError('');
           setData(res);
@@ -68,17 +125,18 @@ export function WordLookupPopover({
         }
         setFetchedFor(cleanWord);
       })
-      .catch(() => {
-        if (!cancelled) {
-          setData(null);
-          setCustomMeaning('');
-          setError('Không tra được từ lúc này.');
-          setFetchedFor(cleanWord);
+      .catch((err) => {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+          return;
         }
+        setData(null);
+        setCustomMeaning('');
+        setError('Không tra được từ lúc này.');
+        setFetchedFor(cleanWord);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [cleanWord]);
 
@@ -106,7 +164,7 @@ export function WordLookupPopover({
     });
     if (res.ok) {
       showToast(`Đã lưu "${cleanWord}" vào WordNest!`, 'success');
-      onClose();
+      handleClose();
     } else if (res.error) {
       showToast(res.error, 'error');
     }
@@ -117,7 +175,19 @@ export function WordLookupPopover({
       showToast('Hãy viết 1 câu tiếng Anh chứa từ này để kiểm tra!', 'default');
       return;
     }
-    setCoachLoading(true);
+    coachAbortRef.current?.abort();
+    const controller = new AbortController();
+    coachAbortRef.current = controller;
+
+    const targetWord = cleanWord;
+    const targetKey = coachKey;
+    setCoachState((prev) => ({
+      key: targetKey,
+      open: true,
+      sentence: prev.key === targetKey ? prev.sentence : '',
+      loading: true,
+      result: prev.key === targetKey ? prev.result : null,
+    }));
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (geminiApiKey?.trim()) {
@@ -126,34 +196,49 @@ export function WordLookupPopover({
       const res = await fetch('/api/ai-coach', {
         method: 'POST',
         headers,
+        signal: controller.signal,
         body: JSON.stringify({
           mode,
-          word: cleanWord,
+          word: targetWord,
           meaning: customMeaning || data?.meaning || '',
           contextSentence,
           userSentence: practiceSentence.trim(),
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        showToast(json.error || 'Không gọi được AI Coach lúc này', 'error');
+      const json = await res.json().catch(() => null);
+      if (controller.signal.aborted) return;
+      if (!res.ok || !json) {
+        showToast(json?.error || 'Không gọi được AI Coach lúc này', 'error');
       } else {
-        setCoachResult(json);
+        setCoachState((prev) =>
+          prev.key === targetKey ? { ...prev, result: json } : prev
+        );
       }
-    } catch {
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        return;
+      }
       showToast('Lỗi kết nối AI Coach', 'error');
     } finally {
-      setCoachLoading(false);
+      if (mountedRef.current && coachAbortRef.current === controller) {
+        coachAbortRef.current = null;
+        setCoachState((prev) =>
+          prev.key === targetKey ? { ...prev, loading: false } : prev
+        );
+      }
     }
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Tra từ ${cleanWord}`}
+      onClick={handleClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-safe shadow-2xl border transition-all"
+        className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-safe shadow-2xl border transition-all"
         style={{
           backgroundColor: 'var(--card)',
           borderColor: 'var(--border)',
@@ -168,7 +253,12 @@ export function WordLookupPopover({
               </h3>
               <button
                 type="button"
-                onClick={() => playAudioUrlOrSpeak(cleanWord, data?.audioUrl)}
+                onClick={() =>
+                  playAudioUrlOrSpeak(
+                    cleanWord,
+                    !loading && fetchedFor === cleanWord ? data?.audioUrl : undefined
+                  )
+                }
                 className="w-8 h-8 rounded-full flex items-center justify-center border transition-colors hover:opacity-80 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--bg2)',
@@ -205,7 +295,7 @@ export function WordLookupPopover({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
             style={{ color: 'var(--text3)' }}
             aria-label="Đóng"
@@ -289,7 +379,13 @@ export function WordLookupPopover({
                 type="button"
                 onClick={() => {
                   const next = !showCoach;
-                  setShowCoach(next);
+                  setCoachState((prev) => ({
+                    key: coachKey,
+                    open: next,
+                    sentence: prev.key === coachKey ? prev.sentence : '',
+                    loading: prev.key === coachKey ? prev.loading : false,
+                    result: prev.key === coachKey ? prev.result : null,
+                  }));
                   if (next && !coachResult) {
                     void handleRunCoach('explain');
                   }
@@ -310,7 +406,16 @@ export function WordLookupPopover({
                     <input
                       type="text"
                       value={practiceSentence}
-                      onChange={(e) => setPracticeSentence(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCoachState((prev) => ({
+                          key: coachKey,
+                          open: true,
+                          sentence: val,
+                          loading: prev.key === coachKey ? prev.loading : false,
+                          result: prev.key === coachKey ? prev.result : null,
+                        }));
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();

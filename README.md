@@ -4,7 +4,7 @@
 [![Platform](https://img.shields.io/badge/Nền%20tảng-Windows%20|%20macOS%20|%20Linux%20|%20Web%2FPWA-2A9D8F)](https://github.com/ngphatdat1311/WORDNEST/releases/latest)
 [![License](https://img.shields.io/badge/Bản%20quyền-MIT-E76F51)](LICENSE)
 
-**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện, kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp phương pháp luyện nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng SM-2 SRS, minigame Không Chiến Từ Vựng và tra cứu từ vựng 1-click.
+**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện, kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp phương pháp luyện nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng FSRS v5, minigame Không Chiến Từ Vựng và tra cứu từ vựng 1-click.
 
 ---
 
@@ -12,10 +12,10 @@
 
 | Hệ điều hành | Định dạng | Tải về trực tiếp | Ghi chú |
 | :--- | :---: | :--- | :--- |
-| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.4.4.exe) | Tự động cập nhật ngầm khi có bản mới, tạo shortcut Desktop |
-| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.4.4-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự báo khi có bản mới |
-| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.4.4_amd64.deb) | Cài đặt qua `sudo apt install`, tự báo bản mới & giữ nguyên dữ liệu |
-| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.4.4.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự động cập nhật ngầm |
+| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.5.0.exe) | Tự động cập nhật ngầm khi có bản mới, tạo shortcut Desktop |
+| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.5.0-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự báo khi có bản mới |
+| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.5.0_amd64.deb) | Cài đặt qua `sudo apt install`, tự báo bản mới & giữ nguyên dữ liệu |
+| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.5.0.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự động cập nhật ngầm |
 
 👉 **Xem toàn bộ danh sách phiên bản và file đính kèm:** [**Trang GitHub Releases**](https://github.com/ngphatdat1311/WORDNEST/releases)
 
@@ -30,7 +30,7 @@
 
 ### 1. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL)
 - **Tự động bóc phụ đề thông minh**: Dán bất kỳ đường dẫn video YouTube nào, hệ thống tự động bóc tách phụ đề và dịch nghĩa tiếng Việt tức thì mà không cần nhập thủ công.
-- **Thư viện 18+ video chất lượng cao**: Tuyển chọn các bài nói kinh điển (TED Talks, Steve Jobs, MrBeast, Queen, Daily English...) được xử lý 100% câu thoại, chia từng phân đoạn nhỏ 35 câu giúp học tập không bị quá tải.
+- **Thư viện 17 video tiếng Anh chất lượng cao**: Tuyển chọn các bài nói kinh điển (TED Talks, Steve Jobs, MrBeast, Queen, Daily English...) được xử lý 100% câu thoại, chia từng phân đoạn nhỏ 25 câu giúp học tập không bị quá tải.
 - **3 chế độ luyện chép**:
   - *Chạm từ (Word Tap)*: Ghép từ nhanh bằng 1 tay trên điện thoại / laptop.
   - *Điền khuyết (Fill-in-the-blank)*: Tập trung vào từ vựng then chốt, tự động che từ.
@@ -48,8 +48,8 @@
 - Tùy chỉnh tốc độ bay (Chậm, Chuẩn, Nhanh) và phóng to đấu trường full màn hình.
 - Cho phép chọn nguồn từ linh hoạt: Từ vựng đến hạn ôn SRS, từ chưa thuộc, hoặc chọn theo từng thư mục cá nhân.
 
-### 3. Hệ thống Lặp lại Ngắt quãng (SM-2 Spaced Repetition System)
-- Thuật toán khoa học SuperMemo SM-2 tính toán ngày đến hạn ôn tập tối ưu.
+### 3. Hệ thống Lặp lại Ngắt quãng (FSRS v5 Spaced Repetition System)
+- Thuật toán khoa học FSRS v5 (tương thích ngược dữ liệu SM-2 cũ) tính toán độ bền trí nhớ và ngày đến hạn ôn tập tối ưu.
 - Flashcard lật mặt với phát âm Audio bản ngữ, Quiz trắc nghiệm 4 đáp án, và luyện viết từ vựng.
 - Phân loại trạng thái: Đang học, Thành thạo, Khó nhớ.
 
@@ -62,7 +62,7 @@
 ## 🛠 Hướng dẫn phát triển & Chạy cục bộ
 
 ### Cài đặt môi trường
-Yêu cầu Node.js >= 20.0.0:
+Yêu cầu Node.js >= 22.12.0:
 ```bash
 git clone git@github.com:ngphatdat1311/WORDNEST.git
 cd WORDNEST

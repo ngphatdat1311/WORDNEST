@@ -6,6 +6,14 @@ const { execFileSync } = require('child_process');
 
 const MAGIC = Buffer.from('WNBK1'); // 5-byte magic header for WordNest Protected Backup v1
 const MAX_DAILY_SNAPSHOTS = 7;
+const MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024; // 64 MB cap against gzip bombs
+
+function getLocalDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 function deriveKey(password, salt) {
   return crypto.scryptSync(String(password), salt, 32, { N: 16384, r: 8, p: 1 });
@@ -70,12 +78,18 @@ function createWrappedKeyBlock(password, dataKeyBuf) {
 }
 
 function unwrapDataKeyWithPassword(password, wrappedKeyBlock) {
-  const salt = Buffer.from(wrappedKeyBlock.salt, 'hex');
-  const iv = Buffer.from(wrappedKeyBlock.iv, 'hex');
-  const tag = Buffer.from(wrappedKeyBlock.tag, 'hex');
-  const encKey = Buffer.from(wrappedKeyBlock.encKey, 'hex');
+  if (!wrappedKeyBlock || typeof wrappedKeyBlock !== 'object') {
+    throw new Error('Header khóa không hợp lệ.');
+  }
+  const salt = Buffer.from(String(wrappedKeyBlock.salt || ''), 'hex');
+  const iv = Buffer.from(String(wrappedKeyBlock.iv || ''), 'hex');
+  const tag = Buffer.from(String(wrappedKeyBlock.tag || ''), 'hex');
+  const encKey = Buffer.from(String(wrappedKeyBlock.encKey || ''), 'hex');
+  if (salt.length !== 16 || iv.length !== 12 || tag.length !== 16 || encKey.length !== 32) {
+    throw new Error('Tham số mã hóa khóa không hợp lệ.');
+  }
   const kek = deriveKey(password, salt);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', kek, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', kek, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(encKey), decipher.final()]);
 }
@@ -90,26 +104,51 @@ function decodeProtectedBackup(fileBuf, password) {
   const wrappedLen = fileBuf.readUInt16BE(5);
   const wrappedStart = 7;
   const wrappedEnd = wrappedStart + wrappedLen;
-  if (wrappedEnd + 28 > fileBuf.length) {
+  if (wrappedLen < 2 || wrappedEnd + 28 > fileBuf.length) {
     throw new Error('Header file sao lưu không hợp lệ.');
   }
 
-  const wrappedBlock = JSON.parse(fileBuf.subarray(wrappedStart, wrappedEnd).toString('utf8'));
+  let wrappedBlock;
+  try {
+    wrappedBlock = JSON.parse(fileBuf.subarray(wrappedStart, wrappedEnd).toString('utf8'));
+  } catch {
+    throw new Error('Header file sao lưu bị hỏng.');
+  }
+
+  const trimmedPass = String(password || '').trim();
+  const makeAuthError = (msg) => {
+    const e = new Error(msg);
+    e.isAuthFailure = true;
+    return e;
+  };
   let dataKeyBuf;
   try {
-    dataKeyBuf = unwrapDataKeyWithPassword(password, wrappedBlock);
+    dataKeyBuf = unwrapDataKeyWithPassword(trimmedPass, wrappedBlock);
   } catch {
-    throw new Error('Mật khẩu bảo vệ không đúng!');
+    if (trimmedPass !== String(password || '')) {
+      try {
+        dataKeyBuf = unwrapDataKeyWithPassword(String(password || ''), wrappedBlock);
+      } catch {
+        throw makeAuthError('Mật khẩu bảo vệ không đúng!');
+      }
+    } else {
+      throw makeAuthError('Mật khẩu bảo vệ không đúng!');
+    }
   }
 
   const iv = fileBuf.subarray(wrappedEnd, wrappedEnd + 12);
   const authTag = fileBuf.subarray(wrappedEnd + 12, wrappedEnd + 28);
   const ciphertext = fileBuf.subarray(wrappedEnd + 28);
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKeyBuf, iv);
-  decipher.setAuthTag(authTag);
-  const compressed = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  return zlib.gunzipSync(compressed).toString('utf8');
+  let compressed;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', dataKeyBuf, iv, { authTagLength: 16 });
+    decipher.setAuthTag(authTag);
+    compressed = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  } catch {
+    throw makeAuthError('Giải mã thất bại: mật khẩu không đúng hoặc file bị hỏng!');
+  }
+  return zlib.gunzipSync(compressed, { maxOutputLength: MAX_DECOMPRESSED_BYTES }).toString('utf8');
 }
 
 /* ═══ Cross-OS File & Directory Delete Protection ═══ */
@@ -124,7 +163,7 @@ function lockFileAndDir(vaultDir, filePaths) {
     try {
       if (platform === 'darwin') {
         fs.chmodSync(fp, 0o444);
-        execFileSync('chflags', ['uchg', fp], { stdio: 'ignore' });
+        execFileSync('chflags', ['--', 'uchg', fp], { stdio: 'ignore' });
       } else if (platform === 'win32') {
         execFileSync('attrib', ['+R', fp], { stdio: 'ignore', windowsHide: true });
         // Deny specific Delete (DE) right on the backup file itself
@@ -143,7 +182,7 @@ function lockFileAndDir(vaultDir, filePaths) {
 
   try {
     if (platform === 'darwin') {
-      execFileSync('chflags', ['uchg', vaultDir], { stdio: 'ignore' });
+      execFileSync('chflags', ['--', 'uchg', vaultDir], { stdio: 'ignore' });
     } else if (platform === 'win32') {
       // Deny specific Delete (DE) and Delete Child (DC) rights on the vault folder
       execFileSync('icacls', [vaultDir, '/deny', `${WIN_EVERYONE_SID}:(DE,DC)`], {
@@ -166,7 +205,7 @@ function unlockDirAndFiles(vaultDir) {
 
   try {
     if (platform === 'darwin') {
-      execFileSync('chflags', ['nouchg', vaultDir], { stdio: 'ignore' });
+      execFileSync('chflags', ['--', 'nouchg', vaultDir], { stdio: 'ignore' });
     } else if (platform === 'win32') {
       // Remove all explicit DENY ACEs recursively on folder + files
       execFileSync('icacls', [vaultDir, '/remove:d', WIN_EVERYONE_SID, '/T', '/C', '/Q'], {
@@ -201,13 +240,18 @@ function unlockDirAndFiles(vaultDir) {
     for (const name of entries) {
       const fp = path.join(vaultDir, name);
       try {
+        const st = fs.lstatSync(fp);
+        // Never follow symlinks or strip execute (+x) bits from subdirectories
+        if (st.isSymbolicLink()) continue;
         if (platform === 'darwin') {
-          execFileSync('chflags', ['nouchg', fp], { stdio: 'ignore' });
-          fs.chmodSync(fp, 0o644);
+          execFileSync('chflags', ['--', 'nouchg', fp], { stdio: 'ignore' });
+          fs.chmodSync(fp, st.isDirectory() ? 0o755 : 0o644);
         } else if (platform === 'win32') {
-          execFileSync('attrib', ['-R', fp], { stdio: 'ignore', windowsHide: true });
+          if (st.isFile()) {
+            execFileSync('attrib', ['-R', fp], { stdio: 'ignore', windowsHide: true });
+          }
         } else {
-          fs.chmodSync(fp, 0o644);
+          fs.chmodSync(fp, st.isDirectory() ? 0o755 : 0o644);
         }
       } catch {
         // Ignore
@@ -220,8 +264,87 @@ function unlockDirAndFiles(vaultDir) {
 
 /* ═══ Vault Manager (Config + Continuous Auto-Backup + Password-Gated Unlock) ═══ */
 
-function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage }) {
+function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, forbiddenDirs = [] }) {
   const configPath = path.join(userDataDir, 'vault-config.json');
+  let failedAttempts = 0;
+  let lockedUntilMs = 0;
+
+  function checkRateLimit() {
+    if (Date.now() < lockedUntilMs) {
+      const remainSec = Math.ceil((lockedUntilMs - Date.now()) / 1000);
+      return `Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ${remainSec} giây.`;
+    }
+    return null;
+  }
+
+  function recordFailedAttempt() {
+    failedAttempts += 1;
+    if (failedAttempts >= 5) {
+      lockedUntilMs = Date.now() + 30_000;
+      failedAttempts = 0;
+    }
+  }
+
+  function resetFailedAttempts() {
+    failedAttempts = 0;
+    lockedUntilMs = 0;
+  }
+
+  function resolveCanonicalPath(inputPath) {
+    let cur = path.resolve(String(inputPath || ''));
+    const suffixParts = [];
+    while (true) {
+      if (fs.existsSync(cur)) {
+        try {
+          const real = fs.realpathSync(cur);
+          return suffixParts.length ? path.join(real, ...suffixParts.reverse()) : real;
+        } catch {
+          return suffixParts.length ? path.join(cur, ...suffixParts.reverse()) : cur;
+        }
+      }
+      const parent = path.dirname(cur);
+      if (parent === cur) {
+        return suffixParts.length ? path.join(cur, ...suffixParts.reverse()) : cur;
+      }
+      suffixParts.push(path.basename(cur));
+      cur = parent;
+    }
+  }
+
+  function isSameOrParentPath(parentPath, childPath) {
+    const rel = path.relative(parentPath, childPath);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  }
+
+  function isUnsafeVaultDir(dir) {
+    if (!dir || !String(dir).trim()) return true;
+    const resolved = resolveCanonicalPath(dir);
+    if (path.parse(resolved).root === resolved) return true;
+
+    const norm = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+    const normResolved = norm(resolved);
+
+    // Reject vault inside or equal to userDataDir so OS locking never locks Electron's own storage/config
+    if (userDataDir) {
+      const normUserData = norm(resolveCanonicalPath(userDataDir));
+      if (
+        isSameOrParentPath(normUserData, normResolved) ||
+        isSameOrParentPath(normResolved, normUserData)
+      ) {
+        return true;
+      }
+    }
+
+    // Reject any forbidden directory OR any ancestor of a forbidden directory (e.g. /home, /Users, C:\Users)
+    for (const forbidden of forbiddenDirs) {
+      if (!forbidden) continue;
+      const normForbidden = norm(resolveCanonicalPath(forbidden));
+      if (isSameOrParentPath(normResolved, normForbidden)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   function readConfig() {
     try {
@@ -235,8 +358,18 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
   function saveConfig(cfg) {
     fs.mkdirSync(userDataDir, { recursive: true });
     const tmp = `${configPath}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmp, configPath);
+    const serialized = JSON.stringify(cfg, null, 2);
+    fs.writeFileSync(tmp, serialized, { encoding: 'utf8', mode: 0o600 });
+    try {
+      fs.renameSync(tmp, configPath);
+    } catch {
+      fs.writeFileSync(configPath, serialized, { encoding: 'utf8', mode: 0o600 });
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+        // Ignore temp cleanup
+      }
+    }
   }
 
   function sealDataKeyForRuntime(dataKeyBuf) {
@@ -256,12 +389,20 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
   function unsealDataKeyForRuntime(sealed) {
     if (!sealed?.blob) return null;
     try {
-      if (sealed.mode === 'safeStorage' && safeStorage?.decryptString) {
+      if (sealed.mode === 'safeStorage') {
+        if (!safeStorage || typeof safeStorage.decryptString !== 'function') {
+          return null;
+        }
         const hex = safeStorage.decryptString(Buffer.from(sealed.blob, 'base64'));
-        return Buffer.from(hex, 'hex');
+        const buf = Buffer.from(hex, 'hex');
+        return buf.length === 32 ? buf : null;
       }
-      const hex = Buffer.from(sealed.blob, 'base64').toString('utf8');
-      return Buffer.from(hex, 'hex');
+      if (sealed.mode === 'local') {
+        const hex = Buffer.from(sealed.blob, 'base64').toString('utf8');
+        const buf = Buffer.from(hex, 'hex');
+        return buf.length === 32 ? buf : null;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -309,36 +450,74 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
 
     const existing = readConfig();
     if (existing?.passwordHash) {
-      if (!verifyPassword(currentPassword, existing.passwordSalt, existing.passwordHash)) {
+      const rateErr = checkRateLimit();
+      if (rateErr) return { ok: false, error: rateErr };
+      const cleanCurrent = String(currentPassword || '').trim();
+      const valid =
+        verifyPassword(cleanCurrent, existing.passwordSalt, existing.passwordHash) ||
+        (cleanCurrent !== String(currentPassword || '') &&
+          verifyPassword(currentPassword, existing.passwordSalt, existing.passwordHash));
+      if (!valid) {
+        recordFailedAttempt();
         return { ok: false, error: 'Mật khẩu hiện tại không đúng!' };
       }
-      // Unlock previous folder cleanly before changing settings
-      if (existing.vaultDir) {
-        unlockDirAndFiles(existing.vaultDir);
-      }
+      resetFailedAttempts();
     }
 
-    const targetDir = (vaultDir || existing?.vaultDir || defaultVaultDir).trim();
-    fs.mkdirSync(targetDir, { recursive: true });
+    const targetDir =
+      [vaultDir, existing?.vaultDir, defaultVaultDir]
+        .map((d) => String(d || '').trim())
+        .find(Boolean) || '';
+    if (!targetDir || isUnsafeVaultDir(targetDir)) {
+      return {
+        ok: false,
+        error: 'Không thể chọn thư mục gốc hệ thống hoặc thư mục dữ liệu nội bộ (Home/Desktop/Documents/userData). Hãy tạo hoặc chọn 1 thư mục con riêng cho WordNest!',
+      };
+    }
 
-    const { saltHex, hashHex } = hashPassword(cleanPass);
-    const dataKeyBuf = crypto.randomBytes(32);
-    const wrappedKeyBlock = createWrappedKeyBlock(cleanPass, dataKeyBuf);
-    const runtimeSealedKey = sealDataKeyForRuntime(dataKeyBuf);
+    try {
+      // Unlock previous folder cleanly before changing settings
+      if (existing?.vaultDir) {
+        unlockDirAndFiles(existing.vaultDir);
+      }
 
-    const nextCfg = {
-      enabled: true,
-      locked: true,
-      vaultDir: targetDir,
-      passwordSalt: saltHex,
-      passwordHash: hashHex,
-      wrappedKeyBlock,
-      runtimeSealedKey,
-      lastBackupAt: existing?.lastBackupAt || null,
-      lastBackupSizeBytes: existing?.lastBackupSizeBytes || 0,
-    };
-    saveConfig(nextCfg);
-    return { ok: true, status: getStatus() };
+      fs.mkdirSync(targetDir, { recursive: true });
+
+      const { saltHex, hashHex } = hashPassword(cleanPass);
+      // Reuse existing 32-byte data key when rotating password, or generate fresh on first setup
+      const existingKey = existing?.runtimeSealedKey
+        ? unsealDataKeyForRuntime(existing.runtimeSealedKey)
+        : null;
+      const dataKeyBuf =
+        existingKey && existingKey.length === 32 ? existingKey : crypto.randomBytes(32);
+      const wrappedKeyBlock = createWrappedKeyBlock(cleanPass, dataKeyBuf);
+      const runtimeSealedKey = sealDataKeyForRuntime(dataKeyBuf);
+
+      const nextCfg = {
+        enabled: true,
+        locked: true,
+        vaultDir: targetDir,
+        passwordSalt: saltHex,
+        passwordHash: hashHex,
+        wrappedKeyBlock,
+        runtimeSealedKey,
+        lastBackupAt: existing?.lastBackupAt || null,
+        lastBackupSizeBytes: existing?.lastBackupSizeBytes || 0,
+      };
+      saveConfig(nextCfg);
+
+      const existingBackups = fs
+        .readdirSync(targetDir)
+        .filter((f) => f.endsWith('.wnbak'))
+        .map((f) => path.join(targetDir, f));
+      lockFileAndDir(targetDir, existingBackups);
+      return { ok: true, status: getStatus() };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Không thể thiết lập thư mục két sao lưu.',
+      };
+    }
   }
 
   function writeContinuousBackup(rawJsonString) {
@@ -351,9 +530,11 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
       return { ok: false, error: 'Không thể giải mã khóa phiên sao lưu.' };
     }
 
+    let unlocked = false;
     try {
       fs.mkdirSync(cfg.vaultDir, { recursive: true });
       unlockDirAndFiles(cfg.vaultDir);
+      unlocked = true;
 
       const encoded = encodeProtectedBackup(rawJsonString, dataKeyBuf, cfg.wrappedKeyBlock);
       const latestPath = path.join(cfg.vaultDir, 'wordnest-latest.wnbak');
@@ -371,11 +552,22 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
         }
       }
 
-      // Keep lightweight rotating daily snapshots (max 7 days)
-      const todayKey = new Date().toISOString().slice(0, 10);
+      // Keep lightweight rotating daily snapshots (max 7 days, local date) — atomic temp + rename
+      const todayKey = getLocalDateKey();
       const dailyName = `wordnest-${todayKey}.wnbak`;
       const dailyPath = path.join(cfg.vaultDir, dailyName);
-      fs.writeFileSync(dailyPath, encoded);
+      const dailyTmpPath = path.join(cfg.vaultDir, `.${dailyName}.tmp`);
+      fs.writeFileSync(dailyTmpPath, encoded);
+      try {
+        fs.renameSync(dailyTmpPath, dailyPath);
+      } catch {
+        fs.writeFileSync(dailyPath, encoded);
+        try {
+          fs.unlinkSync(dailyTmpPath);
+        } catch {
+          // Ignore
+        }
+      }
 
       const dailyFiles = fs
         .readdirSync(cfg.vaultDir)
@@ -388,30 +580,44 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
         }
       }
 
-      const allBackupPaths = fs
-        .readdirSync(cfg.vaultDir)
-        .filter((f) => f.endsWith('.wnbak'))
-        .map((f) => path.join(cfg.vaultDir, f));
-
-      if (cfg.locked !== false) {
-        lockFileAndDir(cfg.vaultDir, allBackupPaths);
-      }
-
       cfg.lastBackupAt = new Date().toISOString();
       cfg.lastBackupSizeBytes = encoded.length;
       saveConfig(cfg);
       return { ok: true, bytes: encoded.length, path: latestPath, status: getStatus() };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      // Always restore OS delete-protection lock even if an exception occurred mid-write
+      if (unlocked && cfg.locked !== false) {
+        try {
+          const allBackupPaths = fs
+            .readdirSync(cfg.vaultDir)
+            .filter((f) => f.endsWith('.wnbak'))
+            .map((f) => path.join(cfg.vaultDir, f));
+          lockFileAndDir(cfg.vaultDir, allBackupPaths);
+        } catch {
+          // Best-effort relock
+        }
+      }
     }
   }
 
   function unlockWithPassword(password, action = 'unlock-folder') {
     const cfg = readConfig();
     if (!cfg) return { ok: false, error: 'Chưa thiết lập két sao lưu.' };
-    if (!verifyPassword(password, cfg.passwordSalt, cfg.passwordHash)) {
+    const rateErr = checkRateLimit();
+    if (rateErr) return { ok: false, error: rateErr };
+
+    const cleanPass = String(password || '').trim();
+    const valid =
+      verifyPassword(cleanPass, cfg.passwordSalt, cfg.passwordHash) ||
+      (cleanPass !== String(password || '') &&
+        verifyPassword(password, cfg.passwordSalt, cfg.passwordHash));
+    if (!valid) {
+      recordFailedAttempt();
       return { ok: false, error: 'Mật khẩu không đúng! Không thể mở khóa hoặc xóa file backup.' };
     }
+    resetFailedAttempts();
 
     unlockDirAndFiles(cfg.vaultDir);
 
@@ -464,6 +670,8 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
   }
 
   function restoreFromFile(filePath, password) {
+    const rateErr = checkRateLimit();
+    if (rateErr) return { ok: false, error: rateErr };
     const cfg = readConfig();
     const targetFile =
       filePath || (cfg?.vaultDir ? path.join(cfg.vaultDir, 'wordnest-latest.wnbak') : '');
@@ -473,8 +681,12 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage })
     try {
       const buf = fs.readFileSync(targetFile);
       const rawJson = decodeProtectedBackup(buf, password);
+      resetFailedAttempts();
       return { ok: true, rawJson };
     } catch (err) {
+      if (err && err.isAuthFailure) {
+        recordFailedAttempt();
+      }
       return { ok: false, error: err instanceof Error ? err.message : 'Mật khẩu không đúng!' };
     }
   }

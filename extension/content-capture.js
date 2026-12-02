@@ -3,6 +3,9 @@
 // hàng đợi của tiện ích — không cần mở context menu.
 
 (() => {
+  // Không hiện nút nổi trên chính ứng dụng WordNest (đã có tra từ 1 chạm tích hợp sẵn)
+  if (document.querySelector('meta[name="wordnest-app"]')) return;
+
   const ENGLISH_PATTERN = /^[A-Za-z][A-Za-z'-]*(?:\s[A-Za-z][A-Za-z'-]*){0,3}$/;
   let bubble = null;
 
@@ -14,10 +17,12 @@
     removeBubble();
     bubble = document.createElement('div');
     bubble.textContent = '+ WordNest';
+    const clampedLeft = Math.max(8, Math.min(window.innerWidth - 116, rect.left));
+    const topPos = rect.top >= 40 ? rect.top - 34 : Math.min(window.innerHeight - 36, rect.bottom + 8);
     Object.assign(bubble.style, {
       position: 'fixed',
-      left: Math.max(4, rect.left) + 'px',
-      top: Math.max(4, rect.top - 34) + 'px',
+      left: `${clampedLeft}px`,
+      top: `${Math.max(6, topPos)}px`,
       zIndex: '2147483647',
       background: '#8B6F47',
       color: '#fff',
@@ -32,10 +37,25 @@
     bubble.addEventListener('mouseenter', () => { bubble.style.transform = 'scale(1.06)'; });
     bubble.addEventListener('mouseleave', () => { bubble.style.transform = 'scale(1)'; });
     bubble.addEventListener('mousedown', (e) => e.preventDefault()); // tránh xóa selection khi click
-    bubble.addEventListener('click', () => {
-      chrome.runtime.sendMessage({ type: 'CAPTURE_WORD', word: text, pageUrl: location.href });
-      bubble.textContent = '✓ Đã lưu';
-      setTimeout(removeBubble, 700);
+    bubble.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const targetBubble = bubble;
+      try {
+        chrome.runtime.sendMessage(
+          { type: 'CAPTURE_WORD', word: text, pageUrl: location.href },
+          (resp) => {
+            if (chrome.runtime.lastError || !resp?.ok) {
+              if (targetBubble) targetBubble.textContent = '⚠ Thử lại';
+            } else if (targetBubble) {
+              targetBubble.textContent = '✓ Đã lưu';
+            }
+            setTimeout(removeBubble, 700);
+          }
+        );
+      } catch {
+        if (targetBubble) targetBubble.textContent = '⚠ Hãy tải lại trang';
+        setTimeout(removeBubble, 1000);
+      }
     });
     document.documentElement.appendChild(bubble);
   }

@@ -16,6 +16,9 @@ on:
 
 # Hủy lượt chạy CŨ hơn của cùng 1 branch/PR khi có commit mới đẩy lên tiếp —
 # đỡ tốn phút CI chạy lượt cũ đã lỗi thời.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +35,12 @@ jobs:
 
       - run: npm ci
 
+      - run: npx tsc --noEmit
+
       - run: npm run lint
 
       - run: npm test
+
+      - run: npm run build:electron
+
+      - run: npm run test:e2e

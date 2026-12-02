@@ -31,6 +31,10 @@ export class TtlLruCache<T> {
   }
 
   set(key: string, value: T, ttlMs = this.defaultTtlMs, now = Date.now()): void {
+    if (this.maxEntries <= 0 || ttlMs <= 0) {
+      this.map.delete(key);
+      return;
+    }
     if (this.map.has(key)) {
       this.map.delete(key);
     } else if (this.map.size >= this.maxEntries) {
@@ -77,14 +81,23 @@ export class SlidingWindowRateLimiter {
     }
 
     prev.push(now);
+    // Refresh recency in Map order so LRU eviction drops stalest keys first
+    this.hits.delete(clientKey);
     this.hits.set(clientKey, prev);
 
-    // Opportunistic cleanup to keep memory bounded
-    if (this.hits.size > 2000) {
+    // Bounded-memory cleanup: purge expired entries, then evict oldest keys if still above cap
+    const MAX_KEYS = 2000;
+    if (this.hits.size > MAX_KEYS) {
       for (const [k, arr] of this.hits.entries()) {
         if (!arr.length || arr[arr.length - 1] <= cutoff) {
           this.hits.delete(k);
         }
+        if (this.hits.size <= MAX_KEYS) break;
+      }
+      while (this.hits.size > MAX_KEYS) {
+        const oldestKey = this.hits.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.hits.delete(oldestKey);
       }
     }
 
@@ -93,12 +106,24 @@ export class SlidingWindowRateLimiter {
 }
 
 export function getClientIp(headers: { get: (name: string) => string | null }): string {
+  // Prefer platform-set single-value headers that cannot be trivially spoofed behind CDNs/proxies
+  const cfIp = headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
+  if (vercelIp) return vercelIp;
+  const realIp = headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const xff = headers.get('x-forwarded-for');
   if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first) return first;
+    // Use rightmost non-empty IP (appended by trusted edge proxy rather than client-spoofed leftmost)
+    const parts = xff
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
   }
-  return headers.get('x-real-ip') || 'local';
+  return 'local';
 }
 
 /**
@@ -116,32 +141,44 @@ export function getLemmaCandidates(word: string): string[] {
     }
   };
 
-  if (w.endsWith('ies') && w.length > 4) {
+  if (w.endsWith('ies') && w.length >= 4) {
     push(`${w.slice(0, -3)}y`);
   }
-  if (w.endsWith('ied') && w.length > 4) {
+  if (w.endsWith('ied') && w.length >= 4) {
     push(`${w.slice(0, -3)}y`);
+    push(`${w.slice(0, -1)}`); // died -> die, lied -> lie, tied -> tie
   }
-  if (w.endsWith('ing') && w.length > 5) {
+  if (w.endsWith('ying') && w.length >= 5) {
+    push(`${w.slice(0, -4)}ie`); // dying -> die, lying -> lie, tying -> tie
+  }
+  if (w.endsWith('ing') && w.length >= 5) {
     const stem = w.slice(0, -3);
-    push(`${stem}e`); // procrastinating -> procrastinate, making -> make
-    push(stem); // playing -> play
-    if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
-      push(stem.slice(0, -1)); // running -> run, stopping -> stop
+    if (
+      stem.length >= 3 &&
+      stem[stem.length - 1] === stem[stem.length - 2] &&
+      /[bcdfghjklmnpqrstvwxz]/.test(stem[stem.length - 1])
+    ) {
+      push(stem.slice(0, -1)); // running -> run, stopping -> stop, getting -> get
     }
+    push(`${stem}e`); // using -> use, making -> make, procrastinating -> procrastinate
+    push(stem); // being -> be, doing -> do, going -> go, playing -> play
   }
-  if (w.endsWith('ed') && w.length > 4) {
+  if (w.endsWith('ed') && w.length >= 4) {
     const stem = w.slice(0, -2);
-    push(`${stem}e`); // created -> create
-    push(stem); // played -> play
-    if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
-      push(stem.slice(0, -1)); // stopped -> stop
+    if (
+      stem.length >= 3 &&
+      stem[stem.length - 1] === stem[stem.length - 2] &&
+      /[bcdfghjklmnpqrstvwxz]/.test(stem[stem.length - 1])
+    ) {
+      push(stem.slice(0, -1)); // stopped -> stop, planned -> plan
     }
+    push(`${stem}e`); // aged -> age, created -> create
+    push(stem); // played -> play
   }
-  if (w.endsWith('es') && w.length > 4) {
-    push(w.slice(0, -2)); // watches -> watch
+  if (w.endsWith('es') && w.length >= 4) {
+    push(w.slice(0, -2)); // goes -> go, does -> do, watches -> watch
     push(w.slice(0, -1)); // makes -> make
-  } else if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) {
+  } else if (w.endsWith('s') && !w.endsWith('ss') && w.length >= 4) {
     push(w.slice(0, -1));
   }
   if (w.endsWith('ly') && w.length > 5) {
@@ -150,7 +187,7 @@ export function getLemmaCandidates(word: string): string[] {
     if (stem.endsWith('i')) push(`${stem.slice(0, -1)}y`); // happily -> happy
   }
 
-  return out.slice(0, 3);
+  return out.slice(0, 4);
 }
 
 export interface CaptionTrackLike {
@@ -169,8 +206,9 @@ export function pickEnglishCaptionTrack<T extends CaptionTrackLike>(tracks: T[])
     const norm = (code || '').toLowerCase();
     return norm === 'en' || norm.startsWith('en-') || norm.startsWith('en_');
   };
-  const manualEn = tracks.find((t) => isEnglish(t.languageCode) && t.kind !== 'asr');
+  const hasUrl = (t: T) => typeof t?.baseUrl === 'string' && t.baseUrl.trim().length > 0;
+  const manualEn = tracks.find((t) => hasUrl(t) && isEnglish(t.languageCode) && t.kind !== 'asr');
   if (manualEn) return manualEn;
-  const asrEn = tracks.find((t) => isEnglish(t.languageCode));
+  const asrEn = tracks.find((t) => hasUrl(t) && isEnglish(t.languageCode));
   return asrEn || null;
 }

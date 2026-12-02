@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -15,6 +15,37 @@ import { maskWordInExample } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { WordItem } from '@/types/wordnest';
+
+function normalizeSpelling(s: string): string {
+  return s
+    .replace(/[\u2018\u2019\u02BC`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function buildSpellingSessionIds(
+  words: WordItem[],
+  level: string,
+  folderId: string,
+  seed: number
+): string[] {
+  let list = words.filter((w) => !w.suspended);
+  if (level === 'weak') list = list.filter((w) => w.mastery < 2);
+  else if (level !== 'all') list = list.filter((w) => w.level === level);
+  if (folderId !== 'all') list = list.filter((w) => w.folderIds.includes(folderId));
+
+  const copy = [...list];
+  let s = ((seed + 1) * 48271) % 2147483647;
+  if (s <= 0) s = 48271;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s * 48271) % 2147483647;
+    const j = s % (i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.map((w) => w.id);
+}
 
 export function SpellingView() {
   const words = useWordNestStore((s) => s.words);
@@ -25,9 +56,13 @@ export function SpellingView() {
   const [level, setLevel] = useState('all');
   const [folderId, setFolderId] = useState('all');
   const [seed, setSeed] = useState(0);
+  const [sessionIds, setSessionIds] = useState<string[]>(() =>
+    buildSpellingSessionIds(words, 'all', 'all', 0)
+  );
 
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState('');
+  const [caretPos, setCaretPos] = useState(0);
   const [inputFocused, setInputFocused] = useState(false);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [hintLevel, setHintLevel] = useState(0);
@@ -37,34 +72,39 @@ export function SpellingView() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const pool = useMemo(() => {
-    let list = words.filter((w) => !w.suspended);
-    if (level === 'weak') list = list.filter((w) => w.mastery < 2);
-    else if (level !== 'all') list = list.filter((w) => w.level === level);
-    if (folderId !== 'all') list = list.filter((w) => w.folderIds.includes(folderId));
-    if (!list.length) list = words.filter((w) => !w.suspended);
-
-    const copy = [...list];
-    let s = (seed + 1) * 48271;
-    for (let i = copy.length - 1; i > 0; i--) {
-      s = (s * 48271) % 2147483647;
-      const j = s % (i + 1);
-      [copy[i], copy[j]] = [copy[j], copy[i]];
+  const wordsById = useMemo(() => {
+    const map = new Map<string, WordItem>();
+    for (const w of words) {
+      if (!w.suspended) map.set(w.id, w);
     }
-    return copy;
-  }, [words, level, folderId, seed]);
+    return map;
+  }, [words]);
 
-  const resetSpellingState = () => {
-    setIndex(0);
-    setTyped('');
-    setStatus('idle');
-    setHintLevel(0);
-    setCorrectCount(0);
-    setWrongCount(0);
-    setStreak(0);
-  };
+  // Resolve frozen session queue against live records (never reshuffles mid-check!)
+  const pool = useMemo(() => {
+    const resolved = sessionIds
+      .map((id) => wordsById.get(id))
+      .filter((w): w is WordItem => Boolean(w));
+    return resolved;
+  }, [sessionIds, wordsById]);
 
-  const current = pool[index];
+  const startNewSession = useCallback(
+    (nextLevel: string, nextFolder: string, nextSeed: number) => {
+      setSessionIds(buildSpellingSessionIds(words, nextLevel, nextFolder, nextSeed));
+      setIndex(0);
+      setTyped('');
+      setCaretPos(0);
+      setStatus('idle');
+      setHintLevel(0);
+      setCorrectCount(0);
+      setWrongCount(0);
+      setStreak(0);
+    },
+    [words]
+  );
+
+  const safeIndex = pool.length > 0 ? Math.min(index, pool.length - 1) : 0;
+  const current = pool[safeIndex];
 
   const maskedExample = useMemo(() => {
     if (!current?.example) return '';
@@ -75,13 +115,13 @@ export function SpellingView() {
 
   const handleCheck = () => {
     if (!current || status !== 'idle') return;
-    const clean = typed.trim();
+    const clean = normalizeSpelling(typed);
     if (!clean) {
       showToast('Hãy gõ từ tiếng Anh trước khi kiểm tra!', 'default');
       return;
     }
 
-    const isRight = clean.toLowerCase() === current.word.toLowerCase();
+    const isRight = clean === normalizeSpelling(current.word);
     setStatus(isRight ? 'correct' : 'wrong');
     recordSpellingResult(current.id, isRight);
 
@@ -101,6 +141,7 @@ export function SpellingView() {
   const handleReveal = () => {
     if (!current || status !== 'idle') return;
     setTyped(current.word);
+    setCaretPos(current.word.length);
     setStatus('wrong');
     setWrongCount((w) => w + 1);
     setStreak(0);
@@ -109,27 +150,99 @@ export function SpellingView() {
 
   const handleHint = () => {
     if (!current || status !== 'idle') return;
-    const nextLen = Math.min(current.word.length, hintLevel + 1);
+    const target = current.word;
+    const normTyped = typed.replace(/[\u2018\u2019\u02BC`]/g, "'");
+    const normTarget = target.replace(/[\u2018\u2019\u02BC`]/g, "'");
+
+    // Preserve whatever correct prefix the user already typed; reveal 1 additional non-space character
+    let matchingPrefix = 0;
+    while (
+      matchingPrefix < normTyped.length &&
+      matchingPrefix < normTarget.length &&
+      normTyped[matchingPrefix].toLowerCase() === normTarget[matchingPrefix].toLowerCase()
+    ) {
+      matchingPrefix++;
+    }
+
+    let nextLen = Math.max(matchingPrefix, hintLevel) + 1;
+    // Skip spaces so every hint click visibly reveals an actual letter
+    while (nextLen < target.length && target[nextLen - 1] === ' ') {
+      nextLen++;
+    }
+    nextLen = Math.min(target.length, nextLen);
+
+    const nextTyped = target.slice(0, nextLen);
     setHintLevel(nextLen);
-    setTyped(current.word.slice(0, nextLen));
-    inputRef.current?.focus();
+    setTyped(nextTyped);
+    setCaretPos(nextTyped.length);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      try {
+        el.setSelectionRange(nextTyped.length, nextTyped.length);
+      } catch {
+        // Ignore
+      }
+    });
   };
 
-  const handleNext = () => {
-    if (index < pool.length - 1) {
-      setIndex((i) => i + 1);
+  const handleNext = useCallback(() => {
+    if (safeIndex < pool.length - 1) {
+      setIndex(safeIndex + 1);
     } else {
       showToast('Đã hoàn thành hết danh sách từ! Bắt đầu vòng mới!', 'success');
-      setSeed((s) => s + 1);
-      resetSpellingState();
+      const nextSeed = seed + 1;
+      setSeed(nextSeed);
+      startNewSession(level, folderId, nextSeed);
       setTimeout(() => inputRef.current?.focus(), 60);
       return;
     }
     setTyped('');
+    setCaretPos(0);
     setStatus('idle');
     setHintLevel(0);
     setTimeout(() => inputRef.current?.focus(), 60);
+  }, [safeIndex, pool.length, showToast, seed, startNewSession, level, folderId]);
+
+  // Allow pressing Enter anywhere after Check/Reveal to advance even if focus left the input
+  useEffect(() => {
+    if (status === 'idle') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target instanceof HTMLButtonElement ||
+        Boolean(target?.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      handleNext();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [status, handleNext]);
+
+  const focusAtSlot = (slotIdx: number) => {
+    const el = inputRef.current;
+    if (!el) return;
+    const pos = Math.min(slotIdx, typed.length);
+    el.focus();
+    try {
+      el.setSelectionRange(pos, pos);
+    } catch {
+      // Ignore
+    }
+    setCaretPos(pos);
   };
+
+  const isFilteredEmpty = pool.length === 0 && (level !== 'all' || folderId !== 'all');
+  const hasAvailableWords = words.some((w) => !w.suspended);
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -144,8 +257,9 @@ export function SpellingView() {
         <button
           type="button"
           onClick={() => {
-            setSeed((s) => s + 1);
-            resetSpellingState();
+            const nextSeed = seed + 1;
+            setSeed(nextSeed);
+            startNewSession(level, folderId, nextSeed);
           }}
           className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -160,8 +274,9 @@ export function SpellingView() {
         <select
           value={level}
           onChange={(e) => {
-            setLevel(e.target.value);
-            resetSpellingState();
+            const nextLevel = e.target.value;
+            setLevel(nextLevel);
+            startNewSession(nextLevel, folderId, seed);
           }}
           className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -177,8 +292,9 @@ export function SpellingView() {
           <select
             value={folderId}
             onChange={(e) => {
-              setFolderId(e.target.value);
-              resetSpellingState();
+              const nextFolder = e.target.value;
+              setFolderId(nextFolder);
+              startNewSession(level, nextFolder, seed);
             }}
             className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -222,8 +338,28 @@ export function SpellingView() {
       </div>
 
       {!current ? (
-        <div className="bg-warm-card rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium">Chưa có từ nào để luyện chính tả!</p>
+        <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm font-medium">
+            {isFilteredEmpty
+              ? 'Không có từ nào khớp với bộ lọc hiện tại!'
+              : hasAvailableWords
+                ? 'Danh sách luyện hiện tại đã trống. Bấm bên dưới để tải kho từ mới!'
+                : 'Chưa có từ nào để luyện chính tả!'}
+          </p>
+          {(isFilteredEmpty || hasAvailableWords) && (
+            <button
+              type="button"
+              onClick={() => {
+                setLevel('all');
+                setFolderId('all');
+                startNewSession('all', 'all', seed);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {isFilteredEmpty ? 'Xem tất cả từ' : 'Bắt đầu lại'}
+            </button>
+          )}
         </div>
       ) : (
         <div className="bg-warm-card rounded-3xl p-5 sm:p-8 space-y-6">
@@ -277,16 +413,42 @@ export function SpellingView() {
                 type="text"
                 lang="en"
                 value={typed}
-                onFocus={() => setInputFocused(true)}
+                onFocus={(e) => {
+                  setInputFocused(true);
+                  setCaretPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+                }}
                 onBlur={() => setInputFocused(false)}
+                onSelect={(e) => {
+                  setCaretPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+                }}
+                onKeyUp={(e) => {
+                  setCaretPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+                }}
                 onChange={(e) => {
                   if (status !== 'idle') return;
-                  const recovered = recoverEnglishFromVietnameseIme(
+                  const sel = e.target.selectionStart;
+                  const rec = recoverEnglishFromVietnameseIme(
                     typed,
                     e.target.value,
-                    e.target.selectionStart
-                  ).value;
-                  setTyped(recovered);
+                    sel
+                  );
+                  const nextCaret =
+                    typeof sel === 'number'
+                      ? Math.max(0, Math.min(rec.value.length, sel + rec.cursorOffsetDelta))
+                      : rec.value.length;
+                  setTyped(rec.value);
+                  setCaretPos(nextCaret);
+                  if (rec.cursorOffsetDelta !== 0) {
+                    requestAnimationFrame(() => {
+                      const el = inputRef.current;
+                      if (!el) return;
+                      try {
+                        el.setSelectionRange(nextCaret, nextCaret);
+                      } catch {
+                        // Ignore
+                      }
+                    });
+                  }
                 }}
                 aria-label="Gõ từ tiếng Anh trực tiếp lên gạch"
                 autoComplete="off"
@@ -298,13 +460,39 @@ export function SpellingView() {
 
               <div className="flex flex-wrap justify-center gap-1.5">
                 {current.word.split('').map((targetChar, i) => {
-                  if (targetChar === ' ') {
-                    return <div key={i} className="w-4" />;
-                  }
                   const userChar = typed[i] || '';
-                  const matches = userChar.toLowerCase() === targetChar.toLowerCase();
                   const isActiveChar =
-                    status === 'idle' && inputFocused && i === typed.length;
+                    status === 'idle' && inputFocused && i === caretPos;
+                  if (targetChar === ' ') {
+                    const spaceMismatch = Boolean(userChar && userChar !== ' ');
+                    return (
+                      <div
+                        key={i}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          focusAtSlot(i);
+                        }}
+                        className={`relative z-10 h-11 flex items-center justify-center font-serif-display text-xl font-semibold leading-none ${
+                          spaceMismatch ? 'w-7 border-b-2 rounded-t-md' : 'w-4'
+                        }`}
+                        style={
+                          spaceMismatch
+                            ? { borderColor: 'var(--red)', color: 'var(--red)' }
+                            : isActiveChar
+                              ? { backgroundColor: 'var(--accent-soft)' }
+                              : undefined
+                        }
+                      >
+                        {isActiveChar && (
+                          <span className="wn-caret absolute left-0.5" aria-hidden="true" />
+                        )}
+                        {spaceMismatch ? userChar : null}
+                      </div>
+                    );
+                  }
+                  const normUser = userChar.replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase();
+                  const normTarget = targetChar.replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase();
+                  const matches = normUser === normTarget;
                   let bdr = isActiveChar ? 'var(--accent)' : 'var(--border2)';
                   let color = 'var(--accent)';
                   if (userChar) {
@@ -314,13 +502,20 @@ export function SpellingView() {
                   return (
                     <div
                       key={i}
-                      className="w-8 sm:w-9 h-11 border-b-2 rounded-t-md flex items-center justify-center font-serif-display text-xl font-semibold leading-none transition-colors"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        focusAtSlot(i);
+                      }}
+                      className="relative z-10 w-8 sm:w-9 h-11 border-b-2 rounded-t-md flex items-center justify-center font-serif-display text-xl font-semibold leading-none transition-colors"
                       style={{
                         borderColor: bdr,
                         color,
                         backgroundColor: isActiveChar ? 'var(--accent-soft)' : 'transparent',
                       }}
                     >
+                      {isActiveChar && userChar && (
+                        <span className="wn-caret absolute left-1" aria-hidden="true" />
+                      )}
                       {userChar || (isActiveChar ? <span className="wn-caret" aria-hidden="true" /> : null)}
                     </div>
                   );
@@ -348,6 +543,7 @@ export function SpellingView() {
               <button
                 type="button"
                 disabled={status !== 'idle'}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={handleHint}
                 className="py-2.5 px-3 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}

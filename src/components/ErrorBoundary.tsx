@@ -26,8 +26,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     };
   }
 
-  componentDidCatch(error: Error): void {
-    console.error('[WordNest ErrorBoundary]', error);
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+    console.error('[WordNest ErrorBoundary]', error, errorInfo);
   }
 
   handleReset = () => {
@@ -73,6 +73,18 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Thử lại
+          </button>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-xl text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+          >
+            Tải lại trang
           </button>
           {this.props.onGoHome && (
             <button

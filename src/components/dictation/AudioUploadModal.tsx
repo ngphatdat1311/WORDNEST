@@ -1,67 +1,131 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FileAudio, FileEdit, Upload, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { FileAudio, FileEdit, Loader2, Upload, X } from 'lucide-react';
 import { parseSrtOrLrc } from '@/lib/dictation-engine';
+import { saveLocalAudioBlob } from '@/lib/storage-adapter';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson } from '@/types/wordnest';
+
+async function probeAudioDuration(file: File, fallbackSec = 120): Promise<number> {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return fallbackSec;
+  const tempUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise<number>((resolve) => {
+      const audio = new Audio();
+      audio.preload = 'metadata';
+      let settled = false;
+      const done = (val: number) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        audio.onloadedmetadata = null;
+        audio.onerror = null;
+        audio.src = '';
+        resolve(Number.isFinite(val) && val > 0 ? val : fallbackSec);
+      };
+      const timer = setTimeout(() => done(fallbackSec), 4000);
+      audio.onloadedmetadata = () => done(audio.duration);
+      audio.onerror = () => done(fallbackSec);
+      audio.src = tempUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(tempUrl);
+  }
+}
 
 export function AudioUploadModal({
   onClose,
   onCreated,
 }: {
   onClose: () => void;
-  onCreated: (lesson: DictationLesson) => void;
+  onCreated: (lesson: DictationLesson, liveAudioUrl: string) => void;
 }) {
   const [title, setTitle] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [transcriptText, setTranscriptText] = useState('');
+  const [creating, setCreating] = useState(false);
   const showToast = useWordNestStore((s) => s.showToast);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !creating) {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, creating]);
+
   const handleSrtFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+    const input = e.target;
+    const f = input.files?.[0];
+    input.value = '';
     if (!f) return;
-    const text = await f.text();
-    setTranscriptText(text);
-    if (!title) setTitle(f.name.replace(/\.(srt|vtt|lrc|txt)$/i, ''));
+    try {
+      const text = await f.text();
+      setTranscriptText(text);
+      if (!title) setTitle(f.name.replace(/\.(srt|vtt|lrc|txt)$/i, ''));
+    } catch {
+      showToast('Không thể đọc file phụ đề này. Hãy thử lại!', 'error');
+    }
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creating) return;
     if (!audioFile) {
       showToast('Hãy chọn 1 file âm thanh (.mp3, .wav, .m4a)', 'error');
       return;
     }
-    const audioUrl = URL.createObjectURL(audioFile);
-    const segments = parseSrtOrLrc(transcriptText, 120);
-    if (!segments.length) {
+    if (!transcriptText.trim()) {
       showToast('Hãy nạp file .srt/.lrc hoặc dán lời thoại tiếng Anh (mỗi dòng 1 câu)', 'error');
       return;
     }
 
-    const lastEnd = segments[segments.length - 1]?.end || 120;
-    const lesson: DictationLesson = {
-      id: `audio_${Date.now().toString(36)}`,
-      youtubeId: '',
-      sourceType: 'audio',
-      audioUrl,
-      title: title.trim() || audioFile.name.replace(/\.[^.]+$/, ''),
-      channel: 'Audio cá nhân (MP3)',
-      category: 'ielts',
-      level: 'medium',
-      durationSec: Math.ceil(lastEnd),
-      thumbnail: '',
-      segments,
-      isCustom: true,
-      addedAt: new Date().toISOString().slice(0, 10),
-    };
-    onCreated(lesson);
+    setCreating(true);
+    try {
+      const probedDuration = await probeAudioDuration(audioFile, 120);
+      const segments = parseSrtOrLrc(transcriptText, probedDuration);
+      if (!segments.length) {
+        showToast('Hãy nạp file .srt/.lrc hoặc dán lời thoại tiếng Anh (mỗi dòng 1 câu)', 'error');
+        return;
+      }
+
+      const lessonId = `audio_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      // Persist binary audio in IndexedDB so it survives page reloads (gracefully ignored if IDB unavailable)
+      await saveLocalAudioBlob(lessonId, audioFile).catch(() => false);
+      const liveAudioUrl = URL.createObjectURL(audioFile);
+
+      const lastEnd = Math.max(probedDuration, segments[segments.length - 1]?.end || 120);
+      const lesson: DictationLesson = {
+        id: lessonId,
+        youtubeId: '',
+        sourceType: 'audio',
+        title: title.trim() || audioFile.name.replace(/\.[^.]+$/, ''),
+        channel: 'Audio cá nhân (MP3)',
+        category: 'ielts',
+        level: 'medium',
+        durationSec: Math.ceil(lastEnd),
+        thumbnail: '',
+        segments,
+        isCustom: true,
+        addedAt: new Date().toISOString(),
+      };
+      onCreated(lesson, liveAudioUrl);
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nạp Audio MP3 và Phụ đề"
+      onClick={() => !creating && onClose()}
     >
       <form
         onSubmit={handleCreate}
@@ -74,7 +138,13 @@ export function AudioUploadModal({
             <FileAudio className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             Nạp Audio MP3 + Phụ đề (IELTS / DOL)
           </h3>
-          <button type="button" onClick={onClose} className="cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={creating}
+            aria-label="Đóng"
+            className="cursor-pointer disabled:opacity-40"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -150,17 +220,20 @@ export function AudioUploadModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs border cursor-pointer"
+            disabled={creating}
+            className="px-4 py-2 rounded-xl text-xs border cursor-pointer disabled:opacity-40"
             style={{ borderColor: 'var(--border)' }}
           >
             Hủy
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+            disabled={creating}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
             style={{ backgroundColor: 'var(--accent)' }}
           >
-            Tạo & Luyện ngay
+            {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {creating ? 'Đang xử lý...' : 'Tạo & Luyện ngay'}
           </button>
         </div>
       </form>

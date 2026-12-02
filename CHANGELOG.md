@@ -10,6 +10,25 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.5.0] - 2026-12-02
+
+- **Tổng kiểm toán & nâng cấp toàn diện độ ổn định, bảo mật, lưu trữ và trải nghiệm học tập (94 tệp, 77 unit tests + 6 bộ E2E Playwright)**:
+  - **Core Logic, FSRS v5 & Đồng bộ 2 chiều**:
+    - Sửa chính xác công thức FSRS v5 (`prevD` cho tăng trưởng & quên, chặn bùng nổ `srsStability` khi ôn nhiều lần trong ngày), chuẩn hóa `getEffectiveStreakCount` đồng nhất trên toàn ứng dụng và khử lỗi `NaN`/ISO date.
+    - Nâng cấp [`src/lib/sync-merge.ts`](src/lib/sync-merge.ts) và [`src/lib/cloud-sync.ts`](src/lib/cloud-sync.ts): hỗ trợ deletion tombstones 30 ngày (từ, thư mục, bài nghe), tự remap `folderIds` khi gộp thư mục trùng tên, dọn `trash`/`deletedItems` cũ khi khôi phục, và bảo toàn tuyệt đối refresh token xoay vòng một lần của Supabase ngay cả khi mạng lỗi hoặc người dùng đang học.
+    - Cải thiện [`src/lib/storage-adapter.ts`](src/lib/storage-adapter.ts): lưu audio MP3 cá nhân bền vững trong IndexedDB (`audio_blobs`), xử lý an toàn `onblocked` tránh ghi đè dữ liệu thật bằng `DEFAULT_WORDS`, và loại bỏ hoàn toàn URL `blob:` chết khỏi JSON/localStorage.
+    - Nâng cấp [`src/lib/vietnamese-ime-guard.ts`](src/lib/vietnamese-ime-guard.ts), [`src/lib/dictation-engine.ts`](src/lib/dictation-engine.ts), [`src/lib/cefr.ts`](src/lib/cefr.ts) & [`src/lib/server-cache.ts`](src/lib/server-cache.ts): hỗ trợ NFD macOS/Safari, `neưs`/`revieư`/`(ưord)`, loanword có dấu (`café.`), chống crash prototype key (`constructor`), ưu tiên tách gốc CVC gấp đôi phụ âm (`running → run`, `stopped → stop`) và phân loại CEFR chính xác cho từ có dấu & cụm từ.
+  - **API & PWA**:
+    - Vá toàn bộ Route Handlers (`/api/ai-coach`, `/api/lookup`, `/api/translate`, `/api/tts`, `/api/youtube/transcript`): chống crash JSON rỗng, chặn vượt giới hạn 500 ký tự MyMemory + decode HTML entities, chống SSRF caption URL, giới hạn bộ nhớ rate-limiter, gắn `request.signal` hủy request kịp thời, và tối ưu Service Worker (`public/sw.js` chỉ cache HTTP `200`, thêm đầy đủ PWA icons & favicon).
+  - **Giao diện Studio & Luyện tập**:
+    - Sửa dứt điểm Auto-Loop & auto-focus trong [`DictationPlayerStudio.tsx`](src/components/dictation/DictationPlayerStudio.tsx), giữ nguyên timestamp SRT khi sửa transcript thủ công, thêm nút *Thử lại* dịch Việt, cải thiện thanh sticky mobile & hiển thị trạng thái nạp audio cục bộ.
+    - Khắc phục kẹt loading AI Coach & âm thanh cũ trong [`WordLookupPopover.tsx`](src/components/WordLookupPopover.tsx); sửa lịch sử Back/Forward chuẩn xác trong [`AppShell.tsx`](src/components/AppShell.tsx).
+    - Nâng cấp [`SpellingView.tsx`](src/components/SpellingView.tsx) (giữ tiền tố đúng khi bấm Gợi ý, bấm chọn từng ô chữ + caret rõ, phím `Enter` chuyển từ), [`FlashcardView.tsx`](src/components/FlashcardView.tsx) (chống lật nhầm sau swipe, chống lặp audio), [`QuizView.tsx`](src/components/QuizView.tsx) (cô lập phím tắt khi mở modal, lọc trùng nghĩa), [`AirCombatView.tsx`](src/components/AirCombatView.tsx) (vẽ lại Canvas khi resize lúc Pause, khử trùng nghĩa nút chạm), [`ShadowingPanel.tsx`](src/components/ShadowingPanel.tsx) (cô lập chunk từng phiên ghi âm) và tương phản Dark Mode đạt chuẩn WCAG AA.
+  - **Electron Desktop, Chrome Extension & CI/CD**:
+    - Khóa chặt bảo mật IPC fail-closed trong [`electron/main.js`](electron/main.js), đồng bộ hàng đợi Extension qua cờ `rendererExtensionReady`, reset bộ đếm crash sau 30s ổn định và tạo pre-update snapshot cả khi cài lúc thoát.
+    - Nâng cấp [`electron/durable-storage.js`](electron/durable-storage.js) (tombstone `.deleted`, chống TOCTOU, không để payload lỗi hủy payload hợp lệ) và [`electron/backup-vault.js`](electron/backup-vault.js) (chặn chọn thư mục hệ thống/cha/symlink/`userDataDir`, ghi nguyên tử file ngày `.wnbak`, chỉ tính rate-limit khi sai mật khẩu).
+    - Đồng bộ xóa từ qua hàng đợi `REMOVE_WORD` trong Chrome Extension, thu hẹp quyền GitHub Actions workflow (`contents: read` mặc định, chỉ cấp `write` ở job `release`), bổ sung tệp `LICENSE` MIT và cập nhật đầy đủ `README.md`, `CLAUDE.md`.
+
 ## [2.4.4] - 2026-12-01
 
 - **Sửa triệt để lỗi "Lỗi kết nối khi lấy phụ đề YouTube" & tối ưu chuẩn xác thời điểm câu phụ đề**:

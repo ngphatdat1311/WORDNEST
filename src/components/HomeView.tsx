@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
-import { isSrsDue, localDateKey } from '@/lib/srs';
+import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
@@ -45,14 +45,14 @@ export function HomeView() {
     [dictationProgress]
   );
 
-  // Pick most recently practiced YouTube lesson or default first curated lesson
+  // Pick most recently practiced YouTube lesson that still exists, or default first curated lesson
   const featuredLesson = useMemo(() => {
     const all = [...customLessons, ...CURATED_LESSONS_META];
     const sorted = Object.values(dictationProgress).sort((a, b) =>
-      b.lastPracticedAt.localeCompare(a.lastPracticedAt)
+      (b.lastPracticedAt || '').localeCompare(a.lastPracticedAt || '')
     );
-    if (sorted[0]) {
-      const found = all.find((l) => l.id === sorted[0].lessonId);
+    for (const prog of sorted) {
+      const found = all.find((l) => l.id === prog.lessonId);
       if (found) return found;
     }
     return CURATED_LESSONS_META[0];
@@ -62,7 +62,12 @@ export function HomeView() {
     () =>
       words
         .slice()
-        .sort((a, b) => (b.seen || 0) - (a.seen || 0))
+        .sort((a, b) => {
+          const recA = a.updatedAt || a.addedAt || '';
+          const recB = b.updatedAt || b.addedAt || '';
+          if (recB !== recA) return recB.localeCompare(recA);
+          return (b.seen || 0) - (a.seen || 0);
+        })
         .slice(0, 10),
     [words]
   );
@@ -75,6 +80,7 @@ export function HomeView() {
   }, []);
 
   const todayDone = streak.history[localDateKey()] || 0;
+  const effectiveStreak = getEffectiveStreakCount(streak);
   const goalPct = Math.min(100, Math.round((todayDone / Math.max(1, dailyGoal)) * 100));
   const ringCircumference = 2 * Math.PI * 18;
   const ringOffset = ringCircumference * (1 - goalPct / 100);
@@ -138,10 +144,10 @@ export function HomeView() {
               borderColor: 'var(--border)',
               color: 'var(--gold)',
             }}
-            title={`Chuỗi ${streak.count} ngày · Khiên đóng băng bảo vệ: ${streak.freezes ?? 1}`}
+            title={`Chuỗi ${effectiveStreak} ngày · Khiên đóng băng bảo vệ: ${streak.freezes ?? 1}`}
           >
             <Flame className="w-3.5 h-3.5 fill-current" />
-            {streak.count} ngày
+            {effectiveStreak} ngày
             <span
               className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold"
               style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue)' }}
@@ -156,9 +162,10 @@ export function HomeView() {
       {/* HERO DAILY FOCUS BANNER (Fixes v1 flat hierarchy & orphan SRS card!) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {/* Left Hero: YouTube Dictation Featured */}
-        <div
+        <button
+          type="button"
           onClick={() => openDictationLesson(featuredLesson.id)}
-          className="md:col-span-7 relative rounded-2xl p-5 sm:p-6 overflow-hidden cursor-pointer border transition-all hover:shadow-lg group flex flex-col justify-between"
+          className="md:col-span-7 relative rounded-2xl p-5 sm:p-6 overflow-hidden cursor-pointer border transition-all hover:shadow-lg group flex flex-col justify-between text-left"
           style={{
             background:
               'linear-gradient(135deg, var(--accent) 0%, #634C30 100%)',
@@ -179,7 +186,7 @@ export function HomeView() {
             </p>
           </div>
 
-          <div className="relative z-10 mt-5 flex items-center justify-between">
+          <div className="relative z-10 mt-5 w-full flex items-center justify-between">
             <span className="inline-flex items-center gap-2 bg-white text-[#2E2720] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm group-hover:translate-x-0.5 transition-transform">
               <Play className="w-3.5 h-3.5 fill-current" />
               Nghe & Chép ngay
@@ -188,14 +195,15 @@ export function HomeView() {
               hoặc dán link YouTube bất kỳ →
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Right Hero: SRS Daily Review */}
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('flashcard')}
-          className="md:col-span-5 bg-warm-card rounded-2xl p-5 sm:p-6 cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between"
+          className="md:col-span-5 bg-warm-card rounded-2xl p-5 sm:p-6 cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between text-left"
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="w-full flex items-start justify-between gap-2">
             <div>
               <span
                 className="inline-flex items-center gap-1.5 text-xs font-semibold"
@@ -223,13 +231,13 @@ export function HomeView() {
           </div>
 
           <div
-            className="mt-5 pt-3 border-t flex items-center justify-between text-xs font-semibold"
+            className="mt-5 pt-3 w-full border-t flex items-center justify-between text-xs font-semibold"
             style={{ borderColor: 'var(--border)', color: 'var(--accent)' }}
           >
             <span>Mở Flashcard SRS</span>
             <ArrowRight className="w-4 h-4" />
           </div>
-        </div>
+        </button>
       </div>
 
       {/* SYMMETRIC 4-STAT GRID (Zero orphan cards!) */}
@@ -272,7 +280,7 @@ export function HomeView() {
             <Trophy className="w-4 h-4" style={{ color: 'var(--gold)' }} />
           </div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
-            {quizStats.bestScore ? `${quizStats.bestScore}%` : '—'}
+            {quizStats.totalGames > 0 ? `${quizStats.bestScore}%` : '—'}
           </div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
             {quizStats.totalGames} lượt đã chơi

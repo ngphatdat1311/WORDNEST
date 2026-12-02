@@ -6,28 +6,70 @@ const MENU_ID = 'wordnest-capture-selection';
 // được nghĩa là app đang mở, từ sẽ vào thẳng app, không cần xếp hàng đợi.
 const DESKTOP_APP_URL = 'http://127.0.0.1:51789';
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: MENU_ID,
-    title: 'Thêm "%s" vào WordNest',
-    contexts: ['selection']
+let queueChain = Promise.resolve();
+
+function enqueueOp(fn) {
+  const next = queueChain.then(fn, fn);
+  queueChain = next.catch(() => {});
+  return next;
+}
+
+function registerContextMenu() {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: MENU_ID,
+      title: 'Thêm "%s" vào WordNest',
+      contexts: ['selection'],
+    });
   });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  registerContextMenu();
+  refreshBadge();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  registerContextMenu();
   refreshBadge();
 });
 
 chrome.contextMenus.onClicked.addListener((info) => {
   if (info.menuItemId !== MENU_ID || !info.selectionText) return;
-  captureWord(info.selectionText, info.pageUrl || '');
+  void enqueueOp(() => captureWord(info.selectionText, info.pageUrl || ''));
 });
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg && msg.type === 'CAPTURE_WORD' && msg.word) {
-    captureWord(msg.word, msg.pageUrl || '');
+    enqueueOp(() => captureWord(msg.word, msg.pageUrl || ''))
+      .then((ok) => sendResponse({ ok: Boolean(ok) }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
   }
   if (msg && msg.type === 'FLUSH_QUEUE') {
-    flushPendingToDesktopApp();
+    enqueueOp(() => flushPendingToDesktopApp())
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
   }
+  if (msg && msg.type === 'REMOVE_WORD' && msg.word) {
+    enqueueOp(() => removePendingWord(msg.word))
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  return false;
 });
+
+async function removePendingWord(rawWord) {
+  const target = String(rawWord || '').trim().toLowerCase();
+  if (!target) return;
+  const { pendingWords = [] } = await chrome.storage.local.get('pendingWords');
+  const next = pendingWords.filter((w) => String(w.word || '').trim().toLowerCase() !== target);
+  if (next.length !== pendingWords.length) {
+    await chrome.storage.local.set({ pendingWords: next });
+  }
+}
 
 function sanitizeWord(raw) {
   return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -35,7 +77,7 @@ function sanitizeWord(raw) {
 
 async function captureWord(rawWord, pageUrl) {
   const word = sanitizeWord(rawWord);
-  if (!word) return;
+  if (!word) return false;
 
   // Thử gửi trực tiếp cho app desktop trước — nếu app đang mở, từ vào ngay
   // hộp thư trên app, không cần qua hàng đợi/mở tab nào cả.
@@ -44,18 +86,19 @@ async function captureWord(rawWord, pageUrl) {
   if (sentToDesktopApp) {
     // App đang mở và đã nhận — không cần xếp hàng đợi cho từ này.
     // Nhân lúc app đang mở, đẩy luôn các từ cũ còn kẹt từ trước (nếu có).
-    flushPendingToDesktopApp();
+    await flushPendingToDesktopApp();
   } else {
     // App chưa mở — lưu vào hàng đợi để dùng cho bản web (content-bridge.js)
     // và để không mất từ, sẽ tự đẩy vào app ngay khi mở lại (xem flushPendingToDesktopApp).
     const { pendingWords = [] } = await chrome.storage.local.get('pendingWords');
-    const exists = pendingWords.some(w => w.word.toLowerCase() === word.toLowerCase());
+    const exists = pendingWords.some((w) => w.word.toLowerCase() === word.toLowerCase());
     if (!exists) {
       pendingWords.push({ word, pageUrl, ts: Date.now() });
       await chrome.storage.local.set({ pendingWords });
     }
   }
   notifyCaptured(word, sentToDesktopApp);
+  return true;
 }
 
 // Gọi khi: vừa capture 1 từ mới mà app đang mở (rất có thể các từ cũ trước đó
@@ -65,9 +108,14 @@ async function flushPendingToDesktopApp() {
   const { pendingWords = [] } = await chrome.storage.local.get('pendingWords');
   if (!pendingWords.length) return;
   const remaining = [];
-  for (const item of pendingWords) {
+  for (let i = 0; i < pendingWords.length; i++) {
+    const item = pendingWords[i];
     const ok = await sendToDesktopApp(item.word, item.pageUrl);
-    if (!ok) remaining.push(item);
+    if (!ok) {
+      // Desktop app is unreachable — stop immediately instead of waiting 1.5s × N items
+      remaining.push(...pendingWords.slice(i));
+      break;
+    }
   }
   if (remaining.length !== pendingWords.length) {
     await chrome.storage.local.set({ pendingWords: remaining });
@@ -75,15 +123,20 @@ async function flushPendingToDesktopApp() {
 }
 
 async function sendToDesktopApp(word, pageUrl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
   try {
     const resp = await fetch(`${DESKTOP_APP_URL}/capture`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ word, pageUrl }),
+      signal: controller.signal,
     });
     return resp.ok;
   } catch {
     return false; // app desktop không chạy — đây là tình huống bình thường, không phải lỗi
+  } finally {
+    clearTimeout(timer);
   }
 }
 

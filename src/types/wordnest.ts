@@ -46,6 +46,14 @@ export interface FolderItem {
   id: string;
   name: string;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface DeletedTombstone {
+  kind: 'word' | 'folder' | 'lesson';
+  id: string;
+  key?: string; // normalized word text or youtubeId for cross-device matching
+  deletedAt: string;
 }
 
 export interface TrashEntry {
@@ -150,6 +158,7 @@ export interface WordNestBackupV1 {
   words: Partial<WordItem>[];
   folders?: FolderItem[];
   trash?: TrashEntry[];
+  deletedItems?: DeletedTombstone[];
   streak?: StreakData;
   quizStats?: QuizStats;
   airCombatStats?: AirCombatStats;

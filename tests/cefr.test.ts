@@ -23,6 +23,15 @@ describe('CEFR Word Level Classification', () => {
     assert.equal(classifyWordCefr('procrastinating').level, 'medium');
     assert.equal(classifyWordCefr('figure out').level, 'medium');
   });
+
+  it('prefers exact band matches before lemma fallbacks and handles multi-word punctuation & accents', () => {
+    assert.equal(classifyWordCefr('hardly').level, 'medium');
+    assert.equal(classifyWordCefr('give up!').level, classifyWordCefr('give up').level);
+    assert.equal(classifyWordCefr('mitigate!').level, 'hard');
+    assert.equal(classifyWordCefr('   ').cefr, 'B1');
+    assert.equal(classifyWordCefr('café').level, 'easy');
+    assert.equal(classifyWordCefr('local politics').level, 'medium');
+  });
 });
 
 describe('Curated Vocabulary Starter Packs', () => {

@@ -62,9 +62,10 @@ describe('Zero-Data-Loss Storage & Update Safety', () => {
       await store.writeQueued(key, good1);
       await store.writeQueued(key, good2);
 
-      // Attempt to write truncated/invalid JSON — MUST be rejected without damaging good2
+      // Attempt to write truncated/invalid JSON or JSON array — MUST be rejected without damaging good2
       const badOk = await store.writeQueued(key, '{"state": {"words": [BROKEN');
       assert.equal(badOk, false);
+      assert.equal(await store.writeQueued(key, '[1,2,3]'), false);
       assert.equal(store.readSafe(key), good2);
 
       // Simulate sudden power-cut corrupting the primary file to 0 bytes
@@ -112,6 +113,35 @@ describe('Zero-Data-Loss Storage & Update Safety', () => {
       const newAppStore = createDurableStorage(tmpDir);
       const loaded = newAppStore.readSafe(key);
       assert.equal(loaded, lastSecondPayload);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+
+  it('respects removeSafe deletion tombstone without resurrecting daily backups, and never lets an invalid write cancel a valid one', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-tombstone-'));
+    try {
+      const store = createDurableStorage(tmpDir);
+      const key = 'wordnest-v2-storage';
+      const valid1 = JSON.stringify({ state: { words: [{ id: '1', word: 'alpha' }] } });
+      const valid2 = JSON.stringify({ state: { words: [{ id: '2', word: 'beta' }] } });
+
+      // Enqueue valid write immediately followed by invalid write -> valid write MUST persist
+      const [okValid, okInvalid] = await Promise.all([
+        store.writeQueued(key, valid1),
+        store.writeQueued(key, '{BROKEN_JSON'),
+      ]);
+      assert.equal(okValid, true);
+      assert.equal(okInvalid, false);
+      assert.equal(store.readSafe(key), valid1);
+
+      // removeSafe MUST prevent readSafe from resurrecting valid1 from daily backup!
+      await store.removeSafe(key);
+      assert.equal(store.readSafe(key), null);
+
+      // Subsequent write clears the deletion tombstone cleanly
+      assert.equal(await store.writeQueued(key, valid2), true);
+      assert.equal(store.readSafe(key), valid2);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }

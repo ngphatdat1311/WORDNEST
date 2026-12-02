@@ -124,4 +124,108 @@ describe('Conflict-Free Two-Way Sync Merge', () => {
     assert.equal(merged.airCombatStats?.bestScore, 1200);
     assert.equal(merged.airCombatStats?.bestWave, 6);
   });
+
+  it('respects deletion tombstones and remaps duplicate folder IDs without dangling references', () => {
+    const local: WordNestBackupV1 = {
+      words: [
+        { id: 'w-keep', word: 'keep', meaning: 'giữ', folderIds: ['f-local-ielts'], updatedAt: '2026-11-26T10:00:00.000Z' },
+      ],
+      folders: [{ id: 'f-local-ielts', name: 'IELTS', createdAt: '2026-11-01' }],
+      deletedItems: [
+        { kind: 'word', id: 'w-old', key: 'obsolete', deletedAt: '2026-11-26T12:00:00.000Z' },
+      ],
+    };
+
+    const remote: WordNestBackupV1 = {
+      words: [
+        { id: 'w-old', word: 'obsolete', meaning: 'lỗi thời', folderIds: [], updatedAt: '2026-11-26T09:00:00.000Z' },
+        { id: 'w-remote', word: 'fresh', meaning: 'mới', folderIds: ['f-remote-ielts'], updatedAt: '2026-11-26T11:00:00.000Z' },
+      ],
+      folders: [{ id: 'f-remote-ielts', name: 'IELTS', createdAt: '2026-11-02' }],
+      customLessons: [
+        {
+          id: 'audio-1',
+          youtubeId: '',
+          sourceType: 'audio',
+          audioUrl: 'blob:http://127.0.0.1:3000/dead-uuid',
+          title: 'IELTS Audio',
+          channel: 'Local',
+          category: 'ielts',
+          level: 'medium',
+          durationSec: 60,
+          thumbnail: '',
+          segments: [],
+          isCustom: true,
+          addedAt: '2026-11-26',
+        },
+      ],
+    };
+
+    const merged = mergeWordNestBackups(local, remote);
+    // Deleted word must NOT resurrect from remote!
+    assert.equal(merged.words.some((w) => w.word === 'obsolete'), false);
+    // Duplicate-name folders merged to 1, and remote word's folderId remapped to surviving folder ID!
+    assert.equal(merged.folders?.length, 1);
+    const survivingFolderId = merged.folders![0].id;
+    const freshWord = merged.words.find((w) => w.word === 'fresh');
+    assert.deepEqual(freshWord?.folderIds, [survivingFolderId]);
+    // Ephemeral blob: URL stripped on sync
+    assert.equal(merged.customLessons?.[0]?.audioUrl, undefined);
+  });
+
+  it('preserves restored folder membership and prunes stale trash/tombstones when an item is restored newer than deletion', () => {
+    const local: WordNestBackupV1 = {
+      words: [
+        {
+          id: 'w1',
+          word: 'phoenix',
+          meaning: 'phượng hoàng',
+          folderIds: ['f1'],
+          updatedAt: '2026-11-27T12:00:00.000Z',
+        },
+      ],
+      folders: [
+        { id: 'f1', name: 'Mythology', createdAt: '2026-11-01', updatedAt: '2026-11-27T12:00:00.000Z' },
+      ],
+      trash: [],
+      deletedItems: [],
+    };
+
+    const remote: WordNestBackupV1 = {
+      words: [],
+      folders: [],
+      trash: [
+        {
+          kind: 'word',
+          deletedAt: '2026-11-27T10:00:00.000Z',
+          data: {
+            id: 'w1',
+            word: 'phoenix',
+            phonetic: '',
+            meaning: 'phượng hoàng',
+            example: '',
+            type: 'noun',
+            category: '',
+            level: 'medium',
+            mastery: 0,
+            known: 0,
+            seen: 0,
+            folderIds: ['f1'],
+            addedAt: '2026-11-01',
+          },
+        },
+      ],
+      deletedItems: [
+        { kind: 'word', id: 'w1', key: 'phoenix', deletedAt: '2026-11-27T10:00:00.000Z' },
+        { kind: 'folder', id: 'f1', deletedAt: '2026-11-27T10:00:00.000Z' },
+      ],
+    };
+
+    const merged = mergeWordNestBackups(local, remote);
+    assert.equal(merged.folders?.length, 1);
+    assert.equal(merged.words.length, 1);
+    assert.deepEqual(merged.words[0].folderIds, ['f1']);
+    assert.equal(merged.trash?.length, 0);
+    assert.equal(merged.deletedItems?.length, 0);
+  });
 });

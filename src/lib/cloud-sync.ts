@@ -2,7 +2,7 @@ import { CloudSyncConfig, WordNestBackupV1 } from '@/types/wordnest';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
 
 /**
- * WordNest 2.1 Cloud Sync Adapter (Zero extra SDK dependency).
+ * WordNest 2.5 Cloud Sync Adapter (Zero extra SDK dependency).
  *
  * RECOMMENDED SECURE SCHEMA (Supabase Auth + Strict Row-Level Security):
  *   create table if not exists wordnest_user_sync (
@@ -15,13 +15,42 @@ import { mergeWordNestBackups } from '@/lib/sync-merge';
  *     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
  */
 
+const CLOUD_TIMEOUT_MS = 15000;
+
+function isSafeSupabaseUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:') return true;
+    // Allow plain HTTP strictly for local Supabase CLI development
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function safeReadJson(res: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed = (await res.json()) as unknown;
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveSupabaseEndpoints(config: CloudSyncConfig): {
   url: string;
   anonKey: string;
 } {
-  const url = (config.supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL || '')
+  const rawUrl = (config.supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL || '')
     .trim()
     .replace(/\/+$/, '');
+  const url = rawUrl && isSafeSupabaseUrl(rawUrl) ? rawUrl : '';
   const anonKey = (config.supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
   return { url, anonKey };
 }
@@ -43,35 +72,40 @@ export async function signUpWithEmail(
 ): Promise<AuthSessionResult> {
   const { url, anonKey } = resolveSupabaseEndpoints(config);
   if (!url || !anonKey) {
-    return { ok: false, error: 'Thiếu Supabase URL hoặc Anon Key.' };
+    return { ok: false, error: 'Thiếu hoặc sai định dạng HTTPS Supabase URL / Anon Key.' };
   }
   try {
     const res = await fetch(`${url}/auth/v1/signup`, {
       method: 'POST',
       headers: { apikey: anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email.trim(), password }),
+      signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
     });
-    const data = await res.json();
+    const data = await safeReadJson(res);
     if (!res.ok) {
       return {
         ok: false,
-        error: data?.msg || data?.error_description || `Đăng ký thất bại (${res.status})`,
+        error:
+          (typeof data?.msg === 'string' && data.msg) ||
+          (typeof data?.error_description === 'string' && data.error_description) ||
+          `Đăng ký thất bại (${res.status})`,
       };
     }
-    if (!data.access_token) {
+    const userObj = (data?.user as Record<string, unknown> | undefined) || undefined;
+    if (!data?.access_token) {
       return {
         ok: true,
         needsEmailConfirm: true,
         email: email.trim(),
-        userId: data?.user?.id,
+        userId: typeof userObj?.id === 'string' ? userObj.id : undefined,
       };
     }
     return {
       ok: true,
-      userId: data.user?.id,
-      email: data.user?.email || email.trim(),
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
+      userId: typeof userObj?.id === 'string' ? userObj.id : undefined,
+      email: typeof userObj?.email === 'string' ? userObj.email : email.trim(),
+      accessToken: String(data.access_token),
+      refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : undefined,
     };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
@@ -85,30 +119,52 @@ export async function signInWithEmail(
 ): Promise<AuthSessionResult> {
   const { url, anonKey } = resolveSupabaseEndpoints(config);
   if (!url || !anonKey) {
-    return { ok: false, error: 'Thiếu Supabase URL hoặc Anon Key.' };
+    return { ok: false, error: 'Thiếu hoặc sai định dạng HTTPS Supabase URL / Anon Key.' };
   }
   try {
     const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
       headers: { apikey: anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email.trim(), password }),
+      signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
     });
-    const data = await res.json();
-    if (!res.ok) {
+    const data = await safeReadJson(res);
+    if (!res.ok || !data?.access_token) {
       return {
         ok: false,
-        error: data?.error_description || data?.msg || `Đăng nhập thất bại (${res.status})`,
+        error:
+          (typeof data?.error_description === 'string' && data.error_description) ||
+          (typeof data?.msg === 'string' && data.msg) ||
+          `Đăng nhập thất bại (${res.status})`,
       };
     }
+    const userObj = (data.user as Record<string, unknown> | undefined) || undefined;
     return {
       ok: true,
-      userId: data.user?.id,
-      email: data.user?.email || email.trim(),
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
+      userId: typeof userObj?.id === 'string' ? userObj.id : undefined,
+      email: typeof userObj?.email === 'string' ? userObj.email : email.trim(),
+      accessToken: String(data.access_token),
+      refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : undefined,
     };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
+  }
+}
+
+export async function signOutFromSupabase(config: CloudSyncConfig): Promise<void> {
+  const { url, anonKey } = resolveSupabaseEndpoints(config);
+  if (!url || !anonKey || !config.accessToken) return;
+  try {
+    await fetch(`${url}/auth/v1/logout`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${config.accessToken}`,
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Best-effort remote revocation
   }
 }
 
@@ -122,17 +178,19 @@ async function refreshSession(
       method: 'POST',
       headers: { apikey: anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
     });
-    const data = await res.json();
-    if (!res.ok || !data.access_token) {
+    const data = await safeReadJson(res);
+    if (!res.ok || !data?.access_token) {
       return { ok: false, error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' };
     }
+    const userObj = (data.user as Record<string, unknown> | undefined) || undefined;
     return {
       ok: true,
-      userId: data.user?.id,
-      email: data.user?.email,
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token || refreshToken,
+      userId: typeof userObj?.id === 'string' ? userObj.id : undefined,
+      email: typeof userObj?.email === 'string' ? userObj.email : undefined,
+      accessToken: String(data.access_token),
+      refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : refreshToken,
     };
   } catch {
     return { ok: false, error: 'Không thể làm mới phiên đăng nhập.' };
@@ -149,13 +207,15 @@ export async function pushToSupabase(
 ): Promise<{
   ok: boolean;
   error?: string;
+  sessionExpired?: boolean;
   syncedAt?: string;
   refreshedAuth?: Partial<CloudSyncConfig>;
 }> {
   const { url, anonKey } = resolveSupabaseEndpoints(config);
   const useAccount = isAccountSyncReady(config);
+  const cleanSyncCode = (config.syncCode || '').trim();
 
-  if (!url || !anonKey || (!useAccount && !config.syncCode)) {
+  if (!url || !anonKey || (!useAccount && !cleanSyncCode)) {
     return { ok: false, error: 'Thiếu thông tin kết nối Supabase (đăng nhập tài khoản hoặc Mã đồng bộ).' };
   }
 
@@ -167,7 +227,7 @@ export async function pushToSupabase(
       : `${url}/rest/v1/wordnest_sync`;
     const bodyObj = useAccount
       ? { user_id: config.userId, payload, updated_at: syncedAt }
-      : { sync_code: config.syncCode.trim(), payload, updated_at: syncedAt };
+      : { sync_code: cleanSyncCode, payload, updated_at: syncedAt };
 
     return fetch(endpoint, {
       method: 'POST',
@@ -178,13 +238,14 @@ export async function pushToSupabase(
         Prefer: 'resolution=merge-duplicates',
       },
       body: JSON.stringify(bodyObj),
+      signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
     });
   };
 
+  let refreshedAuth: Partial<CloudSyncConfig> | undefined;
   try {
     let token = useAccount ? config.accessToken! : anonKey;
     let res = await sendRequest(token);
-    let refreshedAuth: Partial<CloudSyncConfig> | undefined;
 
     if (res.status === 401 && useAccount && config.refreshToken) {
       const ref = await refreshSession(url, anonKey, config.refreshToken);
@@ -195,16 +256,27 @@ export async function pushToSupabase(
           refreshToken: ref.refreshToken,
         };
         res = await sendRequest(token);
+      } else {
+        return {
+          ok: false,
+          sessionExpired: true,
+          error: ref.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        };
       }
     }
 
     if (!res.ok) {
       const msg = await res.text();
-      return { ok: false, error: `Lỗi đẩy dữ liệu (${res.status}): ${msg.slice(0, 120)}` };
+      return {
+        ok: false,
+        sessionExpired: res.status === 401 && useAccount,
+        refreshedAuth,
+        error: `Lỗi đẩy dữ liệu (${res.status}): ${msg.slice(0, 120)}`,
+      };
     }
     return { ok: true, syncedAt, refreshedAuth };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
+    return { ok: false, refreshedAuth, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
   }
 }
 
@@ -213,6 +285,7 @@ export async function pullFromSupabase(
 ): Promise<{
   ok: boolean;
   notFound?: boolean;
+  sessionExpired?: boolean;
   payload?: WordNestBackupV1;
   updatedAt?: string;
   error?: string;
@@ -220,27 +293,29 @@ export async function pullFromSupabase(
 }> {
   const { url, anonKey } = resolveSupabaseEndpoints(config);
   const useAccount = isAccountSyncReady(config);
+  const cleanSyncCode = (config.syncCode || '').trim();
 
-  if (!url || !anonKey || (!useAccount && !config.syncCode)) {
+  if (!url || !anonKey || (!useAccount && !cleanSyncCode)) {
     return { ok: false, error: 'Thiếu thông tin kết nối Supabase (đăng nhập tài khoản hoặc Mã đồng bộ).' };
   }
 
   const fetchRows = async (bearerToken: string) => {
     const queryUrl = useAccount
       ? `${url}/rest/v1/wordnest_user_sync?user_id=eq.${encodeURIComponent(config.userId!)}&select=payload,updated_at&limit=1`
-      : `${url}/rest/v1/wordnest_sync?sync_code=eq.${encodeURIComponent(config.syncCode.trim())}&select=payload,updated_at&limit=1`;
+      : `${url}/rest/v1/wordnest_sync?sync_code=eq.${encodeURIComponent(cleanSyncCode)}&select=payload,updated_at&limit=1`;
     return fetch(queryUrl, {
       headers: {
         apikey: anonKey,
         Authorization: `Bearer ${bearerToken}`,
       },
+      signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
     });
   };
 
+  let refreshedAuth: Partial<CloudSyncConfig> | undefined;
   try {
     let token = useAccount ? config.accessToken! : anonKey;
     let res = await fetchRows(token);
-    let refreshedAuth: Partial<CloudSyncConfig> | undefined;
 
     if (res.status === 401 && useAccount && config.refreshToken) {
       const ref = await refreshSession(url, anonKey, config.refreshToken);
@@ -251,15 +326,26 @@ export async function pullFromSupabase(
           refreshToken: ref.refreshToken,
         };
         res = await fetchRows(token);
+      } else {
+        return {
+          ok: false,
+          sessionExpired: true,
+          error: ref.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        };
       }
     }
 
     if (!res.ok) {
-      return { ok: false, error: `Lỗi tải dữ liệu (${res.status})` };
+      return {
+        ok: false,
+        sessionExpired: res.status === 401 && useAccount,
+        refreshedAuth,
+        error: `Lỗi tải dữ liệu (${res.status})`,
+      };
     }
 
     const rows = (await res.json()) as Array<{ payload: WordNestBackupV1; updated_at: string }>;
-    if (!rows.length || !rows[0]?.payload) {
+    if (!Array.isArray(rows) || !rows.length || !rows[0]?.payload) {
       return {
         ok: false,
         notFound: true,
@@ -270,14 +356,14 @@ export async function pullFromSupabase(
 
     return { ok: true, payload: rows[0].payload, updatedAt: rows[0].updated_at, refreshedAuth };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
+    return { ok: false, refreshedAuth, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
   }
 }
 
 /**
  * Conflict-free Two-Way Sync:
- * Pulls remote snapshot -> merges per-record with local -> pushes merged result back.
- * Studying offline on phone + laptop simultaneously will NEVER wipe either device's progress.
+ * Pulls remote snapshot -> merges per-record (with deletion tombstones) -> pushes merged result back.
+ * Always preserves rotated Supabase refresh tokens even when a follow-up request fails.
  */
 export async function syncTwoWayWithSupabase(
   config: CloudSyncConfig,
@@ -286,6 +372,7 @@ export async function syncTwoWayWithSupabase(
   ok: boolean;
   mergedPayload?: WordNestBackupV1;
   syncedAt?: string;
+  sessionExpired?: boolean;
   refreshedAuth?: Partial<CloudSyncConfig>;
   error?: string;
 }> {
@@ -294,28 +381,43 @@ export async function syncTwoWayWithSupabase(
     ? { ...config, ...pullRes.refreshedAuth }
     : config;
 
+  if (!pullRes.ok && !pullRes.notFound) {
+    return {
+      ok: false,
+      sessionExpired: pullRes.sessionExpired,
+      refreshedAuth: pullRes.refreshedAuth,
+      error: pullRes.error,
+    };
+  }
+
   // If remote doesn't exist yet (first-ever sync), push local directly
   const mergedPayload =
     pullRes.ok && pullRes.payload
       ? mergeWordNestBackups(localBackup, pullRes.payload)
       : localBackup;
 
-  if (!pullRes.ok && !pullRes.notFound) {
-    return { ok: false, error: pullRes.error };
-  }
-
   const pushRes = await pushToSupabase(workingConfig, mergedPayload);
+  const combinedAuth =
+    pullRes.refreshedAuth || pushRes.refreshedAuth
+      ? {
+          ...(pullRes.refreshedAuth || {}),
+          ...(pushRes.refreshedAuth || {}),
+        }
+      : undefined;
+
   if (!pushRes.ok) {
-    return { ok: false, error: pushRes.error };
+    return {
+      ok: false,
+      sessionExpired: pushRes.sessionExpired,
+      refreshedAuth: combinedAuth,
+      error: pushRes.error,
+    };
   }
 
   return {
     ok: true,
     mergedPayload,
     syncedAt: pushRes.syncedAt,
-    refreshedAuth: {
-      ...(pullRes.refreshedAuth || {}),
-      ...(pushRes.refreshedAuth || {}),
-    },
+    refreshedAuth: combinedAuth,
   };
 }

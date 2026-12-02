@@ -51,6 +51,13 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const handleClose = React.useCallback(() => {
+    setQuery('');
+    setSelectedIdx(0);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +91,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
         subtitle: 'Mở khung tra IPA, phát âm bản ngữ và nghĩa tiếng Việt ngay',
         icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />,
         onSelect: () => {
-          onClose();
+          handleClose();
           onLookupWord(clean);
         },
       });
@@ -110,7 +117,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           icon: <BookOpen className="w-4 h-4" style={{ color: 'var(--green)' }} />,
           pronounceText: w.word,
           onSelect: () => {
-            onClose();
+            handleClose();
             onLookupWord(w.word);
           },
         });
@@ -139,7 +146,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
         icon: <Headphones className="w-4 h-4" style={{ color: 'var(--accent)' }} />,
         onSelect: () => {
           openDictationLesson(lesson.id);
-          onClose();
+          handleClose();
         },
       });
     }
@@ -159,7 +166,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           icon: act.icon,
           onSelect: () => {
             setActiveTab(act.id);
-            onClose();
+            handleClose();
           },
         });
       }
@@ -174,22 +181,60 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
         icon: theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />,
         onSelect: () => {
           toggleTheme();
-          onClose();
+          handleClose();
         },
       });
     }
 
     return list;
-  }, [query, words, customLessons, theme, onClose, onLookupWord, openDictationLesson, setActiveTab, toggleTheme]);
+  }, [query, words, customLessons, theme, handleClose, onLookupWord, openDictationLesson, setActiveTab, toggleTheme]);
 
   const safeIdx = entries.length > 0 ? Math.min(selectedIdx, entries.length - 1) : 0;
+
+  // Scroll highlighted option into view when navigating with keyboard
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const activeEl = listRef.current.querySelector<HTMLElement>(`[data-palette-idx="${safeIdx}"]`);
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [open, safeIdx]);
+
+  // Capture Escape / navigation keys even if focus leaves the input (e.g. speaker button)
+  useEffect(() => {
+    if (!open) return;
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIdx(Math.min(Math.max(0, entries.length - 1), safeIdx + 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIdx(Math.max(0, safeIdx - 1));
+      } else if (e.key === 'Enter' && entries[safeIdx]) {
+        const target = e.target as HTMLElement | null;
+        if (target instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        e.stopPropagation();
+        entries[safeIdx].onSelect();
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown, true);
+    return () => window.removeEventListener('keydown', onWindowKeyDown, true);
+  }, [open, handleClose, entries, safeIdx]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-start justify-center pt-[10vh] px-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[60] bg-black/45 backdrop-blur-[2px] flex items-start justify-center pt-[10vh] px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tìm kiếm nhanh"
+      onClick={handleClose}
     >
       <div
         className="w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden"
@@ -204,25 +249,15 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={entries.length > 0}
+            aria-controls="wordnest-palette-list"
+            aria-activedescendant={entries[safeIdx] ? `wordnest-palette-opt-${safeIdx}` : undefined}
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIdx(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                onClose();
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setSelectedIdx((i) => Math.min(entries.length - 1, i + 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setSelectedIdx((i) => Math.max(0, i - 1));
-              } else if (e.key === 'Enter' && entries[safeIdx]) {
-                e.preventDefault();
-                entries[safeIdx].onSelect();
-              }
             }}
             placeholder="Tìm từ vựng, mở nhanh video YouTube, tra từ mới hoặc chuyển mục..."
             className="flex-1 bg-transparent text-sm outline-none"
@@ -230,7 +265,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1 rounded-lg cursor-pointer"
             style={{ color: 'var(--text3)' }}
             aria-label="Đóng tìm kiếm nhanh"
@@ -239,7 +274,12 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2 space-y-0.5">
+        <div
+          id="wordnest-palette-list"
+          ref={listRef}
+          role="listbox"
+          className="max-h-[60vh] overflow-y-auto p-2 space-y-0.5"
+        >
           {entries.length === 0 ? (
             <div className="py-10 text-center text-xs" style={{ color: 'var(--text3)' }}>
               Không tìm thấy kết quả phù hợp cho &ldquo;{query}&rdquo;.
@@ -250,6 +290,10 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
               return (
                 <div
                   key={item.id}
+                  id={`wordnest-palette-opt-${idx}`}
+                  role="option"
+                  aria-selected={active}
+                  data-palette-idx={idx}
                   onMouseEnter={() => setSelectedIdx(idx)}
                   onClick={item.onSelect}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors"

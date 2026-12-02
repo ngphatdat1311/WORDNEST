@@ -24,6 +24,7 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
@@ -67,7 +68,7 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const recIdRef = useRef(0);
   const recStartRef = useRef<number>(0);
   const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
   const playbackAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -75,6 +76,11 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
   const meterAudioCtxRef = useRef<AudioContext | null>(null);
   const compareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordedUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  const startingRef = useRef(false);
+  const sessionTokenRef = useRef(0);
+  const chimePlayedRef = useRef(false);
+  const playingBackRef = useRef(false);
 
   const canRecord = useMemo(() => isMediaRecorderSupported(), []);
   const canSpeechScore = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
@@ -96,42 +102,59 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
       meterAudioCtxRef.current.close().catch(() => {});
       meterAudioCtxRef.current = null;
     }
-    setMicLevel(0);
+    if (mountedRef.current) setMicLevel(0);
   }, []);
 
-  const stopRecordingHardware = useCallback(() => {
-    try {
-      speechRecRef.current?.stop();
-    } catch {
-      // ignore
-    }
-    speechRecRef.current = null;
+  const stopRecordingHardware = useCallback(
+    (abortSpeech = false) => {
+      sessionTokenRef.current += 1;
+      startingRef.current = false;
 
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {
-        // ignore
+      if (speechRecRef.current) {
+        const rec = speechRecRef.current;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        try {
+          if (abortSpeech && typeof rec.abort === 'function') rec.abort();
+          else rec.stop();
+        } catch {
+          // ignore
+        }
+        speechRecRef.current = null;
       }
-    }
-    mediaRecorderRef.current = null;
 
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
-      mediaStreamRef.current = null;
-    }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      mediaRecorderRef.current = null;
 
-    cleanupMeter();
-    setRecording(false);
-  }, [cleanupMeter]);
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+      }
+
+      cleanupMeter();
+      if (mountedRef.current) setRecording(false);
+    },
+    [cleanupMeter]
+  );
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      stopRecordingHardware();
+      mountedRef.current = false;
+      stopRecordingHardware(true);
       if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
       playbackAudioRef.current?.pause();
+      playingBackRef.current = false;
       if (recordedUrlRef.current) {
         URL.revokeObjectURL(recordedUrlRef.current);
+        recordedUrlRef.current = null;
       }
     };
   }, [stopRecordingHardware]);
@@ -151,6 +174,7 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
       const data = new Uint8Array(analyser.frequencyBinCount);
 
       const tick = () => {
+        if (!mountedRef.current) return;
         analyser.getByteTimeDomainData(data);
         let sum = 0;
         for (let i = 0; i < data.length; i++) {
@@ -168,8 +192,8 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
   };
 
   const toggleRecording = async () => {
-    if (recording) {
-      stopRecordingHardware();
+    if (recording || startingRef.current) {
+      stopRecordingHardware(false);
       return;
     }
 
@@ -178,31 +202,50 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
       return;
     }
 
+    if (compareTimerRef.current) {
+      clearTimeout(compareTimerRef.current);
+      compareTimerRef.current = null;
+    }
+
+    startingRef.current = true;
+    const myToken = ++sessionTokenRef.current;
+    chimePlayedRef.current = false;
+
     setErrorMsg('');
     setRecordedForText(targetText);
     setSpoken('');
     playbackAudioRef.current?.pause();
+    playingBackRef.current = false;
     setPlayingBack(false);
 
     // 1. Start MediaRecorder (universal Record & Compare on Electron + all browsers)
     if (canRecord) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Guard against unmount or cancellation while getUserMedia permission prompt was pending!
+        if (!mountedRef.current || sessionTokenRef.current !== myToken) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
         mediaStreamRef.current = stream;
-        chunksRef.current = [];
-        recStartRef.current = Date.now();
+        const localChunks: Blob[] = [];
+        const myRecId = ++recIdRef.current;
+        const myStartedAt = Date.now();
+        recStartRef.current = myStartedAt;
 
         const recorder = new MediaRecorder(stream);
         mediaRecorderRef.current = recorder;
 
         recorder.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) {
-            chunksRef.current.push(ev.data);
+            localChunks.push(ev.data);
           }
         };
 
         recorder.onstop = () => {
-          const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+          if (!mountedRef.current || recIdRef.current !== myRecId) return;
+          const blob = new Blob(localChunks, { type: recorder.mimeType || 'audio/webm' });
           if (blob.size > 0) {
             if (recordedUrlRef.current) {
               URL.revokeObjectURL(recordedUrlRef.current);
@@ -211,7 +254,7 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
             recordedUrlRef.current = nextUrl;
             setRecordedUrl(nextUrl);
             setRecordedDurationSec(
-              Math.max(0.5, Number(((Date.now() - recStartRef.current) / 1000).toFixed(1)))
+              Math.max(0.5, Number(((Date.now() - myStartedAt) / 1000).toFixed(1)))
             );
           }
         };
@@ -219,10 +262,18 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
         recorder.start();
         startLiveMeter(stream);
       } catch {
-        setErrorMsg('Không thể mở Microphone. Hãy kiểm tra quyền truy cập micro của hệ thống/trình duyệt.');
-        stopRecordingHardware();
+        startingRef.current = false;
+        if (mountedRef.current) {
+          setErrorMsg('Không thể mở Microphone. Hãy kiểm tra quyền truy cập micro của hệ thống/trình duyệt.');
+        }
+        stopRecordingHardware(true);
         return;
       }
+    }
+
+    if (!mountedRef.current || sessionTokenRef.current !== myToken) {
+      startingRef.current = false;
+      return;
     }
 
     // 2. Optionally run Web Speech API word-match scoring in parallel (Chrome/Safari Web)
@@ -234,6 +285,7 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
         rec.interimResults = true;
         rec.continuous = true;
         rec.onresult = (e) => {
+          if (!mountedRef.current || sessionTokenRef.current !== myToken) return;
           let full = '';
           let isFinal = false;
           for (let i = 0; i < e.results.length; i++) {
@@ -242,9 +294,10 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
           }
           const trimmed = full.trim();
           setSpoken(trimmed);
-          if (isFinal && trimmed) {
+          if (isFinal && trimmed && !chimePlayedRef.current) {
             const res = evaluateShadowing(targetText, trimmed);
             if (res.score >= 80) {
+              chimePlayedRef.current = true;
               playChime('success');
               vibrateLight(18);
             }
@@ -252,6 +305,14 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
         };
         rec.onerror = () => {
           // Silently degrade to Record & Compare if browser speech cloud is unavailable
+          if (!canRecord && mountedRef.current) {
+            setRecording(false);
+          }
+        };
+        rec.onend = () => {
+          if (!canRecord && mountedRef.current) {
+            setRecording(false);
+          }
         };
         rec.start();
         speechRecRef.current = rec;
@@ -260,32 +321,72 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
       }
     }
 
-    setRecording(true);
-    vibrateLight(12);
+    startingRef.current = false;
+    if (mountedRef.current) {
+      setRecording(true);
+      vibrateLight(12);
+    }
   };
+
+  const startSelfPlayback = useCallback(() => {
+    if (!activeRecordedUrl) return;
+    playbackAudioRef.current?.pause();
+    const audio = new Audio(activeRecordedUrl);
+    playbackAudioRef.current = audio;
+    audio.onended = () => {
+      playingBackRef.current = false;
+      if (mountedRef.current) setPlayingBack(false);
+    };
+    audio.onerror = () => {
+      playingBackRef.current = false;
+      if (mountedRef.current) setPlayingBack(false);
+    };
+    playingBackRef.current = true;
+    setPlayingBack(true);
+    audio.play().catch(() => {
+      playingBackRef.current = false;
+      if (mountedRef.current) setPlayingBack(false);
+    });
+  }, [activeRecordedUrl]);
+
+  const cancelCompareAndPlayback = useCallback(() => {
+    if (compareTimerRef.current) {
+      clearTimeout(compareTimerRef.current);
+      compareTimerRef.current = null;
+    }
+    if (playbackAudioRef.current) {
+      playbackAudioRef.current.pause();
+    }
+    playingBackRef.current = false;
+    setPlayingBack(false);
+  }, []);
 
   const playSelfRecording = useCallback(() => {
     if (!activeRecordedUrl) return;
-    if (playingBack && playbackAudioRef.current) {
+    if (compareTimerRef.current) {
+      clearTimeout(compareTimerRef.current);
+      compareTimerRef.current = null;
+    }
+    if (playingBackRef.current && playbackAudioRef.current) {
       playbackAudioRef.current.pause();
+      playingBackRef.current = false;
       setPlayingBack(false);
       return;
     }
-    const audio = new Audio(activeRecordedUrl);
-    playbackAudioRef.current = audio;
-    audio.onended = () => setPlayingBack(false);
-    audio.onerror = () => setPlayingBack(false);
-    setPlayingBack(true);
-    audio.play().catch(() => setPlayingBack(false));
-  }, [activeRecordedUrl, playingBack]);
+    startSelfPlayback();
+  }, [activeRecordedUrl, startSelfPlayback]);
 
   const handleCompareWithNative = () => {
     if (!activeRecordedUrl) return;
     if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
+    playbackAudioRef.current?.pause();
+    playingBackRef.current = false;
+    setPlayingBack(false);
     onReplayAudio();
     const wordEstimateMs = Math.min(7500, Math.max(2200, targetText.split(/\s+/).length * 360));
     compareTimerRef.current = setTimeout(() => {
-      playSelfRecording();
+      compareTimerRef.current = null;
+      if (mountedRef.current) startSelfPlayback();
     }, wordEstimateMs);
   };
 
@@ -334,7 +435,10 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={onReplayAudio}
+            onClick={() => {
+              cancelCompareAndPlayback();
+              onReplayAudio();
+            }}
             className="px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
             style={{
               backgroundColor: 'var(--card)',
@@ -348,7 +452,10 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
 
           <button
             type="button"
-            onClick={() => speakEnglish(targetText, 0.78)}
+            onClick={() => {
+              cancelCompareAndPlayback();
+              speakEnglish(targetText, 0.78);
+            }}
             className="px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
             style={{
               backgroundColor: 'var(--card)',

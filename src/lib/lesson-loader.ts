@@ -8,8 +8,9 @@ const inflightMap = new Map<string, Promise<TranscriptSegment[]>>();
  * its full transcript segments to be loaded into memory.
  */
 export function getLessonSegmentCount(lesson: DictationLesson): number {
-  if (lesson.segments.length > 0) return lesson.segments.length;
-  return lesson.segmentCount ?? 0;
+  const segs = Array.isArray(lesson?.segments) ? lesson.segments : [];
+  if (segs.length > 0) return segs.length;
+  return lesson?.segmentCount ?? 0;
 }
 
 /**
@@ -20,18 +21,32 @@ export async function loadCuratedLessonSegments(
   lessonId: string
 ): Promise<TranscriptSegment[]> {
   const cached = segmentCache.get(lessonId);
-  if (cached) return cached;
+  if (cached) return cached.map((s) => ({ ...s }));
 
   const existing = inflightMap.get(lessonId);
-  if (existing) return existing;
+  if (existing) return existing.then((list) => list.map((s) => ({ ...s })));
 
-  const req = fetch(`/lessons/${encodeURIComponent(lessonId)}.json`)
+  const req = fetch(`/lessons/${encodeURIComponent(lessonId)}.json`, {
+    signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
+  })
     .then(async (res) => {
       if (!res.ok) return [];
-      const data = (await res.json()) as TranscriptSegment[];
-      if (Array.isArray(data) && data.length > 0) {
-        segmentCache.set(lessonId, data);
-        return data;
+      const data = (await res.json()) as unknown;
+      if (!Array.isArray(data)) return [];
+      const valid = data.filter(
+        (s): s is TranscriptSegment =>
+          Boolean(s) &&
+          typeof s === 'object' &&
+          typeof (s as TranscriptSegment).id === 'string' &&
+          typeof (s as TranscriptSegment).text === 'string' &&
+          typeof (s as TranscriptSegment).start === 'number' &&
+          Number.isFinite((s as TranscriptSegment).start) &&
+          typeof (s as TranscriptSegment).end === 'number' &&
+          Number.isFinite((s as TranscriptSegment).end)
+      );
+      if (valid.length > 0) {
+        segmentCache.set(lessonId, valid);
+        return valid.map((s) => ({ ...s }));
       }
       return [];
     })
@@ -45,5 +60,6 @@ export async function loadCuratedLessonSegments(
 }
 
 export function getCachedLessonSegments(lessonId: string): TranscriptSegment[] | undefined {
-  return segmentCache.get(lessonId);
+  const cached = segmentCache.get(lessonId);
+  return cached ? cached.map((s) => ({ ...s })) : undefined;
 }

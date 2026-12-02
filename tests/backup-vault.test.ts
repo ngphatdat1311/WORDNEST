@@ -18,7 +18,12 @@ describe('Protected Auto-Backup Vault (Encrypted, Lightweight & Delete-Locked)',
       const mgr = createBackupVaultManager({
         userDataDir,
         defaultVaultDir: vaultDir,
+        forbiddenDirs: [tmpRoot],
       });
+
+      // Must reject forbidden root directories
+      const badDirRes = mgr.setupVault({ password: 'TestPass123', vaultDir: tmpRoot });
+      assert.equal(badDirRes.ok, false);
 
       const setupRes = mgr.setupVault({ password: 'TestPass123', vaultDir });
       assert.equal(setupRes.ok, true);
@@ -92,6 +97,49 @@ describe('Protected Auto-Backup Vault (Encrypted, Lightweight & Delete-Locked)',
       } catch {
         // ignore transient Windows Defender/indexer lock on OS temp folder cleanup
       }
+    }
+  });
+
+  it('rejects unsafe vault paths (userData subdirectory, forbidden ancestor, symlink) and handles whitespace vaultDir', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-vault-safe-'));
+    const userDataDir = path.join(tmpRoot, 'userdata');
+    const defaultVault = path.join(tmpRoot, 'default-vault');
+    const forbiddenSub = path.join(tmpRoot, 'home', 'docs');
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.mkdirSync(forbiddenSub, { recursive: true });
+
+    try {
+      const mgr = createBackupVaultManager({
+        userDataDir,
+        defaultVaultDir: defaultVault,
+        forbiddenDirs: [forbiddenSub],
+      });
+
+      // Must reject subdirectory inside userDataDir
+      const inUserData = mgr.setupVault({
+        password: 'SafePass123',
+        vaultDir: path.join(userDataDir, 'nested'),
+      });
+      assert.equal(inUserData.ok, false);
+
+      // Must reject ancestor of a forbidden directory (e.g. home dir containing Documents)
+      const ancestor = mgr.setupVault({
+        password: 'SafePass123',
+        vaultDir: path.join(tmpRoot, 'home'),
+      });
+      assert.equal(ancestor.ok, false);
+
+      // Whitespace-only vaultDir must safely fall back to defaultVaultDir (never process.cwd()!)
+      const wsRes = mgr.setupVault({ password: 'SafePass123', vaultDir: '   ' });
+      assert.equal(wsRes.ok, true);
+      assert.equal(wsRes.status.vaultDir, defaultVault);
+    } finally {
+      try {
+        unlockDirAndFiles(defaultVault);
+      } catch {
+        // ignore
+      }
+      fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
 });

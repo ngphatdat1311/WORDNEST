@@ -13,12 +13,28 @@ if (!fs.existsSync(standaloneDir)) {
   process.exit(1);
 }
 
-if (fs.existsSync(staticSrc)) {
-  fs.cpSync(staticSrc, staticDst, { recursive: true, force: true });
+if (!fs.existsSync(staticSrc)) {
+  console.error('Error: .next/static not found. Run "npm run build" first.');
+  process.exit(1);
 }
 
-if (fs.existsSync(publicSrc)) {
-  fs.cpSync(publicSrc, publicDst, { recursive: true, force: true });
+if (!fs.existsSync(publicSrc)) {
+  console.error('Error: public/ directory not found.');
+  process.exit(1);
+}
+
+// Clean stale static/public copies before copying fresh build outputs
+fs.rmSync(staticDst, { recursive: true, force: true });
+fs.cpSync(staticSrc, staticDst, { recursive: true, force: true });
+
+fs.rmSync(publicDst, { recursive: true, force: true });
+fs.cpSync(publicSrc, publicDst, { recursive: true, force: true });
+
+// Strip any accidental local .env* files from standalone output
+for (const entry of fs.readdirSync(standaloneDir)) {
+  if (entry.startsWith('.env')) {
+    fs.rmSync(path.join(standaloneDir, entry), { force: true });
+  }
 }
 
 // WordNest uses `images: { unoptimized: true }`, so native sharp/@img binaries

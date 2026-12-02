@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookMarked,
   Check,
@@ -39,10 +39,21 @@ export function AddWordView() {
   const [lookupStatus, setLookupStatus] = useState<'idle' | 'loading' | 'done'>('idle');
   const [lookupData, setLookupData] = useState<LookupResult | null>(null);
   const [exampleIdx, setExampleIdx] = useState(0);
+  const touchedFieldsRef = useRef<{
+    phonetic: boolean;
+    meaning: boolean;
+    example: boolean;
+    type: boolean;
+    level: boolean;
+  }>({ phonetic: false, meaning: false, example: false, type: false, level: false });
 
   // Bulk add state
   const [bulkText, setBulkText] = useState('');
   const [bulkFolderId, setBulkFolderId] = useState('');
+
+  // Derived valid folder selections (automatically clears if a folder was deleted elsewhere)
+  const effectiveFolderId = folders.some((f) => f.id === folderId) ? folderId : '';
+  const effectiveBulkFolderId = folders.some((f) => f.id === bulkFolderId) ? bulkFolderId : '';
 
   // Debounced server-side auto-lookup (zero CORS issues, with AbortController against race conditions!)
   useEffect(() => {
@@ -63,11 +74,12 @@ export function AddWordView() {
         if (cancelled) return;
         setLookupData(data);
         setExampleIdx(0);
-        if (data.phonetic) setPhonetic(data.phonetic);
-        if (data.meaning) setMeaning(data.meaning);
-        if (data.type) setType(data.type);
-        if (data.level) setLevel(data.level);
-        if (data.examples?.[0]) setExample(data.examples[0]);
+        const touched = touchedFieldsRef.current;
+        if (data.phonetic && !touched.phonetic) setPhonetic(data.phonetic);
+        if (data.meaning && !touched.meaning) setMeaning(data.meaning);
+        if (data.type && !touched.type) setType(data.type);
+        if (data.level && !touched.level) setLevel(data.level);
+        if (data.examples?.[0] && !touched.example) setExample(data.examples[0]);
         setLookupStatus('done');
       } catch (err) {
         if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
@@ -91,6 +103,7 @@ export function AddWordView() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const validFolderId = folders.some((f) => f.id === folderId) ? folderId : '';
     const res = addWord({
       word,
       phonetic,
@@ -99,7 +112,7 @@ export function AddWordView() {
       type,
       category: category.trim() || 'Khác',
       level,
-      folderIds: folderId ? [folderId] : [],
+      folderIds: validFolderId ? [validFolderId] : [],
     });
     if (res.ok) {
       showToast(`Đã thêm "${word.trim()}" vào kho từ vựng!`, 'success');
@@ -110,6 +123,13 @@ export function AddWordView() {
       setCategory('');
       setLookupStatus('idle');
       setLookupData(null);
+      touchedFieldsRef.current = {
+        phonetic: false,
+        meaning: false,
+        example: false,
+        type: false,
+        level: false,
+      };
     } else if (res.error) {
       showToast(res.error, 'error');
     }
@@ -120,17 +140,39 @@ export function AddWordView() {
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    const parsed = lines.map(parseBulkLine).filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const parsed: NonNullable<ReturnType<typeof parseBulkLine>>[] = [];
+    const invalidLines: string[] = [];
+    for (const line of lines) {
+      const p = parseBulkLine(line);
+      if (p) parsed.push(p);
+      else invalidLines.push(line);
+    }
     if (!parsed.length) {
       showToast('Chưa có dòng nào đúng định dạng (từ | nghĩa)', 'error');
       return;
     }
-    const res = bulkAddWords(parsed, bulkFolderId || undefined);
+    const validBulkFolderId = folders.some((f) => f.id === bulkFolderId)
+      ? bulkFolderId
+      : undefined;
+    const res = bulkAddWords(parsed, validBulkFolderId);
+    // Preserve any malformed lines in the textarea so user can fix & retry without losing data
+    setBulkText(invalidLines.join('\n'));
+    if (res.added === 0) {
+      showToast(
+        invalidLines.length > 0
+          ? `Không thêm được từ mới (${res.skipped} từ trùng, ${invalidLines.length} dòng sai định dạng đã được giữ lại).`
+          : `Tất cả ${res.skipped} từ đều đã có trong kho!`,
+        'default'
+      );
+      return;
+    }
+    const extraParts: string[] = [];
+    if (res.skipped > 0) extraParts.push(`bỏ qua ${res.skipped} từ trùng`);
+    if (invalidLines.length > 0) extraParts.push(`giữ lại ${invalidLines.length} dòng sai định dạng`);
     showToast(
-      `Đã thêm ${res.added} từ mới${res.skipped ? ` (bỏ qua ${res.skipped} từ trùng)` : ''}!`,
+      `Đã thêm ${res.added} từ mới${extraParts.length ? ` (${extraParts.join(', ')})` : ''}!`,
       'success'
     );
-    setBulkText('');
   };
 
   return (
@@ -176,9 +218,30 @@ export function AddWordView() {
                   e.target.selectionStart
                 ).value;
                 setWord(next);
-                if (next.trim().length < 2) {
-                  setLookupStatus('idle');
-                  setLookupData(null);
+                // Clear stale lookup data & previously auto-filled (untouched) fields immediately
+                setLookupData(null);
+                setLookupStatus('idle');
+                setExampleIdx(0);
+                if (!next.trim()) {
+                  touchedFieldsRef.current = {
+                    phonetic: false,
+                    meaning: false,
+                    example: false,
+                    type: false,
+                    level: false,
+                  };
+                  setPhonetic('');
+                  setMeaning('');
+                  setExample('');
+                  setType('noun');
+                  setLevel('medium');
+                } else {
+                  const touched = touchedFieldsRef.current;
+                  if (!touched.phonetic) setPhonetic('');
+                  if (!touched.meaning) setMeaning('');
+                  if (!touched.example) setExample('');
+                  if (!touched.type) setType('noun');
+                  if (!touched.level) setLevel('medium');
                 }
               }}
               placeholder="vd: serendipity"
@@ -201,7 +264,10 @@ export function AddWordView() {
               <input
                 type="text"
                 value={phonetic}
-                onChange={(e) => setPhonetic(e.target.value)}
+                onChange={(e) => {
+                  touchedFieldsRef.current.phonetic = e.target.value.trim().length > 0;
+                  setPhonetic(e.target.value);
+                }}
                 placeholder="/ˌser.ənˈdɪp.ɪ.ti/"
                 className="flex-1 rounded-xl px-3.5 py-2.5 text-sm border outline-none"
                 style={{
@@ -238,7 +304,10 @@ export function AddWordView() {
               required
               type="text"
               value={meaning}
-              onChange={(e) => setMeaning(e.target.value)}
+              onChange={(e) => {
+                touchedFieldsRef.current.meaning = e.target.value.trim().length > 0;
+                setMeaning(e.target.value);
+              }}
               placeholder="vd: sự tình cờ may mắn"
               className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none"
               style={{
@@ -274,7 +343,10 @@ export function AddWordView() {
             </label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as WordType)}
+              onChange={(e) => {
+                touchedFieldsRef.current.type = true;
+                setType(e.target.value as WordType);
+              }}
               className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none cursor-pointer"
               style={{
                 backgroundColor: 'var(--bg)',
@@ -300,7 +372,10 @@ export function AddWordView() {
             <input
               type="text"
               value={example}
-              onChange={(e) => setExample(e.target.value)}
+              onChange={(e) => {
+                touchedFieldsRef.current.example = e.target.value.trim().length > 0;
+                setExample(e.target.value);
+              }}
               placeholder="vd: It was serendipity that we met."
               className="flex-1 rounded-xl px-3.5 py-2.5 text-sm border outline-none"
               style={{
@@ -325,7 +400,7 @@ export function AddWordView() {
               </button>
             )}
           </div>
-          {lookupData?.exampleVi && (
+          {lookupData?.exampleVi && exampleIdx === 0 && (
             <p className="text-xs italic mt-1.5" style={{ color: 'var(--text3)' }}>
               Dịch gợi ý: {lookupData.exampleVi}
             </p>
@@ -352,7 +427,10 @@ export function AddWordView() {
             </label>
             <select
               value={level}
-              onChange={(e) => setLevel(e.target.value as WordLevel)}
+              onChange={(e) => {
+                touchedFieldsRef.current.level = true;
+                setLevel(e.target.value as WordLevel);
+              }}
               className="w-full rounded-xl px-3 py-2 text-sm border outline-none cursor-pointer"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             >
@@ -366,7 +444,7 @@ export function AddWordView() {
               Thư mục
             </label>
             <select
-              value={folderId}
+              value={effectiveFolderId}
               onChange={(e) => setFolderId(e.target.value)}
               className="w-full rounded-xl px-3 py-2 text-sm border outline-none cursor-pointer"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
@@ -490,7 +568,7 @@ export function AddWordView() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <select
-            value={bulkFolderId}
+            value={effectiveBulkFolderId}
             onChange={(e) => setBulkFolderId(e.target.value)}
             className="px-3 py-2 rounded-xl text-xs border outline-none cursor-pointer"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}

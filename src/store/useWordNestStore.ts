@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   AirCombatStats,
   CloudSyncConfig,
+  DeletedTombstone,
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
@@ -21,7 +22,8 @@ import {
 } from '@/types/wordnest';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
-import { wordNestStateStorage } from '@/lib/storage-adapter';
+import { deleteLocalAudioBlob, wordNestStateStorage } from '@/lib/storage-adapter';
+import { mergeWordNestBackups } from '@/lib/sync-merge';
 
 function genId(prefix = 'w'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -59,6 +61,7 @@ interface WordNestState {
   words: WordItem[];
   folders: FolderItem[];
   trash: TrashEntry[];
+  deletedItems: DeletedTombstone[];
   streak: StreakData;
   quizStats: QuizStats;
   airCombatStats: AirCombatStats;
@@ -143,44 +146,79 @@ interface WordNestState {
   updateCloudSync: (patch: Partial<CloudSyncConfig>) => void;
 }
 
+const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+function pruneExpiredTrash(entries: TrashEntry[]): TrashEntry[] {
+  const cutoff = Date.now() - TRASH_TTL_MS;
+  return entries.filter((e) => {
+    if (!e?.deletedAt) return true;
+    const ms = Date.parse(e.deletedAt);
+    return !Number.isFinite(ms) || ms >= cutoff;
+  });
+}
+
+function pruneExpiredTombstones(entries: DeletedTombstone[]): DeletedTombstone[] {
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+  return entries.filter((e) => {
+    if (!e?.deletedAt) return true;
+    const ms = Date.parse(e.deletedAt);
+    return !Number.isFinite(ms) || ms >= cutoff;
+  });
+}
+
+function finiteOrUndefined(val: unknown, min?: number, max?: number): number | undefined {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return undefined;
+  let n = val;
+  if (min !== undefined) n = Math.max(min, n);
+  if (max !== undefined) n = Math.min(max, n);
+  return n;
+}
+
 function normalizeImportedWord(raw: Partial<WordItem>): WordItem | null {
-  const wordStr = (raw.word || '').trim();
-  const meaningStr = (raw.meaning || '').trim();
+  if (!raw || typeof raw !== 'object') return null;
+  const wordStr = typeof raw.word === 'string' ? raw.word.trim() : '';
+  const meaningStr = typeof raw.meaning === 'string' ? raw.meaning.trim() : '';
   if (!wordStr || !meaningStr) return null;
 
   const validTypes: WordType[] = ['noun', 'verb', 'adj', 'adv', 'phrase', 'other'];
   const validLevels: WordLevel[] = ['easy', 'medium', 'hard'];
   const legacyFolderId = (raw as { folderId?: string | null }).folderId;
-  const folderIds = Array.isArray(raw.folderIds)
-    ? raw.folderIds.filter((x): x is string => typeof x === 'string')
-    : legacyFolderId
-      ? [legacyFolderId]
-      : [];
+  const folderIds = Array.from(
+    new Set(
+      Array.isArray(raw.folderIds)
+        ? raw.folderIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
+        : typeof legacyFolderId === 'string' && legacyFolderId.length > 0
+          ? [legacyFolderId]
+          : []
+    )
+  );
 
   return {
-    id: raw.id || genId('w'),
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : genId('w'),
     word: wordStr,
-    phonetic: raw.phonetic || '',
+    phonetic: typeof raw.phonetic === 'string' ? raw.phonetic.trim() : '',
     meaning: meaningStr,
-    example: raw.example || '',
+    example: typeof raw.example === 'string' ? raw.example.trim() : '',
     type: validTypes.includes(raw.type as WordType) ? (raw.type as WordType) : 'other',
-    category: raw.category || 'Khác',
+    category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : 'Khác',
     level: validLevels.includes(raw.level as WordLevel) ? (raw.level as WordLevel) : 'medium',
-    mastery: typeof raw.mastery === 'number' ? Math.max(0, Math.min(3, raw.mastery)) : 0,
-    known: typeof raw.known === 'number' ? raw.known : 0,
-    seen: typeof raw.seen === 'number' ? raw.seen : 0,
+    mastery: finiteOrUndefined(raw.mastery, 0, 3) ?? 0,
+    known: finiteOrUndefined(raw.known, 0) ?? 0,
+    seen: finiteOrUndefined(raw.seen, 0) ?? 0,
     folderIds,
     suspended: Boolean(raw.suspended),
-    addedAt: raw.addedAt || localDateKey(),
-    srsDue: raw.srsDue,
-    srsInterval: raw.srsInterval,
-    srsEase: raw.srsEase,
-    srsReps: raw.srsReps,
-    srsLapses: raw.srsLapses,
-    srsStability: raw.srsStability,
-    srsDifficulty: raw.srsDifficulty,
-    srsLastReview: raw.srsLastReview,
-    sourceVideoId: raw.sourceVideoId,
+    addedAt: typeof raw.addedAt === 'string' && raw.addedAt ? raw.addedAt : localDateKey(),
+    updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : undefined,
+    srsDue: typeof raw.srsDue === 'string' ? raw.srsDue : undefined,
+    srsInterval: finiteOrUndefined(raw.srsInterval, 0, 36500),
+    srsEase: finiteOrUndefined(raw.srsEase, 1.3, 3.0),
+    srsReps: finiteOrUndefined(raw.srsReps, 0),
+    srsLapses: finiteOrUndefined(raw.srsLapses, 0),
+    srsStability: finiteOrUndefined(raw.srsStability, 0.1, 36500),
+    srsDifficulty: finiteOrUndefined(raw.srsDifficulty, 1, 10),
+    srsLastReview: typeof raw.srsLastReview === 'string' ? raw.srsLastReview : undefined,
+    sourceVideoId: typeof raw.sourceVideoId === 'string' ? raw.sourceVideoId : undefined,
   };
 }
 
@@ -195,6 +233,7 @@ export const useWordNestStore = create<WordNestState>()(
       words: DEFAULT_WORDS,
       folders: [],
       trash: [],
+      deletedItems: [],
       streak: { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
       quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
       airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
@@ -231,7 +270,13 @@ export const useWordNestStore = create<WordNestState>()(
           set((s) => (s.toast?.id === id ? { toast: null } : s));
         }, undoAction ? 5000 : 2800);
       },
-      clearToast: () => set({ toast: null }),
+      clearToast: () => {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        set({ toast: null });
+      },
 
       addWord: (input) => {
         const cleanWord = input.word.trim();
@@ -269,21 +314,24 @@ export const useWordNestStore = create<WordNestState>()(
       bulkAddWords: (items, folderId) => {
         const existingSet = new Set(get().words.map((w) => w.word.toLowerCase()));
         const toAdd: WordItem[] = [];
+        const nowIso = new Date().toISOString();
         let skipped = 0;
 
         for (const item of items) {
-          const key = item.word.trim().toLowerCase();
-          if (!key || existingSet.has(key)) {
+          const cleanWord = (item.word || '').trim();
+          const cleanMeaning = (item.meaning || '').trim();
+          const key = cleanWord.toLowerCase();
+          if (!key || !cleanMeaning || existingSet.has(key)) {
             skipped++;
             continue;
           }
           existingSet.add(key);
           toAdd.push({
             id: genId('w'),
-            word: item.word.trim(),
-            phonetic: item.phonetic.trim(),
-            meaning: item.meaning.trim(),
-            example: item.example.trim(),
+            word: cleanWord,
+            phonetic: (item.phonetic || '').trim(),
+            meaning: cleanMeaning,
+            example: (item.example || '').trim(),
             type: item.type,
             category: 'Nhập nhanh',
             level: 'medium',
@@ -292,6 +340,7 @@ export const useWordNestStore = create<WordNestState>()(
             seen: 0,
             folderIds: folderId ? [folderId] : [],
             addedAt: localDateKey(),
+            updatedAt: nowIso,
           });
         }
 
@@ -315,6 +364,7 @@ export const useWordNestStore = create<WordNestState>()(
 
         const existingSet = new Set(get().words.map((w) => w.word.toLowerCase()));
         const toAdd: WordItem[] = [];
+        const nowIso = new Date().toISOString();
         let skipped = 0;
 
         for (const item of pack.words) {
@@ -338,6 +388,7 @@ export const useWordNestStore = create<WordNestState>()(
             seen: 0,
             folderIds: folderId ? [folderId] : [],
             addedAt: localDateKey(),
+            updatedAt: nowIso,
           });
         }
 
@@ -359,22 +410,50 @@ export const useWordNestStore = create<WordNestState>()(
         const target = prevWords.find((w) => w.id === id);
         if (!target) return;
 
+        const deletedAt = new Date().toISOString();
         const entry: TrashEntry = {
           kind: 'word',
-          deletedAt: new Date().toISOString(),
+          deletedAt,
           data: target,
+        };
+        const tombstone: DeletedTombstone = {
+          kind: 'word',
+          id: target.id,
+          key: target.word.trim().toLowerCase(),
+          deletedAt,
         };
 
         set((s) => ({
           words: s.words.filter((w) => w.id !== id),
           trash: [entry, ...s.trash],
+          deletedItems: pruneExpiredTombstones([
+            tombstone,
+            ...s.deletedItems.filter((t) => !(t.kind === 'word' && t.id === target.id)),
+          ]),
         }));
 
         get().showToast(`Đã chuyển "${target.word}" vào thùng rác`, 'default', () => {
-          set((s) => ({
-            words: [target, ...s.words.filter((w) => w.id !== target.id)],
-            trash: s.trash.filter((t) => !(t.kind === 'word' && (t.data as WordItem).id === target.id)),
-          }));
+          set((s) => {
+            // Only undo if the item is still in trash (not permanently emptied) and not duplicated
+            const stillInTrash = s.trash.some(
+              (t) => t.kind === 'word' && (t.data as WordItem).id === target.id
+            );
+            if (!stillInTrash) return s;
+            const normWord = target.word.trim().toLowerCase();
+            if (s.words.some((w) => w.id !== target.id && w.word.trim().toLowerCase() === normWord)) {
+              return s;
+            }
+            const restored: WordItem = { ...target, updatedAt: new Date().toISOString() };
+            return {
+              words: [restored, ...s.words.filter((w) => w.id !== target.id)],
+              trash: s.trash.filter(
+                (t) => !(t.kind === 'word' && (t.data as WordItem).id === target.id)
+              ),
+              deletedItems: s.deletedItems.filter(
+                (t) => !(t.kind === 'word' && (t.id === target.id || t.key === normWord))
+              ),
+            };
+          });
         });
       },
 
@@ -388,8 +467,11 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       markWordSeen: (id) => {
+        const nowIso = new Date().toISOString();
         set((s) => ({
-          words: s.words.map((w) => (w.id === id ? { ...w, seen: (w.seen || 0) + 1 } : w)),
+          words: s.words.map((w) =>
+            w.id === id ? { ...w, seen: (w.seen || 0) + 1, updatedAt: nowIso } : w
+          ),
         }));
       },
 
@@ -418,6 +500,7 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       recordSpellingResult: (id, correct) => {
+        const nowIso = new Date().toISOString();
         set((s) => ({
           words: s.words.map((w) => {
             if (w.id !== id) return w;
@@ -426,6 +509,7 @@ export const useWordNestStore = create<WordNestState>()(
               mastery: Math.max(0, Math.min(3, (w.mastery || 0) + (correct ? 1 : -1))),
               known: correct ? (w.known || 0) + 1 : w.known || 0,
               seen: (w.seen || 0) + 1,
+              updatedAt: nowIso,
             };
           }),
         }));
@@ -435,10 +519,14 @@ export const useWordNestStore = create<WordNestState>()(
       createFolder: (name) => {
         const clean = name.trim();
         if (!clean) return null;
+        const dup = get().folders.find((f) => f.name.trim().toLowerCase() === clean.toLowerCase());
+        if (dup) return dup;
+        const nowIso = new Date().toISOString();
         const folder: FolderItem = {
           id: genId('f'),
           name: clean,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
+          updatedAt: nowIso,
         };
         set((s) => ({ folders: [...s.folders, folder] }));
         return folder;
@@ -447,8 +535,15 @@ export const useWordNestStore = create<WordNestState>()(
       renameFolder: (id, name) => {
         const clean = name.trim();
         if (!clean) return;
+        const dup = get().folders.some(
+          (f) => f.id !== id && f.name.trim().toLowerCase() === clean.toLowerCase()
+        );
+        if (dup) return;
+        const nowIso = new Date().toISOString();
         set((s) => ({
-          folders: s.folders.map((f) => (f.id === id ? { ...f, name: clean } : f)),
+          folders: s.folders.map((f) =>
+            f.id === id ? { ...f, name: clean, updatedAt: nowIso } : f
+          ),
         }));
       },
 
@@ -459,49 +554,76 @@ export const useWordNestStore = create<WordNestState>()(
           .words.filter((w) => w.folderIds.includes(id))
           .map((w) => w.id);
 
+        const deletedAt = new Date().toISOString();
         const entry: TrashEntry = {
           kind: 'folder',
-          deletedAt: new Date().toISOString(),
+          deletedAt,
           data: folder,
           wordIds: affectedWordIds,
+        };
+        const tombstone: DeletedTombstone = {
+          kind: 'folder',
+          id: folder.id,
+          deletedAt,
         };
 
         set((s) => ({
           folders: s.folders.filter((f) => f.id !== id),
-          words: s.words.map((w) => ({
-            ...w,
-            folderIds: w.folderIds.filter((fid) => fid !== id),
-          })),
+          words: s.words.map((w) =>
+            w.folderIds.includes(id)
+              ? { ...w, folderIds: w.folderIds.filter((fid) => fid !== id), updatedAt: deletedAt }
+              : w
+          ),
           trash: [entry, ...s.trash],
+          deletedItems: pruneExpiredTombstones([
+            tombstone,
+            ...s.deletedItems.filter((t) => !(t.kind === 'folder' && t.id === folder.id)),
+          ]),
         }));
 
         get().showToast(`Đã xóa thư mục "${folder.name}"`, 'default', () => {
-          set((s) => ({
-            folders: [...s.folders, folder],
-            words: s.words.map((w) =>
-              affectedWordIds.includes(w.id) && !w.folderIds.includes(id)
-                ? { ...w, folderIds: [...w.folderIds, id] }
-                : w
-            ),
-            trash: s.trash.filter((t) => !(t.kind === 'folder' && (t.data as FolderItem).id === id)),
-          }));
+          const nowIso = new Date().toISOString();
+          set((s) => {
+            const stillInTrash = s.trash.some(
+              (t) => t.kind === 'folder' && (t.data as FolderItem).id === id
+            );
+            if (!stillInTrash) return s;
+            const restoredFolder: FolderItem = { ...folder, updatedAt: nowIso };
+            return {
+              folders: [...s.folders.filter((f) => f.id !== id), restoredFolder],
+              words: s.words.map((w) =>
+                affectedWordIds.includes(w.id) && !w.folderIds.includes(id)
+                  ? { ...w, folderIds: [...w.folderIds, id], updatedAt: nowIso }
+                  : w
+              ),
+              trash: s.trash.filter((t) => !(t.kind === 'folder' && (t.data as FolderItem).id === id)),
+              deletedItems: s.deletedItems.filter(
+                (t) => !(t.kind === 'folder' && t.id === id)
+              ),
+            };
+          });
         });
       },
 
       setWordFolders: (wordId, folderIds) => {
+        const nowIso = new Date().toISOString();
+        const uniqueIds = Array.from(new Set(folderIds));
         set((s) => ({
-          words: s.words.map((w) => (w.id === wordId ? { ...w, folderIds } : w)),
+          words: s.words.map((w) =>
+            w.id === wordId ? { ...w, folderIds: uniqueIds, updatedAt: nowIso } : w
+          ),
         }));
       },
 
       bulkAddWordsToFolder: (folderId, wordIds) => {
         const targetSet = new Set(wordIds);
+        const nowIso = new Date().toISOString();
         let added = 0;
         set((s) => ({
           words: s.words.map((w) => {
             if (!targetSet.has(w.id) || w.folderIds.includes(folderId)) return w;
             added++;
-            return { ...w, folderIds: [...w.folderIds, folderId] };
+            return { ...w, folderIds: [...w.folderIds, folderId], updatedAt: nowIso };
           }),
         }));
         return added;
@@ -510,26 +632,46 @@ export const useWordNestStore = create<WordNestState>()(
       restoreTrashEntry: (index) => {
         const entry = get().trash[index];
         if (!entry) return;
+        const nowIso = new Date().toISOString();
         if (entry.kind === 'word') {
           const w = normalizeImportedWord(entry.data as WordItem);
           if (w) {
+            const normWord = w.word.trim().toLowerCase();
+            const dup = get().words.some(
+              (x) => x.id !== w.id && x.word.trim().toLowerCase() === normWord
+            );
+            if (dup) {
+              get().showToast(`Từ "${w.word}" đã tồn tại trong kho từ.`, 'error');
+              return;
+            }
+            const validFolderIds = new Set(get().folders.map((f) => f.id));
+            const cleanedWord: WordItem = {
+              ...w,
+              folderIds: w.folderIds.filter((fid) => validFolderIds.has(fid)),
+              updatedAt: nowIso,
+            };
             set((s) => ({
-              words: [w, ...s.words.filter((x) => x.id !== w.id)],
+              words: [cleanedWord, ...s.words.filter((x) => x.id !== cleanedWord.id)],
               trash: s.trash.filter((_, i) => i !== index),
+              deletedItems: s.deletedItems.filter(
+                (t) => !(t.kind === 'word' && (t.id === cleanedWord.id || t.key === normWord))
+              ),
             }));
-            get().showToast(`Đã khôi phục từ "${w.word}"`, 'success');
+            get().showToast(`Đã khôi phục từ "${cleanedWord.word}"`, 'success');
           }
         } else {
           const f = entry.data as FolderItem;
           const ids = entry.wordIds || [];
+          const restoredFolder: FolderItem = { ...f, updatedAt: nowIso };
           set((s) => ({
-            folders: [...s.folders.filter((x) => x.id !== f.id), f],
+            folders: [...s.folders.filter((x) => x.id !== f.id), restoredFolder],
             words: s.words.map((w) =>
               ids.includes(w.id) && !w.folderIds.includes(f.id)
-                ? { ...w, folderIds: [...w.folderIds, f.id] }
+                ? { ...w, folderIds: [...w.folderIds, f.id], updatedAt: nowIso }
                 : w
             ),
             trash: s.trash.filter((_, i) => i !== index),
+            deletedItems: s.deletedItems.filter((t) => !(t.kind === 'folder' && t.id === f.id)),
           }));
           get().showToast(`Đã khôi phục thư mục "${f.name}"`, 'success');
         }
@@ -555,12 +697,16 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       recordQuizSession: (correct, total) => {
-        const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+        const safeTotal = Number.isFinite(total) ? Math.max(0, Math.round(total)) : 0;
+        const safeCorrect = Number.isFinite(correct)
+          ? Math.max(0, Math.min(safeTotal, Math.round(correct)))
+          : 0;
+        const score = safeTotal > 0 ? Math.round((safeCorrect / safeTotal) * 100) : 0;
         set((s) => ({
           quizStats: {
             totalGames: s.quizStats.totalGames + 1,
-            totalQuestions: s.quizStats.totalQuestions + total,
-            totalCorrect: s.quizStats.totalCorrect + correct,
+            totalQuestions: s.quizStats.totalQuestions + safeTotal,
+            totalCorrect: s.quizStats.totalCorrect + safeCorrect,
             bestScore: Math.max(s.quizStats.bestScore, score),
           },
         }));
@@ -568,19 +714,26 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       recordAirCombatGame: (score, wave, wpm, destroyed) => {
+        const sScore = Number.isFinite(score) ? Math.max(0, Math.round(score)) : 0;
+        const sWave = Number.isFinite(wave) ? Math.max(0, Math.round(wave)) : 0;
+        const sWpm = Number.isFinite(wpm) ? Math.max(0, Math.round(wpm)) : 0;
+        const sDestroyed = Number.isFinite(destroyed) ? Math.max(0, Math.round(destroyed)) : 0;
         set((s) => ({
           airCombatStats: {
             gamesPlayed: s.airCombatStats.gamesPlayed + 1,
-            bestScore: Math.max(s.airCombatStats.bestScore, score),
-            bestWave: Math.max(s.airCombatStats.bestWave, wave),
-            bestWpm: Math.max(s.airCombatStats.bestWpm, wpm),
-            totalDestroyed: s.airCombatStats.totalDestroyed + destroyed,
+            bestScore: Math.max(s.airCombatStats.bestScore, sScore),
+            bestWave: Math.max(s.airCombatStats.bestWave, sWave),
+            bestWpm: Math.max(s.airCombatStats.bestWpm, sWpm),
+            totalDestroyed: s.airCombatStats.totalDestroyed + sDestroyed,
           },
         }));
-        if (destroyed > 0) get().recordActivity();
+        if (sDestroyed > 0) get().recordActivity();
       },
 
-      setDailyGoal: (goal) => set({ dailyGoal: Math.max(5, Math.min(100, Math.round(goal))) }),
+      setDailyGoal: (goal) => {
+        if (!Number.isFinite(goal)) return;
+        set({ dailyGoal: Math.max(5, Math.min(100, Math.round(goal))) });
+      },
 
       completeOnboarding: (level, dailyGoal, packIds) => {
         let totalAdded = 0;
@@ -588,9 +741,12 @@ export const useWordNestStore = create<WordNestState>()(
           const res = get().importStarterPack(packId);
           totalAdded += res.added;
         }
+        const safeGoal = Number.isFinite(dailyGoal)
+          ? Math.max(5, Math.min(100, Math.round(dailyGoal)))
+          : 15;
         set({
           learnerLevel: level,
-          dailyGoal: Math.max(5, Math.min(100, Math.round(dailyGoal))),
+          dailyGoal: safeGoal,
           onboardingCompleted: true,
         });
         return { totalAdded };
@@ -599,6 +755,7 @@ export const useWordNestStore = create<WordNestState>()(
       setOnboardingCompleted: (completed) => set({ onboardingCompleted: completed }),
 
       resetLearningProgress: () => {
+        const nowIso = new Date().toISOString();
         set((s) => ({
           words: s.words.map((w) => ({
             ...w,
@@ -613,40 +770,112 @@ export const useWordNestStore = create<WordNestState>()(
             srsStability: undefined,
             srsDifficulty: undefined,
             srsLastReview: undefined,
+            updatedAt: nowIso,
           })),
           streak: { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
           quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
+          airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
           dictationProgress: {},
         }));
         get().showToast('Đã đặt lại toàn bộ tiến độ học tập', 'success');
       },
 
       addCustomLesson: (lesson) => {
+        const stampedLesson: DictationLesson = {
+          ...lesson,
+          addedAt:
+            typeof lesson.addedAt === 'string' && lesson.addedAt.includes('T')
+              ? lesson.addedAt
+              : new Date().toISOString(),
+        };
         set((s) => ({
           customLessons: [
-            lesson,
-            ...s.customLessons.filter((l) => l.youtubeId !== lesson.youtubeId),
+            stampedLesson,
+            ...s.customLessons.filter(
+              (l) =>
+                l.id !== stampedLesson.id &&
+                (!stampedLesson.youtubeId || l.youtubeId !== stampedLesson.youtubeId)
+            ),
           ],
-        }));
-      },
-
-      deleteCustomLesson: (lessonId) => {
-        set((s) => ({
-          customLessons: s.customLessons.filter((l) => l.id !== lessonId),
-          activeDictationLessonId:
-            s.activeDictationLessonId === lessonId ? null : s.activeDictationLessonId,
-        }));
-      },
-
-      updateLessonSegments: (lessonId, segments) => {
-        set((s) => ({
-          customLessons: s.customLessons.map((l) =>
-            l.id === lessonId ? { ...l, segments } : l
+          deletedItems: s.deletedItems.filter(
+            (t) =>
+              !(
+                t.kind === 'lesson' &&
+                (t.id === stampedLesson.id ||
+                  (stampedLesson.youtubeId && t.key === `yt:${stampedLesson.youtubeId}`))
+              )
           ),
         }));
       },
 
+      deleteCustomLesson: (lessonId) => {
+        const target = get().customLessons.find((l) => l.id === lessonId);
+        if (target?.sourceType === 'audio') {
+          if (target.audioUrl?.startsWith('blob:')) {
+            try {
+              URL.revokeObjectURL(target.audioUrl);
+            } catch {
+              // Ignore
+            }
+          }
+          void deleteLocalAudioBlob(lessonId);
+        }
+        const deletedAt = new Date().toISOString();
+        const tombstone: DeletedTombstone = {
+          kind: 'lesson',
+          id: lessonId,
+          key: target?.youtubeId ? `yt:${target.youtubeId}` : undefined,
+          deletedAt,
+        };
+        set((s) => {
+          const nextProgress = { ...s.dictationProgress };
+          delete nextProgress[lessonId];
+          return {
+            customLessons: s.customLessons.filter((l) => l.id !== lessonId),
+            dictationProgress: nextProgress,
+            activeDictationLessonId:
+              s.activeDictationLessonId === lessonId ? null : s.activeDictationLessonId,
+            deletedItems: pruneExpiredTombstones([
+              tombstone,
+              ...s.deletedItems.filter((t) => !(t.kind === 'lesson' && t.id === lessonId)),
+            ]),
+          };
+        });
+      },
+
+      updateLessonSegments: (lessonId, segments) => {
+        const validSegIds = new Set(segments.map((seg) => seg.id));
+        set((s) => {
+          const prevProg = s.dictationProgress[lessonId];
+          const nextDictationProgress = prevProg
+            ? {
+                ...s.dictationProgress,
+                [lessonId]: {
+                  ...prevProg,
+                  completedSegmentIds: prevProg.completedSegmentIds.filter((id) =>
+                    validSegIds.has(id)
+                  ),
+                  lastSegmentIndex:
+                    segments.length > 0
+                      ? Math.min(prevProg.lastSegmentIndex, segments.length - 1)
+                      : 0,
+                },
+              }
+            : s.dictationProgress;
+          return {
+            customLessons: s.customLessons.map((l) =>
+              l.id === lessonId ? { ...l, segments, segmentCount: segments.length } : l
+            ),
+            dictationProgress: nextDictationProgress,
+          };
+        });
+      },
+
       markDictationSegmentComplete: (lessonId, segmentId, segmentIndex, accuracy) => {
+        const safeAcc = Number.isFinite(accuracy)
+          ? Math.max(0, Math.min(100, Math.round(accuracy)))
+          : 100;
+        const safeIdx = Number.isFinite(segmentIndex) ? Math.max(0, Math.round(segmentIndex)) : 0;
         set((s) => {
           const prev = s.dictationProgress[lessonId] || {
             lessonId,
@@ -666,10 +895,10 @@ export const useWordNestStore = create<WordNestState>()(
               [lessonId]: {
                 ...prev,
                 completedSegmentIds: completed,
-                lastSegmentIndex: segmentIndex,
+                lastSegmentIndex: safeIdx,
                 lastPracticedAt: new Date().toISOString(),
-                accuracySum: prev.accuracySum + accuracy,
-                attempts: prev.attempts + 1,
+                accuracySum: (Number.isFinite(prev.accuracySum) ? prev.accuracySum : 0) + safeAcc,
+                attempts: (Number.isFinite(prev.attempts) ? prev.attempts : 0) + 1,
               },
             },
           };
@@ -678,6 +907,7 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       setLessonLastIndex: (lessonId, segmentIndex) => {
+        const safeIdx = Number.isFinite(segmentIndex) ? Math.max(0, Math.round(segmentIndex)) : 0;
         set((s) => {
           const prev = s.dictationProgress[lessonId] || {
             lessonId,
@@ -692,7 +922,7 @@ export const useWordNestStore = create<WordNestState>()(
               ...s.dictationProgress,
               [lessonId]: {
                 ...prev,
-                lastSegmentIndex: segmentIndex,
+                lastSegmentIndex: safeIdx,
                 lastPracticedAt: new Date().toISOString(),
               },
             },
@@ -703,16 +933,19 @@ export const useWordNestStore = create<WordNestState>()(
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.2.0',
+          version: '2.5.0',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,
-          trash: s.trash,
+          trash: pruneExpiredTrash(s.trash),
+          deletedItems: pruneExpiredTombstones(s.deletedItems),
           streak: s.streak,
           quizStats: s.quizStats,
           airCombatStats: s.airCombatStats,
           dailyGoal: s.dailyGoal,
-          customLessons: s.customLessons,
+          customLessons: s.customLessons.map((l) =>
+            l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+          ),
           dictationProgress: s.dictationProgress,
         };
       },
@@ -720,6 +953,8 @@ export const useWordNestStore = create<WordNestState>()(
       importBackup: (raw, mode) => {
         let rawWords: Partial<WordItem>[] = [];
         let incomingFolders: FolderItem[] | undefined;
+        let incomingTrash: TrashEntry[] | undefined;
+        let incomingDeleted: DeletedTombstone[] | undefined;
         let incomingStreak: StreakData | undefined;
         let incomingQuizStats: QuizStats | undefined;
         let incomingAirCombatStats: AirCombatStats | undefined;
@@ -732,16 +967,61 @@ export const useWordNestStore = create<WordNestState>()(
         } else if (raw && typeof raw === 'object') {
           const obj = raw as WordNestBackupV1;
           if (Array.isArray(obj.words)) rawWords = obj.words;
-          if (Array.isArray(obj.folders)) incomingFolders = obj.folders;
-          if (obj.streak && typeof obj.streak === 'object') incomingStreak = obj.streak;
-          if (obj.quizStats && typeof obj.quizStats === 'object') incomingQuizStats = obj.quizStats;
+          if (Array.isArray(obj.folders)) {
+            incomingFolders = obj.folders.filter(
+              (f): f is FolderItem =>
+                Boolean(f) && typeof f.id === 'string' && typeof f.name === 'string' && f.name.trim().length > 0
+            );
+          }
+          if (Array.isArray(obj.trash)) incomingTrash = pruneExpiredTrash(obj.trash);
+          if (Array.isArray(obj.deletedItems)) {
+            incomingDeleted = pruneExpiredTombstones(obj.deletedItems);
+          }
+          if (obj.streak && typeof obj.streak === 'object') {
+            incomingStreak = {
+              count: finiteOrUndefined(obj.streak.count, 0) ?? 0,
+              lastDate: typeof obj.streak.lastDate === 'string' ? obj.streak.lastDate : null,
+              history:
+                obj.streak.history && typeof obj.streak.history === 'object'
+                  ? obj.streak.history
+                  : {},
+              freezes: finiteOrUndefined(obj.streak.freezes, 0, 3) ?? 1,
+              frozenDates: Array.isArray(obj.streak.frozenDates)
+                ? obj.streak.frozenDates.filter((d): d is string => typeof d === 'string')
+                : [],
+            };
+          }
+          if (obj.quizStats && typeof obj.quizStats === 'object') {
+            incomingQuizStats = {
+              totalGames: finiteOrUndefined(obj.quizStats.totalGames, 0) ?? 0,
+              totalQuestions: finiteOrUndefined(obj.quizStats.totalQuestions, 0) ?? 0,
+              totalCorrect: finiteOrUndefined(obj.quizStats.totalCorrect, 0) ?? 0,
+              bestScore: finiteOrUndefined(obj.quizStats.bestScore, 0, 100) ?? 0,
+            };
+          }
           if (obj.airCombatStats && typeof obj.airCombatStats === 'object') {
-            incomingAirCombatStats = obj.airCombatStats;
+            incomingAirCombatStats = {
+              gamesPlayed: finiteOrUndefined(obj.airCombatStats.gamesPlayed, 0) ?? 0,
+              bestScore: finiteOrUndefined(obj.airCombatStats.bestScore, 0) ?? 0,
+              bestWave: finiteOrUndefined(obj.airCombatStats.bestWave, 0) ?? 0,
+              bestWpm: finiteOrUndefined(obj.airCombatStats.bestWpm, 0) ?? 0,
+              totalDestroyed: finiteOrUndefined(obj.airCombatStats.totalDestroyed, 0) ?? 0,
+            };
           }
           if (typeof obj.dailyGoal === 'number' && Number.isFinite(obj.dailyGoal)) {
-            incomingDailyGoal = Math.max(5, Math.min(200, Math.round(obj.dailyGoal)));
+            incomingDailyGoal = Math.max(5, Math.min(100, Math.round(obj.dailyGoal)));
           }
-          if (Array.isArray(obj.customLessons)) incomingCustomLessons = obj.customLessons;
+          if (Array.isArray(obj.customLessons)) {
+            incomingCustomLessons = obj.customLessons
+              .filter(
+                (l): l is DictationLesson =>
+                  Boolean(l) &&
+                  typeof l.id === 'string' &&
+                  typeof l.title === 'string' &&
+                  Array.isArray(l.segments)
+              )
+              .map((l) => (l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l));
+          }
           if (obj.dictationProgress && typeof obj.dictationProgress === 'object') {
             incomingDictationProgress = obj.dictationProgress;
           }
@@ -750,11 +1030,39 @@ export const useWordNestStore = create<WordNestState>()(
         const normalized = rawWords
           .map(normalizeImportedWord)
           .filter((x): x is WordItem => Boolean(x));
+        const invalidCount = rawWords.length - normalized.length;
 
         if (mode === 'replace') {
+          const seenNorm = new Set<string>();
+          const dedupedWords: WordItem[] = [];
+          for (const w of normalized) {
+            const key = w.word.trim().toLowerCase();
+            if (seenNorm.has(key)) continue;
+            seenNorm.add(key);
+            dedupedWords.push(w);
+          }
+
+          if (incomingCustomLessons !== undefined) {
+            const incomingIds = new Set(incomingCustomLessons.map((l) => l.id));
+            for (const oldLesson of get().customLessons) {
+              if (oldLesson.sourceType === 'audio' && !incomingIds.has(oldLesson.id)) {
+                if (oldLesson.audioUrl?.startsWith('blob:')) {
+                  try {
+                    URL.revokeObjectURL(oldLesson.audioUrl);
+                  } catch {
+                    // Ignore
+                  }
+                }
+                void deleteLocalAudioBlob(oldLesson.id);
+              }
+            }
+          }
+
           set((s) => ({
-            words: normalized,
+            words: dedupedWords,
             folders: incomingFolders ?? s.folders,
+            trash: incomingTrash ?? s.trash,
+            deletedItems: incomingDeleted ?? s.deletedItems,
             streak: incomingStreak ?? s.streak,
             quizStats: incomingQuizStats ?? s.quizStats,
             airCombatStats: incomingAirCombatStats ?? s.airCombatStats,
@@ -762,57 +1070,53 @@ export const useWordNestStore = create<WordNestState>()(
             customLessons: incomingCustomLessons ?? s.customLessons,
             dictationProgress: incomingDictationProgress ?? s.dictationProgress,
           }));
-          return { imported: normalized.length, skipped: rawWords.length - normalized.length };
+          return { imported: dedupedWords.length, skipped: rawWords.length - dedupedWords.length };
         }
 
-        const existingMap = new Set(get().words.map((w) => w.word.toLowerCase()));
-        const toAdd: WordItem[] = [];
-        let skipped = 0;
+        // Conflict-free merge using mergeWordNestBackups so streak, quiz, dictation, folders & audio lessons merge cleanly
+        const currentBackup = get().exportBackup();
+        const existingSet = new Set(currentBackup.words.map((w) => (w.word || '').trim().toLowerCase()));
 
-        for (const w of normalized) {
-          if (existingMap.has(w.word.toLowerCase())) {
-            skipped++;
-            continue;
-          }
-          existingMap.add(w.word.toLowerCase());
-          toAdd.push(w);
-        }
+        const merged = mergeWordNestBackups(currentBackup, {
+          words: normalized,
+          folders: incomingFolders,
+          trash: incomingTrash,
+          deletedItems: incomingDeleted,
+          streak: incomingStreak,
+          quizStats: incomingQuizStats,
+          airCombatStats: incomingAirCombatStats,
+          dailyGoal: incomingDailyGoal,
+          customLessons: incomingCustomLessons,
+          dictationProgress: incomingDictationProgress,
+        });
+
+        const mergedWords = merged.words
+          .map(normalizeImportedWord)
+          .filter((x): x is WordItem => Boolean(x));
+        const netImported = mergedWords.filter(
+          (w) => !existingSet.has((w.word || '').trim().toLowerCase())
+        ).length;
+        const skippedCount = Math.max(0, rawWords.length - netImported);
 
         set((s) => ({
-          words: [...toAdd, ...s.words],
-          folders: incomingFolders
-            ? [
-                ...s.folders,
-                ...incomingFolders.filter((f) => !s.folders.some((ef) => ef.id === f.id)),
-              ]
-            : s.folders,
-          airCombatStats: incomingAirCombatStats
-            ? {
-                gamesPlayed: Math.max(s.airCombatStats.gamesPlayed, incomingAirCombatStats.gamesPlayed),
-                bestScore: Math.max(s.airCombatStats.bestScore, incomingAirCombatStats.bestScore),
-                bestWave: Math.max(s.airCombatStats.bestWave, incomingAirCombatStats.bestWave),
-                bestWpm: Math.max(s.airCombatStats.bestWpm, incomingAirCombatStats.bestWpm),
-                totalDestroyed: Math.max(
-                  s.airCombatStats.totalDestroyed,
-                  incomingAirCombatStats.totalDestroyed
-                ),
-              }
-            : s.airCombatStats,
+          words: mergedWords,
+          folders: merged.folders ?? s.folders,
+          trash: merged.trash ?? s.trash,
+          deletedItems: merged.deletedItems ?? s.deletedItems,
+          streak: merged.streak ?? s.streak,
+          quizStats: merged.quizStats ?? s.quizStats,
+          airCombatStats: merged.airCombatStats ?? s.airCombatStats,
           dailyGoal: incomingDailyGoal ?? s.dailyGoal,
-          customLessons: incomingCustomLessons
-            ? [
-                ...s.customLessons,
-                ...incomingCustomLessons.filter(
-                  (l) => !s.customLessons.some((el) => el.youtubeId === l.youtubeId)
-                ),
-              ]
+          customLessons: merged.customLessons
+            ? merged.customLessons.map((l) =>
+                l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+              )
             : s.customLessons,
-          dictationProgress: incomingDictationProgress
-            ? { ...s.dictationProgress, ...incomingDictationProgress }
-            : s.dictationProgress,
+          dictationProgress: merged.dictationProgress ?? s.dictationProgress,
         }));
 
-        return { imported: toAdd.length, skipped };
+        void invalidCount;
+        return { imported: netImported, skipped: skippedCount };
       },
 
       updateCloudSync: (patch) => {
@@ -827,23 +1131,35 @@ export const useWordNestStore = create<WordNestState>()(
           return currentState;
         }
         const persisted = persistedState as Partial<WordNestState>;
-        const mergedWords = Array.isArray(persisted.words) ? persisted.words : currentState.words;
+        const mergedWords = Array.isArray(persisted.words)
+          ? persisted.words
+              .map(normalizeImportedWord)
+              .filter((x): x is WordItem => Boolean(x))
+          : currentState.words;
         const mergedProgress =
           persisted.dictationProgress && typeof persisted.dictationProgress === 'object'
             ? { ...currentState.dictationProgress, ...persisted.dictationProgress }
             : currentState.dictationProgress;
         const hasExistingHistory =
-          mergedWords.some((w) => !w.id.startsWith('w_def_')) ||
+          mergedWords.some((w) => typeof w.id === 'string' && !w.id.startsWith('w_def_')) ||
           Object.keys(mergedProgress).length > 0;
 
+        // Explicitly pick only persisted data slices (never spread arbitrary keys over store actions)
         return {
           ...currentState,
-          ...persisted,
+          theme: persisted.theme === 'dark' || persisted.theme === 'light' ? persisted.theme : currentState.theme,
           words: mergedWords,
           folders: Array.isArray(persisted.folders) ? persisted.folders : currentState.folders,
-          trash: Array.isArray(persisted.trash) ? persisted.trash : currentState.trash,
+          trash: Array.isArray(persisted.trash) ? pruneExpiredTrash(persisted.trash) : currentState.trash,
+          deletedItems: Array.isArray(persisted.deletedItems)
+            ? pruneExpiredTombstones(persisted.deletedItems)
+            : currentState.deletedItems,
           customLessons: Array.isArray(persisted.customLessons)
-            ? persisted.customLessons
+            ? persisted.customLessons.map((l) =>
+                l && typeof l === 'object' && l.audioUrl?.startsWith('blob:')
+                  ? { ...l, audioUrl: undefined }
+                  : l
+              )
             : currentState.customLessons,
           dictationProgress: mergedProgress,
           streak: persisted.streak
@@ -855,6 +1171,16 @@ export const useWordNestStore = create<WordNestState>()(
           airCombatStats: persisted.airCombatStats
             ? { ...currentState.airCombatStats, ...persisted.airCombatStats }
             : currentState.airCombatStats,
+          dailyGoal:
+            typeof persisted.dailyGoal === 'number' && Number.isFinite(persisted.dailyGoal)
+              ? Math.max(5, Math.min(100, Math.round(persisted.dailyGoal)))
+              : currentState.dailyGoal,
+          learnerLevel:
+            persisted.learnerLevel === 'beginner' ||
+            persisted.learnerLevel === 'intermediate' ||
+            persisted.learnerLevel === 'advanced'
+              ? persisted.learnerLevel
+              : currentState.learnerLevel,
           cloudSync: persisted.cloudSync
             ? { ...currentState.cloudSync, ...persisted.cloudSync }
             : currentState.cloudSync,
@@ -871,13 +1197,16 @@ export const useWordNestStore = create<WordNestState>()(
         words: state.words,
         folders: state.folders,
         trash: state.trash,
+        deletedItems: state.deletedItems,
         streak: state.streak,
         quizStats: state.quizStats,
         airCombatStats: state.airCombatStats,
         dailyGoal: state.dailyGoal,
         onboardingCompleted: state.onboardingCompleted,
         learnerLevel: state.learnerLevel,
-        customLessons: state.customLessons,
+        customLessons: state.customLessons.map((l) =>
+          l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+        ),
         dictationProgress: state.dictationProgress,
         cloudSync: state.cloudSync,
       }),

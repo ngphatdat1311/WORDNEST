@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getClientIp,
   getLemmaCandidates,
   pickEnglishCaptionTrack,
   SlidingWindowRateLimiter,
@@ -45,12 +46,24 @@ describe('SlidingWindowRateLimiter', () => {
 });
 
 describe('getLemmaCandidates', () => {
-  it('generates base lemma candidates for inflected English words', () => {
+  it('generates base lemma candidates for inflected and irregular English words with CVC de-doubling prioritized', () => {
     assert.ok(getLemmaCandidates('procrastinating').includes('procrastinate'));
-    assert.ok(getLemmaCandidates('running').includes('run'));
+    assert.equal(getLemmaCandidates('running')[0], 'run');
+    assert.equal(getLemmaCandidates('stopped')[0], 'stop');
+    assert.equal(getLemmaCandidates('getting')[0], 'get');
     assert.ok(getLemmaCandidates('studies').includes('study'));
     assert.ok(getLemmaCandidates('happily').includes('happy'));
+    assert.ok(getLemmaCandidates('using').includes('use'));
+    assert.ok(getLemmaCandidates('dying').includes('die'));
+    assert.ok(getLemmaCandidates('goes').includes('go'));
     assert.deepEqual(getLemmaCandidates('give up'), []);
+  });
+
+  it('extracts client IP safely preferring trusted edge headers and rightmost XFF', () => {
+    const h1 = new Headers({ 'cf-connecting-ip': '203.0.113.5', 'x-forwarded-for': '1.1.1.1, 2.2.2.2' });
+    assert.equal(getClientIp(h1), '203.0.113.5');
+    const h2 = new Headers({ 'x-forwarded-for': 'spoofed, 198.51.100.9' });
+    assert.equal(getClientIp(h2), '198.51.100.9');
   });
 });
 

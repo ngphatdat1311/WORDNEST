@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -21,6 +21,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { FolderItem, WordItem } from '@/types/wordnest';
@@ -39,7 +40,25 @@ function downloadFile(content: string, filename: string, mime: string) {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function escapeCsvCell(raw: string): string {
+  let v = String(raw || '');
+  // Neutralize spreadsheet formula injection (Excel / Google Sheets / LibreOffice)
+  if (/^[=+\-@\t\r]/.test(v)) {
+    v = `'${v}`;
+  }
+  return `"${v.replace(/"/g, '""')}"`;
+}
+
+function escapeAnkiField(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/[\t\r\n]+/g, ' ')
+    .trim();
 }
 
 export function WordlistView() {
@@ -77,8 +96,43 @@ export function WordlistView() {
   const [renameInput, setRenameInput] = useState('');
   const [bulkFolderTarget, setBulkFolderTarget] = useState<FolderItem | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
+  const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Close More dropdown on outside click or Escape
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setShowMoreMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMoreMenu(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showMoreMenu]);
+
+  // Escape closes inline modals in WordlistView
+  useEffect(() => {
+    if (!renamingFolder && !folderPickerWord) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setRenamingFolder(null);
+        setFolderPickerWord(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [renamingFolder, folderPickerWord]);
 
   // Unique categories for quick filter chips
   const categories = useMemo(() => {
@@ -132,7 +186,7 @@ export function WordlistView() {
     const data = exportBackup();
     downloadFile(
       JSON.stringify(data, null, 2),
-      `wordnest-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `wordnest-backup-${localDateKey()}.json`,
       'application/json'
     );
     showToast('Đã xuất file backup JSON (tương thích WordNest v1 & v2)', 'success');
@@ -140,11 +194,12 @@ export function WordlistView() {
   };
 
   const handleExportCsv = () => {
-    const esc = (v: string) => `"${(v || '').replace(/"/g, '""')}"`;
     const rows = [
       ['Word', 'Phonetic', 'Meaning', 'Type', 'Example', 'Category', 'Level'].join(','),
       ...words.map((w) =>
-        [w.word, w.phonetic, w.meaning, w.type, w.example, w.category, w.level].map(esc).join(',')
+        [w.word, w.phonetic, w.meaning, w.type, w.example, w.category, w.level]
+          .map(escapeCsvCell)
+          .join(',')
       ),
     ];
     downloadFile('\uFEFF' + rows.join('\n'), 'wordnest-words.csv', 'text/csv;charset=utf-8');
@@ -153,12 +208,13 @@ export function WordlistView() {
   };
 
   const handleExportAnki = () => {
-    const lines = words.map(
-      (w) =>
-        `${w.word}${w.phonetic ? ` (${w.phonetic})` : ''}\t${w.meaning}${
-          w.example ? `<br><i>${w.example}</i>` : ''
-        }`
-    );
+    const lines = words.map((w) => {
+      const front = `${escapeAnkiField(w.word)}${w.phonetic ? ` (${escapeAnkiField(w.phonetic)})` : ''}`;
+      const back = `${escapeAnkiField(w.meaning)}${
+        w.example ? `<br><i>${escapeAnkiField(w.example)}</i>` : ''
+      }`;
+      return `${front}\t${back}`;
+    });
     downloadFile(lines.join('\n'), 'wordnest-anki.txt', 'text/plain;charset=utf-8');
     showToast('Đã xuất file Anki (.txt)!', 'success');
     setShowMoreMenu(false);
@@ -169,7 +225,18 @@ export function WordlistView() {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const isValidBackup =
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        (Array.isArray(parsed.words) ||
+          Array.isArray(parsed.folders) ||
+          Array.isArray(parsed.customLessons));
+      if (!isValidBackup) {
+        showToast('File JSON không đúng cấu trúc sao lưu của WordNest!', 'error');
+        return;
+      }
       const res = importBackup(parsed, 'merge');
       showToast(
         `Đã nhập ${res.imported} từ mới${res.skipped ? ` (bỏ qua ${res.skipped} từ trùng)` : ''}!`,
@@ -185,16 +252,30 @@ export function WordlistView() {
 
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFolderName.trim()) return;
-    createFolder(newFolderName.trim());
+    const clean = newFolderName.trim();
+    if (!clean) return;
+    if (folders.some((f) => f.name.trim().toLowerCase() === clean.toLowerCase())) {
+      showToast(`Thư mục "${clean}" đã tồn tại!`, 'error');
+      return;
+    }
+    createFolder(clean);
     setNewFolderName('');
     showToast('Đã tạo thư mục mới!', 'success');
   };
 
   const handleConfirmRename = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!renamingFolder || !renameInput.trim()) return;
-    renameFolder(renamingFolder.id, renameInput.trim());
+    const clean = renameInput.trim();
+    if (!renamingFolder || !clean) return;
+    if (
+      folders.some(
+        (f) => f.id !== renamingFolder.id && f.name.trim().toLowerCase() === clean.toLowerCase()
+      )
+    ) {
+      showToast(`Thư mục "${clean}" đã tồn tại!`, 'error');
+      return;
+    }
+    renameFolder(renamingFolder.id, clean);
     setRenamingFolder(null);
     showToast('Đã đổi tên thư mục!', 'success');
   };
@@ -236,6 +317,8 @@ export function WordlistView() {
               type="button"
               onClick={() => {
                 setSubTab(t.id);
+                setPage(1);
+                setConfirmEmptyTrash(false);
                 if (t.id !== 'folders') setSelectedFolderId(null);
               }}
               className="px-3.5 py-2.5 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer -mb-px"
@@ -366,7 +449,7 @@ export function WordlistView() {
             </select>
 
             {/* More Dropdown (Export / Import WordNest v1) */}
-            <div className="relative">
+            <div ref={moreMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setShowMoreMenu((v) => !v)}
@@ -536,6 +619,7 @@ export function WordlistView() {
                         <button
                           type="button"
                           onClick={() => speakEnglish(w.word)}
+                          aria-label={`Phát âm ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
                           style={{ color: 'var(--accent)' }}
                         >
@@ -544,6 +628,7 @@ export function WordlistView() {
                         <button
                           type="button"
                           onClick={() => setFolderPickerWord(w)}
+                          aria-label="Gán thư mục"
                           className="p-1.5 rounded-lg cursor-pointer"
                           style={{ color: w.folderIds.length ? 'var(--gold)' : 'var(--text3)' }}
                         >
@@ -551,7 +636,17 @@ export function WordlistView() {
                         </button>
                         <button
                           type="button"
+                          onClick={() => toggleSuspendWord(w.id)}
+                          aria-label={w.suspended ? 'Bỏ tạm ẩn' : 'Tạm ẩn khỏi ôn tập'}
+                          className="p-1.5 rounded-lg cursor-pointer"
+                          style={{ color: w.suspended ? 'var(--gold)' : 'var(--text3)' }}
+                        >
+                          <EyeOff className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setEditingWord(w)}
+                          aria-label={`Sửa ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
                           style={{ color: 'var(--blue)' }}
                         >
@@ -560,6 +655,7 @@ export function WordlistView() {
                         <button
                           type="button"
                           onClick={() => deleteWordSoft(w.id)}
+                          aria-label={`Xóa ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
                           style={{ color: 'var(--red)' }}
                         >
@@ -656,6 +752,7 @@ export function WordlistView() {
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: 'var(--text3)' }}
                               title="Phát âm"
+                              aria-label={`Phát âm ${w.word}`}
                             >
                               <Volume2 className="w-4 h-4" />
                             </button>
@@ -665,6 +762,7 @@ export function WordlistView() {
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: w.folderIds.length ? 'var(--gold)' : 'var(--text3)' }}
                               title="Gán thư mục"
+                              aria-label={`Gán thư mục cho ${w.word}`}
                             >
                               <Folder className="w-4 h-4" />
                             </button>
@@ -674,6 +772,7 @@ export function WordlistView() {
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: w.suspended ? 'var(--gold)' : 'var(--text3)' }}
                               title={w.suspended ? 'Bỏ tạm ẩn' : 'Tạm ẩn khỏi ôn tập'}
+                              aria-label={w.suspended ? `Bỏ tạm ẩn ${w.word}` : `Tạm ẩn ${w.word}`}
                             >
                               <EyeOff className="w-4 h-4" />
                             </button>
@@ -683,6 +782,7 @@ export function WordlistView() {
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: 'var(--text3)' }}
                               title="Chỉnh sửa"
+                              aria-label={`Sửa ${w.word}`}
                             >
                               <Edit3 className="w-4 h-4" />
                             </button>
@@ -692,6 +792,7 @@ export function WordlistView() {
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: 'var(--red)' }}
                               title="Chuyển vào thùng rác"
+                              aria-label={`Xóa ${w.word}`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -715,7 +816,7 @@ export function WordlistView() {
                       type="button"
                       disabled={safePage <= 1}
                       onClick={() => {
-                        setPage((p) => Math.max(1, p - 1));
+                        setPage(Math.max(1, safePage - 1));
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                       className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
@@ -730,7 +831,7 @@ export function WordlistView() {
                       type="button"
                       disabled={safePage >= totalPages}
                       onClick={() => {
-                        setPage((p) => Math.min(totalPages, p + 1));
+                        setPage(Math.min(totalPages, safePage + 1));
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                       className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
@@ -787,10 +888,22 @@ export function WordlistView() {
                 return (
                   <div
                     key={f.id}
-                    onClick={() => setSelectedFolderId(f.id)}
-                    className="bg-warm-card rounded-2xl p-5 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md relative group"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setSelectedFolderId(f.id);
+                      setPage(1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedFolderId(f.id);
+                        setPage(1);
+                      }
+                    }}
+                    className="bg-warm-card rounded-2xl p-5 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md relative group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <div className="absolute top-3 right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <div className="absolute top-3 right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -801,6 +914,7 @@ export function WordlistView() {
                         className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--text3)' }}
                         title="Đổi tên thư mục"
+                        aria-label={`Đổi tên thư mục ${f.name}`}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -813,6 +927,7 @@ export function WordlistView() {
                         className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--red)' }}
                         title="Xóa thư mục"
+                        aria-label={`Xóa thư mục ${f.name}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -834,18 +949,40 @@ export function WordlistView() {
       {subTab === 'trash' && (
         <div className="space-y-3">
           {trash.length > 0 && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  emptyTrash();
-                  showToast('Đã dọn sạch thùng rác');
-                }}
-                className="px-3.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
-                style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
-              >
-                Đổ sạch thùng rác
-              </button>
+            <div className="flex justify-end gap-2">
+              {confirmEmptyTrash ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmEmptyTrash(false)}
+                    className="px-3 py-1.5 rounded-xl border text-xs cursor-pointer"
+                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emptyTrash();
+                      setConfirmEmptyTrash(false);
+                      showToast('Đã dọn sạch thùng rác');
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                    style={{ backgroundColor: 'var(--red)' }}
+                  >
+                    Xác nhận xóa vĩnh viễn ({trash.length})
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmEmptyTrash(true)}
+                  className="px-3.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
+                  style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
+                >
+                  Đổ sạch thùng rác
+                </button>
+              )}
             </div>
           )}
 
@@ -891,6 +1028,7 @@ export function WordlistView() {
       {editingWord && (
         <EditWordModal
           word={editingWord}
+          existingWords={words}
           onClose={() => setEditingWord(null)}
           onSave={(patch) => {
             updateWord(editingWord.id, patch);
@@ -904,6 +1042,9 @@ export function WordlistView() {
       {renamingFolder && (
         <div
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đổi tên thư mục"
           onClick={() => setRenamingFolder(null)}
         >
           <form
@@ -914,7 +1055,12 @@ export function WordlistView() {
           >
             <div className="flex items-center justify-between">
               <h3 className="font-serif-display font-semibold text-base">Đổi tên thư mục</h3>
-              <button type="button" onClick={() => setRenamingFolder(null)} className="cursor-pointer">
+              <button
+                type="button"
+                aria-label="Đóng"
+                onClick={() => setRenamingFolder(null)}
+                className="cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -965,6 +1111,9 @@ export function WordlistView() {
       {folderPickerWord && (
         <div
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gán thư mục"
           onClick={() => setFolderPickerWord(null)}
         >
           <div
@@ -976,7 +1125,12 @@ export function WordlistView() {
               <h3 className="font-serif-display font-semibold text-base">
                 Gán thư mục cho &ldquo;{folderPickerWord.word}&rdquo;
               </h3>
-              <button type="button" onClick={() => setFolderPickerWord(null)} className="cursor-pointer">
+              <button
+                type="button"
+                aria-label="Đóng"
+                onClick={() => setFolderPickerWord(null)}
+                className="cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Cloud,
@@ -27,10 +27,11 @@ import {
   pullFromSupabase,
   pushToSupabase,
   signInWithEmail,
+  signOutFromSupabase,
   signUpWithEmail,
   syncTwoWayWithSupabase,
 } from '@/lib/cloud-sync';
-import { addDaysToDateKey, localDateKey } from '@/lib/srs';
+import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { ProtectedVaultCard } from './ProtectedVaultCard';
@@ -65,11 +66,19 @@ export function ProgressView() {
   const [authEmail, setAuthEmail] = useState(cloudSync.userEmail || '');
   const [authPassword, setAuthPassword] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmPullOverwrite, setConfirmPullOverwrite] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
   const [geminiStatus, setGeminiStatus] = useState<'idle' | 'ok' | 'fallback'>('idle');
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const batchAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      batchAbortRef.current?.abort();
+    };
+  }, []);
 
   const masteredCount = useMemo(() => words.filter((w) => w.mastery >= 3).length, [words]);
   const missingPhoneticWords = useMemo(
@@ -119,67 +128,123 @@ export function ProgressView() {
     return counts;
   }, [words]);
 
-  const todayCount = streak.history[localDateKey()] || 0;
+  const todayKey = localDateKey();
+  const todayCount = streak.history[todayKey] || 0;
   const goalPct = Math.min(100, Math.round((todayCount / Math.max(1, dailyGoal)) * 100));
 
-  // Last 140 days (20 weeks) heatmap
+  // Effective streak: show 0 if user missed >1 day without freeze shield protecting yesterday
+  const effectiveStreakCount = useMemo(
+    () => getEffectiveStreakCount(streak, todayKey),
+    [streak, todayKey]
+  );
+
+  // Last 20 weeks heatmap aligned cleanly to Mon (row 0) .. Sun (row 6), highlighting frozenDates
   const heatmapDays = useMemo(() => {
-    const today = localDateKey();
-    const days: Array<{ key: string; count: number }> = [];
-    for (let i = 139; i >= 0; i--) {
-      const k = addDaysToDateKey(today, -i);
-      days.push({ key: k, count: streak.history[k] || 0 });
+    const frozenSet = new Set(streak.frozenDates || []);
+    const now = new Date();
+    // JS getDay(): Sun=0, Mon=1..Sat=6 -> convert to Mon=0..Sun=6
+    const todayDow = (now.getDay() + 6) % 7;
+    const totalDays = 19 * 7 + (todayDow + 1);
+    const days: Array<{ key: string; count: number; frozen: boolean }> = [];
+    for (let i = totalDays - 1; i >= 0; i--) {
+      const k = addDaysToDateKey(todayKey, -i);
+      days.push({ key: k, count: streak.history[k] || 0, frozen: frozenSet.has(k) });
     }
     return days;
-  }, [streak.history]);
+  }, [streak.history, streak.frozenDates, todayKey]);
 
   const handleBatchAutoPhonetic = async () => {
     if (!missingPhoneticWords.length || batchProgress) return;
+    batchAbortRef.current?.abort();
+    const controller = new AbortController();
+    batchAbortRef.current = controller;
+
     const targets = missingPhoneticWords.slice(0, 25); // cap batch to stay respectful to DictionaryAPI
     setBatchProgress({ done: 0, total: targets.length });
     let filled = 0;
 
-    for (let i = 0; i < targets.length; i++) {
-      const w = targets[i];
-      try {
-        const res = await fetch(`/api/lookup?word=${encodeURIComponent(w.word)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.phonetic) {
-            updateWord(w.id, {
-              phonetic: data.phonetic,
-              type: w.type === 'other' && data.type ? data.type : w.type,
-            });
-            filled++;
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        if (controller.signal.aborted) break;
+        const w = targets[i];
+        try {
+          const res = await fetch(`/api/lookup?word=${encodeURIComponent(w.word)}`, {
+            signal: controller.signal,
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (!controller.signal.aborted && data.phonetic) {
+              updateWord(w.id, {
+                phonetic: data.phonetic,
+                type: w.type === 'other' && data.type ? data.type : w.type,
+              });
+              filled++;
+            }
+          }
+        } catch (err) {
+          if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+            break;
           }
         }
-      } catch {
-        // continue batch on single failure
+        if (!controller.signal.aborted) {
+          setBatchProgress({ done: i + 1, total: targets.length });
+        }
       }
-      setBatchProgress({ done: i + 1, total: targets.length });
+    } finally {
+      if (batchAbortRef.current === controller) {
+        batchAbortRef.current = null;
+      }
+      setBatchProgress(null);
+      if (!controller.signal.aborted) {
+        showToast(`Đã tự động điền phiên âm IPA cho ${filled}/${targets.length} từ!`, 'success');
+      }
     }
+  };
 
-    setBatchProgress(null);
-    showToast(`Đã tự động điền phiên âm IPA cho ${filled}/${targets.length} từ!`, 'success');
+  const handleSyncAuthResult = (res: {
+    sessionExpired?: boolean;
+    refreshedAuth?: Partial<typeof cloudSync>;
+  }) => {
+    if (res.sessionExpired) {
+      updateCloudSync({
+        accessToken: '',
+        refreshToken: '',
+        enabled: false,
+        autoSync: false,
+      });
+      return true;
+    }
+    if (res.refreshedAuth) {
+      updateCloudSync(res.refreshedAuth);
+    }
+    return false;
   };
 
   const handleTwoWaySync = async () => {
     setSyncing('two-way');
-    const res = await syncTwoWayWithSupabase(cloudSync, exportBackup());
-    setSyncing(null);
-    if (res.ok && res.mergedPayload) {
-      const imp = importBackup(res.mergedPayload, 'replace');
-      updateCloudSync({
-        enabled: true,
-        ...(res.refreshedAuth || {}),
-        lastSyncedAt: res.syncedAt || new Date().toISOString(),
-      });
-      showToast(
-        `Đồng bộ 2 chiều thành công (${imp.imported} từ — đã hợp nhất an toàn 2 thiết bị)!`,
-        'success'
-      );
-    } else {
-      showToast(res.error || 'Đồng bộ 2 chiều thất bại', 'error');
+    try {
+      const res = await syncTwoWayWithSupabase(cloudSync, exportBackup());
+      if (handleSyncAuthResult(res)) {
+        showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
+        return;
+      }
+      if (res.ok && res.mergedPayload) {
+        const imp = importBackup(res.mergedPayload, 'replace');
+        updateCloudSync({
+          enabled: true,
+          lastSyncedAt: res.syncedAt || new Date().toISOString(),
+        });
+        showToast(
+          `Đồng bộ 2 chiều thành công (${imp.imported} từ — đã hợp nhất an toàn 2 thiết bị)!`,
+          'success'
+        );
+      } else {
+        showToast(res.error || 'Đồng bộ 2 chiều thất bại', 'error');
+      }
+    } catch {
+      showToast('Đồng bộ 2 chiều thất bại do lỗi mạng', 'error');
+    } finally {
+      setSyncing(null);
     }
   };
 
@@ -189,62 +254,84 @@ export function ProgressView() {
       return;
     }
     setSyncing('auth');
-    const res =
-      action === 'login'
-        ? await signInWithEmail(cloudSync, authEmail, authPassword)
-        : await signUpWithEmail(cloudSync, authEmail, authPassword);
-    setSyncing(null);
+    try {
+      const res =
+        action === 'login'
+          ? await signInWithEmail(cloudSync, authEmail, authPassword)
+          : await signUpWithEmail(cloudSync, authEmail, authPassword);
 
-    if (!res.ok) {
-      showToast(res.error || 'Xác thực tài khoản thất bại', 'error');
-      return;
+      if (!res.ok) {
+        showToast(res.error || 'Xác thực tài khoản thất bại', 'error');
+        return;
+      }
+      if (res.needsEmailConfirm) {
+        showToast('Đã tạo tài khoản! Hãy kiểm tra hộp thư Email để xác nhận trước khi đăng nhập.', 'success');
+        return;
+      }
+      updateCloudSync({
+        enabled: true,
+        authMode: 'account',
+        userEmail: res.email,
+        userId: res.userId,
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+      });
+      setAuthPassword('');
+      showToast(`Đăng nhập thành công (${res.email})! Bấm Đồng bộ 2 chiều để gộp dữ liệu.`, 'success');
+    } catch {
+      showToast('Lỗi kết nối khi xác thực tài khoản', 'error');
+    } finally {
+      setSyncing(null);
     }
-    if (res.needsEmailConfirm) {
-      showToast('Đã tạo tài khoản! Hãy kiểm tra hộp thư Email để xác nhận trước khi đăng nhập.', 'success');
-      return;
-    }
-    updateCloudSync({
-      enabled: true,
-      authMode: 'account',
-      userEmail: res.email,
-      userId: res.userId,
-      accessToken: res.accessToken,
-      refreshToken: res.refreshToken,
-    });
-    setAuthPassword('');
-    showToast(`Đăng nhập thành công (${res.email})! Bấm Đồng bộ 2 chiều để gộp dữ liệu.`, 'success');
   };
 
   const handlePushCloud = async () => {
     setSyncing('push');
-    const res = await pushToSupabase(cloudSync, exportBackup());
-    setSyncing(null);
-    if (res.ok) {
-      updateCloudSync({
-        enabled: true,
-        ...(res.refreshedAuth || {}),
-        lastSyncedAt: res.syncedAt || new Date().toISOString(),
-      });
-      showToast('Đã đẩy dữ liệu lên Cloud thành công!', 'success');
-    } else {
-      showToast(res.error || 'Đẩy dữ liệu thất bại', 'error');
+    try {
+      const res = await pushToSupabase(cloudSync, exportBackup());
+      if (handleSyncAuthResult(res)) {
+        showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
+        return;
+      }
+      if (res.ok) {
+        updateCloudSync({
+          enabled: true,
+          lastSyncedAt: res.syncedAt || new Date().toISOString(),
+        });
+        showToast('Đã đẩy dữ liệu lên Cloud thành công!', 'success');
+      } else {
+        showToast(res.error || 'Đẩy dữ liệu thất bại', 'error');
+      }
+    } catch {
+      showToast('Đẩy dữ liệu thất bại do lỗi mạng', 'error');
+    } finally {
+      setSyncing(null);
     }
   };
 
   const handlePullCloud = async () => {
+    setConfirmPullOverwrite(false);
     setSyncing('pull');
-    const res = await pullFromSupabase(cloudSync);
-    setSyncing(null);
-    if (res.ok && res.payload) {
-      const imp = importBackup(res.payload, 'replace');
-      updateCloudSync({
-        enabled: true,
-        ...(res.refreshedAuth || {}),
-        lastSyncedAt: res.updatedAt || new Date().toISOString(),
-      });
-      showToast(`Đã tải về ${imp.imported} từ từ Cloud!`, 'success');
-    } else {
-      showToast(res.error || 'Tải dữ liệu thất bại', 'error');
+    try {
+      const res = await pullFromSupabase(cloudSync);
+      if (handleSyncAuthResult(res)) {
+        showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
+        return;
+      }
+      if (res.ok && res.payload) {
+        const imp = importBackup(res.payload, 'replace');
+        updateCloudSync({
+          enabled: true,
+          lastSyncedAt: res.updatedAt || new Date().toISOString(),
+        });
+        showToast(`Đã tải về ${imp.imported} từ từ Cloud!`, 'success');
+      } else {
+        showToast(res.error || 'Tải dữ liệu thất bại', 'error');
+      }
+    } catch {
+      showToast('Tải dữ liệu thất bại do lỗi mạng', 'error');
+    } finally {
+      setSyncing(null);
     }
   };
 
@@ -257,7 +344,7 @@ export function ProgressView() {
     a.href = url;
     a.download = `wordnest-v2-${localDateKey()}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast('Đã tải xuống file sao lưu JSON!', 'success');
   };
 
@@ -265,7 +352,18 @@ export function ProgressView() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const parsed = JSON.parse(await file.text());
+      const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
+      const isValidBackup =
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        (Array.isArray(parsed.words) ||
+          Array.isArray(parsed.folders) ||
+          Array.isArray(parsed.customLessons));
+      if (!isValidBackup) {
+        showToast('File JSON không đúng cấu trúc sao lưu của WordNest!', 'error');
+        return;
+      }
       const res = importBackup(parsed, 'merge');
       showToast(`Đã gộp ${res.imported} từ từ file backup!`, 'success');
     } catch {
@@ -320,9 +418,9 @@ export function ProgressView() {
         </div>
         <div className="bg-warm-card rounded-2xl p-4 col-span-2 lg:col-span-1">
           <Flame className="w-4 h-4 mb-2" style={{ color: 'var(--red)' }} />
-          <div className="font-serif-display text-2xl font-semibold">{streak.count}</div>
+          <div className="font-serif-display text-2xl font-semibold">{effectiveStreakCount}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
-            Ngày liên tiếp
+            Ngày liên tiếp · 🛡 {streak.freezes ?? 1}
           </div>
         </div>
       </div>
@@ -363,18 +461,23 @@ export function ProgressView() {
         <div className="overflow-x-auto pb-1">
           <div
             className="grid grid-flow-col grid-rows-7 gap-1 w-max"
-            role="grid"
-            aria-label="Biểu đồ nhiệt học tập"
+            role="img"
+            aria-label="Biểu đồ nhiệt học tập 20 tuần gần nhất"
           >
             {heatmapDays.map((d) => {
               let bg = 'var(--bg3)';
               if (d.count >= 8) bg = 'var(--accent)';
               else if (d.count >= 3) bg = 'var(--gold)';
               else if (d.count >= 1) bg = 'var(--border2)';
+              else if (d.frozen) bg = 'var(--blue)';
               return (
                 <div
                   key={d.key}
-                  title={`${d.key}: ${d.count} lượt học`}
+                  title={
+                    d.frozen && d.count === 0
+                      ? `${d.key}: Bảo vệ bằng Khiên Đóng Băng 🛡`
+                      : `${d.key}: ${d.count} lượt học`
+                  }
                   className="w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125"
                   style={{ backgroundColor: bg }}
                 />
@@ -475,6 +578,7 @@ export function ProgressView() {
                   <button
                     type="button"
                     onClick={() => speakEnglish(w.word)}
+                    aria-label={`Nghe phát âm ${w.word}`}
                     className="p-1.5 rounded-lg cursor-pointer"
                     style={{ color: 'var(--accent)' }}
                   >
@@ -572,7 +676,12 @@ export function ProgressView() {
             <input
               type="checkbox"
               checked={Boolean(cloudSync.autoSync)}
-              onChange={(e) => updateCloudSync({ autoSync: e.target.checked })}
+              onChange={(e) =>
+                updateCloudSync({
+                  autoSync: e.target.checked,
+                  enabled: e.target.checked ? true : cloudSync.enabled,
+                })
+              }
             />
             <span>Tự đồng bộ ngầm</span>
           </label>
@@ -637,14 +746,17 @@ export function ProgressView() {
               </span>
               <button
                 type="button"
-                onClick={() =>
+                onClick={async () => {
+                  await signOutFromSupabase(cloudSync);
                   updateCloudSync({
                     accessToken: undefined,
                     refreshToken: undefined,
                     userId: undefined,
                     enabled: false,
-                  })
-                }
+                    autoSync: false,
+                  });
+                  showToast('Đã đăng xuất khỏi tài khoản Cloud Sync.', 'default');
+                }}
                 className="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
                 style={{ color: 'var(--red)' }}
               >
@@ -728,16 +840,38 @@ export function ProgressView() {
             {syncing === 'push' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudUpload className="w-3.5 h-3.5" />}
             Chỉ đẩy lên
           </button>
-          <button
-            type="button"
-            disabled={syncing !== null}
-            onClick={handlePullCloud}
-            className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
-          >
-            {syncing === 'pull' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudDownload className="w-3.5 h-3.5" />}
-            Chỉ tải về
-          </button>
+          {confirmPullOverwrite ? (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setConfirmPullOverwrite(false)}
+                className="px-2.5 py-2 rounded-xl border text-xs cursor-pointer"
+                style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={syncing !== null}
+                onClick={handlePullCloud}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                style={{ backgroundColor: 'var(--red)' }}
+              >
+                Xác nhận ghi đè máy này
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={syncing !== null}
+              onClick={() => setConfirmPullOverwrite(true)}
+              className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
+            >
+              {syncing === 'pull' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudDownload className="w-3.5 h-3.5" />}
+              Chỉ tải về
+            </button>
+          )}
           {cloudSync.lastSyncedAt && (
             <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
               Đồng bộ lần cuối: {new Date(cloudSync.lastSyncedAt).toLocaleString('vi-VN')}
@@ -847,6 +981,8 @@ export function ProgressView() {
                     }
                   ).wordnestDesktop;
                   await desktop?.updater?.checkForUpdates?.();
+                } catch {
+                  showToast('Không thể kiểm tra cập nhật lúc này. Hãy kiểm tra kết nối mạng!', 'error');
                 } finally {
                   setCheckingUpdate(false);
                 }

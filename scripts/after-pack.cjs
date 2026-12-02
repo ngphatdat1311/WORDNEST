@@ -41,6 +41,7 @@ exports.default = async function afterPack(context) {
     }
   }
 
+  fs.rmSync(dstNodeModules, { recursive: true, force: true });
   fs.cpSync(srcNodeModules, dstNodeModules, {
     recursive: true,
     force: true,
@@ -50,11 +51,19 @@ exports.default = async function afterPack(context) {
   // Hard verification gate so CI can NEVER publish an unbootable installer again
   const nextPkg = path.join(dstNodeModules, 'next', 'package.json');
   const requiredFiles = path.join(standaloneDir, '.next', 'required-server-files.json');
+  const staticDir = path.join(standaloneDir, '.next', 'static');
+  const lessonsDir = path.join(standaloneDir, 'public', 'lessons');
   if (!fs.existsSync(nextPkg)) {
     throw new Error(`[afterPack] Verification failed: ${nextPkg} not found!`);
   }
   if (!fs.existsSync(requiredFiles)) {
     throw new Error(`[afterPack] Verification failed: ${requiredFiles} not found!`);
+  }
+  if (!fs.existsSync(staticDir)) {
+    throw new Error(`[afterPack] Verification failed: ${staticDir} not found!`);
+  }
+  if (!fs.existsSync(lessonsDir)) {
+    throw new Error(`[afterPack] Verification failed: ${lessonsDir} not found!`);
   }
 
   console.log(

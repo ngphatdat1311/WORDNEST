@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -60,6 +60,7 @@ const LEVELS: Array<{
 const DAILY_GOALS = [10, 15, 25, 40];
 
 export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
+  const words = useWordNestStore((s) => s.words);
   const currentLevel = useWordNestStore((s) => s.learnerLevel);
   const currentGoal = useWordNestStore((s) => s.dailyGoal);
   const completeOnboarding = useWordNestStore((s) => s.completeOnboarding);
@@ -67,13 +68,28 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
 
+  const initialLevel: LearnerLevel = currentLevel || 'intermediate';
+  const initialLevelMeta = LEVELS.find((l) => l.id === initialLevel) || LEVELS[1];
+
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [level, setLevel] = useState<LearnerLevel>(currentLevel || 'intermediate');
-  const [goal, setGoal] = useState<number>(currentGoal || 15);
-  const [selectedPacks, setSelectedPacks] = useState<string[]>([
-    'pack-daily-a2-b1',
-    'pack-phrasal-verbs',
-  ]);
+  const [level, setLevel] = useState<LearnerLevel>(initialLevel);
+  const [goal, setGoal] = useState<number>(currentGoal || initialLevelMeta.recommendedGoal);
+  const [selectedPacks, setSelectedPacks] = useState<string[]>(
+    () => [...initialLevelMeta.recommendedPacks]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOnboardingCompleted(true);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, setOnboardingCompleted, onClose]);
 
   if (!open) return null;
 
@@ -111,9 +127,16 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
     }
   };
 
-  const selectedWordCount = VOCAB_STARTER_PACKS.filter((p) =>
-    selectedPacks.includes(p.id)
-  ).reduce((sum, p) => sum + p.words.length, 0);
+  const existingNorms = new Set(words.map((w) => w.word.trim().toLowerCase()));
+  const selectedNewWords = new Set<string>();
+  for (const pack of VOCAB_STARTER_PACKS) {
+    if (!selectedPacks.includes(pack.id)) continue;
+    for (const pw of pack.words) {
+      const norm = pw.word.trim().toLowerCase();
+      if (!existingNorms.has(norm)) selectedNewWords.add(norm);
+    }
+  }
+  const selectedWordCount = selectedNewWords.size;
 
   return (
     <div

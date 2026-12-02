@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import {
   BarChart3,
@@ -23,7 +23,9 @@ import {
 import { resolveSupabaseEndpoints, syncTwoWayWithSupabase } from '@/lib/cloud-sync';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
-import { isSrsDue } from '@/lib/srs';
+import { getLessonSegmentCount } from '@/lib/lesson-loader';
+import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
+import { mergeWordNestBackups } from '@/lib/sync-merge';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, NavTab } from '@/types/wordnest';
 import { CommandPalette } from './CommandPalette';
@@ -79,6 +81,7 @@ const OnboardingWizard = dynamic(
 );
 
 function WordNestLogo({ size = 34 }: { size?: number }) {
+  const gradId = `wnLogoGrad-${useId().replace(/:/g, '')}`;
   return (
     <svg
       width={size}
@@ -89,12 +92,12 @@ function WordNestLogo({ size = 34 }: { size?: number }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="wnLogoGrad" x1="0" y1="0" x2="100" y2="100">
+        <linearGradient id={gradId} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#9C7F57" />
           <stop offset="1" stopColor="#6E5538" />
         </linearGradient>
       </defs>
-      <rect width="100" height="100" rx="24" fill="url(#wnLogoGrad)" />
+      <rect width="100" height="100" rx="24" fill={`url(#${gradId})`} />
       <path
         d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
         fill="#FDFAF5"
@@ -142,6 +145,17 @@ function useStoreHydrated(): boolean {
 }
 
 const PRACTICE_TABS: NavTab[] = ['flashcard', 'quiz', 'spelling', 'game'];
+const VALID_TABS: NavTab[] = [
+  'home',
+  'dictation',
+  'flashcard',
+  'quiz',
+  'spelling',
+  'game',
+  'wordlist',
+  'add',
+  'progress',
+];
 
 export function AppShell() {
   const activeTab = useWordNestStore((s) => s.activeTab);
@@ -156,6 +170,10 @@ export function AppShell() {
   const customLessons = useWordNestStore((s) => s.customLessons);
   const folders = useWordNestStore((s) => s.folders);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const dailyGoal = useWordNestStore((s) => s.dailyGoal);
+  const quizStats = useWordNestStore((s) => s.quizStats);
+  const airCombatStats = useWordNestStore((s) => s.airCombatStats);
+  const deletedItems = useWordNestStore((s) => s.deletedItems);
   const cloudSync = useWordNestStore((s) => s.cloudSync);
   const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
   const exportBackup = useWordNestStore((s) => s.exportBackup);
@@ -169,6 +187,10 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickLookupWord, setQuickLookupWord] = useState<string | null>(null);
   const [extensionInbox, setExtensionInbox] = useState<CapturedWordItem[]>([]);
+  const extensionInboxRef = useRef<CapturedWordItem[]>([]);
+  useEffect(() => {
+    extensionInboxRef.current = extensionInbox;
+  }, [extensionInbox]);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
 
@@ -194,6 +216,15 @@ export function AppShell() {
   const historyInitRef = useRef(false);
   const isPoppingHistoryRef = useRef(false);
   const skipNextAutoSyncRef = useRef(false);
+  const stateRevisionRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Global Command Palette shortcut: Ctrl+K / Cmd+K
   useEffect(() => {
@@ -201,7 +232,12 @@ export function AppShell() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setPaletteOpen((open) => !open);
+        setPaletteOpen((open) => {
+          if (open) return false;
+          // Do not stack CommandPalette over another open modal dialog
+          if (document.querySelector('[role="dialog"]')) return false;
+          return true;
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -214,27 +250,32 @@ export function AppShell() {
 
     const pushToInbox = (incoming: CapturedWordItem[]) => {
       if (!incoming.length) return;
-      setExtensionInbox((prev) => {
-        const merged = [...prev];
-        let added = 0;
-        for (const item of incoming) {
-          const clean = String(item?.word || '').trim();
-          if (!clean) continue;
-          if (!merged.some((x) => x.word.toLowerCase() === clean.toLowerCase())) {
-            merged.push({ word: clean, pageUrl: item.pageUrl, ts: item.ts || Date.now() });
-            added++;
-          }
+      const existing = extensionInboxRef.current;
+      const merged = [...existing];
+      const newlyAdded: CapturedWordItem[] = [];
+      for (const item of incoming) {
+        const clean = String(item?.word || '').trim();
+        if (!clean) continue;
+        if (!merged.some((x) => x.word.toLowerCase() === clean.toLowerCase())) {
+          const entry: CapturedWordItem = {
+            word: clean,
+            pageUrl: item.pageUrl,
+            ts: item.ts || Date.now(),
+          };
+          merged.push(entry);
+          newlyAdded.push(entry);
         }
-        if (added > 0) {
-          showToast(
-            added === 1
-              ? `Tiện ích Chrome vừa gửi từ "${incoming[0].word}" vào hộp thư!`
-              : `Tiện ích Chrome vừa gửi ${added} từ mới vào hộp thư!`,
-            'default'
-          );
-        }
-        return merged;
-      });
+      }
+      if (newlyAdded.length > 0) {
+        extensionInboxRef.current = merged;
+        setExtensionInbox(merged);
+        showToast(
+          newlyAdded.length === 1
+            ? `Tiện ích Chrome vừa gửi từ "${newlyAdded[0].word}" vào hộp thư!`
+            : `Tiện ích Chrome vừa gửi ${newlyAdded.length} từ mới vào hộp thư!`,
+          'default'
+        );
+      }
     };
 
     // 1. Web bridge (extension/content-bridge.js)
@@ -246,6 +287,11 @@ export function AppShell() {
       }
     };
     window.addEventListener('message', onWindowMessage);
+    // Request any words captured before React finished hydrating
+    window.postMessage(
+      { source: 'wordnest-page', type: 'REQUEST_PENDING_WORDS' },
+      window.location.origin
+    );
 
     // 2. Electron Desktop IPC bridge
     const desktopExt = (window as unknown as { wordnestDesktop?: { extension?: DesktopExtensionBridge } })
@@ -267,7 +313,11 @@ export function AppShell() {
   }, [hydrated, showToast]);
 
   const consumeExtensionWord = (word: string) => {
-    setExtensionInbox((prev) => prev.filter((x) => x.word.toLowerCase() !== word.toLowerCase()));
+    const next = extensionInboxRef.current.filter(
+      (x) => x.word.toLowerCase() !== word.toLowerCase()
+    );
+    extensionInboxRef.current = next;
+    setExtensionInbox(next);
     if (typeof window !== 'undefined') {
       window.postMessage(
         { source: 'wordnest-page', type: 'CONSUME_WORD', word },
@@ -280,18 +330,6 @@ export function AppShell() {
   // Enables native Chrome/Safari Back & Forward buttons + 2-finger trackpad swipe!
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
-
-    const VALID_TABS: NavTab[] = [
-      'home',
-      'dictation',
-      'flashcard',
-      'quiz',
-      'spelling',
-      'game',
-      'wordlist',
-      'add',
-      'progress',
-    ];
 
     const buildUrl = (tab: NavTab, lessonId: string | null) => {
       const qs = new URLSearchParams();
@@ -309,19 +347,19 @@ export function AppShell() {
         const urlTab = params.get('tab') as NavTab | null;
         const urlLesson = params.get('lesson');
         if (urlTab && VALID_TABS.includes(urlTab)) {
-          isPoppingHistoryRef.current = true;
-          useWordNestStore.setState({
-            activeTab: urlTab,
-            activeDictationLessonId: urlTab === 'dictation' ? urlLesson : null,
-          });
+          const targetLesson = urlTab === 'dictation' ? urlLesson : null;
+          if (urlTab !== activeTab || targetLesson !== activeDictationLessonId) {
+            isPoppingHistoryRef.current = true;
+            useWordNestStore.setState({
+              activeTab: urlTab,
+              activeDictationLessonId: targetLesson,
+            });
+          }
           window.history.replaceState(
-            { tab: urlTab, lessonId: urlTab === 'dictation' ? urlLesson : null },
+            { tab: urlTab, lessonId: targetLesson },
             '',
-            buildUrl(urlTab, urlTab === 'dictation' ? urlLesson : null)
+            buildUrl(urlTab, targetLesson)
           );
-          queueMicrotask(() => {
-            isPoppingHistoryRef.current = false;
-          });
           return;
         }
         window.history.replaceState(
@@ -339,11 +377,21 @@ export function AppShell() {
     }
 
     const nextUrl = buildUrl(activeTab, activeDictationLessonId);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
     const currentState = window.history.state as { tab?: NavTab; lessonId?: string | null } | null;
     if (
+      nextUrl === currentUrl &&
       currentState?.tab === activeTab &&
       (currentState?.lessonId ?? null) === (activeDictationLessonId ?? null)
     ) {
+      return;
+    }
+    if (nextUrl === currentUrl) {
+      window.history.replaceState(
+        { tab: activeTab, lessonId: activeDictationLessonId },
+        '',
+        nextUrl
+      );
       return;
     }
     window.history.pushState(
@@ -357,19 +405,23 @@ export function AppShell() {
     if (!hydrated || typeof window === 'undefined') return;
     const onPopState = (e: PopStateEvent) => {
       const state = e.state as { tab?: NavTab; lessonId?: string | null } | null;
-      isPoppingHistoryRef.current = true;
-      if (state?.tab) {
-        useWordNestStore.setState({
-          activeTab: state.tab,
-          activeDictationLessonId: state.tab === 'dictation' ? (state.lessonId ?? null) : null,
-        });
+      let nextTab: NavTab;
+      let nextLesson: string | null;
+      if (state?.tab && VALID_TABS.includes(state.tab)) {
+        nextTab = state.tab;
+        nextLesson = state.tab === 'dictation' ? (state.lessonId ?? null) : null;
       } else {
         const params = new URLSearchParams(window.location.search);
-        const tab = (params.get('tab') as NavTab | null) || 'home';
-        const lesson = params.get('lesson');
+        const rawTab = params.get('tab') as NavTab | null;
+        nextTab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'home';
+        nextLesson = nextTab === 'dictation' ? params.get('lesson') : null;
+      }
+      const cur = useWordNestStore.getState();
+      if (cur.activeTab !== nextTab || cur.activeDictationLessonId !== nextLesson) {
+        isPoppingHistoryRef.current = true;
         useWordNestStore.setState({
-          activeTab: tab,
-          activeDictationLessonId: tab === 'dictation' ? lesson : null,
+          activeTab: nextTab,
+          activeDictationLessonId: nextLesson,
         });
       }
     };
@@ -382,10 +434,14 @@ export function AppShell() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme, hydrated]);
 
-  // Reset scroll position to top when switching tabs or opening/closing a lesson
+  // Reset scroll position and clear stale nav button focus when switching tabs or opening/closing a lesson
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && activeEl.closest('aside, header, nav')) {
+      activeEl.blur();
+    }
   }, [activeTab, activeDictationLessonId, hydrated]);
 
   // Register PWA Offline Service Worker & listen for storage quota warnings
@@ -404,8 +460,9 @@ export function AppShell() {
     return () => window.removeEventListener('wordnest:storage-quota-error', onQuotaError);
   }, [hydrated, showToast]);
 
-  // Background debounced Conflict-Free Two-Way Auto Cloud Sync
+  // Background debounced Conflict-Free Two-Way Auto Cloud Sync (revision-safe against in-flight edits!)
   useEffect(() => {
+    stateRevisionRef.current += 1;
     const { url, anonKey } = resolveSupabaseEndpoints(cloudSync);
     const hasAuth = Boolean(cloudSync.accessToken && cloudSync.userId && cloudSync.authMode !== 'code');
     if (!hydrated || !cloudSync.enabled || !cloudSync.autoSync || !url || !anonKey || (!hasAuth && !cloudSync.syncCode)) {
@@ -415,23 +472,61 @@ export function AppShell() {
       skipNextAutoSyncRef.current = false;
       return;
     }
+    let cancelled = false;
     const timer = setTimeout(() => {
-      syncTwoWayWithSupabase(cloudSync, exportBackup()).then((res) => {
+      const syncStartRev = stateRevisionRef.current;
+      const snapshot = exportBackup();
+      syncTwoWayWithSupabase(cloudSync, snapshot).then((res) => {
+        if (!mountedRef.current) return;
+        // Always persist rotated single-use refresh tokens & session-expiry notices even if
+        // local state changed mid-flight (cancelled === true).
+        if (res.sessionExpired) {
+          updateCloudSync({
+            accessToken: '',
+            refreshToken: '',
+            enabled: false,
+            autoSync: false,
+          });
+          showToast('Phiên đăng nhập Cloud Sync đã hết hạn. Vui lòng đăng nhập lại ở mục Tiến Độ!', 'error');
+          return;
+        }
+        if (res.refreshedAuth) {
+          updateCloudSync(res.refreshedAuth);
+        }
         if (res.ok) {
           if (res.mergedPayload) {
+            const payloadToApply =
+              cancelled || stateRevisionRef.current !== syncStartRev
+                ? mergeWordNestBackups(exportBackup(), res.mergedPayload)
+                : res.mergedPayload;
             skipNextAutoSyncRef.current = true;
-            importBackup(res.mergedPayload, 'replace');
+            importBackup(payloadToApply, 'replace');
           }
-          updateCloudSync({
-            ...(res.refreshedAuth || {}),
-            ...(res.syncedAt ? { lastSyncedAt: res.syncedAt } : {}),
-          });
+          if (res.syncedAt) {
+            updateCloudSync({ lastSyncedAt: res.syncedAt });
+          }
         }
       });
     }, 5000);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, words, folders, dictationProgress, streak, cloudSync.enabled, cloudSync.autoSync]);
+  }, [
+    hydrated,
+    words,
+    folders,
+    dictationProgress,
+    streak,
+    customLessons,
+    dailyGoal,
+    quizStats,
+    airCombatStats,
+    deletedItems,
+    cloudSync.enabled,
+    cloudSync.autoSync,
+  ]);
 
   // Deep-link support for Zalo quick-share: https://wordnest.app/?yt=VIDEO_ID
   useEffect(() => {
@@ -442,21 +537,29 @@ export function AppShell() {
     const vid = extractYoutubeId(ytParam);
     if (!vid) return;
 
-    // Clean query param from URL bar
+    // Clean query param from URL bar while preserving history state metadata
     const cleanUrl = window.location.pathname;
-    window.history.replaceState({}, '', cleanUrl);
+    window.history.replaceState(
+      { tab: activeTab, lessonId: activeDictationLessonId },
+      '',
+      cleanUrl
+    );
 
     const existing = [...customLessons, ...CURATED_LESSONS_META].find((l) => l.youtubeId === vid);
-    if (existing) {
+    if (existing && (!existing.isCustom || getLessonSegmentCount(existing) > 0)) {
       openDictationLesson(existing.id);
       return;
     }
 
+    const controller = new AbortController();
     showToast('Đang tải video YouTube được chia sẻ...', 'default');
-    fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!data || data.error) {
+    fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        const data = await r.json().catch(() => null);
+        if (controller.signal.aborted) return;
+        if (!r.ok || !data || data.error) {
           showToast(data?.error || 'Không tải được video chia sẻ', 'error');
           return;
         }
@@ -472,13 +575,20 @@ export function AppShell() {
           thumbnail: data.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
           segments: Array.isArray(data.segments) ? data.segments : [],
           isCustom: true,
-          addedAt: new Date().toISOString().slice(0, 10),
+          addedAt: new Date().toISOString(),
         };
         addCustomLesson(lesson);
         openDictationLesson(lesson.id);
         showToast(`Đã mở video chia sẻ (${lesson.segments.length} câu)!`, 'success');
       })
-      .catch(() => showToast('Lỗi tải video chia sẻ', 'error'));
+      .catch((err) => {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+          return;
+        }
+        showToast('Lỗi tải video chia sẻ', 'error');
+      });
+
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 
@@ -486,6 +596,7 @@ export function AppShell() {
     () => words.filter((w) => !w.suspended && isSrsDue(w)).length,
     [words]
   );
+  const effectiveStreak = getEffectiveStreakCount(streak);
 
   const sidebarGroups: Array<{
     title: string;
@@ -550,9 +661,10 @@ export function AppShell() {
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         {/* Brand */}
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('home')}
-          className="h-16 px-5 flex items-center gap-3 border-b cursor-pointer"
+          className="w-full h-16 px-5 flex items-center gap-3 border-b cursor-pointer text-left"
           style={{ borderColor: 'var(--border)' }}
         >
           <WordNestLogo size={34} />
@@ -567,7 +679,7 @@ export function AppShell() {
               2.0 · YouTube & SRS
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Quick Search Trigger (Ctrl+K) */}
         <div className="px-3 pt-3">
@@ -612,6 +724,7 @@ export function AppShell() {
                     <button
                       key={item.id}
                       type="button"
+                      aria-current={active ? 'page' : undefined}
                       onClick={() => setActiveTab(item.id)}
                       className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer"
                       style={{
@@ -657,7 +770,7 @@ export function AppShell() {
             }}
           >
             <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            {streak.count} ngày
+            {effectiveStreak} ngày
           </div>
           <button
             type="button"
@@ -721,7 +834,7 @@ export function AppShell() {
             }}
           >
             <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            {streak.count}
+            {effectiveStreak}
           </div>
 
           <button
@@ -919,6 +1032,7 @@ export function AppShell() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={tab.match ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
                 className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer"
                 style={{ color: tab.match ? 'var(--accent)' : 'var(--text3)' }}
@@ -940,7 +1054,11 @@ export function AppShell() {
 
       {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
       {toast && (
-        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 w-max max-w-[92vw]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 w-max max-w-[92vw]"
+        >
           <div
             className="rounded-2xl px-4 py-2.5 shadow-xl border flex items-center gap-3 text-xs sm:text-sm font-medium"
             style={{

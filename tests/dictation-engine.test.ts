@@ -246,16 +246,41 @@ describe('Per-Word Inline Dictation, US/UK Tolerance & Progressive Scaffolding',
     assert.equal(isDictationWordMatch('realise', 'realize'), true);
     assert.equal(isDictationWordMatch('20', 'twenty'), true);
     assert.equal(isDictationWordMatch('twenty', '20'), true);
-    assert.equal(isDictationWordMatch('dont', 'dont'), true);
+    assert.equal(isDictationWordMatch("don't", 'dont'), true);
   });
 
-  it('reveals hints progressively in 3 steps (scaffolding) instead of giving full word immediately', () => {
+  it('reveals hints progressively in 3 steps without getting stuck on contractions/hyphens', () => {
     const step1 = getProgressiveWordHint('qualities', '');
     assert.equal(step1, 'qu');
     const step2 = getProgressiveWordHint('qualities', step1);
     assert.equal(step2, 'qualit');
     const step3 = getProgressiveWordHint('qualities', step2);
     assert.equal(step3, 'qualities');
+
+    // Contraction must strictly advance and reach full word (no infinite loop!)
+    let cur = '';
+    for (let i = 0; i < 6 && cur !== "I'm"; i++) {
+      const next = getProgressiveWordHint("I'm", cur);
+      assert.notEqual(next, cur);
+      cur = next;
+    }
+    assert.equal(cur, "I'm");
+  });
+
+  it('handles edge cases: 4-col bulk line, NaN formatTime, CVC doubling, and VTT/multi-LRC', () => {
+    const bulk4 = parseBulkLine('serendipity | sự tình cờ | It was serendipity. | noun');
+    assert.equal(bulk4?.phonetic, '');
+    assert.equal(bulk4?.meaning, 'sự tình cờ');
+    assert.equal(bulk4?.type, 'noun');
+
+    assert.equal(formatTime(Number.NaN), '0:00');
+    assert.equal(maskWordInExample('He stopped at the red light.', 'stop'), 'He _______ at the red light.');
+
+    const multiLrc = parseSrtOrLrc('[00:05.00][00:15.00] Chorus line\n[00:10.00] Verse line', 25);
+    assert.equal(multiLrc.length, 3);
+    assert.equal(multiLrc[0].start, 5);
+    assert.equal(multiLrc[1].start, 10);
+    assert.equal(multiLrc[2].start, 15);
   });
 
   it('evaluates independent word slots so editing "one" -> "on" keeps "bag" intact', () => {
@@ -270,5 +295,17 @@ describe('Per-Word Inline Dictation, US/UK Tolerance & Progressive Scaffolding',
     assert.equal(after.slots[0].status, 'correct');
     assert.equal(after.slots[1].status, 'correct');
     assert.equal(after.isComplete, true);
+  });
+
+  it('safely handles Object.prototype keys like "constructor" and "toString" without crashing', () => {
+    assert.equal(isDictationWordMatch('constructor', 'constructor'), true);
+    assert.equal(isDictationWordMatch('toString', 'tostring'), true);
+    assert.equal(
+      maskWordInExample('The constructor builds a class.', 'constructor'),
+      'The ___________ builds a class.'
+    );
+    const tokens = tokenizeSentence('The constructor runs');
+    const evaluated = evaluatePerWordDictation(tokens, ['the', 'constru', ''], 1);
+    assert.equal(evaluated.slots[1].status, 'partial');
   });
 });

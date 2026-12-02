@@ -227,7 +227,7 @@ export const CURATED_LESSONS_META: DictationLesson[] = [
     "youtubeId": "0e3GPea1Tyg",
     "sourceType": "youtube",
     "accent": "US",
-    "title": "56,000 Squid Game In Real Life!",
+    "title": "$456,000 Squid Game In Real Life!",
     "channel": "MrBeast",
     "category": "daily",
     "level": "medium",
@@ -237,7 +237,7 @@ export const CURATED_LESSONS_META: DictationLesson[] = [
     "thumbnail": "https://i.ytimg.com/vi/0e3GPea1Tyg/hqdefault.jpg",
     "description": "Hơn 650 triệu lượt xem — luyện nghe tiếng Anh đời thường, hội thoại tự nhiên siêu cuốn hút.",
     "addedAt": "2026-01-01",
-    "segmentCount": 672,
+    "segmentCount": 658,
     "segments": []
   },
   {
@@ -310,24 +310,6 @@ export const CURATED_LESSONS_META: DictationLesson[] = [
     "description": "Hội thoại tiếng Anh về lối sống lành mạnh, thói quen sinh hoạt mỗi sáng.",
     "addedAt": "2026-01-01",
     "segmentCount": 38,
-    "segments": []
-  },
-  {
-    "id": "curated-despacito",
-    "youtubeId": "kJQP7kiw5Fk",
-    "sourceType": "youtube",
-    "accent": "US",
-    "title": "Luis Fonsi - Despacito ft. Daddy Yankee",
-    "channel": "Luis Fonsi",
-    "category": "music",
-    "level": "easy",
-    "durationSec": 282,
-    "viewsCount": 8500000000,
-    "viewsFormatted": "8.5B views",
-    "thumbnail": "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
-    "description": "Video âm nhạc nhiều lượt xem nhất thế giới, luyện nghe nhịp điệu và từ vựng âm nhạc quốc tế.",
-    "addedAt": "2026-01-01",
-    "segmentCount": 34,
     "segments": []
   }
 ];

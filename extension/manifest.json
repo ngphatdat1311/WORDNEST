@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WordNest Capture",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bôi đen một từ tiếng Anh trên bất kỳ trang web nào để gửi vào hộp thư WordNest.",
   "icons": {
     "16": "icons/icon16.png",
@@ -16,7 +16,7 @@
     },
     "default_popup": "popup.html"
   },
-  "permissions": ["storage", "contextMenus", "activeTab", "notifications"],
+  "permissions": ["storage", "contextMenus", "notifications"],
   "host_permissions": ["http://127.0.0.1:51789/*"],
   "background": {
     "service_worker": "background.js"
@@ -29,7 +29,11 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "matches": [
+        "http://localhost:*/*",
+        "http://127.0.0.1:*/*",
+        "https://*.vercel.app/*"
+      ],
       "js": ["content-bridge.js"],
       "run_at": "document_idle"
     }

@@ -1,6 +1,6 @@
-<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="logoGrad" x1="0" y1="0" x2="100" y2="100">
+    <linearGradient id="logoGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100">
       <stop offset="0" stop-color="#9C7F57"/>
       <stop offset="1" stop-color="#6E5538"/>
     </linearGradient>

@@ -7,6 +7,7 @@ import {
   computeSrsNext,
   computeUpdatedStreak,
   formatIntervalPreview,
+  getEffectiveStreakCount,
   getWordRetrievability,
   isLeechWord,
   isSrsDue,
@@ -108,10 +109,22 @@ describe('SRS FSRS v5 Algorithm', () => {
     assert.equal(isSrsDue(makeWord({ srsDue: yesterday, suspended: true })), false);
   });
 
-  it('formats interval preview cleanly in Vietnamese', () => {
+  it('formats interval preview cleanly in Vietnamese including years and guards NaN', () => {
     assert.equal(formatIntervalPreview(1), '1 ngày');
     assert.equal(formatIntervalPreview(12), '12 ngày');
     assert.equal(formatIntervalPreview(60), '2 tháng');
+    assert.equal(formatIntervalPreview(400), '1.1 năm');
+    assert.equal(formatIntervalPreview(Number.NaN), '1 ngày');
+    assert.equal(addDaysToDateKey('not-a-date', 3).length, 10);
+  });
+
+  it('preserves streak instead of resetting when clock skew puts lastDate in the future', () => {
+    const res = computeUpdatedStreak(
+      { count: 9, lastDate: '2026-11-28', history: { '2026-11-28': 3 }, freezes: 1, frozenDates: [] },
+      '2026-11-26'
+    );
+    assert.equal(res.next.count, 9);
+    assert.equal(res.next.history['2026-11-26'], 1);
   });
 });
 
@@ -187,5 +200,28 @@ describe('Streak Freeze & Leech Detection', () => {
     assert.equal(isLeechWord(makeWord({ srsLapses: 4, suspended: true })), false);
     assert.equal(isLeechWord(makeWord({ seen: 6, mastery: 0, srsLapses: 1 })), true);
     assert.equal(isLeechWord(makeWord({ seen: 6, mastery: 2, srsLapses: 1 })), false);
+  });
+
+  it('computes effective streak count consistently across missed days and freeze shields', () => {
+    assert.equal(
+      getEffectiveStreakCount({ count: 5, lastDate: '2026-11-26', history: {}, freezes: 0 }, '2026-11-26'),
+      5
+    );
+    assert.equal(
+      getEffectiveStreakCount({ count: 5, lastDate: '2026-11-25', history: {}, freezes: 0 }, '2026-11-26'),
+      5
+    );
+    assert.equal(
+      getEffectiveStreakCount({ count: 5, lastDate: '2026-11-24', history: {}, freezes: 1 }, '2026-11-26'),
+      5
+    );
+    assert.equal(
+      getEffectiveStreakCount({ count: 5, lastDate: '2026-11-24', history: {}, freezes: 0 }, '2026-11-26'),
+      0
+    );
+    assert.equal(
+      getEffectiveStreakCount({ count: 5, lastDate: '2026-11-20', history: {}, freezes: 3 }, '2026-11-26'),
+      0
+    );
   });
 });

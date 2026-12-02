@@ -10,13 +10,20 @@ function isValidJsonObjectString(raw) {
   if (typeof raw !== 'string' || raw.trim().length < 2) return false;
   try {
     const parsed = JSON.parse(raw);
-    return parsed !== null && typeof parsed === 'object';
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
   } catch {
     return false;
   }
 }
 
-function atomicWriteSync(filePath, content) {
+function getLocalDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function writeFileAtomicallyNoPrevSync(filePath, content) {
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`;
@@ -31,23 +38,9 @@ function atomicWriteSync(filePath, content) {
   } finally {
     fs.closeSync(fd);
   }
-
-  // Keep a previous-good shadow copy (.prev) before replacing the primary file
-  if (fs.existsSync(filePath)) {
-    try {
-      const prevContent = fs.readFileSync(filePath, 'utf8');
-      if (isValidJsonObjectString(prevContent)) {
-        fs.writeFileSync(`${filePath}.prev`, prevContent, 'utf8');
-      }
-    } catch {
-      // Best-effort shadow backup
-    }
-  }
-
   try {
     fs.renameSync(tmpPath, filePath);
   } catch {
-    // Windows fallback if AV momentarily inspects destination during rename
     fs.writeFileSync(filePath, content, 'utf8');
     try {
       fs.unlinkSync(tmpPath);
@@ -55,6 +48,21 @@ function atomicWriteSync(filePath, content) {
       // Ignore temp cleanup
     }
   }
+}
+
+function atomicWriteSync(filePath, content) {
+  // Keep a previous-good shadow copy (.prev) atomically before replacing the primary file
+  if (fs.existsSync(filePath)) {
+    try {
+      const prevContent = fs.readFileSync(filePath, 'utf8');
+      if (isValidJsonObjectString(prevContent)) {
+        writeFileAtomicallyNoPrevSync(`${filePath}.prev`, prevContent);
+      }
+    } catch {
+      // Best-effort shadow backup
+    }
+  }
+  writeFileAtomicallyNoPrevSync(filePath, content);
 }
 
 /**
@@ -65,7 +73,14 @@ function createDurableStorage(userDataDir) {
   const storageDir = path.join(userDataDir, 'storage');
   const backupsDir = path.join(userDataDir, 'backups');
   const writeQueues = new Map();
+  const keyGenerations = new Map();
   let writeSeq = 0;
+
+  function bumpGeneration(safeKey) {
+    const next = (keyGenerations.get(safeKey) || 0) + 1;
+    keyGenerations.set(safeKey, next);
+    return next;
+  }
 
   function getStorageFilePath(key) {
     fs.mkdirSync(storageDir, { recursive: true });
@@ -75,11 +90,11 @@ function createDurableStorage(userDataDir) {
   function maybeWriteDailyBackup(key, rawValue) {
     try {
       fs.mkdirSync(backupsDir, { recursive: true });
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalDateKey();
       const prefix = `${sanitizeStorageKey(key)}-`;
       const backupPath = path.join(backupsDir, `${prefix}${today}.json`);
       if (!fs.existsSync(backupPath)) {
-        fs.writeFileSync(backupPath, rawValue, 'utf8');
+        writeFileAtomicallyNoPrevSync(backupPath, rawValue);
         const existing = fs
           .readdirSync(backupsDir)
           .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
@@ -101,14 +116,16 @@ function createDurableStorage(userDataDir) {
       const raw = readSafe(key);
       if (!raw || !isValidJsonObjectString(raw)) return { ok: false, skipped: true };
       fs.mkdirSync(backupsDir, { recursive: true });
+      const safeKey = sanitizeStorageKey(key);
       const safeVer = String(currentVersion).replace(/[^0-9a-zA-Z._-]/g, '');
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const snapName = `pre-update-${sanitizeStorageKey(key)}-v${safeVer}-${stamp}.json`;
+      // Timestamp-first so lexicographical sort matches true chronological order across version jumps
+      const snapName = `pre-update-${safeKey}-${stamp}-v${safeVer}.json`;
       const snapPath = path.join(backupsDir, snapName);
-      atomicWriteSync(snapPath, raw);
+      writeFileAtomicallyNoPrevSync(snapPath, raw);
 
       // Keep the latest 10 pre-update snapshots so disk usage stays tiny
-      const prefix = `pre-update-${sanitizeStorageKey(key)}-`;
+      const prefix = `pre-update-${safeKey}-`;
       const snaps = fs
         .readdirSync(backupsDir)
         .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
@@ -132,9 +149,15 @@ function createDurableStorage(userDataDir) {
 
     if (fs.existsSync(backupsDir)) {
       const safeKey = sanitizeStorageKey(key);
+      const dailyPrefix = `${safeKey}-`;
+      const preUpdatePrefix = `pre-update-${safeKey}-`;
       const backupFiles = fs
         .readdirSync(backupsDir)
-        .filter((f) => f.endsWith('.json') && f.includes(safeKey))
+        .filter(
+          (f) =>
+            f.endsWith('.json') &&
+            (f.startsWith(dailyPrefix) || f.startsWith(preUpdatePrefix))
+        )
         .map((f) => {
           const full = path.join(backupsDir, f);
           let mtimeMs = 0;
@@ -169,6 +192,9 @@ function createDurableStorage(userDataDir) {
   function readSafe(key) {
     try {
       const filePath = getStorageFilePath(key);
+      if (fs.existsSync(`${filePath}.deleted`)) {
+        return null;
+      }
       if (fs.existsSync(filePath)) {
         const raw = fs.readFileSync(filePath, 'utf8');
         if (isValidJsonObjectString(raw)) {
@@ -186,64 +212,99 @@ function createDurableStorage(userDataDir) {
     }
   }
 
-  async function writeAtomicAsync(key, strVal) {
+  async function writeAtomicAsync(safeKey, strVal, expectedGen) {
     if (!isValidJsonObjectString(strVal)) {
       console.warn('[WordNest Storage] Refused to persist invalid/truncated JSON payload.');
       return false;
     }
+    // Skip stale queued write if a newer writeSyncSafe / removeSafe already superseded it
+    if (expectedGen < (keyGenerations.get(safeKey) || 0)) {
+      return true;
+    }
 
-    const filePath = getStorageFilePath(key);
+    const filePath = getStorageFilePath(safeKey);
     const seq = ++writeSeq;
     const tmpPath = `${filePath}.${seq}.tmp`;
 
-    const fh = await fs.promises.open(tmpPath, 'w');
     try {
-      await fh.writeFile(strVal, 'utf8');
+      const fh = await fs.promises.open(tmpPath, 'w');
       try {
-        await fh.sync();
-      } catch {
-        // Ignore fsync unsupported
-      }
-    } finally {
-      await fh.close();
-    }
-
-    // Preserve previous valid snapshot as .prev before replacing
-    if (fs.existsSync(filePath)) {
-      try {
-        const prev = await fs.promises.readFile(filePath, 'utf8');
-        if (isValidJsonObjectString(prev)) {
-          await fs.promises.writeFile(`${filePath}.prev`, prev, 'utf8');
+        await fh.writeFile(strVal, 'utf8');
+        try {
+          await fh.sync();
+        } catch {
+          // Ignore fsync unsupported
         }
-      } catch {
-        // Ignore
+      } finally {
+        await fh.close();
       }
-    }
 
-    try {
-      await fs.promises.rename(tmpPath, filePath);
-    } catch {
-      // Windows Defender transient lock fallback
-      await fs.promises.writeFile(filePath, strVal, 'utf8');
+      // Preserve previous valid snapshot as .prev atomically before replacing
+      if (fs.existsSync(filePath)) {
+        try {
+          const prev = await fs.promises.readFile(filePath, 'utf8');
+          if (isValidJsonObjectString(prev)) {
+            const prevTmp = `${filePath}.prev.${seq}.tmp`;
+            await fs.promises.writeFile(prevTmp, prev, 'utf8');
+            try {
+              await fs.promises.rename(prevTmp, `${filePath}.prev`);
+            } catch {
+              await fs.promises.writeFile(`${filePath}.prev`, prev, 'utf8');
+              await fs.promises.unlink(prevTmp).catch(() => {});
+            }
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      // Final synchronous generation check + atomic swap (zero TOCTOU gap vs writeSyncSafe/removeSafe!)
+      if (expectedGen < (keyGenerations.get(safeKey) || 0)) {
+        await fs.promises.unlink(tmpPath).catch(() => {});
+        return true;
+      }
+
       try {
-        await fs.promises.unlink(tmpPath);
+        fs.renameSync(tmpPath, filePath);
       } catch {
-        // Ignore
+        // Windows Defender transient lock fallback
+        fs.writeFileSync(filePath, strVal, 'utf8');
+        try {
+          fs.unlinkSync(tmpPath);
+        } catch {
+          // Ignore
+        }
       }
-    }
 
-    maybeWriteDailyBackup(key, strVal);
-    return true;
+      if (fs.existsSync(`${filePath}.deleted`)) {
+        try {
+          fs.unlinkSync(`${filePath}.deleted`);
+        } catch {
+          // Ignore
+        }
+      }
+
+      maybeWriteDailyBackup(safeKey, strVal);
+      return true;
+    } catch (err) {
+      await fs.promises.unlink(tmpPath).catch(() => {});
+      throw err;
+    }
   }
 
   function writeQueued(key, value) {
     const safeKey = sanitizeStorageKey(key);
     const strVal = String(value);
+    if (!isValidJsonObjectString(strVal)) {
+      console.warn('[WordNest Storage] Refused to enqueue invalid/truncated JSON payload.');
+      return Promise.resolve(false);
+    }
+    const gen = bumpGeneration(safeKey);
     const prev = writeQueues.get(safeKey) || Promise.resolve(true);
 
     const next = prev
       .catch(() => true)
-      .then(() => writeAtomicAsync(safeKey, strVal))
+      .then(() => writeAtomicAsync(safeKey, strVal, gen))
       .catch((err) => {
         console.error('[WordNest Storage Write]', err);
         return false;
@@ -261,11 +322,20 @@ function createDurableStorage(userDataDir) {
 
   function writeSyncSafe(key, value) {
     try {
+      const safeKey = sanitizeStorageKey(key);
       const strVal = String(value);
       if (!isValidJsonObjectString(strVal)) return false;
-      const filePath = getStorageFilePath(key);
+      bumpGeneration(safeKey);
+      const filePath = getStorageFilePath(safeKey);
       atomicWriteSync(filePath, strVal);
-      maybeWriteDailyBackup(key, strVal);
+      if (fs.existsSync(`${filePath}.deleted`)) {
+        try {
+          fs.unlinkSync(`${filePath}.deleted`);
+        } catch {
+          // Ignore
+        }
+      }
+      maybeWriteDailyBackup(safeKey, strVal);
       return true;
     } catch (err) {
       console.error('[WordNest Storage Sync Write]', err);
@@ -275,14 +345,23 @@ function createDurableStorage(userDataDir) {
 
   async function removeSafe(key) {
     const safeKey = sanitizeStorageKey(key);
+    const gen = bumpGeneration(safeKey);
     const prev = writeQueues.get(safeKey) || Promise.resolve();
     const next = prev
       .catch(() => {})
       .then(async () => {
+        if (gen < (keyGenerations.get(safeKey) || 0)) {
+          return true;
+        }
         const filePath = getStorageFilePath(safeKey);
         if (fs.existsSync(filePath)) {
           await fs.promises.unlink(filePath);
         }
+        if (fs.existsSync(`${filePath}.prev`)) {
+          await fs.promises.unlink(`${filePath}.prev`).catch(() => {});
+        }
+        // Write deletion tombstone so readSafe() does not resurrect data from daily backups
+        await fs.promises.writeFile(`${filePath}.deleted`, new Date().toISOString(), 'utf8');
         return true;
       })
       .catch((err) => {
@@ -290,13 +369,19 @@ function createDurableStorage(userDataDir) {
         return false;
       });
     writeQueues.set(safeKey, next);
+    next.finally(() => {
+      if (writeQueues.get(safeKey) === next) {
+        writeQueues.delete(safeKey);
+      }
+    });
     return next;
   }
 
   async function flushAll() {
-    const pending = Array.from(writeQueues.values());
-    if (pending.length === 0) return;
-    await Promise.allSettled(pending);
+    while (writeQueues.size > 0) {
+      const pending = Array.from(writeQueues.values());
+      await Promise.allSettled(pending);
+    }
   }
 
   return {

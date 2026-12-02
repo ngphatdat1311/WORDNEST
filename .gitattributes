@@ -14,3 +14,10 @@
 *.ico binary
 *.icns binary
 *.woff2 binary
+*.wnbak binary
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.webm binary
+*.jpg binary
+*.webp binary

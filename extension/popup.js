@@ -1,19 +1,22 @@
 function render() {
-  // Mở popup là lúc người dùng có thể vừa mở app desktop lên — thử đẩy lại
-  // các từ còn kẹt trong hàng đợi, rồi đợi 1 nhịp ngắn để storage cập nhật.
-  chrome.runtime.sendMessage({ type: 'FLUSH_QUEUE' });
-  setTimeout(renderList, 300);
+  // Hiển thị ngay danh sách hiện có, đồng thời thử đẩy các từ đang chờ vào app desktop nếu đang mở
+  renderList();
+  chrome.runtime.sendMessage({ type: 'FLUSH_QUEUE' }, () => {
+    void chrome.runtime.lastError;
+    renderList();
+  });
 }
 
 function renderList() {
   chrome.storage.local.get('pendingWords', ({ pendingWords = [] }) => {
     const listEl = document.getElementById('list');
+    if (!listEl) return;
     if (!pendingWords.length) {
       listEl.innerHTML = '<div class="empty">Hàng đợi đang trống ✨</div>';
       return;
     }
     const ul = document.createElement('ul');
-    pendingWords.forEach((item, i) => {
+    pendingWords.forEach((item) => {
       const li = document.createElement('li');
       const span = document.createElement('span');
       span.textContent = item.word;
@@ -21,7 +24,8 @@ function renderList() {
       btn.className = 'rm';
       btn.textContent = '✕';
       btn.title = 'Xóa khỏi hàng đợi';
-      btn.addEventListener('click', () => removeAt(i));
+      btn.setAttribute('aria-label', `Xóa ${item.word}`);
+      btn.addEventListener('click', () => removeWord(item.word));
       li.appendChild(span);
       li.appendChild(btn);
       ul.appendChild(li);
@@ -31,11 +35,17 @@ function renderList() {
   });
 }
 
-function removeAt(index) {
-  chrome.storage.local.get('pendingWords', ({ pendingWords = [] }) => {
-    pendingWords.splice(index, 1);
-    chrome.storage.local.set({ pendingWords }, renderList);
+function removeWord(word) {
+  chrome.runtime.sendMessage({ type: 'REMOVE_WORD', word }, () => {
+    void chrome.runtime.lastError;
+    renderList();
   });
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.pendingWords) {
+    renderList();
+  }
+});
 
 render();

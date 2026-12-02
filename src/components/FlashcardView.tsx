@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, PanInfo } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
@@ -58,6 +58,23 @@ export function FlashcardView() {
   const [sessionDone, setSessionDone] = useState(false);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isAdvancingRef = useRef(false);
+  const didDragRef = useRef(false);
+
+  const cancelPendingAdvance = useCallback(() => {
+    if (advanceTimeoutRef.current) {
+      clearTimeout(advanceTimeoutRef.current);
+      advanceTimeoutRef.current = null;
+    }
+    isAdvancingRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
+    };
+  }, []);
 
   const wordsById = useMemo(() => {
     const map = new Map<string, WordItem>();
@@ -68,16 +85,26 @@ export function FlashcardView() {
   }, [words]);
 
   // Resolve frozen session queue against live word records (never shrinks when srsDue updates!)
-  const deck = useMemo(
+  const deckEntries = useMemo(
     () =>
       sessionIds
-        .map((id) => wordsById.get(id))
-        .filter((w): w is WordItem => Boolean(w)),
+        .map((id, rawIdx) => {
+          const word = wordsById.get(id);
+          return word ? { word, rawIdx } : null;
+        })
+        .filter((entry): entry is { word: WordItem; rawIdx: number } => Boolean(entry)),
     [sessionIds, wordsById]
   );
 
+  const deck = useMemo(() => deckEntries.map((e) => e.word), [deckEntries]);
+
   const startSession = useCallback(
     (nextMode: FlashcardModeFilter, nextFolder: string, nextSeed: number) => {
+      if (advanceTimeoutRef.current) {
+        clearTimeout(advanceTimeoutRef.current);
+        advanceTimeoutRef.current = null;
+      }
+      isAdvancingRef.current = false;
       setSessionIds(buildFlashcardSessionIds(words, nextMode, nextFolder, nextSeed));
       setIndex(0);
       setFlipped(false);
@@ -89,22 +116,31 @@ export function FlashcardView() {
   );
 
   const safeIndex = deck.length > 0 ? Math.min(index, deck.length - 1) : 0;
-  const current: WordItem | undefined = sessionDone ? undefined : deck[safeIndex];
+  const currentEntry = sessionDone ? undefined : deckEntries[safeIndex];
+  const current: WordItem | undefined = currentEntry?.word;
 
+  // Track seen count only when moving to a new card (not when toggling studyDir!)
   useEffect(() => {
     if (current) {
       markWordSeen(current.id);
-      if (studyDir === 'audio') {
-        const timer = setTimeout(() => speakEnglish(current.word), 180);
-        return () => clearTimeout(timer);
-      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id, safeIndex, studyDir]);
+  }, [current?.id, safeIndex]);
+
+  // Auto-speak in audio-only listening mode (keyed on card id/word so rating updates never re-speak)
+  const currentId = current?.id;
+  const currentWord = current?.word;
+  useEffect(() => {
+    if (currentId && currentWord && studyDir === 'audio') {
+      const timer = setTimeout(() => speakEnglish(currentWord), 180);
+      return () => clearTimeout(timer);
+    }
+  }, [currentId, currentWord, safeIndex, studyDir]);
 
   const handleRate = useCallback(
     (rating: SrsRating) => {
-      if (!current) return;
+      if (!current || !currentEntry || isAdvancingRef.current) return;
+      isAdvancingRef.current = true;
       reviewWordSrs(current.id, rating);
       vibrateLight(14);
       playChime(rating === 'again' ? 'error' : 'success');
@@ -112,8 +148,9 @@ export function FlashcardView() {
 
       let nextQueueLength = deck.length;
       if (rating === 'again') {
-        // Anki-style intra-session relearning: re-insert forgotten card a few cards ahead
-        setSessionIds((prev) => requeueForgottenCard(prev, safeIndex, 3));
+        // Use the true index inside sessionIds (not filtered safeIndex) so the right card is requeued
+        const rawIdx = currentEntry.rawIdx;
+        setSessionIds((prev) => requeueForgottenCard(prev, rawIdx, 3));
         setRelearnCount((c) => c + 1);
         nextQueueLength = deck.length + 1;
         showToast('Sẽ lặp lại thẻ này trong phiên để bạn nhớ chắc hơn!', 'default');
@@ -121,18 +158,28 @@ export function FlashcardView() {
 
       setFlipped(false);
       if (safeIndex < nextQueueLength - 1) {
-        setTimeout(() => setIndex((i) => i + 1), 120);
+        if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
+        const targetNext = safeIndex + 1;
+        advanceTimeoutRef.current = setTimeout(() => {
+          advanceTimeoutRef.current = null;
+          isAdvancingRef.current = false;
+          setIndex(targetNext);
+        }, 120);
       } else {
+        isAdvancingRef.current = false;
         setSessionDone(true);
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
         showToast('Tuyệt vời! Bạn đã ôn hết bộ thẻ này!', 'success');
       }
     },
-    [current, reviewWordSrs, safeIndex, deck.length, showToast]
+    [current, currentEntry, reviewWordSrs, safeIndex, deck.length, showToast]
   );
 
   const handleSwipeEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (!flipped) return;
+    setTimeout(() => {
+      didDragRef.current = false;
+    }, 120);
+    if (!flipped || isAdvancingRef.current) return;
     if (info.offset.x > 85) {
       handleRate('good');
     } else if (info.offset.x < -85) {
@@ -143,17 +190,30 @@ export function FlashcardView() {
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable)
+      ) {
+        return;
+      }
       if (sessionDone) return;
       if (e.key === ' ' || e.key === 'Enter') {
+        if (target instanceof HTMLButtonElement) return;
         e.preventDefault();
         setFlipped((f) => !f);
       } else if (e.key === 'ArrowLeft' && safeIndex > 0) {
+        cancelPendingAdvance();
         setFlipped(false);
-        setIndex((i) => Math.max(0, i - 1));
+        setIndex(Math.max(0, safeIndex - 1));
       } else if (e.key === 'ArrowRight' && safeIndex < deck.length - 1) {
+        cancelPendingAdvance();
         setFlipped(false);
-        setIndex((i) => Math.min(deck.length - 1, i + 1));
+        setIndex(Math.min(deck.length - 1, safeIndex + 1));
       } else if (e.key.toLowerCase() === 's' && current) {
         speakEnglish(current.word);
       } else if (flipped) {
@@ -165,7 +225,7 @@ export function FlashcardView() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [safeIndex, deck.length, current, flipped, sessionDone, handleRate]);
+  }, [safeIndex, deck.length, current, flipped, sessionDone, handleRate, cancelPendingAdvance]);
 
   const srsLabel = useMemo(() => {
     if (!current) return '';
@@ -373,11 +433,25 @@ export function FlashcardView() {
           </div>
         </div>
       ) : !current ? (
-        <div className="bg-warm-card rounded-3xl p-12 text-center space-y-2">
+        <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
           <p className="font-serif-display text-lg font-medium">Không có thẻ nào trong bộ lọc này</p>
           <p className="text-xs" style={{ color: 'var(--text3)' }}>
             Thử chuyển sang &ldquo;Tất cả&rdquo; hoặc thêm từ mới từ video YouTube!
           </p>
+          {words.some((w) => !w.suspended) && (
+            <button
+              type="button"
+              onClick={() => {
+                setModeFilter('all');
+                setFolderFilter('all');
+                startSession('all', 'all', shuffleSeed);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Tải bộ thẻ
+            </button>
+          )}
         </div>
       ) : (
         <motion.div
@@ -385,18 +459,24 @@ export function FlashcardView() {
           drag={flipped ? 'x' : false}
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.22}
+          onDragStart={() => {
+            didDragRef.current = true;
+          }}
           onDragEnd={handleSwipeEnd}
           className="perspective-1200 cursor-pointer select-none"
-          onClick={() => setFlipped((f) => !f)}
+          onClick={() => {
+            if (didDragRef.current) return;
+            setFlipped((f) => !f);
+          }}
         >
           <motion.div
             animate={{ rotateY: flipped ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="relative w-full min-h-[300px] sm:min-h-[320px] preserve-3d"
+            className="grid w-full min-h-[300px] sm:min-h-[320px] preserve-3d"
           >
             {/* FRONT FACE */}
             <div
-              className="absolute inset-0 backface-hidden rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border"
+              className="col-start-1 row-start-1 backface-hidden rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -519,7 +599,7 @@ export function FlashcardView() {
 
             {/* BACK FACE */}
             <div
-              className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border"
+              className="col-start-1 row-start-1 backface-hidden rotate-y-180 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -671,8 +751,9 @@ export function FlashcardView() {
             type="button"
             disabled={safeIndex === 0}
             onClick={() => {
+              cancelPendingAdvance();
               setFlipped(false);
-              setIndex((i) => Math.max(0, i - 1));
+              setIndex(Math.max(0, safeIndex - 1));
             }}
             className="w-11 h-11 rounded-full border flex items-center justify-center disabled:opacity-35 cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -687,8 +768,9 @@ export function FlashcardView() {
             type="button"
             disabled={safeIndex >= deck.length - 1}
             onClick={() => {
+              cancelPendingAdvance();
               setFlipped(false);
-              setIndex((i) => Math.min(deck.length - 1, i + 1));
+              setIndex(Math.min(deck.length - 1, safeIndex + 1));
             }}
             className="w-11 h-11 rounded-full border flex items-center justify-center disabled:opacity-35 cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}

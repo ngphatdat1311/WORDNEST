@@ -19,7 +19,7 @@ const lora = Lora({
 export const metadata: Metadata = {
   title: 'WordNest 2.0 – Học Tiếng Anh & Nghe Chép YouTube',
   description:
-    'Luyện nghe chép chính tả từ YouTube chuẩn DOL, học từ vựng Flashcard SRS, Quiz, Chính tả — tối ưu hoàn hảo cho điện thoại và máy tính.',
+    'Luyện nghe chép chính tả từ YouTube chuẩn DOL, học từ vựng Flashcard FSRS v5, Quiz, Chính tả — tối ưu hoàn hảo cho điện thoại và máy tính.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -27,8 +27,12 @@ export const metadata: Metadata = {
     title: 'WordNest',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
@@ -42,8 +46,9 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs synchronously before first paint to prevent light/dark flash (FOUC)
-const THEME_INIT_SCRIPT = `(function(){try{var quick=localStorage.getItem('wordnest-theme');if(quick==='dark'||quick==='light'){document.documentElement.setAttribute('data-theme',quick);return;}var raw=localStorage.getItem('wordnest-v2-storage');if(raw){var p=JSON.parse(raw);var t=p&&p.state&&p.state.theme;if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);return;}}if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`;
+// Runs synchronously before first paint to prevent light/dark flash (FOUC).
+// Matches Zustand's persisted preference or default 'light' cleanly without dark->light flip.
+const THEME_INIT_SCRIPT = `(function(){try{var quick=localStorage.getItem('wordnest-theme');if(quick==='dark'||quick==='light'){document.documentElement.setAttribute('data-theme',quick);return;}var raw=localStorage.getItem('wordnest-v2-storage');if(raw){var p=JSON.parse(raw);var t=p&&p.state&&p.state.theme;if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);return;}}document.documentElement.setAttribute('data-theme','light');}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -53,7 +58,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`${inter.variable} ${lora.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="wordnest-app" content="2.0" />
+        <meta name="wordnest-app" content="2.5" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased selection:bg-[#8B6F47]/20">{children}</body>

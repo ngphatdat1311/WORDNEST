@@ -1,23 +1,16 @@
 # WordNest Capture (tiện ích Chrome)
 
-Bôi đen một từ tiếng Anh trên bất kỳ trang web nào → nút "+ WordNest" hiện lên cạnh vùng chọn (hoặc chuột phải → "Thêm ... vào WordNest") → từ đó được lưu vào hàng đợi. Mở app WordNest lên, từ sẽ tự xuất hiện trong khung "📥 Từ vừa bôi đen" ở tab **Thêm từ**, bấm vào để tự tra nghĩa và thêm vào kho.
+Bôi đen một từ tiếng Anh trên bất kỳ trang web nào → nút `+ WordNest` hiện lên cạnh vùng chọn (hoặc chuột phải → `Thêm "..." vào WordNest`) → từ đó được gửi thẳng vào hộp thư **Hộp thư tiện ích** trên ứng dụng WordNest Desktop (qua cầu cục bộ `127.0.0.1:51789`) hoặc đồng bộ vào bản Web (`localhost` / `*.vercel.app`).
 
 ## Cài đặt (chế độ Developer / unpacked)
 
-1. Mở Chrome, vào `chrome://extensions`.
+1. Mở Chrome / Edge / Brave, vào `chrome://extensions`.
 2. Bật **Developer mode** (góc trên phải).
 3. Bấm **Load unpacked**, chọn thư mục `extension` này.
-4. Vì WordNest hiện là 1 file `index.html` mở trực tiếp từ máy (`file://...`), hãy bật thêm:
-   - Vào `chrome://extensions`, mở thẻ **WordNest Capture** → bật **"Allow access to file URLs"**.
-   - Không có bước này, tiện ích sẽ không đọc được trang WordNest khi mở bằng file cục bộ.
 
 ## Cách dùng
 
-- **Trên trang web khác:** bôi đen một từ/cụm từ ngắn (≤ 4 từ, ký tự Latin) → bấm nút nhỏ "+ WordNest" hiện cạnh đó. Hoặc chuột phải vào phần đã chọn → "Thêm '...' vào WordNest".
-- Icon tiện ích sẽ hiện số đếm các từ đang chờ; bấm vào icon để xem/xóa nhanh hàng đợi.
-- **Trên trang WordNest:** mở tab "➕ Thêm từ" — nếu có từ đang chờ, một khung màu sẽ hiện phía trên form với các từ dạng "chip". Bấm vào 1 từ để tự điền vào ô nhập + kích hoạt tra từ điển tự động; bấm "✕" trên chip để bỏ qua.
-
-## Giới hạn
-
-- Chỉ hoạt động khi cả tiện ích **và** tab WordNest đang mở trên máy (đây là app tĩnh dùng `localStorage`, không có server để đồng bộ qua nhiều máy).
-- Nếu sau này bạn host WordNest qua `http://localhost` hay một domain thật, tiện ích vẫn hoạt động bình thường — không cần sửa gì thêm.
+- **Trên bất kỳ trang web nào:** bôi đen một từ/cụm từ tiếng Anh ngắn (≤ 4 từ) → bấm nút `+ WordNest` hiện cạnh vùng chọn, hoặc chuột phải → `Thêm "..." vào WordNest`.
+- Nếu ứng dụng **WordNest Desktop** đang chạy, từ sẽ xuất hiện ngay lập tức ở thanh **Hộp thư tiện ích** trên đầu trang.
+- Nếu ứng dụng chưa mở, từ được giữ an toàn trong hàng đợi (hiện số đếm trên icon tiện ích) và sẽ tự đồng bộ khi bạn mở lại WordNest Desktop hoặc tab WordNest Web.
+- Bấm vào chip từ trong **Hộp thư tiện ích** để mở khung tra IPA, phát âm, AI Coach và lưu 1 chạm vào kho SRS.

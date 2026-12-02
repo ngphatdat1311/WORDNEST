@@ -83,11 +83,20 @@ export function AirCombatView() {
   const [destroyed, setDestroyed] = useState(0);
   const [wpm, setWpm] = useState(0);
   const [typed, setTyped] = useState('');
+  const [imeGuardEnabled, setImeGuardEnabled] = useState(true);
   const [lockedEnemy, setLockedEnemy] = useState<EnemyShip | null>(null);
   const [tapOptions, setTapOptions] = useState<WordItem[]>([]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasSizeRef = useRef({ w: CANVAS_W, h: CANVAS_H, dpr: 1 });
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const sessionWordsRef = useRef<WordItem[]>([]);
+  const sessionFallbackWordsRef = useRef<WordItem[]>([]);
+  const typedRef = useRef('');
+  const controlModeRef = useRef<ControlMode>(controlMode);
+  useEffect(() => {
+    controlModeRef.current = controlMode;
+  }, [controlMode]);
 
   // Mutable high-frequency game state (60fps loop without React re-render overhead)
   const gameRef = useRef({
@@ -115,24 +124,60 @@ export function AirCombatView() {
     running: false,
   });
 
-  const buildTapOptions = useCallback(
-    (target: WordItem) => {
-      const pool = playableWords.length >= 4 ? playableWords : allActiveWords;
-      const others = pool
-        .filter((w) => w.id !== target.id)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, 3);
-      return [target, ...others].sort(() => Math.random() - 0.5);
-    },
-    [playableWords, allActiveWords]
-  );
+  // Keep canvas backing store matched to actual CSS display size × DPR and repaint immediately on resize
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = Math.max(300, Math.round(rect.width || CANVAS_W));
+      const cssH = Math.max(260, Math.round(rect.height || CANVAS_H));
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      canvasSizeRef.current = { w: cssW, h: cssH, dpr };
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawAirCombatFrame(ctx, cssW, cssH, gameRef.current, controlModeRef.current);
+      }
+    };
+    syncSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncSize);
+      ro.observe(canvas);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', syncSize);
+    return () => window.removeEventListener('resize', syncSize);
+  }, [expandedArena]);
+
+  const buildTapOptions = useCallback((target: WordItem) => {
+    const primary = sessionWordsRef.current;
+    const fallback = sessionFallbackWordsRef.current;
+    const pool = primary.length >= 4 ? primary : fallback.length >= 4 ? fallback : primary;
+    const usedMeanings = new Set<string>([target.meaning.trim().toLowerCase()]);
+    const others: WordItem[] = [];
+    for (const candidate of [...pool].sort(() => Math.random() - 0.5)) {
+      if (candidate.id === target.id) continue;
+      const normMeaning = candidate.meaning.trim().toLowerCase();
+      if (!normMeaning || usedMeanings.has(normMeaning)) continue;
+      usedMeanings.add(normMeaning);
+      others.push(candidate);
+      if (others.length === 3) break;
+    }
+    return [target, ...others].sort(() => Math.random() - 0.5);
+  }, []);
 
   const syncLockedTarget = useCallback(() => {
     const g = gameRef.current;
+    const prevLockedId = g.lockedId;
     if (!g.enemies.length) {
       g.lockedId = null;
-      setLockedEnemy(null);
-      setTapOptions([]);
+      if (prevLockedId !== null) {
+        setLockedEnemy(null);
+        setTapOptions([]);
+      }
       return;
     }
     let locked = g.enemies.find((e) => e.id === g.lockedId) || null;
@@ -140,8 +185,10 @@ export function AirCombatView() {
       locked = [...g.enemies].sort((a, b) => b.y - a.y)[0];
       g.lockedId = locked.id;
     }
-    setLockedEnemy({ ...locked });
-    setTapOptions(buildTapOptions(locked.word));
+    if (g.lockedId !== prevLockedId) {
+      setLockedEnemy({ ...locked });
+      setTapOptions(buildTapOptions(locked.word));
+    }
   }, [buildTapOptions]);
 
   const spawnExplosion = (x: number, y: number, color: string, count = 20) => {
@@ -231,9 +278,14 @@ export function AirCombatView() {
 
   const startGame = () => {
     if (playableWords.length < 2) {
+      setPhase('ready');
       showToast('Nguồn từ này cần ít nhất 2 từ vựng để bắt đầu chiến đấu!', 'error');
       return;
     }
+    // Freeze session word pool so killing words in "Chưa thuộc" / "Đến hạn SRS" never shrinks pool mid-game
+    sessionWordsRef.current = [...playableWords];
+    sessionFallbackWordsRef.current = [...allActiveWords];
+
     const g = gameRef.current;
     g.enemies = [];
     g.lasers = [];
@@ -257,12 +309,22 @@ export function AirCombatView() {
     setCombo(0);
     setDestroyed(0);
     setWpm(0);
+    typedRef.current = '';
     setTyped('');
     setLockedEnemy(null);
     setTapOptions([]);
     setPhase('playing');
     setTimeout(() => inputRef.current?.focus(), 60);
   };
+
+  const pauseIfPlaying = useCallback(() => {
+    const g = gameRef.current;
+    if (g.running) {
+      g.running = false;
+      g.pausedAt = Date.now();
+      setPhase('paused');
+    }
+  }, []);
 
   const togglePause = useCallback(() => {
     const g = gameRef.current;
@@ -281,11 +343,27 @@ export function AirCombatView() {
     }
   }, [phase]);
 
-  // Esc key toggles Pause cleanly
+  // Auto-pause if tab becomes hidden or window loses focus while playing
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onVisibility = () => {
+      if (document.hidden) pauseIfPlaying();
+    };
+    const onBlur = () => pauseIfPlaying();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [phase, pauseIfPlaying]);
+
+  // Esc key toggles Pause cleanly (skip when a modal/dialog is open)
   useEffect(() => {
     if (phase !== 'playing' && phase !== 'paused') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('[role="dialog"]')) return;
         e.preventDefault();
         togglePause();
       }
@@ -294,19 +372,32 @@ export function AirCombatView() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, togglePause]);
 
-  // Main 60fps requestAnimationFrame loop
+  // Main 60fps requestAnimationFrame loop (uses frozen sessionWordsRef — never restarts on kill!)
   useEffect(() => {
     if (phase !== 'playing') return;
     let rafId = 0;
     let lastTs = performance.now();
     const speedMult = SPEED_MULTIPLIER[speedPreset];
 
+    const renderFrame = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const { w, h, dpr } = canvasSizeRef.current;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawAirCombatFrame(ctx, w, h, gameRef.current, controlModeRef.current);
+    };
+
     const spawnEnemy = () => {
       const g = gameRef.current;
+      const poolSource = sessionWordsRef.current;
+      if (!poolSource.length) return;
       const activeIds = new Set(g.enemies.map((e) => e.word.id));
-      const candidates = playableWords.filter((w) => !activeIds.has(w.id));
-      const pool = candidates.length ? candidates : playableWords;
+      const candidates = poolSource.filter((w) => !activeIds.has(w.id));
+      const pool = candidates.length ? candidates : poolSource;
       const chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (!chosen) return;
       const isBoss = (g.destroyed + g.enemies.length + 1) % 6 === 0;
 
       // Avoid horizontal overlap with recently spawned ships
@@ -324,7 +415,7 @@ export function AirCombatView() {
         id: g.nextId++,
         word: chosen,
         x,
-        y: 0.08,
+        y: 0.12,
         speed: ((isBoss ? 0.032 : 0.048) + Math.min(0.055, g.wave * 0.007)) * speedMult,
         isBoss,
         hp: 1,
@@ -335,7 +426,7 @@ export function AirCombatView() {
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       const g = gameRef.current;
       if (!g.running) return;
@@ -366,6 +457,7 @@ export function AirCombatView() {
           spawnExplosion(e.x, 0.87, '#DF706B', 18);
           playChime('error');
           vibrateLight([40, 30, 40]);
+          recordSpellingResult(e.word.id, false);
           if (g.lockedId === e.id) g.lockedId = null;
         } else {
           survived.push(e);
@@ -374,10 +466,20 @@ export function AirCombatView() {
       g.enemies = survived;
 
       if (breached) {
-        setHp(g.hp);
+        setHp(Math.max(0, g.hp));
         setCombo(0);
+        const curTyped = typedRef.current.trim().toLowerCase();
+        if (
+          curTyped &&
+          !g.enemies.some((e) => e.word.word.trim().toLowerCase().startsWith(curTyped))
+        ) {
+          typedRef.current = '';
+          setTyped('');
+        }
         syncLockedTarget();
         if (g.hp <= 0) {
+          // Render final breach frame so explosion is visible behind Game Over overlay
+          renderFrame();
           endGame();
           return;
         }
@@ -396,42 +498,42 @@ export function AirCombatView() {
         }))
         .filter((p) => p.alpha > 0);
 
-      // Render Crisp HiDPI Canvas
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          drawAirCombatFrame(ctx, canvas.width, canvas.height, g, controlMode);
-        }
-      }
-
+      renderFrame();
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [phase, playableWords, controlMode, speedPreset, syncLockedTarget, endGame]);
+  }, [phase, speedPreset, syncLockedTarget, endGame, recordSpellingResult]);
 
   // Typing handler (Desktop — with automatic Unikey/Telex English recovery!)
-  const handleTypingChange = (rawVal: string) => {
+  const handleTypingChange = (rawVal: string, selectionStart?: number | null) => {
     if (phase !== 'playing') return;
-    const val = recoverEnglishFromVietnameseIme(typed, rawVal).value;
+    const val = imeGuardEnabled
+      ? recoverEnglishFromVietnameseIme(typed, rawVal, selectionStart).value
+      : rawVal;
+    typedRef.current = val;
     setTyped(val);
     const clean = val.trim().toLowerCase();
     if (!clean) return;
     const g = gameRef.current;
 
-    const exact = g.enemies.find((e) => e.word.word.toLowerCase() === clean);
+    // Prioritize the lowest (most dangerous, max y) matching enemy ship!
+    const byUrgency = [...g.enemies].sort((a, b) => b.y - a.y);
+
+    const exact = byUrgency.find((e) => e.word.word.trim().toLowerCase() === clean);
     if (exact) {
       destroyEnemy(exact);
+      typedRef.current = '';
       setTyped('');
       return;
     }
 
-    const prefixMatch = g.enemies.find((e) => e.word.word.toLowerCase().startsWith(clean));
+    const prefixMatch = byUrgency.find((e) => e.word.word.trim().toLowerCase().startsWith(clean));
     if (prefixMatch && prefixMatch.id !== g.lockedId) {
       g.lockedId = prefixMatch.id;
       setLockedEnemy({ ...prefixMatch });
+      setTapOptions(buildTapOptions(prefixMatch.word));
     }
   };
 
@@ -485,7 +587,12 @@ export function AirCombatView() {
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => setControlMode(m.id)}
+                  onClick={() => {
+                    setControlMode(m.id);
+                    if (m.id === 'type' && phase === 'playing') {
+                      setTimeout(() => inputRef.current?.focus(), 40);
+                    }
+                  }}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'transparent',
@@ -501,7 +608,12 @@ export function AirCombatView() {
 
           <button
             type="button"
-            onClick={() => setExpandedArena((v) => !v)}
+            onClick={() => {
+              setExpandedArena((v) => !v);
+              if (phase === 'playing' && controlMode === 'type') {
+                setTimeout(() => inputRef.current?.focus(), 40);
+              }
+            }}
             className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             style={{
               backgroundColor: expandedArena ? 'var(--accent-soft)' : 'var(--card)',
@@ -799,20 +911,35 @@ export function AirCombatView() {
         <div className="bg-warm-card rounded-2xl p-4 space-y-3">
           {controlMode === 'type' ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
-                <span>
+              <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                <span className="truncate">
                   Mục tiêu đang khóa:{' '}
                   <strong style={{ color: 'var(--accent)' }}>
                     {lockedEnemy ? `${lockedEnemy.word.word} — ${lockedEnemy.word.meaning}` : 'Đang quét radar...'}
                   </strong>
                 </span>
-                <span className="tabular-nums font-medium">{wpm} WPM</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setImeGuardEnabled((v) => !v)}
+                    className="px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: imeGuardEnabled ? 'var(--accent-soft)' : 'var(--bg2)',
+                      borderColor: imeGuardEnabled ? 'var(--accent)' : 'var(--border)',
+                      color: imeGuardEnabled ? 'var(--accent)' : 'var(--text3)',
+                    }}
+                  >
+                    {imeGuardEnabled ? 'EN Auto ✓' : 'EN Auto: Tắt'}
+                  </button>
+                  <span className="tabular-nums font-medium">{wpm} WPM</span>
+                </div>
               </div>
               <input
                 ref={inputRef}
                 type="text"
+                lang="en"
                 value={typed}
-                onChange={(e) => handleTypingChange(e.target.value)}
+                onChange={(e) => handleTypingChange(e.target.value, e.target.selectionStart)}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { FolderItem, WordItem, WordLevel, WordType } from '@/types/wordnest';
 
@@ -27,6 +27,17 @@ export function BulkFolderAssignModal({
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const candidates = useMemo(() => {
     const query = q.trim().toLowerCase();
     return words.filter((w) => {
@@ -43,10 +54,13 @@ export function BulkFolderAssignModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Thêm từ vào ${folder.name}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl p-5 border shadow-2xl space-y-3.5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 border shadow-2xl space-y-3.5"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -54,7 +68,7 @@ export function BulkFolderAssignModal({
           <h3 className="font-serif-display font-semibold text-base">
             Thêm từ vào &ldquo;{folder.name}&rdquo;
           </h3>
-          <button type="button" onClick={onClose} className="cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -67,6 +81,12 @@ export function BulkFolderAssignModal({
           className="w-full rounded-xl px-3.5 py-2 text-sm border outline-none"
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
         />
+
+        {candidates.length > 80 && (
+          <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+            Đang hiển thị 80 / {candidates.length} từ — hãy gõ vào ô tìm kiếm để lọc nhanh hơn.
+          </p>
+        )}
 
         <div
           className="max-h-64 overflow-y-auto rounded-xl border divide-y"
@@ -132,10 +152,12 @@ export function BulkFolderAssignModal({
 
 export function EditWordModal({
   word,
+  existingWords = [],
   onClose,
   onSave,
 }: {
   word: WordItem;
+  existingWords?: WordItem[];
   onClose: () => void;
   onSave: (patch: Partial<WordItem>) => void;
 }) {
@@ -148,27 +170,68 @@ export function EditWordModal({
     category: word.category,
     level: word.level,
   });
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sửa từ vựng"
       onClick={onClose}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onSave(form);
+          const cleanWord = form.word.trim();
+          const cleanMeaning = form.meaning.trim();
+          if (!cleanWord || !cleanMeaning) {
+            setErrorMsg('Từ tiếng Anh và nghĩa tiếng Việt không được để trống.');
+            return;
+          }
+          const isDup = existingWords.some(
+            (w) => w.id !== word.id && w.word.trim().toLowerCase() === cleanWord.toLowerCase()
+          );
+          if (isDup) {
+            setErrorMsg(`Từ "${cleanWord}" đã tồn tại trong kho từ vựng.`);
+            return;
+          }
+          onSave({
+            word: cleanWord,
+            phonetic: form.phonetic.trim(),
+            meaning: cleanMeaning,
+            example: form.example.trim(),
+            type: form.type,
+            category: form.category.trim() || 'Khác',
+            level: form.level,
+          });
         }}
-        className="w-full max-w-md rounded-2xl p-5 border shadow-2xl space-y-3.5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 border shadow-2xl space-y-3.5"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <h3 className="font-serif-display font-semibold text-lg">Sửa từ vựng</h3>
-          <button type="button" onClick={onClose} className="cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
+        {errorMsg && (
+          <p className="text-xs font-medium" style={{ color: 'var(--red)' }}>
+            {errorMsg}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs block mb-1" style={{ color: 'var(--text3)' }}>
@@ -177,7 +240,10 @@ export function EditWordModal({
             <input
               required
               value={form.word}
-              onChange={(e) => setForm({ ...form, word: e.target.value })}
+              onChange={(e) => {
+                setErrorMsg('');
+                setForm({ ...form, word: e.target.value });
+              }}
               className="w-full rounded-xl px-3 py-2 text-sm border outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             />
@@ -201,7 +267,10 @@ export function EditWordModal({
           <input
             required
             value={form.meaning}
-            onChange={(e) => setForm({ ...form, meaning: e.target.value })}
+            onChange={(e) => {
+              setErrorMsg('');
+              setForm({ ...form, meaning: e.target.value });
+            }}
             className="w-full rounded-xl px-3 py-2 text-sm border outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           />

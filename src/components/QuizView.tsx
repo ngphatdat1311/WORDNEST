@@ -21,6 +21,40 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+function buildQuizQuestions(
+  activePool: WordItem[],
+  level: string,
+  folderId: string,
+  count: number
+): QuizQuestion[] {
+  if (activePool.length < 2) return [];
+  let pool = activePool;
+  if (level === 'weak') pool = pool.filter((w) => w.mastery < 2);
+  else if (level !== 'all') pool = pool.filter((w) => w.level === level);
+  if (folderId !== 'all') pool = pool.filter((w) => w.folderIds.includes(folderId));
+  if (pool.length === 0) return [];
+
+  const picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+  return picked
+    .map((target) => {
+      const usedMeanings = new Set<string>([target.meaning.trim().toLowerCase()]);
+      const distractors: WordItem[] = [];
+      for (const candidate of shuffle(activePool)) {
+        if (candidate.id === target.id) continue;
+        const normMeaning = candidate.meaning.trim().toLowerCase();
+        if (!normMeaning || usedMeanings.has(normMeaning)) continue;
+        usedMeanings.add(normMeaning);
+        distractors.push(candidate);
+        if (distractors.length === 3) break;
+      }
+      return {
+        target,
+        options: shuffle([target, ...distractors]),
+      };
+    })
+    .filter((q) => q.options.length >= 2);
+}
+
 export function QuizView() {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
@@ -30,41 +64,31 @@ export function QuizView() {
   const [count, setCount] = useState<number>(10);
   const [level, setLevel] = useState<string>('all');
   const [folderId, setFolderId] = useState<string>('all');
-  const [sessionId, setSessionId] = useState(0);
 
+  const activePool = useMemo(() => words.filter((w) => !w.suspended), [words]);
+  const effectiveFolderId =
+    folderId === 'all' || folders.some((f) => f.id === folderId) ? folderId : 'all';
+
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
+    buildQuizQuestions(activePool, 'all', 'all', 10)
+  );
   const [qIndex, setQIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongItems, setWrongItems] = useState<WordItem[]>([]);
   const [finished, setFinished] = useState(false);
 
-  const activePool = useMemo(() => words.filter((w) => !w.suspended), [words]);
-
-  const questions: QuizQuestion[] = useMemo(() => {
-    let pool = activePool;
-    if (level === 'weak') pool = pool.filter((w) => w.mastery < 2);
-    else if (level !== 'all') pool = pool.filter((w) => w.level === level);
-    if (folderId !== 'all') pool = pool.filter((w) => w.folderIds.includes(folderId));
-    if (pool.length === 0) pool = activePool;
-
-    const picked = shuffle(pool).slice(0, Math.min(count, pool.length));
-    return picked.map((target) => {
-      const distractors = shuffle(activePool.filter((w) => w.id !== target.id)).slice(0, 3);
-      return {
-        target,
-        options: shuffle([target, ...distractors]),
-      };
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePool.length, count, level, folderId, sessionId]);
-
-  const resetQuizState = () => {
-    setQIndex(0);
-    setSelectedId(null);
-    setCorrectCount(0);
-    setWrongItems([]);
-    setFinished(false);
-  };
+  const startQuiz = useCallback(
+    (nextLevel: string, nextFolder: string, nextCount: number) => {
+      setQuestions(buildQuizQuestions(activePool, nextLevel, nextFolder, nextCount));
+      setQIndex(0);
+      setSelectedId(null);
+      setCorrectCount(0);
+      setWrongItems([]);
+      setFinished(false);
+    },
+    [activePool]
+  );
 
   const current = questions[qIndex];
 
@@ -102,14 +126,26 @@ export function QuizView() {
     }
   }, [qIndex, questions.length, recordQuizSession, correctCount]);
 
-  // Keyboard shortcuts 1-4 / Enter
+  // Keyboard shortcuts 1-4 / Enter (guarded against inputs, modifiers, and open modals like CommandPalette!)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (finished || !current) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable)
+      ) {
+        return;
+      }
       if (!selectedId && ['1', '2', '3', '4'].includes(e.key)) {
         const opt = current.options[Number(e.key) - 1];
         if (opt) handleSelect(opt);
       } else if (selectedId && e.key === 'Enter') {
+        if (target instanceof HTMLButtonElement) return;
         e.preventDefault();
         handleNext();
       }
@@ -119,6 +155,11 @@ export function QuizView() {
   }, [finished, current, selectedId, handleSelect, handleNext]);
 
   const letters = ['A', 'B', 'C', 'D'];
+  const isFilteredEmpty =
+    activePool.length >= 2 &&
+    questions.length === 0 &&
+    (level !== 'all' || effectiveFolderId !== 'all');
+  const canGenerateFresh = activePool.length >= 2 && questions.length === 0;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -131,10 +172,7 @@ export function QuizView() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setSessionId((s) => s + 1);
-            resetQuizState();
-          }}
+          onClick={() => startQuiz(level, effectiveFolderId, count)}
           className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
         >
@@ -151,7 +189,7 @@ export function QuizView() {
             type="button"
             onClick={() => {
               setCount(n);
-              resetQuizState();
+              startQuiz(level, effectiveFolderId, n);
             }}
             className="px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer"
             style={{
@@ -167,8 +205,9 @@ export function QuizView() {
         <select
           value={level}
           onChange={(e) => {
-            setLevel(e.target.value);
-            resetQuizState();
+            const nextLevel = e.target.value;
+            setLevel(nextLevel);
+            startQuiz(nextLevel, effectiveFolderId, count);
           }}
           className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -182,10 +221,11 @@ export function QuizView() {
 
         {folders.length > 0 && (
           <select
-            value={folderId}
+            value={effectiveFolderId}
             onChange={(e) => {
-              setFolderId(e.target.value);
-              resetQuizState();
+              const nextFolder = e.target.value;
+              setFolderId(nextFolder);
+              startQuiz(level, nextFolder, count);
             }}
             className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -200,9 +240,29 @@ export function QuizView() {
         )}
       </div>
 
-      {questions.length < 2 ? (
-        <div className="bg-warm-card rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium">Cần ít nhất 2 từ vựng để bắt đầu Quiz!</p>
+      {activePool.length < 2 || questions.length === 0 ? (
+        <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm font-medium">
+            {isFilteredEmpty
+              ? 'Không có từ nào khớp với bộ lọc hiện tại!'
+              : canGenerateFresh
+                ? 'Chưa tạo bộ câu hỏi cho kho từ hiện tại.'
+                : 'Cần ít nhất 2 từ vựng có nghĩa khác nhau để bắt đầu Quiz!'}
+          </p>
+          {canGenerateFresh && (
+            <button
+              type="button"
+              onClick={() => {
+                setLevel('all');
+                setFolderId('all');
+                startQuiz('all', 'all', count);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {isFilteredEmpty ? 'Xem tất cả từ' : 'Tạo đề ngay'}
+            </button>
+          )}
         </div>
       ) : finished ? (
         <div className="bg-warm-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
@@ -239,6 +299,7 @@ export function QuizView() {
                     <button
                       type="button"
                       onClick={() => speakEnglish(w.word)}
+                      aria-label={`Phát âm ${w.word}`}
                       className="p-1.5 rounded-lg cursor-pointer"
                       style={{ color: 'var(--accent)' }}
                     >
@@ -252,10 +313,7 @@ export function QuizView() {
 
           <button
             type="button"
-            onClick={() => {
-              setSessionId((s) => s + 1);
-              resetQuizState();
-            }}
+            onClick={() => startQuiz(level, effectiveFolderId, count)}
             className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
             style={{ backgroundColor: 'var(--accent)' }}
           >
@@ -293,6 +351,7 @@ export function QuizView() {
                 <button
                   type="button"
                   onClick={() => speakEnglish(current.target.word)}
+                  aria-label={`Phát âm ${current.target.word}`}
                   className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer"
                   style={{
                     backgroundColor: 'var(--bg2)',

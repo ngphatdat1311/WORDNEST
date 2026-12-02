@@ -13,19 +13,21 @@ const standaloneServer = path.join(rootDir, '.next', 'standalone', 'server.js');
 function findChromeExecutable() {
   const candidates = [
     process.env.CHROME_PATH,
+    process.env.CHROME_BIN,
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   ].filter(Boolean);
 
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
   }
   throw new Error(
-    'No Chrome/Chromium executable found. Set CHROME_PATH or install Google Chrome.'
+    'No Chrome/Chromium executable found. Set CHROME_PATH or CHROME_BIN, or install Google Chrome.'
   );
 }
 
@@ -40,9 +42,14 @@ function getFreePort() {
   });
 }
 
-async function waitForServer(url, timeoutMs = 15000) {
+async function waitForServer(url, serverProc, getStderr, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (serverProc.exitCode !== null) {
+      throw new Error(
+        `Standalone server exited early with code ${serverProc.exitCode}:\n${getStderr()}`
+      );
+    }
     try {
       const res = await fetch(url);
       if (res.ok) return;
@@ -51,13 +58,14 @@ async function waitForServer(url, timeoutMs = 15000) {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error(`Timed out waiting for server at ${url}`);
+  throw new Error(`Timed out waiting for server at ${url}\n${getStderr()}`);
 }
 
 async function run() {
-  if (!fs.existsSync(standaloneServer)) {
+  const standaloneStatic = path.join(rootDir, '.next', 'standalone', '.next', 'static');
+  if (!fs.existsSync(standaloneServer) || !fs.existsSync(standaloneStatic)) {
     throw new Error(
-      'Standalone build not found. Run `npm run build:electron` before `npm run test:e2e`.'
+      'Standalone build or static assets missing. Run `npm run build:electron` before `npm run test:e2e`.'
     );
   }
 
@@ -65,10 +73,14 @@ async function run() {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  let serverStderr = '';
   const serverProc = spawn(process.execPath, [standaloneServer], {
     cwd: path.join(rootDir, '.next', 'standalone'),
     env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port) },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  serverProc.stderr?.on('data', (chunk) => {
+    serverStderr = (serverStderr + chunk.toString()).slice(-2000);
   });
 
   let browser;
@@ -76,7 +88,7 @@ async function run() {
   const consoleErrors = [];
 
   try {
-    await waitForServer(baseUrl);
+    await waitForServer(baseUrl, serverProc, () => serverStderr);
     browser = await chromium.launch({
       executablePath,
       headless: true,
@@ -111,7 +123,6 @@ async function run() {
     console.log('PASS [1/6] Onboarding Wizard 3-step flow & starter pack import');
 
     // 2. Navigate across all core tabs on Desktop
-    const nav = page.locator('header nav, aside');
     await page.getByRole('button', { name: /Flashcard/i }).first().click();
     await page.getByText(/Việt → Anh/).waitFor({ timeout: 10000 });
 
@@ -123,25 +134,38 @@ async function run() {
     await goodBtn.click();
     console.log('PASS [2/6] Flashcard FSRS v5 flip, retrievability badge & rating');
 
-    // Check remaining tabs render cleanly
-    for (const label of [/Trắc nghiệm/i, /Gõ từ/i, /Không Chiến/i, /Từ điển/i, /Thêm từ/i, /Tiến độ/i]) {
+    // Check EVERY secondary tab renders cleanly (no silent skips!)
+    for (const label of [
+      /Quiz Trắc Nghiệm/i,
+      /Luyện Chính Tả/i,
+      /Không Chiến/i,
+      /Từ Điển Cá Nhân/i,
+      /Thêm Từ Mới/i,
+      /Tiến Độ & Đồng Bộ/i,
+    ]) {
       const btn = page.getByRole('button', { name: label }).first();
-      if (await btn.isVisible()) {
-        await btn.click();
-        await page.waitForTimeout(250);
-      }
+      await btn.waitFor({ state: 'visible', timeout: 5000 });
+      await btn.click();
+      await page.waitForTimeout(250);
     }
     // Verify Onboarding re-launcher exists in Progress view
     await page.getByRole('button', { name: 'Thiết lập lại lộ trình' }).waitFor({ timeout: 8000 });
     console.log('PASS [3/6] All secondary code-split tabs render cleanly');
 
-    // 4. Command Palette (Ctrl+K)
+    // 4. Command Palette (Ctrl+K) — also verify typing "1" in Quiz does not leak through modal
+    await page.getByRole('button', { name: /Quiz Trắc Nghiệm/i }).first().click();
+    await page.getByText('Câu 1').waitFor({ timeout: 5000 });
     await page.keyboard.press('Control+k');
     const paletteInput = page.getByPlaceholder(/Tìm từ vựng|Tìm kiếm|Tra nhanh/i).first();
     await paletteInput.waitFor({ timeout: 5000 });
-    await paletteInput.fill('serendipity');
+    await paletteInput.fill('1');
     await page.keyboard.press('Escape');
-    console.log('PASS [4/6] Command Palette (Ctrl+K) opens, searches & closes');
+    assert.equal(
+      await page.getByRole('button', { name: /Câu tiếp theo/ }).count(),
+      0,
+      'Typing "1" in CommandPalette must NOT answer Quiz behind the modal'
+    );
+    console.log('PASS [4/6] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
 
     // 5. Dictation Library -> Lazy-load curated lesson JSON -> Studio + Per-Word Editable Inline Typing + Unikey Guard
     await page.getByRole('button', { name: /Nghe YouTube/i }).first().click();
@@ -177,14 +201,15 @@ async function run() {
       `Mobile horizontal overflow detected: scrollWidth=${overflow.scrollW} > clientWidth=${overflow.clientW}`
     );
 
-    const themeBtn = page.getByRole('button', { name: /Chế độ tối|Chế độ sáng|Đổi giao diện/i }).first();
-    if (await themeBtn.isVisible()) {
-      const beforeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-      await themeBtn.click();
-      await page.waitForTimeout(150);
-      const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-      assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    }
+    const themeBtn = page
+      .getByRole('button', { name: /Đổi chế độ sáng tối|Đổi giao diện sáng\/tối/i })
+      .first();
+    await themeBtn.waitFor({ state: 'visible', timeout: 5000 });
+    const beforeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    await themeBtn.click();
+    await page.waitForTimeout(150);
+    const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
     console.log('PASS [6/6] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);

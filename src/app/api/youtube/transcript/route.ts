@@ -44,17 +44,27 @@ const WEB_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function cleanCaptionText(str: string): string {
+  // Strip XML/HTML formatting tags FIRST before decoding &lt;/&gt; so literal "<...>" text survives
   return str
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;|&#x27;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_, num) => {
+      const cp = Number(num);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    })
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#(\d+);/g, (_, num) => String.fromCharCode(Number(num)))
-    .replace(/<[^>]+>/g, '')
-    .replace(/\((?:Laughter|Applause|Music|Sighs|Cheering)\)/gi, '')
-    .replace(/\[(?:Music|Applause|Laughter)\]/gi, '')
+    .replace(/[♪♫]/g, '')
+    .replace(/\[(?:Music|Applause|Laughter|Singing|Cheering|Music and singing|Sound[^\]]*)\]/gi, '')
+    .replace(/\((?:Laughter|Applause|Music|Sighs|Cheering|Music playing|Crowd cheering|Audience laughs)\)/gi, '')
     .replace(/\n/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -63,7 +73,8 @@ function cleanCaptionText(str: string): string {
 function isNoiseCaption(text: string): boolean {
   if (!text) return true;
   if (/^(Transcriber|Reviewer|Translator|Subtitles|Caption):/i.test(text)) return true;
-  if (/^[\[(].*[\])]$/.test(text)) return true;
+  // Only match single bracketed/parenthesized cues (not sentences that merely start AND end with cues)
+  if (/^\[[^[\]]+\]$/.test(text) || /^\([^()]+\)$/.test(text)) return true;
   if (/^[♪♫\s]+$/.test(text)) return true;
   return false;
 }
@@ -92,23 +103,33 @@ function parseJson3Captions(json: {
 
 function parseXmlCaptions(xml: string): RawCaption[] {
   const results: RawCaption[] = [];
-  const pRegex = /<p\s+[^>]*t="(\d+)"[^>]*d="(\d+)"[^>]*>([\s\S]*?)<\/p>/g;
+  // Attribute-order-independent <p> parser (supports missing `d` or `d` before `t`)
+  const pRegex = /<p\s+([^>]+)>([\s\S]*?)<\/p>/g;
   let m: RegExpExecArray | null;
   while ((m = pRegex.exec(xml)) !== null) {
-    const start = parseInt(m[1], 10) / 1000;
-    const dur = parseInt(m[2], 10) / 1000;
-    const text = cleanCaptionText(m[3]);
+    const attrs = m[1];
+    const tMatch = attrs.match(/\bt="(\d+)"/);
+    if (!tMatch) continue;
+    const dMatch = attrs.match(/\bd="(\d+)"/);
+    const start = parseInt(tMatch[1], 10) / 1000;
+    const dur = dMatch ? parseInt(dMatch[1], 10) / 1000 : 2.5;
+    const text = cleanCaptionText(m[2]);
     if (!isNoiseCaption(text)) {
       results.push({ start, dur, text });
     }
   }
   if (results.length > 0) return results;
 
-  const textRegex = /<text\s+start="([\d.]+)"(?:\s+dur="([\d.]+)")?[^>]*>([\s\S]*?)<\/text>/g;
+  // Attribute-order-independent <text> parser
+  const textRegex = /<text\s+([^>]+)>([\s\S]*?)<\/text>/g;
   while ((m = textRegex.exec(xml)) !== null) {
-    const start = parseFloat(m[1]);
-    const dur = m[2] ? parseFloat(m[2]) : 2.5;
-    const text = cleanCaptionText(m[3]);
+    const attrs = m[1];
+    const startMatch = attrs.match(/\bstart="([\d.]+)"/);
+    if (!startMatch) continue;
+    const durMatch = attrs.match(/\bdur="([\d.]+)"/);
+    const start = parseFloat(startMatch[1]);
+    const dur = durMatch ? parseFloat(durMatch[1]) : 2.5;
+    const text = cleanCaptionText(m[2]);
     if (!isNoiseCaption(text)) {
       results.push({ start, dur, text });
     }
@@ -124,7 +145,11 @@ function mergeIntoSentences(raw: RawCaption[]): TranscriptSegment[] {
 
   const flush = (nextStart?: number) => {
     const clean = bufText.replace(/\s+/g, ' ').trim();
-    if (!clean) return;
+    if (!clean) {
+      bufText = '';
+      bufEnd = 0;
+      return;
+    }
     // Clamp rolling ASR display durations so segment playback stops cleanly before the next sentence
     const rawEnd = Math.max(bufStart + 1.0, bufEnd);
     const clampedEnd =
@@ -138,6 +163,7 @@ function mergeIntoSentences(raw: RawCaption[]): TranscriptSegment[] {
       text: clean,
     });
     bufText = '';
+    bufEnd = 0;
   };
 
   for (let i = 0; i < raw.length; i++) {
@@ -184,7 +210,8 @@ async function fetchViaInnertube(
   clientName: 'IOS' | 'ANDROID',
   clientVersion: string,
   clientId: string,
-  ua: string
+  ua: string,
+  reqSignal?: AbortSignal
 ): Promise<PlayerFetchResult> {
   try {
     const bodyPayload = {
@@ -204,7 +231,9 @@ async function fetchViaInnertube(
         'Accept-Language': 'en-US,en;q=0.9',
       },
       body: JSON.stringify(bodyPayload),
-      signal: AbortSignal.timeout(6500),
+      signal: reqSignal
+        ? AbortSignal.any([reqSignal, AbortSignal.timeout(6500)])
+        : AbortSignal.timeout(6500),
     });
     if (!res.ok) return { source: clientName, tracks: [], ua };
     const data = await res.json();
@@ -225,21 +254,27 @@ async function fetchViaInnertube(
   }
 }
 
-async function fetchViaWatchPage(videoId: string): Promise<PlayerFetchResult> {
+async function fetchViaWatchPage(
+  videoId: string,
+  reqSignal?: AbortSignal
+): Promise<PlayerFetchResult> {
   try {
     const res = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=en`, {
       headers: {
         'User-Agent': WEB_UA,
         'Accept-Language': 'en-US,en;q=0.9',
       },
-      signal: AbortSignal.timeout(7000),
+      signal: reqSignal
+        ? AbortSignal.any([reqSignal, AbortSignal.timeout(7000)])
+        : AbortSignal.timeout(7000),
     });
     if (!res.ok) return { source: 'WATCH_PAGE', tracks: [], ua: WEB_UA };
-    const setCookie = res.headers.get('set-cookie') || '';
-    const cookie = setCookie
-      .split(',')
-      .map((c) => c.split(';')[0].trim())
-      .filter(Boolean)
+    // Use getSetCookie() so Expires dates containing commas are NEVER corrupted into bogus cookies
+    const rawCookies =
+      typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+    const cookie = rawCookies
+      .map((c) => c.split(';')[0]?.trim())
+      .filter((kv) => kv && kv.includes('='))
       .join('; ');
     const html = await res.text();
     const marker = 'ytInitialPlayerResponse = ';
@@ -293,11 +328,18 @@ async function fetchViaWatchPage(videoId: string): Promise<PlayerFetchResult> {
   }
 }
 
-async function fetchOEmbed(videoId: string): Promise<{ title?: string; author?: string }> {
+async function fetchOEmbed(
+  videoId: string,
+  reqSignal?: AbortSignal
+): Promise<{ title?: string; author?: string }> {
   try {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
-      { signal: AbortSignal.timeout(4500) }
+      {
+        signal: reqSignal
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(4500)])
+          : AbortSignal.timeout(4500),
+      }
     );
     if (!res.ok) return {};
     const data = await res.json();
@@ -307,9 +349,29 @@ async function fetchOEmbed(videoId: string): Promise<{ title?: string; author?: 
   }
 }
 
+function resolveSafeYoutubeCaptionUrl(baseUrl: string, fmt?: string): string | null {
+  try {
+    const parsed = new URL(baseUrl, 'https://www.youtube.com');
+    const host = parsed.hostname.toLowerCase();
+    if (
+      parsed.protocol !== 'https:' ||
+      (host !== 'youtube.com' && !host.endsWith('.youtube.com') && host !== 'video.google.com')
+    ) {
+      return null;
+    }
+    if (fmt) {
+      parsed.searchParams.set('fmt', fmt);
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 async function downloadCaptionsFromTrack(
   track: CaptionTrack,
-  playerInfo: PlayerFetchResult
+  playerInfo: PlayerFetchResult,
+  reqSignal?: AbortSignal
 ): Promise<RawCaption[]> {
   const capHeaders: Record<string, string> = {
     'User-Agent': playerInfo.ua,
@@ -319,14 +381,13 @@ async function downloadCaptionsFromTrack(
 
   const tryFetchBody = async (fmt?: string): Promise<string> => {
     try {
-      const capUrl = fmt
-        ? track.baseUrl.includes('fmt=')
-          ? track.baseUrl
-          : `${track.baseUrl}&fmt=${fmt}`
-        : track.baseUrl;
+      const capUrl = resolveSafeYoutubeCaptionUrl(track.baseUrl, fmt);
+      if (!capUrl) return '';
       const capRes = await fetch(capUrl, {
         headers: capHeaders,
-        signal: AbortSignal.timeout(7000),
+        signal: reqSignal
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(4500)])
+          : AbortSignal.timeout(4500),
       });
       if (!capRes.ok) return '';
       return (await capRes.text()).trim();
@@ -339,7 +400,11 @@ async function downloadCaptionsFromTrack(
   const formats: Array<string | undefined> =
     playerInfo.source === 'ANDROID' ? [undefined, 'json3'] : ['json3', undefined];
 
+  const triedUrls = new Set<string>();
   for (const fmt of formats) {
+    const resolved = resolveSafeYoutubeCaptionUrl(track.baseUrl, fmt);
+    if (!resolved || triedUrls.has(resolved)) continue;
+    triedUrls.add(resolved);
     const bodyText = await tryFetchBody(fmt);
     if (!bodyText) continue;
     try {
@@ -386,9 +451,9 @@ export async function GET(request: NextRequest) {
 
   // Run ANDROID (fastest + compact XML), IOS, and oEmbed in parallel to avoid sequential timeout spikes
   const [androidResult, iosResult, oembed] = await Promise.all([
-    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA),
-    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA),
-    fetchOEmbed(videoId),
+    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA, request.signal),
+    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA, request.signal),
+    fetchOEmbed(videoId, request.signal),
   ]);
 
   const candidates: PlayerFetchResult[] = [androidResult, iosResult].filter(
@@ -397,7 +462,7 @@ export async function GET(request: NextRequest) {
 
   // Only hit WatchPage if both fast Innertube clients returned 0 tracks
   if (candidates.length === 0) {
-    const watchResult = await fetchViaWatchPage(videoId);
+    const watchResult = await fetchViaWatchPage(videoId, request.signal);
     if (watchResult.tracks.length > 0) {
       candidates.push(watchResult);
     } else {
@@ -421,7 +486,7 @@ export async function GET(request: NextRequest) {
     const track = pickEnglishCaptionTrack(cand.tracks);
     if (!track?.baseUrl) return false;
     sawAnyEnglishTrack = true;
-    const cues = await downloadCaptionsFromTrack(track, cand);
+    const cues = await downloadCaptionsFromTrack(track, cand, request.signal);
     if (cues.length > 0) {
       rawCaptions = cues;
       chosenTrack = track;
@@ -436,8 +501,9 @@ export async function GET(request: NextRequest) {
 
   // Last resort: if Innertube tracks returned empty caption bodies (e.g. IP/POT restriction), try WatchPage with cookies
   if (rawCaptions.length === 0 && !candidates.some((c) => c.source === 'WATCH_PAGE')) {
-    const watchResult = await fetchViaWatchPage(videoId);
+    const watchResult = await fetchViaWatchPage(videoId, request.signal);
     if (watchResult.tracks.length > 0) {
+      candidates.push(watchResult);
       await tryCandidate(watchResult);
     }
   }
@@ -453,15 +519,18 @@ export async function GET(request: NextRequest) {
         ? `Video này không có phụ đề tiếng Anh (hiện chỉ có: ${availableLangs.slice(0, 5).join(', ')}). Bạn có thể dán phụ đề SRT/văn bản thủ công để luyện nghe!`
         : 'Video này chưa bật phụ đề tiếng Anh hoặc YouTube đang giới hạn kết nối. Bạn có thể dán phụ đề SRT/văn bản thủ công để luyện nghe ngay!';
 
-    return NextResponse.json({
-      videoId,
-      title,
-      channel,
-      thumbnail,
-      durationSec,
-      segments: [],
-      warning,
-    });
+    return NextResponse.json(
+      {
+        videoId,
+        title,
+        channel,
+        thumbnail,
+        durationSec,
+        segments: [],
+        warning,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 
   const segments = mergeIntoSentences(rawCaptions);

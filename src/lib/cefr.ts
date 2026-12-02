@@ -1569,36 +1569,67 @@ export interface CefrClassification {
  * using curated frequency lists + lemma normalization + morphological complexity instead of raw length.
  */
 export function classifyWordCefr(rawWord: string): CefrClassification {
-  const clean = rawWord.trim().toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+  const clean = rawWord
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/^[^a-z]+|[^a-z]+$/g, '');
   if (!clean) return { cefr: 'B1', level: 'medium' };
 
-  // Multi-word phrases / phrasal verbs: score based on head content words
+  // Multi-word phrases / phrasal verbs: score based on exact-match-first classification per content word
   if (clean.includes(' ')) {
-    const parts = clean.split(/\s+/).filter((p) => p.length >= 2);
-    if (parts.some((p) => C1_C2_WORDS.has(p))) {
+    const parts = clean
+      .split(/\s+/)
+      .map((p) => p.replace(/[^a-z]/g, ''))
+      .filter((p) => p.length >= 2);
+    if (parts.length === 0) return { cefr: 'B1', level: 'medium' };
+    const partBand = (token: string): 'easy' | 'medium' | 'hard' | 'unknown' => {
+      if (A1_A2_WORDS.has(token)) return 'easy';
+      if (C1_C2_WORDS.has(token)) return 'hard';
+      if (B1_B2_WORDS.has(token)) return 'medium';
+      const lemmas = getLemmaCandidates(token);
+      if (lemmas.some((c) => A1_A2_WORDS.has(c))) return 'easy';
+      if (lemmas.some((c) => C1_C2_WORDS.has(c))) return 'hard';
+      if (lemmas.some((c) => B1_B2_WORDS.has(c))) return 'medium';
+      return 'unknown';
+    };
+    const bands = parts.map(partBand);
+    if (bands.includes('hard')) {
       return { cefr: 'C1', level: 'hard' };
     }
-    if (parts.every((p) => A1_A2_WORDS.has(p))) {
+    if (bands.every((b) => b === 'easy')) {
       return { cefr: 'B1', level: 'medium' }; // Phrasal verbs like "give up" / "figure out" are B1
     }
     return { cefr: 'B2', level: 'medium' };
   }
 
-  const candidates = [clean, ...getLemmaCandidates(clean)];
+  // Exact match takes strict precedence across all bands before falling back to lemma candidates
+  if (A1_A2_WORDS.has(clean)) {
+    return { cefr: clean.length <= 5 ? 'A1' : 'A2', level: 'easy' };
+  }
+  if (C1_C2_WORDS.has(clean)) {
+    return { cefr: clean.length >= 10 ? 'C2' : 'C1', level: 'hard' };
+  }
+  if (B1_B2_WORDS.has(clean)) {
+    return { cefr: clean.length <= 7 ? 'B1' : 'B2', level: 'medium' };
+  }
 
-  for (const w of candidates) {
+  const lemmas = getLemmaCandidates(clean);
+
+  for (const w of lemmas) {
     if (A1_A2_WORDS.has(w)) {
       return { cefr: w.length <= 5 ? 'A1' : 'A2', level: 'easy' };
     }
   }
 
-  for (const w of candidates) {
+  for (const w of lemmas) {
     if (C1_C2_WORDS.has(w)) {
       return { cefr: w.length >= 10 ? 'C2' : 'C1', level: 'hard' };
     }
   }
 
-  for (const w of candidates) {
+  for (const w of lemmas) {
     if (B1_B2_WORDS.has(w)) {
       return { cefr: w.length <= 7 ? 'B1' : 'B2', level: 'medium' };
     }

@@ -20,7 +20,31 @@ const TONE_MARK_TO_TELEX: Record<string, string> = {
 };
 
 const COMBINING_MARKS_RE = /[\u0300-\u036f]/g;
-const NON_ASCII_VI_RE = /[À-ỹĐđ]/;
+// Strict Vietnamese diacritic character set (never touches unrelated scripts or general Unicode ranges)
+const NON_ASCII_VI_RE =
+  /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]/;
+
+// Common English loanwords that legitimately carry accents and should not be rewritten to Telex
+const ENGLISH_LOANWORD_WHITELIST = new Set([
+  'café',
+  'cafés',
+  'résumé',
+  'résumés',
+  'cliché',
+  'clichés',
+  'naïve',
+  'fiancé',
+  'fiancée',
+  'touché',
+  'protégé',
+  'exposé',
+  'déjà',
+  'soignée',
+  'entrées',
+  'entrée',
+  'sauté',
+  'attaché',
+]);
 
 /**
  * Strips Vietnamese diacritics and maps đ/Đ -> d/D while preserving letter casing.
@@ -101,10 +125,14 @@ function detectAddedTelexKey(prev: string, next: string): string | null {
  */
 function fallbackReverseTelexWord(word: string): string {
   if (!NON_ASCII_VI_RE.test(word)) return word;
+  const strippedLoanword = word.toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+  if (ENGLISH_LOANWORD_WHITELIST.has(strippedLoanword)) return word;
 
+  const chars = Array.from(word);
   let out = '';
 
-  for (const ch of Array.from(word)) {
+  for (let idx = 0; idx < chars.length; idx++) {
+    const ch = chars[idx];
     if (ch === 'đ') {
       out += 'dd';
       continue;
@@ -117,6 +145,21 @@ function fallbackReverseTelexWord(word: string): string {
     const nfd = ch.normalize('NFD');
     const base = nfd[0] || ch;
     const marks = Array.from(nfd.slice(1));
+
+    // Handle standalone 'w' -> 'ư' (word-initial "ưord", post-consonant "sưim", post-vowel "neưs"/"revieư", post-punct "(ưord)")
+    // Only expand as 'uw' if a literal 'u' preceded it, otherwise Telex standalone 'w' produced 'ư'.
+    const hasHorn = marks.includes('\u031b');
+    if (base.toLowerCase() === 'u' && hasHorn) {
+      const prevChar = out.length > 0 ? out[out.length - 1] : '';
+      if (out.length === 0 || !/[uU]/.test(prevChar)) {
+        out += base === 'U' ? 'W' : 'w';
+        for (const m of marks) {
+          if (TONE_MARK_TO_TELEX[m]) out += TONE_MARK_TO_TELEX[m];
+        }
+        continue;
+      }
+    }
+
     out += base;
 
     let vowelTone = '';
@@ -124,11 +167,7 @@ function fallbackReverseTelexWord(word: string): string {
       if (m === '\u0302') {
         out += base.toLowerCase();
       } else if (m === '\u0306' || m === '\u031b') {
-        if (out.length === 1 && base.toLowerCase() === 'u' && m === '\u031b') {
-          out = base === 'U' ? 'W' : 'w';
-        } else {
-          out += 'w';
-        }
+        out += 'w';
       } else if (TONE_MARK_TO_TELEX[m]) {
         vowelTone += TONE_MARK_TO_TELEX[m];
       }
@@ -152,51 +191,74 @@ export function recoverEnglishFromVietnameseIme(
   nextValue: string,
   selectionStart?: number | null
 ): { value: string; cursorOffsetDelta: number } {
-  // Fast path: pure ASCII needs zero processing
-  if (!NON_ASCII_VI_RE.test(nextValue)) {
-    return { value: nextValue, cursorOffsetDelta: 0 };
+  // Normalize to NFC so macOS/Safari NFD decomposed combining marks are handled identically
+  const prevNfc = prevValue.normalize('NFC');
+  const nextNfc = nextValue.normalize('NFC');
+  const nfcSel =
+    typeof selectionStart === 'number' && selectionStart >= 0
+      ? nextValue.slice(0, Math.min(selectionStart, nextValue.length)).normalize('NFC').length
+      : undefined;
+
+  // Fast path: pure ASCII or whitelisted English loanword needs zero processing
+  if (!NON_ASCII_VI_RE.test(nextNfc)) {
+    return { value: nextNfc, cursorOffsetDelta: nextNfc.length - nextValue.length };
+  }
+  const strippedWhole = nextNfc
+    .trim()
+    .toLowerCase()
+    .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+  if (ENGLISH_LOANWORD_WHITELIST.has(strippedWhole)) {
+    return { value: nextNfc, cursorOffsetDelta: nextNfc.length - nextValue.length };
   }
 
   // Case A: User pressed 'w' / 'W' -> IME inserted standalone 'ư' / 'Ư'
   // (e.g., "" -> "ư" => "w", "s" -> "sư" => "sw", "th" -> "thư" => "thw")
-  if (nextValue.length === prevValue.length + 1) {
+  if (nextNfc.length === prevNfc.length + 1) {
     // Find the single inserted character
-    let insertIdx = prevValue.length;
-    for (let i = 0; i < prevValue.length; i++) {
-      if (prevValue[i] !== nextValue[i]) {
+    let insertIdx = prevNfc.length;
+    for (let i = 0; i < prevNfc.length; i++) {
+      if (prevNfc[i] !== nextNfc[i]) {
         insertIdx = i;
         break;
       }
     }
-    const inserted = nextValue[insertIdx];
-    const withoutInserted = nextValue.slice(0, insertIdx) + nextValue.slice(insertIdx + 1);
-    if (withoutInserted === prevValue && (inserted === 'ư' || inserted === 'Ư' || inserted === 'ơ' || inserted === 'Ơ')) {
+    const inserted = nextNfc[insertIdx];
+    const withoutInserted = nextNfc.slice(0, insertIdx) + nextNfc.slice(insertIdx + 1);
+    if (
+      withoutInserted === prevNfc &&
+      (inserted === 'ư' || inserted === 'Ư' || inserted === 'ơ' || inserted === 'Ơ')
+    ) {
       const recovered = inserted === 'Ư' || inserted === 'Ơ' ? 'W' : 'w';
+      const out = prevNfc.slice(0, insertIdx) + recovered + prevNfc.slice(insertIdx);
       return {
-        value: prevValue.slice(0, insertIdx) + recovered + prevValue.slice(insertIdx),
-        cursorOffsetDelta: 0,
+        value: out,
+        cursorOffsetDelta: out.length - nextValue.length,
       };
     }
   }
 
-  // Case B: Unikey modified an existing vowel/consonant in `prevValue` by adding a Telex diacritic/tone
+  // Case B: Unikey modified an existing vowel/consonant in `prevNfc` by adding a Telex diacritic/tone
   // (e.g., "thi" -> "thí" => "this", "hi" -> "hỉ" => "hir", "fre" -> "frê" => "free", "ad" -> "ađ" => "add")
-  if (nextValue.length === prevValue.length && stripVietnameseToAscii(nextValue) === prevValue) {
-    const recoveredKey = detectAddedTelexKey(prevValue, nextValue);
+  if (nextNfc.length === prevNfc.length && stripVietnameseToAscii(nextNfc) === prevNfc) {
+    const recoveredKey = detectAddedTelexKey(prevNfc, nextNfc);
     if (recoveredKey) {
       const insertAt =
-        typeof selectionStart === 'number' && selectionStart >= 0 && selectionStart <= prevValue.length
-          ? selectionStart
-          : prevValue.length;
+        typeof nfcSel === 'number' && nfcSel >= 0 && nfcSel <= prevNfc.length
+          ? nfcSel
+          : prevNfc.length;
+      const out = prevNfc.slice(0, insertAt) + recoveredKey + prevNfc.slice(insertAt);
       return {
-        value: prevValue.slice(0, insertAt) + recoveredKey + prevValue.slice(insertAt),
-        cursorOffsetDelta: 1,
+        value: out,
+        cursorOffsetDelta:
+          typeof selectionStart === 'number' && typeof nfcSel === 'number'
+            ? insertAt + recoveredKey.length - selectionStart
+            : out.length - nextValue.length,
       };
     }
   }
 
   // Case C: Fallback per-token reverse Telex recovery (handles multi-char composition commits & paste)
-  const recovered = nextValue
+  const recovered = nextNfc
     .split(/(\s+)/)
     .map((part) => (/\s+/.test(part) ? part : fallbackReverseTelexWord(part)))
     .join('');

@@ -8,11 +8,11 @@ export function extractYoutubeId(input: string): string | null {
   if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
 
   const patterns = [
-    /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
-    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/watch\?(?:[^#]*&)?v=)([a-zA-Z0-9_-]{11})(?=$|[?&#/])/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})(?=$|[?&#/])/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})(?=$|[?&#/])/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})(?=$|[?&#/])/,
+    /(?:youtube\.com\/live\/)([a-zA-Z0-9_-]{11})(?=$|[?&#/])/,
   ];
 
   for (const regex of patterns) {
@@ -51,9 +51,11 @@ export interface WordToken {
  * that frequently appear in YouTube captions so users NEVER get stuck on ghost tokens.
  */
 export function tokenizeSentence(text: string): WordToken[] {
-  // Break em-dashes or double-dashes attached to words into spaces so "word--word" splits cleanly
+  // Strip zero-width spaces/BOM, musical notes, and split dashes/ellipses cleanly
   const preprocessed = text
-    .replace(/\s*(--+|—|–)\s*/g, ' ')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[♪♫]/g, ' ')
+    .replace(/\s*(--+|—|–|\.{3,})\s*/g, ' ')
     .replace(/\u2026/g, ' ')
     .trim();
 
@@ -66,7 +68,8 @@ export function tokenizeSentence(text: string): WordToken[] {
     // Skip pure-punctuation ghost tokens that contain zero letters or digits
     if (!normalized) continue;
 
-    const m = raw.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9'’`-]+)([^a-zA-Z0-9]*)$/);
+    // Match leading punctuation, core word (must start & end with alphanumeric so surrounding quotes stay punctuation), trailing punctuation
+    const m = raw.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9](?:[a-zA-Z0-9'’`,.-]*[a-zA-Z0-9])?)([^a-zA-Z0-9]*)$/);
     if (!m) {
       tokens.push({
         raw,
@@ -137,18 +140,22 @@ export function diffDictation(
       };
     }
 
-    // Handle hyphenated target typed as two separate words (e.g. "well known" for "well-known")
+    // Handle hyphenated target typed as multiple separate words (e.g. "well known", "up to date")
     let consumed = 1;
     let combinedTyped = typedRaw;
     if (
       target.clean.includes('-') &&
-      typedCursor + 1 < rawTypedParts.length &&
-      normalizeToken(typedRaw) !== targetNorm
+      !isDictationWordMatch(typedRaw, targetNorm)
     ) {
-      const twoWordCombined = normalizeToken(typedRaw + rawTypedParts[typedCursor + 1]);
-      if (twoWordCombined === targetNorm) {
-        consumed = 2;
-        combinedTyped = `${typedRaw} ${rawTypedParts[typedCursor + 1]}`;
+      const hyphenParts = target.clean.split('-').length;
+      const maxCombine = Math.min(hyphenParts, rawTypedParts.length - typedCursor);
+      for (let k = 2; k <= maxCombine; k++) {
+        const joined = rawTypedParts.slice(typedCursor, typedCursor + k).join('');
+        if (isDictationWordMatch(joined, targetNorm)) {
+          consumed = k;
+          combinedTyped = rawTypedParts.slice(typedCursor, typedCursor + k).join(' ');
+          break;
+        }
       }
     }
 
@@ -156,7 +163,7 @@ export function diffDictation(
     typedCursor += consumed;
 
     const typedNorm = normalizeToken(combinedTyped);
-    const isExact = typedNorm === targetNorm && targetNorm.length > 0;
+    const isExact = isDictationWordMatch(combinedTyped, targetNorm);
 
     if (isExact) {
       correctCount++;
@@ -168,7 +175,7 @@ export function diffDictation(
       };
     }
 
-    const isPrefix = targetNorm.startsWith(typedNorm) && typedNorm.length > 0;
+    const isPrefix = isDictationWordPrefix(combinedTyped, targetNorm);
     const status: DiffWordResult['status'] = isLastActive && isPrefix ? 'partial' : 'wrong';
 
     const charStates: DiffWordResult['charStates'] = [];
@@ -193,10 +200,12 @@ export function diffDictation(
     };
   });
 
-  const hasExtraTypedWords = typedCursor < rawTypedParts.length;
+  const extraCount = Math.max(0, rawTypedParts.length - typedCursor);
+  const hasExtraTypedWords = extraCount > 0;
   const totalCount = targetTokens.length;
   const isComplete = totalCount > 0 && correctCount === totalCount && !hasExtraTypedWords;
-  const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  const denom = totalCount + extraCount;
+  const accuracy = denom > 0 ? Math.round((correctCount / denom) * 100) : 0;
 
   return { words, isComplete, accuracy, correctCount, totalCount };
 }
@@ -227,7 +236,12 @@ export function selectBlankIndices(text: string): number[] {
   });
 
   const targetCount = Math.max(1, Math.min(4, Math.round(tokens.length * 0.35)));
-  const pool = candidates.length >= targetCount ? candidates : [...candidates, ...fallbacks];
+  const pool =
+    candidates.length >= targetCount
+      ? candidates
+      : [...candidates, ...fallbacks].length > 0
+        ? [...candidates, ...fallbacks]
+        : tokens.map((_, i) => i);
 
   const step = Math.max(1, Math.floor(pool.length / targetCount));
   const picked: number[] = [];
@@ -251,9 +265,9 @@ export function createScrambledChips(
     originalIndex: idx,
   }));
 
-  let s = seed + text.length * 31;
+  let s = (Math.abs(Math.floor(seed)) + text.length * 31) >>> 0;
   const nextRand = () => {
-    s = (s * 1664525 + 1013904223) % 4294967296;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
 
@@ -273,6 +287,7 @@ const IRREGULAR_VERBS: Record<string, string[]> = {
   be: ['am', 'is', 'are', 'was', 'were', 'been', 'being'],
   become: ['became', 'becoming'],
   begin: ['began', 'begun', 'beginning'],
+  bite: ['bit', 'bitten', 'biting'],
   blow: ['blew', 'blown'],
   break: ['broke', 'broken', 'breaking'],
   bring: ['brought'],
@@ -293,10 +308,13 @@ const IRREGULAR_VERBS: Record<string, string[]> = {
   find: ['found'],
   fly: ['flew', 'flown'],
   forget: ['forgot', 'forgotten', 'forgetting'],
+  forgive: ['forgave', 'forgiven', 'forgiving'],
+  freeze: ['froze', 'frozen', 'freezing'],
   get: ['got', 'gotten', 'getting'],
   give: ['gave', 'given', 'giving'],
   go: ['went', 'gone', 'goes', 'going'],
   grow: ['grew', 'grown'],
+  hang: ['hung'],
   have: ['had', 'has', 'having'],
   hear: ['heard'],
   hide: ['hid', 'hidden', 'hiding'],
@@ -305,6 +323,7 @@ const IRREGULAR_VERBS: Record<string, string[]> = {
   know: ['knew', 'known'],
   lead: ['led'],
   leave: ['left', 'leaving'],
+  lie: ['lay', 'lain', 'lying'],
   lose: ['lost', 'losing'],
   make: ['made', 'making'],
   mean: ['meant'],
@@ -321,17 +340,23 @@ const IRREGULAR_VERBS: Record<string, string[]> = {
   send: ['sent'],
   set: ['setting'],
   shake: ['shook', 'shaken', 'shaking'],
+  shoot: ['shot'],
   show: ['showed', 'shown'],
   sing: ['sang', 'sung'],
   sit: ['sat', 'sitting'],
   sleep: ['slept'],
+  slide: ['slid', 'sliding'],
   speak: ['spoke', 'spoken', 'speaking'],
   spend: ['spent'],
   stand: ['stood'],
   steal: ['stole', 'stolen', 'stealing'],
+  stick: ['stuck'],
+  strike: ['struck', 'stricken', 'striking'],
+  swear: ['swore', 'sworn'],
   swim: ['swam', 'swum', 'swimming'],
   take: ['took', 'taken', 'taking'],
   teach: ['taught'],
+  tear: ['tore', 'torn'],
   tell: ['told'],
   think: ['thought'],
   throw: ['threw', 'thrown'],
@@ -349,10 +374,10 @@ function escapeRegex(s: string): string {
 function buildWordVariantsPattern(word: string): string {
   const lower = word.toLowerCase();
   const forms = new Set<string>([lower]);
-  if (IRREGULAR_VERBS[lower]) {
+  if (Object.hasOwn(IRREGULAR_VERBS, lower)) {
     for (const f of IRREGULAR_VERBS[lower]) forms.add(f);
   }
-  // Regular inflections (including silent-e drop & y->ies/ied)
+  // Regular inflections (including silent-e drop, y->ies/ied, and CVC consonant doubling e.g. stop->stopped)
   const regularPatterns = [
     `${escapeRegex(lower)}(?:s|es|ed|ing|d)?`,
   ];
@@ -361,6 +386,10 @@ function buildWordVariantsPattern(word: string): string {
   }
   if (lower.endsWith('y') && lower.length >= 3) {
     regularPatterns.push(`${escapeRegex(lower.slice(0, -1))}(?:ies|ied)`);
+  }
+  if (lower.length >= 3 && /[aeiou][bcdfghjklmnpqrstvz]$/.test(lower)) {
+    const doubled = `${lower}${lower[lower.length - 1]}`;
+    regularPatterns.push(`${escapeRegex(doubled)}(?:ed|ing)`);
   }
 
   const allPatterns = [
@@ -408,7 +437,8 @@ export function maskWordInExample(example: string, targetWord: string): string {
   if (masked !== example) return masked;
 
   if (words.length === 2) {
-    const splitRegex = new RegExp(`\\b${firstPat}\\s+([a-z']+\\s+)${restPats[0]}\\b`, 'gi');
+    // Support separable phrasal verbs with 1..4 object words in between (e.g. "turned the job offer down")
+    const splitRegex = new RegExp(`\\b${firstPat}\\s+((?:[a-zA-Z'’-]+\\s+){1,4})${restPats[0]}\\b`, 'gi');
     masked = example.replace(splitRegex, (_, middle: string) => `_____ ${middle}___`);
     return masked;
   }
@@ -438,11 +468,19 @@ export function parseBulkLine(line: string): {
 
   const looksLikePhonetic = (s: string) => /^\/.*\/$/.test(s) || /^\[.*\]$/.test(s);
 
-  if (parts.length >= 4 || (parts.length >= 3 && (looksLikePhonetic(parts[1]) || parts[1] === ''))) {
+  if (
+    parts.length >= 5 ||
+    (parts.length >= 3 && (looksLikePhonetic(parts[1]) || parts[1] === ''))
+  ) {
     phonetic = parts[1] || '';
     meaning = parts[2] || '';
     example = parts[3] || '';
     rawType = parts[4] || '';
+  } else if (parts.length === 4) {
+    // 4-column legacy without phonetic: "word | meaning | example | type"
+    meaning = parts[1] || '';
+    example = parts[2] || '';
+    rawType = parts[3] || '';
   } else {
     meaning = parts[1] || '';
     example = parts[2] || '';
@@ -466,6 +504,7 @@ export function normalizeWordType(raw: string, word = ''): WordType {
 }
 
 export function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds)) return '0:00';
   const s = Math.max(0, Math.floor(seconds));
   const m = Math.floor(s / 60);
   const rem = s % 60;
@@ -487,12 +526,14 @@ export function parseSrtOrLrc(
   rawContent: string,
   fallbackDurationSec = 120
 ): TranscriptSegment[] {
+  const safeFallbackDur =
+    Number.isFinite(fallbackDurationSec) && fallbackDurationSec > 0 ? fallbackDurationSec : 120;
   const content = rawContent.replace(/\r\n/g, '\n').trim();
   if (!content) return [];
 
-  // 1. Try SRT / WebVTT blocks: "00:00:01,500 --> 00:00:04,200"
+  // 1. Try SRT / WebVTT blocks (optional fractional ms, handles missing blank lines between cues)
   const srtRegex =
-    /(\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|$)/g;
+    /(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[^\n]*\n([\s\S]*?)(?=\n\s*\n|\n(?:\d+\s*\n)?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*-->|$)/g;
   const srtSegments: TranscriptSegment[] = [];
   let m: RegExpExecArray | null;
   while ((m = srtRegex.exec(content)) !== null) {
@@ -514,23 +555,32 @@ export function parseSrtOrLrc(
   }
   if (srtSegments.length > 0) return srtSegments;
 
-  // 2. Try LRC timestamps: "[00:12.50] Hello everyone"
+  // 2. Try LRC timestamps (supports multi-timestamp chorus lines like "[00:12.50][01:24.00] Hello")
   const lrcLines = content.split('\n');
   const lrcEntries: Array<{ start: number; text: string }> = [];
   for (const line of lrcLines) {
-    const lm = line.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]\s*(.+)$/);
-    if (lm) {
-      const start = parseInt(lm[1], 10) * 60 + parseFloat(lm[2]);
-      const text = lm[3].trim();
-      if (text) lrcEntries.push({ start, text });
+    const tagRe = /\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]/g;
+    const starts: number[] = [];
+    let tm: RegExpExecArray | null;
+    while ((tm = tagRe.exec(line)) !== null) {
+      starts.push(parseInt(tm[1], 10) * 60 + parseFloat(tm[2]));
+    }
+    if (starts.length > 0) {
+      const text = line.replace(tagRe, '').trim();
+      if (text) {
+        for (const start of starts) {
+          lrcEntries.push({ start, text });
+        }
+      }
     }
   }
   if (lrcEntries.length > 0) {
+    lrcEntries.sort((a, b) => a.start - b.start);
     return lrcEntries.map((item, idx) => {
       const nextStart =
         idx + 1 < lrcEntries.length
           ? lrcEntries[idx + 1].start
-          : Math.max(item.start + 4, fallbackDurationSec);
+          : Math.max(item.start + 4, safeFallbackDur);
       return {
         id: `lrc-${idx + 1}`,
         start: Number(item.start.toFixed(2)),
@@ -547,7 +597,7 @@ export function parseSrtOrLrc(
     .filter((l) => l && !/^\d+$/.test(l) && l.toUpperCase() !== 'WEBVTT');
   if (!plainLines.length) return [];
 
-  const totalSec = Math.max(plainLines.length * 3, fallbackDurationSec);
+  const totalSec = Math.max(plainLines.length * 3, safeFallbackDur);
   const perLine = totalSec / plainLines.length;
   return plainLines.map((text, idx) => ({
     id: `txt-${idx + 1}`,
@@ -636,7 +686,9 @@ const SPELLING_EQUIVALENTS: Record<string, string> = {
 };
 
 export function canonicalizeDictationToken(normalized: string): string {
-  return SPELLING_EQUIVALENTS[normalized] || normalized;
+  return Object.hasOwn(SPELLING_EQUIVALENTS, normalized)
+    ? SPELLING_EQUIVALENTS[normalized]
+    : normalized;
 }
 
 /**
@@ -653,12 +705,26 @@ export function isDictationWordMatch(typedRaw: string, targetNormalized: string)
 /**
  * Checks whether `typedRaw` is a valid non-empty prefix of the target token (including US/UK canonical form).
  */
+const REVERSE_SPELLING_EQUIVALENTS: Record<string, string[]> = (() => {
+  const map: Record<string, string[]> = Object.create(null);
+  for (const [uk, us] of Object.entries(SPELLING_EQUIVALENTS)) {
+    if (!map[us]) map[us] = [];
+    map[us].push(uk);
+  }
+  return map;
+})();
+
 export function isDictationWordPrefix(typedRaw: string, targetNormalized: string): boolean {
   const typedNorm = normalizeToken(typedRaw);
   if (!typedNorm || !targetNormalized) return false;
   if (targetNormalized.startsWith(typedNorm)) return true;
   const canonTarget = canonicalizeDictationToken(targetNormalized);
-  return canonTarget.startsWith(typedNorm);
+  if (canonTarget.startsWith(typedNorm)) return true;
+  const variants = Object.hasOwn(REVERSE_SPELLING_EQUIVALENTS, canonTarget)
+    ? REVERSE_SPELLING_EQUIVALENTS[canonTarget]
+    : undefined;
+  if (variants?.some((v) => v.startsWith(typedNorm))) return true;
+  return false;
 }
 
 /**
@@ -677,26 +743,42 @@ export function getProgressiveWordHint(targetClean: string, currentTyped: string
     return cleanTarget;
   }
 
-  // Find longest matching prefix length in cleanTarget
+  // Find longest matching prefix length in cleanTarget, advancing past trailing punctuation
+  // (e.g. apostrophes/hyphens in "I'm", "it's", "co-op") so hints NEVER get stuck in a loop!
   let matchedChars = 0;
   if (typedNorm && targetNorm.startsWith(typedNorm)) {
-    // Map normalized length to visible chars in cleanTarget (preserving apostrophes/hyphens)
     let normSeen = 0;
     for (let i = 0; i < cleanTarget.length && normSeen < typedNorm.length; i++) {
       if (/[a-zA-Z0-9]/.test(cleanTarget[i])) normSeen++;
       matchedChars = i + 1;
+    }
+    while (matchedChars < cleanTarget.length && !/[a-zA-Z0-9]/.test(cleanTarget[matchedChars])) {
+      matchedChars++;
     }
   }
 
   const len = cleanTarget.length;
   if (len <= 2) return cleanTarget;
 
-  const step1 = Math.max(1, Math.min(2, Math.ceil(len * 0.3)));
-  const step2 = Math.max(step1 + 1, Math.ceil(len * 0.6));
+  const advancePastPunct = (pos: number) => {
+    let p = Math.min(len, pos);
+    while (p < len && !/[a-zA-Z0-9]/.test(cleanTarget[p])) p++;
+    return p;
+  };
 
-  if (matchedChars < step1) return cleanTarget.slice(0, step1);
-  if (matchedChars < step2) return cleanTarget.slice(0, step2);
-  return cleanTarget;
+  const step1 = advancePastPunct(Math.max(1, Math.min(2, Math.ceil(len * 0.3))));
+  const step2 = advancePastPunct(Math.max(step1 + 1, Math.ceil(len * 0.6)));
+
+  let revealLen: number;
+  if (matchedChars < step1) revealLen = step1;
+  else if (matchedChars < step2) revealLen = step2;
+  else revealLen = len;
+
+  // Guarantee strict forward progress in visible alphanumeric characters
+  if (revealLen <= matchedChars) {
+    revealLen = advancePastPunct(matchedChars + 1);
+  }
+  return cleanTarget.slice(0, Math.min(len, revealLen));
 }
 
 export interface PerWordSlotEvaluation {
@@ -773,7 +855,7 @@ export function evaluateShadowing(
     const windowEnd = Math.min(spokenNorms.length, spokenCursor + 4);
     let foundIdx = -1;
     for (let i = spokenCursor; i < windowEnd; i++) {
-      if (spokenNorms[i] === token.normalized) {
+      if (isDictationWordMatch(spokenNorms[i], token.normalized)) {
         foundIdx = i;
         break;
       }

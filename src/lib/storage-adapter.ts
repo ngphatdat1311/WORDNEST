@@ -12,6 +12,7 @@ interface WordNestDesktopBridge {
 }
 
 const pendingDesktopWrites = new Map<string, string>();
+const desktopWriteChain = new Map<string, Promise<void>>();
 let unloadHookRegistered = false;
 
 function registerDesktopUnloadFlush(): void {
@@ -22,14 +23,16 @@ function registerDesktopUnloadFlush(): void {
     if (pendingDesktopWrites.size === 0) return;
     const desktopStorage = getDesktopStorage();
     if (!desktopStorage?.setItemSync) return;
-    for (const [k, v] of pendingDesktopWrites.entries()) {
+    for (const [k, v] of Array.from(pendingDesktopWrites.entries())) {
       try {
-        desktopStorage.setItemSync(k, v);
+        const ok = desktopStorage.setItemSync(k, v);
+        if (ok && pendingDesktopWrites.get(k) === v) {
+          pendingDesktopWrites.delete(k);
+        }
       } catch {
-        // Best-effort sync flush on window close/reload
+        // Keep in pendingDesktopWrites so pagehide can retry if beforeunload failed
       }
     }
-    pendingDesktopWrites.clear();
   };
 
   window.addEventListener('beforeunload', flushSync);
@@ -37,10 +40,14 @@ function registerDesktopUnloadFlush(): void {
 }
 
 const IDB_NAME = 'wordnest-idb';
+const IDB_VERSION = 2;
 const IDB_STORE = 'kv';
+const IDB_AUDIO_STORE = 'audio_blobs';
 const THEME_MIRROR_KEY = 'wordnest-theme';
+const LS_FALLBACK_TS_SUFFIX = '__fallback_ts';
 
 let idbPromise: Promise<IDBDatabase | null> | null = null;
+let idbBlockedDuringHydration = false;
 
 function openWordNestIdb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !('indexedDB' in window)) {
@@ -48,27 +55,84 @@ function openWordNestIdb(): Promise<IDBDatabase | null> {
   }
   if (idbPromise) return idbPromise;
 
-  idbPromise = new Promise<IDBDatabase | null>((resolve) => {
+  const thisPromise = new Promise<IDBDatabase | null>((resolve) => {
+    let settled = false;
+    let blockedTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const finish = (db: IDBDatabase | null) => {
+      if (blockedTimer) {
+        clearTimeout(blockedTimer);
+        blockedTimer = null;
+      }
+      if (settled) {
+        // Close late connection so an abandoned blocked request never leaks a handle
+        if (db) {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+        }
+        return;
+      }
+      settled = true;
+      if (!db && idbPromise === thisPromise) idbPromise = null;
+      resolve(db);
+    };
+
     try {
-      const req = window.indexedDB.open(IDB_NAME, 1);
+      const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           db.createObjectStore(IDB_STORE);
         }
+        if (!db.objectStoreNames.contains(IDB_AUDIO_STORE)) {
+          db.createObjectStore(IDB_AUDIO_STORE);
+        }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => {
-        idbPromise = null;
-        resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (settled) {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+          return;
+        }
+        idbBlockedDuringHydration = false;
+        // Reset cached handle only if it still refers to this promise
+        db.onclose = () => {
+          if (idbPromise === thisPromise) idbPromise = null;
+        };
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+          if (idbPromise === thisPromise) idbPromise = null;
+        };
+        finish(db);
+      };
+      req.onerror = () => finish(null);
+      req.onblocked = () => {
+        // Give other tabs a brief grace period to close via onversionchange before falling back
+        if (!blockedTimer) {
+          blockedTimer = setTimeout(() => {
+            idbBlockedDuringHydration = true;
+            finish(null);
+          }, 1500);
+        }
       };
     } catch {
-      idbPromise = null;
-      resolve(null);
+      finish(null);
     }
   });
 
-  return idbPromise;
+  idbPromise = thisPromise;
+  return thisPromise;
 }
 
 async function idbGet(key: string): Promise<string | null> {
@@ -80,7 +144,9 @@ async function idbGet(key: string): Promise<string | null> {
       const req = tx.objectStore(IDB_STORE).get(key);
       req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
       req.onerror = () => resolve(null);
+      tx.onabort = () => resolve(null);
     } catch {
+      idbPromise = null;
       resolve(null);
     }
   });
@@ -95,7 +161,9 @@ async function idbSet(key: string, value: string): Promise<boolean> {
       tx.objectStore(IDB_STORE).put(value, key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch {
+      idbPromise = null;
       resolve(false);
     }
   });
@@ -110,7 +178,64 @@ async function idbRemove(key: string): Promise<boolean> {
       tx.objectStore(IDB_STORE).delete(key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch {
+      idbPromise = null;
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * Durable local Blob storage for user-uploaded MP3/audio files so they survive
+ * tab switches and page reloads without keeping ephemeral blob: URLs in Zustand JSON.
+ */
+export async function saveLocalAudioBlob(lessonId: string, blob: Blob): Promise<boolean> {
+  const db = await openWordNestIdb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_AUDIO_STORE, 'readwrite');
+      tx.objectStore(IDB_AUDIO_STORE).put(blob, lessonId);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      idbPromise = null;
+      resolve(false);
+    }
+  });
+}
+
+export async function getLocalAudioBlob(lessonId: string): Promise<Blob | null> {
+  const db = await openWordNestIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_AUDIO_STORE, 'readonly');
+      const req = tx.objectStore(IDB_AUDIO_STORE).get(lessonId);
+      req.onsuccess = () => resolve(req.result instanceof Blob ? req.result : null);
+      req.onerror = () => resolve(null);
+      tx.onabort = () => resolve(null);
+    } catch {
+      idbPromise = null;
+      resolve(null);
+    }
+  });
+}
+
+export async function deleteLocalAudioBlob(lessonId: string): Promise<boolean> {
+  const db = await openWordNestIdb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_AUDIO_STORE, 'readwrite');
+      tx.objectStore(IDB_AUDIO_STORE).delete(lessonId);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      idbPromise = null;
       resolve(false);
     }
   });
@@ -118,13 +243,13 @@ async function idbRemove(key: string): Promise<boolean> {
 
 function mirrorThemeToLocalStorage(rawJson: string): void {
   try {
-    const parsed = JSON.parse(rawJson) as { state?: { theme?: string } };
-    const t = parsed?.state?.theme;
-    if (t === 'dark' || t === 'light') {
-      window.localStorage.setItem(THEME_MIRROR_KEY, t);
+    // Fast regex avoids re-parsing multi-MB JSON on every state mutation
+    const m = rawJson.match(/"theme"\s*:\s*"(dark|light)"/);
+    if (m?.[1]) {
+      window.localStorage.setItem(THEME_MIRROR_KEY, m[1]);
     }
   } catch {
-    // Ignore parse/storage errors
+    // Ignore storage errors
   }
 }
 
@@ -136,10 +261,9 @@ function getDesktopStorage(): WordNestDesktopBridge['storage'] | undefined {
 
 /**
  * Multi-tier persistent storage adapter:
- * 1) Electron Desktop: atomic JSON file in app.getPath('userData') + 5-day auto backups
+ * 1) Electron Desktop: serialized atomic JSON file in app.getPath('userData') + backups
  * 2) Web / Mobile PWA: IndexedDB (hundreds of MB quota, no 5MB localStorage wall!)
- * 3) Fallback: safe localStorage with graceful QuotaExceededError event notification
- * Automatically migrates legacy localStorage data on first load without data loss.
+ * 3) Fallback: safe localStorage with anti-split-brain recovery & QuotaExceededError event
  */
 export const wordNestStateStorage: StateStorage = {
   getItem: async (name: string): Promise<string | null> => {
@@ -166,7 +290,32 @@ export const wordNestStateStorage: StateStorage = {
       return null;
     }
 
-    // 2. Web / PWA IndexedDB (high-capacity async storage)
+    // 2. Web / PWA IndexedDB — reconcile if a newer fallback write exists in localStorage
+    let lsFallbackVal: string | null = null;
+    let hasNewerLsFallback = false;
+    try {
+      if (window.localStorage.getItem(`${name}${LS_FALLBACK_TS_SUFFIX}`)) {
+        lsFallbackVal = window.localStorage.getItem(name);
+        hasNewerLsFallback = lsFallbackVal !== null;
+      }
+    } catch {
+      // Ignore
+    }
+
+    if (hasNewerLsFallback && lsFallbackVal !== null) {
+      const migrated = await idbSet(name, lsFallbackVal);
+      if (migrated) {
+        try {
+          window.localStorage.removeItem(name);
+          window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
+        } catch {
+          // Ignore
+        }
+      }
+      mirrorThemeToLocalStorage(lsFallbackVal);
+      return lsFallbackVal;
+    }
+
     const idbVal = await idbGet(name);
     if (idbVal !== null) return idbVal;
 
@@ -174,7 +323,10 @@ export const wordNestStateStorage: StateStorage = {
     try {
       const legacyVal = window.localStorage.getItem(name);
       if (legacyVal !== null) {
-        await idbSet(name, legacyVal);
+        const ok = await idbSet(name, legacyVal);
+        if (ok) {
+          window.localStorage.removeItem(name);
+        }
         mirrorThemeToLocalStorage(legacyVal);
         return legacyVal;
       }
@@ -190,28 +342,55 @@ export const wordNestStateStorage: StateStorage = {
 
     mirrorThemeToLocalStorage(value);
 
-    // 1. Electron durable disk storage
+    // 1. Electron durable disk storage (strictly serialized per key so older writes never overwrite newer)
     const desktopStorage = getDesktopStorage();
     if (desktopStorage) {
       registerDesktopUnloadFlush();
       pendingDesktopWrites.set(name, value);
-      try {
-        await desktopStorage.setItem(name, value);
-      } finally {
-        if (pendingDesktopWrites.get(name) === value) {
-          pendingDesktopWrites.delete(name);
-        }
-      }
+      const prev = desktopWriteChain.get(name) || Promise.resolve();
+      const next = prev
+        .catch(() => {})
+        .then(async () => {
+          // Skip superseded snapshot if a newer value is already queued
+          if (pendingDesktopWrites.get(name) !== value) return;
+          const ok = await desktopStorage.setItem(name, value);
+          if (ok) {
+            if (pendingDesktopWrites.get(name) === value) {
+              pendingDesktopWrites.delete(name);
+            }
+          } else if (typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('wordnest:storage-quota-error'));
+          }
+        })
+        .catch(() => {
+          // Retain in pendingDesktopWrites so beforeunload/pagehide can retry
+        });
+      desktopWriteChain.set(name, next);
+      await next;
       return;
     }
 
     // 2. Web / PWA IndexedDB
     const savedIdb = await idbSet(name, value);
-    if (savedIdb) return;
+    if (savedIdb) {
+      idbBlockedDuringHydration = false;
+      try {
+        window.localStorage.removeItem(name);
+        window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
+      } catch {
+        // Ignore
+      }
+      return;
+    }
 
-    // 3. Fallback to localStorage if IndexedDB is blocked (e.g. private mode)
+    // 3. Fallback to localStorage if IndexedDB is unavailable.
+    // IMPORTANT: Never stamp LS_FALLBACK_TS_SUFFIX if IDB was blocked during v1->v2 hydration,
+    // otherwise default empty state would overwrite the real IDB data once the old tab closes!
     try {
       window.localStorage.setItem(name, value);
+      if (!idbBlockedDuringHydration) {
+        window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
+      }
     } catch (err) {
       console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);
       if (typeof window.dispatchEvent === 'function') {
@@ -223,6 +402,7 @@ export const wordNestStateStorage: StateStorage = {
   removeItem: async (name: string): Promise<void> => {
     if (typeof window === 'undefined') return;
 
+    pendingDesktopWrites.delete(name);
     const desktopStorage = getDesktopStorage();
     if (desktopStorage) {
       await desktopStorage.removeItem(name);
@@ -232,6 +412,7 @@ export const wordNestStateStorage: StateStorage = {
 
     try {
       window.localStorage.removeItem(name);
+      window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
     } catch {
       // Ignore cleanup errors
     }

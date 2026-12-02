@@ -66,11 +66,16 @@ export function ProtectedVaultCard() {
 
   const [bridge] = useState<DesktopVaultBridge | null>(() => getVaultBridge());
   const [status, setStatus] = useState<VaultStatus | null>(null);
+  const [statusError, setStatusError] = useState(false);
   const [draftDir, setDraftDir] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [actionPassword, setActionPassword] = useState('');
   const [showPassForm, setShowPassForm] = useState(false);
+  const [pendingDangerAction, setPendingDangerAction] = useState<
+    null | 'delete-all' | 'restore-latest' | 'restore-pick'
+  >(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -83,7 +88,9 @@ export function ProtectedVaultCard() {
         setStatus(s);
         setDraftDir(s.vaultDir || '');
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setStatusError(true);
+      });
     return () => {
       active = false;
     };
@@ -103,29 +110,55 @@ export function ProtectedVaultCard() {
     );
   }
 
+  if (!status) {
+    return (
+      <div className="bg-warm-card rounded-2xl p-5 space-y-2">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green)' }} />
+          <h2 className="font-semibold text-sm">Két Sao Lưu Tự Động Chống Xóa (.wnbak)</h2>
+        </div>
+        <p className="text-xs" style={{ color: 'var(--text3)' }}>
+          {statusError
+            ? 'Không thể đọc trạng thái Két sao lưu từ ứng dụng Desktop.'
+            : 'Đang kiểm tra trạng thái Két sao lưu...'}
+        </p>
+      </div>
+    );
+  }
+
   const handlePickFolder = async () => {
-    const res = await bridge.pickDir();
-    if (!res.canceled && res.path) {
-      setDraftDir(res.path);
-      if (status?.configured) {
-        setShowPassForm(true);
-        showToast('Nhập mật khẩu hiện tại bên dưới rồi bấm Lưu để đổi thư mục két sao lưu.', 'default');
+    try {
+      const res = await bridge.pickDir();
+      if (!res.canceled && res.path) {
+        setDraftDir(res.path);
+        if (status.configured) {
+          setShowPassForm(true);
+          showToast('Nhập mật khẩu hiện tại bên dưới rồi bấm Lưu để đổi thư mục két sao lưu.', 'default');
+        }
       }
+    } catch {
+      showToast('Không thể mở hộp thoại chọn thư mục.', 'error');
     }
   };
 
   const handleSaveVault = async (e: React.FormEvent) => {
     e.preventDefault();
-    const passToUse = newPassword.trim() || currentPassword.trim();
+    const trimmedNew = newPassword.trim();
+    const trimmedCurrent = currentPassword.trim();
+    const passToUse = trimmedNew || trimmedCurrent;
     if (passToUse.length < 4) {
       showToast('Mật khẩu bảo vệ cần tối thiểu 4 ký tự.', 'error');
+      return;
+    }
+    if ((!status.configured || trimmedNew.length > 0) && trimmedNew !== confirmPassword.trim()) {
+      showToast('Mật khẩu xác nhận không khớp!', 'error');
       return;
     }
     setBusy(true);
     try {
       const res = await bridge.setup({
         password: passToUse,
-        currentPassword: status?.configured ? currentPassword : undefined,
+        currentPassword: status.configured ? trimmedCurrent : undefined,
         vaultDir: draftDir || undefined,
       });
       if (!res.ok) {
@@ -138,9 +171,19 @@ export function ProtectedVaultCard() {
       const bRes = await bridge.backupNow(backupPayload);
       if (bRes.status) setStatus(bRes.status);
       setNewPassword('');
+      setConfirmPassword('');
       setCurrentPassword('');
       setShowPassForm(false);
+      if (!bRes.ok) {
+        showToast(
+          `Đã lưu cấu hình két, nhưng bản sao lưu đầu tiên gặp lỗi: ${bRes.error || 'Vui lòng bấm Sao lưu ngay'}`,
+          'error'
+        );
+        return;
+      }
       showToast('Đã bật két sao lưu tự động liên tục & khóa chống xóa bằng mật khẩu!', 'success');
+    } catch {
+      showToast('Lỗi giao tiếp với ứng dụng Desktop khi thiết lập két sao lưu.', 'error');
     } finally {
       setBusy(false);
     }
@@ -157,6 +200,8 @@ export function ProtectedVaultCard() {
       }
       if (res.status) setStatus(res.status);
       showToast(`Đã sao lưu nén (${formatBytes(res.bytes || 0)}) và khóa chống xóa!`, 'success');
+    } catch {
+      showToast('Không thể sao lưu lúc này do lỗi IPC.', 'error');
     } finally {
       setBusy(false);
     }
@@ -167,6 +212,7 @@ export function ProtectedVaultCard() {
       showToast('Vui lòng nhập mật khẩu két sao lưu trước!', 'error');
       return;
     }
+    setPendingDangerAction(null);
     setBusy(true);
     try {
       const res = await bridge.unlock(actionPassword.trim(), action);
@@ -182,6 +228,8 @@ export function ProtectedVaultCard() {
           : 'Đã mở khóa chống xóa thư mục sao lưu (bạn có thể bấm Khóa lại bất cứ lúc nào).',
         'success'
       );
+    } catch {
+      showToast('Lỗi giao tiếp với két sao lưu.', 'error');
     } finally {
       setBusy(false);
     }
@@ -192,6 +240,7 @@ export function ProtectedVaultCard() {
       showToast('Nhập mật khẩu két sao lưu vào ô bên dưới để giải mã & khôi phục!', 'error');
       return;
     }
+    setPendingDangerAction(null);
     setBusy(true);
     try {
       const res = await bridge.restore(actionPassword.trim(), useLatest);
@@ -201,7 +250,11 @@ export function ProtectedVaultCard() {
         return;
       }
       const parsed = JSON.parse(res.rawJson) as { state?: unknown };
-      const payload = parsed?.state ?? parsed;
+      const payload = (parsed?.state ?? parsed) as Record<string, unknown> | null;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Array.isArray(payload.words)) {
+        showToast('File sao lưu không đúng định dạng WordNest hợp lệ!', 'error');
+        return;
+      }
       const result = importBackup(payload, 'replace');
       setActionPassword('');
       showToast(`Đã giải mã & khôi phục trọn vẹn ${result.imported} từ vựng từ két bảo vệ!`, 'success');
@@ -271,10 +324,19 @@ export function ProtectedVaultCard() {
           >
             Chọn thư mục
           </button>
-          {status?.configured && (
+          {status.configured && (
             <button
               type="button"
-              onClick={() => bridge.openFolder()}
+              onClick={async () => {
+                try {
+                  const res = await bridge.openFolder();
+                  if (!res.ok) {
+                    showToast(res.error || 'Không thể mở thư mục két sao lưu.', 'error');
+                  }
+                } catch {
+                  showToast('Không thể mở thư mục két sao lưu.', 'error');
+                }
+              }}
               className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent)' }}
             >
@@ -286,10 +348,10 @@ export function ProtectedVaultCard() {
       </div>
 
       {/* Setup / Change Password Form */}
-      {(!status?.configured || showPassForm) && (
+      {(!status.configured || showPassForm) && (
         <form onSubmit={handleSaveVault} className="space-y-2.5 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {status?.configured && (
+            {status.configured && (
               <input
                 type="password"
                 required
@@ -302,17 +364,28 @@ export function ProtectedVaultCard() {
             )}
             <input
               type="password"
-              required={!status?.configured}
+              required={!status.configured}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder={
-                status?.configured
+                status.configured
                   ? 'Mật khẩu mới (để trống nếu giữ nguyên)'
                   : 'Đặt mật khẩu bảo vệ két (>= 4 ký tự)...'
               }
               className="rounded-xl px-3 py-2 text-xs border outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             />
+            {(!status.configured || newPassword.trim().length > 0) && (
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Nhập lại mật khẩu để xác nhận..."
+                className="rounded-xl px-3 py-2 text-xs border outline-none"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              />
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -322,12 +395,18 @@ export function ProtectedVaultCard() {
               style={{ backgroundColor: 'var(--green)' }}
             >
               <Lock className="w-3.5 h-3.5" />
-              {status?.configured ? 'Lưu cấu hình & Khóa lại' : 'Bật sao lưu liên tục & Khóa chống xóa'}
+              {status.configured ? 'Lưu cấu hình & Khóa lại' : 'Bật sao lưu liên tục & Khóa chống xóa'}
             </button>
-            {status?.configured && (
+            {status.configured && (
               <button
                 type="button"
-                onClick={() => setShowPassForm(false)}
+                onClick={() => {
+                  setShowPassForm(false);
+                  setDraftDir(status.vaultDir || '');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                  setCurrentPassword('');
+                }}
                 className="px-3 py-2 rounded-xl border text-xs cursor-pointer"
                 style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
               >
@@ -339,7 +418,7 @@ export function ProtectedVaultCard() {
       )}
 
       {/* Active Vault Controls */}
-      {status?.configured && (
+      {status.configured && (
         <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -357,9 +436,20 @@ export function ProtectedVaultCard() {
                 type="button"
                 disabled={busy}
                 onClick={async () => {
-                  const res = await bridge.relock();
-                  if (res.status) setStatus(res.status);
-                  showToast('Đã khóa chống xóa trở lại cho két sao lưu!', 'success');
+                  setBusy(true);
+                  try {
+                    const res = await bridge.relock();
+                    if (!res.ok) {
+                      showToast(res.error || 'Không thể khóa chống xóa lúc này.', 'error');
+                      return;
+                    }
+                    if (res.status) setStatus(res.status);
+                    showToast('Đã khóa chống xóa trở lại cho két sao lưu!', 'success');
+                  } catch {
+                    showToast('Không thể khóa chống xóa lúc này.', 'error');
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
                 className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 style={{ borderColor: 'var(--green)', color: 'var(--green)', backgroundColor: 'var(--green-soft)' }}
@@ -399,7 +489,7 @@ export function ProtectedVaultCard() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleRestore(true)}
+                onClick={() => setPendingDangerAction('restore-latest')}
                 className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--blue)', color: 'var(--blue)' }}
               >
@@ -409,7 +499,7 @@ export function ProtectedVaultCard() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleRestore(false)}
+                onClick={() => setPendingDangerAction('restore-pick')}
                 className="px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
               >
@@ -428,7 +518,7 @@ export function ProtectedVaultCard() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleUnlockAction('delete-all')}
+                onClick={() => setPendingDangerAction('delete-all')}
                 className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--red)', color: 'var(--red)' }}
               >
@@ -436,6 +526,41 @@ export function ProtectedVaultCard() {
                 Xóa backup
               </button>
             </div>
+            {pendingDangerAction && (
+              <div
+                className="rounded-lg px-3 py-2 border flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{ backgroundColor: 'var(--red-soft)', borderColor: 'var(--red-border)' }}
+              >
+                <span style={{ color: 'var(--red)' }}>
+                  {pendingDangerAction === 'delete-all'
+                    ? 'Xác nhận xóa vĩnh viễn toàn bộ các file .wnbak trong két sao lưu?'
+                    : 'Khôi phục sẽ ghi đè dữ liệu hiện tại bằng bản trong két. Tiếp tục?'}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPendingDangerAction(null)}
+                    className="px-2.5 py-1 rounded-lg border text-xs cursor-pointer"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (pendingDangerAction === 'delete-all') void handleUnlockAction('delete-all');
+                      else if (pendingDangerAction === 'restore-latest') void handleRestore(true);
+                      else void handleRestore(false);
+                    }}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--red)' }}
+                  >
+                    Xác nhận
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
