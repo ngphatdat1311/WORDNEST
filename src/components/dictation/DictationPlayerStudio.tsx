@@ -45,10 +45,21 @@ import {
   selectBlankIndices,
   tokenizeSentence,
 } from '@/lib/dictation-engine';
+import {
+  loadLessonVietsubCache,
+  saveLessonVietsubCache,
+  segmentTextSignature,
+  type VietsubEntry,
+} from '@/lib/vietsub-cache';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { playChime, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import { DictationLesson, DictationMode, TranscriptSegment } from '@/types/wordnest';
+import {
+  DictationLesson,
+  DictationMode,
+  TranscriptSegment,
+  VietsubSource,
+} from '@/types/wordnest';
 import { ShadowingPanel } from '../ShadowingPanel';
 import { WordLookupPopover } from '../WordLookupPopover';
 
@@ -183,6 +194,7 @@ export function DictationPlayerStudio({
   const setLessonLastIndex = useWordNestStore((s) => s.setLessonLastIndex);
   const updateLessonSegments = useWordNestStore((s) => s.updateLessonSegments);
   const showToast = useWordNestStore((s) => s.showToast);
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const isAudioLesson = lesson.sourceType === 'audio';
 
@@ -224,8 +236,15 @@ export function DictationPlayerStudio({
   const [completedNow, setCompletedNow] = useState(false);
   const [showVi, setShowVi] = useState(false);
   const [showShadowing, setShowShadowing] = useState(false);
-  const [viCache, setViCache] = useState<Record<string, string>>({});
-  const [viSettledIds, setViSettledIds] = useState<Record<string, true>>({});
+  const [viCache, setViCache] = useState<Record<string, VietsubEntry>>({});
+  const [viCacheReady, setViCacheReady] = useState(false);
+  const [loadingVi, setLoadingVi] = useState(false);
+  const [retranslatingAi, setRetranslatingAi] = useState(false);
+  const [editingViSegId, setEditingViSegId] = useState<string | null>(null);
+  const [editViDraft, setEditViDraft] = useState('');
+  const viCacheRef = useRef<Record<string, VietsubEntry>>({});
+  const inFlightViIdsRef = useRef<Set<string>>(new Set());
+  const viBatchAbortRef = useRef<AbortController | null>(null);
 
   // Drawers & Modals & Part Pagination
   const [showTranscriptDrawer, setShowTranscriptDrawer] = useState(false);
@@ -255,8 +274,9 @@ export function DictationPlayerStudio({
       const data = await res.json();
       if (data.segments && Array.isArray(data.segments) && data.segments.length > 0) {
         updateLessonSegments(lesson.id, data.segments);
+        viCacheRef.current = {};
         setViCache({});
-        setViSettledIds({});
+        inFlightViIdsRef.current.clear();
         selectSegment(Math.min(segIndex, data.segments.length - 1));
         showToast(`Đã bóc trọn bộ ${data.segments.length} câu Full Video từ YouTube!`, 'success');
       } else {
@@ -915,64 +935,221 @@ export function DictationPlayerStudio({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showManualModal]);
 
-  // On-demand + auto Vietnamese translation when advancing sentences with "Dịch" ON
-  const currentVi = currentSeg ? currentSeg.vi || viCache[currentSeg.id] : '';
-  const loadingVi = Boolean(showVi && currentSeg && !currentVi && !viSettledIds[currentSeg.id]);
-
+  // Hydrate persistent per-lesson Vietsub cache from IndexedDB once per lesson
   useEffect(() => {
-    if (!showVi || !currentSeg || currentVi || viSettledIds[currentSeg.id]) return;
-    const controller = new AbortController();
-    const segId = currentSeg.id;
-    const segText = currentSeg.text;
-    const run = async () => {
+    let active = true;
+    loadLessonVietsubCache(lesson.id)
+      .then((cached) => {
+        if (!active) return;
+        viCacheRef.current = cached;
+        setViCache(cached);
+        setViCacheReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setViCacheReady(true);
+      });
+    return () => {
+      active = false;
+      viBatchAbortRef.current?.abort();
+    };
+  }, [lesson.id]);
+
+  const editingVi = Boolean(currentSeg && editingViSegId === currentSeg.id);
+
+  const resolveSegmentVi = useCallback(
+    (seg: TranscriptSegment | undefined, cacheMap: Record<string, VietsubEntry>): VietsubEntry | null => {
+      if (!seg) return null;
+      const sig = segmentTextSignature(seg.text);
+      const cached = cacheMap[seg.id];
+      const validCached = cached && cached.textSig === sig && cached.vi ? cached : null;
+      // User manual edits always take priority; otherwise prefer YouTube native sub over machine translation
+      if (validCached?.source === 'manual') return validCached;
+      if (seg.vi) {
+        return {
+          vi: seg.vi,
+          source: seg.viSource || 'youtube',
+          textSig: sig,
+        };
+      }
+      return validCached;
+    },
+    []
+  );
+
+  const currentViEntry = useMemo(
+    () => resolveSegmentVi(currentSeg, viCache),
+    [currentSeg, viCache, resolveSegmentVi]
+  );
+  const currentVi = currentViEntry?.vi || '';
+
+  // Tier 2/3/4: Context-aware batch Vietsub translator with 12-sentence prefetch & persistent cache
+  const requestVietsubBatch = useCallback(
+    async (startIdx: number, opts?: { preferAi?: boolean; forceCurrent?: boolean }) => {
+      const preferAi = Boolean(opts?.preferAi);
+      const forceCurrent = Boolean(opts?.forceCurrent);
+      const batchSize = preferAi ? 6 : 12;
+      const windowSegs = lesson.segments.slice(startIdx, startIdx + batchSize);
+      if (!windowSegs.length) return;
+
+      const toTranslate = windowSegs.filter((seg, idx) => {
+        if (inFlightViIdsRef.current.has(seg.id)) return false;
+        const resolved = resolveSegmentVi(seg, viCacheRef.current);
+        if (!resolved) return true;
+        if (forceCurrent && idx === 0 && resolved.source !== 'manual') return true;
+        if (
+          preferAi &&
+          resolved.source !== 'ai' &&
+          resolved.source !== 'youtube' &&
+          resolved.source !== 'manual'
+        ) {
+          return true;
+        }
+        return false;
+      });
+
+      if (!toTranslate.length) return;
+
+      const currentId = lesson.segments[startIdx]?.id;
+      const includesCurrent = Boolean(currentId && toTranslate.some((s) => s.id === currentId));
+      const currentAlreadyHasVi = Boolean(
+        lesson.segments[startIdx] && resolveSegmentVi(lesson.segments[startIdx], viCacheRef.current)
+      );
+
+      if (preferAi) {
+        setRetranslatingAi(true);
+      } else if (includesCurrent && !currentAlreadyHasVi) {
+        setLoadingVi(true);
+      }
+
+      for (const s of toTranslate) inFlightViIdsRef.current.add(s.id);
+
+      const controller = new AbortController();
+      if (includesCurrent) {
+        viBatchAbortRef.current?.abort();
+        viBatchAbortRef.current = controller;
+      }
+
       try {
-        const res = await fetch(`/api/translate?text=${encodeURIComponent(segText)}`, {
+        const prevContext = lesson.segments
+          .slice(Math.max(0, startIdx - 2), startIdx)
+          .map((s) => s.text);
+
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (geminiApiKey?.trim()) {
+          headers['x-gemini-key'] = geminiApiKey.trim();
+        }
+
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            title: lesson.title,
+            channel: lesson.channel,
+            prevContext,
+            segments: toTranslate.map((s) => ({ id: s.id, text: s.text })),
+            preferAi,
+          }),
           signal: controller.signal,
         });
+
         if (!res.ok) {
-          if (!controller.signal.aborted) {
-            setViSettledIds((prev) => ({ ...prev, [segId]: true }));
+          if (preferAi) {
+            showToast('Không thể dịch lại lúc này. Vui lòng thử lại sau vài giây.', 'error');
           }
           return;
         }
-        const d = await res.json();
-        if (!controller.signal.aborted) {
-          if (d.vi) {
-            setViCache((prev) => ({ ...prev, [segId]: d.vi }));
+
+        const data = (await res.json()) as {
+          translations?: Record<string, string>;
+          sources?: Record<string, VietsubSource>;
+          aiAvailable?: boolean;
+        };
+
+        const trMap = data.translations || {};
+        const srcMap = data.sources || {};
+        const updates: Record<string, VietsubEntry> = {};
+
+        for (const seg of toTranslate) {
+          const vi = trMap[seg.id];
+          if (typeof vi === 'string' && vi.trim()) {
+            updates[seg.id] = {
+              vi: vi.trim(),
+              source: srcMap[seg.id] || 'google',
+              textSig: segmentTextSignature(seg.text),
+            };
           }
-          setViSettledIds((prev) => ({ ...prev, [segId]: true }));
         }
-      } catch {
-        if (!controller.signal.aborted) {
-          setViSettledIds((prev) => ({ ...prev, [segId]: true }));
+
+        if (Object.keys(updates).length > 0) {
+          const merged = { ...viCacheRef.current, ...updates };
+          viCacheRef.current = merged;
+          setViCache(merged);
+          void saveLessonVietsubCache(lesson.id, merged);
+        }
+
+        if (preferAi) {
+          if (data.aiAvailable === false) {
+            showToast(
+              'Chưa cấu hình Gemini API key. Vào mục Tiến độ & Đồng bộ để gắn key miễn phí mở khóa AI dịch ngữ cảnh!',
+              'default'
+            );
+          } else if (currentId && updates[currentId]?.source === 'ai') {
+            showToast(`Đã dịch lại ${Object.keys(updates).length} câu bằng AI ngữ cảnh!`, 'success');
+          }
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        if (preferAi) {
+          showToast('Lỗi kết nối khi gọi AI dịch phụ đề.', 'error');
+        }
+      } finally {
+        for (const s of toTranslate) inFlightViIdsRef.current.delete(s.id);
+        if (preferAi) {
+          setRetranslatingAi(false);
+        }
+        if (includesCurrent) {
+          setLoadingVi(false);
         }
       }
-    };
-    run();
-    return () => {
-      controller.abort();
-    };
-  }, [showVi, currentSeg, currentVi, viSettledIds]);
+    },
+    [lesson.id, lesson.segments, lesson.title, lesson.channel, geminiApiKey, resolveSegmentVi, showToast]
+  );
+
+  // Single unified effect: translates current sentence + silently prefetches next 11 sentences (0ms advance!)
+  useEffect(() => {
+    if (!showVi || !viCacheReady || !currentSeg) return;
+    const lookahead = lesson.segments.slice(segIndex, segIndex + 4);
+    const needsFetch = lookahead.some(
+      (s) => !resolveSegmentVi(s, viCacheRef.current) && !inFlightViIdsRef.current.has(s.id)
+    );
+    if (needsFetch) {
+      void requestVietsubBatch(segIndex);
+    }
+  }, [showVi, viCacheReady, segIndex, currentSeg, lesson.segments, resolveSegmentVi, requestVietsubBatch]);
 
   const handleToggleVi = () => {
-    const nextOpen = !showVi;
-    if (nextOpen && currentSeg && !currentVi && viSettledIds[currentSeg.id]) {
-      setViSettledIds((prev) => {
-        const next = { ...prev };
-        delete next[currentSeg.id];
-        return next;
-      });
-    }
-    setShowVi(nextOpen);
+    setShowVi((prev) => !prev);
   };
 
-  const handleRetryVi = () => {
+  const handleSaveManualVi = () => {
     if (!currentSeg) return;
-    setViSettledIds((prev) => {
-      const next = { ...prev };
-      delete next[currentSeg.id];
-      return next;
-    });
+    const trimmed = editViDraft.trim();
+    if (!trimmed) {
+      setEditingViSegId(null);
+      return;
+    }
+    const nextEntry: VietsubEntry = {
+      vi: trimmed,
+      source: 'manual',
+      textSig: segmentTextSignature(currentSeg.text),
+    };
+    const merged = { ...viCacheRef.current, [currentSeg.id]: nextEntry };
+    viCacheRef.current = merged;
+    setViCache(merged);
+    void saveLessonVietsubCache(lesson.id, merged);
+    setEditingViSegId(null);
+    showToast('Đã lưu bản dịch tiếng Việt của bạn!', 'success');
   };
 
   const handleSaveManualTranscript = () => {
@@ -986,8 +1163,9 @@ export function DictationPlayerStudio({
     } else {
       updateLessonSegments(lesson.id, segments);
     }
+    viCacheRef.current = {};
     setViCache({});
-    setViSettledIds({});
+    inFlightViIdsRef.current.clear();
     selectSegment(0);
     setShowManualModal(false);
     showToast(`Đã tạo ${segments.length} câu luyện nghe!`, 'success');
@@ -1923,33 +2101,161 @@ export function DictationPlayerStudio({
                 />
               )}
 
-              {/* Vietnamese Translation Box */}
+              {/* Vietnamese Translation Box (4-Tier Context-Aware Vietsub) */}
               {showVi && (
                 <div
-                  className="rounded-xl px-3.5 py-2.5 text-sm border flex items-center justify-between gap-2"
+                  className="rounded-xl px-3.5 py-2.5 text-sm border space-y-2"
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: 'var(--border)',
                     color: 'var(--text2)',
                   }}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Languages className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                    {loadingVi ? (
-                      <span className="text-xs italic">Đang dịch sang tiếng Việt...</span>
-                    ) : (
-                      <span>{currentVi || 'Không có bản dịch tiếng Việt cho câu này.'}</span>
-                    )}
-                  </div>
-                  {!loadingVi && !currentVi && (
-                    <button
-                      type="button"
-                      onClick={handleRetryVi}
-                      className="text-xs font-semibold px-2 py-1 rounded-lg border shrink-0 cursor-pointer"
-                      style={{ borderColor: 'var(--border)', color: 'var(--accent)' }}
+                  {editingVi ? (
+                    <div
+                      data-vi-edit="true"
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                     >
-                      Thử lại
-                    </button>
+                      <input
+                        type="text"
+                        value={editViDraft}
+                        onChange={(e) => setEditViDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveManualVi();
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setEditingViSegId(null);
+                          }
+                        }}
+                        placeholder="Nhập bản dịch tiếng Việt chuẩn hơn..."
+                        autoFocus
+                        className="flex-1 rounded-lg px-2.5 py-1.5 text-sm border outline-none"
+                        style={{
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--accent)',
+                          color: 'var(--text)',
+                        }}
+                      />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleSaveManualVi}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                          style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                        >
+                          Lưu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingViSegId(null)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+                          style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        <Languages
+                          className="w-4 h-4 shrink-0 mt-0.5"
+                          style={{ color: 'var(--accent)' }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          {loadingVi || !viCacheReady ? (
+                            <span className="text-xs italic inline-flex items-center gap-1.5">
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              Đang dịch theo ngữ cảnh...
+                            </span>
+                          ) : currentVi ? (
+                            <p className="leading-relaxed break-words">{currentVi}</p>
+                          ) : (
+                            <span className="text-xs italic" style={{ color: 'var(--text3)' }}>
+                              Chưa tải được bản dịch tiếng Việt cho câu này.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                        {currentViEntry?.source && !loadingVi && (
+                          <span
+                            className="text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                            style={{
+                              borderColor: 'var(--border)',
+                              backgroundColor: 'var(--card)',
+                              color:
+                                currentViEntry.source === 'youtube'
+                                  ? 'var(--green)'
+                                  : currentViEntry.source === 'ai'
+                                    ? 'var(--accent)'
+                                    : 'var(--text3)',
+                            }}
+                          >
+                            {currentViEntry.source === 'youtube'
+                              ? 'Vietsub YouTube'
+                              : currentViEntry.source === 'ai'
+                                ? 'AI ngữ cảnh'
+                                : currentViEntry.source === 'manual'
+                                  ? 'Đã chỉnh tay'
+                                  : 'Google Dịch'}
+                          </span>
+                        )}
+
+                        {!loadingVi && !currentVi && (
+                          <button
+                            type="button"
+                            onClick={() => void requestVietsubBatch(segIndex, { forceCurrent: true })}
+                            className="px-2 py-0.5 rounded-lg text-[11px] font-medium border cursor-pointer"
+                            style={{ borderColor: 'var(--border)', color: 'var(--accent)' }}
+                          >
+                            Thử lại
+                          </button>
+                        )}
+
+                        {!loadingVi &&
+                          currentVi &&
+                          currentViEntry?.source !== 'ai' &&
+                          currentViEntry?.source !== 'youtube' &&
+                          currentViEntry?.source !== 'manual' && (
+                            <button
+                              type="button"
+                              disabled={retranslatingAi}
+                              onClick={() => void requestVietsubBatch(segIndex, { preferAi: true })}
+                              title="Dịch lại đoạn này theo ngữ cảnh bằng Gemini AI"
+                              className="px-2 py-0.5 rounded-lg text-[11px] font-medium border inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              style={{ borderColor: 'var(--border)', color: 'var(--accent)' }}
+                            >
+                              {retranslatingAi ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Sparkles className="w-3 h-3" />
+                              )}
+                              Dịch AI
+                            </button>
+                          )}
+
+                        {!loadingVi && currentSeg && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditViDraft(currentVi);
+                              setEditingViSegId(currentSeg.id);
+                            }}
+                            title="Chỉnh sửa bản dịch tiếng Việt cho câu này"
+                            aria-label="Chỉnh sửa bản dịch tiếng Việt"
+                            className="p-1 rounded-lg border cursor-pointer opacity-70 hover:opacity-100"
+                            style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                          >
+                            <FileEdit className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}

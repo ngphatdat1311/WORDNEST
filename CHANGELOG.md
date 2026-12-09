@@ -10,6 +10,23 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.0] - 2026-12-09
+
+- **Hộp thoại Cập nhật trực quan ngay trong ứng dụng (In-App Update Modal & What's New)**:
+  - Khi có bất kỳ phiên bản mới nào trên GitHub Releases, phiên bản người dùng đang chạy tự động hiển thị hộp thoại [`UpdateNoticeModal`](src/components/UpdateNoticeModal.tsx) **liệt kê đầy đủ mọi cập nhật sắp tới**, kèm thanh tiến độ tải trực tiếp (`%`, MB, tốc độ) và nút **"Cài đặt ngay"** 1 chạm (tự xả dữ liệu an toàn + chụp snapshot trước khi cài & khởi động lại trên Windows `.exe`/Linux `.AppImage`, hoặc mở tải trực tiếp trên macOS `.dmg`/Linux `.deb`/Web).
+  - Nếu bấm *"Để sau"*, tự thu gọn thành nhãn nhắc nhẹ `Có bản mới vX.Y.Z` ngay trên thanh bên/header để mở lại bất cứ lúc nào; CI tự động chạy [`scripts/extract-changelog.mjs`](scripts/extract-changelog.mjs) đính đúng mục `CHANGELOG.md` vào GitHub Release khi đẩy tag.
+- **Động cơ dịch Vietsub YouTube 4 Tầng Có Ngữ Cảnh (Context-Aware Vietsub Pipeline)**:
+  - **Tầng 0 ([`src/lib/vietsub-align.ts`](src/lib/vietsub-align.ts), [`src/app/api/youtube/transcript/route.ts`](src/app/api/youtube/transcript/route.ts))**: Làm sạch chuẩn xác HTML/XML entities (giữ nguyên `<`/`>`, bỏ `\u200B`, nhãn sân khấu/người nói, câu ASR lặp) và ngắt câu mềm theo khoảng nghỉ & ranh giới mệnh đề thay vì cắt ngang hông ở phụ đề tự động ASR.
+  - **Tầng 1 (Phụ đề Việt gốc YouTube)**: Tự động tải song song track `vi` thủ công khi video có sẵn, căn khớp theo độ giao thời gian và kiểm định đồng bộ chống lệch intro bumper (như TED Talks).
+  - **Tầng 2 & 3 ([`src/app/api/translate/route.ts`](src/app/api/translate/route.ts))**: Đảo **Google Translate NMT** lên #1 thay cho MyMemory khớp mờ; bổ sung `POST /api/translate` dịch theo lô tối đa 15 câu kèm chủ đề video & ngữ cảnh câu trước bằng **Gemini AI** hoặc **Google NMT đa dòng**; hạ MyMemory xuống dự phòng cuối có kiểm định chặt `responseStatus === 200` & `match >= 0.65`.
+  - **Tầng 4 ([`src/lib/vietsub-cache.ts`](src/lib/vietsub-cache.ts), [`DictationPlayerStudio.tsx`](src/components/dictation/DictationPlayerStudio.tsx))**: Prefetch ngầm 12 câu (0ms khi chuyển câu), lưu đệm bền vững vào IndexedDB riêng, hiển thị nhãn nguồn dịch (`Vietsub YouTube` / `AI ngữ cảnh` / `Google Dịch` / `Đã chỉnh tay`), nút **"Dịch AI"** và chỉnh sửa bản dịch tại chỗ.
+- **Bổ sung bài nghe tuyển chọn & Nâng cấp Bảo mật Electron**:
+  - Thêm bài hát tiếng Anh kinh điển **Ed Sheeran – Thinking Out Loud** (`curated-ed-sheeran-thinking-out-loud`, 34 câu chuẩn) thế chỗ bài tiếng Tây Ban Nha cũ và chuẩn hóa nhãn giọng `UK` / `NHS Every Mind Matters` cho `curated-healthy-lifestyle`.
+  - Nâng cấp **Electron `43.9.2`** cùng các gói phụ thuộc (vá 12 CVE High của Electron + Critical `cross-spawn`), bật `sandbox: true`, `webviewTag: false`, `app.setAppUserModelId('com.wordnest.app')` và `icon.ico` trên Windows.
+- **Đồng bộ & Tương thích Đa Nền Tảng (Windows · macOS · Linux · iOS/Android PWA)**:
+  - Bổ sung menu chuột phải (*Hoàn tác / Làm lại / Cắt / Sao chép / Dán / Chọn tất cả*) trên cả 3 hệ điều hành Desktop, menu `View`/`Window` cho macOS, phím tắt Zoom (`Ctrl+`/`Ctrl-`/`Ctrl+0`) & Toàn màn hình (`F11`) cho Windows/Linux, `StartupWMClass` cho Linux GNOME/KDE/Wayland và bảo vệ kiến trúc Linux `arm64` khi kiểm tra cập nhật.
+  - Tinh chỉnh phát âm Safari/iOS WebKit trong [`src/lib/speech.ts`](src/lib/speech.ts) (phân biệt `AbortError`/`NotAllowedError`, gọi đồng bộ WebSpeech giữ chuỗi thao tác) và giữ đúng tỷ lệ khung hình `1100×620` cho canvas game [`AirCombatView.tsx`](src/components/AirCombatView.tsx).
+
 ## [2.5.0] - 2026-12-02
 
 - **Tổng kiểm toán & nâng cấp toàn diện độ ổn định, bảo mật, lưu trữ và trải nghiệm học tập (94 tệp, 77 unit tests + 6 bộ E2E Playwright)**:

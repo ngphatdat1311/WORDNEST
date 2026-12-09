@@ -385,6 +385,11 @@ export function DictationView() {
 
       if (typeof parsed.warning === 'string' && parsed.warning) {
         showToast(parsed.warning, 'default');
+      } else if (parsed.hasNativeVietsub === true) {
+        showToast(
+          `Đã bóc ${newLesson.segments.length} câu + phụ đề tiếng Việt gốc từ YouTube!`,
+          'success'
+        );
       } else {
         showToast(`Đã bóc trọn bộ ${newLesson.segments.length} câu Full Video!`, 'success');
       }

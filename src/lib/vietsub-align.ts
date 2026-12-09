@@ -1,0 +1,451 @@
+import type { CaptionTrackLike } from './server-cache.ts';
+import type { TranscriptSegment } from '../types/wordnest.ts';
+
+export interface RawCaption {
+  start: number;
+  dur: number;
+  text: string;
+}
+
+const STAGE_CUE_RE =
+  /\((?:laughter|applause|music(?:\s+playing)?|sighs?|cheering|singing|whistles?|screaming|audience|higher\s+pitch|loud|soft|whispering|silence|coughs?|groans?|chuckles?|giggles?|gasps?|sniffs?|clears?\s+throat|clapping|beeps?|bell|gun\s*shots?|tense\s+music|dramatic\s+music|upbeat\s+music|sound\s+effects?|inaudible|crosstalk|crowd\s+[^)]{1,30}|contestants?\s+[^)]{1,30}|speaking\s+[^)]{1,25})\)/gi;
+
+const DANGLING_END_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'for',
+  'with',
+  'by',
+  'from',
+  'into',
+  'about',
+  'as',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'been',
+  'have',
+  'has',
+  'had',
+  'do',
+  'does',
+  'did',
+  'will',
+  'would',
+  'can',
+  'could',
+  'should',
+  'may',
+  'might',
+  'must',
+  'my',
+  'your',
+  'his',
+  'her',
+  'our',
+  'their',
+  'this',
+  'that',
+  'these',
+  'those',
+  'not',
+  "don't",
+  "doesn't",
+  "didn't",
+  "won't",
+  "can't",
+  "wouldn't",
+  "couldn't",
+  "shouldn't",
+  "i'm",
+  "you're",
+  "we're",
+  "they're",
+  "he's",
+  "she's",
+  "it's",
+  'and',
+  'or',
+  'but',
+  'because',
+  'if',
+  'when',
+  'while',
+  'which',
+  'who',
+]);
+
+const CLAUSE_STARTERS = new Set([
+  'and',
+  'but',
+  'so',
+  'because',
+  'when',
+  'while',
+  'if',
+  'though',
+  'although',
+  'however',
+  'since',
+  'unless',
+  'until',
+  'then',
+  'well',
+  'now',
+  'actually',
+  'basically',
+  'instead',
+  'therefore',
+  'which',
+  'who',
+  'where',
+  'before',
+  'after',
+]);
+
+function safeFromCodePoint(cp: number): string {
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff) return '';
+  try {
+    return String.fromCodePoint(cp);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Cleans raw YouTube XML/JSON3 caption text safely:
+ * 1. Strips real XML/HTML tags BEFORE decoding &lt;/&gt; so literal "< 5 and y >" text is preserved.
+ * 2. Decodes &amp; LAST to prevent double-unescaping.
+ * 3. Removes zero-width characters, music notes, speaker chevrons, and bracketed sound/speaker cues.
+ */
+export function cleanCaptionText(str: string): string {
+  return String(str || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[\u200B-\u200F\uFEFF\u00AD]/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => safeFromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, num) => safeFromCodePoint(parseInt(num, 10)))
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/[♪♫]/g, ' ')
+    .replace(/>>\s*/g, '')
+    .replace(/\[[^\]]{1,45}\]/g, ' ')
+    .replace(STAGE_CUE_RE, ' ')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function isNoiseCaption(text: string): boolean {
+  if (!text) return true;
+  if (/^(Transcriber|Reviewer|Translator|Subtitles|Caption):/i.test(text)) return true;
+  // Non-greedy single bracketed tag only — never drops "(Laughing) Hello there (smiles)"
+  if (/^\[[^\]]+\]$|^\([^)]+\)$/.test(text)) return true;
+  if (/^[\s♪♫\-–—.,!?;:'"()[\]]+$/.test(text)) return true;
+  return false;
+}
+
+/**
+ * Deduplicates exact consecutive repeats and rolling ASR overlapping prefixes.
+ */
+export function dedupeRollingRawCaptions(raw: RawCaption[]): RawCaption[] {
+  const cleaned: RawCaption[] = [];
+  for (const item of raw) {
+    if (!Number.isFinite(item.start) || item.start < -5) continue;
+    const text = item.text.trim();
+    if (!text) continue;
+    const start = Math.max(0, item.start);
+    const dur = Number.isFinite(item.dur) && item.dur > 0.05 ? Math.min(item.dur, 25) : 2.5;
+
+    const prev = cleaned[cleaned.length - 1];
+    if (prev) {
+      const prevLow = prev.text.toLowerCase();
+      const curLow = text.toLowerCase();
+      // Exact consecutive duplicate within 5 seconds
+      if (curLow === prevLow && start - prev.start < 5) {
+        prev.dur = Math.max(prev.dur, start + dur - prev.start);
+        continue;
+      }
+      // Rolling ASR cumulative caption: current starts with previous full text
+      if (curLow.startsWith(prevLow + ' ') && start - prev.start < 6) {
+        const suffix = text.slice(prev.text.length).trim();
+        if (suffix) {
+          cleaned.push({ start, dur, text: suffix });
+        }
+        continue;
+      }
+    }
+
+    cleaned.push({ start, dur, text });
+  }
+  return cleaned;
+}
+
+function lastNormalizedWord(text: string): string {
+  const parts = text.trim().split(/\s+/);
+  const last = parts[parts.length - 1] || '';
+  return last.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+}
+
+function firstNormalizedWord(text: string): string {
+  const first = text.trim().split(/\s+/)[0] || '';
+  return first.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+}
+
+/**
+ * Merges raw YouTube cues into natural, clause-respecting sentences.
+ * Fixes ASR unpunctuated mid-clause cuts so both dictation AND Vietnamese translation stay accurate.
+ */
+export function mergeIntoSentences(raw: RawCaption[]): TranscriptSegment[] {
+  const cues = dedupeRollingRawCaptions(raw);
+  const segments: TranscriptSegment[] = [];
+  let bufText = '';
+  let bufStart = 0;
+  let bufEnd = 0;
+
+  const flush = (nextStart?: number) => {
+    const clean = bufText.replace(/\s+/g, ' ').trim();
+    bufText = '';
+    const safeStart = Math.max(0, bufStart);
+    const safeBufEnd = bufEnd;
+    bufStart = 0;
+    bufEnd = 0;
+    if (!clean) return;
+
+    const rawEnd = Math.max(safeStart + 1.0, safeBufEnd);
+    const clampedEnd =
+      typeof nextStart === 'number' && nextStart > safeStart + 0.6
+        ? Math.min(rawEnd, nextStart + 0.12)
+        : rawEnd;
+    segments.push({
+      id: `seg-${segments.length + 1}`,
+      start: Number(safeStart.toFixed(2)),
+      end: Number(Math.max(safeStart + 0.8, clampedEnd).toFixed(2)),
+      text: clean,
+    });
+  };
+
+  for (let i = 0; i < cues.length; i++) {
+    const item = cues[i];
+    if (!bufText) {
+      bufStart = item.start;
+      bufEnd = item.start;
+    }
+    bufText = bufText ? `${bufText} ${item.text}` : item.text;
+
+    const nextItem = i + 1 < cues.length ? cues[i + 1] : null;
+    const effectiveCueEnd = nextItem
+      ? Math.min(item.start + item.dur, Math.max(item.start + 0.4, nextItem.start))
+      : item.start + item.dur;
+    bufEnd = Math.max(bufEnd, effectiveCueEnd);
+
+    const trimmed = bufText.trim();
+    const wordCount = trimmed.split(/\s+/).length;
+    const elapsed = bufEnd - bufStart;
+    const endsSentence = /[.!?]["'”’)]?$/.test(trimmed);
+    const endsCommaOrColon = /[,;:—–]["']?$/.test(trimmed);
+    // Compute pause gap against effectiveCueEnd (not raw inflated ASR display duration)
+    const nextGap = nextItem ? nextItem.start - effectiveCueEnd : 0;
+
+    const trailingWord = lastNormalizedWord(trimmed);
+    const isDangling = DANGLING_END_WORDS.has(trailingWord);
+    const nextStarter = nextItem ? firstNormalizedWord(nextItem.text) : '';
+    const nextStartsClause = CLAUSE_STARTERS.has(nextStarter);
+
+    const shouldFlush =
+      (endsSentence && wordCount >= 4) ||
+      (nextGap > 1.2 && wordCount >= 3) ||
+      (nextGap > 0.55 && wordCount >= 6 && !isDangling) ||
+      (endsCommaOrColon && wordCount >= 11 && !isDangling) ||
+      (wordCount >= 11 && nextStartsClause && !isDangling) ||
+      (wordCount >= 15 && !isDangling) ||
+      wordCount >= 21 ||
+      (elapsed >= 9.5 && !isDangling) ||
+      elapsed >= 11.5;
+
+    if (shouldFlush) {
+      flush(nextItem?.start);
+    }
+  }
+  flush();
+  return segments;
+}
+
+/**
+ * Selects a human-authored (manual) Vietnamese caption track if available on YouTube.
+ * Deliberately skips ASR Vietnamese tracks so we never attach low-quality auto-captions.
+ */
+export function pickVietnameseCaptionTrack<T extends CaptionTrackLike>(tracks: T[]): T | null {
+  if (!tracks?.length) return null;
+  const isVi = (code: string) => {
+    const norm = (code || '').toLowerCase();
+    return norm === 'vi' || norm.startsWith('vi-') || norm.startsWith('vi_');
+  };
+  return tracks.find((t) => isVi(t.languageCode) && t.kind !== 'asr') || null;
+}
+
+/**
+ * Aligns human-authored Vietnamese YouTube cues onto English dictation segments by maximum timestamp overlap.
+ * Includes strict sync-sanity guards so time-shifted community tracks (e.g. TED Talks with added intro bumpers)
+ * are safely rejected instead of attaching mismatched Vietnamese sentences.
+ */
+export function alignVietnameseCaptions(
+  enSegments: TranscriptSegment[],
+  viCues: RawCaption[]
+): TranscriptSegment[] {
+  if (!enSegments.length || !viCues.length) return enSegments;
+  const cleanVi = dedupeRollingRawCaptions(viCues);
+  if (!cleanVi.length) return enSegments;
+
+  // Guard 1: Verify both tracks share the same timeline (no intro-bumper shift / different video edit)
+  const enFirstStart = enSegments[0].start;
+  const enLastEnd = enSegments[enSegments.length - 1].end;
+  const viFirstStart = cleanVi[0].start;
+  const viLastCue = cleanVi[cleanVi.length - 1];
+  const viLastEnd = viLastCue.start + viLastCue.dur;
+
+  if (Math.abs(enFirstStart - viFirstStart) > 2.5 || Math.abs(enLastEnd - viLastEnd) > 4.5) {
+    return enSegments;
+  }
+
+  const buckets: string[][] = enSegments.map(() => []);
+
+  for (const cue of cleanVi) {
+    const cueStart = cue.start;
+    const cueEnd = Math.max(cueStart + 0.2, cueStart + cue.dur);
+    const cueMid = (cueStart + cueEnd) / 2;
+
+    let bestIdx = -1;
+    let bestOverlap = 0;
+
+    for (let i = 0; i < enSegments.length; i++) {
+      const seg = enSegments[i];
+      const overlap = Math.min(seg.end, cueEnd) - Math.max(seg.start, cueStart);
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        bestIdx = i;
+      }
+    }
+
+    // Fallback: match nearest segment containing the cue midpoint within ±0.35s
+    if (bestIdx === -1) {
+      let bestDist = Infinity;
+      for (let i = 0; i < enSegments.length; i++) {
+        const seg = enSegments[i];
+        if (cueMid >= seg.start - 0.35 && cueMid <= seg.end + 0.35) {
+          const segMid = (seg.start + seg.end) / 2;
+          const dist = Math.abs(cueMid - segMid);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+      }
+    }
+
+    if (bestIdx !== -1) {
+      const bucket = buckets[bestIdx];
+      const prevText = bucket[bucket.length - 1];
+      if (!prevText || prevText.toLowerCase() !== cue.text.toLowerCase()) {
+        bucket.push(cue.text);
+      }
+    }
+  }
+
+  // Guard 2: Require >= 70% segment coverage & sane total character ratio
+  let matchedCount = 0;
+  let totalEnChars = 0;
+  let totalViChars = 0;
+  for (let i = 0; i < enSegments.length; i++) {
+    const joined = buckets[i].join(' ').replace(/\s+/g, ' ').trim();
+    if (joined) {
+      matchedCount++;
+      totalEnChars += enSegments[i].text.length;
+      totalViChars += joined.length;
+    }
+  }
+  const coverage = matchedCount / enSegments.length;
+  const charRatio = totalEnChars > 0 ? totalViChars / totalEnChars : 0;
+  if (coverage < 0.7 || charRatio < 0.35 || charRatio > 3.0) {
+    return enSegments;
+  }
+
+  return enSegments.map((seg, idx) => {
+    const joined = buckets[idx].join(' ').replace(/\s+/g, ' ').trim();
+    if (!joined) return seg;
+    return {
+      ...seg,
+      vi: joined,
+      viSource: 'youtube',
+    };
+  });
+}
+
+/**
+ * Truncates text cleanly without splitting UTF-16 surrogate pairs (prevents URIError in encodeURIComponent).
+ */
+export function sanitizeTranslateText(raw: string, maxLen = 1000): string {
+  const cleaned = String(raw || '')
+    .replace(/[\u200B-\u200F\uFEFF\u00AD]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+
+  let end = maxLen;
+  // Avoid leaving a dangling high surrogate at slice boundary
+  const lastCode = cleaned.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+    end -= 1;
+  }
+  const sliced = cleaned.slice(0, end);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return (lastSpace > Math.floor(maxLen * 0.6) ? sliced.slice(0, lastSpace) : sliced).trim();
+}
+
+const MYMEMORY_ERROR_MARKERS = [
+  'MYMEMORY WARNING',
+  'QUERY LENGTH LIMIT',
+  'INVALID LANGUAGE PAIR',
+  'PLEASE SELECT TWO DISTINCT LANGUAGES',
+  'NO QUERY SPECIFIED',
+];
+
+/**
+ * Strictly validates a MyMemory API JSON payload to reject error strings and low-confidence fuzzy TM garbage.
+ */
+export function isValidMyMemoryTranslation(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null;
+  const obj = data as {
+    responseStatus?: number | string;
+    quotaFinished?: boolean;
+    responseData?: { translatedText?: unknown; match?: unknown };
+  };
+  if (obj.quotaFinished === true) return null;
+  const statusNum = Number(obj.responseStatus);
+  if (Number.isFinite(statusNum) && statusNum !== 200) return null;
+
+  const rawTr = obj.responseData?.translatedText;
+  if (typeof rawTr !== 'string') return null;
+  const trimmed = rawTr.trim();
+  if (!trimmed) return null;
+
+  const upper = trimmed.toUpperCase();
+  if (MYMEMORY_ERROR_MARKERS.some((marker) => upper.includes(marker))) return null;
+
+  const matchScore = obj.responseData?.match;
+  if (typeof matchScore === 'number' && Number.isFinite(matchScore) && matchScore < 0.65) {
+    return null;
+  }
+  return trimmed;
+}

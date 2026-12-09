@@ -79,7 +79,15 @@ function playHtmlAudioSync(
     // Called synchronously inside the user gesture so Safari/iOS/Chrome/Electron all allow playback immediately
     const p = audio.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => triggerFailure());
+      p.catch((err: unknown) => {
+        const errName =
+          err && typeof err === 'object' && 'name' in err
+            ? String((err as { name?: unknown }).name)
+            : '';
+        // AbortError means playback was superseded by a newer speak call; don't trigger fallback
+        if (errName === 'AbortError' || errName === 'NotAllowedError') return;
+        triggerFailure();
+      });
     }
   } catch {
     triggerFailure();
@@ -118,15 +126,25 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
         if (activeUtterance === utter) activeUtterance = null;
       };
 
-      // Small delay after cancel() avoids Chromium's notorious silent-drop bug
-      setTimeout(() => {
-        if (seq !== speakSeq) return;
-        try {
-          synth.speak(utter);
-        } catch {
-          // Ignore
-        }
-      }, 40);
+      const isSafariWebKit =
+        typeof navigator !== 'undefined' &&
+        /Safari/i.test(navigator.userAgent) &&
+        !/Chrome|Chromium|Edg/i.test(navigator.userAgent);
+
+      if (isSafariWebKit) {
+        // Speak synchronously on Safari/iOS to preserve the user-gesture chain
+        synth.speak(utter);
+      } else {
+        // Small delay after cancel() avoids Chromium's notorious silent-drop bug
+        setTimeout(() => {
+          if (seq !== speakSeq) return;
+          try {
+            synth.speak(utter);
+          } catch {
+            // Ignore
+          }
+        }, 40);
+      }
     } catch {
       // Ignore speech synthesis errors on restricted environments
     }

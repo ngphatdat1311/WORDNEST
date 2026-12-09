@@ -696,16 +696,19 @@ export function AirCombatView() {
         </button>
       </div>
 
-      {/* Space Battle Arena (Much bigger & crisp!) */}
-      <div className="relative rounded-3xl overflow-hidden border shadow-xl" style={{ borderColor: 'var(--border)' }}>
+      {/* Space Battle Arena (Preserves native 1100x620 canvas aspect ratio across mobile & desktop) */}
+      <div
+        className={`relative rounded-3xl overflow-hidden border shadow-xl bg-[#131018] flex items-center justify-center ${
+          phase !== 'playing' ? 'min-h-[420px] sm:min-h-[480px]' : ''
+        }`}
+        style={{ borderColor: 'var(--border)' }}
+      >
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
-          className={`w-full block bg-[#131018] ${
-            expandedArena
-              ? 'h-[62dvh] min-h-[480px]'
-              : 'h-[420px] sm:h-[520px] lg:h-[560px]'
+          className={`block bg-[#131018] aspect-[1100/620] w-full ${
+            expandedArena ? 'max-w-[1260px] mx-auto' : 'max-w-[1024px] mx-auto'
           }`}
         />
 

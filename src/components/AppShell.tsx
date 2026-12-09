@@ -31,6 +31,7 @@ import { DictationLesson, NavTab } from '@/types/wordnest';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { HomeView } from './HomeView';
+import { UpdateNoticeModal, useAppUpdater } from './UpdateNoticeModal';
 import { WordLookupPopover } from './WordLookupPopover';
 
 function TabLoadingFallback() {
@@ -193,6 +194,7 @@ export function AppShell() {
   }, [extensionInbox]);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
+  const updater = useAppUpdater(hydrated);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -756,6 +758,30 @@ export function AppShell() {
           ))}
         </nav>
 
+        {/* Minimized Update Pill when a new version is available */}
+        {updater.hasAvailableUpdate && !updater.modalOpen && (
+          <div className="px-3 pb-2">
+            <button
+              type="button"
+              onClick={() => updater.setModalOpen(true)}
+              className="w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-all hover:opacity-90 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--green-soft)',
+                borderColor: 'var(--green-border)',
+                color: 'var(--green)',
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold truncate">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Có bản mới v{updater.state.latestVersion}</span>
+              </span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--green)] text-white shrink-0">
+                Xem
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Footer Controls */}
         <div
           className="p-3.5 border-t flex items-center justify-between gap-2"
@@ -811,6 +837,23 @@ export function AppShell() {
         </button>
 
         <div className="flex items-center gap-2">
+          {updater.hasAvailableUpdate && !updater.modalOpen && (
+            <button
+              type="button"
+              onClick={() => updater.setModalOpen(true)}
+              className="px-2 py-1 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--green-soft)',
+                borderColor: 'var(--green-border)',
+                color: 'var(--green)',
+              }}
+              aria-label="Xem bản cập nhật mới"
+            >
+              <Sparkles className="w-3 h-3" />
+              v{updater.state.latestVersion}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -1051,6 +1094,14 @@ export function AppShell() {
           })}
         </div>
       </nav>
+
+      {/* ═══ IN-APP UPDATE & WHAT'S NEW MODAL ═══ */}
+      <UpdateNoticeModal
+        open={updater.modalOpen}
+        state={updater.state}
+        onClose={() => updater.setModalOpen(false)}
+        onPrimaryAction={() => void updater.triggerPrimaryAction()}
+      />
 
       {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
       {toast && (

@@ -11,6 +11,9 @@ const { createDurableStorage, isValidJsonObjectString } = require('./durable-sto
 
 // Allow Flashcard auto-pronounce, speaker buttons & Air Combat audio without Chromium autoplay blocking
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.wordnest.app');
+}
 
 const GITHUB_OWNER = 'ngphatdat1311';
 const GITHUB_REPO = 'WORDNEST';
@@ -607,23 +610,48 @@ function setupAppMenu() {
         { role: 'selectAll' },
       ],
     },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { type: 'separator' },
+        { role: 'close' },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 function createWindow(appUrl) {
+  const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon-512.png';
   mainWindow = new BrowserWindow({
     width: 1240,
     height: 840,
     minWidth: 480,
     minHeight: 620,
-    icon: path.join(__dirname, '..', 'assets', 'icons', 'icon-512.png'),
+    icon: path.join(__dirname, '..', 'assets', 'icons', iconFile),
     backgroundColor: '#F6F2EA',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webviewTag: false,
     },
   });
 
@@ -682,6 +710,55 @@ function createWindow(appUrl) {
     }
   });
 
+  // Native right-click Cut/Copy/Paste/SelectAll menu across Windows, macOS & Linux
+  mainWindow.webContents.on('context-menu', (_event, params) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const hasSelection = Boolean(params.selectionText && params.selectionText.trim().length > 0);
+    if (!params.isEditable && !hasSelection) return;
+
+    const items = params.isEditable
+      ? [
+          { label: 'Hoàn tác', role: 'undo', enabled: params.editFlags.canUndo },
+          { label: 'Làm lại', role: 'redo', enabled: params.editFlags.canRedo },
+          { type: 'separator' },
+          { label: 'Cắt', role: 'cut', enabled: params.editFlags.canCut },
+          { label: 'Sao chép', role: 'copy', enabled: params.editFlags.canCopy },
+          { label: 'Dán', role: 'paste', enabled: params.editFlags.canPaste },
+          { type: 'separator' },
+          { label: 'Chọn tất cả', role: 'selectAll', enabled: params.editFlags.canSelectAll },
+        ]
+      : [
+          { label: 'Sao chép', role: 'copy', enabled: params.editFlags.canCopy },
+          { label: 'Chọn tất cả', role: 'selectAll', enabled: params.editFlags.canSelectAll },
+        ];
+
+    Menu.buildFromTemplate(items).popup({ window: mainWindow });
+  });
+
+  // Preserve Zoom (Ctrl+/- / Ctrl+0) and Fullscreen (F11) shortcuts on Windows & Linux
+  if (process.platform !== 'darwin') {
+    mainWindow.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown' || !mainWindow || mainWindow.isDestroyed()) return;
+      if (input.key === 'F11') {
+        event.preventDefault();
+        mainWindow.setFullScreen(!mainWindow.isFullScreen());
+        return;
+      }
+      if (!input.control || input.alt || input.meta) return;
+      const wc = mainWindow.webContents;
+      if (input.key === '=' || input.key === '+') {
+        event.preventDefault();
+        wc.setZoomLevel(Math.min(3, wc.getZoomLevel() + 0.5));
+      } else if (input.key === '-' || input.key === '_') {
+        event.preventDefault();
+        wc.setZoomLevel(Math.max(-2, wc.getZoomLevel() - 0.5));
+      } else if (input.key === '0') {
+        event.preventDefault();
+        wc.setZoomLevel(0);
+      }
+    });
+  }
+
   mainWindow.loadURL(appUrl);
 
   mainWindow.on('closed', () => {
@@ -701,15 +778,15 @@ function compareSemver(a, b) {
   return 0;
 }
 
-function fetchLatestGithubRelease() {
+function fetchHttpsText(hostname, reqPath, headers = {}) {
   return new Promise((resolve, reject) => {
     const req = https.get(
       {
-        hostname: 'api.github.com',
-        path: `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+        hostname,
+        path: reqPath,
         headers: {
           'User-Agent': `WordNest-Desktop/${app.getVersion()}`,
-          Accept: 'application/vnd.github+json',
+          ...headers,
         },
       },
       (res) => {
@@ -720,22 +797,62 @@ function fetchLatestGithubRelease() {
         });
         res.on('end', () => {
           if (res.statusCode !== 200) {
-            reject(new Error(`GitHub API HTTP ${res.statusCode}`));
+            reject(new Error(`HTTPS ${hostname} HTTP ${res.statusCode}`));
             return;
           }
-          try {
-            resolve(JSON.parse(body));
-          } catch (err) {
-            reject(err);
-          }
+          resolve(body);
         });
       }
     );
     req.on('error', reject);
     req.setTimeout(10000, () => {
-      req.destroy(new Error('GitHub Release check timeout'));
+      req.destroy(new Error('GitHub request timeout'));
     });
   });
+}
+
+async function fetchLatestGithubRelease() {
+  const raw = await fetchHttpsText(
+    'api.github.com',
+    `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+    { Accept: 'application/vnd.github+json' }
+  );
+  return JSON.parse(raw);
+}
+
+function extractChangelogForVersion(md, ver) {
+  const cleanVer = String(ver || '').replace(/^v/i, '').trim();
+  if (!cleanVer || !md) return '';
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const escaped = cleanVer.replace(/\./g, '\\.');
+  const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`, 'i');
+  let collecting = false;
+  const out = [];
+  for (const line of lines) {
+    if (!collecting) {
+      if (startRe.test(line.trim())) collecting = true;
+      continue;
+    }
+    if (/^##\s+/.test(line.trim())) break;
+    out.push(line);
+  }
+  return out.join('\n').trim();
+}
+
+async function resolveReleaseNotes(release, latestTag) {
+  const directBody = String(release?.body || '').trim();
+  if (directBody) return directBody;
+  try {
+    const cl = await fetchHttpsText(
+      'raw.githubusercontent.com',
+      `/${GITHUB_OWNER}/${GITHUB_REPO}/main/CHANGELOG.md`
+    );
+    const extracted = extractChangelogForVersion(cl, latestTag);
+    if (extracted) return extracted;
+  } catch {
+    // Fallback cleanly if raw.githubusercontent.com unreachable
+  }
+  return '';
 }
 
 function pickOsDownloadUrl(release) {
@@ -747,183 +864,295 @@ function pickOsDownloadUrl(release) {
   if (process.platform === 'darwin') {
     return findAsset(/\.dmg$/i) || release.html_url;
   }
+  // Linux builds currently publish x64 (.AppImage / amd64.deb); send non-x64 hosts to the release page
+  if (process.arch !== 'x64') {
+    return release.html_url;
+  }
   if (process.env.APPIMAGE) {
     return findAsset(/\.AppImage$/i) || release.html_url;
   }
   return findAsset(/\.deb$/i) || findAsset(/\.AppImage$/i) || release.html_url;
 }
 
-async function checkGithubReleaseFallback(manual = false) {
-  try {
-    const release = await fetchLatestGithubRelease();
-    const latestTag = String(release?.tag_name || '').replace(/^v/i, '');
-    const currentVer = app.getVersion();
-    if (latestTag && compareSemver(latestTag, currentVer) > 0) {
-      const targetUrl = pickOsDownloadUrl(release);
-      const { response } = await dialog.showMessageBox(mainWindow || undefined, {
-        type: 'info',
-        title: 'Đã có bản cập nhật WordNest mới',
-        message: `WordNest v${latestTag} đã sẵn sàng! (Hiện tại: v${currentVer})`,
-        detail:
-          'Toàn bộ từ vựng, tiến độ nghe và lịch ôn FSRS v5 của bạn được lưu riêng và giữ nguyên 100% khi cài đè bản mới.',
-        buttons: ['Tải bản mới ngay', 'Để sau'],
-        defaultId: 0,
-        cancelId: 1,
-      });
-      if (response === 0 && targetUrl && isSafeExternalUrl(targetUrl)) {
-        try {
-          const store = ensureDurableStorage();
-          await store.flushAll();
-          store.createPreUpdateSnapshot('wordnest-v2-storage', currentVer);
-          const latestRaw = store.readSafe('wordnest-v2-storage');
-          if (latestRaw) pendingVaultPayload = latestRaw;
-          flushPendingVaultBackup();
-        } catch {
-          // Best-effort pre-update snapshot before opening installer link
-        }
-        shell.openExternal(targetUrl);
-      }
-      return { status: 'available', latestVersion: latestTag };
-    }
-
-    if (manual) {
-      await dialog.showMessageBox(mainWindow || undefined, {
-        type: 'info',
-        title: 'WordNest đã ở bản mới nhất',
-        message: `Bạn đang dùng WordNest v${currentVer} mới nhất!`,
-        buttons: ['Đóng'],
-      });
-    }
-    return { status: 'up-to-date', currentVersion: currentVer };
-  } catch (err) {
-    if (manual) {
-      await dialog.showMessageBox(mainWindow || undefined, {
-        type: 'warning',
-        title: 'Không thể kiểm tra cập nhật',
-        message: 'Không thể kết nối GitHub Releases lúc này. Vui lòng thử lại sau.',
-        detail: err instanceof Error ? err.message : '',
-        buttons: ['Đóng'],
-      });
-    }
-    return { status: 'error' };
-  }
-}
-
 function supportsSilentAutoUpdate() {
   if (!app.isPackaged) return false;
   if (process.platform === 'win32') return true;
-  if (process.platform === 'linux') return Boolean(process.env.APPIMAGE);
-  // Unsigned macOS builds cannot use Squirrel.Mac — use GitHub Releases fallback cleanly
+  if (process.platform === 'linux') return Boolean(process.env.APPIMAGE) && process.arch === 'x64';
+  // Unsigned macOS builds cannot pass Squirrel.Mac code-signature verification;
+  // return false so user gets the in-app changelog modal with 1-click DMG download instead.
   return false;
 }
 
 let updaterInitialized = false;
 let manualCheckPending = false;
-let fallbackPromiseForCheck = null;
+let installAfterDownload = false;
 let updateReadyToInstallOnQuit = false;
+let updaterState = {
+  status: 'idle',
+  currentVersion: app.getVersion(),
+  supportsInAppInstall: false,
+};
+
+function emitUpdaterState(patch) {
+  updaterState = {
+    ...updaterState,
+    ...patch,
+    currentVersion: app.getVersion(),
+    supportsInAppInstall: supportsSilentAutoUpdate(),
+  };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('wordnest:updater-status', updaterState);
+  }
+  return updaterState;
+}
+
+async function flushAllBeforeUpdate() {
+  try {
+    const store = ensureDurableStorage();
+    await Promise.race([
+      store.flushAll(),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+    store.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
+    const latestRaw = store.readSafe('wordnest-v2-storage');
+    if (latestRaw) {
+      pendingVaultPayload = latestRaw;
+    }
+    flushPendingVaultBackup();
+  } catch (err) {
+    console.error('[WordNest Pre-Update Flush]', err);
+  }
+}
+
+async function performQuitAndInstall() {
+  await flushAllBeforeUpdate();
+  // Mark flush complete so before-quit doesn't cancel quitAndInstall!
+  updateReadyToInstallOnQuit = false;
+  isFlushingBeforeQuit = true;
+  stopExtensionCaptureServer();
+  stopEmbeddedServer();
+  autoUpdater.quitAndInstall(false, true);
+}
+
+async function checkGithubReleaseMetadata(manual = false) {
+  emitUpdaterState({ status: 'checking', error: undefined, manual });
+  try {
+    const release = await fetchLatestGithubRelease();
+    const latestTag = String(release?.tag_name || '').replace(/^v/i, '').trim();
+    const currentVer = app.getVersion();
+    if (latestTag && compareSemver(latestTag, currentVer) > 0) {
+      const releaseNotes = await resolveReleaseNotes(release, latestTag);
+      return emitUpdaterState({
+        status: 'available',
+        latestVersion: latestTag,
+        releaseName: String(release?.name || `WordNest v${latestTag}`),
+        releaseDate: release?.published_at || undefined,
+        releaseNotes,
+        releaseUrl:
+          release?.html_url || `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+        downloadUrl: pickOsDownloadUrl(release),
+        progress: undefined,
+        error: undefined,
+        manual,
+      });
+    }
+    return emitUpdaterState({
+      status: 'up-to-date',
+      latestVersion: currentVer,
+      error: undefined,
+      manual,
+    });
+  } catch (err) {
+    return emitUpdaterState({
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Không thể kết nối GitHub Releases lúc này.',
+      manual,
+    });
+  }
+}
+
+async function openExternalUpdateDownload() {
+  const targetUrl =
+    updaterState.downloadUrl ||
+    updaterState.releaseUrl ||
+    `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+  if (
+    !isSafeExternalUrl(targetUrl) ||
+    (!targetUrl.startsWith('https://github.com/') &&
+      !targetUrl.startsWith('https://objects.githubusercontent.com/'))
+  ) {
+    return { ok: false, error: 'URL tải bản cài đặt không hợp lệ.' };
+  }
+  await flushAllBeforeUpdate();
+  await shell.openExternal(targetUrl);
+  return { ok: true, url: targetUrl };
+}
 
 function setupAutoUpdater() {
   ipcMain.handle('wordnest:get-version', (event) => {
     if (!isTrustedIpcSender(event)) return '';
     return app.getVersion();
   });
+  ipcMain.handle('wordnest:updater-state', (event) => {
+    if (!isTrustedIpcSender(event)) return null;
+    return updaterState;
+  });
   ipcMain.handle('wordnest:check-updates', (event) => {
-    if (!isTrustedIpcSender(event)) return { status: 'error' };
+    if (!isTrustedIpcSender(event)) return null;
     return triggerUpdateCheck(true);
+  });
+  ipcMain.handle('wordnest:updater-download', async (event) => {
+    if (!isTrustedIpcSender(event)) return { ok: false };
+    if (!supportsSilentAutoUpdate()) {
+      return openExternalUpdateDownload();
+    }
+    if (updaterState.status === 'downloaded') {
+      await performQuitAndInstall();
+      return { ok: true };
+    }
+    try {
+      installAfterDownload = true;
+      emitUpdaterState({
+        status: 'downloading',
+        progress: { percent: 0, transferredBytes: 0, totalBytes: 0, bytesPerSecond: 0 },
+        error: undefined,
+      });
+      await autoUpdater.downloadUpdate();
+      return { ok: true };
+    } catch (err) {
+      installAfterDownload = false;
+      emitUpdaterState({
+        status: 'error',
+        error: err instanceof Error ? err.message : 'Tải bản cập nhật thất bại.',
+      });
+      return { ok: false };
+    }
+  });
+  ipcMain.handle('wordnest:updater-install', async (event) => {
+    if (!isTrustedIpcSender(event)) return { ok: false };
+    if (updaterState.status === 'downloaded') {
+      await performQuitAndInstall();
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+  ipcMain.handle('wordnest:updater-open-download', async (event) => {
+    if (!isTrustedIpcSender(event)) return { ok: false };
+    return openExternalUpdateDownload();
   });
 
   if (!app.isPackaged || updaterInitialized) return;
   updaterInitialized = true;
 
-  autoUpdater.autoDownload = true;
+  // Let the user read the in-app changelog modal first and click "Cài đặt ngay" to download & install!
+  autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
 
-  autoUpdater.on('update-not-available', () => {
-    if (manualCheckPending) {
-      manualCheckPending = false;
-      dialog.showMessageBox(mainWindow || undefined, {
-        type: 'info',
-        title: 'WordNest đã ở bản mới nhất',
-        message: `Bạn đang dùng WordNest v${app.getVersion()} mới nhất!`,
-        buttons: ['Đóng'],
-      });
+  autoUpdater.on('update-available', async (info) => {
+    const wasManual = manualCheckPending;
+    manualCheckPending = false;
+    const latestVer = String(info?.version || '').replace(/^v/i, '').trim();
+    let releaseNotes = typeof info?.releaseNotes === 'string' ? info.releaseNotes.trim() : '';
+    let releaseUrl = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+    let downloadUrl = releaseUrl;
+    let releaseDate = info?.releaseDate;
+    let releaseName = `WordNest v${latestVer}`;
+
+    // Always enrich from GitHub Release API so the user sees the full formatted Vietnamese changelog!
+    try {
+      const gh = await fetchLatestGithubRelease();
+      const ghNotes = await resolveReleaseNotes(gh, latestVer);
+      if (ghNotes) releaseNotes = ghNotes;
+      if (gh?.html_url) releaseUrl = gh.html_url;
+      if (gh?.name) releaseName = gh.name;
+      if (gh?.published_at) releaseDate = gh.published_at;
+      downloadUrl = pickOsDownloadUrl(gh);
+    } catch {
+      // Keep electron-updater metadata if GitHub API is rate-limited
     }
+
+    emitUpdaterState({
+      status: 'available',
+      latestVersion: latestVer,
+      releaseName,
+      releaseDate,
+      releaseNotes,
+      releaseUrl,
+      downloadUrl,
+      progress: undefined,
+      error: undefined,
+      manual: wasManual,
+    });
+  });
+
+  autoUpdater.on('update-not-available', () => {
+    const wasManual = manualCheckPending;
+    manualCheckPending = false;
+    emitUpdaterState({
+      status: 'up-to-date',
+      latestVersion: app.getVersion(),
+      error: undefined,
+      manual: wasManual,
+    });
+  });
+
+  autoUpdater.on('download-progress', (p) => {
+    emitUpdaterState({
+      status: 'downloading',
+      progress: {
+        percent: Math.round((p?.percent || 0) * 10) / 10,
+        transferredBytes: p?.transferred || 0,
+        totalBytes: p?.total || 0,
+        bytesPerSecond: p?.bytesPerSecond || 0,
+      },
+    });
   });
 
   autoUpdater.on('update-downloaded', async (info) => {
     manualCheckPending = false;
     updateReadyToInstallOnQuit = true;
-    const version = info?.version || 'mới';
-    const { response } = await dialog.showMessageBox(mainWindow || undefined, {
-      type: 'info',
-      title: 'Đã tải xong bản cập nhật WordNest',
-      message: `Đã tải xong WordNest v${version}!`,
-      detail:
-        'Khởi động lại ngay để cài bản mới? Toàn bộ từ vựng, tiến độ nghe và lịch ôn FSRS v5 của bạn được giữ nguyên 100%.',
-      buttons: ['Cập nhật & Khởi động lại', 'Để sau (tự cài khi đóng app)'],
-      defaultId: 0,
-      cancelId: 1,
+    emitUpdaterState({
+      status: 'downloaded',
+      latestVersion: String(info?.version || updaterState.latestVersion || ''),
+      progress: {
+        percent: 100,
+        transferredBytes: updaterState.progress?.totalBytes || 0,
+        totalBytes: updaterState.progress?.totalBytes || 0,
+        bytesPerSecond: 0,
+      },
     });
-    if (response === 0) {
-      // Zero-data-loss pre-update flush:
-      // 1) Wait for any in-flight storage writes to fsync & finish atomically
-      // 2) Create a dedicated pre-update JSON snapshot in userData/backups/
-      // 3) Flush latest data to the password-protected .wnbak Vault
-      try {
-        const store = ensureDurableStorage();
-        await store.flushAll();
-        store.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
-        const latestRaw = store.readSafe('wordnest-v2-storage');
-        if (latestRaw) {
-          pendingVaultPayload = latestRaw;
-        }
-        flushPendingVaultBackup();
-      } catch (err) {
-        console.error('[WordNest Pre-Update Flush]', err);
-      }
-      // Mark flush complete so before-quit doesn't cancel quitAndInstall!
-      updateReadyToInstallOnQuit = false;
-      isFlushingBeforeQuit = true;
-      stopExtensionCaptureServer();
-      stopEmbeddedServer();
-      autoUpdater.quitAndInstall(false, true);
+
+    if (installAfterDownload) {
+      installAfterDownload = false;
+      await performQuitAndInstall();
     }
   });
 
   autoUpdater.on('error', () => {
-    // Coalesce fallback promise so triggerUpdateCheck catch block can await the real result
-    if (fallbackPromiseForCheck) return;
     const wasManual = manualCheckPending;
     manualCheckPending = false;
-    fallbackPromiseForCheck = checkGithubReleaseFallback(wasManual);
+    installAfterDownload = false;
+    void checkGithubReleaseMetadata(wasManual);
   });
 
   // Check silently 4 seconds after launch so startup feels instant
   setTimeout(() => {
-    triggerUpdateCheck(false);
+    void triggerUpdateCheck(false);
   }, 4000);
 }
 
 async function triggerUpdateCheck(manual = false) {
-  if (!app.isPackaged) {
-    return checkGithubReleaseFallback(manual);
-  }
-  if (!supportsSilentAutoUpdate()) {
-    // e.g. Linux .deb or unsigned macOS -> open direct OS release download
-    return checkGithubReleaseFallback(manual);
+  if (!app.isPackaged || !supportsSilentAutoUpdate()) {
+    return checkGithubReleaseMetadata(manual);
   }
   try {
-    fallbackPromiseForCheck = null;
     manualCheckPending = manual;
+    emitUpdaterState({ status: 'checking', error: undefined, manual });
     await autoUpdater.checkForUpdates();
-    return { status: 'checking' };
+    return updaterState;
   } catch {
     manualCheckPending = false;
-    if (fallbackPromiseForCheck) {
-      return fallbackPromiseForCheck;
-    }
-    fallbackPromiseForCheck = checkGithubReleaseFallback(manual);
-    return fallbackPromiseForCheck;
+    return checkGithubReleaseMetadata(manual);
   }
 }
 
@@ -945,8 +1174,8 @@ if (!gotLock) {
     startExtensionCaptureServer();
     try {
       const appUrl = await startEmbeddedServer();
-      createWindow(appUrl);
       setupAutoUpdater();
+      createWindow(appUrl);
     } catch (err) {
       console.error('Failed to launch WordNest:', err);
       dialog.showErrorBox(

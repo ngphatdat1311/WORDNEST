@@ -65,16 +65,29 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
+
+      # Trích xuất đúng mục CHANGELOG.md của tag hiện tại để đính vào GitHub Release
+      # -> Hộp thoại cập nhật trong app hiển thị đầy đủ danh sách tính năng mới!
+      - name: Trích xuất nhật ký thay đổi từ CHANGELOG.md
+        run: node scripts/extract-changelog.mjs "${GITHUB_REF_NAME}" > release-notes.md
 
       # latest.yml / latest-mac.yml / latest-linux.yml: electron-updater đọc file
       # này để biết phiên bản mới nhất + link tải — gom 1 job duy nhất để tránh HTTP 422 race.
       - name: Đính toàn bộ file cài vào GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: WordNest ${{ github.ref_name }}
+          body_path: release-notes.md
           files: |
             release-assets/*.exe
             release-assets/*.dmg

@@ -18,8 +18,17 @@ contextBridge.exposeInMainWorld('wordnestDesktop', {
     },
   },
   updater: {
-    checkForUpdates: () => ipcRenderer.invoke('wordnest:check-updates'),
     getVersion: () => ipcRenderer.invoke('wordnest:get-version'),
+    getState: () => ipcRenderer.invoke('wordnest:updater-state'),
+    checkForUpdates: () => ipcRenderer.invoke('wordnest:check-updates'),
+    downloadAndInstall: () => ipcRenderer.invoke('wordnest:updater-download'),
+    installNow: () => ipcRenderer.invoke('wordnest:updater-install'),
+    openDownload: () => ipcRenderer.invoke('wordnest:updater-open-download'),
+    onStatus: (callback) => {
+      const handler = (_event, state) => callback(state);
+      ipcRenderer.on('wordnest:updater-status', handler);
+      return () => ipcRenderer.removeListener('wordnest:updater-status', handler);
+    },
   },
   vault: {
     getStatus: () => ipcRenderer.invoke('wordnest:vault-status'),

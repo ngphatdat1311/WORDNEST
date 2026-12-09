@@ -86,12 +86,15 @@ export interface AirCombatStats {
   totalDestroyed: number;
 }
 
+export type VietsubSource = 'youtube' | 'ai' | 'google' | 'mymemory' | 'manual';
+
 export interface TranscriptSegment {
   id: string;
   start: number; // seconds
   end: number; // seconds
   text: string;
   vi?: string; // optional Vietnamese translation
+  viSource?: VietsubSource; // provenance of Vietnamese translation
 }
 
 export interface DictationLesson {
