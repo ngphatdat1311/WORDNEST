@@ -10,6 +10,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.2] - 2026-12-09
+
+- **Gia cố bảo mật Fail-Closed cho Tự cập nhật 1 chạm**:
+  - Siết chặt kiểm định toàn vẹn trong [`electron/main.js`](electron/main.js): nếu không lấy được mã kiểm tra `SHA-256` / `SHA-512` của tệp cập nhật, tự hủy cài đặt tự động và dọn tệp tạm thay vì bỏ qua bước xác thực.
+  - Giữ hiển thị nhãn nhắc `Có bản mới` trên thanh bên/header trong [`UpdateNoticeModal.tsx`](src/components/UpdateNoticeModal.tsx) ngay cả khi gặp lỗi mạng giữa lúc tải để người dùng mở lại và thử lại ngay.
+- **Tối ưu hủy request sớm cho API Vietsub & Phụ đề YouTube**:
+  - Kết hợp `AbortSignal.any([request.signal, AbortSignal.timeout(...)])` trên mọi lời gọi mạng trong [`src/app/api/translate/route.ts`](src/app/api/translate/route.ts) và [`src/app/api/youtube/transcript/route.ts`](src/app/api/youtube/transcript/route.ts) để giải phóng tài nguyên ngay khi người dùng chuyển bài hoặc đóng tab.
+- **Cập nhật tài liệu kỹ thuật & Hướng dẫn tải**:
+  - Đồng bộ [`README.md`](README.md) và [`CLAUDE.md`](CLAUDE.md) lên chuẩn `v2.6.2` (18 bài nghe chuẩn, Vietsub 4 tầng, tự cập nhật 1 chạm 3 OS, 97 unit tests).
+
 ## [2.6.1] - 2026-12-09
 
 - **Tự cập nhật 1 chạm ngay trong ứng dụng cho cả 3 hệ điều hành (Universal 0-Cost In-App Self-Updater)**:

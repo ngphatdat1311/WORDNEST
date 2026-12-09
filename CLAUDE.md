@@ -5,17 +5,20 @@
 ## Kiến trúc hệ thống
 
 - **Web / UI (`src/`)**:
-  - `src/app/`: Next.js App Router (`page.tsx`, `layout.tsx`, `globals.css`) và các Route Handlers server-side trong `src/app/api/` (`lookup`, `translate`, `tts`, `ai-coach`, `youtube/transcript`).
+  - `src/app/`: Next.js App Router (`page.tsx`, `layout.tsx`, `globals.css`) và các Route Handlers server-side trong `src/app/api/` (`lookup`, `translate` GET/POST batch, `tts`, `ai-coach`, `updates`, `youtube/transcript`).
   - `src/store/useWordNestStore.ts`: Zustand store duy nhất với `persist` middleware thông qua `src/lib/storage-adapter.ts`.
-  - `src/lib/`: Các module logic thuần (có unit test):
+  - `src/lib/`: Các module logic thuần (97 unit tests across 27 suites):
     - `srs.ts`: Thuật toán lặp lại ngắt quãng **FSRS v5** (tương thích ngược dữ liệu SM-2 cũ), `getEffectiveStreakCount`, Streak Freeze.
     - `dictation-engine.ts`: Tokenize, đánh giá chính tả từng từ, viết tắt/đồng âm, SRT/VTT/LRC parser, Shadowing scorer.
-    - `vietnamese-ime-guard.ts`: Tự động khôi phục phím tiếng Anh khi Unikey/EVKey/macOS Telex đang bật tiếng Việt.
+    - `vietsub-align.ts` & `vietsub-cache.ts`: Đường ống dịch Vietsub YouTube 4 tầng (làm sạch & ngắt mệnh đề ASR, căn khớp track `vi` gốc chống lệch intro, lưu đệm IndexedDB riêng 40 bài).
+    - `release-notes.ts`: Phân tích Markdown nhật ký phát hành an toàn (không dùng `dangerouslySetInnerHTML`) cho hộp thoại cập nhật trong app.
+    - `vietnamese-ime-guard.ts`: Tự động khôi phục phím tiếng Anh khi Unikey/EVKey/macOS Telex (NFC & NFD) đang bật tiếng Việt.
     - `sync-merge.ts` & `cloud-sync.ts`: Hợp nhất 2 chiều không xung đột (tombstone 30 ngày, remap folder trùng tên, Supabase Auth + RLS).
     - `cefr.ts` & `server-cache.ts`: Phân loại CEFR, lemmatizer, `TtlLruCache`, `SlidingWindowRateLimiter`.
-  - `src/components/`: Các view chính (`AppShell`, `HomeView`, `DictationView`, `DictationPlayerStudio`, `FlashcardView`, `QuizView`, `SpellingView`, `AirCombatView`, `WordlistView`, `AddWordView`, `ProgressView`, `ProtectedVaultCard`, `WordLookupPopover`, `CommandPalette`, `OnboardingWizard`).
+  - `src/components/`: Các view chính (`AppShell`, `HomeView`, `DictationView`, `DictationPlayerStudio`, `FlashcardView`, `QuizView`, `SpellingView`, `AirCombatView`, `WordlistView`, `AddWordView`, `ProgressView`, `ProtectedVaultCard`, `UpdateNoticeModal`, `WordLookupPopover`, `CommandPalette`, `OnboardingWizard`).
 - **Desktop (`electron/`)**:
-  - `electron/main.js`: Chạy Next.js standalone server cục bộ trên `127.0.0.1` (`ELECTRON_RUN_AS_NODE=1`), IPC fail-closed theo origin, máy chủ nhận từ từ Chrome Extension (`127.0.0.1:51789`), auto-updater (`electron-updater` + GitHub Releases fallback).
+  - `electron/main.js`: Chạy Next.js standalone server cục bộ trên `127.0.0.1` (`ELECTRON_RUN_AS_NODE=1`), `sandbox: true`, menu chuột phải 3 OS + phím Zoom/`F11`, IPC fail-closed theo origin, máy chủ nhận từ từ Chrome Extension (`127.0.0.1:51789`), và bộ điều phối cập nhật trong app.
+  - `electron/self-updater.js`: Tự cập nhật 1 chạm 0đ cho cả 3 OS — Windows NSIS cài ngầm `/S` + Linux `.AppImage` (`electron-updater` delta `.blockmap`), Linux `.deb` (`pkexec apt-get install` + SHA-256 fail-closed), macOS Universal chưa ký (tải `.zip` + SHA-256/512 + `ditto` thay thế nguyên tử `WordNest.app`).
   - `electron/durable-storage.js`: Lưu JSON nguyên tử (temp + fsync + rename), bản sao `.prev`, tombstone `.deleted`, backup xoay vòng 7 ngày và pre-update snapshots.
   - `electron/backup-vault.js`: Két sao lưu mã hóa AES-256-GCM + nén Gzip (`.wnbak`) và khóa chống xóa theo hệ điều hành.
   - `electron/preload.js`: Bridge `window.wordnestDesktop` qua `contextBridge` (`contextIsolation: true`, `nodeIntegration: false`).

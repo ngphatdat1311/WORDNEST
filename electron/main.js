@@ -1041,21 +1041,35 @@ async function runCustomInAppSelfUpdate(strategy) {
     });
 
     const expectedSpec = await resolveAssetIntegritySpec(release, asset, strategy);
-    if (expectedSpec) {
-      const check = await verifyFileDigest(downloadedPath, expectedSpec);
-      if (!check.ok) {
-        try {
-          fs.unlinkSync(downloadedPath);
-        } catch {
-          // Ignore cleanup
-        }
-        emitUpdaterState({
-          status: 'error',
-          error: 'Tệp cập nhật không khớp mã kiểm tra SHA-256 (có thể do lỗi mạng). Vui lòng thử lại.',
-          installHint: undefined,
-        });
-        return { ok: false, error: 'Checksum mismatch' };
+    if (!expectedSpec) {
+      // Fail-closed: never auto-install an asset whose cryptographic checksum could not be resolved
+      try {
+        fs.unlinkSync(downloadedPath);
+      } catch {
+        // Ignore cleanup
       }
+      emitUpdaterState({
+        status: 'error',
+        error:
+          'Không lấy được mã kiểm tra toàn vẹn SHA-256 từ GitHub. Vui lòng thử lại hoặc tải trực tiếp từ trang Release.',
+        installHint: undefined,
+      });
+      return { ok: false, error: 'Missing integrity digest' };
+    }
+
+    const check = await verifyFileDigest(downloadedPath, expectedSpec);
+    if (!check.ok) {
+      try {
+        fs.unlinkSync(downloadedPath);
+      } catch {
+        // Ignore cleanup
+      }
+      emitUpdaterState({
+        status: 'error',
+        error: 'Tệp cập nhật không khớp mã kiểm tra SHA-256 (có thể do lỗi mạng). Vui lòng thử lại.',
+        installHint: undefined,
+      });
+      return { ok: false, error: 'Checksum mismatch' };
     }
 
     if (strategy === 'linux-deb-pkexec') {

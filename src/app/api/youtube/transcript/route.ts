@@ -147,12 +147,18 @@ interface PlayerFetchResult {
   cookie?: string;
 }
 
+function combineSignal(reqSignal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  return reqSignal ? AbortSignal.any([reqSignal, timeoutSignal]) : timeoutSignal;
+}
+
 async function fetchViaInnertube(
   videoId: string,
   clientName: 'IOS' | 'ANDROID',
   clientVersion: string,
   clientId: string,
-  ua: string
+  ua: string,
+  reqSignal?: AbortSignal
 ): Promise<PlayerFetchResult> {
   try {
     const bodyPayload = {
@@ -172,7 +178,7 @@ async function fetchViaInnertube(
         'Accept-Language': 'en-US,en;q=0.9',
       },
       body: JSON.stringify(bodyPayload),
-      signal: AbortSignal.timeout(6500),
+      signal: combineSignal(reqSignal, 6500),
     });
     if (!res.ok) return { source: clientName, tracks: [], ua };
     const data = await res.json();
@@ -193,14 +199,17 @@ async function fetchViaInnertube(
   }
 }
 
-async function fetchViaWatchPage(videoId: string): Promise<PlayerFetchResult> {
+async function fetchViaWatchPage(
+  videoId: string,
+  reqSignal?: AbortSignal
+): Promise<PlayerFetchResult> {
   try {
     const res = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=en`, {
       headers: {
         'User-Agent': WEB_UA,
         'Accept-Language': 'en-US,en;q=0.9',
       },
-      signal: AbortSignal.timeout(7000),
+      signal: combineSignal(reqSignal, 7000),
     });
     if (!res.ok) return { source: 'WATCH_PAGE', tracks: [], ua: WEB_UA };
 
@@ -267,11 +276,14 @@ async function fetchViaWatchPage(videoId: string): Promise<PlayerFetchResult> {
   }
 }
 
-async function fetchOEmbed(videoId: string): Promise<{ title?: string; author?: string }> {
+async function fetchOEmbed(
+  videoId: string,
+  reqSignal?: AbortSignal
+): Promise<{ title?: string; author?: string }> {
   try {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
-      { signal: AbortSignal.timeout(4500) }
+      { signal: combineSignal(reqSignal, 4500) }
     );
     if (!res.ok) return {};
     const data = await res.json();
@@ -283,7 +295,8 @@ async function fetchOEmbed(videoId: string): Promise<{ title?: string; author?: 
 
 async function downloadCaptionsFromTrack(
   track: CaptionTrack,
-  playerInfo: PlayerFetchResult
+  playerInfo: PlayerFetchResult,
+  reqSignal?: AbortSignal
 ): Promise<RawCaption[]> {
   if (!isAllowedYouTubeUrl(track.baseUrl)) return [];
 
@@ -301,7 +314,7 @@ async function downloadCaptionsFromTrack(
       }
       const capRes = await fetch(urlObj.toString(), {
         headers: capHeaders,
-        signal: AbortSignal.timeout(7000),
+        signal: combineSignal(reqSignal, 7000),
       });
       if (!capRes.ok) return '';
       return (await capRes.text()).trim();
@@ -368,9 +381,9 @@ export async function GET(request: NextRequest) {
 
   // Run ANDROID (fastest + compact XML), IOS, and oEmbed in parallel to avoid sequential timeout spikes
   const [androidResult, iosResult, oembed] = await Promise.all([
-    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA),
-    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA),
-    fetchOEmbed(videoId),
+    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA, request.signal),
+    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA, request.signal),
+    fetchOEmbed(videoId, request.signal),
   ]);
 
   const candidates: PlayerFetchResult[] = [androidResult, iosResult].filter(
@@ -379,7 +392,7 @@ export async function GET(request: NextRequest) {
 
   // Only hit WatchPage if both fast Innertube clients returned 0 tracks
   if (candidates.length === 0) {
-    const watchResult = await fetchViaWatchPage(videoId);
+    const watchResult = await fetchViaWatchPage(videoId, request.signal);
     if (watchResult.tracks.length > 0) {
       candidates.push(watchResult);
     } else {
@@ -401,8 +414,10 @@ export async function GET(request: NextRequest) {
     // Tier 1: If YouTube also has a human-authored Vietnamese track, fetch it in parallel!
     const manualViTrack = pickVietnameseCaptionTrack(cand.tracks);
     const [enCues, viCues] = await Promise.all([
-      downloadCaptionsFromTrack(track, cand),
-      manualViTrack?.baseUrl ? downloadCaptionsFromTrack(manualViTrack, cand) : Promise.resolve([]),
+      downloadCaptionsFromTrack(track, cand, request.signal),
+      manualViTrack?.baseUrl
+        ? downloadCaptionsFromTrack(manualViTrack, cand, request.signal)
+        : Promise.resolve([]),
     ]);
 
     if (enCues.length > 0) {
@@ -420,7 +435,7 @@ export async function GET(request: NextRequest) {
 
   // Last resort: if Innertube tracks returned empty caption bodies (e.g. IP/POT restriction), try WatchPage with cookies
   if (rawCaptions.length === 0 && !candidates.some((c) => c.source === 'WATCH_PAGE')) {
-    const watchResult = await fetchViaWatchPage(videoId);
+    const watchResult = await fetchViaWatchPage(videoId, request.signal);
     candidates.push(watchResult);
     if (watchResult.tracks.length > 0) {
       await tryCandidate(watchResult);

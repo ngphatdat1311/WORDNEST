@@ -277,7 +277,8 @@ export function useAppUpdater(hydrated: boolean) {
     state.status === 'available' ||
     state.status === 'downloading' ||
     state.status === 'installing' ||
-    state.status === 'downloaded';
+    state.status === 'downloaded' ||
+    (state.status === 'error' && Boolean(state.latestVersion));
 
   return {
     state,

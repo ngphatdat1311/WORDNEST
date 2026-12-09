@@ -39,20 +39,26 @@ const GEMINI_TRANSLATE_MODELS = [
 const GOOGLE_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+function combineSignal(reqSignal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  return reqSignal ? AbortSignal.any([reqSignal, timeoutSignal]) : timeoutSignal;
+}
+
 function makeCacheKey(text: string, titleHint?: string): string {
   const normText = text.toLowerCase();
   const normTitle = (titleHint || '').trim().toLowerCase().slice(0, 60);
   return normTitle ? `${normTitle}::${normText}` : normText;
 }
 
-async function translateWithGoogleSingle(text: string): Promise<string> {
+async function translateWithGoogleSingle(text: string, reqSignal?: AbortSignal): Promise<string> {
+  if (reqSignal?.aborted) return '';
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(
       text
     )}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': GOOGLE_UA },
-      signal: AbortSignal.timeout(4500),
+      signal: combineSignal(reqSignal, 4500),
     });
     if (!res.ok) return '';
     const data = await res.json();
@@ -66,15 +72,15 @@ async function translateWithGoogleSingle(text: string): Promise<string> {
   }
 }
 
-async function translateWithMyMemorySingle(text: string): Promise<string> {
-  if (text.length > MAX_MYMEMORY_LENGTH) return '';
+async function translateWithMyMemorySingle(text: string, reqSignal?: AbortSignal): Promise<string> {
+  if (reqSignal?.aborted || text.length > MAX_MYMEMORY_LENGTH) return '';
   try {
     const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
       text
     )}&langpair=en|vi`;
     const res = await fetch(mmUrl, {
-      headers: { 'User-Agent': 'WordNest/2.4' },
-      signal: AbortSignal.timeout(4000),
+      headers: { 'User-Agent': 'WordNest/2.6' },
+      signal: combineSignal(reqSignal, 4000),
     });
     if (!res.ok) return '';
     const data = await res.json();
@@ -91,10 +97,11 @@ async function translateWithMyMemorySingle(text: string): Promise<string> {
  */
 async function translateBatchWithGoogle(
   segments: BatchSegmentInput[],
-  prevContext: string[]
+  prevContext: string[],
+  reqSignal?: AbortSignal
 ): Promise<Record<string, CachedTranslation>> {
   const out: Record<string, CachedTranslation> = {};
-  if (!segments.length) return out;
+  if (!segments.length || reqSignal?.aborted) return out;
 
   const cleanPrev = prevContext
     .map((line) => sanitizeTranslateText(line, 240).replace(/\n+/g, ' '))
@@ -104,6 +111,7 @@ async function translateBatchWithGoogle(
   // Split into safe chunks so URL query stays well below Google's GET URI limits
   const chunkSize = 8;
   for (let start = 0; start < segments.length; start += chunkSize) {
+    if (reqSignal?.aborted) break;
     const chunk = segments.slice(start, start + chunkSize);
     const contextLines =
       start === 0
@@ -117,7 +125,7 @@ async function translateBatchWithGoogle(
 
     let aligned = false;
     if (joined.length <= 2800) {
-      const translatedBlock = await translateWithGoogleSingle(joined);
+      const translatedBlock = await translateWithGoogleSingle(joined, reqSignal);
       if (translatedBlock) {
         const lines = translatedBlock
           .split(/\r?\n/)
@@ -140,16 +148,17 @@ async function translateBatchWithGoogle(
     }
 
     // Safe per-segment fallback if Google merged/split any newline
-    if (!aligned) {
+    if (!aligned && !reqSignal?.aborted) {
       const missing = chunk.filter((s) => !out[s.id]);
       const concurrency = 4;
       for (let i = 0; i < missing.length; i += concurrency) {
+        if (reqSignal?.aborted) break;
         const slice = missing.slice(i, i + concurrency);
         const results = await Promise.all(
           slice.map(async (seg) => {
-            const gVi = await translateWithGoogleSingle(seg.text);
+            const gVi = await translateWithGoogleSingle(seg.text, reqSignal);
             if (gVi) return { id: seg.id, vi: gVi, source: 'google' as const };
-            const mmVi = await translateWithMyMemorySingle(seg.text);
+            const mmVi = await translateWithMyMemorySingle(seg.text, reqSignal);
             if (mmVi) return { id: seg.id, vi: mmVi, source: 'mymemory' as const };
             return null;
           })
@@ -173,9 +182,10 @@ async function translateBatchWithGemini(
   segments: BatchSegmentInput[],
   title?: string,
   channel?: string,
-  prevContext: string[] = []
+  prevContext: string[] = [],
+  reqSignal?: AbortSignal
 ): Promise<Record<string, CachedTranslation> | null> {
-  if (!apiKey || !segments.length) return null;
+  if (!apiKey || !segments.length || reqSignal?.aborted) return null;
 
   const systemInstruction = `You are a professional English-to-Vietnamese YouTube subtitle translator (Netflix / TED Talks / DOL English quality).
 Rules:
@@ -197,6 +207,7 @@ Rules:
   };
 
   for (const model of GEMINI_TRANSLATE_MODELS) {
+    if (reqSignal?.aborted) return null;
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -214,7 +225,7 @@ Rules:
               responseMimeType: 'application/json',
             },
           }),
-          signal: AbortSignal.timeout(12000),
+          signal: combineSignal(reqSignal, 12000),
         }
       );
 
@@ -291,7 +302,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Tier 3 Primary: Google Translate NMT (dramatically more accurate than MyMemory for spoken English)
-  const googleVi = await translateWithGoogleSingle(text);
+  const googleVi = await translateWithGoogleSingle(text, request.signal);
   if (googleVi) {
     translateCache.set(cacheKey, { vi: googleVi, source: 'google' });
     return NextResponse.json(
@@ -306,7 +317,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Last-resort Fallback: MyMemory with strict status/length/match-score validation
-  const mmVi = await translateWithMyMemorySingle(text);
+  const mmVi = await translateWithMyMemorySingle(text, request.signal);
   if (mmVi) {
     translateCache.set(cacheKey, { vi: mmVi, source: 'mymemory' });
     return NextResponse.json(
@@ -423,7 +434,14 @@ export async function POST(request: NextRequest) {
   // Tier 2: Gemini context-aware batch translation (if API key available)
   let remaining = uncached;
   if (remaining.length > 0 && apiKey) {
-    const aiMap = await translateBatchWithGemini(apiKey, remaining, title, channel, prevContext);
+    const aiMap = await translateBatchWithGemini(
+      apiKey,
+      remaining,
+      title,
+      channel,
+      prevContext,
+      request.signal
+    );
     if (aiMap) {
       for (const seg of remaining) {
         const res = aiMap[seg.id];
@@ -439,7 +457,7 @@ export async function POST(request: NextRequest) {
 
   // Tier 3: Google NMT context-aware multi-line batch (with safe per-line & validated MyMemory fallback)
   if (remaining.length > 0) {
-    const googleMap = await translateBatchWithGoogle(remaining, prevContext);
+    const googleMap = await translateBatchWithGoogle(remaining, prevContext, request.signal);
     for (const seg of remaining) {
       const res = googleMap[seg.id];
       if (res?.vi) {

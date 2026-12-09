@@ -12,25 +12,26 @@
 
 | Hệ điều hành | Định dạng | Tải về trực tiếp | Ghi chú |
 | :--- | :---: | :--- | :--- |
-| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.5.0.exe) | Tự động cập nhật ngầm khi có bản mới, tạo shortcut Desktop |
-| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.5.0-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự báo khi có bản mới |
-| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.5.0_amd64.deb) | Cài đặt qua `sudo apt install`, tự báo bản mới & giữ nguyên dữ liệu |
-| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.5.0.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự động cập nhật ngầm |
+| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.6.2.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
+| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.2-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
+| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.6.2_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
+| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.2.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
 
 👉 **Xem toàn bộ danh sách phiên bản và file đính kèm:** [**Trang GitHub Releases**](https://github.com/ngphatdat1311/WORDNEST/releases)
 
 > [!TIP]
-> **Tự động cập nhật không mất dữ liệu trên cả 3 hệ điều hành:**
-> - **Windows (`.exe`) & Linux (`.AppImage`):** App tự động kiểm tra, tải ngầm bản mới và hỏi khởi động lại để cập nhật — không cần xóa đi tải lại.
-> - **macOS (`.dmg`) & Linux (`.deb`):** App tự phát hiện bản mới và hiện nút tải 1 chạm — toàn bộ từ vựng, tiến độ nghe & lịch FSRS v5 được lưu độc lập trong thư mục hệ thống nên giữ nguyên 100% khi cài đè.
+> **Hộp thoại Cập nhật & Tự cài 1 chạm không mất dữ liệu trên cả 3 hệ điều hành (chi phí 0đ):**
+> - Khi có bản mới, WordNest tự động bật hộp thoại **liệt kê đầy đủ mọi thay đổi sắp tới**, kèm thanh tiến độ tải `%` và nút **"Cài đặt ngay"** 1 chạm.
+> - **Windows (`.exe`) & Linux (`.AppImage`):** Tự tải phần thay đổi (`.blockmap`), cài ngầm và tự mở lại app.
+> - **Linux (`.deb`) & macOS (Universal):** Tự tải trực tiếp ngay trong app, kiểm định toàn vẹn **SHA-256** (fail-closed), tự cài & tự khởi động lại — giữ nguyên 100% từ vựng, tiến độ nghe, lịch FSRS v5 và két `.wnbak`.
 
 ---
 
 ## ✨ Tính năng nổi bật
 
-### 1. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL)
-- **Tự động bóc phụ đề thông minh**: Dán bất kỳ đường dẫn video YouTube nào, hệ thống tự động bóc tách phụ đề và dịch nghĩa tiếng Việt tức thì mà không cần nhập thủ công.
-- **Thư viện 17 video tiếng Anh chất lượng cao**: Tuyển chọn các bài nói kinh điển (TED Talks, Steve Jobs, MrBeast, Queen, Daily English...) được xử lý 100% câu thoại, chia từng phân đoạn nhỏ 25 câu giúp học tập không bị quá tải.
+### 1. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL) & Vietsub 4 Tầng
+- **Động cơ dịch Vietsub YouTube 4 tầng có ngữ cảnh**: Tự động ưu tiên phụ đề tiếng Việt gốc từ YouTube (có kiểm định chống lệch intro TED Talks), dịch theo lô bằng **Gemini AI** hoặc **Google Translate NMT đa dòng**, prefetch ngầm 12 câu (`0ms` khi chuyển câu), lưu đệm bền vững bằng IndexedDB và cho phép chỉnh tay bản dịch từng câu.
+- **Thư viện 18 video tiếng Anh chất lượng cao**: Tuyển chọn các bài nói & bài hát kinh điển (TED Talks, Steve Jobs, MrBeast, Queen, Ed Sheeran, Dua Lipa, NHS Daily English...) đã làm sạch 100% câu thoại, chia từng phân đoạn nhỏ 25 câu giúp học tập không bị quá tải.
 - **3 chế độ luyện chép**:
   - *Chạm từ (Word Tap)*: Ghép từ nhanh bằng 1 tay trên điện thoại / laptop.
   - *Điền khuyết (Fill-in-the-blank)*: Tập trung vào từ vựng then chốt, tự động che từ.
