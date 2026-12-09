@@ -23,7 +23,15 @@ export interface UpdaterProgress {
 }
 
 export interface UpdaterState {
-  status: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'error';
+  status:
+    | 'idle'
+    | 'checking'
+    | 'available'
+    | 'downloading'
+    | 'installing'
+    | 'downloaded'
+    | 'up-to-date'
+    | 'error';
   currentVersion: string;
   latestVersion?: string;
   releaseName?: string;
@@ -32,6 +40,8 @@ export interface UpdaterState {
   releaseUrl?: string;
   downloadUrl?: string;
   supportsInAppInstall: boolean;
+  installStrategy?: 'electron-updater-silent' | 'linux-deb-pkexec' | 'darwin-zip-swap' | 'external';
+  installHint?: string;
   progress?: UpdaterProgress;
   error?: string;
   manual?: boolean;
@@ -266,6 +276,7 @@ export function useAppUpdater(hydrated: boolean) {
   const hasAvailableUpdate =
     state.status === 'available' ||
     state.status === 'downloading' ||
+    state.status === 'installing' ||
     state.status === 'downloaded';
 
   return {
@@ -309,7 +320,9 @@ export function UpdateNoticeModal({
   if (!open) return null;
 
   const isDownloading = state.status === 'downloading';
+  const isInstalling = state.status === 'installing';
   const isDownloaded = state.status === 'downloaded';
+  const isBusy = isDownloading || isInstalling;
   const percent = Math.max(0, Math.min(100, Math.round(state.progress?.percent || 0)));
   const formattedDate = formatReleaseDateVi(state.releaseDate);
 
@@ -351,7 +364,13 @@ export function UpdateNoticeModal({
                   className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
                   style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green)' }}
                 >
-                  {isDownloaded ? 'Đã tải xong' : 'Bản cập nhật mới'}
+                  {isInstalling
+                    ? 'Đang cài đặt'
+                    : isDownloaded
+                      ? 'Đã tải xong'
+                      : state.supportsInAppInstall
+                        ? 'Cập nhật 1 chạm'
+                        : 'Bản cập nhật mới'}
                 </span>
                 {formattedDate && (
                   <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -471,29 +490,38 @@ export function UpdateNoticeModal({
             </span>
           </div>
 
-          {/* Live Download Progress Bar */}
-          {isDownloading && (
+          {/* Live Download / Install Progress Box */}
+          {(isDownloading || isInstalling) && (
             <div
               className="rounded-2xl px-4 py-3 border space-y-2"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             >
-              <div className="flex items-center justify-between text-xs font-medium">
+              <div className="flex items-center justify-between text-xs font-medium gap-2">
                 <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Đang tải bộ cài WordNest v{state.latestVersion}...
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>
+                    {isInstalling
+                      ? state.installHint || 'Đang cài đặt bản cập nhật & khởi động lại...'
+                      : `Đang tải WordNest v${state.latestVersion}...`}
+                  </span>
                 </span>
-                <span className="tabular-nums font-semibold">{percent}%</span>
+                {isDownloading && <span className="tabular-nums font-semibold shrink-0">{percent}%</span>}
               </div>
               <div
                 className="w-full h-2.5 rounded-full overflow-hidden"
                 style={{ backgroundColor: 'var(--bg3)' }}
               >
                 <div
-                  className="h-full rounded-full transition-all duration-200"
-                  style={{ width: `${percent}%`, backgroundColor: 'var(--green)' }}
+                  className={`h-full rounded-full transition-all duration-200 ${
+                    isInstalling ? 'animate-pulse' : ''
+                  }`}
+                  style={{
+                    width: `${isInstalling ? 100 : percent}%`,
+                    backgroundColor: 'var(--green)',
+                  }}
                 />
               </div>
-              {state.progress && state.progress.totalBytes > 0 && (
+              {isDownloading && state.progress && state.progress.totalBytes > 0 && (
                 <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
                   <span>
                     {formatBytesMb(state.progress.transferredBytes)} /{' '}
@@ -506,6 +534,20 @@ export function UpdateNoticeModal({
               )}
             </div>
           )}
+
+          {/* Error banner if self-update encountered a recoverable issue */}
+          {state.status === 'error' && state.error && (
+            <div
+              className="rounded-2xl px-3.5 py-2.5 border text-xs leading-relaxed"
+              style={{
+                backgroundColor: 'var(--red-soft)',
+                borderColor: 'var(--red)',
+                color: 'var(--red)',
+              }}
+            >
+              {state.error}
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -516,8 +558,9 @@ export function UpdateNoticeModal({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={isInstalling}
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer disabled:opacity-50"
               style={{
                 borderColor: 'var(--border)',
                 color: 'var(--text2)',
@@ -526,7 +569,7 @@ export function UpdateNoticeModal({
             >
               {isDownloading ? 'Thu gọn chạy ngầm' : isDownloaded ? 'Cài khi đóng app' : 'Để sau'}
             </button>
-            {state.releaseUrl && !isDownloading && (
+            {state.releaseUrl && !isBusy && (
               <a
                 href={state.releaseUrl}
                 target="_blank"
@@ -541,12 +584,17 @@ export function UpdateNoticeModal({
 
           <button
             type="button"
-            disabled={isDownloading}
+            disabled={isBusy}
             onClick={onPrimaryAction}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm transition-opacity hover:opacity-90"
             style={{ backgroundColor: 'var(--green)', color: '#fff' }}
           >
-            {isDownloading ? (
+            {isInstalling ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Đang cài đặt...
+              </>
+            ) : isDownloading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Đang tải ({percent}%)...

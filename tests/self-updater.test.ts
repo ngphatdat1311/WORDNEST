@@ -1,0 +1,241 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const selfUpdater = require('../electron/self-updater.js');
+
+describe('Universal 3-OS Zero-Cost In-App Self-Updater', () => {
+  it('selects the optimal in-app update strategy for Windows, macOS, Linux AppImage & Linux .deb', () => {
+    assert.equal(
+      selfUpdater.detectInstallStrategy({ isPackaged: false, platform: 'win32', arch: 'x64' }),
+      'external'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({ isPackaged: true, platform: 'win32', arch: 'x64' }),
+      'electron-updater-silent'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'linux',
+        arch: 'x64',
+        env: { APPIMAGE: '/home/user/WordNest.AppImage' },
+      }),
+      'electron-updater-silent'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'linux',
+        arch: 'x64',
+        env: {},
+      }),
+      'linux-deb-pkexec'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'linux',
+        arch: 'arm64',
+        env: {},
+      }),
+      'external'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'darwin',
+        arch: 'arm64',
+        execPath: '/Applications/WordNest.app/Contents/MacOS/WordNest',
+      }),
+      'darwin-zip-swap'
+    );
+    // Mounted read-only DMG should NOT attempt in-place swap
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'darwin',
+        arch: 'arm64',
+        execPath: '/Volumes/WordNest 2.6.0/WordNest.app/Contents/MacOS/WordNest',
+      }),
+      'external'
+    );
+  });
+
+  it('enforces strict HTTPS GitHub host allowlist for download & redirect URLs', () => {
+    assert.equal(
+      selfUpdater.isAllowedDownloadUrl(
+        'https://github.com/ngphatdat1311/WORDNEST/releases/download/v2.6.0/wordnest_2.6.0_amd64.deb'
+      ),
+      true
+    );
+    assert.equal(
+      selfUpdater.isAllowedDownloadUrl(
+        'https://objects.githubusercontent.com/github-production-release-asset/12345'
+      ),
+      true
+    );
+    assert.equal(
+      selfUpdater.isAllowedDownloadUrl('http://github.com/ngphatdat1311/WORDNEST/releases/latest'),
+      false
+    );
+    assert.equal(
+      selfUpdater.isAllowedDownloadUrl('https://evil-github.com/payload.deb'),
+      false
+    );
+    assert.equal(selfUpdater.isAllowedDownloadUrl('https://127.0.0.1/payload.zip'), false);
+  });
+
+  it('picks the exact platform asset and preserves GitHub SHA-256 digest metadata', () => {
+    const mockRelease = {
+      assets: [
+        {
+          name: 'WordNest-2.6.0-universal-mac.zip',
+          size: 224423697,
+          browser_download_url:
+            'https://github.com/ngphatdat1311/WORDNEST/releases/download/v2.6.0/WordNest-2.6.0-universal-mac.zip',
+          digest:
+            'sha256:251e765e1a44ce6ceb69393e5ef6a5e37a7703eaea8ca4cc4cff2a6eec0d8223',
+        },
+        {
+          name: 'wordnest_2.6.0_amd64.deb',
+          size: 106866732,
+          browser_download_url:
+            'https://github.com/ngphatdat1311/WORDNEST/releases/download/v2.6.0/wordnest_2.6.0_amd64.deb',
+          digest:
+            'sha256:898387af84b22e4db35e9e9d76b1c086b06f3fcbae7eb0109325ea890d6fe4c2',
+        },
+      ],
+    };
+
+    const deb = selfUpdater.pickSelfUpdateAsset(mockRelease, 'linux-deb-pkexec');
+    assert.equal(deb?.name, 'wordnest_2.6.0_amd64.deb');
+    assert.ok(deb?.digest.startsWith('sha256:'));
+
+    const macZip = selfUpdater.pickSelfUpdateAsset(mockRelease, 'darwin-zip-swap');
+    assert.equal(macZip?.name, 'WordNest-2.6.0-universal-mac.zip');
+    assert.ok(macZip?.digest.startsWith('sha256:'));
+  });
+
+  it('verifies file SHA-256 and latest-mac.yml SHA-512 digests and rejects tampered files', async () => {
+    const tmpFile = path.join(os.tmpdir(), `wn-digest-test-${Date.now()}.bin`);
+    const payload = Buffer.from('wordnest-verified-release-binary-payload');
+    fs.writeFileSync(tmpFile, payload);
+
+    try {
+      const expectedSha256 = crypto.createHash('sha256').update(payload).digest('hex');
+      const expectedSha512B64 = crypto.createHash('sha512').update(payload).digest('base64');
+
+      const sha256Spec = selfUpdater.parseExpectedDigest(`sha256:${expectedSha256}`);
+      assert.ok(sha256Spec);
+      assert.equal((await selfUpdater.verifyFileDigest(tmpFile, sha256Spec)).ok, true);
+
+      const yml = `
+version: 2.6.0
+files:
+  - url: WordNest-2.6.0-universal-mac.zip
+    sha512: ${expectedSha512B64}
+    size: ${payload.length}
+`;
+      const ymlSpec = selfUpdater.parseLatestYmlSha512(yml, 'WordNest-2.6.0-universal-mac.zip');
+      assert.ok(ymlSpec);
+      assert.equal((await selfUpdater.verifyFileDigest(tmpFile, ymlSpec)).ok, true);
+
+      // Tamper 1 byte -> must fail verification
+      fs.writeFileSync(tmpFile, Buffer.from('wordnest-TAMPERED-release-binary-payload'));
+      assert.equal((await selfUpdater.verifyFileDigest(tmpFile, sha256Spec)).ok, false);
+      assert.equal((await selfUpdater.verifyFileDigest(tmpFile, ymlSpec)).ok, false);
+    } finally {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    }
+  });
+
+  it('handles Linux .deb pkexec install success, user cancel (126), and missing pkexec cleanly', async () => {
+    const calls: Array<{ cmd: string; args: string[] }> = [];
+    const okRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      execFileRunner: async (cmd: string, args: string[]) => {
+        calls.push({ cmd, args });
+        return { error: null, code: 0, errnoCode: null, stdout: 'Setting up wordnest', stderr: '' };
+      },
+    });
+    assert.equal(okRes.ok, true);
+    assert.equal(calls[0].cmd, 'pkexec');
+    assert.equal(calls[0].args[0], 'apt-get');
+
+    const cancelRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      execFileRunner: async () => ({
+        error: new Error('cancelled'),
+        code: 126,
+        errnoCode: null,
+        stdout: '',
+        stderr: 'Request dismissed',
+      }),
+    });
+    assert.equal(cancelRes.ok, false);
+    assert.equal(cancelRes.cancelled, true);
+
+    const missingRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      execFileRunner: async () => ({
+        error: new Error('ENOENT'),
+        code: 1,
+        errnoCode: 'ENOENT',
+        stdout: '',
+        stderr: '',
+      }),
+    });
+    assert.equal(missingRes.ok, false);
+    assert.ok(missingRes.error?.includes('pkexec'));
+  });
+
+  it('prepares macOS atomic .app swap using env vars (zero shell interpolation) and flushes before exit', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-mac-swap-test-'));
+    const targetApp = path.join(tmpRoot, 'WordNest.app');
+    fs.mkdirSync(path.join(targetApp, 'Contents', 'MacOS'), { recursive: true });
+    const fakeZip = path.join(tmpRoot, 'update.zip');
+    fs.writeFileSync(fakeZip, 'fake-zip');
+
+    let flushed = false;
+    let spawnedCmd = '';
+    let spawnedEnv: Record<string, string | undefined> = {};
+
+    try {
+      const res = await selfUpdater.installMacZipUpdate({
+        zipPath: fakeZip,
+        targetAppPath: targetApp,
+        pid: 42424,
+        onBeforeExit: async () => {
+          flushed = true;
+        },
+        execFileRunner: async (cmd: string, args: string[]) => {
+          if (cmd === '/usr/bin/ditto') {
+            const stageDir = args[2];
+            fs.mkdirSync(path.join(stageDir, 'WordNest.app', 'Contents', 'MacOS'), {
+              recursive: true,
+            });
+          }
+          return { error: null, code: 0, errnoCode: null, stdout: '', stderr: '' };
+        },
+        spawnImpl: (cmd: string, _args: string[], opts: { env: Record<string, string> }) => {
+          spawnedCmd = cmd;
+          spawnedEnv = opts.env;
+          return { unref() {} };
+        },
+      });
+
+      assert.equal(res.ok, true);
+      assert.equal(res.shouldExitNow, true);
+      assert.equal(flushed, true);
+      assert.equal(spawnedCmd, '/bin/sh');
+      assert.equal(spawnedEnv.WN_OLD_PID, '42424');
+      assert.equal(spawnedEnv.WN_TARGET_APP, targetApp);
+      assert.ok(spawnedEnv.WN_NEW_APP?.endsWith('WordNest.app'));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+});

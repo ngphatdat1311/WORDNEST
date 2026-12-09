@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.1] - 2026-12-09
+
+- **Tự cập nhật 1 chạm ngay trong ứng dụng cho cả 3 hệ điều hành (Universal 0-Cost In-App Self-Updater)**:
+  - **Windows (`.exe` NSIS)**: Bật chế độ cài ngầm `quitAndInstall(true, true)` (`/S`) kết hợp tải vi sai `.blockmap` — bấm **"Cài đặt ngay"** để app tự tải phần thay đổi, tự cài ngầm không cần bấm Next và tự mở lại ngay vào bản mới.
+  - **Linux `.deb` (Ubuntu/Debian)**: Bổ sung cơ chế tự tải gói `.deb` trực tiếp ngay trong [`UpdateNoticeModal`](src/components/UpdateNoticeModal.tsx) (kèm thanh tiến độ `%` và kiểm định toàn vẹn **SHA-256**), gọi `pkexec apt-get install -y` (chỉ cần nhập 1 lần mật khẩu hệ thống, giữ nguyên app nếu bấm Hủy) và tự khởi động lại WordNest — song song với tự cập nhật `.AppImage`.
+  - **macOS (Universal chưa ký, 0đ)**: Bổ sung động cơ tự tải gói `.zip` ngay trong app, kiểm định toàn vẹn **SHA-256 / SHA-512**, giải nén bằng `ditto` và thay thế nguyên tử `WordNest.app` + tự khởi động lại (không cần mở trình duyệt hay kéo thả `.dmg`, tránh dính `com.apple.quarantine`).
+  - Bổ sung mô-đun [`electron/self-updater.js`](electron/self-updater.js) kèm bộ kiểm thử đơn vị [`tests/self-updater.test.ts`](tests/self-updater.test.ts) và trạng thái `Đang cài đặt` trực quan trong hộp thoại cập nhật.
+
 ## [2.6.0] - 2026-12-09
 
 - **Hộp thoại Cập nhật trực quan ngay trong ứng dụng (In-App Update Modal & What's New)**:

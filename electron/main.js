@@ -5,9 +5,21 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const net = require('net');
+const os = require('os');
 const fs = require('fs');
 const { createBackupVaultManager } = require('./backup-vault');
 const { createDurableStorage, isValidJsonObjectString } = require('./durable-storage');
+const {
+  detectInstallStrategy,
+  downloadFileWithProgress,
+  installLinuxDebPackage,
+  installMacZipUpdate,
+  parseExpectedDigest,
+  parseLatestYmlSha512,
+  pickSelfUpdateAsset,
+  resolveMacAppBundlePath,
+  verifyFileDigest,
+} = require('./self-updater');
 
 // Allow Flashcard auto-pronounce, speaker buttons & Air Combat audio without Chromium autoplay blocking
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -874,23 +886,35 @@ function pickOsDownloadUrl(release) {
   return findAsset(/\.deb$/i) || findAsset(/\.AppImage$/i) || release.html_url;
 }
 
-function supportsSilentAutoUpdate() {
-  if (!app.isPackaged) return false;
-  if (process.platform === 'win32') return true;
-  if (process.platform === 'linux') return Boolean(process.env.APPIMAGE) && process.arch === 'x64';
-  // Unsigned macOS builds cannot pass Squirrel.Mac code-signature verification;
-  // return false so user gets the in-app changelog modal with 1-click DMG download instead.
-  return false;
+function getInstallStrategy() {
+  return detectInstallStrategy({
+    isPackaged: app.isPackaged,
+    platform: process.platform,
+    arch: process.arch,
+    env: process.env,
+    execPath: process.execPath,
+  });
+}
+
+function supportsElectronAutoUpdater() {
+  return getInstallStrategy() === 'electron-updater-silent';
+}
+
+function supportsInAppSelfUpdate() {
+  return getInstallStrategy() !== 'external';
 }
 
 let updaterInitialized = false;
 let manualCheckPending = false;
 let installAfterDownload = false;
+let selfUpdateInProgress = false;
+let latestReleaseCache = null;
 let updateReadyToInstallOnQuit = false;
 let updaterState = {
   status: 'idle',
   currentVersion: app.getVersion(),
   supportsInAppInstall: false,
+  installStrategy: 'external',
 };
 
 function emitUpdaterState(patch) {
@@ -898,7 +922,8 @@ function emitUpdaterState(patch) {
     ...updaterState,
     ...patch,
     currentVersion: app.getVersion(),
-    supportsInAppInstall: supportsSilentAutoUpdate(),
+    supportsInAppInstall: supportsInAppSelfUpdate(),
+    installStrategy: getInstallStrategy(),
   };
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('wordnest:updater-status', updaterState);
@@ -925,19 +950,214 @@ async function flushAllBeforeUpdate() {
 }
 
 async function performQuitAndInstall() {
+  emitUpdaterState({
+    status: 'installing',
+    installHint: 'Đang cài đặt ngầm & khởi động lại WordNest...',
+  });
   await flushAllBeforeUpdate();
   // Mark flush complete so before-quit doesn't cancel quitAndInstall!
   updateReadyToInstallOnQuit = false;
   isFlushingBeforeQuit = true;
   stopExtensionCaptureServer();
   stopEmbeddedServer();
-  autoUpdater.quitAndInstall(false, true);
+  // isSilent=true runs Windows NSIS silently (/S) with zero wizard clicks,
+  // and isForceRunAfter=true relaunches WordNest automatically!
+  autoUpdater.quitAndInstall(true, true);
+}
+
+async function resolveAssetIntegritySpec(release, asset, strategy) {
+  const direct = parseExpectedDigest(asset?.digest);
+  if (direct) return direct;
+
+  // Secondary fallback: parse SHA-512 from electron-builder's latest-mac.yml / latest-linux.yml
+  const ymlName = strategy === 'darwin-zip-swap' ? 'latest-mac.yml' : 'latest-linux.yml';
+  const assets = Array.isArray(release?.assets) ? release.assets : [];
+  const ymlAsset = assets.find((a) => String(a?.name || '').toLowerCase() === ymlName);
+  if (ymlAsset?.browser_download_url) {
+    try {
+      const ymlPath = path.join(os.tmpdir(), 'wordnest-updates', `${Date.now()}-${ymlName}`);
+      await downloadFileWithProgress(ymlAsset.browser_download_url, ymlPath, {
+        userAgent: `WordNest-Desktop/${app.getVersion()}`,
+        timeoutMs: 10000,
+      });
+      const ymlText = fs.readFileSync(ymlPath, 'utf8');
+      try {
+        fs.unlinkSync(ymlPath);
+      } catch {
+        // Ignore cleanup error
+      }
+      const parsed = parseLatestYmlSha512(ymlText, asset.name);
+      if (parsed) return parsed;
+    } catch {
+      // Ignore secondary metadata fetch failure
+    }
+  }
+  return null;
+}
+
+async function runCustomInAppSelfUpdate(strategy) {
+  if (selfUpdateInProgress) return { ok: true };
+  selfUpdateInProgress = true;
+  let downloadedPath = null;
+
+  try {
+    const release = latestReleaseCache || (await fetchLatestGithubRelease());
+    latestReleaseCache = release;
+    const asset = pickSelfUpdateAsset(release, strategy);
+    if (!asset) {
+      selfUpdateInProgress = false;
+      return openExternalUpdateDownload();
+    }
+
+    const safeFileName = path.basename(asset.name).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const updatesDir = path.join(os.tmpdir(), 'wordnest-updates');
+    fs.mkdirSync(updatesDir, { recursive: true, mode: 0o755 });
+    downloadedPath = path.join(updatesDir, safeFileName);
+
+    emitUpdaterState({
+      status: 'downloading',
+      progress: { percent: 0, transferredBytes: 0, totalBytes: asset.size || 0, bytesPerSecond: 0 },
+      error: undefined,
+      installHint: undefined,
+    });
+
+    await downloadFileWithProgress(asset.url, downloadedPath, {
+      userAgent: `WordNest-Desktop/${app.getVersion()}`,
+      onProgress: (progress) => {
+        emitUpdaterState({ status: 'downloading', progress });
+      },
+    });
+
+    // Verify cryptographic integrity (SHA-256 from GitHub Release digest or SHA-512 from latest-*.yml)
+    emitUpdaterState({
+      status: 'installing',
+      progress: {
+        percent: 100,
+        transferredBytes: asset.size || 0,
+        totalBytes: asset.size || 0,
+        bytesPerSecond: 0,
+      },
+      installHint: 'Đang kiểm tra chữ ký toàn vẹn SHA-256...',
+    });
+
+    const expectedSpec = await resolveAssetIntegritySpec(release, asset, strategy);
+    if (expectedSpec) {
+      const check = await verifyFileDigest(downloadedPath, expectedSpec);
+      if (!check.ok) {
+        try {
+          fs.unlinkSync(downloadedPath);
+        } catch {
+          // Ignore cleanup
+        }
+        emitUpdaterState({
+          status: 'error',
+          error: 'Tệp cập nhật không khớp mã kiểm tra SHA-256 (có thể do lỗi mạng). Vui lòng thử lại.',
+          installHint: undefined,
+        });
+        return { ok: false, error: 'Checksum mismatch' };
+      }
+    }
+
+    if (strategy === 'linux-deb-pkexec') {
+      emitUpdaterState({
+        status: 'installing',
+        installHint:
+          'Đang cài đặt gói .deb — vui lòng nhập mật khẩu hệ thống Ubuntu/Linux để hoàn tất...',
+      });
+      const installRes = await installLinuxDebPackage(downloadedPath);
+      try {
+        fs.unlinkSync(downloadedPath);
+      } catch {
+        // Ignore cleanup
+      }
+      if (installRes.cancelled) {
+        emitUpdaterState({ status: 'available', progress: undefined, installHint: undefined });
+        return { ok: false, cancelled: true };
+      }
+      if (!installRes.ok) {
+        emitUpdaterState({
+          status: 'error',
+          error: installRes.error || 'Cài đặt gói .deb thất bại.',
+          installHint: undefined,
+        });
+        return { ok: false, error: installRes.error };
+      }
+
+      emitUpdaterState({
+        status: 'installing',
+        installHint: 'Cài đặt hoàn tất! Đang sao lưu & khởi động lại WordNest...',
+      });
+      await flushAllBeforeUpdate();
+      isFlushingBeforeQuit = true;
+      stopExtensionCaptureServer();
+      stopEmbeddedServer();
+      const relaunchExec = fs.existsSync('/opt/WordNest/wordnest')
+        ? '/opt/WordNest/wordnest'
+        : process.execPath;
+      app.relaunch({ execPath: relaunchExec });
+      app.exit(0);
+      return { ok: true };
+    }
+
+    if (strategy === 'darwin-zip-swap') {
+      const targetAppPath = resolveMacAppBundlePath(process.execPath);
+      if (!targetAppPath) {
+        selfUpdateInProgress = false;
+        return openExternalUpdateDownload();
+      }
+      emitUpdaterState({
+        status: 'installing',
+        installHint: 'Đang giải nén & cập nhật WordNest.app — app sẽ tự khởi động lại...',
+      });
+      const macRes = await installMacZipUpdate({
+        zipPath: downloadedPath,
+        targetAppPath,
+        pid: process.pid,
+        onBeforeExit: flushAllBeforeUpdate,
+      });
+      if (macRes.cancelled) {
+        emitUpdaterState({ status: 'available', progress: undefined, installHint: undefined });
+        return { ok: false, cancelled: true };
+      }
+      if (!macRes.ok) {
+        emitUpdaterState({
+          status: 'error',
+          error: macRes.error || 'Cập nhật WordNest.app trên macOS thất bại.',
+          installHint: undefined,
+        });
+        return { ok: false, error: macRes.error };
+      }
+      if (macRes.shouldExitNow) {
+        isFlushingBeforeQuit = true;
+        stopExtensionCaptureServer();
+        stopEmbeddedServer();
+        app.exit(0);
+      }
+      return { ok: true };
+    }
+
+    return openExternalUpdateDownload();
+  } catch (err) {
+    if (downloadedPath) {
+      try {
+        if (fs.existsSync(downloadedPath)) fs.unlinkSync(downloadedPath);
+      } catch {
+        // Ignore cleanup
+      }
+    }
+    const msg = err instanceof Error ? err.message : 'Tải & cài đặt bản cập nhật thất bại.';
+    emitUpdaterState({ status: 'error', error: msg, installHint: undefined });
+    return { ok: false, error: msg };
+  } finally {
+    selfUpdateInProgress = false;
+  }
 }
 
 async function checkGithubReleaseMetadata(manual = false) {
-  emitUpdaterState({ status: 'checking', error: undefined, manual });
+  emitUpdaterState({ status: 'checking', error: undefined, installHint: undefined, manual });
   try {
     const release = await fetchLatestGithubRelease();
+    latestReleaseCache = release;
     const latestTag = String(release?.tag_name || '').replace(/^v/i, '').trim();
     const currentVer = app.getVersion();
     if (latestTag && compareSemver(latestTag, currentVer) > 0) {
@@ -953,6 +1173,7 @@ async function checkGithubReleaseMetadata(manual = false) {
         downloadUrl: pickOsDownloadUrl(release),
         progress: undefined,
         error: undefined,
+        installHint: undefined,
         manual,
       });
     }
@@ -960,12 +1181,14 @@ async function checkGithubReleaseMetadata(manual = false) {
       status: 'up-to-date',
       latestVersion: currentVer,
       error: undefined,
+      installHint: undefined,
       manual,
     });
   } catch (err) {
     return emitUpdaterState({
       status: 'error',
       error: err instanceof Error ? err.message : 'Không thể kết nối GitHub Releases lúc này.',
+      installHint: undefined,
       manual,
     });
   }
@@ -1003,8 +1226,12 @@ function setupAutoUpdater() {
   });
   ipcMain.handle('wordnest:updater-download', async (event) => {
     if (!isTrustedIpcSender(event)) return { ok: false };
-    if (!supportsSilentAutoUpdate()) {
+    const strategy = getInstallStrategy();
+    if (strategy === 'external') {
       return openExternalUpdateDownload();
+    }
+    if (strategy === 'linux-deb-pkexec' || strategy === 'darwin-zip-swap') {
+      return runCustomInAppSelfUpdate(strategy);
     }
     if (updaterState.status === 'downloaded') {
       await performQuitAndInstall();
@@ -1016,6 +1243,7 @@ function setupAutoUpdater() {
         status: 'downloading',
         progress: { percent: 0, transferredBytes: 0, totalBytes: 0, bytesPerSecond: 0 },
         error: undefined,
+        installHint: undefined,
       });
       await autoUpdater.downloadUpdate();
       return { ok: true };
@@ -1024,6 +1252,7 @@ function setupAutoUpdater() {
       emitUpdaterState({
         status: 'error',
         error: err instanceof Error ? err.message : 'Tải bản cập nhật thất bại.',
+        installHint: undefined,
       });
       return { ok: false };
     }
@@ -1061,6 +1290,7 @@ function setupAutoUpdater() {
     // Always enrich from GitHub Release API so the user sees the full formatted Vietnamese changelog!
     try {
       const gh = await fetchLatestGithubRelease();
+      latestReleaseCache = gh;
       const ghNotes = await resolveReleaseNotes(gh, latestVer);
       if (ghNotes) releaseNotes = ghNotes;
       if (gh?.html_url) releaseUrl = gh.html_url;
@@ -1081,6 +1311,7 @@ function setupAutoUpdater() {
       downloadUrl,
       progress: undefined,
       error: undefined,
+      installHint: undefined,
       manual: wasManual,
     });
   });
@@ -1092,6 +1323,7 @@ function setupAutoUpdater() {
       status: 'up-to-date',
       latestVersion: app.getVersion(),
       error: undefined,
+      installHint: undefined,
       manual: wasManual,
     });
   });
@@ -1142,12 +1374,12 @@ function setupAutoUpdater() {
 }
 
 async function triggerUpdateCheck(manual = false) {
-  if (!app.isPackaged || !supportsSilentAutoUpdate()) {
+  if (!app.isPackaged || !supportsElectronAutoUpdater()) {
     return checkGithubReleaseMetadata(manual);
   }
   try {
     manualCheckPending = manual;
-    emitUpdaterState({ status: 'checking', error: undefined, manual });
+    emitUpdaterState({ status: 'checking', error: undefined, installHint: undefined, manual });
     await autoUpdater.checkForUpdates();
     return updaterState;
   } catch {
