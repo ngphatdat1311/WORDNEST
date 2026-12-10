@@ -7,7 +7,9 @@ import {
   isNoiseCaption,
   isValidMyMemoryTranslation,
   mergeIntoSentences,
+  pickFallbackNonEnglishTrack,
   pickVietnameseCaptionTrack,
+  sanitizeAiTranscriptSegments,
   sanitizeTranslateText,
 } from '../src/lib/vietsub-align.ts';
 
@@ -159,5 +161,55 @@ describe('Tier 3 — Translation Safety & MyMemory Validation', () => {
       }),
       'Xin chào thế giới'
     );
+  });
+});
+
+describe('Universal No-Subtitle Rescue (Non-English Fallback & AI Audio Sanitizer)', () => {
+  it('picks best non-English fallback track (manual Vietnamese first, then other manual, then ASR)', () => {
+    const pickedVi = pickFallbackNonEnglishTrack([
+      { languageCode: 'ja', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=ja' },
+      { languageCode: 'vi', baseUrl: 'https://www.youtube.com/api/timedtext?lang=vi' },
+      { languageCode: 'fr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=fr' },
+    ]);
+    assert.equal(pickedVi?.languageCode, 'vi');
+
+    const pickedManual = pickFallbackNonEnglishTrack([
+      { languageCode: 'ko', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=ko' },
+      { languageCode: 'es', baseUrl: 'https://www.youtube.com/api/timedtext?lang=es' },
+    ]);
+    assert.equal(pickedManual?.languageCode, 'es');
+
+    assert.equal(
+      pickFallbackNonEnglishTrack([
+        { languageCode: 'en', baseUrl: 'https://www.youtube.com/api/timedtext?lang=en' },
+      ]),
+      null
+    );
+  });
+
+  it('sanitizes, sorts, deduplicates, and clamps AI multimodal audio transcript segments safely', () => {
+    const segs = sanitizeAiTranscriptSegments(
+      [
+        {
+          start: 8.8,
+          end: 11.2,
+          text: "Don't let your dreams be dreams.",
+          vi: 'Đừng để ước mơ chỉ là giấc mơ.',
+        },
+        { start: 3.5, end: 9.5, text: 'Just do it!', vi: 'Cứ làm đi!' },
+        { start: 3.6, end: 5.0, text: 'Just do it!', vi: 'Duplicate should drop' },
+        { start: -5, end: 2, text: 'Invalid negative start' },
+        { start: 12, end: 14, text: '[Music]' },
+      ],
+      60
+    );
+
+    assert.equal(segs.length, 2);
+    assert.equal(segs[0].id, 'seg-1');
+    assert.equal(segs[0].text, 'Just do it!');
+    assert.equal(segs[0].viSource, 'ai');
+    assert.ok(segs[0].end <= 8.95, `Expected clamped end <= 8.95, got ${segs[0].end}`);
+    assert.equal(segs[1].id, 'seg-2');
+    assert.equal(segs[1].vi, 'Đừng để ước mơ chỉ là giấc mơ.');
   });
 });

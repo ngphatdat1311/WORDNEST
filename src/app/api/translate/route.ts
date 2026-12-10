@@ -31,9 +31,9 @@ const MAX_BATCH_SEGMENTS = 15;
 const MAX_POST_BYTES = 32 * 1024;
 
 const GEMINI_TRANSLATE_MODELS = [
-  'gemini-2.5-flash-lite',
   'gemini-flash-lite-latest',
-  'gemini-2.0-flash-lite',
+  'gemini-flash-latest',
+  'gemini-3.5-flash-lite',
 ] as const;
 
 const GOOGLE_UA =

@@ -908,8 +908,9 @@ export function ProgressView() {
               setTestingGemini(true);
               try {
                 const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-                if (cloudSync.geminiApiKey?.trim()) {
-                  headers['x-gemini-key'] = cloudSync.geminiApiKey.trim();
+                const cleanGeminiKey = (cloudSync.geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+                if (cleanGeminiKey) {
+                  headers['x-gemini-key'] = cleanGeminiKey;
                 }
                 const res = await fetch('/api/ai-coach', {
                   method: 'POST',

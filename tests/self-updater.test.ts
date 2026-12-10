@@ -238,4 +238,37 @@ files:
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('resolves macOS LSUIElement Helper binary to prevent stray black exec Dock icon', () => {
+    const macMain = '/Applications/WordNest.app/Contents/MacOS/WordNest';
+    const macHelper =
+      '/Applications/WordNest.app/Contents/Frameworks/WordNest Helper.app/Contents/MacOS/WordNest Helper';
+
+    assert.equal(
+      selfUpdater.resolveEmbeddedNodeExecPath({
+        platform: 'darwin',
+        execPath: macMain,
+        existsSync: (p: string) => p === macHelper,
+      }),
+      macHelper
+    );
+
+    // Falls back safely when Helper binary is absent or on Linux/Windows
+    assert.equal(
+      selfUpdater.resolveEmbeddedNodeExecPath({
+        platform: 'darwin',
+        execPath: macMain,
+        existsSync: () => false,
+      }),
+      macMain
+    );
+    assert.equal(
+      selfUpdater.resolveEmbeddedNodeExecPath({
+        platform: 'linux',
+        execPath: '/opt/WordNest/wordnest',
+        existsSync: () => true,
+      }),
+      '/opt/WordNest/wordnest'
+    );
+  });
 });

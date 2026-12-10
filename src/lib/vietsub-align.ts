@@ -449,3 +449,107 @@ export function isValidMyMemoryTranslation(data: unknown): string | null {
   }
   return trimmed;
 }
+
+/**
+ * Layer 2 rescue: When a YouTube video has NO English track at all, picks the best
+ * non-English track (preferring manual over ASR, and Vietnamese first) so YouTube's
+ * built-in `tlang=en` translation can still produce timestamped English segments.
+ */
+export function pickFallbackNonEnglishTrack<
+  T extends { languageCode: string; kind?: string; baseUrl?: string },
+>(tracks: T[]): T | null {
+  const valid = tracks.filter(
+    (t) => t && t.baseUrl && t.languageCode && !t.languageCode.toLowerCase().startsWith('en')
+  );
+  if (!valid.length) return null;
+
+  const isVi = (t: T) => t.languageCode.toLowerCase().startsWith('vi');
+  return (
+    valid.find((t) => isVi(t) && t.kind !== 'asr') ||
+    valid.find((t) => t.kind !== 'asr') ||
+    valid.find((t) => isVi(t)) ||
+    valid[0]
+  );
+}
+
+/**
+ * Layer 3 sanitizer: Validates, cleans, sorts, and clamps AI-generated multimodal
+ * YouTube audio transcript segments so malformed timestamps or empty lines never leak into UI.
+ */
+export function sanitizeAiTranscriptSegments(
+  rawSegments: unknown,
+  durationSec?: number
+): TranscriptSegment[] {
+  if (!Array.isArray(rawSegments)) return [];
+  const maxDur =
+    typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 5
+      ? durationSec + 2
+      : 7200;
+
+  interface CandidateSeg {
+    start: number;
+    end: number;
+    text: string;
+    vi?: string;
+  }
+
+  const candidates: CandidateSeg[] = [];
+  for (const item of rawSegments) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const rawStart = Number(obj.start);
+    const rawEnd = Number(obj.end);
+    const text = cleanCaptionText(typeof obj.text === 'string' ? obj.text : '');
+    if (!text || isNoiseCaption(text)) continue;
+    if (!Number.isFinite(rawStart) || rawStart < 0 || rawStart > maxDur) continue;
+
+    const start = Math.max(0, rawStart);
+    const fallbackEnd = Math.min(maxDur, start + Math.max(1.5, text.split(/\s+/).length * 0.42));
+    const end =
+      Number.isFinite(rawEnd) && rawEnd > start + 0.35
+        ? Math.min(maxDur, rawEnd)
+        : fallbackEnd;
+
+    const rawVi = typeof obj.vi === 'string' ? sanitizeTranslateText(obj.vi, 500) : '';
+    candidates.push({
+      start,
+      end: Math.max(start + 0.5, end),
+      text,
+      ...(rawVi ? { vi: rawVi } : {}),
+    });
+  }
+
+  candidates.sort((a, b) => a.start - b.start || a.end - b.end);
+
+  // Deduplicate first so overlap clamping always compares against the real next segment
+  const deduped: CandidateSeg[] = [];
+  for (const cur of candidates) {
+    const prev = deduped[deduped.length - 1];
+    if (
+      prev &&
+      prev.text.toLowerCase() === cur.text.toLowerCase() &&
+      Math.abs(cur.start - prev.start) < 2
+    ) {
+      continue;
+    }
+    deduped.push(cur);
+  }
+
+  const out: TranscriptSegment[] = [];
+  for (let i = 0; i < deduped.length; i++) {
+    const cur = deduped[i];
+    const next = i + 1 < deduped.length ? deduped[i + 1] : null;
+    const clampedEnd =
+      next && next.start > cur.start + 0.6 ? Math.min(cur.end, next.start + 0.1) : cur.end;
+
+    out.push({
+      id: `seg-${out.length + 1}`,
+      start: Number(cur.start.toFixed(2)),
+      end: Number(Math.max(cur.start + 0.5, clampedEnd).toFixed(2)),
+      text: cur.text,
+      ...(cur.vi ? { vi: cur.vi, viSource: 'ai' as const } : {}),
+    });
+  }
+
+  return out;
+}

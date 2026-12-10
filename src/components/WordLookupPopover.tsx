@@ -190,8 +190,9 @@ export function WordLookupPopover({
     }));
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (geminiApiKey?.trim()) {
-        headers['x-gemini-key'] = geminiApiKey.trim();
+      const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+      if (cleanGeminiKey) {
+        headers['x-gemini-key'] = cleanGeminiKey;
       }
       const res = await fetch('/api/ai-coach', {
         method: 'POST',

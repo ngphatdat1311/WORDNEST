@@ -123,8 +123,8 @@ function buildLocalFallback(req: AiCoachRequest): AiCoachResponse {
 
 const GEMINI_COACH_MODELS = [
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash',
+  'gemini-flash-latest',
+  'gemini-3.5-flash-lite',
 ] as const;
 
 async function callGeminiCoach(

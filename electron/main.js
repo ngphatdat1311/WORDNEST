@@ -17,6 +17,7 @@ const {
   parseExpectedDigest,
   parseLatestYmlSha512,
   pickSelfUpdateAsset,
+  resolveEmbeddedNodeExecPath,
   resolveMacAppBundlePath,
   verifyFileDigest,
 } = require('./self-updater');
@@ -466,7 +467,8 @@ async function startEmbeddedServer() {
     const url = `http://127.0.0.1:${port}`;
 
     // Ignore stdout so an undrained stdout pipe can NEVER deadlock the embedded server
-    serverProcess = spawn(process.execPath, [serverEntry], {
+    // Use the LSUIElement Helper binary on macOS so no stray black `exec` icon appears in the Dock
+    serverProcess = spawn(resolveEmbeddedNodeExecPath(), [serverEntry], {
       cwd: standaloneDir,
       windowsHide: true,
       env: {

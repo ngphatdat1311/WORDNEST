@@ -12,10 +12,10 @@
 
 | Hệ điều hành | Định dạng | Tải về trực tiếp | Ghi chú |
 | :--- | :---: | :--- | :--- |
-| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.6.2.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
-| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.2-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
-| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.6.2_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
-| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.2.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
+| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.6.3.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
+| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.3-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
+| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.6.3_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
+| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.6.3.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
 
 👉 **Xem toàn bộ danh sách phiên bản và file đính kèm:** [**Trang GitHub Releases**](https://github.com/ngphatdat1311/WORDNEST/releases)
 

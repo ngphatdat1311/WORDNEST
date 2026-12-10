@@ -560,6 +560,55 @@ async function installMacZipUpdate({
   return { ok: true, shouldExitNow: true };
 }
 
+/**
+ * Resolves the executable used to spawn Electron's embedded Next.js server (`ELECTRON_RUN_AS_NODE=1`).
+ * On macOS, spawning the main GUI executable (`WordNest.app/Contents/MacOS/WordNest`) causes
+ * LaunchServices to register a second black `exec` Dock icon. Using the bundled Helper binary
+ * (`... Helper.app`, which carries `LSUIElement=true`) runs the exact same Node runtime invisibly.
+ */
+function resolveEmbeddedNodeExecPath({
+  platform = process.platform,
+  execPath = process.execPath,
+  existsSync = fs.existsSync,
+} = {}) {
+  if (platform === 'darwin' && execPath) {
+    const exeName = path.posix.basename(execPath.replace(/\\/g, '/'));
+    const contentsDir = path.posix.resolve(execPath.replace(/\\/g, '/'), '..', '..');
+    const helperCandidates = [
+      path.posix.join(
+        contentsDir,
+        'Frameworks',
+        `${exeName} Helper.app`,
+        'Contents',
+        'MacOS',
+        `${exeName} Helper`
+      ),
+      path.posix.join(
+        contentsDir,
+        'Frameworks',
+        'WordNest Helper.app',
+        'Contents',
+        'MacOS',
+        'WordNest Helper'
+      ),
+      path.posix.join(
+        contentsDir,
+        'Frameworks',
+        'Electron Helper.app',
+        'Contents',
+        'MacOS',
+        'Electron Helper'
+      ),
+    ];
+    for (const candidate of helperCandidates) {
+      if (existsSync(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return execPath;
+}
+
 module.exports = {
   MAC_ATOMIC_SWAP_SCRIPT,
   detectInstallStrategy,
@@ -570,6 +619,7 @@ module.exports = {
   parseExpectedDigest,
   parseLatestYmlSha512,
   pickSelfUpdateAsset,
+  resolveEmbeddedNodeExecPath,
   resolveMacAppBundlePath,
   verifyFileDigest,
 };

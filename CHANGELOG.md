@@ -10,6 +10,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.3] - 2026-12-10
+
+- **Hỗ trợ dịch & luyện nghe MỌI video YouTube — kể cả video KHÔNG có phụ đề (Universal 5-Layer YouTube Engine)**:
+  - **Tầng 1 (Mở rộng trích xuất phụ đề YouTube)**: Chạy song song 3 client **`ANDROID` + `ANDROID_VR` + `IOS`** (khắc phục lỗi video Shorts / nhạc / video mới bị chặn PO Token gây tình trạng *"link được link không"*).
+  - **Tầng 2 (Cứu video chỉ có phụ đề ngôn ngữ khác)**: Tự động chuyển ngữ sang tiếng Anh qua `tlang=en` của YouTube khi video chỉ có phụ đề tiếng Việt/Nhật/Hàn/Pháp... (giữ nguyên Vietsub gốc nếu nguồn là tiếng Việt).
+  - **Tầng 3 (AI nghe trực tiếp âm thanh video KHÔNG phụ đề — Gemini Multimodal)**: Khi video YouTube hoàn toàn không có phụ đề (CC), tự động gọi **Gemini `gemini-flash-latest`** nghe trực tiếp âm thanh video và tạo trọn bộ câu tiếng Anh đúng mốc thời gian **kèm Vietsub ngữ cảnh** trong 1 lần (hỗ trợ video dài bằng cửa sổ 15 phút đầu an toàn, có nút tạo bằng AI + ô nhập key miễn phí ngay trong Studio).
+  - **Nâng cấp toàn bộ model AI lên alias mới nhất (`gemini-flash-latest` / `gemini-flash-lite-latest` / `gemini-3.5-flash-lite`)** cho cả 3 API `/api/youtube/transcript`, `/api/translate`, và `/api/ai-coach` (khắc phục lỗi Google ngừng `gemini-2.5-flash` trả 404).
+- **Xóa sạch biểu tượng `exec` màu đen thừa trên thanh Dock macOS**:
+  - Sửa [`electron/main.js`](electron/main.js) chạy máy chủ nội bộ qua **`WordNest Helper.app`** (đã có cờ ẩn nền `LSUIElement = true`) thay vì file chạy chính `WordNest`, triệt tiêu hoàn toàn icon terminal `exec` thứ 2 xuất hiện cạnh WordNest trên Dock macOS.
+
 ## [2.6.2] - 2026-12-09
 
 - **Gia cố bảo mật Fail-Closed cho Tự cập nhật 1 chạm**:

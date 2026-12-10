@@ -195,6 +195,7 @@ export function DictationPlayerStudio({
   const updateLessonSegments = useWordNestStore((s) => s.updateLessonSegments);
   const showToast = useWordNestStore((s) => s.showToast);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
 
   const isAudioLesson = lesson.sourceType === 'audio';
 
@@ -251,6 +252,8 @@ export function DictationPlayerStudio({
   const [drawerSearch, setDrawerSearch] = useState('');
   const [activePart, setActivePart] = useState<number | 'all'>('all');
   const [refreshingFull, setRefreshingFull] = useState(false);
+  const [aiTranscribing, setAiTranscribing] = useState(false);
+  const [inlineGeminiKey, setInlineGeminiKey] = useState('');
   const [maskVideoSubtitles, setMaskVideoSubtitles] = useState(false);
   const [showManualModal, setShowManualModal] = useState(lesson.segments.length === 0);
   const [manualText, setManualText] = useState('');
@@ -263,9 +266,14 @@ export function DictationPlayerStudio({
     if (!lesson.youtubeId || !lesson.isCustom) return;
     setRefreshingFull(true);
     try {
+      const headers: Record<string, string> = {};
+      const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+      if (cleanGeminiKey) {
+        headers['x-gemini-key'] = cleanGeminiKey;
+      }
       const res = await fetch(
         `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}`,
-        { signal: AbortSignal.timeout(25000) }
+        { headers, signal: AbortSignal.timeout(55000) }
       );
       if (!res.ok) {
         showToast(`Không thể cập nhật phụ đề (HTTP ${res.status})`, 'error');
@@ -278,7 +286,12 @@ export function DictationPlayerStudio({
         setViCache({});
         inFlightViIdsRef.current.clear();
         selectSegment(Math.min(segIndex, data.segments.length - 1));
-        showToast(`Đã bóc trọn bộ ${data.segments.length} câu Full Video từ YouTube!`, 'success');
+        showToast(
+          data.transcriptSource === 'ai-audio'
+            ? `AI đã nghe trực tiếp video và tạo ${data.segments.length} câu phụ đề Anh – Việt!`
+            : `Đã bóc trọn bộ ${data.segments.length} câu Full Video từ YouTube!`,
+          'success'
+        );
       } else {
         showToast(data.warning || 'Không tìm thấy thêm phụ đề mới cho video này', 'default');
       }
@@ -286,6 +299,54 @@ export function DictationPlayerStudio({
       showToast('Lỗi kết nối khi cập nhật phụ đề', 'error');
     } finally {
       setRefreshingFull(false);
+    }
+  };
+
+  const handleAiTranscribeVideo = async (overrideKey?: string) => {
+    if (!lesson.youtubeId) return;
+    const keyToUse = (overrideKey ?? geminiApiKey ?? '').replace(/[^\x21-\x7E]/g, '');
+    if (overrideKey && keyToUse) {
+      updateCloudSync({ geminiApiKey: keyToUse });
+    }
+    setAiTranscribing(true);
+    try {
+      const headers: Record<string, string> = {};
+      if (keyToUse) {
+        headers['x-gemini-key'] = keyToUse;
+      }
+      const res = await fetch(
+        `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}&forceAi=1`,
+        { headers, signal: AbortSignal.timeout(58000) }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        showToast('AI không thể xử lý video này lúc này. Vui lòng thử lại sau vài giây!', 'error');
+        return;
+      }
+      if (Array.isArray(data.segments) && data.segments.length > 0) {
+        updateLessonSegments(lesson.id, data.segments);
+        viCacheRef.current = {};
+        setViCache({});
+        inFlightViIdsRef.current.clear();
+        selectSegment(0);
+        setShowManualModal(false);
+        setShowVi(true);
+        showToast(
+          data.warning ||
+            `AI đã nghe trực tiếp video và tạo ${data.segments.length} câu phụ đề Anh – Việt!`,
+          'success'
+        );
+      } else {
+        showToast(
+          data.warning ||
+            'AI chưa bóc được lời thoại từ video này. Hãy kiểm tra Gemini API Key hoặc video có đang ở chế độ Công khai không!',
+          'error'
+        );
+      }
+    } catch {
+      showToast('Quá thời gian xử lý AI hoặc lỗi kết nối mạng. Vui lòng thử lại!', 'error');
+    } finally {
+      setAiTranscribing(false);
     }
   };
 
@@ -1036,8 +1097,9 @@ export function DictationPlayerStudio({
           .map((s) => s.text);
 
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (geminiApiKey?.trim()) {
-          headers['x-gemini-key'] = geminiApiKey.trim();
+        const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+        if (cleanGeminiKey) {
+          headers['x-gemini-key'] = cleanGeminiKey;
         }
 
         const res = await fetch('/api/translate', {
@@ -1576,16 +1638,49 @@ export function DictationPlayerStudio({
 
           {/* Interactive Dictation Card */}
           {!currentSeg ? (
-            <div className="bg-warm-card rounded-2xl p-8 text-center space-y-3">
+            <div className="bg-warm-card rounded-2xl p-8 text-center space-y-4">
               <p className="font-medium">Bài nghe này chưa có câu phụ đề nào</p>
-              <button
-                type="button"
-                onClick={() => setShowManualModal(true)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                Dán phụ đề / SRT thủ công
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {!isAudioLesson && lesson.youtubeId && (
+                  <button
+                    type="button"
+                    disabled={aiTranscribing}
+                    onClick={() => {
+                      if (geminiApiKey?.trim()) {
+                        void handleAiTranscribeVideo();
+                      } else {
+                        setShowManualModal(true);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {aiTranscribing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        AI đang nghe video...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        AI nghe video &amp; tạo phụ đề
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(true)}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold border cursor-pointer"
+                  style={{
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                    backgroundColor: 'var(--bg)',
+                  }}
+                >
+                  Dán phụ đề / SRT thủ công
+                </button>
+              </div>
             </div>
           ) : (
             <div className="bg-warm-card rounded-2xl p-4 sm:p-6 space-y-4">
@@ -2526,7 +2621,11 @@ export function DictationPlayerStudio({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-serif-display font-semibold text-lg">Dán phụ đề / SRT thủ công</h3>
+              <h3 className="font-serif-display font-semibold text-lg">
+                {lesson.segments.length === 0
+                  ? 'Tạo phụ đề & Vietsub cho video này'
+                  : 'Dán phụ đề / SRT thủ công'}
+              </h3>
               <button
                 type="button"
                 aria-label="Đóng"
@@ -2536,8 +2635,107 @@ export function DictationPlayerStudio({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {!isAudioLesson && lesson.youtubeId && (
+              <div
+                className="rounded-2xl p-4 border space-y-3"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                }}
+              >
+                <div className="flex items-start gap-2.5">
+                  <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                  <div className="space-y-1 text-xs leading-relaxed">
+                    <p className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
+                      AI nghe trực tiếp âm thanh video &amp; tự tạo phụ đề Anh – Việt
+                    </p>
+                    <p style={{ color: 'var(--text2)' }}>
+                      Hoạt động kể cả khi video YouTube <strong>không bật phụ đề (CC)</strong>. AI sẽ tự nghe âm thanh, chia câu đúng mốc thời gian và dịch Vietsub chuẩn ngữ cảnh.
+                    </p>
+                  </div>
+                </div>
+
+                {!geminiApiKey?.trim() ? (
+                  <div className="space-y-2">
+                    <input
+                      type="password"
+                      value={inlineGeminiKey}
+                      onChange={(e) => setInlineGeminiKey(e.target.value)}
+                      onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === 'Enter' && !aiTranscribing) {
+                          e.preventDefault();
+                          void handleAiTranscribeVideo(inlineGeminiKey);
+                        }
+                      }}
+                      placeholder="Dán Gemini API Key miễn phí (AIza...) — chỉ cần nhập 1 lần"
+                      className="w-full rounded-xl px-3 py-2 text-xs border outline-none"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-medium underline"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        Lấy Gemini Key miễn phí (10 giây) →
+                      </a>
+                      <button
+                        type="button"
+                        disabled={aiTranscribing}
+                        onClick={() => void handleAiTranscribeVideo(inlineGeminiKey)}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        {aiTranscribing ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            AI đang nghe video (~15–30s)...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {inlineGeminiKey.trim()
+                              ? 'Lưu key & Tạo phụ đề AI ngay'
+                              : 'Thử tạo bằng AI máy chủ'}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={aiTranscribing}
+                    onClick={() => void handleAiTranscribeVideo()}
+                    className="w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {aiTranscribing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        AI đang nghe trực tiếp âm thanh video (~15–30 giây)...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        AI nghe video &amp; tạo phụ đề Anh – Việt ngay
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-              Hỗ trợ dán trực tiếp nội dung file <strong>.SRT, .VTT, .LRC</strong> (giữ nguyên timestamp chuẩn xác) hoặc lời thoại tiếng Anh mỗi dòng 1 câu!
+              Hoặc dán trực tiếp nội dung file <strong>.SRT, .VTT, .LRC</strong> (giữ nguyên timestamp chuẩn xác) hoặc lời thoại tiếng Anh mỗi dòng 1 câu:
             </p>
             <textarea
               rows={7}

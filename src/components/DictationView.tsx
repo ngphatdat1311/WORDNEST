@@ -77,6 +77,7 @@ export function DictationView() {
   const updateLessonSegments = useWordNestStore((s) => s.updateLessonSegments);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
   const showToast = useWordNestStore((s) => s.showToast);
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const [urlInput, setUrlInput] = useState('');
   const [loadingVideo, setLoadingVideo] = useState(false);
@@ -313,12 +314,19 @@ export function DictationView() {
     setLoadingVideo(true);
     try {
       const fetchTranscriptOnce = async () => {
-        const timeoutSignal = AbortSignal.timeout(25000);
+        // Give enough headroom (55s) when a zero-caption video triggers Gemini multimodal audio transcription
+        const timeoutSignal = AbortSignal.timeout(55000);
         const combinedSignal =
           typeof AbortSignal.any === 'function'
             ? AbortSignal.any([controller.signal, timeoutSignal])
             : controller.signal;
+        const headers: Record<string, string> = {};
+        const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+        if (cleanGeminiKey) {
+          headers['x-gemini-key'] = cleanGeminiKey;
+        }
         const res = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
+          headers,
           signal: combinedSignal,
         });
         const rawText = await res.text();
@@ -384,7 +392,17 @@ export function DictationView() {
       setUrlInput('');
 
       if (typeof parsed.warning === 'string' && parsed.warning) {
-        showToast(parsed.warning, 'default');
+        showToast(parsed.warning, newLesson.segments.length > 0 ? 'success' : 'default');
+      } else if (parsed.transcriptSource === 'ai-audio') {
+        showToast(
+          `AI đã nghe trực tiếp video và tạo ${newLesson.segments.length} câu phụ đề Anh – Việt!`,
+          'success'
+        );
+      } else if (parsed.transcriptSource === 'youtube-translated') {
+        showToast(
+          `Đã tự động chuyển ngữ phụ đề video sang tiếng Anh (${newLesson.segments.length} câu)!`,
+          'success'
+        );
       } else if (parsed.hasNativeVietsub === true) {
         showToast(
           `Đã bóc ${newLesson.segments.length} câu + phụ đề tiếng Việt gốc từ YouTube!`,
@@ -398,7 +416,7 @@ export function DictationView() {
       const isTimeout = err instanceof Error && err.name === 'TimeoutError';
       showToast(
         isTimeout
-          ? 'YouTube phản hồi quá chậm (>25 giây). Vui lòng kiểm tra mạng rồi bấm thử lại!'
+          ? 'Video phản hồi quá chậm (>55 giây). Vui lòng thử lại hoặc dùng video ngắn hơn!'
           : 'Không kết nối được tới máy chủ nội bộ để lấy phụ đề. Hãy kiểm tra mạng hoặc khởi động lại app.',
         'error'
       );
