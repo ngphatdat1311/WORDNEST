@@ -30,6 +30,7 @@ import {
   formatTime,
 } from '@/lib/dictation-engine';
 import { getLocalAudioBlob } from '@/lib/storage-adapter';
+import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
 import { AudioUploadModal } from './dictation/AudioUploadModal';
@@ -81,6 +82,9 @@ export function DictationView() {
 
   const [urlInput, setUrlInput] = useState('');
   const [loadingVideo, setLoadingVideo] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [loadStage, setLoadStage] = useState('');
+  const [loadElapsedSec, setLoadElapsedSec] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [viewFilter, setViewFilter] = useState<ViewFilter>('all');
@@ -312,56 +316,73 @@ export function DictationView() {
     ytFetchAbortRef.current = controller;
 
     setLoadingVideo(true);
+    setLoadProgress(8);
+    setLoadStage('Đang khởi tạo kết nối...');
+    setLoadElapsedSec(0);
+
+    const startedAt = Date.now();
+    const ticker = setInterval(() => {
+      if (!mountedRef.current || controller.signal.aborted) return;
+      setLoadElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
+      setLoadProgress((prev) => (prev >= 92 ? prev : Math.min(92, prev + 2)));
+    }, 650);
+
     try {
-      const fetchTranscriptOnce = async () => {
-        // Give enough headroom (55s) when a zero-caption video triggers Gemini multimodal audio transcription
-        const timeoutSignal = AbortSignal.timeout(55000);
+      const headers: Record<string, string> = {};
+      const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+      if (cleanGeminiKey) {
+        headers['x-gemini-key'] = cleanGeminiKey;
+      }
+
+      const runOnce = () => {
+        const timeoutSignal = AbortSignal.timeout(45000);
         const combinedSignal =
           typeof AbortSignal.any === 'function'
             ? AbortSignal.any([controller.signal, timeoutSignal])
             : controller.signal;
-        const headers: Record<string, string> = {};
-        const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
-        if (cleanGeminiKey) {
-          headers['x-gemini-key'] = cleanGeminiKey;
-        }
-        const res = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
-          headers,
-          signal: combinedSignal,
-        });
-        const rawText = await res.text();
-        let parsed: Record<string, unknown> | null = null;
-        try {
-          parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
-        } catch {
-          parsed = null;
-        }
-        return { res, parsed };
+        return fetchYoutubeTranscriptWithProgress(
+          `/api/youtube/transcript?url=${encodeURIComponent(vid)}`,
+          {
+            headers,
+            signal: combinedSignal,
+            onProgress: (pct, stage) => {
+              if (!mountedRef.current || controller.signal.aborted) return;
+              setLoadProgress((prev) => Math.max(prev, pct));
+              if (stage) setLoadStage(stage);
+            },
+          }
+        );
       };
 
-      let attempt = await fetchTranscriptOnce().catch((err) => {
-        if (controller.signal.aborted) throw err;
+      let result = await runOnce().catch((err) => {
+        if (controller.signal.aborted || (err instanceof Error && err.name === 'TimeoutError')) {
+          throw err;
+        }
         return null;
       });
-      if (!attempt || attempt.res.status >= 500 || !attempt.parsed) {
+
+      // Only retry quickly on immediate transient 5xx/network hiccups (<5s), NEVER double-wait a slow timeout!
+      if ((!result || result.status >= 500) && Date.now() - startedAt < 5000) {
         if (controller.signal.aborted) return;
-        await new Promise((r) => setTimeout(r, 750));
+        setLoadStage('Kết nối chập chờn — đang tự động thử lại...');
+        await new Promise((r) => setTimeout(r, 600));
         if (controller.signal.aborted) return;
-        attempt = await fetchTranscriptOnce();
+        result = await runOnce();
       }
 
       if (!mountedRef.current || controller.signal.aborted) return;
 
-      const { res, parsed } = attempt;
+      const parsed = result?.data || null;
+      const status = result?.status ?? 500;
       if (!parsed) {
         showToast(
-          `Máy chủ phụ đề phản hồi chậm (HTTP ${res.status}). Vui lòng bấm thử lại sau vài giây!`,
+          `Máy chủ phụ đề phản hồi chậm (HTTP ${status}). Vui lòng bấm thử lại sau vài giây!`,
           'error'
         );
         return;
       }
 
-      if (!res.ok) {
+      if (!result?.ok) {
         showToast(
           typeof parsed.error === 'string' ? parsed.error : 'Không thể tải video này',
           'error'
@@ -416,13 +437,17 @@ export function DictationView() {
       const isTimeout = err instanceof Error && err.name === 'TimeoutError';
       showToast(
         isTimeout
-          ? 'Video phản hồi quá chậm (>55 giây). Vui lòng thử lại hoặc dùng video ngắn hơn!'
+          ? 'Video phản hồi quá chậm (>45 giây). Vui lòng thử lại hoặc dùng video ngắn hơn!'
           : 'Không kết nối được tới máy chủ nội bộ để lấy phụ đề. Hãy kiểm tra mạng hoặc khởi động lại app.',
         'error'
       );
     } finally {
+      clearInterval(ticker);
       if (mountedRef.current && ytFetchAbortRef.current === controller) {
         setLoadingVideo(false);
+        setLoadProgress(0);
+        setLoadStage('');
+        setLoadElapsedSec(0);
       }
     }
   };
@@ -518,48 +543,96 @@ export function DictationView() {
         </button>
       </div>
 
-      {/* Paste YouTube URL Bar */}
-      <form
-        onSubmit={handleLoadYoutubeUrl}
-        className="bg-warm-card rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row gap-2.5"
-      >
-        <div className="relative flex-1">
-          <Link2
-            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            style={{ color: 'var(--text3)' }}
-          />
-          <input
-            type="text"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="Dán link YouTube bất kỳ (youtube.com/watch?v=... hoặc shorts/...)"
-            className="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm border outline-none transition-colors"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loadingVideo || !urlInput.trim()}
-          className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-opacity disabled:opacity-50 cursor-pointer shrink-0"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          {loadingVideo ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Đang bóc phụ đề Full...
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4" />
-              Tạo bài Full Video
-            </>
-          )}
-        </button>
-      </form>
+      {/* Paste YouTube URL Bar + Real-Time Streaming Progress Bar */}
+      <div className="bg-warm-card rounded-2xl p-3 sm:p-4 space-y-3">
+        <form onSubmit={handleLoadYoutubeUrl} className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Link2
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text3)' }}
+            />
+            <input
+              type="text"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="Dán link YouTube bất kỳ (youtube.com/watch?v=... hoặc shorts/...)"
+              className="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm border outline-none transition-colors"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loadingVideo || !urlInput.trim()}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-opacity disabled:opacity-50 cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            {loadingVideo ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Đang xử lý ({loadProgress}%)...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                Tạo bài Full Video
+              </>
+            )}
+          </button>
+        </form>
+
+        {loadingVideo && (
+          <div
+            className="rounded-xl px-3.5 py-2.5 border space-y-2"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span
+                className="inline-flex items-center gap-1.5 font-medium min-w-0 truncate"
+                style={{ color: 'var(--accent)' }}
+              >
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span className="truncate">{loadStage || 'Đang phân tích video YouTube...'}</span>
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="tabular-nums font-semibold" style={{ color: 'var(--text2)' }}>
+                  {loadProgress}% · {loadElapsedSec}s
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    ytFetchAbortRef.current?.abort();
+                    setLoadingVideo(false);
+                    setLoadProgress(0);
+                    setLoadStage('');
+                    setLoadElapsedSec(0);
+                    showToast('Đã hủy tải phụ đề.', 'default');
+                  }}
+                  className="px-2 py-0.5 rounded-lg border text-[11px] font-medium cursor-pointer"
+                  style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+            <div
+              className="w-full h-2 rounded-full overflow-hidden"
+              style={{ backgroundColor: 'var(--bg3)' }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.max(5, Math.min(100, loadProgress))}%`,
+                  backgroundColor: 'var(--accent)',
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Search & Filter Bar */}
       <div className="space-y-3">

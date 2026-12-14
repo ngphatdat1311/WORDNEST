@@ -473,6 +473,26 @@ export function pickFallbackNonEnglishTrack<
 }
 
 /**
+ * Sanity-checks whether a downloaded caption cue array is genuinely usable speech
+ * rather than a mis-detected ASR stub (e.g., YouTube labeling a 77s English clip as
+ * German ASR with 1 garbled 4-word cue).
+ */
+export function isUsableCaptionSet(cues: RawCaption[], durationSec?: number): boolean {
+  if (!cues.length) return false;
+  const totalWords = cues.reduce(
+    (sum, c) => sum + c.text.trim().split(/\s+/).filter(Boolean).length,
+    0
+  );
+  if (totalWords < 3) return false;
+  const dur = typeof durationSec === 'number' && Number.isFinite(durationSec) ? durationSec : 0;
+  // For videos >= 40s, a valid speech transcript should have at least ~8 words across >= 2 cues
+  if (dur >= 40 && (totalWords < 8 || cues.length < 2)) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Layer 3 sanitizer: Validates, cleans, sorts, and clamps AI-generated multimodal
  * YouTube audio transcript segments so malformed timestamps or empty lines never leak into UI.
  */

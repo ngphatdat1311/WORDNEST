@@ -5,6 +5,7 @@ import {
   cleanCaptionText,
   dedupeRollingRawCaptions,
   isNoiseCaption,
+  isUsableCaptionSet,
   isValidMyMemoryTranslation,
   mergeIntoSentences,
   pickFallbackNonEnglishTrack,
@@ -211,5 +212,29 @@ describe('Universal No-Subtitle Rescue (Non-English Fallback & AI Audio Sanitize
     assert.ok(segs[0].end <= 8.95, `Expected clamped end <= 8.95, got ${segs[0].end}`);
     assert.equal(segs[1].id, 'seg-2');
     assert.equal(segs[1].vi, 'Đừng để ước mơ chỉ là giấc mơ.');
+  });
+
+  it('rejects garbled 1-cue ASR stubs on >=40s videos so fast AI audio transcription takes over', () => {
+    // Mirrors tvX9io728gI (77s video where YouTube ASR misdetected German with 1 garbled cue)
+    assert.equal(
+      isUsableCaptionSet([{ start: 5.5, dur: 34, text: 'als sap customer information' }], 77),
+      false
+    );
+    // Short 10s clip with 1 clear sentence is still usable
+    assert.equal(
+      isUsableCaptionSet([{ start: 1.0, dur: 3.5, text: 'Hello everyone welcome back!' }], 10),
+      true
+    );
+    // Normal 77s transcript with multiple cues is usable
+    assert.equal(
+      isUsableCaptionSet(
+        [
+          { start: 2, dur: 4, text: 'As we see in this clip the customer is not always right.' },
+          { start: 7, dur: 5, text: 'Daniel has to explain why the sensor cannot stay warm.' },
+        ],
+        77
+      ),
+      true
+    );
   });
 });

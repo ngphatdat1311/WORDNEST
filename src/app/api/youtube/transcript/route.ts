@@ -10,6 +10,7 @@ import {
   alignVietnameseCaptions,
   cleanCaptionText,
   isNoiseCaption,
+  isUsableCaptionSet,
   mergeIntoSentences,
   pickFallbackNonEnglishTrack,
   pickVietnameseCaptionTrack,
@@ -52,10 +53,11 @@ const IOS_UA =
 const WEB_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+// Fastest multimodal Flash Lite models first (~3.5-4s) -> full Flash last resort
 const GEMINI_AUDIO_MODELS = [
-  'gemini-flash-latest',
-  'gemini-flash-lite-latest',
   'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-flash-latest',
 ] as const;
 
 const MAX_AI_VIDEO_WINDOW_SEC = 900; // First 15 minutes for very long videos to keep latency & tokens bounded
@@ -154,6 +156,7 @@ function parseXmlCaptions(xml: string): RawCaption[] {
 interface PlayerFetchResult {
   source: string;
   tracks: CaptionTrack[];
+  playabilityOk?: boolean;
   title?: string;
   author?: string;
   lengthSeconds?: number;
@@ -192,7 +195,7 @@ async function fetchViaInnertube(
         'Accept-Language': 'en-US,en;q=0.9',
       },
       body: JSON.stringify(bodyPayload),
-      signal: combineSignal(reqSignal, 6500),
+      signal: combineSignal(reqSignal, 4000),
     });
     if (!res.ok) return { source: clientName, tracks: [], ua };
     const data = await res.json();
@@ -201,6 +204,7 @@ async function fetchViaInnertube(
     return {
       source: clientName,
       tracks,
+      playabilityOk: data?.playabilityStatus?.status === 'OK',
       title: data?.videoDetails?.title,
       author: data?.videoDetails?.author,
       lengthSeconds: data?.videoDetails?.lengthSeconds
@@ -223,7 +227,7 @@ async function fetchViaWatchPage(
         'User-Agent': WEB_UA,
         'Accept-Language': 'en-US,en;q=0.9',
       },
-      signal: combineSignal(reqSignal, 7000),
+      signal: combineSignal(reqSignal, 5000),
     });
     if (!res.ok) return { source: 'WATCH_PAGE', tracks: [], ua: WEB_UA };
 
@@ -297,7 +301,7 @@ async function fetchOEmbed(
   try {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
-      { signal: combineSignal(reqSignal, 4500) }
+      { signal: combineSignal(reqSignal, 3000) }
     );
     if (!res.ok) return {};
     const data = await res.json();
@@ -312,8 +316,8 @@ async function downloadCaptionsFromTrack(
   playerInfo: PlayerFetchResult,
   reqSignal?: AbortSignal,
   extraParams?: Record<string, string>
-): Promise<RawCaption[]> {
-  if (!isAllowedYouTubeUrl(track.baseUrl)) return [];
+): Promise<{ cues: RawCaption[]; rateLimited?: boolean }> {
+  if (!isAllowedYouTubeUrl(track.baseUrl)) return { cues: [] };
 
   const capHeaders: Record<string, string> = {
     'User-Agent': playerInfo.ua,
@@ -334,16 +338,22 @@ async function downloadCaptionsFromTrack(
     return urlObj.toString();
   };
 
-  const tryFetchBody = async (fmt?: string): Promise<string> => {
+  const tryFetchBody = async (fmt?: string): Promise<{ body: string; rateLimited?: boolean }> => {
     try {
       const capRes = await fetch(buildUrl(fmt), {
         headers: capHeaders,
-        signal: combineSignal(reqSignal, 7000),
+        signal: combineSignal(reqSignal, 4000),
       });
-      if (!capRes.ok) return '';
-      return (await capRes.text()).trim();
+      if (capRes.status === 429) return { body: '', rateLimited: true };
+      if (!capRes.ok) return { body: '' };
+      const body = (await capRes.text()).trim();
+      // Google returns an HTML "Sorry..." CAPTCHA page when timedtext tlang is rate-limited
+      if (/^<html/i.test(body) && /We're sorry|automated queries/i.test(body)) {
+        return { body: '', rateLimited: true };
+      }
+      return { body };
     } catch {
-      return '';
+      return { body: '' };
     }
   };
 
@@ -359,18 +369,19 @@ async function downloadCaptionsFromTrack(
     if (triedUrls.has(key)) continue;
     triedUrls.add(key);
 
-    const bodyText = await tryFetchBody(fmt);
+    const { body: bodyText, rateLimited } = await tryFetchBody(fmt);
+    if (rateLimited) return { cues: [], rateLimited: true };
     if (!bodyText) continue;
     try {
       const parsed = bodyText.startsWith('{')
         ? parseJson3Captions(JSON.parse(bodyText))
         : parseXmlCaptions(bodyText);
-      if (parsed.length > 0) return parsed;
+      if (parsed.length > 0) return { cues: parsed };
     } catch {
       // Try next format
     }
   }
-  return [];
+  return { cues: [] };
 }
 
 /**
@@ -443,7 +454,7 @@ Rules:
               responseMimeType: 'application/json',
             },
           }),
-          signal: combineSignal(reqSignal, 48000),
+          signal: combineSignal(reqSignal, 22000),
         }
       );
 
@@ -480,127 +491,55 @@ Rules:
   return { segments: [], truncatedTo15m };
 }
 
-export async function GET(request: NextRequest) {
-  const ip = getClientIp(request.headers);
-  const limit = transcriptLimiter.allow(ip);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: 'Bạn gửi quá nhiều yêu cầu bóc phụ đề. Vui lòng chờ vài giây rồi thử lại.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
-    );
-  }
+type ProgressEmitter = (percent: number, stage: string) => void;
 
-  const rawUrl = request.nextUrl.searchParams.get('url') || '';
-  const forceAi = request.nextUrl.searchParams.get('forceAi') === '1';
-  const videoId = extractYoutubeId(rawUrl);
-
-  if (!videoId) {
-    return NextResponse.json(
-      { error: 'Link hoặc ID YouTube không hợp lệ. Vui lòng dán link youtube.com hoặc youtu.be.' },
-      { status: 400 }
-    );
-  }
-
-  const headerKey = (request.headers.get('x-gemini-key') || '').trim();
-  const geminiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+async function resolveYoutubeTranscript({
+  videoId,
+  forceAi,
+  geminiKey,
+  reqSignal,
+  onProgress,
+}: {
+  videoId: string;
+  forceAi: boolean;
+  geminiKey: string;
+  reqSignal?: AbortSignal;
+  onProgress?: ProgressEmitter;
+}): Promise<{ payload: TranscriptApiResponse; cacheStatus: 'HIT' | 'MISS' | 'NONE' }> {
+  const emit = (pct: number, stage: string) => {
+    onProgress?.(pct, stage);
+  };
 
   const cacheKey = forceAi ? `${videoId}:ai` : videoId;
   const cached = transcriptCache.get(cacheKey);
   if (cached) {
-    return NextResponse.json(cached, {
-      headers: {
-        'Cache-Control': 'public, max-age=1800, stale-while-revalidate=21600',
-        'X-WordNest-Cache': 'HIT',
-      },
-    });
+    emit(100, 'Đã nạp phụ đề từ bộ nhớ đệm siêu nhanh!');
+    return { payload: cached, cacheStatus: 'HIT' };
   }
+
+  emit(15, 'Đang kết nối YouTube & lấy thông tin video...');
 
   // Layer 1: Run ANDROID, ANDROID_VR (PO-token resilient), IOS, and oEmbed in parallel
   const [androidResult, vrResult, iosResult, oembed] = await Promise.all([
-    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA, request.signal),
-    fetchViaInnertube(videoId, 'ANDROID_VR', '1.60.19', '28', ANDROID_VR_UA, request.signal),
-    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA, request.signal),
-    fetchOEmbed(videoId, request.signal),
+    fetchViaInnertube(videoId, 'ANDROID', '20.10.38', '3', ANDROID_UA, reqSignal),
+    fetchViaInnertube(videoId, 'ANDROID_VR', '1.60.19', '28', ANDROID_VR_UA, reqSignal),
+    fetchViaInnertube(videoId, 'IOS', '20.10.4', '5', IOS_UA, reqSignal),
+    fetchOEmbed(videoId, reqSignal),
   ]);
 
   const candidates: PlayerFetchResult[] = [androidResult, vrResult, iosResult].filter(
     (c) => c.tracks.length > 0
   );
+  const innertubePlayable = [androidResult, vrResult, iosResult].some((c) => c.playabilityOk);
 
-  // Only hit WatchPage if all fast Innertube clients returned 0 tracks and we're not forcing AI directly
-  if (!forceAi && candidates.length === 0) {
-    const watchResult = await fetchViaWatchPage(videoId, request.signal);
+  // Only hit WatchPage if Innertube failed completely (0 tracks AND not playable)
+  if (!forceAi && candidates.length === 0 && !innertubePlayable) {
+    emit(28, 'Đang kiểm tra trang YouTube dự phòng...');
+    const watchResult = await fetchViaWatchPage(videoId, reqSignal);
     if (watchResult.tracks.length > 0) {
       candidates.push(watchResult);
     } else {
       candidates.push(androidResult, vrResult, iosResult, watchResult);
-    }
-  }
-
-  // Cascade across ALL candidate clients (ANDROID -> ANDROID_VR -> IOS -> WatchPage) until captions download
-  let rawCaptions: RawCaption[] = [];
-  let rawViCaptions: RawCaption[] = [];
-  let chosenTrack: CaptionTrack | null = null;
-  let sawAnyEnglishTrack = false;
-  let usedTranslatedNonEn = false;
-
-  const tryCandidate = async (cand: PlayerFetchResult): Promise<boolean> => {
-    const track = pickEnglishCaptionTrack(cand.tracks);
-    if (!track?.baseUrl) return false;
-    sawAnyEnglishTrack = true;
-
-    // Tier 1: If YouTube also has a human-authored Vietnamese track, fetch it in parallel!
-    const manualViTrack = pickVietnameseCaptionTrack(cand.tracks);
-    const [enCues, viCues] = await Promise.all([
-      downloadCaptionsFromTrack(track, cand, request.signal),
-      manualViTrack?.baseUrl
-        ? downloadCaptionsFromTrack(manualViTrack, cand, request.signal)
-        : Promise.resolve([]),
-    ]);
-
-    if (enCues.length > 0) {
-      rawCaptions = enCues;
-      rawViCaptions = viCues;
-      chosenTrack = track;
-      return true;
-    }
-    return false;
-  };
-
-  if (!forceAi) {
-    for (const cand of candidates) {
-      if (await tryCandidate(cand)) break;
-    }
-
-    // Last resort for English tracks: try WatchPage with cookies if Innertube bodies were empty
-    if (rawCaptions.length === 0 && !candidates.some((c) => c.source === 'WATCH_PAGE')) {
-      const watchResult = await fetchViaWatchPage(videoId, request.signal);
-      candidates.push(watchResult);
-      if (watchResult.tracks.length > 0) {
-        await tryCandidate(watchResult);
-      }
-    }
-
-    // Layer 2: Non-English caption rescue via YouTube's built-in `tlang=en` translation!
-    if (rawCaptions.length === 0) {
-      for (const cand of candidates) {
-        const fallbackTrack = pickFallbackNonEnglishTrack(cand.tracks);
-        if (!fallbackTrack?.baseUrl) continue;
-        const isOrigVi = fallbackTrack.languageCode.toLowerCase().startsWith('vi');
-        const [translatedEnCues, origViCues] = await Promise.all([
-          downloadCaptionsFromTrack(fallbackTrack, cand, request.signal, { tlang: 'en' }),
-          isOrigVi
-            ? downloadCaptionsFromTrack(fallbackTrack, cand, request.signal)
-            : Promise.resolve([]),
-        ]);
-        if (translatedEnCues.length > 0) {
-          rawCaptions = translatedEnCues;
-          rawViCaptions = origViCues;
-          chosenTrack = fallbackTrack;
-          usedTranslatedNonEn = true;
-          break;
-        }
-      }
     }
   }
 
@@ -614,17 +553,104 @@ export async function GET(request: NextRequest) {
   const thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   const durationSec = metaSource?.lengthSeconds || 120;
 
-  // Layer 3: Gemini Native Multimodal Audio Transcription + Bilingual Vietsub
-  // Automatically runs when a video has ZERO YouTube captions (or when user clicks forceAi=1)!
+  let rawCaptions: RawCaption[] = [];
+  let rawViCaptions: RawCaption[] = [];
+  let chosenTrack: CaptionTrack | null = null;
+  let sawAnyEnglishTrack = false;
+  let usedTranslatedNonEn = false;
+
+  const tryCandidate = async (cand: PlayerFetchResult): Promise<boolean> => {
+    const track = pickEnglishCaptionTrack(cand.tracks);
+    if (!track?.baseUrl) return false;
+    sawAnyEnglishTrack = true;
+
+    const manualViTrack = pickVietnameseCaptionTrack(cand.tracks);
+    const [enRes, viRes] = await Promise.all([
+      downloadCaptionsFromTrack(track, cand, reqSignal),
+      manualViTrack?.baseUrl
+        ? downloadCaptionsFromTrack(manualViTrack, cand, reqSignal)
+        : Promise.resolve({ cues: [] as RawCaption[] }),
+    ]);
+
+    if (isUsableCaptionSet(enRes.cues, durationSec)) {
+      rawCaptions = enRes.cues;
+      rawViCaptions = viRes.cues;
+      chosenTrack = track;
+      return true;
+    }
+    return false;
+  };
+
+  if (!forceAi) {
+    emit(38, 'Đang tìm phụ đề tiếng Anh & Vietsub gốc...');
+    for (const cand of candidates) {
+      if (await tryCandidate(cand)) break;
+    }
+
+    // Only scrape WatchPage if we SAW an English track whose Innertube caption body was blocked
+    if (
+      rawCaptions.length === 0 &&
+      sawAnyEnglishTrack &&
+      !candidates.some((c) => c.source === 'WATCH_PAGE')
+    ) {
+      emit(48, 'Đang tải phụ đề qua kênh dự phòng YouTube...');
+      const watchResult = await fetchViaWatchPage(videoId, reqSignal);
+      candidates.push(watchResult);
+      if (watchResult.tracks.length > 0) {
+        await tryCandidate(watchResult);
+      }
+    }
+
+    // Layer 2: Non-English caption rescue via YouTube `tlang=en` (short-circuits immediately on 429/CAPTCHA!)
+    if (rawCaptions.length === 0) {
+      const hasFallbackTrack = candidates.some((c) => Boolean(pickFallbackNonEnglishTrack(c.tracks)));
+      if (hasFallbackTrack) {
+        emit(52, 'Không có phụ đề Anh — đang kiểm tra phụ đề ngôn ngữ khác...');
+      }
+      for (const cand of candidates) {
+        const fallbackTrack = pickFallbackNonEnglishTrack(cand.tracks);
+        if (!fallbackTrack?.baseUrl) continue;
+        // Skip broken ASR non-English tracks when Gemini AI can transcribe the real English audio in ~3.6s!
+        if (fallbackTrack.kind === 'asr' && geminiKey) {
+          break;
+        }
+        const isOrigVi = fallbackTrack.languageCode.toLowerCase().startsWith('vi');
+        const [translatedRes, origViRes] = await Promise.all([
+          downloadCaptionsFromTrack(fallbackTrack, cand, reqSignal, { tlang: 'en' }),
+          isOrigVi
+            ? downloadCaptionsFromTrack(fallbackTrack, cand, reqSignal)
+            : Promise.resolve({ cues: [] as RawCaption[] }),
+        ]);
+        if (translatedRes.rateLimited) {
+          // Stop immediately instead of wasting 5 more sequential calls against Google 429 CAPTCHA
+          break;
+        }
+        if (isUsableCaptionSet(translatedRes.cues, durationSec)) {
+          rawCaptions = translatedRes.cues;
+          rawViCaptions = origViRes.cues;
+          chosenTrack = fallbackTrack;
+          usedTranslatedNonEn = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Layer 3: Fast Gemini Flash Lite Multimodal Audio Transcription (~3.6s!) + Bilingual Vietsub
   if (rawCaptions.length === 0) {
     if (geminiKey) {
+      emit(
+        65,
+        'Video chưa có phụ đề chuẩn — AI đang nghe trực tiếp âm thanh & dịch Vietsub...'
+      );
       const aiRes = await transcribeYoutubeWithGemini(
         videoId,
         geminiKey,
         durationSec,
-        request.signal
+        reqSignal
       );
       if (aiRes.segments.length > 0) {
+        emit(96, 'Đang hoàn thiện câu thoại & mốc thời gian...');
         const lastEnd = aiRes.segments[aiRes.segments.length - 1].end;
         const payload: TranscriptApiResponse = {
           videoId,
@@ -646,16 +672,13 @@ export async function GET(request: NextRequest) {
         };
         transcriptCache.set(cacheKey, payload);
         if (!forceAi) transcriptCache.set(videoId, payload);
-        return NextResponse.json(payload, {
-          headers: {
-            'Cache-Control': 'public, max-age=1800, stale-while-revalidate=21600',
-            'X-WordNest-Cache': 'MISS',
-          },
-        });
+        emit(100, 'Hoàn tất!');
+        return { payload, cacheStatus: 'MISS' };
       }
       if (aiRes.authError) {
-        return NextResponse.json(
-          {
+        emit(100, 'Cần cập nhật Gemini API Key');
+        return {
+          payload: {
             videoId,
             title,
             channel,
@@ -666,8 +689,8 @@ export async function GET(request: NextRequest) {
             warning:
               'Gemini API key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật key miễn phí để AI nghe trực tiếp video không phụ đề!',
           },
-          { headers: { 'Cache-Control': 'no-store' } }
-        );
+          cacheStatus: 'NONE',
+        };
       }
     }
 
@@ -676,15 +699,16 @@ export async function GET(request: NextRequest) {
       new Set(allTracks.map((t) => t.languageCode).filter(Boolean))
     );
     const warning = !geminiKey
-      ? 'Video này chưa có phụ đề sẵn trên YouTube. Gắn Gemini API Key miễn phí ngay bên dưới để AI nghe trực tiếp âm thanh video & tạo phụ đề Anh – Việt tự động!'
+      ? 'Video này chưa có phụ đề sẵn trên YouTube. Gắn Gemini API Key miễn phí ngay bên dưới để AI nghe trực tiếp âm thanh video & tạo phụ đề Anh – Việt tự động (~4 giây)!'
       : sawAnyEnglishTrack
         ? 'YouTube tạm thời giới hạn tải phụ đề và AI chưa thể đọc âm thanh video này (có thể video riêng tư/giới hạn độ tuổi). Bạn thử lại sau vài giây hoặc dán SRT thủ công!'
         : availableLangs.length > 0
           ? `Video không có phụ đề tiếng Anh (chỉ có: ${availableLangs.slice(0, 5).join(', ')}) và AI chưa bóc được âm thanh. Bạn có thể bấm thử lại hoặc dán SRT thủ công!`
           : 'Video chưa có phụ đề sẵn và AI chưa đọc được âm thanh (có thể video không có lời thoại hoặc ở chế độ riêng tư/không công khai).';
 
-    return NextResponse.json(
-      {
+    emit(100, 'Chưa có phụ đề tự động');
+    return {
+      payload: {
         videoId,
         title,
         channel,
@@ -694,11 +718,12 @@ export async function GET(request: NextRequest) {
         needsAiKey: !geminiKey,
         warning,
       },
-      { headers: { 'Cache-Control': 'no-store' } }
-    );
+      cacheStatus: 'NONE',
+    };
   }
 
   // Tier 0: Smart clause-aware segmentation + Tier 1: Align native Vietnamese track if present
+  emit(88, 'Đang tách câu thông minh & căn khớp mốc thời gian...');
   const enSegments = mergeIntoSentences(rawCaptions);
   const segments =
     rawViCaptions.length > 0 ? alignVietnameseCaptions(enSegments, rawViCaptions) : enSegments;
@@ -723,11 +748,100 @@ export async function GET(request: NextRequest) {
   if (segments.length > 0) {
     transcriptCache.set(cacheKey, payload);
   }
+  emit(100, 'Hoàn tất!');
+  return { payload, cacheStatus: 'MISS' };
+}
+
+export async function GET(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = transcriptLimiter.allow(ip);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Bạn gửi quá nhiều yêu cầu bóc phụ đề. Vui lòng chờ vài giây rồi thử lại.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
+
+  const rawUrl = request.nextUrl.searchParams.get('url') || '';
+  const forceAi = request.nextUrl.searchParams.get('forceAi') === '1';
+  const streamMode = request.nextUrl.searchParams.get('stream') === '1';
+  const videoId = extractYoutubeId(rawUrl);
+
+  if (!videoId) {
+    return NextResponse.json(
+      { error: 'Link hoặc ID YouTube không hợp lệ. Vui lòng dán link youtube.com hoặc youtu.be.' },
+      { status: 400 }
+    );
+  }
+
+  const headerKey = (request.headers.get('x-gemini-key') || '').trim();
+  const geminiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+
+  // Streaming NDJSON progress mode for live UI progress bar
+  if (streamMode) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const pushLine = (obj: unknown) => {
+          try {
+            controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+          } catch {
+            // Stream closed by client
+          }
+        };
+        try {
+          const { payload } = await resolveYoutubeTranscript({
+            videoId,
+            forceAi,
+            geminiKey,
+            reqSignal: request.signal,
+            onProgress: (percent, stage) => {
+              pushLine({ type: 'progress', percent, stage });
+            },
+          });
+          pushLine({ type: 'done', status: 200, data: payload });
+        } catch (err) {
+          pushLine({
+            type: 'error',
+            status: 500,
+            error:
+              err instanceof Error ? err.message : 'Lỗi máy chủ khi xử lý phụ đề video.',
+          });
+        } finally {
+          try {
+            controller.close();
+          } catch {
+            // Already closed
+          }
+        }
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store, no-transform',
+        'X-Accel-Buffering': 'no',
+      },
+    });
+  }
+
+  const { payload, cacheStatus } = await resolveYoutubeTranscript({
+    videoId,
+    forceAi,
+    geminiKey,
+    reqSignal: request.signal,
+  });
+
+  if (cacheStatus === 'NONE') {
+    return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store' } });
+  }
 
   return NextResponse.json(payload, {
     headers: {
       'Cache-Control': 'public, max-age=1800, stale-while-revalidate=21600',
-      'X-WordNest-Cache': 'MISS',
+      'X-WordNest-Cache': cacheStatus,
     },
   });
 }

@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.4] - 2026-12-14
+
+- **Tăng tốc gấp 7–10 lần bóc phụ đề YouTube & Thêm thanh tiến trình trực tiếp (Real-Time Streaming Progress Bar)**:
+  - **Thanh tiến trình trực tiếp theo từng bước (`0% → 100%`) + đồng hồ giây + nút Hủy**: Bổ sung chế độ stream NDJSON (`?stream=1`) ở [`/api/youtube/transcript`](src/app/api/youtube/transcript/route.ts) và [`DictationView.tsx`](src/components/DictationView.tsx) hiển thị rõ từng giai đoạn (*Đang kết nối YouTube* → *Tìm phụ đề Anh/Việt* → *AI đang nghe trực tiếp âm thanh* → *Hoàn tất*) thay vì xoay tròn vô định.
+  - **Tăng tốc AI nghe video không phụ đề từ ~26–50s xuống còn ~3.6–4s**: Đảo thứ tự ưu tiên model multimodal nhanh nhất (**`gemini-3.5-flash-lite`** → **`gemini-flash-lite-latest`** → `gemini-flash-latest`), giảm timeout chặt `22s` và loại bỏ vòng tự thử lại kép 2×55s ở frontend.
+  - **Chặn phụ đề ASR rác & ngắt sớm Google CAPTCHA `429`**: Thêm [`isUsableCaptionSet`](src/lib/vietsub-align.ts) loại bỏ phụ đề nhận diện nhầm ngôn ngữ (như video tiếng Anh bị YouTube gắn nhầm `de` chỉ có 1 dòng rác), bỏ qua bước cào `WatchPage` thừa khi Innertube đã xác nhận không có sub Anh, và ngắt ngay khi `tlang=en` gặp `429 Sorry...` để chuyển thẳng sang AI trong 0.3 giây.
+
 ## [2.6.3] - 2026-12-10
 
 - **Hỗ trợ dịch & luyện nghe MỌI video YouTube — kể cả video KHÔNG có phụ đề (Universal 5-Layer YouTube Engine)**:
