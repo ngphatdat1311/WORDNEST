@@ -451,25 +451,27 @@ export function isValidMyMemoryTranslation(data: unknown): string | null {
 }
 
 /**
- * Layer 2 rescue: When a YouTube video has NO English track at all, picks the best
- * non-English track (preferring manual over ASR, and Vietnamese first) so YouTube's
- * built-in `tlang=en` translation can still produce timestamped English segments.
+ * Layer 2 rescue: When a YouTube video has NO English track at all, picks ONLY
+ * human-authored (`kind !== 'asr'`) non-English tracks (preferring Vietnamese first).
+ * NEVER picks non-English ASR tracks (`ja:asr`, `de:asr`, `pl:asr`, etc.) because YouTube
+ * frequently misdetects accented/music English audio as another language, and translating
+ * wrong-language ASR via `tlang=en` produces phonetic gibberish ("pou dou dou...").
  */
 export function pickFallbackNonEnglishTrack<
   T extends { languageCode: string; kind?: string; baseUrl?: string },
 >(tracks: T[]): T | null {
-  const valid = tracks.filter(
-    (t) => t && t.baseUrl && t.languageCode && !t.languageCode.toLowerCase().startsWith('en')
+  const validManual = tracks.filter(
+    (t) =>
+      t &&
+      t.baseUrl &&
+      t.languageCode &&
+      t.kind !== 'asr' &&
+      !t.languageCode.toLowerCase().startsWith('en')
   );
-  if (!valid.length) return null;
+  if (!validManual.length) return null;
 
   const isVi = (t: T) => t.languageCode.toLowerCase().startsWith('vi');
-  return (
-    valid.find((t) => isVi(t) && t.kind !== 'asr') ||
-    valid.find((t) => t.kind !== 'asr') ||
-    valid.find((t) => isVi(t)) ||
-    valid[0]
-  );
+  return validManual.find((t) => isVi(t)) || validManual[0];
 }
 
 /**
@@ -490,6 +492,90 @@ export function isUsableCaptionSet(cues: RawCaption[], durationSec?: number): bo
     return false;
   }
   return true;
+}
+
+/**
+ * Detects garbled ASR phonetic gibberish (e.g. "pou dou dou n base is my blog ender ender to do do do")
+ * or abnormally sparse transcripts where YouTube missed most of a video's speech.
+ */
+export function isGibberishOrSparseTranscript(
+  segments: Array<{ text: string }>,
+  durationSec?: number
+): boolean {
+  if (!segments.length) return true;
+
+  let totalWords = 0;
+  let consecutiveRepeats = 0;
+  let stutterSegments = 0;
+
+  for (const seg of segments) {
+    const words = String(seg.text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9'\s-]/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!words.length) continue;
+
+    totalWords += words.length;
+    let segRepeats = 0;
+    for (let i = 1; i < words.length; i++) {
+      if (words[i] === words[i - 1]) {
+        consecutiveRepeats++;
+        segRepeats++;
+      }
+    }
+    if (segRepeats >= 2) {
+      stutterSegments++;
+    }
+  }
+
+  if (totalWords < 3) return true;
+  // Abnormal phonetic stutter/repetition (e.g., "dou dou ... ender ender ... do do do")
+  if (totalWords >= 12 && consecutiveRepeats / totalWords >= 0.14) {
+    return true;
+  }
+  if (stutterSegments >= 2 && stutterSegments / segments.length >= 0.25) {
+    return true;
+  }
+
+  // Abnormally sparse coverage on videos >= 90s (normal spoken English is ~110-160 WPM; <22 WPM = broken)
+  const dur = typeof durationSec === 'number' && Number.isFinite(durationSec) ? durationSec : 0;
+  if (dur >= 90) {
+    const wordsPerMin = totalWords / (dur / 60);
+    if (wordsPerMin < 22) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Parses Gemini multimodal timestamps in `"MM:SS"`, `"HH:MM:SS"`, `"MM:SS.ms"` string form
+ * OR plain numeric seconds into seconds.
+ */
+export function parseAiTimestampSec(value: unknown): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value >= 0 ? value : Number.NaN;
+  }
+  if (typeof value !== 'string') return Number.NaN;
+  const trimmed = value.trim();
+  if (!trimmed) return Number.NaN;
+
+  if (trimmed.includes(':')) {
+    const parts = trimmed.split(':').map((p) => Number(p.trim()));
+    if (parts.some((n) => !Number.isFinite(n) || n < 0)) return Number.NaN;
+    if (parts.length === 2) {
+      return parts[0] * 60 + parts[1];
+    }
+    if (parts.length === 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    return Number.NaN;
+  }
+
+  const numeric = Number(trimmed.replace(/s$/i, ''));
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : Number.NaN;
 }
 
 /**
@@ -517,8 +603,8 @@ export function sanitizeAiTranscriptSegments(
   for (const item of rawSegments) {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
-    const rawStart = Number(obj.start);
-    const rawEnd = Number(obj.end);
+    const rawStart = parseAiTimestampSec(obj.start);
+    const rawEnd = parseAiTimestampSec(obj.end);
     const text = cleanCaptionText(typeof obj.text === 'string' ? obj.text : '');
     if (!text || isNoiseCaption(text)) continue;
     if (!Number.isFinite(rawStart) || rawStart < 0 || rawStart > maxDur) continue;

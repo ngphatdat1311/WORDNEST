@@ -4,10 +4,12 @@ import {
   alignVietnameseCaptions,
   cleanCaptionText,
   dedupeRollingRawCaptions,
+  isGibberishOrSparseTranscript,
   isNoiseCaption,
   isUsableCaptionSet,
   isValidMyMemoryTranslation,
   mergeIntoSentences,
+  parseAiTimestampSec,
   pickFallbackNonEnglishTrack,
   pickVietnameseCaptionTrack,
   sanitizeAiTranscriptSegments,
@@ -165,8 +167,8 @@ describe('Tier 3 — Translation Safety & MyMemory Validation', () => {
   });
 });
 
-describe('Universal No-Subtitle Rescue (Non-English Fallback & AI Audio Sanitizer)', () => {
-  it('picks best non-English fallback track (manual Vietnamese first, then other manual, then ASR)', () => {
+describe('Universal No-Subtitle Rescue (Non-English Fallback, Gibberish Guard & AI Audio Sanitizer)', () => {
+  it('picks only manual non-English tracks and strictly rejects wrong-language ASR (ja:asr / de:asr / pl:asr)', () => {
     const pickedVi = pickFallbackNonEnglishTrack([
       { languageCode: 'ja', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=ja' },
       { languageCode: 'vi', baseUrl: 'https://www.youtube.com/api/timedtext?lang=vi' },
@@ -180,6 +182,15 @@ describe('Universal No-Subtitle Rescue (Non-English Fallback & AI Audio Sanitize
     ]);
     assert.equal(pickedManual?.languageCode, 'es');
 
+    // Mirrors ksdQ92EASbU (ja:asr), tvX9io728gI (de:asr), KGFxTj6RdBs (pl:asr): NEVER translate wrong-language ASR
+    assert.equal(
+      pickFallbackNonEnglishTrack([
+        { languageCode: 'ja', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=ja' },
+        { languageCode: 'de', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=de' },
+      ]),
+      null
+    );
+
     assert.equal(
       pickFallbackNonEnglishTrack([
         { languageCode: 'en', baseUrl: 'https://www.youtube.com/api/timedtext?lang=en' },
@@ -188,30 +199,80 @@ describe('Universal No-Subtitle Rescue (Non-English Fallback & AI Audio Sanitize
     );
   });
 
-  it('sanitizes, sorts, deduplicates, and clamps AI multimodal audio transcript segments safely', () => {
+  it('parses AI MM:SS, HH:MM:SS, and numeric timestamps without minute-boundary drift', () => {
+    assert.equal(parseAiTimestampSec('00:06'), 6);
+    assert.equal(parseAiTimestampSec('01:15'), 75);
+    assert.equal(parseAiTimestampSec('04:05.5'), 245.5);
+    assert.equal(parseAiTimestampSec('01:02:03'), 3723);
+    assert.equal(parseAiTimestampSec(12.5), 12.5);
+    assert.equal(parseAiTimestampSec('12.5'), 12.5);
+    assert.equal(Number.isNaN(parseAiTimestampSec(-3)), true);
+    assert.equal(Number.isNaN(parseAiTimestampSec('invalid')), true);
+  });
+
+  it('sanitizes, sorts, deduplicates, and clamps AI multimodal audio transcript segments (numeric & MM:SS)', () => {
     const segs = sanitizeAiTranscriptSegments(
       [
+        {
+          start: '01:15',
+          end: '01:22',
+          text: 'And we have been able to invest in innovation.',
+          vi: 'Và chúng tôi đã có thể đầu tư vào sự đổi mới.',
+        },
         {
           start: 8.8,
           end: 11.2,
           text: "Don't let your dreams be dreams.",
           vi: 'Đừng để ước mơ chỉ là giấc mơ.',
         },
-        { start: 3.5, end: 9.5, text: 'Just do it!', vi: 'Cứ làm đi!' },
+        { start: '00:03.5', end: '00:09.5', text: 'Just do it!', vi: 'Cứ làm đi!' },
         { start: 3.6, end: 5.0, text: 'Just do it!', vi: 'Duplicate should drop' },
         { start: -5, end: 2, text: 'Invalid negative start' },
         { start: 12, end: 14, text: '[Music]' },
       ],
-      60
+      180
     );
 
-    assert.equal(segs.length, 2);
+    assert.equal(segs.length, 3);
     assert.equal(segs[0].id, 'seg-1');
+    assert.equal(segs[0].start, 3.5);
     assert.equal(segs[0].text, 'Just do it!');
     assert.equal(segs[0].viSource, 'ai');
     assert.ok(segs[0].end <= 8.95, `Expected clamped end <= 8.95, got ${segs[0].end}`);
     assert.equal(segs[1].id, 'seg-2');
     assert.equal(segs[1].vi, 'Đừng để ước mơ chỉ là giấc mơ.');
+    assert.equal(segs[2].id, 'seg-3');
+    assert.equal(segs[2].start, 75);
+    assert.equal(segs[2].end, 82);
+  });
+
+  it('flags garbled wrong-language ASR gibberish & sparse coverage while passing real English transcripts', () => {
+    // Exact screenshot gibberish from ksdQ92EASbU (4:24 video misdetected as ja:asr -> tlang=en)
+    const brokenSegs = [
+      { id: 'seg-1', start: 4, end: 16, text: 'hello pou dou dou' },
+      { id: 'seg-2', start: 16, end: 43, text: 'pou dou dou n base is my blog ender ender to do do do' },
+      { id: 'seg-3', start: 51, end: 60, text: 'do do do base blog' },
+      { id: 'seg-4', start: 101, end: 110, text: 'ender ender to do' },
+    ];
+    assert.equal(isGibberishOrSparseTranscript(brokenSegs, 264), true);
+
+    // Sparse transcript (< 22 WPM across a 264s video)
+    const sparseSegs = Array.from({ length: 10 }, (_, i) => ({
+      id: `seg-${i + 1}`,
+      start: i * 25,
+      end: i * 25 + 4,
+      text: 'This is a short sample.',
+    }));
+    assert.equal(isGibberishOrSparseTranscript(sparseSegs, 264), true);
+
+    // Normal 4:24 business English transcript (~40 sentences, ~130 WPM)
+    const cleanSegs = Array.from({ length: 40 }, (_, i) => ({
+      id: `seg-${i + 1}`,
+      start: i * 6,
+      end: i * 6 + 5.5,
+      text: 'Our company focuses on sustainable packaging and direct communication with local customers worldwide.',
+    }));
+    assert.equal(isGibberishOrSparseTranscript(cleanSegs, 264), false);
   });
 
   it('rejects garbled 1-cue ASR stubs on >=40s videos so fast AI audio transcription takes over', () => {

@@ -9,6 +9,7 @@ import {
 import {
   alignVietnameseCaptions,
   cleanCaptionText,
+  isGibberishOrSparseTranscript,
   isNoiseCaption,
   isUsableCaptionSet,
   mergeIntoSentences,
@@ -53,10 +54,10 @@ const IOS_UA =
 const WEB_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-// Fastest multimodal Flash Lite models first (~3.5-4s) -> full Flash last resort
+// Most reliable & fast multimodal Flash Lite models first (~4-12s) -> full Flash last resort
 const GEMINI_AUDIO_MODELS = [
-  'gemini-3.5-flash-lite',
   'gemini-flash-lite-latest',
+  'gemini-3.5-flash-lite',
   'gemini-flash-latest',
 ] as const;
 
@@ -399,14 +400,15 @@ async function transcribeYoutubeWithGemini(
   }
 
   const truncatedTo15m = Number.isFinite(durationSec) && durationSec > MAX_AI_VIDEO_WINDOW_SEC;
+  const targetDurSec = truncatedTo15m ? MAX_AI_VIDEO_WINDOW_SEC : Math.max(10, Math.round(durationSec || 120));
+  const targetClock = `${String(Math.floor(targetDurSec / 60)).padStart(2, '0')}:${String(targetDurSec % 60).padStart(2, '0')}`;
   const systemInstruction = `You are a precision English speech-to-text transcriber and Netflix-quality Vietnamese subtitle translator for English learners.
 Rules:
-1. Listen directly to the spoken audio of the YouTube video and transcribe EVERY spoken sentence cleanly with accurate punctuation.
-2. If the spoken audio is in English, transcribe the exact spoken English into "text". If the spoken audio is in another language (e.g., Vietnamese/other), provide the natural English sentence in "text" so the user can practice English dictation.
+1. Listen directly to the ENTIRE spoken audio of the YouTube video from 00:00 all the way to ${targetClock} and transcribe EVERY SINGLE spoken sentence completely without skipping, summarizing, or stopping early.
+2. If the spoken audio is in English, transcribe the exact spoken English into "text". If the spoken audio is in another language, provide the natural English sentence in "text" so the user can practice English dictation.
 3. For each sentence, provide a natural, context-aware Vietnamese translation in "vi" (never literal word-for-word).
-4. Provide accurate "start" and "end" timestamps in seconds (numbers, e.g. 3.5, 6.8). Split long speech into natural 6–15 word sentences.
-5. Ignore pure background music or sound effects without lyrics/speech.
-6. Return ONLY strict JSON: {"segments":[{"start":0.5,"end":3.2,"text":"...","vi":"..."}]}.`;
+4. Provide accurate "start" and "end" timestamps in strict "MM:SS" format (e.g. "00:06", "01:15", "04:05"). Split long speech into concise 6–15 word sentences.
+5. Ignore pure background music or sound effects without speech/lyrics.`;
 
   const videoPart: Record<string, unknown> = {
     file_data: {
@@ -443,18 +445,38 @@ Rules:
                   videoPart,
                   {
                     text: truncatedTo15m
-                      ? 'Transcribe all spoken sentences in the first 15 minutes with accurate timestamps in seconds and natural Vietnamese translation.'
-                      : 'Transcribe all spoken sentences in this video with accurate timestamps in seconds and natural Vietnamese translation.',
+                      ? `Transcribe EVERY spoken sentence in the first 15 minutes (00:00 to ${targetClock}) without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`
+                      : `Transcribe EVERY spoken sentence in the entire video from 00:00 all the way to ${targetClock} without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`,
                   },
                 ],
               },
             ],
             generationConfig: {
               temperature: 0.1,
+              maxOutputTokens: 16384,
               responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  segments: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        start: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:06' },
+                        end: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:12' },
+                        text: { type: 'STRING' },
+                        vi: { type: 'STRING' },
+                      },
+                      required: ['start', 'end', 'text', 'vi'],
+                    },
+                  },
+                },
+                required: ['segments'],
+              },
             },
           }),
-          signal: combineSignal(reqSignal, 22000),
+          signal: combineSignal(reqSignal, 30000),
         }
       );
 
@@ -573,6 +595,12 @@ async function resolveYoutubeTranscript({
     ]);
 
     if (isUsableCaptionSet(enRes.cues, durationSec)) {
+      // Quality gate: reject garbled or sparse YouTube ASR (e.g. phonetic stutter/missing speech)
+      // when Gemini AI can transcribe the clean audio directly!
+      const candidateSegs = mergeIntoSentences(enRes.cues);
+      if (track.kind === 'asr' && isGibberishOrSparseTranscript(candidateSegs, durationSec)) {
+        return false;
+      }
       rawCaptions = enRes.cues;
       rawViCaptions = viRes.cues;
       chosenTrack = track;

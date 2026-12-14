@@ -10,6 +10,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.5] - 2026-12-14
+
+- **Sửa triệt để lỗi phụ đề tiếng Anh bị rác (`pou dou dou...`), lỗi cắt JSON & lệch mốc thời gian AI trên video dài**:
+  - **Chặn 100% phụ đề tự động ASR nhận diện nhầm ngôn ngữ của YouTube**: Siết chặt [`pickFallbackNonEnglishTrack`](src/lib/vietsub-align.ts) chỉ chấp nhận phụ đề dịch **thủ công** (tuyệt đối không dịch lại track tự động `ja:asr`, `de:asr`, `pl:asr`, `hi:asr` từ YouTube gây ra chuỗi vô nghĩa như *"pou dou dou n base is my blog ender ender to do do do"*), đồng thời bổ sung bộ lọc [`isGibberishOrSparseTranscript`](src/lib/vietsub-align.ts) tự động phát hiện phụ đề lắp bắp / thưa câu (`< 22 từ/phút` trên video dài) để chuyển thẳng sang AI nghe trực tiếp.
+  - **Chuẩn hóa cấu trúc JSON (`responseSchema`) & mốc thời gian `MM:SS` cho AI Multimodal**: Nâng cấp [`transcribeYoutubeWithGemini`](src/app/api/youtube/transcript/route.ts) dùng lược đồ JSON nghiêm ngặt + `maxOutputTokens: 16384` + định dạng thời gian `"MM:SS"` (kèm bộ phân tích [`parseAiTimestampSec`](src/lib/vietsub-align.ts)) và ưu tiên **`gemini-flash-lite-latest`**, triệt tiêu hoàn toàn lỗi JSON gãy cú pháp ở video 4–15 phút và lỗi lệch `+40 giây` qua mốc phút (`01:15` bị ghi nhầm thành `115s`).
+  - **Cải tiến trực tiếp trong Studio luyện nghe ([`DictationPlayerStudio.tsx`](src/components/dictation/DictationPlayerStudio.tsx) & [`DictationView.tsx`](src/components/DictationView.tsx))**:
+    - Thêm nút **"AI nghe lại"** ngay trên thanh công cụ Studio và thanh cảnh báo 1 chạm **"AI nghe lại video ngay"** khi mở lại bài cũ từng bị dính phụ đề rác YouTube.
+    - Nâng cấp cả 2 nút **Phụ đề Full** và **AI nghe lại** lên thanh tiến trình trực tiếp (`%`, từng bước, đồng hồ giây, nút **Hủy**).
+    - Tự động bỏ qua cache cũ bị hỏng khi người dùng dán lại link YouTube đã từng tải lỗi trước đây.
+
 ## [2.6.4] - 2026-12-14
 
 - **Tăng tốc gấp 7–10 lần bóc phụ đề YouTube & Thêm thanh tiến trình trực tiếp (Real-Time Streaming Progress Bar)**:

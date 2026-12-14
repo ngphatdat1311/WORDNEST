@@ -31,6 +31,7 @@ import {
 } from '@/lib/dictation-engine';
 import { getLocalAudioBlob } from '@/lib/storage-adapter';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
+import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
 import { AudioUploadModal } from './dictation/AudioUploadModal';
@@ -304,7 +305,12 @@ export function DictationView() {
 
     const existing = allLessons.find((l) => l.youtubeId === vid);
     const existingCount = existing ? getLessonSegmentCount(existing) : 0;
-    if (existing && (!existing.isCustom || existingCount > 0)) {
+    const existingLooksBroken = Boolean(
+      existing?.isCustom &&
+        existing.segments.length > 0 &&
+        isGibberishOrSparseTranscript(existing.segments, existing.durationSec)
+    );
+    if (existing && (!existing.isCustom || (existingCount > 0 && !existingLooksBroken))) {
       openDictationLesson(existing.id);
       setUrlInput('');
       showToast(`Mở bài học có sẵn: ${existing.title} (${existingCount} câu)`, 'default');
@@ -335,7 +341,7 @@ export function DictationView() {
       }
 
       const runOnce = () => {
-        const timeoutSignal = AbortSignal.timeout(45000);
+        const timeoutSignal = AbortSignal.timeout(65000);
         const combinedSignal =
           typeof AbortSignal.any === 'function'
             ? AbortSignal.any([controller.signal, timeoutSignal])
@@ -437,7 +443,7 @@ export function DictationView() {
       const isTimeout = err instanceof Error && err.name === 'TimeoutError';
       showToast(
         isTimeout
-          ? 'Video phản hồi quá chậm (>45 giây). Vui lòng thử lại hoặc dùng video ngắn hơn!'
+          ? 'Video phản hồi quá chậm (>65 giây). Vui lòng thử lại hoặc dùng video ngắn hơn!'
           : 'Không kết nối được tới máy chủ nội bộ để lấy phụ đề. Hãy kiểm tra mạng hoặc khởi động lại app.',
         'error'
       );

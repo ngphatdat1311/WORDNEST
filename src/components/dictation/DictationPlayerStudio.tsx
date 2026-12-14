@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookmarkCheck,
   Check,
@@ -51,6 +52,8 @@ import {
   segmentTextSignature,
   type VietsubEntry,
 } from '@/lib/vietsub-cache';
+import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
+import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { playChime, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -253,39 +256,120 @@ export function DictationPlayerStudio({
   const [activePart, setActivePart] = useState<number | 'all'>('all');
   const [refreshingFull, setRefreshingFull] = useState(false);
   const [aiTranscribing, setAiTranscribing] = useState(false);
+  const [studioLoadProgress, setStudioLoadProgress] = useState(0);
+  const [studioLoadStage, setStudioLoadStage] = useState('');
+  const [studioLoadElapsed, setStudioLoadElapsed] = useState(0);
+  const studioLoadAbortRef = useRef<AbortController | null>(null);
+  const studioMountedRef = useRef(true);
   const [inlineGeminiKey, setInlineGeminiKey] = useState('');
   const [maskVideoSubtitles, setMaskVideoSubtitles] = useState(false);
   const [showManualModal, setShowManualModal] = useState(lesson.segments.length === 0);
   const [manualText, setManualText] = useState('');
   const [lookupWord, setLookupWord] = useState<string | null>(null);
 
+  useEffect(() => {
+    studioMountedRef.current = true;
+    return () => {
+      studioMountedRef.current = false;
+      studioLoadAbortRef.current?.abort();
+    };
+  }, []);
+
+  const studioLoadBusy = refreshingFull || aiTranscribing;
+
+  useEffect(() => {
+    if (!studioLoadBusy) return;
+    const startedAt = Date.now();
+    const ticker = setInterval(() => {
+      if (!studioMountedRef.current) return;
+      setStudioLoadElapsed(Math.floor((Date.now() - startedAt) / 1000));
+      setStudioLoadProgress((prev) => (prev >= 93 ? prev : Math.min(93, prev + 2)));
+    }, 650);
+    return () => clearInterval(ticker);
+  }, [studioLoadBusy]);
+
+  const suspectBrokenTranscript = useMemo(
+    () =>
+      Boolean(
+        lesson.isCustom &&
+          lesson.youtubeId &&
+          lesson.segments.length > 0 &&
+          isGibberishOrSparseTranscript(lesson.segments, lesson.durationSec)
+      ),
+    [lesson.isCustom, lesson.youtubeId, lesson.segments, lesson.durationSec]
+  );
+
+  const handleCancelStudioLoad = () => {
+    studioLoadAbortRef.current?.abort();
+    studioLoadAbortRef.current = null;
+    setRefreshingFull(false);
+    setAiTranscribing(false);
+    setStudioLoadProgress(0);
+    setStudioLoadStage('');
+    setStudioLoadElapsed(0);
+    showToast('Đã hủy tải phụ đề.', 'default');
+  };
+
   const PART_SIZE = 25;
   const totalParts = Math.ceil(lesson.segments.length / PART_SIZE);
 
   const handleRefreshFullTranscript = async () => {
-    if (!lesson.youtubeId || !lesson.isCustom) return;
+    if (!lesson.youtubeId || !lesson.isCustom || studioLoadBusy) return;
+    studioLoadAbortRef.current?.abort();
+    const controller = new AbortController();
+    studioLoadAbortRef.current = controller;
+
     setRefreshingFull(true);
+    setStudioLoadProgress(10);
+    setStudioLoadStage('Đang kiểm tra phụ đề YouTube...');
+    setStudioLoadElapsed(0);
+
     try {
       const headers: Record<string, string> = {};
       const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
       if (cleanGeminiKey) {
         headers['x-gemini-key'] = cleanGeminiKey;
       }
-      const res = await fetch(
+      const timeoutSignal = AbortSignal.timeout(65000);
+      const combinedSignal =
+        typeof AbortSignal.any === 'function'
+          ? AbortSignal.any([controller.signal, timeoutSignal])
+          : controller.signal;
+
+      const result = await fetchYoutubeTranscriptWithProgress(
         `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}`,
-        { headers, signal: AbortSignal.timeout(55000) }
+        {
+          headers,
+          signal: combinedSignal,
+          onProgress: (pct, stage) => {
+            if (!studioMountedRef.current || controller.signal.aborted) return;
+            setStudioLoadProgress((prev) => Math.max(prev, pct));
+            if (stage) setStudioLoadStage(stage);
+          },
+        }
       );
-      if (!res.ok) {
-        showToast(`Không thể cập nhật phụ đề (HTTP ${res.status})`, 'error');
+
+      if (!studioMountedRef.current || controller.signal.aborted) return;
+
+      if (!result.ok || !result.data) {
+        showToast(`Không thể cập nhật phụ đề (HTTP ${result.status})`, 'error');
         return;
       }
-      const data = await res.json();
+      const data = result.data as {
+        segments?: TranscriptSegment[];
+        transcriptSource?: string;
+        warning?: string;
+        needsAiKey?: boolean;
+      };
       if (data.segments && Array.isArray(data.segments) && data.segments.length > 0) {
         updateLessonSegments(lesson.id, data.segments);
         viCacheRef.current = {};
         setViCache({});
         inFlightViIdsRef.current.clear();
         selectSegment(Math.min(segIndex, data.segments.length - 1));
+        if (data.transcriptSource === 'ai-audio') {
+          setShowVi(true);
+        }
         showToast(
           data.transcriptSource === 'ai-audio'
             ? `AI đã nghe trực tiếp video và tạo ${data.segments.length} câu phụ đề Anh – Việt!`
@@ -293,33 +377,78 @@ export function DictationPlayerStudio({
           'success'
         );
       } else {
+        if (data.needsAiKey) {
+          setShowManualModal(true);
+        }
         showToast(data.warning || 'Không tìm thấy thêm phụ đề mới cho video này', 'default');
       }
-    } catch {
-      showToast('Lỗi kết nối khi cập nhật phụ đề', 'error');
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof Error && err.name === 'TimeoutError') {
+        showToast('Quá thời gian xử lý phụ đề. Vui lòng thử lại!', 'error');
+      } else {
+        showToast('Lỗi kết nối khi cập nhật phụ đề', 'error');
+      }
     } finally {
-      setRefreshingFull(false);
+      if (studioLoadAbortRef.current === controller) {
+        studioLoadAbortRef.current = null;
+      }
+      if (studioMountedRef.current) {
+        setRefreshingFull(false);
+        setStudioLoadProgress(0);
+        setStudioLoadStage('');
+        setStudioLoadElapsed(0);
+      }
     }
   };
 
   const handleAiTranscribeVideo = async (overrideKey?: string) => {
-    if (!lesson.youtubeId) return;
+    if (!lesson.youtubeId || studioLoadBusy) return;
     const keyToUse = (overrideKey ?? geminiApiKey ?? '').replace(/[^\x21-\x7E]/g, '');
     if (overrideKey && keyToUse) {
       updateCloudSync({ geminiApiKey: keyToUse });
     }
+    studioLoadAbortRef.current?.abort();
+    const controller = new AbortController();
+    studioLoadAbortRef.current = controller;
+
     setAiTranscribing(true);
+    setStudioLoadProgress(12);
+    setStudioLoadStage('AI đang kết nối & nghe trực tiếp âm thanh video...');
+    setStudioLoadElapsed(0);
+
     try {
       const headers: Record<string, string> = {};
       if (keyToUse) {
         headers['x-gemini-key'] = keyToUse;
       }
-      const res = await fetch(
+      const timeoutSignal = AbortSignal.timeout(70000);
+      const combinedSignal =
+        typeof AbortSignal.any === 'function'
+          ? AbortSignal.any([controller.signal, timeoutSignal])
+          : controller.signal;
+
+      const result = await fetchYoutubeTranscriptWithProgress(
         `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}&forceAi=1`,
-        { headers, signal: AbortSignal.timeout(58000) }
+        {
+          headers,
+          signal: combinedSignal,
+          onProgress: (pct, stage) => {
+            if (!studioMountedRef.current || controller.signal.aborted) return;
+            setStudioLoadProgress((prev) => Math.max(prev, pct));
+            if (stage) setStudioLoadStage(stage);
+          },
+        }
       );
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data) {
+
+      if (!studioMountedRef.current || controller.signal.aborted) return;
+
+      const data = result.data as {
+        segments?: TranscriptSegment[];
+        warning?: string;
+        needsAiKey?: boolean;
+      } | null;
+      if (!result.ok || !data) {
         showToast('AI không thể xử lý video này lúc này. Vui lòng thử lại sau vài giây!', 'error');
         return;
       }
@@ -337,16 +466,32 @@ export function DictationPlayerStudio({
           'success'
         );
       } else {
+        if (data.needsAiKey) {
+          setShowManualModal(true);
+        }
         showToast(
           data.warning ||
             'AI chưa bóc được lời thoại từ video này. Hãy kiểm tra Gemini API Key hoặc video có đang ở chế độ Công khai không!',
           'error'
         );
       }
-    } catch {
-      showToast('Quá thời gian xử lý AI hoặc lỗi kết nối mạng. Vui lòng thử lại!', 'error');
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof Error && err.name === 'TimeoutError') {
+        showToast('Quá thời gian xử lý AI. Vui lòng thử lại!', 'error');
+      } else {
+        showToast('Lỗi kết nối mạng khi gọi AI nghe video. Vui lòng thử lại!', 'error');
+      }
     } finally {
-      setAiTranscribing(false);
+      if (studioLoadAbortRef.current === controller) {
+        studioLoadAbortRef.current = null;
+      }
+      if (studioMountedRef.current) {
+        setAiTranscribing(false);
+        setStudioLoadProgress(0);
+        setStudioLoadStage('');
+        setStudioLoadElapsed(0);
+      }
     }
   };
 
@@ -1300,25 +1445,52 @@ export function DictationPlayerStudio({
                 </button>
               )}
               {lesson.isCustom && lesson.youtubeId && (
-                <button
-                  type="button"
-                  disabled={refreshingFull}
-                  onClick={handleRefreshFullTranscript}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--accent)',
-                  }}
-                  title="Tải lại toàn bộ 100% câu từ YouTube"
-                >
-                  {refreshingFull ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5" />
-                  )}
-                  <span className="hidden sm:inline">Phụ đề Full</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={studioLoadBusy}
+                    onClick={handleRefreshFullTranscript}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--accent)',
+                    }}
+                    title="Tải lại toàn bộ 100% câu từ YouTube"
+                  >
+                    {refreshingFull ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span className="hidden sm:inline">Phụ đề Full</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={studioLoadBusy}
+                    onClick={() => {
+                      if (geminiApiKey?.trim()) {
+                        void handleAiTranscribeVideo();
+                      } else {
+                        setShowManualModal(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
+                    style={{
+                      backgroundColor: suspectBrokenTranscript ? 'var(--accent)' : 'var(--accent-soft)',
+                      borderColor: 'var(--accent)',
+                      color: suspectBrokenTranscript ? '#fff' : 'var(--accent)',
+                    }}
+                    title="Dùng AI nghe trực tiếp âm thanh video để bóc phụ đề Anh – Việt chuẩn (khắc phục video YouTube sai sub / không sub)"
+                  >
+                    {aiTranscribing ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Wand2 className="w-3.5 h-3.5" />
+                    )}
+                    <span className="hidden sm:inline">AI nghe lại</span>
+                  </button>
+                </>
               )}
 
               <button
@@ -1402,6 +1574,49 @@ export function DictationPlayerStudio({
           )}
         </div>
       </div>
+
+      {/* Live Streaming Progress Bar when refreshing / AI re-transcribing */}
+      {studioLoadBusy && (
+        <div
+          className="rounded-2xl border px-3.5 py-2.5 space-y-1.5"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--accent)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium truncate flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" style={{ color: 'var(--accent)' }} />
+              {studioLoadStage || 'Đang xử lý phụ đề video...'}
+            </span>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="font-mono text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+                {studioLoadProgress}% · {studioLoadElapsed}s
+              </span>
+              <button
+                type="button"
+                onClick={handleCancelStudioLoad}
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-lg border cursor-pointer"
+                style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+          <div
+            className="h-1.5 w-full rounded-full overflow-hidden"
+            style={{ backgroundColor: 'var(--bg2)' }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${Math.max(6, Math.min(100, studioLoadProgress))}%`,
+                backgroundColor: 'var(--accent)',
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Part Navigator (If video is long with > 25 sentences) */}
       {totalParts > 1 && !focusMode && (
@@ -1635,6 +1850,44 @@ export function DictationPlayerStudio({
               </div>
             </div>
           </div>
+
+          {/* Warning Banner when a saved lesson appears to contain broken/wrong-language YouTube ASR */}
+          {suspectBrokenTranscript && !studioLoadBusy && (
+            <div
+              className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+              }}
+            >
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                <div className="text-xs leading-relaxed">
+                  <p className="font-semibold" style={{ color: 'var(--text)' }}>
+                    Phụ đề gốc YouTube của bài này có dấu hiệu bị lỗi nhận diện ngôn ngữ hoặc thiếu câu
+                  </p>
+                  <p style={{ color: 'var(--text2)' }}>
+                    Bấm nút bên cạnh để AI nghe trực tiếp âm thanh video và tạo lại toàn bộ phụ đề Anh – Việt chuẩn xác.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (geminiApiKey?.trim()) {
+                    void handleAiTranscribeVideo();
+                  } else {
+                    setShowManualModal(true);
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                AI nghe lại video ngay
+              </button>
+            </div>
+          )}
 
           {/* Interactive Dictation Card */}
           {!currentSeg ? (
