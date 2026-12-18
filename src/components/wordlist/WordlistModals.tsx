@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import type { FolderItem, WordItem, WordLevel, WordType } from '@/types/wordnest';
 
 export const WORD_TYPE_VI: Record<WordType, string> = {
@@ -26,6 +27,8 @@ export function BulkFolderAssignModal({
 }) {
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,6 +56,7 @@ export function BulkFolderAssignModal({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
@@ -171,6 +175,8 @@ export function EditWordModal({
     level: word.level,
   });
   const [errorMsg, setErrorMsg] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -185,6 +191,7 @@ export function EditWordModal({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"

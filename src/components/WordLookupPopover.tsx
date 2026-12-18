@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, Loader2, Send, Sparkles, Volume2, X } from 'lucide-react';
 import { LookupResult } from '@/types/wordnest';
 import { playAudioUrlOrSpeak } from '@/lib/speech';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface CoachFeedback {
@@ -42,6 +43,7 @@ export function WordLookupPopover({
   }>({ key: '', open: false, sentence: '', loading: false, result: null });
 
   const coachAbortRef = useRef<AbortController | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -107,6 +109,11 @@ export function WordLookupPopover({
   useEffect(() => {
     if (!cleanWord) return;
     const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
 
     fetch(`/api/lookup?word=${encodeURIComponent(cleanWord)}`, {
       signal: controller.signal,
@@ -126,19 +133,29 @@ export function WordLookupPopover({
         setFetchedFor(cleanWord);
       })
       .catch((err) => {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        if (!timedOut && (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError'))) {
           return;
         }
         setData(null);
         setCustomMeaning('');
-        setError('Không tra được từ lúc này.');
+        setError(
+          timedOut
+            ? 'Tra từ quá thời gian phản hồi (15 giây). Hãy thử lại.'
+            : 'Không tra được từ lúc này.'
+        );
         setFetchedFor(cleanWord);
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
       });
 
     return () => {
+      window.clearTimeout(timeoutId);
       controller.abort();
     };
   }, [cleanWord]);
+
+  useDialogA11y(Boolean(word && cleanWord), dialogRef);
 
   if (!word || !cleanWord) return null;
 
@@ -178,6 +195,11 @@ export function WordLookupPopover({
     coachAbortRef.current?.abort();
     const controller = new AbortController();
     coachAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
 
     const targetWord = cleanWord;
     const targetKey = coachKey;
@@ -216,11 +238,15 @@ export function WordLookupPopover({
         );
       }
     } catch (err) {
-      if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+      if (!timedOut && (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError'))) {
         return;
       }
-      showToast('Lỗi kết nối AI Coach', 'error');
+      showToast(
+        timedOut ? 'AI Coach phản hồi quá lâu (15 giây), hãy thử lại.' : 'Lỗi kết nối AI Coach',
+        'error'
+      );
     } finally {
+      window.clearTimeout(timeoutId);
       if (mountedRef.current && coachAbortRef.current === controller) {
         coachAbortRef.current = null;
         setCoachState((prev) =>
@@ -232,6 +258,7 @@ export function WordLookupPopover({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"

@@ -31,6 +31,7 @@ import {
   signUpWithEmail,
   syncTwoWayWithSupabase,
 } from '@/lib/cloud-sync';
+import { markSkipNextAutoSync, runSerializedCloudSync } from '@/lib/sync-coordinator';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -56,7 +57,7 @@ export function ProgressView() {
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
   const cloudSync = useWordNestStore((s) => s.cloudSync);
   const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
-  const updateWord = useWordNestStore((s) => s.updateWord);
+  const bulkUpdateWords = useWordNestStore((s) => s.bulkUpdateWords);
   const exportBackup = useWordNestStore((s) => s.exportBackup);
   const importBackup = useWordNestStore((s) => s.importBackup);
   const resetLearningProgress = useWordNestStore((s) => s.resetLearningProgress);
@@ -161,7 +162,7 @@ export function ProgressView() {
 
     const targets = missingPhoneticWords.slice(0, 25); // cap batch to stay respectful to DictionaryAPI
     setBatchProgress({ done: 0, total: targets.length });
-    let filled = 0;
+    const collectedPatches: Array<{ id: string; patch: { phonetic: string; type: WordType } }> = [];
 
     try {
       for (let i = 0; i < targets.length; i++) {
@@ -174,11 +175,13 @@ export function ProgressView() {
           if (res.ok) {
             const data = await res.json();
             if (!controller.signal.aborted && data.phonetic) {
-              updateWord(w.id, {
-                phonetic: data.phonetic,
-                type: w.type === 'other' && data.type ? data.type : w.type,
+              collectedPatches.push({
+                id: w.id,
+                patch: {
+                  phonetic: data.phonetic,
+                  type: w.type === 'other' && data.type ? data.type : w.type,
+                },
               });
-              filled++;
             }
           }
         } catch (err) {
@@ -190,7 +193,12 @@ export function ProgressView() {
           setBatchProgress({ done: i + 1, total: targets.length });
         }
       }
+      if (collectedPatches.length > 0) {
+        // Commit all filled IPA updates in a single Zustand persist instead of 25 separate disk writes
+        bulkUpdateWords(collectedPatches);
+      }
     } finally {
+      const filled = collectedPatches.length;
       if (batchAbortRef.current === controller) {
         batchAbortRef.current = null;
       }
@@ -223,12 +231,16 @@ export function ProgressView() {
   const handleTwoWaySync = async () => {
     setSyncing('two-way');
     try {
-      const res = await syncTwoWayWithSupabase(cloudSync, exportBackup());
+      const res = await runSerializedCloudSync(() => {
+        const st = useWordNestStore.getState();
+        return syncTwoWayWithSupabase(st.cloudSync, st.exportBackup());
+      });
       if (handleSyncAuthResult(res)) {
         showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
         return;
       }
       if (res.ok && res.mergedPayload) {
+        markSkipNextAutoSync();
         const imp = importBackup(res.mergedPayload, 'replace');
         updateCloudSync({
           enabled: true,
@@ -288,7 +300,10 @@ export function ProgressView() {
   const handlePushCloud = async () => {
     setSyncing('push');
     try {
-      const res = await pushToSupabase(cloudSync, exportBackup());
+      const res = await runSerializedCloudSync(() => {
+        const st = useWordNestStore.getState();
+        return pushToSupabase(st.cloudSync, st.exportBackup());
+      });
       if (handleSyncAuthResult(res)) {
         showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
         return;
@@ -313,12 +328,16 @@ export function ProgressView() {
     setConfirmPullOverwrite(false);
     setSyncing('pull');
     try {
-      const res = await pullFromSupabase(cloudSync);
+      const res = await runSerializedCloudSync(() => {
+        const st = useWordNestStore.getState();
+        return pullFromSupabase(st.cloudSync);
+      });
       if (handleSyncAuthResult(res)) {
         showToast(res.error || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!', 'error');
         return;
       }
       if (res.ok && res.payload) {
+        markSkipNextAutoSync();
         const imp = importBackup(res.payload, 'replace');
         updateCloudSync({
           enabled: true,

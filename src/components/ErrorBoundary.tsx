@@ -55,7 +55,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             Dữ liệu từ vựng và tiến độ học của bạn vẫn an toàn 100%. Bạn có thể tải lại mục này
             hoặc quay về Trang chủ.
           </p>
-          {this.state.errorMessage && (
+          {process.env.NODE_ENV === 'development' && this.state.errorMessage && (
             <p
               className="text-[11px] font-mono px-3 py-1.5 rounded-lg mt-2 break-words"
               style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}

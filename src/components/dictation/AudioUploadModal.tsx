@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileAudio, FileEdit, Loader2, Upload, X } from 'lucide-react';
 import { parseSrtOrLrc } from '@/lib/dictation-engine';
 import { saveLocalAudioBlob } from '@/lib/storage-adapter';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson } from '@/types/wordnest';
 
@@ -46,6 +47,16 @@ export function AudioUploadModal({
   const [transcriptText, setTranscriptText] = useState('');
   const [creating, setCreating] = useState(false);
   const showToast = useWordNestStore((s) => s.showToast);
+  const mountedRef = useRef(true);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,6 +98,7 @@ export function AudioUploadModal({
     setCreating(true);
     try {
       const probedDuration = await probeAudioDuration(audioFile, 120);
+      if (!mountedRef.current) return;
       const segments = parseSrtOrLrc(transcriptText, probedDuration);
       if (!segments.length) {
         showToast('Hãy nạp file .srt/.lrc hoặc dán lời thoại tiếng Anh (mỗi dòng 1 câu)', 'error');
@@ -96,6 +108,8 @@ export function AudioUploadModal({
       const lessonId = `audio_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       // Persist binary audio in IndexedDB so it survives page reloads (gracefully ignored if IDB unavailable)
       await saveLocalAudioBlob(lessonId, audioFile).catch(() => false);
+      // Do not create an orphaned blob: ObjectURL if modal unmounted while awaiting IDB save
+      if (!mountedRef.current) return;
       const liveAudioUrl = URL.createObjectURL(audioFile);
 
       const lastEnd = Math.max(probedDuration, segments[segments.length - 1]?.end || 120);
@@ -115,12 +129,13 @@ export function AudioUploadModal({
       };
       onCreated(lesson, liveAudioUrl);
     } finally {
-      setCreating(false);
+      if (mountedRef.current) setCreating(false);
     }
   };
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"

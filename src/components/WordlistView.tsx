@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { FolderItem, WordItem } from '@/types/wordnest';
 import {
@@ -39,8 +40,10 @@ function downloadFile(content: string, filename: string, mime: string) {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 function escapeCsvCell(raw: string): string {
@@ -82,6 +85,7 @@ export function WordlistView() {
 
   const [subTab, setSubTab] = useState<'all' | 'folders' | 'trash'>('all');
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [sortBy, setSortBy] = useState('default');
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -89,9 +93,13 @@ export function WordlistView() {
   const [page, setPage] = useState(1);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
-  // Modals
+  // Modals (store folderPickerWordId instead of a stale WordItem snapshot so background Cloud Sync never gets overwritten)
   const [editingWord, setEditingWord] = useState<WordItem | null>(null);
-  const [folderPickerWord, setFolderPickerWord] = useState<WordItem | null>(null);
+  const [folderPickerWordId, setFolderPickerWordId] = useState<string | null>(null);
+  const folderPickerWord = useMemo(
+    () => (folderPickerWordId ? words.find((w) => w.id === folderPickerWordId) ?? null : null),
+    [words, folderPickerWordId]
+  );
   const [renamingFolder, setRenamingFolder] = useState<FolderItem | null>(null);
   const [renameInput, setRenameInput] = useState('');
   const [bulkFolderTarget, setBulkFolderTarget] = useState<FolderItem | null>(null);
@@ -100,6 +108,11 @@ export function WordlistView() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const renameDialogRef = useRef<HTMLDivElement | null>(null);
+  const folderPickerDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(Boolean(renamingFolder), renameDialogRef);
+  useDialogA11y(Boolean(folderPickerWord), folderPickerDialogRef);
 
   // Close More dropdown on outside click or Escape
   useEffect(() => {
@@ -122,17 +135,17 @@ export function WordlistView() {
 
   // Escape closes inline modals in WordlistView
   useEffect(() => {
-    if (!renamingFolder && !folderPickerWord) return;
+    if (!renamingFolder && !folderPickerWordId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         setRenamingFolder(null);
-        setFolderPickerWord(null);
+        setFolderPickerWordId(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [renamingFolder, folderPickerWord]);
+  }, [renamingFolder, folderPickerWordId]);
 
   // Unique categories for quick filter chips
   const categories = useMemo(() => {
@@ -144,8 +157,19 @@ export function WordlistView() {
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [words]);
 
+  // Precomputed O(W) folder counts instead of O(F*W) inline filtering on every render
+  const folderCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const w of words) {
+      for (const fid of w.folderIds) {
+        map.set(fid, (map.get(fid) || 0) + 1);
+      }
+    }
+    return map;
+  }, [words]);
+
   const filteredWords = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     let list = words.filter((w) => {
       if (selectedFolderId && !w.folderIds.includes(selectedFolderId)) return false;
       if (typeFilter !== 'all' && w.type !== typeFilter) return false;
@@ -168,7 +192,7 @@ export function WordlistView() {
       list = [...list].sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
 
     return list;
-  }, [words, search, sortBy, typeFilter, categoryFilter, selectedFolderId]);
+  }, [words, deferredSearch, sortBy, typeFilter, categoryFilter, selectedFolderId]);
 
   const totalPages = Math.max(1, Math.ceil(filteredWords.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -627,7 +651,7 @@ export function WordlistView() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setFolderPickerWord(w)}
+                          onClick={() => setFolderPickerWordId(w.id)}
                           aria-label="Gán thư mục"
                           className="p-1.5 rounded-lg cursor-pointer"
                           style={{ color: w.folderIds.length ? 'var(--gold)' : 'var(--text3)' }}
@@ -758,7 +782,7 @@ export function WordlistView() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setFolderPickerWord(w)}
+                              onClick={() => setFolderPickerWordId(w.id)}
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                               style={{ color: w.folderIds.length ? 'var(--gold)' : 'var(--text3)' }}
                               title="Gán thư mục"
@@ -884,30 +908,30 @@ export function WordlistView() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               {folders.map((f) => {
-                const count = words.filter((w) => w.folderIds.includes(f.id)).length;
+                const count = folderCounts.get(f.id) || 0;
                 return (
                   <div
                     key={f.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedFolderId(f.id);
-                      setPage(1);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+                    className="bg-warm-card rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-md relative group"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
                         setSelectedFolderId(f.id);
                         setPage(1);
-                      }
-                    }}
-                    className="bg-warm-card rounded-2xl p-5 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md relative group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    <div className="absolute top-3 right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+                      }}
+                      className="w-full text-left p-5 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      <Folder className="w-8 h-8 mb-3" style={{ color: 'var(--accent)' }} />
+                      <div className="font-serif-display font-semibold text-base truncate pr-12">{f.name}</div>
+                      <div className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                        {count} từ vựng
+                      </div>
+                    </button>
+                    <div className="absolute top-3 right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onClick={() => {
                           setRenamingFolder(f);
                           setRenameInput(f.name);
                         }}
@@ -920,8 +944,7 @@ export function WordlistView() {
                       </button>
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onClick={() => {
                           deleteFolderSoft(f.id);
                         }}
                         className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
@@ -931,11 +954,6 @@ export function WordlistView() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-                    <Folder className="w-8 h-8 mb-3" style={{ color: 'var(--accent)' }} />
-                    <div className="font-serif-display font-semibold text-base truncate">{f.name}</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                      {count} từ vựng
                     </div>
                   </div>
                 );
@@ -1041,6 +1059,7 @@ export function WordlistView() {
       {/* RENAME FOLDER MODAL */}
       {renamingFolder && (
         <div
+          ref={renameDialogRef}
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
@@ -1110,11 +1129,12 @@ export function WordlistView() {
       {/* FOLDER PICKER MODAL (Single word -> multi folder) */}
       {folderPickerWord && (
         <div
+          ref={folderPickerDialogRef}
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Gán thư mục"
-          onClick={() => setFolderPickerWord(null)}
+          onClick={() => setFolderPickerWordId(null)}
         >
           <div
             className="w-full max-w-sm rounded-2xl p-5 border shadow-2xl space-y-4"
@@ -1128,7 +1148,7 @@ export function WordlistView() {
               <button
                 type="button"
                 aria-label="Đóng"
-                onClick={() => setFolderPickerWord(null)}
+                onClick={() => setFolderPickerWordId(null)}
                 className="cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1159,7 +1179,6 @@ export function WordlistView() {
                             ? [...folderPickerWord.folderIds, f.id]
                             : folderPickerWord.folderIds.filter((id) => id !== f.id);
                           setWordFolders(folderPickerWord.id, next);
-                          setFolderPickerWord({ ...folderPickerWord, folderIds: next });
                         }}
                       />
                       <span className="text-sm font-medium">{f.name}</span>

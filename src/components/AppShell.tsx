@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
+import { MotionConfig } from 'framer-motion';
 import {
   BarChart3,
   BookOpen,
@@ -21,6 +22,11 @@ import {
   Sun,
 } from 'lucide-react';
 import { resolveSupabaseEndpoints, syncTwoWayWithSupabase } from '@/lib/cloud-sync';
+import {
+  consumeSkipNextAutoSync,
+  markSkipNextAutoSync,
+  runSerializedCloudSync,
+} from '@/lib/sync-coordinator';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
@@ -164,21 +170,22 @@ export function AppShell() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const theme = useWordNestStore((s) => s.theme);
   const toggleTheme = useWordNestStore((s) => s.toggleTheme);
-  const streak = useWordNestStore((s) => s.streak);
-  const words = useWordNestStore((s) => s.words);
+  const effectiveStreak = useWordNestStore((s) => getEffectiveStreakCount(s.streak));
+  const srsDueCount = useWordNestStore((s) => {
+    let count = 0;
+    for (const w of s.words) {
+      if (!w.suspended && isSrsDue(w)) count++;
+    }
+    return count;
+  });
+  const hasStarterActivity = useWordNestStore(
+    (s) =>
+      s.streak.count > 0 ||
+      s.folders.length > 0 ||
+      Object.keys(s.dictationProgress).length > 0
+  );
   const toast = useWordNestStore((s) => s.toast);
   const clearToast = useWordNestStore((s) => s.clearToast);
-  const customLessons = useWordNestStore((s) => s.customLessons);
-  const folders = useWordNestStore((s) => s.folders);
-  const dictationProgress = useWordNestStore((s) => s.dictationProgress);
-  const dailyGoal = useWordNestStore((s) => s.dailyGoal);
-  const quizStats = useWordNestStore((s) => s.quizStats);
-  const airCombatStats = useWordNestStore((s) => s.airCombatStats);
-  const deletedItems = useWordNestStore((s) => s.deletedItems);
-  const cloudSync = useWordNestStore((s) => s.cloudSync);
-  const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
-  const exportBackup = useWordNestStore((s) => s.exportBackup);
-  const importBackup = useWordNestStore((s) => s.importBackup);
   const addCustomLesson = useWordNestStore((s) => s.addCustomLesson);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const onboardingCompleted = useWordNestStore((s) => s.onboardingCompleted);
@@ -209,11 +216,7 @@ export function AppShell() {
   const shouldShowOnboarding =
     hydrated &&
     (onboardingForcedOpen ||
-      (!onboardingCompleted &&
-        !onboardingDismissed &&
-        streak.count === 0 &&
-        Object.keys(dictationProgress).length === 0 &&
-        folders.length === 0));
+      (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
   const historyInitRef = useRef(false);
   const isPoppingHistoryRef = useRef(false);
@@ -462,73 +465,126 @@ export function AppShell() {
     return () => window.removeEventListener('wordnest:storage-quota-error', onQuotaError);
   }, [hydrated, showToast]);
 
-  // Background debounced Conflict-Free Two-Way Auto Cloud Sync (revision-safe against in-flight edits!)
+  // Background debounced Conflict-Free Two-Way Auto Cloud Sync (revision-safe & serialized!)
+  // Auto-sync via imperative Zustand store subscription (zero AppShell React re-renders on store edits)
   useEffect(() => {
-    stateRevisionRef.current += 1;
-    const { url, anonKey } = resolveSupabaseEndpoints(cloudSync);
-    const hasAuth = Boolean(cloudSync.accessToken && cloudSync.userId && cloudSync.authMode !== 'code');
-    if (!hydrated || !cloudSync.enabled || !cloudSync.autoSync || !url || !anonKey || (!hasAuth && !cloudSync.syncCode)) {
-      return;
-    }
-    if (skipNextAutoSyncRef.current) {
-      skipNextAutoSyncRef.current = false;
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      const syncStartRev = stateRevisionRef.current;
-      const snapshot = exportBackup();
-      syncTwoWayWithSupabase(cloudSync, snapshot).then((res) => {
-        if (!mountedRef.current) return;
-        // Always persist rotated single-use refresh tokens & session-expiry notices even if
-        // local state changed mid-flight (cancelled === true).
-        if (res.sessionExpired) {
-          updateCloudSync({
-            accessToken: '',
-            refreshToken: '',
-            enabled: false,
-            autoSync: false,
-          });
-          showToast('Phiên đăng nhập Cloud Sync đã hết hạn. Vui lòng đăng nhập lại ở mục Tiến Độ!', 'error');
-          return;
-        }
-        if (res.refreshedAuth) {
-          updateCloudSync(res.refreshedAuth);
-        }
-        if (res.ok) {
-          if (res.mergedPayload) {
-            const payloadToApply =
-              cancelled || stateRevisionRef.current !== syncStartRev
-                ? mergeWordNestBackups(exportBackup(), res.mergedPayload)
-                : res.mergedPayload;
-            skipNextAutoSyncRef.current = true;
-            importBackup(payloadToApply, 'replace');
+    if (!hydrated) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let activeRunCancelled = false;
+
+    const scheduleAutoSync = () => {
+      stateRevisionRef.current += 1;
+      activeRunCancelled = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      const currentSync = useWordNestStore.getState().cloudSync;
+      const { url, anonKey } = resolveSupabaseEndpoints(currentSync);
+      const hasAuth = Boolean(
+        currentSync.accessToken && currentSync.userId && currentSync.authMode !== 'code'
+      );
+      const isExplicitAccount =
+        currentSync.authMode === 'account' ||
+        Boolean(currentSync.userId && currentSync.authMode !== 'code');
+      if (
+        !currentSync.enabled ||
+        !currentSync.autoSync ||
+        !url ||
+        !anonKey ||
+        (isExplicitAccount ? !hasAuth : !currentSync.syncCode)
+      ) {
+        return;
+      }
+      if (skipNextAutoSyncRef.current || consumeSkipNextAutoSync()) {
+        skipNextAutoSyncRef.current = false;
+        return;
+      }
+
+      activeRunCancelled = false;
+      timer = setTimeout(() => {
+        timer = null;
+        void runSerializedCloudSync(async () => {
+          if (!mountedRef.current) return;
+          const latestState = useWordNestStore.getState();
+          const latestSync = latestState.cloudSync;
+          if (!latestSync.enabled || !latestSync.autoSync) return;
+          const syncStartRev = stateRevisionRef.current;
+          const snapshot = latestState.exportBackup();
+          const res = await syncTwoWayWithSupabase(latestSync, snapshot);
+          if (!mountedRef.current) return;
+          // Always persist rotated single-use refresh tokens & session-expiry notices even if
+          // local state changed mid-flight.
+          if (res.sessionExpired) {
+            latestState.updateCloudSync({
+              accessToken: '',
+              refreshToken: '',
+              enabled: false,
+              autoSync: false,
+            });
+            latestState.showToast(
+              'Phiên đăng nhập Cloud Sync đã hết hạn. Vui lòng đăng nhập lại ở mục Tiến Độ!',
+              'error'
+            );
+            return;
           }
-          if (res.syncedAt) {
-            updateCloudSync({ lastSyncedAt: res.syncedAt });
+          if (res.refreshedAuth) {
+            latestState.updateCloudSync(res.refreshedAuth);
           }
-        }
-      });
-    }, 5000);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
+          if (res.ok) {
+            if (res.mergedPayload) {
+              const postState = useWordNestStore.getState();
+              const payloadToApply =
+                activeRunCancelled || stateRevisionRef.current !== syncStartRev
+                  ? mergeWordNestBackups(postState.exportBackup(), res.mergedPayload)
+                  : res.mergedPayload;
+              skipNextAutoSyncRef.current = true;
+              markSkipNextAutoSync();
+              postState.importBackup(payloadToApply, 'replace');
+            }
+            if (res.syncedAt) {
+              useWordNestStore.getState().updateCloudSync({ lastSyncedAt: res.syncedAt });
+            }
+          }
+        }).catch(() => {
+          // Transient background sync failure; next local edit or manual sync will retry safely
+        });
+      }, 5000);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    hydrated,
-    words,
-    folders,
-    dictationProgress,
-    streak,
-    customLessons,
-    dailyGoal,
-    quizStats,
-    airCombatStats,
-    deletedItems,
-    cloudSync.enabled,
-    cloudSync.autoSync,
-  ]);
+
+    // Initial background sync shortly after hydration when auto-sync is enabled
+    scheduleAutoSync();
+
+    const unsubscribe = useWordNestStore.subscribe((state, prev) => {
+      const changed =
+        state.words !== prev.words ||
+        state.folders !== prev.folders ||
+        state.dictationProgress !== prev.dictationProgress ||
+        state.streak !== prev.streak ||
+        state.customLessons !== prev.customLessons ||
+        state.dailyGoal !== prev.dailyGoal ||
+        state.quizStats !== prev.quizStats ||
+        state.airCombatStats !== prev.airCombatStats ||
+        state.deletedItems !== prev.deletedItems ||
+        state.cloudSync.enabled !== prev.cloudSync.enabled ||
+        state.cloudSync.autoSync !== prev.cloudSync.autoSync ||
+        state.cloudSync.supabaseUrl !== prev.cloudSync.supabaseUrl ||
+        state.cloudSync.supabaseAnonKey !== prev.cloudSync.supabaseAnonKey ||
+        state.cloudSync.syncCode !== prev.cloudSync.syncCode ||
+        state.cloudSync.userId !== prev.cloudSync.userId;
+      if (changed) {
+        scheduleAutoSync();
+      }
+    });
+
+    return () => {
+      activeRunCancelled = true;
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [hydrated]);
 
   // Deep-link support for Zalo quick-share: https://wordnest.app/?yt=VIDEO_ID
   useEffect(() => {
@@ -547,7 +603,9 @@ export function AppShell() {
       cleanUrl
     );
 
-    const existing = [...customLessons, ...CURATED_LESSONS_META].find((l) => l.youtubeId === vid);
+    const existing = [...useWordNestStore.getState().customLessons, ...CURATED_LESSONS_META].find(
+      (l) => l.youtubeId === vid
+    );
     if (existing && (!existing.isCustom || getLessonSegmentCount(existing) > 0)) {
       openDictationLesson(existing.id);
       return;
@@ -593,12 +651,6 @@ export function AppShell() {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
-
-  const srsDueCount = useMemo(
-    () => words.filter((w) => !w.suspended && isSrsDue(w)).length,
-    [words]
-  );
-  const effectiveStreak = getEffectiveStreakCount(streak);
 
   const sidebarGroups: Array<{
     title: string;
@@ -656,6 +708,7 @@ export function AppShell() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-dvh flex flex-col lg:flex-row">
       {/* ═══ DESKTOP SIDEBAR (>= lg) ═══ */}
       <aside
@@ -678,7 +731,7 @@ export function AppShell() {
               WordNest
             </div>
             <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-              2.0 · YouTube & SRS
+              YouTube &amp; SRS
             </div>
           </div>
         </button>
@@ -1013,16 +1066,20 @@ export function AppShell() {
         </div>
       </main>
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onLookupWord={(w) => setQuickLookupWord(w)}
-      />
+      {paletteOpen && (
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          onLookupWord={(w) => setQuickLookupWord(w)}
+        />
+      )}
 
-      <WordLookupPopover
-        word={quickLookupWord}
-        onClose={() => setQuickLookupWord(null)}
-      />
+      {quickLookupWord && (
+        <WordLookupPopover
+          word={quickLookupWord}
+          onClose={() => setQuickLookupWord(null)}
+        />
+      )}
 
       {shouldShowOnboarding && (
         <OnboardingWizard
@@ -1142,5 +1199,6 @@ export function AppShell() {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 }

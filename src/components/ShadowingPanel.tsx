@@ -160,34 +160,45 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
   }, [stopRecordingHardware]);
 
   const startLiveMeter = (stream: MediaStream) => {
+    let ctx: AudioContext | null = null;
     try {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      ctx = new AudioCtx();
       meterAudioCtxRef.current = ctx;
       const src = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       src.connect(analyser);
       const data = new Uint8Array(analyser.frequencyBinCount);
+      let lastUiUpdate = 0;
 
-      const tick = () => {
+      const tick = (now: number) => {
         if (!mountedRef.current) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const norm = (data[i] - 128) / 128;
-          sum += norm * norm;
+        // Throttle React meter updates to ~15fps instead of 60fps full component re-renders
+        if (now - lastUiUpdate >= 66) {
+          lastUiUpdate = now;
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const norm = (data[i] - 128) / 128;
+            sum += norm * norm;
+          }
+          const rms = Math.sqrt(sum / data.length);
+          setMicLevel(Math.min(1, rms * 4.5));
         }
-        const rms = Math.sqrt(sum / data.length);
-        setMicLevel(Math.min(1, rms * 4.5));
         analyserRafRef.current = requestAnimationFrame(tick);
       };
       analyserRafRef.current = requestAnimationFrame(tick);
     } catch {
-      // Optional visual meter
+      if (ctx) {
+        ctx.close().catch(() => {});
+        if (meterAudioCtxRef.current === ctx) {
+          meterAudioCtxRef.current = null;
+        }
+      }
     }
   };
 

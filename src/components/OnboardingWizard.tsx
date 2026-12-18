@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { LearnerLevel } from '@/types/wordnest';
 
@@ -91,6 +92,25 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, setOnboardingCompleted, onClose]);
 
+  const existingNorms = useMemo(
+    () => new Set(words.map((w) => w.word.trim().toLowerCase())),
+    [words]
+  );
+  const selectedWordCount = useMemo(() => {
+    const selectedNewWords = new Set<string>();
+    for (const pack of VOCAB_STARTER_PACKS) {
+      if (!selectedPacks.includes(pack.id)) continue;
+      for (const pw of pack.words) {
+        const norm = pw.word.trim().toLowerCase();
+        if (!existingNorms.has(norm)) selectedNewWords.add(norm);
+      }
+    }
+    return selectedNewWords.size;
+  }, [existingNorms, selectedPacks]);
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
+
   if (!open) return null;
 
   const handleSelectLevel = (nextLevel: LearnerLevel) => {
@@ -127,19 +147,9 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
     }
   };
 
-  const existingNorms = new Set(words.map((w) => w.word.trim().toLowerCase()));
-  const selectedNewWords = new Set<string>();
-  for (const pack of VOCAB_STARTER_PACKS) {
-    if (!selectedPacks.includes(pack.id)) continue;
-    for (const pw of pack.words) {
-      const norm = pw.word.trim().toLowerCase();
-      if (!existingNorms.has(norm)) selectedNewWords.add(norm);
-    }
-  }
-  const selectedWordCount = selectedNewWords.size;
-
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
       style={{ backgroundColor: 'rgba(20, 17, 13, 0.56)' }}
       role="dialog"

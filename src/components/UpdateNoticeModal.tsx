@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { parseReleaseNotes } from '@/lib/release-notes';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 export interface UpdaterProgress {
@@ -120,17 +121,33 @@ export function useAppUpdater(hydrated: boolean) {
     [showToast]
   );
 
+  const stateMetaRef = useRef({ currentVersion: '', supportsInAppInstall: false });
+  const mountedRef = useRef(true);
+  const webCheckAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      webCheckAbortRef.current?.abort();
+    };
+  }, []);
+
   const checkViaWebApi = useCallback(
     async (manual: boolean) => {
+      webCheckAbortRef.current?.abort();
+      const controller = new AbortController();
+      webCheckAbortRef.current = controller;
       setState((prev) => ({ ...prev, status: 'checking', manual, error: undefined }));
       try {
         const res = await fetch(`/api/updates${manual ? '?force=1' : ''}`, {
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]),
         });
+        if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok) {
           handleIncomingState({
             status: 'error',
-            currentVersion: '',
+            currentVersion: stateMetaRef.current.currentVersion,
             supportsInAppInstall: false,
             error: 'Không thể kết nối GitHub Releases lúc này.',
             manual,
@@ -146,6 +163,8 @@ export function useAppUpdater(hydrated: boolean) {
           releaseNotes?: string;
           releaseUrl?: string;
         };
+        if (!mountedRef.current || controller.signal.aborted) return;
+        stateMetaRef.current = { currentVersion: data.currentVersion, supportsInAppInstall: false };
         if (data.hasUpdate) {
           handleIncomingState({
             status: 'available',
@@ -169,9 +188,10 @@ export function useAppUpdater(hydrated: boolean) {
           });
         }
       } catch {
+        if (!mountedRef.current || controller.signal.aborted) return;
         handleIncomingState({
           status: 'error',
-          currentVersion: '',
+          currentVersion: stateMetaRef.current.currentVersion,
           supportsInAppInstall: false,
           error: 'Không thể kết nối máy chủ kiểm tra cập nhật.',
           manual,
@@ -188,14 +208,20 @@ export function useAppUpdater(hydrated: boolean) {
         setState((prev) => ({ ...prev, status: 'checking', manual }));
         try {
           const res = await desktopUpdater.checkForUpdates();
+          if (!mountedRef.current) return;
           if (res && res.status && res.status !== 'checking') {
+            stateMetaRef.current = {
+              currentVersion: res.currentVersion || stateMetaRef.current.currentVersion,
+              supportsInAppInstall: Boolean(res.supportsInAppInstall),
+            };
             handleIncomingState({ ...res, manual });
           }
         } catch {
+          if (!mountedRef.current) return;
           handleIncomingState({
             status: 'error',
-            currentVersion: state.currentVersion,
-            supportsInAppInstall: state.supportsInAppInstall,
+            currentVersion: stateMetaRef.current.currentVersion,
+            supportsInAppInstall: stateMetaRef.current.supportsInAppInstall,
             error: 'Không thể kiểm tra cập nhật lúc này.',
             manual,
           });
@@ -204,7 +230,7 @@ export function useAppUpdater(hydrated: boolean) {
       }
       await checkViaWebApi(manual);
     },
-    [checkViaWebApi, handleIncomingState, state.currentVersion, state.supportsInAppInstall]
+    [checkViaWebApi, handleIncomingState]
   );
 
   const triggerPrimaryAction = useCallback(async () => {
@@ -233,9 +259,12 @@ export function useAppUpdater(hydrated: boolean) {
       return;
     }
 
-    // Web/PWA fallback: open GitHub Releases or reload page
-    const url = state.downloadUrl || state.releaseUrl || 'https://github.com/ngphatdat1311/WORDNEST/releases/latest';
-    window.open(url, '_blank', 'noopener,noreferrer');
+    // Web/PWA fallback: validate HTTPS before opening external release URL
+    const candidate = state.downloadUrl || state.releaseUrl || 'https://github.com/ngphatdat1311/WORDNEST/releases/latest';
+    const safeUrl = /^https:\/\//i.test(candidate)
+      ? candidate
+      : 'https://github.com/ngphatdat1311/WORDNEST/releases/latest';
+    window.open(safeUrl, '_blank', 'noopener,noreferrer');
   }, [state, showToast]);
 
   // Subscribe to Electron live updater events + hydrate current state + listen for manual trigger event
@@ -306,33 +335,42 @@ export function UpdateNoticeModal({
     [state.releaseNotes]
   );
 
+  const isDownloading = state.status === 'downloading';
+  const isInstalling = state.status === 'installing';
+  const isDownloaded = state.status === 'downloaded';
+  const isBusy = isDownloading || isInstalling;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(open, dialogRef);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isInstalling) {
         e.preventDefault();
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, isInstalling]);
 
   if (!open) return null;
 
-  const isDownloading = state.status === 'downloading';
-  const isInstalling = state.status === 'installing';
-  const isDownloaded = state.status === 'downloaded';
-  const isBusy = isDownloading || isInstalling;
   const percent = Math.max(0, Math.min(100, Math.round(state.progress?.percent || 0)));
   const formattedDate = formatReleaseDateVi(state.releaseDate);
+  const safeReleaseHref =
+    state.releaseUrl && /^https:\/\//i.test(state.releaseUrl) ? state.releaseUrl : '';
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
-      onClick={onClose}
+      onClick={() => {
+        if (!isInstalling) onClose();
+      }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="wn-update-modal-title"
@@ -570,9 +608,9 @@ export function UpdateNoticeModal({
             >
               {isDownloading ? 'Thu gọn chạy ngầm' : isDownloaded ? 'Cài khi đóng app' : 'Để sau'}
             </button>
-            {state.releaseUrl && !isBusy && (
+            {safeReleaseHref && !isBusy && (
               <a
-                href={state.releaseUrl}
+                href={safeReleaseHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1 hover:underline"

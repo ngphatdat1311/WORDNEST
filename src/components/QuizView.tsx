@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { ArrowRight, CheckCircle2, RotateCcw, Volume2, XCircle } from 'lucide-react';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
@@ -73,6 +73,7 @@ export function QuizView() {
     buildQuizQuestions(activePool, 'all', 'all', 10)
   );
   const [qIndex, setQIndex] = useState(0);
+  const finishedRef = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongItems, setWrongItems] = useState<WordItem[]>([]);
@@ -80,6 +81,7 @@ export function QuizView() {
 
   const startQuiz = useCallback(
     (nextLevel: string, nextFolder: string, nextCount: number) => {
+      finishedRef.current = false;
       setQuestions(buildQuizQuestions(activePool, nextLevel, nextFolder, nextCount));
       setQIndex(0);
       setSelectedId(null);
@@ -117,11 +119,13 @@ export function QuizView() {
       setQIndex((i) => i + 1);
       setSelectedId(null);
     } else {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       setFinished(true);
       recordQuizSession(correctCount, questions.length);
       if (questions.length > 0 && correctCount / questions.length >= 0.8) {
         playChime('complete');
-        confetti({ particleCount: 65, spread: 60, origin: { y: 0.7 } });
+        confetti({ particleCount: 65, spread: 60, origin: { y: 0.7 }, disableForReducedMotion: true });
       }
     }
   }, [qIndex, questions.length, recordQuizSession, correctCount]);

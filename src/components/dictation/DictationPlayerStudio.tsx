@@ -29,11 +29,9 @@ import {
   Play,
   Repeat,
   RotateCcw,
-  Search,
   Share2,
   Sparkles,
   Wand2,
-  X,
 } from 'lucide-react';
 import {
   createScrambledChips,
@@ -53,6 +51,8 @@ import {
   type VietsubEntry,
 } from '@/lib/vietsub-cache';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
+import { ManualTranscriptModal } from './ManualTranscriptModal';
+import { TranscriptOutlineDrawer } from './TranscriptOutlineDrawer';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { playChime, vibrateLight } from '@/lib/speech';
@@ -247,12 +247,12 @@ export function DictationPlayerStudio({
   const [editingViSegId, setEditingViSegId] = useState<string | null>(null);
   const [editViDraft, setEditViDraft] = useState('');
   const viCacheRef = useRef<Record<string, VietsubEntry>>({});
-  const inFlightViIdsRef = useRef<Set<string>>(new Set());
+  const inFlightViIdsRef = useRef<Map<string, AbortController>>(new Map());
+  const activeViAbortsRef = useRef<Set<AbortController>>(new Set());
   const viBatchAbortRef = useRef<AbortController | null>(null);
 
   // Drawers & Modals & Part Pagination
   const [showTranscriptDrawer, setShowTranscriptDrawer] = useState(false);
-  const [drawerSearch, setDrawerSearch] = useState('');
   const [activePart, setActivePart] = useState<number | 'all'>('all');
   const [refreshingFull, setRefreshingFull] = useState(false);
   const [aiTranscribing, setAiTranscribing] = useState(false);
@@ -261,10 +261,9 @@ export function DictationPlayerStudio({
   const [studioLoadElapsed, setStudioLoadElapsed] = useState(0);
   const studioLoadAbortRef = useRef<AbortController | null>(null);
   const studioMountedRef = useRef(true);
-  const [inlineGeminiKey, setInlineGeminiKey] = useState('');
   const [maskVideoSubtitles, setMaskVideoSubtitles] = useState(false);
   const [showManualModal, setShowManualModal] = useState(lesson.segments.length === 0);
-  const [manualText, setManualText] = useState('');
+  const [manualInitialText, setManualInitialText] = useState('');
   const [lookupWord, setLookupWord] = useState<string | null>(null);
 
   useEffect(() => {
@@ -727,11 +726,20 @@ export function DictationPlayerStudio({
     playerRef.current.playVideo();
   }, [currentSeg, isAudioLesson]);
 
-  // Precision segment boundary monitor (60ms poll for both YouTube & Audio).
-  // Deliberately reads `isPlayingRef` instead of depending on `isPlaying` so pausing
-  // at segment end never cancels its own 950ms auto-loop replay timer!
+  // Clear pending auto-loop timer whenever segment/lesson changes or studio unmounts
   useEffect(() => {
-    if (!playerReady || !currentSeg) return;
+    return () => {
+      if (loopTimeoutRef.current) {
+        clearTimeout(loopTimeoutRef.current);
+        loopTimeoutRef.current = null;
+      }
+    };
+  }, [currentSeg, autoLoop, completedNow]);
+
+  // Precision segment boundary monitor: runs 60ms poll ONLY while actively playing
+  // (eliminates permanent idle CPU wakeups when paused, without cancelling loopTimeoutRef!)
+  useEffect(() => {
+    if (!playerReady || !currentSeg || !isPlaying) return;
     const interval = setInterval(() => {
       if (!isPlayingRef.current) return;
       const t = isAudioLesson
@@ -740,6 +748,7 @@ export function DictationPlayerStudio({
 
       if (t >= currentSeg.end + 0.15) {
         isPlayingRef.current = false;
+        setIsPlaying(false);
         if (isAudioLesson) audioRef.current?.pause();
         else playerRef.current?.pauseVideo();
 
@@ -754,12 +763,8 @@ export function DictationPlayerStudio({
     }, 60);
     return () => {
       clearInterval(interval);
-      if (loopTimeoutRef.current) {
-        clearTimeout(loopTimeoutRef.current);
-        loopTimeoutRef.current = null;
-      }
     };
-  }, [playerReady, currentSeg, autoLoop, completedNow, playSegment, isAudioLesson]);
+  }, [playerReady, currentSeg, isPlaying, autoLoop, completedNow, playSegment, isAudioLesson]);
 
   const handleNextSegment = useCallback(() => {
     if (segIndex < lesson.segments.length - 1) {
@@ -805,7 +810,7 @@ export function DictationPlayerStudio({
         : completedIds.size + 1;
       if (nextDoneCount === lesson.segments.length && lesson.segments.length > 0) {
         playChime('complete');
-        confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+        confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 }, disableForReducedMotion: true });
         showToast('Xuất sắc! Bạn đã hoàn thành toàn bộ bài nghe này!', 'success');
         return;
       }
@@ -1110,7 +1115,9 @@ export function DictationPlayerStudio({
       // Do not hijack Tab/Enter when user is typing in search box or other non-dictation inputs
       if (isTextControl && !isDictationSlot) return;
 
-      if (e.key === 'Tab') {
+      // Only intercept Tab (without Shift) when actively typing inside a dictation input slot
+      // so keyboard-only users can always Tab/Shift+Tab freely across all buttons & navigation (WCAG 2.1.2).
+      if (e.key === 'Tab' && !e.shiftKey && isDictationSlot) {
         e.preventDefault();
         playSegment();
       } else if (e.key === 'Enter' && (completedNow || revealed)) {
@@ -1128,22 +1135,25 @@ export function DictationPlayerStudio({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [playSegment, completedNow, revealed, handleNextSegment, handlePrevSegment, showManualModal, lookupWord]);
 
-  // Escape closes manual transcript modal
+  // Escape closes manual transcript modal or mobile transcript drawer
   useEffect(() => {
-    if (!showManualModal) return;
+    if (!showManualModal && !showTranscriptDrawer) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        setShowManualModal(false);
+        if (showManualModal) setShowManualModal(false);
+        else setShowTranscriptDrawer(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showManualModal]);
+  }, [showManualModal, showTranscriptDrawer]);
 
   // Hydrate persistent per-lesson Vietsub cache from IndexedDB once per lesson
   useEffect(() => {
     let active = true;
+    const activeAborts = activeViAbortsRef.current;
+    const inFlightIds = inFlightViIdsRef.current;
     loadLessonVietsubCache(lesson.id)
       .then((cached) => {
         if (!active) return;
@@ -1158,6 +1168,12 @@ export function DictationPlayerStudio({
     return () => {
       active = false;
       viBatchAbortRef.current?.abort();
+      viBatchAbortRef.current = null;
+      for (const ctrl of activeAborts) {
+        ctrl.abort();
+      }
+      activeAborts.clear();
+      inFlightIds.clear();
     };
   }, [lesson.id]);
 
@@ -1228,13 +1244,13 @@ export function DictationPlayerStudio({
         setLoadingVi(true);
       }
 
-      for (const s of toTranslate) inFlightViIdsRef.current.add(s.id);
-
       const controller = new AbortController();
+      activeViAbortsRef.current.add(controller);
       if (includesCurrent) {
         viBatchAbortRef.current?.abort();
         viBatchAbortRef.current = controller;
       }
+      for (const s of toTranslate) inFlightViIdsRef.current.set(s.id, controller);
 
       try {
         const prevContext = lesson.segments
@@ -1260,6 +1276,8 @@ export function DictationPlayerStudio({
           signal: controller.signal,
         });
 
+        if (!studioMountedRef.current || controller.signal.aborted) return;
+
         if (!res.ok) {
           if (preferAi) {
             showToast('Không thể dịch lại lúc này. Vui lòng thử lại sau vài giây.', 'error');
@@ -1272,6 +1290,8 @@ export function DictationPlayerStudio({
           sources?: Record<string, VietsubSource>;
           aiAvailable?: boolean;
         };
+
+        if (!studioMountedRef.current || controller.signal.aborted) return;
 
         const trMap = data.translations || {};
         const srcMap = data.sources || {};
@@ -1307,16 +1327,24 @@ export function DictationPlayerStudio({
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return;
-        if (preferAi) {
+        if (preferAi && studioMountedRef.current) {
           showToast('Lỗi kết nối khi gọi AI dịch phụ đề.', 'error');
         }
       } finally {
-        for (const s of toTranslate) inFlightViIdsRef.current.delete(s.id);
-        if (preferAi) {
-          setRetranslatingAi(false);
+        activeViAbortsRef.current.delete(controller);
+        for (const s of toTranslate) {
+          if (inFlightViIdsRef.current.get(s.id) === controller) {
+            inFlightViIdsRef.current.delete(s.id);
+          }
         }
-        if (includesCurrent) {
-          setLoadingVi(false);
+        const isLatestCurrent = !includesCurrent || viBatchAbortRef.current === controller;
+        if (studioMountedRef.current && isLatestCurrent) {
+          if (preferAi) {
+            setRetranslatingAi(false);
+          }
+          if (includesCurrent) {
+            setLoadingVi(false);
+          }
         }
       }
     },
@@ -1359,47 +1387,56 @@ export function DictationPlayerStudio({
     showToast('Đã lưu bản dịch tiếng Việt của bạn!', 'success');
   };
 
-  const handleSaveManualTranscript = () => {
-    const segments = parseSrtOrLrc(manualText, lesson.durationSec || 120);
-    if (!segments.length) {
-      showToast('Hãy dán ít nhất 1 dòng phụ đề tiếng Anh hoặc nội dung SRT', 'error');
-      return;
-    }
-    if (isAudioLesson) {
-      onUpdateSessionAudioSegments(lesson.id, segments);
-    } else {
-      updateLessonSegments(lesson.id, segments);
-    }
-    viCacheRef.current = {};
-    setViCache({});
-    inFlightViIdsRef.current.clear();
-    selectSegment(0);
+  const handleSaveManualTranscript = useCallback(
+    (rawText: string) => {
+      const segments = parseSrtOrLrc(rawText, lesson.durationSec || 120);
+      if (!segments.length) {
+        showToast('Hãy dán ít nhất 1 dòng phụ đề tiếng Anh hoặc nội dung SRT', 'error');
+        return;
+      }
+      if (isAudioLesson) {
+        onUpdateSessionAudioSegments(lesson.id, segments);
+      } else {
+        updateLessonSegments(lesson.id, segments);
+      }
+      viCacheRef.current = {};
+      setViCache({});
+      inFlightViIdsRef.current.clear();
+      selectSegment(0);
+      setShowManualModal(false);
+      showToast(`Đã tạo ${segments.length} câu luyện nghe!`, 'success');
+    },
+    [
+      lesson.durationSec,
+      lesson.id,
+      isAudioLesson,
+      onUpdateSessionAudioSegments,
+      updateLessonSegments,
+      selectSegment,
+      showToast,
+    ]
+  );
+
+  const handleCloseTranscriptDrawer = useCallback(() => {
+    setShowTranscriptDrawer(false);
+  }, []);
+
+  const handleCloseManualModal = useCallback(() => {
     setShowManualModal(false);
-    showToast(`Đã tạo ${segments.length} câu luyện nghe!`, 'success');
-  };
+  }, []);
+
+  const handleSelectOutlineSegment = useCallback(
+    (originalIndex: number, seg: TranscriptSegment) => {
+      selectSegment(originalIndex);
+      setShowTranscriptDrawer(false);
+      navPlayTimeoutRef.current = setTimeout(() => playSegment(seg), 100);
+    },
+    [selectSegment, playSegment]
+  );
 
   const progressPct = lesson.segments.length
     ? Math.min(100, Math.round((completedIds.size / lesson.segments.length) * 100))
     : 0;
-
-  const visibleOutlineSegments = useMemo(() => {
-    let segs = lesson.segments.map((seg, originalIndex) => ({ seg, originalIndex }));
-    if (activePart !== 'all') {
-      const startIdx = activePart * PART_SIZE;
-      const endIdx = startIdx + PART_SIZE;
-      segs = segs.slice(startIdx, endIdx);
-    }
-    if (drawerSearch.trim()) {
-      const q = drawerSearch.trim().toLowerCase();
-      segs = segs.filter(
-        ({ seg, originalIndex }) =>
-          seg.text.toLowerCase().includes(q) ||
-          String(originalIndex + 1).includes(q) ||
-          formatTime(seg.start).includes(q)
-      );
-    }
-    return segs;
-  }, [lesson.segments, activePart, drawerSearch]);
 
   return (
     <div className="space-y-4 pb-16 lg:pb-0">
@@ -1558,7 +1595,7 @@ export function DictationPlayerStudio({
             <button
               type="button"
               onClick={() => {
-                setManualText(serializeSegmentsToSrt(lesson.segments));
+                setManualInitialText(serializeSegmentsToSrt(lesson.segments));
                 setShowManualModal(true);
               }}
               className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
@@ -2686,127 +2723,19 @@ export function DictationPlayerStudio({
           )}
         </div>
 
-        {/* Right Column (Desktop) / Modal Drawer (Mobile): Transcript Outline */}
+        {/* Right Column (Desktop) / Modal Drawer (Mobile): Virtualized & Memoized Transcript Outline */}
         {!focusMode && (
-        <div
-          className={`${
-            showTranscriptDrawer
-              ? 'fixed inset-0 z-40 bg-black/45 p-4 flex items-end lg:static lg:bg-transparent lg:p-0 lg:block'
-              : 'hidden lg:block'
-          } lg:col-span-4`}
-          onClick={() => setShowTranscriptDrawer(false)}
-        >
-          <div
-            className="w-full max-h-[75dvh] lg:max-h-[calc(100vh-140px)] bg-warm-card rounded-2xl overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-              <div>
-                <h3 className="font-semibold text-sm">Danh sách câu ({lesson.segments.length})</h3>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Hoàn thành {completedIds.size}/{lesson.segments.length} ({progressPct}%)
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTranscriptDrawer(false)}
-                className="lg:hidden p-1.5 rounded-lg"
-                style={{ color: 'var(--text3)' }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Quick search inside sentences list */}
-            <div className="px-3 py-2 border-b" style={{ borderColor: 'var(--border)' }}>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400" />
-                <input
-                  type="text"
-                  value={drawerSearch}
-                  onChange={(e) => setDrawerSearch(e.target.value)}
-                  placeholder="Tìm câu trong bài..."
-                  className="w-full rounded-lg pl-8 pr-7 py-1.5 text-xs border outline-none"
-                  style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                />
-                {drawerSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setDrawerSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="h-1 w-full" style={{ backgroundColor: 'var(--bg3)' }}>
-              <div
-                className="h-full transition-all"
-                style={{ width: `${progressPct}%`, backgroundColor: 'var(--green)' }}
-              />
-            </div>
-
-            <div className="overflow-y-auto p-2 space-y-1 flex-1">
-              {visibleOutlineSegments.length === 0 ? (
-                <div className="p-6 text-center text-xs" style={{ color: 'var(--text3)' }}>
-                  Không tìm thấy câu nào khớp với từ khóa
-                </div>
-              ) : (
-                visibleOutlineSegments.map(({ seg, originalIndex: i }) => {
-                  const isCurrent = i === segIndex;
-                  const isDone = completedIds.has(seg.id);
-                  return (
-                    <button
-                      key={seg.id}
-                      type="button"
-                      onClick={() => {
-                        selectSegment(i);
-                        setShowTranscriptDrawer(false);
-                        navPlayTimeoutRef.current = setTimeout(() => playSegment(seg), 100);
-                      }}
-                      className="w-full text-left px-3 py-2.5 rounded-xl flex items-start gap-2.5 transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: isCurrent ? 'var(--accent-soft)' : 'transparent',
-                      }}
-                    >
-                      <span
-                        className="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5"
-                        style={{
-                          backgroundColor: isDone
-                            ? 'var(--green)'
-                            : isCurrent
-                              ? 'var(--accent)'
-                              : 'var(--bg2)',
-                          color: isDone || isCurrent ? '#fff' : 'var(--text3)',
-                        }}
-                      >
-                        {isDone ? <Check className="w-3.5 h-3.5" /> : i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                          <span>Câu #{i + 1}</span>
-                          <span className="font-mono">{formatTime(seg.start)}</span>
-                        </div>
-                        <p
-                          className="text-xs mt-0.5 truncate"
-                          style={{ color: isDone ? 'var(--text)' : 'var(--text3)' }}
-                        >
-                          {isDone ? seg.text : '•••••••••••• (chưa hoàn thành)'}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
+          <TranscriptOutlineDrawer
+            segments={lesson.segments}
+            activePart={activePart}
+            partSize={PART_SIZE}
+            segIndex={segIndex}
+            completedIds={completedIds}
+            progressPct={progressPct}
+            open={showTranscriptDrawer}
+            onClose={handleCloseTranscriptDrawer}
+            onSelectSegment={handleSelectOutlineSegment}
+          />
         )}
       </div>
 
@@ -2851,177 +2780,29 @@ export function DictationPlayerStudio({
         </div>
       )}
 
-      {/* 1-Click Word Lookup & Save Popover */}
-      <WordLookupPopover
-        word={lookupWord}
-        contextSentence={currentSeg?.text}
-        sourceVideoId={lesson.youtubeId || lesson.id}
-        onClose={() => setLookupWord(null)}
-      />
+      {/* 1-Click Word Lookup & Save Popover (mounted only when active to avoid idle store subscriptions) */}
+      {lookupWord && (
+        <WordLookupPopover
+          word={lookupWord}
+          contextSentence={currentSeg?.text}
+          sourceVideoId={lesson.youtubeId || lesson.id}
+          onClose={() => setLookupWord(null)}
+        />
+      )}
 
       {/* Manual Transcript / SRT Editor Modal */}
       {showManualModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Dán phụ đề thủ công"
-          onClick={() => setShowManualModal(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl p-5 border shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif-display font-semibold text-lg">
-                {lesson.segments.length === 0
-                  ? 'Tạo phụ đề & Vietsub cho video này'
-                  : 'Dán phụ đề / SRT thủ công'}
-              </h3>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setShowManualModal(false)}
-                className="cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {!isAudioLesson && lesson.youtubeId && (
-              <div
-                className="rounded-2xl p-4 border space-y-3"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent)',
-                }}
-              >
-                <div className="flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
-                  <div className="space-y-1 text-xs leading-relaxed">
-                    <p className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
-                      AI nghe trực tiếp âm thanh video &amp; tự tạo phụ đề Anh – Việt
-                    </p>
-                    <p style={{ color: 'var(--text2)' }}>
-                      Hoạt động kể cả khi video YouTube <strong>không bật phụ đề (CC)</strong>. AI sẽ tự nghe âm thanh, chia câu đúng mốc thời gian và dịch Vietsub chuẩn ngữ cảnh.
-                    </p>
-                  </div>
-                </div>
-
-                {!geminiApiKey?.trim() ? (
-                  <div className="space-y-2">
-                    <input
-                      type="password"
-                      value={inlineGeminiKey}
-                      onChange={(e) => setInlineGeminiKey(e.target.value)}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === 'Enter' && !aiTranscribing) {
-                          e.preventDefault();
-                          void handleAiTranscribeVideo(inlineGeminiKey);
-                        }
-                      }}
-                      placeholder="Dán Gemini API Key miễn phí (AIza...) — chỉ cần nhập 1 lần"
-                      className="w-full rounded-xl px-3 py-2 text-xs border outline-none"
-                      style={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text)',
-                      }}
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <a
-                        href="https://aistudio.google.com/apikey"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-medium underline"
-                        style={{ color: 'var(--accent)' }}
-                      >
-                        Lấy Gemini Key miễn phí (10 giây) →
-                      </a>
-                      <button
-                        type="button"
-                        disabled={aiTranscribing}
-                        onClick={() => void handleAiTranscribeVideo(inlineGeminiKey)}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        {aiTranscribing ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            AI đang nghe video (~15–30s)...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-3.5 h-3.5" />
-                            {inlineGeminiKey.trim()
-                              ? 'Lưu key & Tạo phụ đề AI ngay'
-                              : 'Thử tạo bằng AI máy chủ'}
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={aiTranscribing}
-                    onClick={() => void handleAiTranscribeVideo()}
-                    className="w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {aiTranscribing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        AI đang nghe trực tiếp âm thanh video (~15–30 giây)...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        AI nghe video &amp; tạo phụ đề Anh – Việt ngay
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            )}
-
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-              Hoặc dán trực tiếp nội dung file <strong>.SRT, .VTT, .LRC</strong> (giữ nguyên timestamp chuẩn xác) hoặc lời thoại tiếng Anh mỗi dòng 1 câu:
-            </p>
-            <textarea
-              rows={7}
-              value={manualText}
-              onChange={(e) => setManualText(e.target.value)}
-              placeholder={'Hello everyone, welcome back to my channel.\nToday we are going to talk about building better habits.'}
-              className="w-full rounded-xl p-3 text-sm border outline-none"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)',
-              }}
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowManualModal(false)}
-                className="px-4 py-2 rounded-xl text-sm border cursor-pointer"
-                style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
-              >
-                Đóng
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveManualTranscript}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                Lưu & Luyện ngay
-              </button>
-            </div>
-          </div>
-        </div>
+        <ManualTranscriptModal
+          initialText={manualInitialText}
+          hasExistingSegments={lesson.segments.length > 0}
+          isAudioLesson={isAudioLesson}
+          youtubeId={lesson.youtubeId}
+          geminiApiKey={geminiApiKey}
+          aiTranscribing={aiTranscribing}
+          onClose={handleCloseManualModal}
+          onSaveText={handleSaveManualTranscript}
+          onAiTranscribe={handleAiTranscribeVideo}
+        />
       )}
     </div>
   );

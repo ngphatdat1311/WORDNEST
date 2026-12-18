@@ -55,6 +55,8 @@ export function SpellingView() {
 
   const [level, setLevel] = useState('all');
   const [folderId, setFolderId] = useState('all');
+  const effectiveFolderId =
+    folderId === 'all' || folders.some((f) => f.id === folderId) ? folderId : 'all';
   const [seed, setSeed] = useState(0);
   const [sessionIds, setSessionIds] = useState<string[]>(() =>
     buildSpellingSessionIds(words, 'all', 'all', 0)
@@ -272,11 +274,12 @@ export function SpellingView() {
       {/* Filters (auto-apply immediately) */}
       <div className="flex flex-wrap items-center gap-2">
         <select
+          aria-label="Lọc mức độ từ vựng"
           value={level}
           onChange={(e) => {
             const nextLevel = e.target.value;
             setLevel(nextLevel);
-            startNewSession(nextLevel, folderId, seed);
+            startNewSession(nextLevel, effectiveFolderId, seed);
           }}
           className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
@@ -290,7 +293,8 @@ export function SpellingView() {
 
         {folders.length > 0 && (
           <select
-            value={folderId}
+            aria-label="Lọc theo thư mục"
+            value={effectiveFolderId}
             onChange={(e) => {
               const nextFolder = e.target.value;
               setFolderId(nextFolder);

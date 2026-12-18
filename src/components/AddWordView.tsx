@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   Check,
@@ -54,6 +54,11 @@ export function AddWordView() {
   // Derived valid folder selections (automatically clears if a folder was deleted elsewhere)
   const effectiveFolderId = folders.some((f) => f.id === folderId) ? folderId : '';
   const effectiveBulkFolderId = folders.some((f) => f.id === bulkFolderId) ? bulkFolderId : '';
+  // O(1) lookup set avoids O(Packs * PackWords * UserWords) scan on every single keystroke
+  const ownedWordSet = useMemo(
+    () => new Set(words.map((w) => w.word.trim().toLowerCase())),
+    [words]
+  );
 
   // Debounced server-side auto-lookup (zero CORS issues, with AbortController against race conditions!)
   useEffect(() => {
@@ -486,7 +491,7 @@ export function AddWordView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {VOCAB_STARTER_PACKS.map((pack) => {
             const ownedCount = pack.words.filter((pw) =>
-              words.some((w) => w.word.toLowerCase() === pw.word.toLowerCase())
+              ownedWordSet.has(pw.word.trim().toLowerCase())
             ).length;
             const fullyOwned = ownedCount === pack.words.length;
 

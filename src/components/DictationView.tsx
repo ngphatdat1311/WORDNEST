@@ -903,20 +903,39 @@ export function DictationView() {
             const isAudio = lesson.sourceType === 'audio';
 
             return (
-              <div
+              <article
                 key={lesson.id}
-                data-testid="lesson-card"
-                role="button"
-                tabIndex={0}
-                onClick={() => openDictationLesson(lesson.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    openDictationLesson(lesson.id);
-                  }
-                }}
-                className="group bg-warm-card rounded-2xl overflow-hidden cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                className="relative group bg-warm-card rounded-2xl overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col"
               >
+                {lesson.isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (audioUrlMapRef.current[lesson.id]) {
+                        URL.revokeObjectURL(audioUrlMapRef.current[lesson.id]);
+                        delete audioUrlMapRef.current[lesson.id];
+                        setAudioUrlMap((prev) => {
+                          const next = { ...prev };
+                          delete next[lesson.id];
+                          return next;
+                        });
+                      }
+                      deleteCustomLesson(lesson.id);
+                      showToast('Đã xóa bài nghe khỏi danh sách', 'default');
+                    }}
+                    className="absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-600 transition-colors cursor-pointer"
+                    aria-label={`Xóa bài nghe ${lesson.title}`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="lesson-card"
+                  onClick={() => openDictationLesson(lesson.id)}
+                  className="w-full text-left cursor-pointer flex flex-col flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-2xl"
+                >
                 <div className="relative aspect-video w-full overflow-hidden bg-black/10">
                   {isAudio ? (
                     <div
@@ -952,37 +971,18 @@ export function DictationView() {
                     </div>
                   )}
 
-                  {/* Badges (Top-Right) */}
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                    {lesson.accent && (
+                  {/* Badges (Top-Right, offset left when custom delete button is present) */}
+                  {lesson.accent && (
+                    <div
+                      className={`absolute top-2.5 flex items-center gap-1.5 ${
+                        lesson.isCustom ? 'right-10' : 'right-2.5'
+                      }`}
+                    >
                       <span className="bg-black/70 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                         {lesson.accent}
                       </span>
-                    )}
-                    {lesson.isCustom && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (audioUrlMapRef.current[lesson.id]) {
-                            URL.revokeObjectURL(audioUrlMapRef.current[lesson.id]);
-                            delete audioUrlMapRef.current[lesson.id];
-                            setAudioUrlMap((prev) => {
-                              const next = { ...prev };
-                              delete next[lesson.id];
-                              return next;
-                            });
-                          }
-                          deleteCustomLesson(lesson.id);
-                          showToast('Đã xóa bài nghe khỏi danh sách', 'default');
-                        }}
-                        className="w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-600 transition-colors cursor-pointer"
-                        aria-label="Xóa bài nghe"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {/* Bottom Stats */}
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
@@ -1038,7 +1038,8 @@ export function DictationView() {
                     </div>
                   </div>
                 </div>
-              </div>
+                </button>
+              </article>
             );
           })}
         </div>

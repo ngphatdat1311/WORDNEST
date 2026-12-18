@@ -168,7 +168,7 @@ export function FlashcardView() {
       } else {
         isAdvancingRef.current = false;
         setSessionDone(true);
-        confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 }, disableForReducedMotion: true });
         showToast('Tuyệt vời! Bạn đã ôn hết bộ thẻ này!', 'success');
       }
     },
@@ -295,6 +295,7 @@ export function FlashcardView() {
 
         {folders.length > 0 && (
           <select
+            aria-label="Lọc theo thư mục"
             value={folderFilter}
             onChange={(e) => {
               const nextFolder = e.target.value;
@@ -329,6 +330,7 @@ export function FlashcardView() {
             className="p-2 rounded-xl border cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             title="Xáo trộn"
+            aria-label="Xáo trộn bộ thẻ"
           >
             <Shuffle className="w-4 h-4" />
           </button>
@@ -338,6 +340,7 @@ export function FlashcardView() {
             className="p-2 rounded-xl border cursor-pointer"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             title="Học lại từ đầu"
+            aria-label="Học lại từ đầu"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -456,6 +459,9 @@ export function FlashcardView() {
       ) : (
         <motion.div
           key={`${current.id}-${safeIndex}`}
+          role="button"
+          tabIndex={0}
+          aria-label={flipped ? 'Lật lại mặt trước flashcard' : 'Lật xem mặt sau flashcard'}
           drag={flipped ? 'x' : false}
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.22}
@@ -463,10 +469,17 @@ export function FlashcardView() {
             didDragRef.current = true;
           }}
           onDragEnd={handleSwipeEnd}
-          className="perspective-1200 cursor-pointer select-none"
+          className="perspective-1200 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-3xl"
           onClick={() => {
             if (didDragRef.current) return;
             setFlipped((f) => !f);
+          }}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setFlipped((f) => !f);
+            }
           }}
         >
           <motion.div
@@ -674,6 +687,7 @@ export function FlashcardView() {
                       color: 'var(--accent)',
                     }}
                     title="Nghe câu ví dụ"
+                    aria-label="Nghe câu ví dụ"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                   </button>

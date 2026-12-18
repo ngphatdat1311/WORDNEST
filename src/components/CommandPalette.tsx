@@ -21,6 +21,7 @@ import {
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { speakEnglish } from '@/lib/speech';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { NavTab } from '@/types/wordnest';
 
@@ -226,10 +227,14 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
     return () => window.removeEventListener('keydown', onWindowKeyDown, true);
   }, [open, handleClose, entries, safeIdx]);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
+
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[60] bg-black/45 backdrop-blur-[2px] flex items-start justify-center pt-[10vh] px-4"
       role="dialog"
       aria-modal="true"

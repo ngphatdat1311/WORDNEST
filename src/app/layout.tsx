@@ -17,7 +17,7 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: 'WordNest 2.0 – Học Tiếng Anh & Nghe Chép YouTube',
+  title: 'WordNest – Học Tiếng Anh & Nghe Chép YouTube',
   description:
     'Luyện nghe chép chính tả từ YouTube chuẩn DOL, học từ vựng Flashcard FSRS v5, Quiz, Chính tả — tối ưu hoàn hảo cho điện thoại và máy tính.',
   manifest: '/manifest.json',
@@ -58,7 +58,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`${inter.variable} ${lora.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="wordnest-app" content="2.5" />
+        <meta name="wordnest-app" content="2.6.5" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased selection:bg-[#8B6F47]/20">{children}</body>

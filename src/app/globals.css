@@ -23,12 +23,14 @@
   --accent-hover: #705737;
   --accent-soft: #F3EBDD;
   --accent-fg: #FFFFFF;
-  --gold: #A9791D;
+  --gold: #8C6214;
   --gold-soft: #FDF5E4;
   --green: #336E47;
+  --green-text: #275B39;
   --green-soft: #ECF6EF;
   --green-border: #B8DCC4;
   --red: #B84A46;
+  --red-text: #9E3733;
   --red-soft: #FCEEEE;
   --red-border: #EBC1BF;
   --blue: #3C6091;
@@ -52,18 +54,21 @@
   --text3: #A29485;
   /* Tuned dark-mode accents maintain >=4.5:1 contrast with white button text */
   --accent: #966F33;
+  --accent-text: #D4A968;
   --accent-hover: #AC803D;
   --accent-soft: #2C2419;
   --accent-fg: #FFFFFF;
   --gold: #DEB054;
   --gold-soft: #2B2416;
   --green: #2E7D4B;
+  --green-text: #5EC282;
   --green-soft: #18291E;
   --green-border: #2E543B;
   --red: #C84E49;
+  --red-text: #F07F7A;
   --red-soft: #2C1A19;
   --red-border: #5A312F;
-  --blue: #5B89C4;
+  --blue: #3B669E;
   --blue-soft: #192330;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);

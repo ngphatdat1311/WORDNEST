@@ -61,6 +61,17 @@ export function AirCombatView() {
     [allActiveWords]
   );
 
+  const folderCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const w of allActiveWords) {
+      if (!w.folderIds) continue;
+      for (const fid of w.folderIds) {
+        counts.set(fid, (counts.get(fid) || 0) + 1);
+      }
+    }
+    return counts;
+  }, [allActiveWords]);
+
   const playableWords = useMemo(() => {
     if (sourceFilter === 'all') return allActiveWords;
     if (sourceFilter === 'due') return allActiveWords.filter((w) => isSrsDue(w));
@@ -153,12 +164,19 @@ export function AirCombatView() {
   }, [expandedArena]);
 
   const buildTapOptions = useCallback((target: WordItem) => {
+    const shuffleInPlace = <T,>(arr: T[]): T[] => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
     const primary = sessionWordsRef.current;
     const fallback = sessionFallbackWordsRef.current;
     const pool = primary.length >= 4 ? primary : fallback.length >= 4 ? fallback : primary;
     const usedMeanings = new Set<string>([target.meaning.trim().toLowerCase()]);
     const others: WordItem[] = [];
-    for (const candidate of [...pool].sort(() => Math.random() - 0.5)) {
+    for (const candidate of shuffleInPlace([...pool])) {
       if (candidate.id === target.id) continue;
       const normMeaning = candidate.meaning.trim().toLowerCase();
       if (!normMeaning || usedMeanings.has(normMeaning)) continue;
@@ -166,7 +184,7 @@ export function AirCombatView() {
       others.push(candidate);
       if (others.length === 3) break;
     }
-    return [target, ...others].sort(() => Math.random() - 0.5);
+    return shuffleInPlace([target, ...others]);
   }, []);
 
   const syncLockedTarget = useCallback(() => {
@@ -271,7 +289,7 @@ export function AirCombatView() {
     setPhase('gameover');
     recordAirCombatGame(g.score, g.wave, finalWpm, g.destroyed);
     if (g.score > stats.bestScore && g.score > 0) {
-      confetti({ particleCount: 70, spread: 70, origin: { y: 0.65 } });
+      confetti({ particleCount: 70, spread: 70, origin: { y: 0.65 }, disableForReducedMotion: true });
       showToast(`Kỷ lục Không Chiến mới: ${g.score} điểm!`, 'success');
     }
   }, [recordAirCombatGame, showToast, stats.bestScore]);
@@ -485,18 +503,28 @@ export function AirCombatView() {
         }
       }
 
-      // Update lasers & particles
-      g.lasers = g.lasers
-        .map((l) => ({ ...l, alpha: l.alpha - dt * 3.5 }))
-        .filter((l) => l.alpha > 0);
-      g.particles = g.particles
-        .map((p) => ({
-          ...p,
-          x: p.x + p.vx * dt,
-          y: p.y + p.vy * dt,
-          alpha: p.alpha - dt * 1.8,
-        }))
-        .filter((p) => p.alpha > 0);
+      // Update lasers & particles in-place (zero per-frame array/object allocations)
+      let laserWrite = 0;
+      for (let i = 0; i < g.lasers.length; i++) {
+        const l = g.lasers[i];
+        l.alpha -= dt * 3.5;
+        if (l.alpha > 0) {
+          g.lasers[laserWrite++] = l;
+        }
+      }
+      g.lasers.length = laserWrite;
+
+      let particleWrite = 0;
+      for (let i = 0; i < g.particles.length; i++) {
+        const p = g.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha -= dt * 1.8;
+        if (p.alpha > 0) {
+          g.particles[particleWrite++] = p;
+        }
+      }
+      g.particles.length = particleWrite;
 
       renderFrame();
       rafId = requestAnimationFrame(tick);
@@ -707,6 +735,7 @@ export function AirCombatView() {
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
+          aria-label="Sân đấu game Không chiến từ vựng"
           className={`block bg-[#131018] aspect-[1100/620] w-full ${
             expandedArena ? 'max-w-[1260px] mx-auto' : 'max-w-[1024px] mx-auto'
           }`}
@@ -769,7 +798,7 @@ export function AirCombatView() {
                     Chưa thuộc ({unmasteredCount})
                   </button>
                   {folders.map((folder) => {
-                    const count = allActiveWords.filter((w) => w.folderIds?.includes(folder.id)).length;
+                    const count = folderCounts.get(folder.id) || 0;
                     const key = `folder:${folder.id}`;
                     return (
                       <button
