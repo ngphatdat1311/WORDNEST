@@ -30,12 +30,18 @@ fs.cpSync(staticSrc, staticDst, { recursive: true, force: true });
 fs.rmSync(publicDst, { recursive: true, force: true });
 fs.cpSync(publicSrc, publicDst, { recursive: true, force: true });
 
-// Strip any accidental local .env* files from standalone output
-for (const entry of fs.readdirSync(standaloneDir)) {
-  if (entry.startsWith('.env')) {
-    fs.rmSync(path.join(standaloneDir, entry), { force: true });
+// Strip any accidental local .env* files recursively from standalone output
+function stripEnvFilesRecursive(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.name.startsWith('.env')) {
+      fs.rmSync(full, { recursive: true, force: true });
+    } else if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.next') {
+      stripEnvFilesRecursive(full);
+    }
   }
 }
+stripEnvFilesRecursive(standaloneDir);
 
 // WordNest uses `images: { unoptimized: true }`, so native sharp/@img binaries
 // are never needed at runtime and break macOS Universal (`@electron/universal`) merges.

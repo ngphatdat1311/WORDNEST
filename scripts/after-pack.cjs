@@ -34,12 +34,18 @@ exports.default = async function afterPack(context) {
     throw new Error(`[afterPack] Expected standalone directory at ${standaloneDir}`);
   }
 
-  // Ensure no accidental local .env secrets ever end up in packaged resources
-  for (const name of fs.readdirSync(standaloneDir)) {
-    if (name.startsWith('.env')) {
-      fs.rmSync(path.join(standaloneDir, name), { force: true });
+  // Ensure no accidental local .env* secrets ever end up in packaged resources
+  function stripEnvRecursive(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.name.startsWith('.env')) {
+        fs.rmSync(full, { recursive: true, force: true });
+      } else if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.next') {
+        stripEnvRecursive(full);
+      }
     }
   }
+  stripEnvRecursive(standaloneDir);
 
   fs.rmSync(dstNodeModules, { recursive: true, force: true });
   fs.cpSync(srcNodeModules, dstNodeModules, {

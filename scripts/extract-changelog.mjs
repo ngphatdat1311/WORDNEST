@@ -16,7 +16,7 @@ const content = fs.existsSync(changelogPath) ? fs.readFileSync(changelogPath, 'u
 function extractSection(md, ver) {
   if (!ver) return '';
   const lines = md.replace(/\r\n/g, '\n').split('\n');
-  const escaped = ver.replace(/\./g, '\\.');
+  const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`, 'i');
   let collecting = false;
   const out = [];

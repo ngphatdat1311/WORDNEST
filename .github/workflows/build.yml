@@ -23,6 +23,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # electron@43 yêu cầu Node >= 22.12.0 để cài đặt/build (không phải version
       # Node CHẠY BÊN TRONG app — Electron tự mang theo Node runtime riêng).
@@ -32,11 +34,21 @@ jobs:
 
       - run: npm ci
 
+      # Chặn lệch phiên bản giữa Git Tag và package.json (tránh kẹt vòng lặp cập nhật vô hạn)
+      - name: Kiểm tra khớp phiên bản tag & package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: node -e "const v=require('./package.json').version; const tag=process.env.GITHUB_REF_NAME; if ('v'+v !== tag) { console.error('Version mismatch:', { tag, packageVersion: v }); process.exit(1); }"
+
       # Chặn sớm nếu typecheck/lint/test fail — đỡ tốn phút CI cho việc build multi-OS
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
       - run: npm run build:electron
+
+      # Chạy Playwright E2E trên Ubuntu cho cả lượt release tag (vì ci.yml bỏ qua tags v*)
+      - name: Chạy Playwright E2E Verification
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:e2e
 
       # --publish never: chỉ build ra file, không để electron-builder tự upload
       # (việc đính vào Release được gom vào 1 job `release` duy nhất ở dưới để tránh race 422).
@@ -66,6 +78,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -88,6 +102,7 @@ jobs:
         with:
           name: WordNest ${{ github.ref_name }}
           body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             release-assets/*.exe
             release-assets/*.dmg
