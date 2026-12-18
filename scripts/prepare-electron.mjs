@@ -43,9 +43,9 @@ function stripEnvFilesRecursive(dir) {
 }
 stripEnvFilesRecursive(standaloneDir);
 
-// WordNest uses `images: { unoptimized: true }`, so native sharp/@img binaries
-// are never needed at runtime and break macOS Universal (`@electron/universal`) merges.
-for (const unusedPkg of ['@img', 'sharp']) {
+// WordNest uses `images: { unoptimized: true }` and renders PDFs in the browser canvas,
+// so native sharp/@img/@napi-rs binaries are never needed at runtime and break macOS Universal merges.
+for (const unusedPkg of ['@img', 'sharp', '@napi-rs']) {
   const pkgPath = path.join(standaloneDir, 'node_modules', unusedPkg);
   if (fs.existsSync(pkgPath)) {
     fs.rmSync(pkgPath, { recursive: true, force: true });

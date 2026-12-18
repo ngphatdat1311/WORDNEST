@@ -60,7 +60,7 @@
       "!extension/**",
       "!src/**",
       "!.next/**",
-      "!node_modules/{next,@next,@img,sharp,react,react-dom,framer-motion,lucide-react,zustand,canvas-confetti,pdfjs-dist,node-edge-tts}/**"
+      "!node_modules/{next,@next,@img,@napi-rs,sharp,react,react-dom,framer-motion,lucide-react,zustand,canvas-confetti,pdfjs-dist,node-edge-tts}/**"
     ],
     "afterPack": "scripts/after-pack.cjs",
     "extraResources": [
