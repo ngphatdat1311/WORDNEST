@@ -1,0 +1,532 @@
+import type { ExamPaper } from '../types/exam.ts';
+
+export type LatexInlineNode =
+  | { kind: 'text'; value: string }
+  | { kind: 'bold'; children: LatexInlineNode[] }
+  | { kind: 'italic'; children: LatexInlineNode[] }
+  | { kind: 'underline'; children: LatexInlineNode[] }
+  | { kind: 'math'; value: string }
+  | { kind: 'blank'; number?: string };
+
+export type LatexBlockNode =
+  | { id: string; kind: 'title'; title: string; subtitle?: string; badge?: string }
+  | { id: string; kind: 'section'; text: string }
+  | { id: string; kind: 'subsection'; text: string }
+  | { id: string; kind: 'box'; title?: string; body: LatexBlockNode[] }
+  | { id: string; kind: 'paragraph'; label?: string; inlines: LatexInlineNode[]; anchorId?: string }
+  | { id: string; kind: 'list'; ordered: boolean; items: Array<{ label?: string; inlines: LatexInlineNode[] }> }
+  | { id: string; kind: 'rule' };
+
+function escLatex(text: string): string {
+  return String(text || '')
+    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/([%$#&_{}])/g, '\\$1');
+}
+
+/**
+ * Generates clean, authentic Cambridge IELTS / ETS TOEIC LaTeX (.tex) source
+ * from any structured ExamPaper.
+ */
+export function generateLatexFromExamPaper(exam: ExamPaper): string {
+  if (exam.latexSource && exam.latexSource.trim().length > 20) {
+    return exam.latexSource;
+  }
+
+  const lines: string[] = [
+    '% WordNest Academic Exam Typesetter (LaTeX)',
+    `\\badge{${escLatex(exam.badge)}}`,
+    `\\title{${escLatex(exam.title)}}`,
+    `\\subtitle{${escLatex(exam.subtitle)}}`,
+    '',
+  ];
+
+  if (exam.track === 'ielts_academic') {
+    const passage = exam.passages[0];
+    lines.push('\\begin{exambox}[READING PASSAGE 1]');
+    lines.push(
+      `You should spend about \\textbf{${exam.durationMin} minutes} on \\textbf{Questions 1--${exam.questions.length}}, which are based on Reading Passage 1 below.`
+    );
+    lines.push('\\end{exambox}');
+    lines.push('');
+
+    if (passage) {
+      lines.push(`\\section*{${escLatex(passage.title)}}`);
+      if (passage.subtitle) {
+        lines.push(`\\textit{${escLatex(passage.subtitle)}}`);
+        lines.push('');
+      }
+      for (const para of passage.paragraphs) {
+        const joined = para.sentences.map((s) => escLatex(s.text)).join(' ');
+        if (para.heading) {
+          lines.push(`\\paragraph{${escLatex(para.heading)}} ${joined}`);
+        } else {
+          lines.push(joined);
+        }
+        lines.push('');
+      }
+    }
+
+    lines.push('\\hrule');
+    lines.push('');
+
+    // Group questions cleanly by partLabel
+    const groups = new Map<string, typeof exam.questions>();
+    for (const q of exam.questions) {
+      const list = groups.get(q.partLabel) || [];
+      list.push(q);
+      groups.set(q.partLabel, list);
+    }
+
+    for (const [partLabel, qs] of groups.entries()) {
+      lines.push(`\\section*{${escLatex(partLabel)}}`);
+      if (qs[0]?.type === 'tfng') {
+        lines.push('\\begin{exambox}[INSTRUCTIONS]');
+        lines.push(
+          '\\textbf{TRUE} — if the statement agrees with the information\\\\'
+        );
+        lines.push(
+          '\\textbf{FALSE} — if the statement contradicts the information\\\\'
+        );
+        lines.push(
+          '\\textbf{NOT GIVEN} — if there is no information on this'
+        );
+        lines.push('\\end{exambox}');
+      } else if (qs[0]?.type === 'gap_fill') {
+        lines.push(
+          'Complete the summary below. Choose \\textbf{ONE WORD ONLY} from the passage for each answer.'
+        );
+      } else {
+        lines.push('Choose the correct letter, \\textbf{A, B, C} or \\textbf{D}.');
+      }
+      lines.push('');
+
+      lines.push('\\begin{enumerate}');
+      for (const q of qs) {
+        const promptTex = escLatex(q.prompt).replace(/\\_\\_\\_\\_\\_\\_/g, `\\blank[${q.number}]`);
+        lines.push(`\\item[${q.number}.] ${promptTex}`);
+        if (q.type === 'mcq' && q.options?.length) {
+          for (const opt of q.options) {
+            lines.push(`  \\\\ \\textbf{(${escLatex(opt.label)})} ${escLatex(opt.text)}`);
+          }
+        }
+      }
+      lines.push('\\end{enumerate}');
+      lines.push('');
+    }
+
+    return lines.join('\n').trim();
+  }
+
+  // TOEIC Reading (Part 5, 6, 7)
+  const part5 = exam.questions.filter((q) => !q.passageId);
+  if (part5.length > 0) {
+    lines.push('\\section*{PART 5 · INCOMPLETE SENTENCES}');
+    lines.push(
+      'Directions: A word or phrase is missing in each of the sentences below. Select the best answer \\textbf{(A), (B), (C), or (D)} on your Answer Sheet.'
+    );
+    lines.push('');
+    lines.push('\\begin{enumerate}');
+    for (const q of part5) {
+      const promptTex = escLatex(q.prompt).replace(/\\_\\_\\_\\_\\_\\_/g, `\\blank[${q.number}]`);
+      lines.push(`\\item[${q.number}.] ${promptTex}`);
+      if (q.options?.length) {
+        const optLine = q.options
+          .map((o) => `\\textbf{(${escLatex(o.label)})} ${escLatex(o.text)}`)
+          .join(' \\quad ');
+        lines.push(`  \\\\ ${optLine}`);
+      }
+    }
+    lines.push('\\end{enumerate}');
+    lines.push('');
+  }
+
+  for (const passage of exam.passages) {
+    lines.push('\\hrule');
+    lines.push('');
+    lines.push(`\\section*{${escLatex(passage.label.toUpperCase())}}`);
+    if (passage.subtitle) {
+      lines.push(`\\textit{${escLatex(passage.subtitle)}}`);
+      lines.push('');
+    }
+    for (const para of passage.paragraphs) {
+      const boxTitle = para.heading || passage.title;
+      lines.push(`\\begin{exambox}[${escLatex(boxTitle)}]`);
+      for (const s of para.sentences) {
+        const sTex = escLatex(s.text).replace(/\\_\\_\\_\\_\\_\\_/g, '\\blank');
+        lines.push(sTex);
+        lines.push('');
+      }
+      lines.push('\\end{exambox}');
+      lines.push('');
+    }
+
+    const pQuestions = exam.questions.filter((q) => q.passageId === passage.id);
+    if (pQuestions.length > 0) {
+      lines.push('\\begin{enumerate}');
+      for (const q of pQuestions) {
+        lines.push(`\\item[${q.number}.] \\textbf{${escLatex(q.prompt)}}`);
+        if (q.options?.length) {
+          for (const opt of q.options) {
+            lines.push(`  \\\\ \\textbf{(${escLatex(opt.label)})} ${escLatex(opt.text)}`);
+          }
+        }
+      }
+      lines.push('\\end{enumerate}');
+      lines.push('');
+    }
+  }
+
+  return lines.join('\n').trim();
+}
+
+// ── Lightweight Pure-TS LaTeX Exam Parser ────────────────────────────────────
+
+function unescapeLatex(raw: string): string {
+  return raw
+    .replace(/\\textbackslash\{\}/g, '\\')
+    .replace(/\\quad\b/g, '   ')
+    .replace(/\\qquad\b/g, '     ')
+    .replace(/\\,/g, ' ')
+    .replace(/---/g, '—')
+    .replace(/--/g, '–')
+    .replace(/``/g, '“')
+    .replace(/''/g, '”')
+    .replace(/\\([%$#&_{}])/g, '$1');
+}
+
+function formatSimpleMath(expr: string): string {
+  return expr
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\pm/g, '±')
+    .replace(/\\le\b|\\leq\b/g, '≤')
+    .replace(/\\ge\b|\\geq\b/g, '≥')
+    .replace(/\\neq\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\rightarrow\b|\\to\b/g, '→')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\%/g, '%')
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1 / $2)')
+    .replace(/\^\{([^{}]+)\}/g, '^$1')
+    .replace(/_\{([^{}]+)\}/g, '_$1')
+    .trim();
+}
+
+function readBracedGroup(src: string, openBraceIdx: number): { content: string; nextIdx: number } {
+  let depth = 0;
+  let i = openBraceIdx;
+  const start = openBraceIdx + 1;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '\\' && i + 1 < src.length) {
+      i += 2;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return { content: src.slice(start, i), nextIdx: i + 1 };
+      }
+    }
+    i++;
+  }
+  return { content: src.slice(start), nextIdx: src.length };
+}
+
+export function parseLatexInlines(raw: string): LatexInlineNode[] {
+  const nodes: LatexInlineNode[] = [];
+  let i = 0;
+  let buf = '';
+
+  const flushBuf = () => {
+    if (buf) {
+      nodes.push({ kind: 'text', value: unescapeLatex(buf) });
+      buf = '';
+    }
+  };
+
+  while (i < raw.length) {
+    // Inline math $...$
+    if (raw[i] === '$' && raw[i - 1] !== '\\') {
+      const end = raw.indexOf('$', i + 1);
+      if (end !== -1) {
+        flushBuf();
+        nodes.push({ kind: 'math', value: formatSimpleMath(raw.slice(i + 1, end)) });
+        i = end + 1;
+        continue;
+      }
+    }
+
+    // Explicit line break \\
+    if (raw[i] === '\\' && raw[i + 1] === '\\') {
+      flushBuf();
+      nodes.push({ kind: 'text', value: '\n' });
+      i += 2;
+      continue;
+    }
+
+    if (raw[i] === '\\') {
+      const rest = raw.slice(i);
+      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|blank)\b/);
+      if (cmdMatch) {
+        const cmd = cmdMatch[1];
+        const afterCmd = i + cmdMatch[0].length;
+
+        if (cmd === 'blank') {
+          flushBuf();
+          let nextIdx = afterCmd;
+          let num: string | undefined;
+          if (raw[nextIdx] === '[') {
+            const close = raw.indexOf(']', nextIdx);
+            if (close !== -1) {
+              num = raw.slice(nextIdx + 1, close).trim();
+              nextIdx = close + 1;
+            }
+          }
+          nodes.push({ kind: 'blank', number: num });
+          i = nextIdx;
+          continue;
+        }
+
+        // Skip optional spaces before {
+        let bracePos = afterCmd;
+        while (bracePos < raw.length && raw[bracePos] === ' ') bracePos++;
+        if (raw[bracePos] === '{') {
+          flushBuf();
+          const { content, nextIdx } = readBracedGroup(raw, bracePos);
+          const children = parseLatexInlines(content);
+          if (cmd === 'textbf') nodes.push({ kind: 'bold', children });
+          else if (cmd === 'textit' || cmd === 'emph') nodes.push({ kind: 'italic', children });
+          else if (cmd === 'underline') nodes.push({ kind: 'underline', children });
+          i = nextIdx;
+          continue;
+        }
+      }
+
+      // Unknown escaped char or spacing command
+      if (rest.startsWith('\\quad') || rest.startsWith('\\qquad') || rest.startsWith('\\noindent')) {
+        const sp = rest.match(/^\\(qquad|quad|noindent)\b/);
+        if (sp) {
+          buf += sp[1] === 'noindent' ? '' : '   ';
+          i += sp[0].length;
+          continue;
+        }
+      }
+    }
+
+    buf += raw[i];
+    i++;
+  }
+
+  flushBuf();
+  return nodes;
+}
+
+/**
+ * Parses a LaTeX exam document string into clean semantic blocks for our Word-style paper editor.
+ * Automatically strips LaTeX preamble (\documentclass...\begin{document} / \end{document}) if present.
+ */
+export function parseLatexExamDocument(source: string): LatexBlockNode[] {
+  let cleaned = String(source || '').replace(/\r\n/g, '\n');
+
+  // Strip full-document preamble if AI/user pasted a full .tex file
+  const beginDoc = cleaned.indexOf('\\begin{document}');
+  if (beginDoc !== -1) {
+    cleaned = cleaned.slice(beginDoc + '\\begin{document}'.length);
+  }
+  const endDoc = cleaned.indexOf('\\end{document}');
+  if (endDoc !== -1) {
+    cleaned = cleaned.slice(0, endDoc);
+  }
+
+  // Strip line comments (preserving escaped \%)
+  cleaned = cleaned
+    .split('\n')
+    .map((line) => line.replace(/(?<!\\)%.*$/, ''))
+    .join('\n');
+
+  const blocks: LatexBlockNode[] = [];
+  let idSeq = 1;
+  const nextId = (prefix: string) => `${prefix}_${idSeq++}`;
+
+  let titleText = '';
+  let subtitleText = '';
+  let badgeText = '';
+
+  const lines = cleaned.split('\n');
+  let i = 0;
+
+  const parseChunkLines = (chunkLines: string[]): LatexBlockNode[] => {
+    const out: LatexBlockNode[] = [];
+    let paraBuf: string[] = [];
+
+    const flushPara = () => {
+      const joined = paraBuf.join(' ').replace(/\s+/g, ' ').trim();
+      paraBuf = [];
+      if (!joined) return;
+
+      const paraCmd = joined.match(/^\\paragraph\{([^{}]+)\}\s*([\s\S]*)$/);
+      if (paraCmd) {
+        out.push({
+          id: nextId('p'),
+          kind: 'paragraph',
+          label: unescapeLatex(paraCmd[1].trim()),
+          inlines: parseLatexInlines(paraCmd[2].trim()),
+        });
+        return;
+      }
+      out.push({
+        id: nextId('p'),
+        kind: 'paragraph',
+        inlines: parseLatexInlines(joined),
+      });
+    };
+
+    for (const rawLine of chunkLines) {
+      const line = rawLine.trim();
+      if (!line) {
+        flushPara();
+        continue;
+      }
+      if (/^\\(hrule|hline|newpage|clearpage)\b/.test(line)) {
+        flushPara();
+        out.push({ id: nextId('hr'), kind: 'rule' });
+        continue;
+      }
+      const secMatch = line.match(/^\\(section|subsection)\*?\{([\s\S]+)\}$/);
+      if (secMatch) {
+        flushPara();
+        out.push({
+          id: nextId(secMatch[1] === 'section' ? 'sec' : 'sub'),
+          kind: secMatch[1] === 'section' ? 'section' : 'subsection',
+          text: unescapeLatex(secMatch[2].trim()),
+        });
+        continue;
+      }
+      paraBuf.push(line);
+    }
+    flushPara();
+    return out;
+  };
+
+  let looseLines: string[] = [];
+  const flushLoose = () => {
+    if (looseLines.length > 0) {
+      blocks.push(...parseChunkLines(looseLines));
+      looseLines = [];
+    }
+  };
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+
+    const badgeM = trimmed.match(/^\\badge\{([\s\S]+)\}$/);
+    if (badgeM) {
+      badgeText = unescapeLatex(badgeM[1].trim());
+      i++;
+      continue;
+    }
+    const titleM = trimmed.match(/^\\title\{([\s\S]+)\}$/);
+    if (titleM) {
+      titleText = unescapeLatex(titleM[1].trim());
+      i++;
+      continue;
+    }
+    const subM = trimmed.match(/^\\subtitle\{([\s\S]+)\}$/);
+    if (subM) {
+      subtitleText = unescapeLatex(subM[1].trim());
+      i++;
+      continue;
+    }
+    if (trimmed === '\\maketitle') {
+      i++;
+      continue;
+    }
+
+    // Framed box: \begin{exambox}[Title] ... \end{exambox} (also supports tcolorbox / quote)
+    const boxStart = trimmed.match(/^\\begin\{(exambox|tcolorbox|quote|framed)\}(?:\[([^\]]*)\])?/);
+    if (boxStart) {
+      flushLoose();
+      const envName = boxStart[1];
+      const boxTitle = boxStart[2] ? unescapeLatex(boxStart[2].trim()) : undefined;
+      const inner: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith(`\\end{${envName}}`)) {
+        inner.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      blocks.push({
+        id: nextId('box'),
+        kind: 'box',
+        title: boxTitle,
+        body: parseChunkLines(inner),
+      });
+      continue;
+    }
+
+    // List: \begin{enumerate} or \begin{itemize}
+    const listStart = trimmed.match(/^\\begin\{(enumerate|itemize)\}/);
+    if (listStart) {
+      flushLoose();
+      const envName = listStart[1];
+      const ordered = envName === 'enumerate';
+      const items: Array<{ label?: string; inlines: LatexInlineNode[] }> = [];
+      let curLabel: string | undefined;
+      let curText = '';
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith(`\\end{${envName}}`)) {
+        const l = lines[i].trim();
+        const itemM = l.match(/^\\item(?:\[([^\]]+)\])?\s*([\s\S]*)$/);
+        if (itemM) {
+          if (curText || curLabel) {
+            items.push({ label: curLabel, inlines: parseLatexInlines(curText.trim()) });
+          }
+          curLabel = itemM[1] ? unescapeLatex(itemM[1].trim()) : undefined;
+          curText = itemM[2] || '';
+        } else if (l) {
+          curText += (curText ? ' ' : '') + l;
+        }
+        i++;
+      }
+      if (curText || curLabel) {
+        items.push({ label: curLabel, inlines: parseLatexInlines(curText.trim()) });
+      }
+      if (i < lines.length) i++;
+      blocks.push({ id: nextId('list'), kind: 'list', ordered, items });
+      continue;
+    }
+
+    looseLines.push(lines[i]);
+    i++;
+  }
+
+  flushLoose();
+
+  if (titleText) {
+    blocks.unshift({
+      id: 'doc_title',
+      kind: 'title',
+      title: titleText,
+      subtitle: subtitleText || undefined,
+      badge: badgeText || undefined,
+    });
+  }
+
+  return blocks;
+}
+
+export function extractPlainTextFromLatex(source: string): string {
+  return String(source || '')
+    .replace(/\\begin\{[^}]+\}(?:\[[^\]]*\])?/g, '\n')
+    .replace(/\\end\{[^}]+\}/g, '\n')
+    .replace(/\\(?:title|subtitle|badge|section\*?|subsection\*?|paragraph|textbf|textit|emph|underline)\{([^{}]*)\}/g, '$1')
+    .replace(/\\item(?:\[([^\]]+)\])?/g, '\n$1 ')
+    .replace(/\\blank(?:\[([^\]]+)\])?/g, '______')
+    .replace(/\\\\/g, '\n')
+    .replace(/\\hrule|\\hline|\\quad|\\qquad|\\noindent/g, ' ')
+    .replace(/\\([%$#&_{}])/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}

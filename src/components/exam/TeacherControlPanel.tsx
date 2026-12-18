@@ -1,7 +1,22 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { BellOff, GraduationCap, Hand, Lightbulb, Volume2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  BellOff,
+  CheckCircle2,
+  GraduationCap,
+  Hand,
+  Lightbulb,
+  Loader2,
+  Play,
+  RefreshCw,
+  Square,
+  Trash2,
+  Upload,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { BilingualVoicePlayer } from '@/lib/bilingual-speech';
 import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import type {
@@ -9,10 +24,30 @@ import type {
   CompanionLevel,
   PedagogyStyle,
   ProactiveFrequency,
-  TeacherPersonaId,
   TeacherSettings,
 } from '@/types/exam';
 import { EducatorPortraitSvg } from './TeacherAvatar';
+
+interface VieNeuStatusInfo {
+  vieneuReachable: boolean;
+  mode?: string;
+  precision?: string;
+  sampleRate?: number;
+  customVoiceLoaded?: boolean;
+  customVoiceName?: string | null;
+  voices?: Array<{ id: string; label: string }>;
+}
+
+const DEFAULT_VIENEU_VOICES: Array<{ id: string; label: string }> = [
+  { id: 'Adam', label: 'Adam — Nam · Miền Nam · Tự nhiên' },
+  { id: 'Hải Đăng', label: '⭐ Hải Đăng — Nam · Miền Bắc · Tự nhiên' },
+  { id: 'Adam bựa', label: '⭐ Adam bựa — Nam · Bắc · Gần gũi, vui tính' },
+  { id: 'Thiện Minh', label: '⭐ Thiện Minh — Nam · Bắc · Truyền cảm' },
+  { id: 'Quốc Tuấn', label: 'Quốc Tuấn — Nam · Bắc · Tự nhiên' },
+  { id: 'Thái Sơn', label: 'Thái Sơn — Nam · Nam · Ấm áp' },
+  { id: 'Trúc Ly', label: '⭐ Trúc Ly — Nữ · Bắc · Tự nhiên' },
+  { id: 'Ngọc Huyền', label: '⭐ Ngọc Huyền — Nữ · Bắc · Tự nhiên' },
+];
 
 interface TeacherControlPanelProps {
   open: boolean;
@@ -60,19 +95,125 @@ export function TeacherControlPanel({
   onClose,
 }: TeacherControlPanelProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previewPlayerRef = useRef<BilingualVoicePlayer | null>(null);
+  const refAudioInputRef = useRef<HTMLInputElement | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  const [previewMouth, setPreviewMouth] = useState(0);
+  const [vieneuStatus, setVieneuStatus] = useState<VieNeuStatusInfo | null>(null);
+  const [checkingVieneu, setCheckingVieneu] = useState(false);
+  const [uploadingRef, setUploadingRef] = useState(false);
+  const [refUploadMsg, setRefUploadMsg] = useState<string | null>(null);
   useDialogA11y(open, dialogRef);
 
+  const checkVieneuStatus = async () => {
+    setCheckingVieneu(true);
+    try {
+      const res = await fetch('/api/tutor-tts?action=status');
+      if (res.ok) {
+        const data = (await res.json()) as VieNeuStatusInfo;
+        setVieneuStatus(data);
+      }
+    } catch {
+      setVieneuStatus({ vieneuReachable: false });
+    } finally {
+      setCheckingVieneu(false);
+    }
+  };
+
+  const stopPreview = () => {
+    previewPlayerRef.current?.stop();
+    setPreviewPlaying(false);
+    setPreviewMouth(0);
+  };
+
+  const handleClose = () => {
+    stopPreview();
+    onClose();
+  };
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      previewPlayerRef.current?.stop();
+      return;
+    }
+    const timer = setTimeout(() => {
+      void checkVieneuStatus();
+    }, 0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
+        previewPlayerRef.current?.stop();
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      previewPlayerRef.current?.stop();
+    };
   }, [open, onClose]);
+
+  const handleToggleVoicePreview = () => {
+    if (previewPlaying) {
+      stopPreview();
+      return;
+    }
+    if (!previewPlayerRef.current) {
+      previewPlayerRef.current = new BilingualVoicePlayer();
+    }
+    void previewPlayerRef.current.speak(
+      'Rồi chào bạn nha! Nhìn thẳng vào cụm soaring land prices ở đoạn A coi — theo bạn nó có paraphrase thẳng cho giá bất động sản tăng cao không?',
+      {
+        persona: 'minh',
+        voiceId: settings.voiceId || 'andrew_multi',
+        vieneuVoice: settings.vieneuVoice || 'Adam',
+        rate: settings.voiceRate,
+        onMouthLevel: setPreviewMouth,
+        onSpeakingChange: setPreviewPlaying,
+      }
+    );
+  };
+
+  const handleUploadCustomVoice = async (file: File) => {
+    setUploadingRef(true);
+    setRefUploadMsg(null);
+    try {
+      const form = new FormData();
+      form.append('file', file, file.name);
+      const res = await fetch('/api/tutor-tts', { method: 'POST', body: form });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        customVoiceName?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setRefUploadMsg(data?.error || 'Không nạp được giọng mẫu.');
+        return;
+      }
+      onChange({ vieneuVoice: '__custom__' });
+      setRefUploadMsg(`Đã nạp giọng mẫu "${data.customVoiceName || file.name}"! Bấm Nghe thử ngay.`);
+      await checkVieneuStatus();
+    } catch {
+      setRefUploadMsg('Lỗi kết nối tới VieNeu-TTS Local Server.');
+    } finally {
+      setUploadingRef(false);
+    }
+  };
+
+  const handleClearCustomVoice = async () => {
+    await fetch('/api/tutor-tts', { method: 'DELETE' }).catch(() => {});
+    if (settings.vieneuVoice === '__custom__') {
+      onChange({ vieneuVoice: 'Adam' });
+    }
+    setRefUploadMsg(null);
+    await checkVieneuStatus();
+  };
+
+  const availableVoices =
+    vieneuStatus?.voices && vieneuStatus.voices.length > 0
+      ? vieneuStatus.voices
+      : DEFAULT_VIENEU_VOICES;
 
   if (!open) return null;
 
@@ -82,7 +223,7 @@ export function TeacherControlPanel({
       role="dialog"
       aria-modal="true"
       aria-label="Cài đặt Giáo viên AI"
-      onClick={onClose}
+      onClick={handleClose}
       className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div
@@ -104,7 +245,7 @@ export function TeacherControlPanel({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Đóng cài đặt giáo viên"
             className="p-2 rounded-xl hover:bg-black/5 cursor-pointer"
           >
@@ -146,41 +287,190 @@ export function TeacherControlPanel({
             </div>
           </div>
 
-          {/* 2. Teacher Persona */}
+          {/* 2. VieNeu-TTS v3 Turbo (48kHz Local Bilingual Engine) + Voice Picker & Cloning */}
           <div className="space-y-2.5">
-            <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-              2. Chọn Giáo viên &amp; Giọng đọc song ngữ Việt – Anh
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(['mai', 'minh', 'alex'] as TeacherPersonaId[]).map((pid) => {
-                const p = TEACHER_PERSONAS[pid];
-                const active = settings.persona === pid;
-                return (
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+                2. Giọng nói VieNeu-TTS v3 Turbo (48kHz · Song ngữ Việt–Anh)
+              </label>
+              <button
+                type="button"
+                onClick={() => void checkVieneuStatus()}
+                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border cursor-pointer hover:opacity-80"
+                style={{
+                  borderColor: vieneuStatus?.vieneuReachable ? 'rgba(22,163,74,0.4)' : 'var(--border)',
+                  backgroundColor: vieneuStatus?.vieneuReachable ? 'rgba(22,163,74,0.1)' : 'var(--bg)',
+                  color: vieneuStatus?.vieneuReachable ? '#15803D' : 'var(--text3)',
+                }}
+              >
+                {checkingVieneu ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : vieneuStatus?.vieneuReachable ? (
+                  <CheckCircle2 className="w-3 h-3" />
+                ) : (
+                  <RefreshCw className="w-3 h-3" />
+                )}
+                {vieneuStatus?.vieneuReachable
+                  ? `VieNeu Local 48kHz · Đang chạy`
+                  : 'VieNeu Local chưa bật'}
+              </button>
+            </div>
+
+            <div
+              className="p-4 rounded-2xl border space-y-3.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                <div className="flex items-center gap-3.5">
+                  <EducatorPortraitSvg
+                    persona="minh"
+                    emotion={previewPlaying ? 'explaining' : 'encouraging'}
+                    mouthLevel={previewMouth}
+                    size={62}
+                  />
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-bold">{TEACHER_PERSONAS.minh.name}</div>
+                    <div className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
+                      {TEACHER_PERSONAS.minh.roleVi}
+                    </div>
+                    <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
+                      Open-source <code className="text-[10px]">pnnbao97/VieNeu-TTS</code> · 1 giọng thật duy nhất nói tự nhiên cả tiếng Việt lẫn tiếng Anh.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleToggleVoicePreview}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer hover:opacity-95"
+                  style={{ backgroundColor: previewPlaying ? '#DC2626' : 'var(--accent)' }}
+                >
+                  {previewPlaying ? (
+                    <>
+                      <Square className="w-3.5 h-3.5 fill-current" />
+                      Dừng nghe thử
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      Nghe thử giọng
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Preset Voice Selector (All 25 VieNeu voices) */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+                  Chọn giọng đọc VieNeu-TTS ({availableVoices.length} giọng có sẵn)
+                </label>
+                <select
+                  value={settings.vieneuVoice || 'Adam'}
+                  onChange={(e) => onChange({ vieneuVoice: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                  style={{
+                    borderColor: 'var(--border)',
+                    backgroundColor: 'var(--card)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  {vieneuStatus?.customVoiceLoaded && (
+                    <option value="__custom__">
+                      ★ Giọng mẫu của bạn ({vieneuStatus.customVoiceName || 'Custom Voice'})
+                    </option>
+                  )}
+                  {availableVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Quick Voice Reference Upload (3-8s WAV/MP3) */}
+              <div
+                className="rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-xs font-semibold">
+                    Nhân bản giọng từ file mẫu (3–8 giây .wav / .mp3)
+                  </div>
+                  <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
+                    {vieneuStatus?.customVoiceLoaded
+                      ? `Đang nạp: ${vieneuStatus.customVoiceName} (chạy 100% offline trên máy bạn)`
+                      : 'Tải lên 1 đoạn thu âm sạch 3–8 giây để VieNeu-TTS đọc đúng âm sắc giọng đó offline.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    ref={refAudioInputRef}
+                    type="file"
+                    accept=".wav,.mp3,.flac,.ogg,.m4a,audio/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadCustomVoice(f);
+                      e.target.value = '';
+                    }}
+                  />
                   <button
-                    key={pid}
                     type="button"
-                    onClick={() => onChange({ persona: pid })}
-                    className="p-3 rounded-2xl border flex flex-col items-center text-center gap-2 cursor-pointer transition-all"
+                    disabled={uploadingRef || !vieneuStatus?.vieneuReachable}
+                    onClick={() => refAudioInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold disabled:opacity-45 cursor-pointer hover:opacity-85"
                     style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      borderColor: 'var(--accent)',
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent)',
                     }}
                   >
-                    <EducatorPortraitSvg
-                      persona={pid}
-                      emotion={active ? 'encouraging' : 'idle'}
-                      mouthLevel={0}
-                      size={56}
-                    />
-                    <div>
-                      <div className="text-xs font-semibold">{p.name}</div>
-                      <div className="text-[10px] mt-0.5 leading-snug" style={{ color: 'var(--text3)' }}>
-                        {p.roleVi}
-                      </div>
-                    </div>
+                    {uploadingRef ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    {uploadingRef ? 'Đang nạp...' : 'Nạp file mẫu'}
                   </button>
-                );
-              })}
+                  {vieneuStatus?.customVoiceLoaded && (
+                    <button
+                      type="button"
+                      onClick={() => void handleClearCustomVoice()}
+                      className="p-1.5 rounded-xl border hover:opacity-80 cursor-pointer"
+                      style={{ borderColor: 'var(--border)', color: '#DC2626' }}
+                      title="Xóa giọng mẫu"
+                      aria-label="Xóa giọng mẫu"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {refUploadMsg && (
+                <p className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
+                  {refUploadMsg}
+                </p>
+              )}
+
+              {vieneuStatus && !vieneuStatus.vieneuReachable && (
+                <div
+                  className="rounded-xl border p-2.5 text-[11px] space-y-1"
+                  style={{
+                    borderColor: 'rgba(217,119,6,0.35)',
+                    backgroundColor: 'rgba(217,119,6,0.06)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  <p className="font-semibold">
+                    Máy chưa chạy server VieNeu-TTS local (hiện đang dự phòng bằng Edge Neural).
+                  </p>
+                  <p className="font-mono text-[10px] break-all opacity-85">
+                    ~/.wordnest-vieneu-venv/bin/python scripts/vieneu-tts-server.py
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -233,8 +523,8 @@ export function TeacherControlPanel({
                 <div className="grid grid-cols-3 gap-1">
                   {(
                     [
-                      { id: 'follow', label: 'Bay theo câu' },
-                      { id: 'pinned', label: 'Ghim góc' },
+                      { id: 'pinned', label: 'Gắn gọn dưới đề' },
+                      { id: 'follow', label: 'Bay nổi trên đề' },
                       { id: 'badge', label: 'Huy hiệu' },
                     ] as Array<{ id: AvatarPlacement; label: string }>
                   ).map((opt) => (

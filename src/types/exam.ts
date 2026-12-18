@@ -41,6 +41,9 @@ export interface ExamQuestion {
   options?: Array<{ id: string; label: string; text: string }>;
   correctAnswer: string;
   acceptedAnswers?: string[];
+  hasAnswerKey?: boolean;
+  questionPage?: number;
+  evidencePage?: number;
   evidenceAnchorId?: string;
   evidenceQuote?: string;
   trapQuote?: string;
@@ -53,6 +56,42 @@ export interface ExamQuestion {
   theoryExample?: string;
 }
 
+export interface PdfOverlayHighlight {
+  id: string;
+  page: number; // 1-indexed
+  x: number; // normalized 0..1
+  y: number;
+  w: number;
+  h: number;
+  color: 'gold' | 'green' | 'blue' | 'red';
+  kind: 'highlight' | 'underline';
+  source: 'student' | 'teacher';
+  label?: string;
+}
+
+export interface StudentPdfHighlight {
+  id: string;
+  page: number; // 1-indexed
+  rects: Array<{ x: number; y: number; w: number; h: number }>; // normalized 0..1 clamped inside page
+  text?: string;
+  note?: string;
+  color: 'gold' | 'green' | 'red';
+  createdAt: string;
+}
+
+export interface StudentActivitySnapshot {
+  activePage: number;
+  highlights: Array<{
+    page: number;
+    color: 'gold' | 'green' | 'red';
+    text?: string;
+    note?: string;
+  }>;
+  eliminatedOptions: string[];
+  flaggedNumbers: number[];
+  recentActions: string[];
+}
+
 export interface ExamPaper {
   id: string;
   track: ExamTrack;
@@ -62,6 +101,14 @@ export interface ExamPaper {
   durationMin: number;
   levelLabel: string;
   description: string;
+  pdfUrl?: string;
+  pdfStorageId?: string;
+  pdfPageCount?: number;
+  pdfIsScanned?: boolean;
+  ocrPagesText?: Record<number, string>;
+  latexSource?: string;
+  isCustomPdf?: boolean;
+  createdAt?: string;
   passages: ExamPassage[];
   questions: ExamQuestion[];
   vocabHighlights: ExamVocabItem[];
@@ -98,6 +145,7 @@ export interface ExamAttemptSummary {
 }
 
 export type TeacherPersonaId = 'mai' | 'minh' | 'alex';
+export type TeacherVoiceId = 'andrew_multi' | 'brian_multi' | 'namminh_vi';
 export type CompanionLevel = 'silent' | 'on_demand' | 'gentle' | 'active';
 export type PedagogyStyle = 'socratic' | 'direct';
 export type AvatarPlacement = 'follow' | 'pinned' | 'badge';
@@ -108,6 +156,8 @@ export type ProactiveFrequency = 'low' | 'medium' | 'high';
 export interface TeacherSettings {
   companionLevel: CompanionLevel;
   persona: TeacherPersonaId;
+  voiceId?: TeacherVoiceId;
+  vieneuVoice?: string;
   voiceEnabled: boolean;
   voiceRate: number; // 0.85..1.25
   autoAnnotate: boolean;
@@ -179,9 +229,19 @@ export interface TutorChatMessage {
   role: 'student' | 'teacher';
   text: string;
   spokenText?: string;
+  replyChips?: string[];
   provider?: string;
   latencyMs?: number;
   proactive?: boolean;
+  createdAt: string;
+}
+
+export interface WordPaperAnnotation {
+  id: string;
+  kind: 'highlight' | 'bold' | 'underline' | 'strike' | 'note';
+  color?: 'gold' | 'green' | 'red' | 'blue';
+  text: string;
+  note?: string;
   createdAt: string;
 }
 

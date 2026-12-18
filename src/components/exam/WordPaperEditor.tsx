@@ -1,0 +1,1146 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bold,
+  BookOpen,
+  Code2,
+  Download,
+  Eraser,
+  FileText,
+  Highlighter,
+  Loader2,
+  MessageSquarePlus,
+  Minus,
+  Plus,
+  Sparkles,
+  StickyNote,
+  Strikethrough,
+  Trash2,
+  Underline,
+  Undo2,
+  X,
+} from 'lucide-react';
+import {
+  parseLatexExamDocument,
+  type LatexBlockNode,
+  type LatexInlineNode,
+} from '@/lib/latex-exam';
+import type { WordPaperAnnotation } from '@/types/exam';
+import type { PdfTeacherFocus } from './PdfExamViewer';
+
+interface WordPaperEditorProps {
+  latexSource: string;
+  examTitle: string;
+  hasPdfOriginal: boolean;
+  isCustomPdf?: boolean;
+  typesetting?: boolean;
+  teacherFocus?: PdfTeacherFocus | null;
+  annotations: WordPaperAnnotation[];
+  onAnnotationsChange: (next: WordPaperAnnotation[]) => void;
+  onAnnotationCreated?: (ann: WordPaperAnnotation) => void;
+  onSwitchToPdf?: () => void;
+  onRequestAiTypeset?: () => void;
+  onUpdateLatexSource?: (nextTex: string) => void;
+  onAskTeacherSelection?: (payload: { quote: string; note?: string }) => void;
+  onWordLookup?: (word: string, sentence: string) => void;
+}
+
+type HighlightColor = 'gold' | 'green' | 'red' | 'blue';
+
+const HL_STYLES: Record<HighlightColor, { bg: string; border: string; dot: string; label: string }> = {
+  gold: { bg: 'rgba(253, 224, 71, 0.52)', border: '#CA8A04', dot: '#FACC15', label: 'Vàng' },
+  green: { bg: 'rgba(134, 239, 172, 0.48)', border: '#16A34A', dot: '#4ADE80', label: 'Xanh lá' },
+  red: { bg: 'rgba(253, 164, 175, 0.45)', border: '#E11D48', dot: '#FB7185', label: 'Hồng' },
+  blue: { bg: 'rgba(147, 197, 253, 0.46)', border: '#2563EB', dot: '#60A5FA', label: 'Xanh dương' },
+};
+
+function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.ReactNode {
+  return nodes.map((node, idx) => {
+    const key = `${keyPrefix}_${idx}`;
+    if (node.kind === 'text') {
+      if (node.value === '\n') return <br key={key} />;
+      return <React.Fragment key={key}>{node.value}</React.Fragment>;
+    }
+    if (node.kind === 'bold') {
+      return (
+        <strong key={key} className="font-bold text-neutral-900">
+          {renderInlineNodes(node.children, key)}
+        </strong>
+      );
+    }
+    if (node.kind === 'italic') {
+      return (
+        <em key={key} className="italic">
+          {renderInlineNodes(node.children, key)}
+        </em>
+      );
+    }
+    if (node.kind === 'underline') {
+      return (
+        <span key={key} className="underline underline-offset-2 decoration-neutral-700">
+          {renderInlineNodes(node.children, key)}
+        </span>
+      );
+    }
+    if (node.kind === 'math') {
+      return (
+        <span
+          key={key}
+          className="font-serif italic px-0.5 text-[1.03em] text-neutral-900"
+          data-latex-math="true"
+        >
+          {node.value}
+        </span>
+      );
+    }
+    if (node.kind === 'blank') {
+      return (
+        <span
+          key={key}
+          className="inline-flex items-baseline gap-1 mx-1 font-sans font-bold text-neutral-800"
+        >
+          {node.number && (
+            <span className="text-[0.82em] px-1.5 py-0.2 rounded bg-neutral-100 border border-neutral-300">
+              {node.number}
+            </span>
+          )}
+          <span className="inline-block min-w-[78px] border-b-2 border-neutral-800 translate-y-[-2px]">
+            &nbsp;
+          </span>
+        </span>
+      );
+    }
+    return null;
+  });
+}
+
+function renderBlockNodes(blocks: LatexBlockNode[]): React.ReactNode {
+  return blocks.map((block) => {
+    if (block.kind === 'title') {
+      return (
+        <header
+          key={block.id}
+          className="pb-4 mb-5 border-b-2 border-neutral-900 text-center space-y-1.5"
+        >
+          {block.badge && (
+            <div className="font-sans text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-600">
+              {block.badge} · ACADEMIC PAPER
+            </div>
+          )}
+          <h2 className="font-serif text-[1.4em] font-bold text-neutral-950 leading-snug">
+            {block.title}
+          </h2>
+          {block.subtitle && (
+            <p className="font-sans text-[0.82em] text-neutral-600">{block.subtitle}</p>
+          )}
+        </header>
+      );
+    }
+
+    if (block.kind === 'section') {
+      return (
+        <h3
+          key={block.id}
+          className="font-sans text-[1.05em] font-bold tracking-wide text-neutral-950 mt-6 mb-2.5 pb-1 border-b border-neutral-300"
+        >
+          {block.text}
+        </h3>
+      );
+    }
+
+    if (block.kind === 'subsection') {
+      return (
+        <h4
+          key={block.id}
+          className="font-sans text-[0.95em] font-bold text-neutral-900 mt-4 mb-1.5"
+        >
+          {block.text}
+        </h4>
+      );
+    }
+
+    if (block.kind === 'rule') {
+      return <hr key={block.id} className="my-6 border-t-2 border-dashed border-neutral-300" />;
+    }
+
+    if (block.kind === 'box') {
+      return (
+        <div
+          key={block.id}
+          className="my-4 rounded-lg border border-neutral-700 bg-neutral-50/90 px-4 py-3 space-y-2"
+        >
+          {block.title && (
+            <div className="font-sans text-[0.82em] font-bold uppercase tracking-wider text-neutral-800 pb-1.5 border-b border-neutral-300">
+              {block.title}
+            </div>
+          )}
+          <div className="space-y-2">{renderBlockNodes(block.body)}</div>
+        </div>
+      );
+    }
+
+    if (block.kind === 'paragraph') {
+      if (block.label) {
+        return (
+          <div key={block.id} className="flex items-start gap-3 mb-3.5 text-justify">
+            <span className="font-sans font-bold text-[0.95em] text-neutral-900 min-w-[22px] pt-0.5 select-none">
+              {block.label}
+            </span>
+            <p className="flex-1 m-0">{renderInlineNodes(block.inlines, block.id)}</p>
+          </div>
+        );
+      }
+      return (
+        <p key={block.id} className="mb-3 text-justify">
+          {renderInlineNodes(block.inlines, block.id)}
+        </p>
+      );
+    }
+
+    if (block.kind === 'list') {
+      return (
+        <div key={block.id} className="my-3 space-y-2.5">
+          {block.items.map((item, idx) => (
+            <div key={`${block.id}_i_${idx}`} className="flex items-start gap-2.5">
+              <span className="font-sans font-bold text-[0.92em] text-neutral-900 min-w-[26px] shrink-0">
+                {item.label || (block.ordered ? `${idx + 1}.` : '•')}
+              </span>
+              <div className="flex-1 leading-relaxed">
+                {renderInlineNodes(item.inlines, `${block.id}_i_${idx}`)}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    return null;
+  });
+}
+
+/**
+ * Safely wraps every text slice inside a DOM Range with styled <span> marks so formatting
+ * works seamlessly across bold/italic tags just like Microsoft Word without breaking React's tree!
+ */
+function wrapRangeTextNodes(
+  range: Range,
+  container: HTMLElement,
+  annId: string,
+  kind: WordPaperAnnotation['kind'],
+  color?: HighlightColor
+): boolean {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const targets: Array<{ node: Text; start: number; end: number }> = [];
+
+  let current = walker.nextNode() as Text | null;
+  while (current) {
+    if (range.intersectsNode(current) && current.nodeValue && current.nodeValue.length > 0) {
+      const start = current === range.startContainer ? range.startOffset : 0;
+      const end = current === range.endContainer ? range.endOffset : current.nodeValue.length;
+      if (end > start) {
+        targets.push({ node: current, start, end });
+      }
+    }
+    current = walker.nextNode() as Text | null;
+  }
+
+  if (targets.length === 0) return false;
+
+  for (const { node, start, end } of targets) {
+    let targetNode = node;
+    if (end < targetNode.length) {
+      targetNode.splitText(end);
+    }
+    if (start > 0) {
+      targetNode = targetNode.splitText(start);
+    }
+    const span = document.createElement('span');
+    span.dataset.wnFmtId = annId;
+    span.dataset.wnFmtKind = kind;
+    span.className = 'wn-word-fmt rounded-[2px] transition-colors';
+
+    if (kind === 'highlight' || kind === 'note') {
+      const palette = HL_STYLES[color || 'gold'];
+      span.style.backgroundColor = palette.bg;
+      if (kind === 'note') {
+        span.style.borderBottom = `2px dotted ${palette.border}`;
+      }
+    } else if (kind === 'bold') {
+      span.style.fontWeight = '700';
+      span.style.color = '#111827';
+    } else if (kind === 'underline') {
+      span.style.textDecoration = 'underline';
+      span.style.textDecorationColor = '#B45309';
+      span.style.textDecorationThickness = '2px';
+      span.style.textUnderlineOffset = '3px';
+    } else if (kind === 'strike') {
+      span.style.textDecoration = 'line-through';
+      span.style.color = '#6B7280';
+    }
+
+    targetNode.parentNode?.insertBefore(span, targetNode);
+    span.appendChild(targetNode);
+  }
+  return true;
+}
+
+function unwrapFormatById(container: HTMLElement | null, annId: string) {
+  if (!container) return;
+  const spans = Array.from(container.querySelectorAll<HTMLElement>(`[data-wn-fmt-id="${CSS.escape(annId)}"]`));
+  for (const span of spans) {
+    const parent = span.parentNode;
+    if (!parent) continue;
+    while (span.firstChild) {
+      parent.insertBefore(span.firstChild, span);
+    }
+    parent.removeChild(span);
+    parent.normalize();
+  }
+}
+
+function clearTeacherMarks(container: HTMLElement | null) {
+  if (!container) return;
+  const marks = Array.from(container.querySelectorAll<HTMLElement>('[data-wn-teacher-mark="true"]'));
+  for (const el of marks) {
+    const parent = el.parentNode;
+    if (!parent) continue;
+    while (el.firstChild) {
+      parent.insertBefore(el.firstChild, el);
+    }
+    parent.removeChild(el);
+    parent.normalize();
+  }
+}
+
+function highlightTeacherQuoteInPaper(
+  container: HTMLElement,
+  focus: PdfTeacherFocus
+): HTMLElement | null {
+  clearTeacherMarks(container);
+  const rawQuote = (focus.quote || '').trim();
+  if (rawQuote.length < 4) return null;
+
+  // Build flat lowercase string + textNode offset index
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const segments: Array<{ node: Text; startOffset: number; endOffset: number }> = [];
+  let flat = '';
+  let cur = walker.nextNode() as Text | null;
+  while (cur) {
+    const val = cur.nodeValue || '';
+    if (val.length > 0) {
+      const startOffset = flat.length;
+      flat += val.toLowerCase();
+      segments.push({ node: cur, startOffset, endOffset: flat.length });
+    }
+    cur = walker.nextNode() as Text | null;
+  }
+
+  const target = rawQuote.toLowerCase().replace(/\s+/g, ' ');
+  let idx = flat.indexOf(target);
+  let matchLen = target.length;
+  if (idx === -1) {
+    const words = target.split(' ').filter((w) => w.length >= 3);
+    for (const n of [5, 4, 3]) {
+      if (words.length >= n) {
+        const sub = words.slice(0, n).join(' ');
+        const pos = flat.indexOf(sub);
+        if (pos !== -1) {
+          idx = pos;
+          matchLen = sub.length;
+          break;
+        }
+      }
+    }
+  }
+  if (idx === -1) return null;
+
+  const endIdx = idx + matchLen;
+  const colorMap = {
+    gold: { bg: 'rgba(250, 204, 21, 0.42)', border: '#CA8A04' },
+    green: { bg: 'rgba(74, 222, 128, 0.34)', border: '#16A34A' },
+    blue: { bg: 'rgba(96, 165, 250, 0.34)', border: '#2563EB' },
+    red: { bg: 'rgba(251, 113, 133, 0.32)', border: '#E11D48' },
+  };
+  const palette = colorMap[focus.color] || colorMap.gold;
+
+  let firstMark: HTMLElement | null = null;
+  for (const seg of segments) {
+    if (seg.endOffset <= idx || seg.startOffset >= endIdx) continue;
+    const localStart = Math.max(0, idx - seg.startOffset);
+    const localEnd = Math.min(seg.node.length, endIdx - seg.startOffset);
+    if (localEnd <= localStart) continue;
+
+    let tNode = seg.node;
+    if (localEnd < tNode.length) tNode.splitText(localEnd);
+    if (localStart > 0) tNode = tNode.splitText(localStart);
+
+    const mark = document.createElement('mark');
+    mark.dataset.wnTeacherMark = 'true';
+    mark.className = 'rounded-[3px] px-0.5 animate-pulse';
+    if (focus.kind === 'underline') {
+      mark.style.backgroundColor = 'transparent';
+      mark.style.textDecoration = 'underline wavy';
+      mark.style.textDecorationColor = palette.border;
+      mark.style.textDecorationThickness = '2px';
+      mark.style.textUnderlineOffset = '3px';
+    } else {
+      mark.style.backgroundColor = palette.bg;
+      mark.style.borderBottom = `2px solid ${palette.border}`;
+    }
+    if (!firstMark) firstMark = mark;
+    tNode.parentNode?.insertBefore(mark, tNode);
+    mark.appendChild(tNode);
+  }
+  return firstMark;
+}
+
+export function WordPaperEditor({
+  latexSource,
+  examTitle,
+  hasPdfOriginal,
+  isCustomPdf,
+  typesetting,
+  teacherFocus,
+  annotations,
+  onAnnotationsChange,
+  onAnnotationCreated,
+  onSwitchToPdf,
+  onRequestAiTypeset,
+  onUpdateLatexSource,
+  onAskTeacherSelection,
+  onWordLookup,
+}: WordPaperEditorProps) {
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
+
+  const [fontSize, setFontSize] = useState(16);
+  const [activeHlColor, setActiveHlColor] = useState<HighlightColor>('gold');
+  const [instantHighlight, setInstantHighlight] = useState(false);
+  const [showLatexModal, setShowLatexModal] = useState(false);
+  const [latexDraft, setLatexDraft] = useState(latexSource);
+  const [showCommentsPanel, setShowCommentsPanel] = useState(false);
+
+  // Floating Word mini-toolbar anchored above current text selection
+  const [floatMenu, setFloatMenu] = useState<{
+    text: string;
+    x: number;
+    y: number;
+    showNoteInput: boolean;
+  } | null>(null);
+  const [noteInput, setNoteInput] = useState('');
+
+  const blocks = useMemo(() => parseLatexExamDocument(latexSource), [latexSource]);
+  // Memoize rendered paper body so React doesn't clobber live Word-format spans when toolbar state changes
+  const renderedPaperTree = useMemo(() => renderBlockNodes(blocks), [blocks]);
+
+  // Apply AI Teacher's live highlight/underline directly onto the Word/LaTeX paper
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el) return;
+    if (!teacherFocus) {
+      clearTeacherMarks(el);
+      return;
+    }
+    const firstMark = highlightTeacherQuoteInPaper(el, teacherFocus);
+    if (firstMark) {
+      firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [teacherFocus, latexSource]);
+
+  const applyFormatToRange = useCallback(
+    (kind: WordPaperAnnotation['kind'], color?: HighlightColor, note?: string) => {
+      const container = paperRef.current;
+      const sel = window.getSelection();
+      const range =
+        savedRangeRef.current ||
+        (sel && sel.rangeCount > 0 && !sel.isCollapsed ? sel.getRangeAt(0).cloneRange() : null);
+
+      if (!container || !range || range.collapsed) return;
+      if (!container.contains(range.commonAncestorContainer)) return;
+
+      const selectedText = range.toString().replace(/\s+/g, ' ').trim();
+      if (selectedText.length < 1) return;
+
+      const id = `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      const wrapped = wrapRangeTextNodes(range, container, id, kind, color);
+      if (!wrapped) return;
+
+      sel?.removeAllRanges();
+      savedRangeRef.current = null;
+      setFloatMenu(null);
+      setNoteInput('');
+
+      const created: WordPaperAnnotation = {
+        id,
+        kind,
+        color: kind === 'highlight' || kind === 'note' ? color || activeHlColor : undefined,
+        text: selectedText,
+        note: note?.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      onAnnotationsChange([...annotations, created]);
+      onAnnotationCreated?.(created);
+    },
+    [activeHlColor, annotations, onAnnotationsChange, onAnnotationCreated]
+  );
+
+  // Word keyboard shortcuts: Ctrl+B (Bold), Ctrl+U (Underline), Ctrl+Z (Undo last format)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && paperRef.current?.contains(sel.anchorNode)) {
+          e.preventDefault();
+          applyFormatToRange('bold');
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && paperRef.current?.contains(sel.anchorNode)) {
+          e.preventDefault();
+          applyFormatToRange('underline');
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (annotations.length > 0 && paperRef.current) {
+          const last = annotations[annotations.length - 1];
+          e.preventDefault();
+          unwrapFormatById(paperRef.current, last.id);
+          onAnnotationsChange(annotations.slice(0, -1));
+        }
+      } else if (e.key === 'Escape') {
+        setFloatMenu(null);
+        savedRangeRef.current = null;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [annotations, applyFormatToRange, onAnnotationsChange]);
+
+  const handlePaperMouseUp = () => {
+    const container = paperRef.current;
+    const wrap = scrollWrapRef.current;
+    if (!container || !wrap) return;
+
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      setFloatMenu(null);
+      savedRangeRef.current = null;
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    if (!container.contains(range.commonAncestorContainer)) return;
+
+    const text = sel.toString().replace(/\s+/g, ' ').trim();
+    if (text.length < 2) {
+      setFloatMenu(null);
+      return;
+    }
+
+    savedRangeRef.current = range.cloneRange();
+
+    if (instantHighlight) {
+      applyFormatToRange('highlight', activeHlColor);
+      return;
+    }
+
+    const rect = range.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const relX = rect.left - wrapRect.left + rect.width * 0.5;
+    const relY = rect.top - wrapRect.top + wrap.scrollTop;
+
+    setFloatMenu({
+      text,
+      x: Math.max(150, Math.min(wrap.clientWidth - 170, relX)),
+      y: Math.max(46, relY - 10),
+      showNoteInput: false,
+    });
+    setNoteInput('');
+  };
+
+  const handlePaperDoubleClick = () => {
+    if (!onWordLookup) return;
+    const sel = window.getSelection();
+    const word = sel?.toString().trim().replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '') || '';
+    if (word.length >= 2 && /^[a-zA-Z-]+$/.test(word)) {
+      const sentence = sel?.anchorNode?.textContent?.trim() || word;
+      onWordLookup(word, sentence);
+    }
+  };
+
+  const handleUndoLast = () => {
+    if (annotations.length === 0) return;
+    const last = annotations[annotations.length - 1];
+    unwrapFormatById(paperRef.current, last.id);
+    onAnnotationsChange(annotations.slice(0, -1));
+  };
+
+  const handleDeleteAnnotation = (id: string) => {
+    unwrapFormatById(paperRef.current, id);
+    onAnnotationsChange(annotations.filter((a) => a.id !== id));
+  };
+
+  const handleClearAllFormats = () => {
+    for (const a of annotations) {
+      unwrapFormatById(paperRef.current, a.id);
+    }
+    onAnnotationsChange([]);
+  };
+
+  const handleDownloadTex = () => {
+    const blob = new Blob([latexSource], { type: 'application/x-tex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${examTitle.replace(/[^a-zA-Z0-9_-]+/g, '_')}.tex`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const wordCountSelection = floatMenu ? floatMenu.text.split(/\s+/).filter(Boolean).length : 0;
+
+  return (
+    <div
+      className="flex flex-col h-full rounded-2xl border overflow-hidden"
+      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+    >
+      {/* ═══ MICROSOFT WORD-STYLE RIBBON TOOLBAR ═══ */}
+      <div
+        className="px-2.5 py-2 border-b flex items-center justify-between gap-2 flex-wrap shrink-0"
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+      >
+        {/* Left: Mode Switcher (Word LaTeX Paper <-> Original PDF) */}
+        <div className="flex items-center gap-1.5">
+          <div
+            className="inline-flex items-center rounded-lg border p-0.5"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+          >
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Đề chuẩn (Word · LaTeX)
+            </span>
+            {hasPdfOriginal && onSwitchToPdf && (
+              <button
+                type="button"
+                onClick={onSwitchToPdf}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium hover:opacity-80 cursor-pointer"
+                style={{ color: 'var(--text3)' }}
+                title="Xem bản PDF gốc ban đầu"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Bản gốc PDF
+              </button>
+            )}
+          </div>
+
+          {isCustomPdf && onRequestAiTypeset && (
+            <button
+              type="button"
+              disabled={typesetting}
+              onClick={onRequestAiTypeset}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer disabled:opacity-50"
+              style={{
+                borderColor: 'rgba(59,130,246,0.4)',
+                backgroundColor: 'rgba(59,130,246,0.1)',
+                color: '#2563EB',
+              }}
+              title="AI đọc lại file PDF và biên tập chuẩn LaTeX sắc nét"
+            >
+              {typesetting ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" />
+              )}
+              {typesetting ? 'Đang biên tập...' : 'AI dàn trang LaTeX'}
+            </button>
+          )}
+        </div>
+
+        {/* Center: Word Formatting Tools (Highlight / Bold / Underline / Strike / Undo) */}
+        <div className="flex items-center gap-1 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setInstantHighlight((v) => !v)}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold cursor-pointer"
+            style={{
+              borderColor: instantHighlight ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: instantHighlight ? 'var(--accent-soft)' : 'var(--card)',
+              color: instantHighlight ? 'var(--accent)' : 'var(--text2)',
+            }}
+            title="Bật để bôi đen chữ là tự tô sáng ngay lập tức như bút dạ quang trên Word"
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Bút tô</span>
+          </button>
+
+          <div className="flex items-center gap-1 px-1">
+            {(['gold', 'green', 'red', 'blue'] as HighlightColor[]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setActiveHlColor(c);
+                  const sel = window.getSelection();
+                  if (sel && !sel.isCollapsed) {
+                    applyFormatToRange('highlight', c);
+                  }
+                }}
+                className="w-4 h-4 rounded-full border transition-transform cursor-pointer"
+                style={{
+                  backgroundColor: HL_STYLES[c].dot,
+                  borderColor: activeHlColor === c ? '#111' : 'rgba(0,0,0,0.15)',
+                  transform: activeHlColor === c ? 'scale(1.15)' : 'scale(1)',
+                }}
+                title={`Màu tô ${HL_STYLES[c].label}`}
+                aria-label={`Màu tô ${HL_STYLES[c].label}`}
+              />
+            ))}
+          </div>
+
+          <span className="h-4 w-px" style={{ backgroundColor: 'var(--border)' }} />
+
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              applyFormatToRange('bold');
+            }}
+            className="p-1.5 rounded-md border hover:opacity-80 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            title="In đậm chữ đang chọn (Ctrl+B)"
+            aria-label="In đậm"
+          >
+            <Bold className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              applyFormatToRange('underline');
+            }}
+            className="p-1.5 rounded-md border hover:opacity-80 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            title="Gạch chân chữ đang chọn (Ctrl+U)"
+            aria-label="Gạch chân"
+          >
+            <Underline className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              applyFormatToRange('strike');
+            }}
+            className="p-1.5 rounded-md border hover:opacity-80 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            title="Gạch ngang chữ đang chọn"
+            aria-label="Gạch ngang"
+          >
+            <Strikethrough className="w-3.5 h-3.5" />
+          </button>
+
+          {annotations.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={handleUndoLast}
+                className="p-1.5 rounded-md border hover:opacity-80 cursor-pointer"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                title="Hoàn tác thao tác gần nhất (Ctrl+Z)"
+                aria-label="Hoàn tác"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCommentsPanel((v) => !v)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold cursor-pointer"
+                style={{
+                  borderColor: showCommentsPanel ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: showCommentsPanel ? 'var(--accent-soft)' : 'var(--card)',
+                  color: showCommentsPanel ? 'var(--accent)' : 'var(--text2)',
+                }}
+                title="Danh sách nét tô, gạch chân & ghi chú trên bài"
+              >
+                <StickyNote className="w-3 h-3" />
+                {annotations.length}
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Right: Font Size A-/A+ & LaTeX Source */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setFontSize((s) => Math.max(13, s - 1))}
+            className="p-1 rounded-md border hover:opacity-80 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            title="Giảm cỡ chữ"
+            aria-label="Giảm cỡ chữ"
+          >
+            <Minus className="w-3 h-3" />
+          </button>
+          <span className="text-[11px] font-mono w-7 text-center" style={{ color: 'var(--text3)' }}>
+            {fontSize}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFontSize((s) => Math.min(22, s + 1))}
+            className="p-1 rounded-md border hover:opacity-80 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            title="Tăng cỡ chữ"
+            aria-label="Tăng cỡ chữ"
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLatexDraft(latexSource);
+              setShowLatexModal(true);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-mono font-semibold hover:opacity-85 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+            title="Xem / chỉnh sửa / tải mã nguồn LaTeX (.tex)"
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">.tex</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Collapsible Student Word Comments & Marks Drawer */}
+      {showCommentsPanel && annotations.length > 0 && (
+        <div
+          className="border-b px-3.5 py-2.5 max-h-44 overflow-y-auto space-y-1.5 shrink-0"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+        >
+          <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
+            <span>Đánh dấu &amp; Ghi chú trên bài ({annotations.length}) · Thầy Huy đang thấy tất cả</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleClearAllFormats}
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-rose-600 hover:underline cursor-pointer"
+              >
+                <Eraser className="w-3 h-3" />
+                Xóa hết
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCommentsPanel(false)}
+                className="p-0.5 rounded hover:opacity-70 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          {annotations.map((ann) => (
+            <div
+              key={ann.id}
+              className="rounded-lg border px-2.5 py-1.5 flex items-start justify-between gap-2 text-xs"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded"
+                    style={{
+                      backgroundColor: ann.color ? HL_STYLES[ann.color].bg : 'var(--card)',
+                      color: '#111',
+                    }}
+                  >
+                    {ann.kind === 'highlight'
+                      ? 'Tô sáng'
+                      : ann.kind === 'bold'
+                        ? 'In đậm'
+                        : ann.kind === 'underline'
+                          ? 'Gạch chân'
+                          : ann.kind === 'strike'
+                            ? 'Gạch bỏ'
+                            : 'Ghi chú'}
+                  </span>
+                  <span className="text-[11px] truncate font-medium">&ldquo;{ann.text}&rdquo;</span>
+                </div>
+                {ann.note && (
+                  <p className="text-[11px] italic" style={{ color: 'var(--accent)' }}>
+                    → {ann.note}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {onAskTeacherSelection && (
+                  <button
+                    type="button"
+                    onClick={() => onAskTeacherSelection({ quote: ann.text, note: ann.note })}
+                    className="text-[10px] font-bold px-1.5 py-0.5 rounded hover:opacity-85 cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
+                    Hỏi thầy
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDeleteAnnotation(ann.id)}
+                  className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                  style={{ color: 'var(--text3)' }}
+                  aria-label="Xóa đánh dấu"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ═══ CRISP A4 ACADEMIC LATEX PAPER (WORD-STYLE INTERACTION) ═══ */}
+      <div
+        ref={scrollWrapRef}
+        className="flex-1 overflow-y-auto p-4 sm:p-6 relative"
+        style={{ backgroundColor: 'var(--bg2)' }}
+        onClick={(e) => {
+          if (e.target === scrollWrapRef.current) setFloatMenu(null);
+        }}
+      >
+        {/* Floating Microsoft Word Mini-Toolbar on Text Selection */}
+        {floatMenu && (
+          <div
+            onMouseDown={(e) => e.preventDefault()}
+            className="absolute z-30 -translate-x-1/2 -translate-y-full rounded-xl border shadow-xl px-2 py-1.5 space-y-1.5"
+            style={{
+              left: `${floatMenu.x}px`,
+              top: `${floatMenu.y}px`,
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex items-center gap-1">
+              {(['gold', 'green', 'red', 'blue'] as HighlightColor[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => applyFormatToRange('highlight', c)}
+                  className="w-5 h-5 rounded-full border hover:scale-110 transition-transform cursor-pointer"
+                  style={{ backgroundColor: HL_STYLES[c].dot, borderColor: HL_STYLES[c].border }}
+                  title={`Tô ${HL_STYLES[c].label}`}
+                />
+              ))}
+
+              <span className="h-4 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
+
+              <button
+                type="button"
+                onClick={() => applyFormatToRange('bold')}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                title="In đậm"
+              >
+                <Bold className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => applyFormatToRange('underline')}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                title="Gạch chân"
+              >
+                <Underline className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => applyFormatToRange('strike')}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                title="Gạch ngang"
+              >
+                <Strikethrough className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setFloatMenu((prev) => (prev ? { ...prev, showNoteInput: !prev.showNoteInput } : null))
+                }
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
+                title="Gắn ghi chú bên lề (Thầy Huy sẽ đọc được)"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5" />
+                Note
+              </button>
+
+              {onWordLookup && wordCountSelection <= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onWordLookup(floatMenu.text, floatMenu.text);
+                    setFloatMenu(null);
+                  }}
+                  className="px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
+                  style={{ color: '#2563EB' }}
+                >
+                  Tra từ
+                </button>
+              )}
+
+              {onAskTeacherSelection && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAskTeacherSelection({ quote: floatMenu.text });
+                    setFloatMenu(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  Hỏi thầy
+                </button>
+              )}
+            </div>
+
+            {floatMenu.showNoteInput && (
+              <div className="flex items-center gap-1 pt-0.5">
+                <input
+                  type="text"
+                  value={noteInput}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && noteInput.trim()) {
+                      applyFormatToRange('note', activeHlColor, noteInput);
+                    }
+                  }}
+                  placeholder="Ghi chú của bạn (Thầy Huy thấy ngay)..."
+                  className="flex-1 min-w-[200px] px-2 py-1 rounded-lg border text-[11px] outline-none"
+                  style={{
+                    borderColor: 'var(--border)',
+                    backgroundColor: 'var(--bg)',
+                    color: 'var(--text)',
+                  }}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => applyFormatToRange('note', activeHlColor, noteInput)}
+                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Lưu
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* The A4 White Paper Sheet */}
+        <article
+          ref={paperRef}
+          onMouseUp={handlePaperMouseUp}
+          onDoubleClick={handlePaperDoubleClick}
+          className="mx-auto max-w-[760px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-11 py-8 sm:py-10 font-serif select-text"
+          style={{
+            fontSize: `${fontSize}px`,
+            lineHeight: 1.72,
+          }}
+        >
+          {typesetting ? (
+            <div className="py-20 flex flex-col items-center justify-center gap-3 font-sans text-sm text-neutral-500">
+              <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent)' }} />
+              <p className="font-semibold text-neutral-700">
+                AI đang quét PDF và biên tập chuẩn LaTeX sắc nét...
+              </p>
+              <p className="text-xs">Chỉ mất vài giây — xong là bạn bôi đen, tô sáng &amp; ghi chú mượt như Word!</p>
+            </div>
+          ) : (
+            renderedPaperTree
+          )}
+        </article>
+      </div>
+
+      {/* ═══ LATEX SOURCE VIEW / EDIT MODAL ═══ */}
+      {showLatexModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setShowLatexModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div
+              className="px-5 py-3.5 border-b flex items-center justify-between"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+            >
+              <div>
+                <h3 className="font-bold text-sm">Mã nguồn LaTeX của đề thi (.tex)</h3>
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Có thể chỉnh sửa trực tiếp hoặc tải xuống tệp .tex chuẩn
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadTex}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Tải .tex
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLatexModal(false)}
+                  className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              value={latexDraft}
+              onChange={(e) => setLatexDraft(e.target.value)}
+              spellCheck={false}
+              className="flex-1 min-h-[340px] p-4 font-mono text-xs leading-relaxed outline-none resize-none"
+              style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+            />
+
+            <div
+              className="px-5 py-3 border-t flex items-center justify-end gap-2"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowLatexModal(false)}
+                className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                Đóng
+              </button>
+              {onUpdateLatexSource && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateLatexSource(latexDraft);
+                    setShowLatexModal(false);
+                  }}
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Áp dụng lên trang đề
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

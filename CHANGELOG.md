@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.7.2] - 2026-12-18
+
+- **Nâng cấp toàn diện Phòng Luyện Đề IELTS & TOEIC (Word · LaTeX Paper + Bản PDF gốc + Kho 60 Bộ Đề & Tài Liệu + Giọng VieNeu-TTS 48kHz)**:
+  - **Trang đề chuẩn LaTeX thao tác như Microsoft Word + Chuyển PDF/Bản Scan sang LaTeX ([`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`latex-exam.ts`](src/lib/latex-exam.ts), [`/api/exam-latex-typeset`](src/app/api/exam-latex-typeset/route.ts), [`PdfExamViewer.tsx`](src/components/exam/PdfExamViewer.tsx))**: Hiển thị đề thi chuẩn LaTeX sắc nét kèm nút chuyển 1 chạm sang bản PDF gốc (`pdfjs-dist` + worker offline, hỗ trợ phóng to `Ctrl + Cuộn chuột`, kéo trượt `Space + Kéo`, quét OCR bản scan qua `/api/exam-pdf-scan`). Bôi đen chữ trên đề để tô sáng 4 màu, in đậm (`Ctrl+B`), gạch chân (`Ctrl+U`), gạch ngang, gắn ghi chú bên lề, tra từ SRS và tải/sửa mã nguồn `.tex`.
+  - **Toàn màn hình & Phiếu trả lời thiết kế lại dễ tick ([`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**: Tự động ẩn thanh bên trái kèm nút **Toàn màn hình** và thanh chia đôi kéo thả ở giữa. Phiếu trả lời phân nhóm rõ theo từng Part với nút chọn lớn (`TRUE / FALSE / NOT GIVEN`, `A / B / C / D` hỗ trợ phím tắt `A-D`, `T/F/N` và `Gạch loại`).
+  - **Giọng đọc song ngữ VieNeu-TTS v3 Turbo 48kHz & Trò chuyện 1-1 tự nhiên với Thầy Huy ([`scripts/vieneu-tts-server.py`](scripts/vieneu-tts-server.py), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`TeacherControlPanel.tsx`](src/components/exam/TeacherControlPanel.tsx))**: Tích hợp trực tiếp engine mã nguồn mở **VieNeu-TTS v3 Turbo (48kHz ONNX CPU)** với 25 giọng có sẵn + hỗ trợ nạp file giọng mẫu 3–8 giây offline và dự phòng tự động bằng 1 giọng Edge Neural Multilingual đồng nhất; Thầy Huy theo dõi trực tiếp mọi nét tô, in đậm, gạch chân, ghi chú & đáp án gạch loại trên bàn học để đối thoại 2 chiều tự nhiên kèm `replyChips`.
+  - **Kho 60 Bộ Đề & Tài Liệu TOEIC – IELTS chuẩn ([`exam-resource-library.ts`](src/lib/exam-resource-library.ts), [`ResourceLibrarySection.tsx`](src/components/exam/ResourceLibrarySection.tsx))**: Tích hợp trọn bộ tài liệu **ETS 2019–2026**, **Sinagong 850/950**, **Hackers Practical 2023–2025 & 1000**, **YBM Vol 1–3 & 550/650/750**, sách tự học TOEIC LR/SW, 12 bộ từ vựng, 6 sách ngữ pháp Cambridge/Oxford, 6 bộ **Complete / Mindset for IELTS**, kèm lộ trình tự học từ 0 → 700+ và nút **Nạp PDF** trực tiếp vào phòng thi Word · LaTeX.
+
 ## [2.7.1] - 2026-12-18
 
 - **Sửa triệt để lỗi `pkexec must be setuid root` khi tự cập nhật 1 chạm `.deb` trên Linux (Electron 43+)**:

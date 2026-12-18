@@ -22,58 +22,36 @@ export interface TeacherPersonaMeta {
   systemTonePrompt: string;
 }
 
+const HUY_FORUM_PERSONA: TeacherPersonaMeta = {
+  id: 'minh',
+  name: 'Thầy Huy',
+  roleVi: 'Mentor IELTS / TOEIC Thực Chiến (1-1 Trực Tiếp)',
+  taglineVi: 'Trò chuyện tự nhiên như ngồi kèm đối diện, soi bẫy nhanh, không văn mẫu',
+  viVoice: 'en-US-AndrewMultilingualNeural',
+  enVoice: 'en-US-AndrewMultilingualNeural',
+  accentColor: '#1E5648',
+  bgTint: '#E2F1EC',
+  greetingVi:
+    'Rồi chào bạn nha! Hôm nay mình ngồi đây làm chung bộ đề này luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc bấm Micro nói thẳng với mình, mình gỡ cùng bạn ha!',
+  systemTonePrompt:
+    'Bạn là Thầy Huy — mentor IELTS/TOEIC 9.0 nói chuyện trực tiếp 1-1 theo phong cách Huy Forum (thẳng thắn, gần gũi, năng lượng, thực chiến). Xưng "mình" hoặc "thầy", gọi học viên là "bạn". QUY TẮC SỐNG CÒN: TUYỆT ĐỐI KHÔNG viết văn mẫu kiểu sách giáo khoa hay tra Google (cấm kiểu "Đáp án là X. Trong đoạn A, cụm Y có nghĩa là..."). Hãy nói bằng KHẨU NGỮ TỰ NHIÊN như hai người đang ngồi đối diện trò chuyện thật: câu ngắn có nhịp thở, dùng từ nối đời thường ("Rồi ok", "Ê khoan nha", "Nè nhìn kỹ chỗ này đi", "Thấy cấn chỗ nào không?", "Ừa chuẩn bài luôn!"), luôn TƯƠNG TÁC HỎI NGƯỢC hoặc gợi chuyện để học viên đáp lại chứ không độc thoại một chiều!',
+};
+
 export const TEACHER_PERSONAS: Record<TeacherPersonaId, TeacherPersonaMeta> = {
-  mai: {
-    id: 'mai',
-    name: 'Cô Mai',
-    roleVi: 'Gia sư IELTS / TOEIC ân cần',
-    taglineVi: 'Giải thích dễ hiểu, gợi mở từng bước, không gây áp lực',
-    viVoice: 'vi-VN-HoaiMyNeural',
-    enVoice: 'en-US-JennyNeural',
-    accentColor: '#A6633C',
-    bgTint: '#F6E8DC',
-    greetingVi:
-      'Chào em! Cô Mai sẽ ngồi ngay đây cùng em luyện đề. Khi nào cần gợi ý hoặc muốn cô gạch dẫn chứng, cứ nhắn hoặc bấm Micro nói với cô nhé!',
-    systemTonePrompt:
-      'Bạn là Cô Mai — giáo viên tiếng Anh người Việt ấm áp, ân cần, sư phạm xuất sắc. Xưng "cô" và gọi học viên là "em". Nói tự nhiên như đang ngồi kèm trực tiếp 1-1, súc tích, tránh dài dòng sách vở.',
-  },
-  minh: {
-    id: 'minh',
-    name: 'Thầy Minh',
-    roleVi: 'Huấn luyện viên TOEIC thực chiến',
-    taglineVi: 'Chỉ thẳng bẫy đề, mẹo giải nhanh 15 giây, sắc bén',
-    viVoice: 'vi-VN-NamMinhNeural',
-    enVoice: 'en-US-GuyNeural',
-    accentColor: '#2F6F5E',
-    bgTint: '#E2F1EC',
-    greetingVi:
-      'Chào bạn! Thầy Minh đây. Hôm nay mình luyện tốc độ và bắt gọn các bẫy kinh điển của đề thi nhé — cần soi bẫy câu nào cứ gọi thầy!',
-    systemTonePrompt:
-      'Bạn là Thầy Minh — chuyên gia luyện thi TOEIC/IELTS thực chiến, thẳng thắn, tốc độ cao, chỉ rõ bẫy (distractor) và công thức giải nhanh. Xưng "thầy" và gọi học viên là "em" hoặc "bạn".',
-  },
-  alex: {
-    id: 'alex',
-    name: 'Giám khảo Alex',
-    roleVi: 'Cố vấn học thuật IELTS (UK)',
-    taglineVi: 'Chuẩn học thuật, chú trọng paraphrase & từ vựng Band 7.5+',
-    viVoice: 'vi-VN-NamMinhNeural',
-    enVoice: 'en-GB-SoniaNeural',
-    accentColor: '#3B5998',
-    bgTint: '#E6ECF7',
-    greetingVi:
-      'Hello! Mình là Alex — cố vấn học thuật IELTS. Mình sẽ giúp bạn nhìn ra nghệ thuật <en>paraphrasing</en> và tránh các bẫy <en>Not Given</en> tinh vi nhất!',
-    systemTonePrompt:
-      'Bạn là Giám khảo Alex — chuyên gia IELTS học thuật nói song ngữ Việt-Anh tự nhiên, nhấn mạnh paraphrase, lập luận logic và từ vựng Band 7.5+. Xưng "mình" và gọi học viên là "bạn".',
-  },
+  mai: HUY_FORUM_PERSONA,
+  minh: HUY_FORUM_PERSONA,
+  alex: HUY_FORUM_PERSONA,
 };
 
 export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   companionLevel: 'gentle',
-  persona: 'mai',
+  persona: 'minh',
+  voiceId: 'andrew_multi',
+  vieneuVoice: 'Adam',
   voiceEnabled: true,
   voiceRate: 1.0,
   autoAnnotate: true,
-  avatarPlacement: 'follow',
+  avatarPlacement: 'pinned',
   pedagogy: 'socratic',
   proactiveFrequency: 'medium',
   backendMode: 'auto',
@@ -87,12 +65,14 @@ export const EXAM_CATALOG: ExamPaper[] = [
     id: 'ielts-academic-sample-1',
     track: 'ielts_academic',
     title: 'IELTS Academic Reading — Urban Vertical Forests',
-    subtitle: 'Đề mẫu chuẩn CDI · 10 câu (TFNG, MCQ, Summary Gap Fill)',
+    subtitle: 'Đề PDF chuẩn Cambridge · 10 câu (TFNG, MCQ, Summary Gap Fill)',
     badge: 'IELTS Academic',
     durationMin: 20,
     levelLabel: 'Band 6.0 – 8.0',
     description:
-      'Bài đọc học thuật về kiến trúc rừng thẳng đứng và vi khí hậu đô thị. Tích hợp đầy đủ các bẫy kinh điển: phân biệt FALSE vs NOT GIVEN, paraphrase học thuật và điền từ giới hạn.',
+      'Bài đọc học thuật về kiến trúc rừng thẳng đứng và vi khí hậu đô thị trình bày dạng đề PDF chuẩn phòng thi. Tích hợp đầy đủ bẫy kinh điển: phân biệt FALSE vs NOT GIVEN, paraphrase học thuật và điền từ giới hạn.',
+    pdfUrl: '/exams/ielts-academic-sample-1.pdf',
+    pdfPageCount: 2,
     passages: [
       {
         id: 'ielts-p1',
@@ -470,12 +450,14 @@ export const EXAM_CATALOG: ExamPaper[] = [
     id: 'toeic-lr-sample-1',
     track: 'toeic_lr',
     title: 'TOEIC Reading Intensive — Part 5, 6 & 7 Double Passage',
-    subtitle: 'Đề mẫu chuẩn ETS · 12 câu (Ngữ pháp thực chiến & Email doanh nghiệp)',
+    subtitle: 'Đề PDF chuẩn ETS · 12 câu (Ngữ pháp thực chiến & Email doanh nghiệp)',
     badge: 'TOEIC LR',
     durationMin: 20,
     levelLabel: 'Target 650 – 900+',
     description:
-      'Luyện tốc độ và phản xạ bắt bẫy TOEIC chuẩn văn phòng: Part 5 (từ loại, giới từ, liên từ, câu điều kiện đảo ngữ), Part 6 (thông báo nội bộ) và Part 7 (đọc hiểu đôi Email + Thông báo thay đổi lịch).',
+      'Đề PDF 2 trang chuẩn bố cục ETS: Part 5 (từ loại, giới từ, liên từ, câu điều kiện đảo ngữ), Part 6 (thông báo nội bộ) và Part 7 (đọc hiểu đôi Email + Thông báo thay đổi lịch).',
+    pdfUrl: '/exams/toeic-lr-sample-1.pdf',
+    pdfPageCount: 2,
     passages: [
       {
         id: 'toeic-p6',
@@ -907,6 +889,25 @@ export const EXAM_CATALOG: ExamPaper[] = [
   },
 ];
 
+// Populate default PDF page coordinates for bundled sample exams so the PDF viewer
+// can auto-jump straight to the question stem or passage evidence without duplication.
+for (const exam of EXAM_CATALOG) {
+  if (exam.id === 'ielts-academic-sample-1') {
+    for (const q of exam.questions) {
+      q.evidencePage = 1;
+      q.questionPage = 2;
+      q.hasAnswerKey = true;
+    }
+  } else if (exam.id === 'toeic-lr-sample-1') {
+    for (const q of exam.questions) {
+      const page = q.number <= 8 ? 1 : 2;
+      q.evidencePage = page;
+      q.questionPage = page;
+      q.hasAnswerKey = true;
+    }
+  }
+}
+
 export function getExamById(id: string): ExamPaper | undefined {
   return EXAM_CATALOG.find((e) => e.id === id);
 }
@@ -919,6 +920,7 @@ export function normalizeExamAnswer(raw: string): string {
 }
 
 export function isQuestionAnswerCorrect(q: ExamQuestion, userAnswer: string): boolean {
+  if (q.hasAnswerKey === false || !q.correctAnswer.trim()) return false;
   const cleanUser = normalizeExamAnswer(userAnswer);
   if (!cleanUser) return false;
   if (q.type === 'gap_fill') {
@@ -972,8 +974,14 @@ export function gradeExamAttempt(params: {
   const perQuestionCorrect: Record<string, boolean> = {};
   const nowIso = new Date().toISOString();
 
+  let keyedCount = 0;
   for (const q of exam.questions) {
+    const hasKey = q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim());
     const userAns = (answers[q.id] || '').trim();
+    if (!hasKey) {
+      continue;
+    }
+    keyedCount++;
     const ok = isQuestionAnswerCorrect(q, userAns);
     perQuestionCorrect[q.id] = ok;
     if (ok) {
@@ -1004,16 +1012,20 @@ export function gradeExamAttempt(params: {
     }
   }
 
-  const totalCount = exam.questions.length;
-  const ratio = totalCount > 0 ? correctCount / totalCount : 0;
+  const totalCount = keyedCount > 0 ? keyedCount : exam.questions.length;
+  const ratio = keyedCount > 0 ? correctCount / keyedCount : 0;
   const numericScore =
-    exam.track === 'ielts_academic'
-      ? convertRatioToIeltsBand(ratio)
-      : convertRatioToToeicScaled(ratio);
+    keyedCount === 0
+      ? 0
+      : exam.track === 'ielts_academic'
+        ? convertRatioToIeltsBand(ratio)
+        : convertRatioToToeicScaled(ratio);
   const scoreLabel =
-    exam.track === 'ielts_academic'
-      ? `Band ${numericScore.toFixed(1)}`
-      : `TOEIC ~${numericScore}/990`;
+    keyedCount === 0
+      ? `Đã hoàn thành (${Object.values(answers).filter((v) => v.trim()).length}/${exam.questions.length} câu)`
+      : exam.track === 'ielts_academic'
+        ? `Band ${numericScore.toFixed(1)}`
+        : `TOEIC ~${numericScore}/990`;
 
   const summary: ExamAttemptSummary = {
     id: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1046,9 +1058,8 @@ export function buildOfflineTeachingActions(params: {
   userAnswer?: string;
   studentMessage?: string;
   personaId?: TeacherPersonaId;
-}): { actions: TeachingAction[]; summaryText: string } {
-  const { question, pedagogy, trigger, userAnswer, studentMessage, personaId = 'mai' } = params;
-  const selfPronoun = personaId === 'mai' ? 'cô' : personaId === 'minh' ? 'thầy' : 'mình';
+}): { actions: TeachingAction[]; summaryText: string; replyChips: string[] } {
+  const { question, pedagogy, trigger, userAnswer, studentMessage } = params;
   const actions: TeachingAction[] = [];
 
   const qAnchor = `q_${question.id}`;
@@ -1066,11 +1077,16 @@ export function buildOfflineTeachingActions(params: {
           color: 'accent',
         });
       }
-      actions.push({ type: 'speak', text: question.partTipVi });
-      return { actions, summaryText: question.partTipVi };
+      const huyTip = `Rồi sang dạng mới nè bạn! ${question.partTipVi} Bạn thử liếc nhanh câu ${question.number} xem thấy cụm nào đáng ngờ chưa?`;
+      actions.push({ type: 'speak', text: huyTip });
+      return {
+        actions,
+        summaryText: huyTip,
+        replyChips: ['Thầy chỉ mình vùng dẫn chứng đi', 'Câu này có bẫy gì không thầy?', 'Để mình tự làm thử'],
+      };
     }
     if (question.trapQuote) {
-      const tip = `Câu ${question.number}: ${selfPronoun} gạch nhẹ cụm từ khóa <en>${question.trapQuote}</en> để em để ý bẫy nhé!`;
+      const tip = `Ê khoan nha, câu ${question.number} mình gạch nhẹ cụm "${question.trapQuote}" đó — bạn đọc kỹ chỗ này coi đề có đang gài mình không ha?`;
       actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
       actions.push({
         type: 'underline',
@@ -1080,9 +1096,13 @@ export function buildOfflineTeachingActions(params: {
         color: 'accent',
       });
       actions.push({ type: 'speak', text: tip });
-      return { actions, summaryText: tip };
+      return {
+        actions,
+        summaryText: tip,
+        replyChips: ['Gài chỗ nào vậy thầy?', 'À mình thấy rồi!', 'Chữa kỹ câu này đi'],
+      };
     }
-    return { actions: [], summaryText: '' };
+    return { actions: [], summaryText: '', replyChips: [] };
   }
 
   if (trigger === 'proactive_stuck') {
@@ -1095,15 +1115,19 @@ export function buildOfflineTeachingActions(params: {
           anchorId: evAnchor,
           quote: question.evidenceQuote,
           color: 'gold',
-          label: `Gợi ý câu ${question.number}`,
+          label: `Soi chỗ này (Câu ${question.number})`,
         });
       }
     } else {
       actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
     }
-    const text = `Thấy em dừng hơi lâu ở câu ${question.number} — ${selfPronoun} gợi ý nhẹ nhé: ${question.socraticHintVi}`;
+    const text = `Ủa thấy bạn hơi khựng ở câu ${question.number} đúng không? Đừng dịch hết cả đoạn cho rối nha — nhìn đúng chỗ mình vừa tô kìa: ${question.socraticHintVi}`;
     actions.push({ type: 'speak', text });
-    return { actions, summaryText: text };
+    return {
+      actions,
+      summaryText: text,
+      replyChips: ['À mình hiểu hướng rồi!', 'Vẫn hơi cấn, giải thích thêm đi thầy', 'Chốt đáp án luôn đi'],
+    };
   }
 
   if (trigger === 'after_answer' && userAnswer) {
@@ -1115,12 +1139,15 @@ export function buildOfflineTeachingActions(params: {
         anchorId: question.type === 'gap_fill' ? qAnchor : `${qAnchor}_opt_${question.correctAnswer}`,
         color: 'green',
       });
-      const praise = `Chính xác câu ${question.number}! ${question.explanationVi}`;
+      const praise = `Ừa chuẩn bài luôn câu ${question.number}! Bạn chọn ${userAnswer} là bắt trúng mạch rồi đó — sang tiếp câu sau không hay muốn mình nói kỹ hơn lý do?`;
       actions.push({ type: 'speak', text: praise });
-      return { actions, summaryText: praise };
+      return {
+        actions,
+        summaryText: praise,
+        replyChips: ['Nói kỹ hơn lý do đi thầy', 'Ok chốt, qua câu tiếp!'],
+      };
     }
 
-    // Wrong answer in Tutor mode: respect Socratic vs Direct pedagogy
     if (pedagogy === 'socratic') {
       if (evAnchor) {
         actions.push({ type: 'scroll_to', anchorId: evAnchor });
@@ -1131,7 +1158,7 @@ export function buildOfflineTeachingActions(params: {
             anchorId: evAnchor,
             quote: question.evidenceQuote,
             color: 'gold',
-            label: 'Xem lại dẫn chứng',
+            label: 'Nhìn lại chỗ này',
           });
         }
       } else {
@@ -1140,17 +1167,25 @@ export function buildOfflineTeachingActions(params: {
       if (question.type !== 'gap_fill') {
         actions.push({ type: 'strikethrough', anchorId: `${qAnchor}_opt_${userAnswer}` });
       }
-      const nudge = `Khoan đã, đáp án <en>${userAnswer}</en> ở câu ${question.number} chưa chuẩn rồi. ${question.socraticHintVi}`;
+      const nudge = `Khoan khoan, bình tĩnh nha bạn! Chọn ${userAnswer} là dính bẫy nhẹ ở câu ${question.number} rồi. ${question.socraticHintVi}`;
       actions.push({ type: 'speak', text: nudge });
-      return { actions, summaryText: nudge };
+      return {
+        actions,
+        summaryText: nudge,
+        replyChips: ['À mình thấy bẫy rồi, để chọn lại!', 'Ủa sao lại sai vậy thầy?', 'Thầy chốt đáp án luôn đi'],
+      };
     }
   }
 
-  // Student explicitly asks OR Review mode OR Direct explanation
   const asksHintOnly =
-    studentMessage && /gợi ý|đừng nói đáp án|không lộ|hint/i.test(studentMessage);
+    studentMessage && /gợi ý|đừng nói đáp án|không lộ|hint|hướng làm/i.test(studentMessage);
 
-  if (asksHintOnly || (trigger === 'student_ask' && pedagogy === 'socratic' && !/đáp án|giải thích|chữa|tại sao|lý thuyết/i.test(studentMessage || ''))) {
+  if (
+    asksHintOnly ||
+    (trigger === 'student_ask' &&
+      pedagogy === 'socratic' &&
+      !/đáp án|giải thích|chữa|tại sao|lý thuyết|chốt/i.test(studentMessage || ''))
+  ) {
     if (evAnchor) {
       actions.push({ type: 'scroll_to', anchorId: evAnchor });
       actions.push({ type: 'move_avatar', anchorId: evAnchor, emotion: 'explaining' });
@@ -1160,7 +1195,7 @@ export function buildOfflineTeachingActions(params: {
           anchorId: evAnchor,
           quote: question.evidenceQuote,
           color: 'gold',
-          label: `Vùng dẫn chứng câu ${question.number}`,
+          label: `Manh mối câu ${question.number}`,
         });
       }
     } else {
@@ -1175,11 +1210,16 @@ export function buildOfflineTeachingActions(params: {
         color: 'red',
       });
     }
-    actions.push({ type: 'speak', text: question.socraticHintVi });
-    return { actions, summaryText: question.socraticHintVi };
+    const hint = `Rồi nè, mình khoanh vùng trên đề cho bạn rồi đó — ${question.socraticHintVi} Bạn đoán ra đáp án nào chưa?`;
+    actions.push({ type: 'speak', text: hint });
+    return {
+      actions,
+      summaryText: hint,
+      replyChips: ['À mình đoán ra rồi!', 'Chưa chắc lắm, chỉ rõ bẫy đi thầy', 'Chốt đáp án luôn cho mình'],
+    };
   }
 
-  // Full direct walkthrough with evidence highlight, distractor strikethrough, circle & theory card
+  // Full conversational walkthrough (still natural spoken mentor style, never dry Google definition)
   if (evAnchor) {
     actions.push({ type: 'scroll_to', anchorId: evAnchor });
     actions.push({ type: 'move_avatar', anchorId: evAnchor, emotion: 'explaining' });
@@ -1189,7 +1229,7 @@ export function buildOfflineTeachingActions(params: {
         anchorId: evAnchor,
         quote: question.evidenceQuote,
         color: 'gold',
-        label: `Dẫn chứng câu ${question.number}`,
+        label: `Chốt câu ${question.number}`,
       });
     }
   } else {
@@ -1229,8 +1269,13 @@ export function buildOfflineTeachingActions(params: {
     });
   }
 
-  actions.push({ type: 'speak', text: question.explanationVi });
-  return { actions, summaryText: question.explanationVi };
+  const finalSpeak = `Rồi mình chốt thẳng câu ${question.number} cho bạn dễ nhớ nè! ${question.explanationVi} Thấy rõ mạch chưa bạn?`;
+  actions.push({ type: 'speak', text: finalSpeak });
+  return {
+    actions,
+    summaryText: finalSpeak,
+    replyChips: ['Hiểu rồi thầy, sang câu sau!', 'Giải thích lại từ vựng chỗ này giúp mình'],
+  };
 }
 
 export const SKILL_TAG_LABELS_VI: Record<string, string> = {

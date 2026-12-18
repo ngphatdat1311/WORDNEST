@@ -1,33 +1,96 @@
 import crypto from 'node:crypto';
-import tls from 'node:tls';
 import { NextRequest, NextResponse } from 'next/server';
+import { WebSocket } from 'ws';
 import {
-  getClientIp,
-  SlidingWindowRateLimiter,
-  TtlLruCache,
-} from '@/lib/server-cache';
+  CHROMIUM_FULL_VERSION,
+  generateSecMsGecToken_V2,
+  SEC_MS_GEC_VERSION_V2,
+  TRUSTED_CLIENT_TOKEN,
+} from 'node-edge-tts/dist/drm';
+import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 
-export const maxDuration = 15;
+export const runtime = 'nodejs';
+export const maxDuration = 30;
 
-const tutorTtsLimiter = new SlidingWindowRateLimiter(90, 60_000);
+const tutorTtsLimiter = new SlidingWindowRateLimiter(120, 60_000);
 
-const ALLOWED_VOICES = new Set([
-  'vi-VN-HoaiMyNeural',
-  'vi-VN-NamMinhNeural',
-  'en-US-JennyNeural',
-  'en-US-GuyNeural',
-  'en-US-AvaMultilingualNeural',
-  'en-US-AndrewMultilingualNeural',
-  'en-GB-SoniaNeural',
-  'en-GB-RyanNeural',
-]);
+// Strictly loopback-only local VieNeu-TTS v3 Turbo (48kHz ONNX CPU) endpoint
+const VIENEU_LOCAL_BASE = 'http://127.0.0.1:41939';
+let vieneuCircuitOpenUntilMs = 0;
 
-const EDGE_TRUSTED_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
-const MAX_TTS_BYTES = 384 * 1024;
-const ttsAudioCache = new TtlLruCache<ArrayBuffer>(160, 24 * 60 * 60 * 1000);
+// Fallback single-voice Edge Neural Multilingual presets (if local VieNeu-TTS is not running)
+const VOICE_PRESETS: Record<string, { voice: string; xmlLang: string; baseRateOffset: number }> = {
+  andrew_multi: {
+    voice: 'en-US-AndrewMultilingualNeural',
+    xmlLang: 'en-US',
+    baseRateOffset: 2,
+  },
+  brian_multi: {
+    voice: 'en-US-BrianMultilingualNeural',
+    xmlLang: 'en-US',
+    baseRateOffset: 2,
+  },
+  namminh_vi: {
+    voice: 'vi-VN-NamMinhNeural',
+    xmlLang: 'vi-VN',
+    baseRateOffset: 4,
+  },
+};
 
-function escapeXml(text: string): string {
-  return text
+const NEURAL_OUTPUT_FORMAT = 'audio-24khz-96kbitrate-mono-mp3';
+
+// In-memory LRU audio cache (160 entries, 24h TTL) -> 0ms on repeat utterances
+const AUDIO_CACHE_MAX = 160;
+const AUDIO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const audioCache = new Map<
+  string,
+  { buf: Buffer; contentType: string; provider: string; voice: string; expiresAt: number }
+>();
+
+function readCache(key: string) {
+  const hit = audioCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    audioCache.delete(key);
+    return null;
+  }
+  audioCache.delete(key);
+  audioCache.set(key, hit);
+  return hit;
+}
+
+function writeCache(
+  key: string,
+  buf: Buffer,
+  contentType: string,
+  provider: string,
+  voice: string
+): void {
+  if (audioCache.has(key)) audioCache.delete(key);
+  while (audioCache.size >= AUDIO_CACHE_MAX) {
+    const oldest = audioCache.keys().next().value;
+    if (oldest === undefined) break;
+    audioCache.delete(oldest);
+  }
+  audioCache.set(key, {
+    buf,
+    contentType,
+    provider,
+    voice,
+    expiresAt: Date.now() + AUDIO_CACHE_TTL_MS,
+  });
+}
+
+function clearCustomVoiceCache(): void {
+  for (const key of Array.from(audioCache.keys())) {
+    if (key.startsWith('vieneu|__custom__|')) {
+      audioCache.delete(key);
+    }
+  }
+}
+
+function escapeXml(raw: string): string {
+  return raw
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -35,365 +98,481 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function isLikelyAudioPayload(bytes: Uint8Array): boolean {
-  if (bytes.length < 128) return false;
-  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true; // ID3
-  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return true; // MP3 frame sync
-  return false;
+function formatEdgeRate(rate: number, baseOffset: number): string {
+  const clamped = Math.max(0.85, Math.min(1.25, rate));
+  const pct = Math.round((clamped - 1) * 100) + baseOffset;
+  if (pct === 0) return '+0%';
+  return pct > 0 ? `+${pct}%` : `${pct}%`;
 }
 
-function computeSecMsGec(): string {
-  // Windows FILETIME ticks since 1601-01-01 rounded down to 5-minute intervals
-  const unixSec = Math.floor(Date.now() / 1000);
-  const winSec = unixSec + 11644473600;
-  const rounded = winSec - (winSec % 300);
-  const ticks = BigInt(rounded) * BigInt(10_000_000);
-  const strToHash = `${ticks.toString()}${EDGE_TRUSTED_TOKEN}`;
-  return crypto.createHash('sha256').update(strToHash, 'ascii').digest('hex').toUpperCase();
-}
-
-function encodeWsTextFrame(payload: string): Buffer {
-  const data = Buffer.from(payload, 'utf8');
-  const mask = crypto.randomBytes(4);
-  const len = data.length;
-  let header: Buffer;
-  if (len < 126) {
-    header = Buffer.alloc(6);
-    header[0] = 0x81; // FIN + text frame
-    header[1] = 0x80 | len;
-    mask.copy(header, 2);
-  } else if (len < 65536) {
-    header = Buffer.alloc(8);
-    header[0] = 0x81;
-    header[1] = 0x80 | 126;
-    header.writeUInt16BE(len, 2);
-    mask.copy(header, 4);
-  } else {
-    header = Buffer.alloc(14);
-    header[0] = 0x81;
-    header[1] = 0x80 | 127;
-    header.writeBigUInt64BE(BigInt(len), 2);
-    mask.copy(header, 10);
-  }
-  const masked = Buffer.alloc(len);
-  for (let i = 0; i < len; i++) {
-    masked[i] = data[i] ^ mask[i & 3];
-  }
-  return Buffer.concat([header, masked]);
-}
-
-function synthesizeEdgeNeuralTts(
+// ── Local VieNeu-TTS v3 Turbo (48kHz ONNX CPU) Client ───────────────────────
+async function synthesizeVieNeuLocal(
   text: string,
-  voice: string,
-  rate: number,
-  timeoutMs = 7000
-): Promise<Buffer | null> {
-  return new Promise((resolve) => {
-    const connId = crypto.randomUUID().replace(/-/g, '');
-    const wsKey = crypto.randomBytes(16).toString('base64');
-    const secMsGec = computeSecMsGec();
-    const wsPath = `/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${EDGE_TRUSTED_TOKEN}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=${connId}`;
+  vieneuVoice: string,
+  signal?: AbortSignal
+): Promise<Buffer> {
+  const res = await fetch(`${VIENEU_LOCAL_BASE}/synthesize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice: vieneuVoice }),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(22_000)])
+      : AbortSignal.timeout(22_000),
+  });
+  if (!res.ok) {
+    throw new Error(`VieNeu-TTS HTTP ${res.status}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 512) {
+    throw new Error('VieNeu-TTS returned empty audio');
+  }
+  return buf;
+}
 
-    let settled = false;
-    let upgraded = false;
-    let rxBuf = Buffer.alloc(0);
-    const audioChunks: Buffer[] = [];
-    let audioBytes = 0;
+// ── Persistent Multi-Turn Edge Neural Fallback Socket ───────────────────────
+let sharedWs: WebSocket | null = null;
+let idleCloseTimer: ReturnType<typeof setTimeout> | null = null;
+let turnQueue: Promise<unknown> = Promise.resolve();
+let lastOpenFailedAt = 0;
 
-    const finish = (result: Buffer | null) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
+function resetIdleTimer() {
+  if (idleCloseTimer) clearTimeout(idleCloseTimer);
+  idleCloseTimer = setTimeout(() => {
+    if (sharedWs) {
       try {
-        socket.destroy();
+        sharedWs.close();
       } catch {
-        // Ignore
+        // ignore
       }
-      resolve(result);
-    };
+      sharedWs = null;
+    }
+    idleCloseTimer = null;
+  }, 45_000);
+}
 
-    const timer = setTimeout(() => finish(null), timeoutMs);
+function openEdgeNeuralSocket(timeoutMs = 5500): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const chromiumMajor = CHROMIUM_FULL_VERSION.split('.')[0];
+    const url =
+      `wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1` +
+      `?Ocp-Apim-Subscription-Key=${TRUSTED_CLIENT_TOKEN}` +
+      `&Sec-MS-GEC=${generateSecMsGecToken_V2()}` +
+      `&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION_V2}`;
 
-    const socket = tls.connect(
-      {
-        host: 'speech.platform.bing.com',
-        port: 443,
-        servername: 'speech.platform.bing.com',
+    const ws = new WebSocket(url, {
+      host: 'speech.platform.bing.com',
+      origin: 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
+      headers: {
+        Pragma: 'no-cache',
+        'Cache-Control': 'no-cache',
+        'User-Agent': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromiumMajor}.0.0.0 Safari/537.36 Edg/${chromiumMajor}.0.0.0`,
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
       },
-      () => {
-        const reqHeaders = [
-          `GET ${wsPath} HTTP/1.1`,
-          'Host: speech.platform.bing.com',
-          'Upgrade: websocket',
-          'Connection: Upgrade',
-          `Sec-WebSocket-Key: ${wsKey}`,
-          'Sec-WebSocket-Version: 13',
-          'Origin: chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-          'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
-          '',
-          '',
-        ].join('\r\n');
-        socket.write(reqHeaders);
-      }
-    );
-
-    socket.on('error', () => finish(null));
-    socket.on('close', () => {
-      if (!settled) {
-        finish(audioChunks.length > 0 ? Buffer.concat(audioChunks) : null);
-      }
     });
 
-    const sendSynthesisMessages = () => {
-      const ratePct = Math.round((Math.max(0.75, Math.min(1.35, rate)) - 1) * 100);
-      const rateStr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
-      const langTag = voice.slice(0, 5);
-      const reqId = crypto.randomUUID().replace(/-/g, '');
-      const timestamp = new Date().toISOString();
+    const timer = setTimeout(() => {
+      try {
+        ws.terminate();
+      } catch {
+        // ignore
+      }
+      reject(new Error('Edge Neural WebSocket open timeout'));
+    }, timeoutMs);
 
-      const configMsg =
-        `X-Timestamp:${timestamp}\r\n` +
-        'Content-Type:application/json; charset=utf-8\r\n' +
-        'Path:speech.config\r\n\r\n' +
-        JSON.stringify({
-          context: {
-            synthesis: {
-              audio: {
-                metadataoptions: { sentenceBoundaryEnabled: 'false', wordBoundaryEnabled: 'false' },
-                outputFormat: 'audio-24khz-48kbitrate-mono-mp3',
+    ws.once('open', () => {
+      clearTimeout(timer);
+      const configPayload = JSON.stringify({
+        context: {
+          synthesis: {
+            audio: {
+              metadataoptions: {
+                sentenceBoundaryEnabled: 'false',
+                wordBoundaryEnabled: 'false',
               },
+              outputFormat: NEURAL_OUTPUT_FORMAT,
             },
           },
-        });
+        },
+      });
+      ws.send(
+        `Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n${configPayload}`
+      );
+      ws.once('close', () => {
+        if (sharedWs === ws) sharedWs = null;
+      });
+      ws.on('error', () => {
+        if (sharedWs === ws) sharedWs = null;
+      });
+      resolve(ws);
+    });
 
-      const ssml =
-        `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${langTag}'>` +
-        `<voice name='${voice}'><prosody pitch='+0Hz' rate='${rateStr}' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
-
-      const ssmlMsg =
-        `X-RequestId:${reqId}\r\n` +
-        'Content-Type:application/ssml+xml\r\n' +
-        `X-Timestamp:${timestamp}\r\n` +
-        'Path:ssml\r\n\r\n' +
-        ssml;
-
-      socket.write(encodeWsTextFrame(configMsg));
-      socket.write(encodeWsTextFrame(ssmlMsg));
-    };
-
-    const parseWsFrames = () => {
-      while (rxBuf.length >= 2) {
-        const opcode = rxBuf[0] & 0x0f;
-        const masked = (rxBuf[1] & 0x80) !== 0;
-        let payloadLen = rxBuf[1] & 0x7f;
-        let offset = 2;
-
-        if (payloadLen === 126) {
-          if (rxBuf.length < 4) return;
-          payloadLen = rxBuf.readUInt16BE(2);
-          offset = 4;
-        } else if (payloadLen === 127) {
-          if (rxBuf.length < 10) return;
-          const bigLen = rxBuf.readBigUInt64BE(2);
-          if (bigLen > BigInt(MAX_TTS_BYTES * 2)) {
-            finish(null);
-            return;
-          }
-          payloadLen = Number(bigLen);
-          offset = 10;
-        }
-
-        if (masked) offset += 4;
-        if (rxBuf.length < offset + payloadLen) return;
-
-        const payload = rxBuf.subarray(offset, offset + payloadLen);
-        rxBuf = rxBuf.subarray(offset + payloadLen);
-
-        if (opcode === 0x08) {
-          // Close frame
-          finish(audioChunks.length > 0 ? Buffer.concat(audioChunks) : null);
-          return;
-        }
-        if (opcode === 0x01) {
-          // Text control frame
-          const msg = payload.toString('utf8');
-          if (msg.includes('Path:turn.end')) {
-            finish(audioChunks.length > 0 ? Buffer.concat(audioChunks) : null);
-            return;
-          }
-        } else if (opcode === 0x02 && payload.length > 2) {
-          // Binary frame: 2-byte big-endian header length followed by header and MP3 bytes
-          const hdrLen = payload.readUInt16BE(0);
-          const audioPart = payload.subarray(2 + hdrLen);
-          if (audioPart.length > 0) {
-            audioBytes += audioPart.length;
-            if (audioBytes > MAX_TTS_BYTES) {
-              finish(Buffer.concat(audioChunks));
-              return;
-            }
-            audioChunks.push(Buffer.from(audioPart));
-          }
-        }
-      }
-    };
-
-    socket.on('data', (chunk) => {
-      const bufChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      rxBuf = Buffer.concat([rxBuf, bufChunk]);
-      if (!upgraded) {
-        const hdrEnd = rxBuf.indexOf('\r\n\r\n');
-        if (hdrEnd === -1) return;
-        const statusLine = rxBuf.subarray(0, hdrEnd).toString('utf8');
-        if (!statusLine.startsWith('HTTP/1.1 101')) {
-          finish(null);
-          return;
-        }
-        upgraded = true;
-        rxBuf = rxBuf.subarray(hdrEnd + 4);
-        sendSynthesisMessages();
-      }
-      parseWsFrames();
+    ws.once('error', (err: Error) => {
+      clearTimeout(timer);
+      reject(err);
     });
   });
 }
 
-async function readResponseBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array | null> {
-  if (!res.body) {
-    const ab = await res.arrayBuffer();
-    return ab.byteLength <= maxBytes ? new Uint8Array(ab) : null;
+async function getSharedEdgeSocket(): Promise<WebSocket> {
+  if (sharedWs && sharedWs.readyState === WebSocket.OPEN) {
+    resetIdleTimer();
+    return sharedWs;
   }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
+  if (Date.now() - lastOpenFailedAt < 4000) {
+    throw new Error('Edge Neural handshake cooldown');
+  }
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      // Ignore
-    }
+    const ws = await openEdgeNeuralSocket(5500);
+    sharedWs = ws;
+    resetIdleTimer();
+    return ws;
+  } catch (err) {
+    lastOpenFailedAt = Date.now();
+    throw err;
   }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.byteLength;
-  }
-  return out;
 }
 
-async function fetchGoogleFallbackTts(
+function synthesizeTurnOnSocket(
+  ws: WebSocket,
+  voice: string,
+  xmlLang: string,
+  rateStr: string,
   text: string,
-  lang: 'vi' | 'en',
-  signal: AbortSignal
-): Promise<ArrayBuffer | null> {
-  const tl = lang === 'vi' ? 'vi' : 'en';
-  const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${tl}&client=tw-ob`;
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        Referer: 'https://translate.google.com/',
-      },
-      signal,
-    });
-    if (!res.ok) return null;
-    const bytes = await readResponseBytesWithLimit(res, 256 * 1024);
-    if (!bytes || !isLikelyAudioPayload(bytes)) return null;
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-  } catch {
-    return null;
+  timeoutMs = 8000
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const reqId = crypto.randomBytes(16).toString('hex');
+    const chunks: Buffer[] = [];
+    const sep = Buffer.from('Path:audio\r\n', 'utf8');
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      ws.off('message', onMessage);
+      ws.off('close', onClose);
+      ws.off('error', onError);
+    };
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Edge Neural turn timeout'));
+    }, timeoutMs);
+
+    const onMessage = (data: WebSocket.RawData, isBinary: boolean) => {
+      if (isBinary) {
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
+        const idx = buf.indexOf(sep);
+        if (idx !== -1) {
+          chunks.push(buf.subarray(idx + sep.length));
+        }
+      } else {
+        const msg = data.toString();
+        if (msg.includes('Path:turn.end') && msg.includes(reqId)) {
+          cleanup();
+          const merged = Buffer.concat(chunks);
+          if (merged.length < 256) {
+            reject(new Error('Edge Neural returned empty audio'));
+          } else {
+            resolve(merged);
+          }
+        }
+      }
+    };
+
+    const onClose = () => {
+      cleanup();
+      reject(new Error('Edge Neural socket closed mid-turn'));
+    };
+
+    const onError = (err: Error) => {
+      cleanup();
+      reject(err);
+    };
+
+    ws.on('message', onMessage);
+    ws.once('close', onClose);
+    ws.once('error', onError);
+
+    const ssml =
+      `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xmlLang}">` +
+      `<voice name="${voice}">` +
+      `<prosody rate="${rateStr}" pitch="+0Hz">${escapeXml(text)}</prosody>` +
+      `</voice></speak>`;
+
+    ws.send(
+      `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n${ssml}`
+    );
+  });
+}
+
+function synthesizeEdgeNeuralQueued(
+  text: string,
+  preset: { voice: string; xmlLang: string; baseRateOffset: number },
+  rate: number
+): Promise<Buffer> {
+  const rateStr = formatEdgeRate(rate, preset.baseRateOffset);
+
+  const task = turnQueue.then(async () => {
+    const ws = await getSharedEdgeSocket();
+    try {
+      const buf = await synthesizeTurnOnSocket(ws, preset.voice, preset.xmlLang, rateStr, text);
+      resetIdleTimer();
+      return buf;
+    } catch {
+      if (sharedWs === ws) {
+        try {
+          ws.terminate();
+        } catch {
+          // ignore
+        }
+        sharedWs = null;
+      }
+      const freshWs = await getSharedEdgeSocket();
+      const buf = await synthesizeTurnOnSocket(freshWs, preset.voice, preset.xmlLang, rateStr, text);
+      resetIdleTimer();
+      return buf;
+    }
+  });
+
+  turnQueue = task.catch(() => {});
+  return task;
+}
+
+function splitForGoogleTts(text: string, maxLen = 175): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (cleaned.length <= maxLen) return [cleaned];
+
+  const chunks: string[] = [];
+  let remaining = cleaned;
+  while (remaining.length > maxLen) {
+    let cut = remaining.lastIndexOf('. ', maxLen);
+    if (cut < 40) cut = remaining.lastIndexOf(', ', maxLen);
+    if (cut < 40) cut = remaining.lastIndexOf(' ', maxLen);
+    if (cut < 20) cut = maxLen;
+    chunks.push(remaining.slice(0, cut + 1).trim());
+    remaining = remaining.slice(cut + 1).trim();
   }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+async function synthesizeGoogleTtsFallback(
+  text: string,
+  signal?: AbortSignal
+): Promise<Buffer> {
+  const parts = splitForGoogleTts(text, 175);
+  const buffers = await Promise.all(
+    parts.map(async (part) => {
+      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${encodeURIComponent(
+        part
+      )}`;
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        },
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(4500)])
+          : AbortSignal.timeout(4500),
+      });
+      if (!res.ok) {
+        throw new Error(`Google TTS HTTP ${res.status}`);
+      }
+      return Buffer.from(await res.arrayBuffer());
+    })
+  );
+  return Buffer.concat(buffers);
 }
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
   const rl = tutorTtsLimiter.allow(ip);
   if (!rl.allowed) {
+    return NextResponse.json({ error: 'Too many TTS requests' }, { status: 429 });
+  }
+
+  // Live status probe for VieNeu-TTS Local Server
+  if (request.nextUrl.searchParams.get('action') === 'status') {
+    try {
+      const res = await fetch(`${VIENEU_LOCAL_BASE}/health`, {
+        signal: AbortSignal.timeout(1500),
+      });
+      if (res.ok) {
+        vieneuCircuitOpenUntilMs = 0;
+        const info = (await res.json()) as Record<string, unknown>;
+        return NextResponse.json({
+          vieneuReachable: true,
+          ...info,
+        });
+      }
+    } catch {
+      // Server not running
+    }
+    return NextResponse.json({
+      vieneuReachable: false,
+      engine: 'edge-neural-fallback',
+      voices: [],
+    });
+  }
+
+  const text = (request.nextUrl.searchParams.get('text') || '')
+    .replace(/<\/?en>/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 650);
+  if (!text) {
+    return NextResponse.json({ error: 'Missing text parameter' }, { status: 400 });
+  }
+
+  const vieneuVoice = (request.nextUrl.searchParams.get('vieneuVoice') || 'Adam')
+    .trim()
+    .slice(0, 64);
+  const voiceIdParam = request.nextUrl.searchParams.get('voiceId') || 'andrew_multi';
+  const preset = VOICE_PRESETS[voiceIdParam] || VOICE_PRESETS.andrew_multi;
+  const rawRate = Number(request.nextUrl.searchParams.get('rate') || '1');
+  const rate = Number.isFinite(rawRate) ? Math.max(0.85, Math.min(1.25, rawRate)) : 1.0;
+
+  // 1. Check VieNeu-TTS cache first (0ms)
+  const vieneuCacheKey = `vieneu|${vieneuVoice}|${text}`;
+  const cachedVieneu = readCache(vieneuCacheKey);
+  if (cachedVieneu) {
+    return new NextResponse(new Uint8Array(cachedVieneu.buf), {
+      status: 200,
+      headers: {
+        'Content-Type': cachedVieneu.contentType,
+        'Cache-Control': 'public, max-age=86400',
+        'X-TTS-Provider': `${cachedVieneu.provider}-cache`,
+        'X-TTS-Voice': cachedVieneu.voice,
+      },
+    });
+  }
+
+  // 2. Priority #1: Local VieNeu-TTS v3 Turbo (48kHz studio Vietnamese+English ONNX CPU)
+  if (Date.now() >= vieneuCircuitOpenUntilMs) {
+    try {
+      const wavBuf = await synthesizeVieNeuLocal(text, vieneuVoice, request.signal);
+      vieneuCircuitOpenUntilMs = 0;
+      const safeVoiceHeader = vieneuVoice.replace(/[^\x20-\x7E]/g, '') || 'vieneu';
+      writeCache(vieneuCacheKey, wavBuf, 'audio/wav', 'vieneu-local', safeVoiceHeader);
+      return new NextResponse(new Uint8Array(wavBuf), {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/wav',
+          'Cache-Control': 'public, max-age=86400',
+          'X-TTS-Provider': 'vieneu-local',
+          'X-TTS-Voice': safeVoiceHeader,
+        },
+      });
+    } catch {
+      // Brief 8s cooldown if VieNeu local server is stopped so fallback stays instant
+      vieneuCircuitOpenUntilMs = Date.now() + 8000;
+    }
+  }
+
+  // 3. Fallback: Edge Neural Multilingual (single unified voice)
+  const edgeCacheKey = `${preset.voice}|${formatEdgeRate(rate, preset.baseRateOffset)}|${text}`;
+  const cachedEdge = readCache(edgeCacheKey);
+  if (cachedEdge) {
+    return new NextResponse(new Uint8Array(cachedEdge.buf), {
+      status: 200,
+      headers: {
+        'Content-Type': cachedEdge.contentType,
+        'Cache-Control': 'public, max-age=86400',
+        'X-TTS-Provider': `${cachedEdge.provider}-cache`,
+        'X-TTS-Voice': cachedEdge.voice,
+      },
+    });
+  }
+
+  try {
+    const neuralBuf = await synthesizeEdgeNeuralQueued(text, preset, rate);
+    writeCache(edgeCacheKey, neuralBuf, 'audio/mpeg', 'edge-neural', preset.voice);
+    return new NextResponse(new Uint8Array(neuralBuf), {
+      status: 200,
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'public, max-age=86400',
+        'X-TTS-Provider': 'edge-neural',
+        'X-TTS-Voice': preset.voice,
+      },
+    });
+  } catch {
+    try {
+      const fallbackBuf = await synthesizeGoogleTtsFallback(text, request.signal);
+      writeCache(edgeCacheKey, fallbackBuf, 'audio/mpeg', 'google-fallback', preset.voice);
+      return new NextResponse(new Uint8Array(fallbackBuf), {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=86400',
+          'X-TTS-Provider': 'google-fallback',
+          'X-TTS-Voice': preset.voice,
+        },
+      });
+    } catch {
+      return NextResponse.json({ error: 'TTS service unavailable' }, { status: 503 });
+    }
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const rl = tutorTtsLimiter.allow(ip);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
+  try {
+    const form = await request.formData();
+    const file = form.get('file');
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: 'Vui lòng chọn tệp âm thanh mẫu (WAV/MP3).' }, { status: 400 });
+    }
+    if (file.size === 0 || file.size > 15 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Tệp âm thanh mẫu phải nhỏ hơn 15MB.' }, { status: 400 });
+    }
+
+    const forward = new FormData();
+    forward.append('file', file, file.name || 'ref.wav');
+
+    const res = await fetch(`${VIENEU_LOCAL_BASE}/custom-voice`, {
+      method: 'POST',
+      body: forward,
+      signal: AbortSignal.timeout(15_000),
+    });
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: (data?.detail as string) || 'Không thể nạp giọng mẫu vào VieNeu-TTS.' },
+        { status: res.status }
+      );
+    }
+    clearCustomVoiceCache();
+    vieneuCircuitOpenUntilMs = 0;
+    return NextResponse.json(data || { ok: true });
+  } catch {
     return NextResponse.json(
-      { error: 'Too many requests' },
-      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      { error: 'Chưa kết nối được VieNeu-TTS Local Server (cổng 41939).' },
+      { status: 503 }
     );
   }
+}
 
-  const rawText = (request.nextUrl.searchParams.get('text') || '')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .slice(0, 320);
-  const langParam = request.nextUrl.searchParams.get('lang') === 'en' ? 'en' : 'vi';
-  const requestedVoice = request.nextUrl.searchParams.get('voice') || '';
-  const voice = ALLOWED_VOICES.has(requestedVoice)
-    ? requestedVoice
-    : langParam === 'en'
-      ? 'en-US-JennyNeural'
-      : 'vi-VN-HoaiMyNeural';
-  const parsedRate = Number(request.nextUrl.searchParams.get('rate') || '1');
-  const rate = Number.isFinite(parsedRate) ? Math.max(0.75, Math.min(1.35, parsedRate)) : 1.0;
-
-  if (!rawText) {
-    return NextResponse.json({ error: 'Missing text' }, { status: 400 });
+export async function DELETE(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const rl = tutorTtsLimiter.allow(ip);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const cacheKey = `${voice}|${rate.toFixed(2)}|${rawText.toLowerCase()}`;
-  const cached = ttsAudioCache.get(cacheKey);
-  if (cached) {
-    return new NextResponse(cached.slice(0), {
-      status: 200,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'public, max-age=86400, immutable',
-        'X-WordNest-TTS': 'cache',
-      },
+  try {
+    await fetch(`${VIENEU_LOCAL_BASE}/custom-voice`, {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(3000),
     });
+    clearCustomVoiceCache();
+    return NextResponse.json({ ok: true, customVoiceLoaded: false });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
-
-  // Tier 1: Microsoft Edge Neural TTS (natural Vietnamese & English educator voices, 0 cost)
-  const edgeBuf = await synthesizeEdgeNeuralTts(rawText, voice, rate, 6500);
-  if (edgeBuf && isLikelyAudioPayload(edgeBuf)) {
-    const ab = edgeBuf.buffer.slice(
-      edgeBuf.byteOffset,
-      edgeBuf.byteOffset + edgeBuf.byteLength
-    ) as ArrayBuffer;
-    ttsAudioCache.set(cacheKey, ab);
-    return new NextResponse(ab.slice(0), {
-      status: 200,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'public, max-age=86400, immutable',
-        'X-WordNest-TTS': 'edge-neural',
-      },
-    });
-  }
-
-  // Tier 2: Google TTS seamless fallback
-  const fallbackAb = await fetchGoogleFallbackTts(
-    rawText,
-    langParam,
-    AbortSignal.any([request.signal, AbortSignal.timeout(6000)])
-  );
-  if (fallbackAb) {
-    ttsAudioCache.set(cacheKey, fallbackAb);
-    return new NextResponse(fallbackAb.slice(0), {
-      status: 200,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'public, max-age=86400, immutable',
-        'X-WordNest-TTS': 'google-fallback',
-      },
-    });
-  }
-
-  return NextResponse.json({ error: 'TTS unavailable' }, { status: 502 });
 }

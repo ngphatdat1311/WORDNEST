@@ -59,8 +59,10 @@ export function EducatorPortraitSvg({
   blinking?: boolean;
   size?: number;
 }) {
-  const isMai = persona === 'mai';
-  const isMinh = persona === 'minh';
+  // Unified Thầy Huy (Huy Forum style) modern male mentor visual regardless of legacy stored persona key
+  void persona;
+  const isMai = false;
+  const isMinh = true;
 
   // Color palette tailored per educator persona (Warm Academia theme)
   const palette = isMai

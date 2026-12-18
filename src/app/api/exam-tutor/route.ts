@@ -15,6 +15,7 @@ import type {
   ExamPaper,
   ExamQuestion,
   PedagogyStyle,
+  StudentActivitySnapshot,
   TeacherPersonaId,
   TeachingAction,
   TutorBackendMode,
@@ -25,6 +26,7 @@ export const maxDuration = 25;
 
 const examTutorStatusLimiter = new SlidingWindowRateLimiter(60, 60_000);
 const examTutorAskLimiter = new SlidingWindowRateLimiter(45, 60_000);
+let agyCircuitOpenUntilMs = 0;
 
 const DEFAULT_ANTIGRAVITY_BRIDGE_URL = 'http://127.0.0.1:41938';
 const ALLOWED_EMOTIONS = new Set<AvatarEmotion>([
@@ -126,6 +128,51 @@ function sanitizeTeachingActions(
   return safe;
 }
 
+function sanitizeStudentWorkspace(raw: unknown): StudentActivitySnapshot | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const activePage =
+    typeof obj.activePage === 'number' && Number.isFinite(obj.activePage)
+      ? Math.max(1, Math.round(obj.activePage))
+      : 1;
+  const highlights: StudentActivitySnapshot['highlights'] = [];
+  if (Array.isArray(obj.highlights)) {
+    for (const item of obj.highlights.slice(-12)) {
+      if (!item || typeof item !== 'object') continue;
+      const h = item as Record<string, unknown>;
+      const page = typeof h.page === 'number' && Number.isFinite(h.page) ? Math.max(1, Math.round(h.page)) : 1;
+      const color = h.color === 'green' || h.color === 'red' ? h.color : 'gold';
+      const text = typeof h.text === 'string' ? h.text.trim().slice(0, 180) : undefined;
+      const note = typeof h.note === 'string' ? h.note.trim().slice(0, 180) : undefined;
+      if (text || note) {
+        highlights.push({ page, color, text, note });
+      }
+    }
+  }
+  const eliminatedOptions = Array.isArray(obj.eliminatedOptions)
+    ? obj.eliminatedOptions
+        .filter((x): x is string => typeof x === 'string')
+        .map((x) => x.trim().slice(0, 12))
+        .filter(Boolean)
+        .slice(0, 6)
+    : [];
+  const flaggedNumbers = Array.isArray(obj.flaggedNumbers)
+    ? obj.flaggedNumbers
+        .filter((x): x is number => typeof x === 'number' && Number.isFinite(x))
+        .map((x) => Math.round(x))
+        .slice(0, 20)
+    : [];
+  const recentActions = Array.isArray(obj.recentActions)
+    ? obj.recentActions
+        .filter((x): x is string => typeof x === 'string')
+        .map((x) => x.trim().slice(0, 140))
+        .filter(Boolean)
+        .slice(-8)
+    : [];
+
+  return { activePage, highlights, eliminatedOptions, flaggedNumbers, recentActions };
+}
+
 function buildTutorPrompts(params: {
   exam: ExamPaper;
   question: ExamQuestion;
@@ -136,6 +183,10 @@ function buildTutorPrompts(params: {
   userAnswer?: string;
   studentMessage?: string;
   chatHistory?: Array<{ role: string; text: string }>;
+  pdfPageText?: string;
+  pdfPageNumber?: number;
+  hasPdfImage?: boolean;
+  studentWorkspace?: StudentActivitySnapshot;
 }): { systemPrompt: string; userPrompt: string } {
   const {
     exam,
@@ -147,19 +198,38 @@ function buildTutorPrompts(params: {
     userAnswer,
     studentMessage,
     chatHistory = [],
+    pdfPageText,
+    pdfPageNumber,
+    hasPdfImage,
+    studentWorkspace,
   } = params;
   const persona = TEACHER_PERSONAS[personaId] || TEACHER_PERSONAS.mai;
   const passage = exam.passages.find((p) => p.id === question.passageId);
 
-  const passageContext = passage
-    ? passage.paragraphs
-        .map(
-          (para) =>
-            `${para.heading ? `[Đoạn ${para.heading}] ` : ''}` +
-            para.sentences.map((s) => `(${s.anchorId}) ${s.text}`).join(' ')
+  // Send only the relevant paragraph in fast mode to cut LLM prompt tokens & latency by ~3x
+  const relevantParas = passage
+    ? speedProfile === 'fast' && question.evidenceAnchorId
+      ? passage.paragraphs.filter((para) =>
+          para.sentences.some((s) => s.anchorId === question.evidenceAnchorId)
         )
-        .join('\n')
-    : '(Câu hỏi ngữ pháp độc lập, không kèm đoạn văn)';
+      : passage.paragraphs
+    : [];
+  const chosenParas = relevantParas.length > 0 ? relevantParas : passage?.paragraphs.slice(0, 2) || [];
+
+  const passageContext =
+    chosenParas.length > 0
+      ? chosenParas
+          .map(
+            (para) =>
+              `${para.heading ? `[Đoạn ${para.heading}] ` : ''}` +
+              para.sentences.map((s) => `(${s.anchorId}) ${s.text}`).join(' ')
+          )
+          .join('\n')
+      : pdfPageText
+        ? `[Nội dung trích xuất từ Trang ${pdfPageNumber || 1} của đề PDF]:\n${pdfPageText}`
+        : hasPdfImage
+          ? `[Đề thi PDF dạng ảnh scan — Trang ${pdfPageNumber || 1} được đính kèm trong hình ảnh để giáo viên đọc trực tiếp.]`
+          : '(Câu hỏi ngữ pháp độc lập, không kèm đoạn văn)';
 
   const optionsText = question.options
     ? question.options
@@ -170,37 +240,78 @@ function buildTutorPrompts(params: {
   const isConcise = speedProfile === 'fast' || trigger.startsWith('proactive');
   const systemPrompt = `${persona.systemTonePrompt}
 
-NHIỆM VỤ: Bạn đang ngồi kèm trực tiếp trên đề thi ${exam.badge} cùng học viên.
-Bạn vừa NÓI GIẢNG BÀI song ngữ Việt–Anh tự nhiên, vừa THAO TÁC TRỰC TIẾP LÊN ĐỀ THI (di chuyển vị trí, tô sáng dẫn chứng, gạch chân từ khóa bẫy, gạch bỏ đáp án sai, khoanh đáp án đúng, mở thẻ công thức lý thuyết).
+NHIỆM VỤ: Bạn đang ngồi đối diện trực tiếp với học viên trên bàn học để kèm đề ${exam.badge}.
+Bạn vừa TRÒ CHUYỆN 2 CHIỀU như thầy giáo thật (có hỏi ngược, lắng nghe, phản hồi trực tiếp cảm xúc & nét tô/ghi chú học viên vừa làm), vừa THAO TÁC TRỰC TIẾP LÊN ĐỀ THI (tô sáng dẫn chứng, gạch chân bẫy, gạch bỏ đáp án nhiễu, khoanh đáp án đúng, mở thẻ công thức khi cần).
 
-QUY TẮC BẮT BUỘC:
-1. Chỉ trả về DUY NHẤT một JSON object hợp lệ (không bọc markdown):
-   { "actions": [ ... ], "summaryText": "tóm tắt lời giảng ngắn gọn" }
-2. Các action hợp lệ trong mảng "actions":
-   - {"type":"scroll_to","anchorId":"..."}
-   - {"type":"move_avatar","anchorId":"...","emotion":"explaining|encouraging|thinking|celebrating"}
-   - {"type":"highlight","anchorId":"...","quote":"cụm từ gốc chính xác trong câu đó","color":"gold|green|blue|red","label":"nhãn ngắn"}
-   - {"type":"underline","anchorId":"...","quote":"cụm từ bẫy","style":"wavy|solid","color":"red|accent|blue"}
-   - {"type":"strikethrough","anchorId":"q_<id>_opt_<ID>"}
-   - {"type":"circle","anchorId":"q_<id>_opt_<ID>","color":"green|accent"}
-   - {"type":"theory_card","anchorId":"q_<id>","title":"tiêu đề lý thuyết","formula":"công thức ngắn","example":"ví dụ"}
-   - {"type":"speak","text":"Lời giảng tự nhiên..."}
-3. QUY TẮC GIỌNG ĐỌC SONG NGỮ: Bọc MỌI từ hoặc cụm từ tiếng Anh trong lời nói bằng thẻ <en>...</en> (ví dụ: "Chú ý từ nối <en>However</en> ở đầu câu 2 nhé!").
-4. Chế độ sư phạm hiện tại: ${
+QUY TẮC SỐNG CÒN ĐỂ NÓI NHƯ NGƯỜI THẬT (KHÔNG GIỐNG AI / TRA GOOGLE):
+- TUYỆT ĐỐI CẤM văn mẫu sách giáo khoa (cấm mở đầu kiểu "Đáp án là X. Trong đoạn A, cụm từ Y có nghĩa là...", cấm liệt kê 1. 2. 3., cấm viết như bài blog hay kết quả Google).
+- Dùng KHẨU NGỮ ĐỐI THOẠI TỰ NHIÊN của giáo viên Việt Nam dạy IELTS/TOEIC thực chiến: câu ngắn có nhịp thở ("Rồi ok nè", "Ê khoan nha bạn", "Nhìn kỹ chữ ngay sau đó coi", "Theo bạn thì sao?", "Ừa chuẩn bài luôn!").
+- LUÔN TƯƠNG TÁC VỚI HỌC VIÊN: đặt 1 câu hỏi ngắn tự nhiên hoặc gọi thẳng vào nét tô/ghi chú/đáp án học viên vừa bấm để học viên trả lời tiếp, kèm 2–3 câu đáp nhanh tự nhiên trong mảng "replyChips".
+
+ĐỊNH DẠNG JSON BẮT BUỘC (chỉ trả về DUY NHẤT 1 JSON object hợp lệ, không bọc markdown):
+{
+  "actions": [ ... ],
+  "summaryText": "lời nói tự nhiên",
+  "replyChips": ["Câu học viên có thể đáp lại 1", "Câu đáp lại 2"]
+}
+
+Các action hợp lệ trong mảng "actions":
+- {"type":"scroll_to","anchorId":"..."}
+- {"type":"move_avatar","anchorId":"...","emotion":"explaining|encouraging|thinking|celebrating"}
+- {"type":"highlight","anchorId":"...","quote":"cụm từ gốc chính xác trong đề","color":"gold|green|blue|red","label":"nhãn ngắn"}
+- {"type":"underline","anchorId":"...","quote":"cụm từ bẫy","style":"wavy|solid","color":"red|accent|blue"}
+- {"type":"strikethrough","anchorId":"q_<id>_opt_<ID>"}
+- {"type":"circle","anchorId":"q_<id>_opt_<ID>","color":"green|accent"}
+- {"type":"theory_card","anchorId":"q_<id>","title":"tiêu đề ngắn","formula":"công thức cốt lõi","example":"ví dụ"}
+- {"type":"speak","text":"Lời thầy nói tự nhiên (viết liền mạch tiếng Việt + từ tiếng Anh tự nhiên, không cần đánh số khô khan)..."}
+
+Chế độ sư phạm: ${
     pedagogy === 'socratic'
-      ? 'GỢI MỞ SOCRATIC — Khi học viên chưa nộp bài hoặc hỏi gợi ý, TUYỆT ĐỐI KHÔNG tiết lộ ngay đáp án đúng; hãy highlight vùng dẫn chứng và đặt 1 câu hỏi gợi mở thông minh. Chỉ giải thích trọn vẹn khi học viên hỏi thẳng "đáp án/giải thích/tại sao" hoặc ở chế độ Review.'
-      : 'GIẢI THÍCH TRỰC TIẾP — Phân tích rõ ràng, gạch bẫy, loại trừ đáp án nhiễu và chốt đáp án kèm lý thuyết.'
+      ? 'GỢI MỞ ĐỐI THOẠI 1-1 — Không đọc toẹt đáp án trước khi học viên chốt hoặc yêu cầu chữa; hãy tô manh mối trên đề rồi hỏi ngược học viên cực ngắn gọn để họ tự nhận ra.'
+      : 'CHỮA THẲNG THỰC CHIẾN — Chỉ thẳng bẫy, chốt đáp án gọn gàng bằng giọng nói chuyện đời thường rồi hỏi xem học viên thấy ổn chưa.'
   }
-5. Độ dài lời nói: ${
+Độ dài lời nói: ${
     isConcise
-      ? 'NGẮN GỌN (1–2 câu nói, <= 45 từ tiếng Việt) để không làm đứt mạch tập trung của sinh viên.'
-      : 'CHI TIẾT RÕ RÀNG (2–4 câu nói súc tích, kèm 1 theory_card nếu có điểm ngữ pháp/chiến thuật quan trọng).'
+      ? 'TỰ NHIÊN, GỌN (1–3 câu nói miệng, ~25–55 từ) như đang trao đổi trực tiếp.'
+      : 'RÕ RÀNG, GẦN GŨI (2–4 câu nói miệng tự nhiên, kèm 1 theory_card nếu có mẹo/ngữ pháp đắt giá).'
   }`;
 
   const historySnippet = chatHistory
     .slice(-4)
     .map((m) => `${m.role === 'student' ? 'Học viên' : persona.name}: ${m.text}`)
     .join('\n');
+
+  const workspaceLines: string[] = [];
+  if (studentWorkspace) {
+    workspaceLines.push(`- Trang PDF học viên đang mở: Trang ${studentWorkspace.activePage}`);
+    if (studentWorkspace.highlights.length > 0) {
+      workspaceLines.push(
+        `- Các đoạn học viên đã tự tô sáng & ghi chú trên đề:\n${studentWorkspace.highlights
+          .map(
+            (h) =>
+              `  * [Trang ${h.page}, màu ${h.color}]${h.text ? ` "${h.text}"` : ' (vùng tô trên bản scan)'}${
+                h.note ? ` — Ghi chú của học viên: "${h.note}"` : ''
+              }`
+          )
+          .join('\n')}`
+      );
+    }
+    if (studentWorkspace.eliminatedOptions.length > 0) {
+      workspaceLines.push(
+        `- Các đáp án học viên đã tự gạch loại trừ ở câu này: ${studentWorkspace.eliminatedOptions.join(', ')}`
+      );
+    }
+    if (studentWorkspace.flaggedNumbers.length > 0) {
+      workspaceLines.push(
+        `- Các câu học viên đang cắm cờ phân vân: ${studentWorkspace.flaggedNumbers.join(', ')}`
+      );
+    }
+    if (studentWorkspace.recentActions.length > 0) {
+      workspaceLines.push(
+        `- Thao tác gần nhất trên bàn học: ${studentWorkspace.recentActions.slice(-5).join(' → ')}`
+      );
+    }
+  }
 
   const userPrompt = `ĐỀ THI: ${exam.title}
 CÂU HỎI #${question.number} (anchorId="q_${question.id}", dạng: ${question.partLabel}):
@@ -213,6 +324,11 @@ Giải thích gốc: ${question.explanationVi}
 
 NỘI DUNG BÀI ĐỌC (có gắn anchorId từng câu):
 ${passageContext}
+${
+  workspaceLines.length > 0
+    ? `\nTHAO TÁC TRỰC TIẾP TRÊN BÀN HỌC CỦA HỌC VIÊN (bạn đang ngồi trước mặt và nhìn thấy tất cả — hãy phản hồi tự nhiên về nét tô, ghi chú hoặc đáp án học viên vừa gạch loại nếu liên quan):\n${workspaceLines.join('\n')}`
+    : ''
+}
 
 TÌNH HUỐNG HIỆN TẠI:
 - Trigger: ${trigger}
@@ -225,13 +341,19 @@ Hãy trả về JSON { "actions": [...], "summaryText": "..." }.`;
   return { systemPrompt, userPrompt };
 }
 
-function parseJsonFromModelText(raw: string): { actions?: unknown; summaryText?: string } | null {
+function parseJsonFromModelText(
+  raw: string
+): { actions?: unknown; summaryText?: string; replyChips?: unknown } | null {
   const trimmed = String(raw || '').trim();
   if (!trimmed) return null;
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : trimmed;
   try {
-    return JSON.parse(candidate) as { actions?: unknown; summaryText?: string };
+    return JSON.parse(candidate) as {
+      actions?: unknown;
+      summaryText?: string;
+      replyChips?: unknown;
+    };
   } catch {
     const start = candidate.indexOf('{');
     const end = candidate.lastIndexOf('}');
@@ -240,6 +362,7 @@ function parseJsonFromModelText(raw: string): { actions?: unknown; summaryText?:
         return JSON.parse(candidate.slice(start, end + 1)) as {
           actions?: unknown;
           summaryText?: string;
+          replyChips?: unknown;
         };
       } catch {
         return null;
@@ -247,6 +370,15 @@ function parseJsonFromModelText(raw: string): { actions?: unknown; summaryText?:
     }
     return null;
   }
+}
+
+function sanitizeReplyChips(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((x): x is string => typeof x === 'string')
+    .map((s) => s.trim().slice(0, 64))
+    .filter((s) => s.length >= 2)
+    .slice(0, 3);
 }
 
 async function pingEndpoint(url: string, timeoutMs = 1800): Promise<{ ok: boolean; latencyMs: number | null }> {
@@ -286,6 +418,7 @@ export async function GET(request: NextRequest) {
   let detailMessage = 'Chưa bật cầu nối Antigravity Local — đang sẵn sàng ở chế độ Offline Smart Coach.';
 
   if (agyPing.ok) {
+    agyCircuitOpenUntilMs = 0;
     activeProvider = 'antigravity_local';
     latencyMs = agyPing.latencyMs;
     detailMessage = `Antigravity Local Bridge đã kết nối (${latencyMs}ms) tại ${agyBase}.`;
@@ -326,7 +459,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Content-Type must be application/json' }, { status: 415 });
   }
 
-  const bodyRead = await readRequestTextWithByteLimit(request, 32 * 1024);
+  const bodyRead = await readRequestTextWithByteLimit(request, 850 * 1024);
   if (!bodyRead.ok) {
     return NextResponse.json({ error: 'Payload quá lớn' }, { status: 413 });
   }
@@ -340,8 +473,72 @@ export async function POST(request: NextRequest) {
 
   const examId = typeof body.examId === 'string' ? body.examId : '';
   const questionId = typeof body.questionId === 'string' ? body.questionId : '';
-  const exam = getExamById(examId);
-  const question = exam?.questions.find((q) => q.id === questionId);
+  const pdfPageText =
+    typeof body.pdfPageText === 'string' ? body.pdfPageText.trim().slice(0, 7500) : undefined;
+  const pdfPageNumber =
+    typeof body.pdfPageNumber === 'number' && Number.isFinite(body.pdfPageNumber)
+      ? Math.max(1, Math.round(body.pdfPageNumber))
+      : undefined;
+
+  let pdfImageRawBase64: string | undefined;
+  if (typeof body.pdfPageImageBase64 === 'string' && body.pdfPageImageBase64.length <= 680_000) {
+    const match = body.pdfPageImageBase64.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (match) {
+      pdfImageRawBase64 = match[2];
+    }
+  }
+
+  let exam = getExamById(examId);
+  let question = exam?.questions.find((q) => q.id === questionId);
+  let isCustomPdf = false;
+
+  if ((!exam || !question) && body.customExamContext && typeof body.customExamContext === 'object') {
+    const ctx = body.customExamContext as Record<string, unknown>;
+    const qNum =
+      typeof ctx.questionNumber === 'number' && Number.isFinite(ctx.questionNumber)
+        ? Math.max(1, Math.round(ctx.questionNumber))
+        : 1;
+    const track = ctx.track === 'toeic_lr' ? 'toeic_lr' : 'ielts_academic';
+    const qType =
+      ctx.questionType === 'tfng' || ctx.questionType === 'gap_fill' ? ctx.questionType : 'mcq';
+    const title =
+      typeof ctx.title === 'string' && ctx.title.trim()
+        ? ctx.title.trim().slice(0, 140)
+        : 'Đề thi PDF tùy chỉnh';
+    const correctAns =
+      typeof ctx.correctAnswer === 'string' ? ctx.correctAnswer.trim().slice(0, 80) : '';
+
+    isCustomPdf = true;
+    question = {
+      id: questionId || `pdf_q_${qNum}`,
+      number: qNum,
+      partLabel: track === 'ielts_academic' ? `PDF IELTS · Câu ${qNum}` : `PDF TOEIC · Câu ${qNum}`,
+      type: qType,
+      prompt: `Câu ${qNum} trên đề PDF (Trang ${pdfPageNumber || 1})`,
+      correctAnswer: correctAns,
+      hasAnswerKey: Boolean(correctAns),
+      skillTags: [track === 'ielts_academic' ? 'ielts_pdf' : 'toeic_pdf'],
+      socraticHintVi:
+        'Em dò đúng vị trí câu hỏi trên đề PDF bên trái và đối chiếu từ khóa với bài đọc nhé.',
+      explanationVi: correctAns
+        ? `Đáp án chuẩn của câu ${qNum} là <en>${correctAns}</en>.`
+        : `Em xem kỹ câu ${qNum} trên trang ${pdfPageNumber || 1} của đề PDF nhé.`,
+    };
+    exam = {
+      id: examId || 'custom-pdf',
+      track,
+      title,
+      subtitle: 'Đề PDF',
+      badge: track === 'ielts_academic' ? 'IELTS PDF' : 'TOEIC PDF',
+      durationMin: 20,
+      levelLabel: 'PDF',
+      description: '',
+      isCustomPdf: true,
+      passages: [],
+      questions: [question],
+      vocabHighlights: [],
+    };
+  }
 
   if (!exam || !question) {
     return NextResponse.json({ error: 'Không tìm thấy đề thi hoặc câu hỏi.' }, { status: 404 });
@@ -371,6 +568,7 @@ export async function POST(request: NextRequest) {
   const chatHistory = Array.isArray(body.chatHistory)
     ? (body.chatHistory as Array<{ role: string; text: string }>).slice(-4)
     : [];
+  const studentWorkspace = sanitizeStudentWorkspace(body.studentWorkspace);
   const localEndpoint = normalizeSafeLoopbackUrl(
     typeof body.localEndpoint === 'string' ? body.localEndpoint : ''
   );
@@ -380,10 +578,12 @@ export async function POST(request: NextRequest) {
   const fallbackAnchor = question.evidenceAnchorId || `q_${question.id}`;
   const startedAt = Date.now();
 
-  // For lightweight proactive triggers in fast mode or explicit offline mode, Offline Smart Coach gives 0ms instant response
+  // Only bypass real AI for explicit offline mode OR lightweight silent proactive nudges
   if (
     backendMode === 'offline' ||
-    (speedProfile === 'fast' && (trigger === 'proactive_enter' || trigger === 'proactive_stuck'))
+    (!isCustomPdf &&
+      speedProfile === 'fast' &&
+      (trigger === 'proactive_enter' || trigger === 'proactive_stuck'))
   ) {
     const offline = buildOfflineTeachingActions({
       question,
@@ -396,7 +596,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       actions: offline.actions,
       summaryText: offline.summaryText,
-      provider: 'offline-coach',
+      replyChips: offline.replyChips,
+      provider: 'instant-coach',
       latencyMs: Math.max(1, Date.now() - startedAt),
     });
   }
@@ -411,12 +612,19 @@ export async function POST(request: NextRequest) {
     userAnswer,
     studentMessage,
     chatHistory,
+    pdfPageText,
+    pdfPageNumber,
+    hasPdfImage: Boolean(pdfImageRawBase64),
+    studentWorkspace,
   });
 
-  const timeoutMs = speedProfile === 'deep' ? 18_000 : 9_000;
+  const timeoutMs = speedProfile === 'deep' ? 16_000 : 7_000;
 
-  // 1. Try Antigravity Local Bridge (http://127.0.0.1:41938/ask)
-  if (backendMode === 'auto' || backendMode === 'antigravity_local') {
+  // 1. Try Antigravity Local Bridge (skip for 30s if recently unreachable in auto mode)
+  const canTryAgy =
+    backendMode === 'antigravity_local' ||
+    (backendMode === 'auto' && Date.now() >= agyCircuitOpenUntilMs);
+  if (canTryAgy) {
     const agyUrl =
       localEndpoint && !localEndpoint.endsWith('/v1')
         ? `${localEndpoint}/ask`
@@ -433,7 +641,13 @@ export async function POST(request: NextRequest) {
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
       });
       if (res.ok) {
-        const data = (await res.json()) as { text?: string; actions?: unknown; summaryText?: string };
+        agyCircuitOpenUntilMs = 0;
+        const data = (await res.json()) as {
+          text?: string;
+          actions?: unknown;
+          summaryText?: string;
+          replyChips?: unknown;
+        };
         const parsed = data.actions ? data : parseJsonFromModelText(data.text || '');
         const actions = sanitizeTeachingActions(parsed?.actions, validAnchors, fallbackAnchor);
         if (actions.length > 0) {
@@ -444,12 +658,16 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({
             actions,
             summaryText: parsed?.summaryText || speakJoin,
+            replyChips: sanitizeReplyChips(parsed?.replyChips),
             provider: 'antigravity-local',
             latencyMs: Math.max(1, Date.now() - startedAt),
           });
         }
+      } else {
+        agyCircuitOpenUntilMs = Date.now() + 30_000;
       }
     } catch {
+      agyCircuitOpenUntilMs = Date.now() + 30_000;
       // Fall through to next provider if bridge is not running
     }
   }
@@ -490,6 +708,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({
             actions,
             summaryText: parsed?.summaryText || speakJoin,
+            replyChips: sanitizeReplyChips(parsed?.replyChips),
             provider: 'local-openai',
             latencyMs: Math.max(1, Date.now() - startedAt),
           });
@@ -520,10 +739,25 @@ export async function POST(request: NextRequest) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              contents: [
+                {
+                  role: 'user',
+                  parts: pdfImageRawBase64
+                    ? [
+                        { text: userPrompt },
+                        {
+                          inlineData: {
+                            mimeType: 'image/jpeg',
+                            data: pdfImageRawBase64,
+                          },
+                        },
+                      ]
+                    : [{ text: userPrompt }],
+                },
+              ],
               generationConfig: {
-                temperature: 0.35,
-                maxOutputTokens: speedProfile === 'deep' ? 1024 : 512,
+                temperature: 0.65,
+                maxOutputTokens: speedProfile === 'deep' || isCustomPdf ? 900 : 460,
                 responseMimeType: 'application/json',
               },
             }),
@@ -545,6 +779,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({
               actions,
               summaryText: parsed?.summaryText || speakJoin,
+              replyChips: sanitizeReplyChips(parsed?.replyChips),
               provider: `gemini:${model}`,
               latencyMs: Math.max(1, Date.now() - startedAt),
             });
@@ -568,6 +803,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     actions: offline.actions,
     summaryText: offline.summaryText,
+    replyChips: offline.replyChips,
     provider: 'offline-coach',
     latencyMs: Math.max(1, Date.now() - startedAt),
   });

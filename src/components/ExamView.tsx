@@ -7,8 +7,11 @@ import {
   BookOpenCheck,
   Clock,
   Cpu,
+  FileText,
+  FileUp,
   GraduationCap,
   Play,
+  ScanSearch,
   Settings2,
   Sparkles,
   Timer,
@@ -19,10 +22,16 @@ import {
   SKILL_TAG_LABELS_VI,
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
+import {
+  deleteCustomPdfExam,
+  listCustomPdfExams,
+} from '@/lib/pdf-exam-storage';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
 import { AntigravityConnectionModal } from './exam/AntigravityConnectionModal';
 import { ExamStudio } from './exam/ExamStudio';
+import { PdfExamImportModal } from './exam/PdfExamImportModal';
+import { ResourceLibrarySection } from './exam/ResourceLibrarySection';
 import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 import { TeacherControlPanel } from './exam/TeacherControlPanel';
 
@@ -35,6 +44,11 @@ export function ExamView() {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
+  const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importPreset, setImportPreset] = useState<{ title?: string; track?: ExamTrack } | null>(
+    null
+  );
   const [activeSession, setActiveSession] = useState<{
     exam: ExamPaper;
     mode: 'tutor' | 'mock';
@@ -42,6 +56,20 @@ export function ExamView() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
+  const showToast = useWordNestStore((s) => s.showToast);
+
+  // Load saved custom PDF / scanned PDF exams from IndexedDB
+  useEffect(() => {
+    let active = true;
+    listCustomPdfExams()
+      .then((items) => {
+        if (active) setCustomExams(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Check Antigravity / Local AI readiness once when entering Exam Hub
   useEffect(() => {
@@ -63,13 +91,25 @@ export function ExamView() {
     return () => controller.abort();
   }, [geminiApiKey, teacherSettings.localEndpoint]);
 
+  const allExams = useMemo(() => [...customExams, ...EXAM_CATALOG], [customExams]);
+
   const filteredExams = useMemo(
     () =>
       trackFilter === 'all'
-        ? EXAM_CATALOG
-        : EXAM_CATALOG.filter((e) => e.track === trackFilter),
-    [trackFilter]
+        ? allExams
+        : allExams.filter((e) => e.track === trackFilter),
+    [trackFilter, allExams]
   );
+
+  const handleDeleteCustomExam = async (paper: ExamPaper) => {
+    try {
+      await deleteCustomPdfExam(paper.id, paper.pdfStorageId);
+      setCustomExams((prev) => prev.filter((e) => e.id !== paper.id));
+      showToast(`Đã xóa đề PDF "${paper.title}".`, 'default');
+    } catch {
+      showToast('Không thể xóa đề PDF này.', 'error');
+    }
+  };
 
   const persona = TEACHER_PERSONAS[teacherSettings.persona] || TEACHER_PERSONAS.mai;
 
@@ -158,12 +198,12 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ TRACK SWITCHER (Tất cả / IELTS Academic / TOEIC LR) ═══ */}
+      {/* ═══ TRACK SWITCHER + IMPORT PDF / SCAN BUTTON ═══ */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {(
             [
-              { id: 'all', label: `Tất cả (${EXAM_CATALOG.length})` },
+              { id: 'all', label: `Tất cả (${allExams.length})` },
               { id: 'ielts_academic', label: 'IELTS Academic' },
               { id: 'toeic_lr', label: 'TOEIC LR' },
             ] as const
@@ -187,9 +227,19 @@ export function ExamView() {
           })}
         </div>
 
-        <span className="text-xs" style={{ color: 'var(--text3)' }}>
-          Kiến trúc kho đề mở rộng · Sẵn sàng nạp thêm bộ đề mới
-        </span>
+        <button
+          type="button"
+          onClick={() => setShowImportModal(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer hover:opacity-90"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+            color: 'var(--accent)',
+          }}
+        >
+          <FileUp className="w-4 h-4" />
+          Thêm đề PDF / Bản Scan
+        </button>
       </div>
 
       {/* ═══ SAMPLE EXAM CARDS (IELTS + TOEIC PARALLEL) ═══ */}
@@ -205,26 +255,53 @@ export function ExamView() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span
-                    className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor:
-                        paper.track === 'ielts_academic'
-                          ? 'var(--accent-soft)'
-                          : 'var(--green-soft)',
-                      color:
-                        paper.track === 'ielts_academic' ? 'var(--accent)' : 'var(--green)',
-                    }}
-                  >
-                    {paper.badge} · {paper.levelLabel}
-                  </span>
-                  <span
-                    className="text-xs inline-flex items-center gap-1"
-                    style={{ color: 'var(--text3)' }}
-                  >
-                    <Clock className="w-3.5 h-3.5" />
-                    {paper.durationMin} phút · {paper.questions.length} câu
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor:
+                          paper.track === 'ielts_academic'
+                            ? 'var(--accent-soft)'
+                            : 'var(--green-soft)',
+                        color:
+                          paper.track === 'ielts_academic' ? 'var(--accent)' : 'var(--green)',
+                      }}
+                    >
+                      {paper.badge} · {paper.levelLabel}
+                    </span>
+                    <span
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                      style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
+                    >
+                      {paper.pdfIsScanned ? (
+                        <ScanSearch className="w-3 h-3" />
+                      ) : (
+                        <FileText className="w-3 h-3" />
+                      )}
+                      {paper.pdfPageCount ? `${paper.pdfPageCount} trang PDF` : 'PDF'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="text-xs inline-flex items-center gap-1"
+                      style={{ color: 'var(--text3)' }}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      {paper.durationMin} phút · {paper.questions.length} câu
+                    </span>
+                    {paper.isCustomPdf && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteCustomExam(paper)}
+                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                        style={{ color: 'var(--text3)' }}
+                        title="Xóa đề PDF này"
+                        aria-label={`Xóa đề ${paper.title}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -284,6 +361,14 @@ export function ExamView() {
           );
         })}
       </div>
+
+      {/* ═══ CURATED TOEIC & IELTS RESOURCE LIBRARY (TEACHER SHEET) ═══ */}
+      <ResourceLibrarySection
+        onImportForResource={(preset) => {
+          setImportPreset(preset);
+          setShowImportModal(true);
+        }}
+      />
 
       {/* ═══ MISTAKE NOTEBOOK & RECENT HISTORY ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -397,6 +482,23 @@ export function ExamView() {
       </div>
 
       {/* Modals */}
+      {showImportModal && (
+        <PdfExamImportModal
+          initialTitle={importPreset?.title}
+          initialTrack={importPreset?.track}
+          onClose={() => {
+            setShowImportModal(false);
+            setImportPreset(null);
+          }}
+          onImported={(paper, openMode) => {
+            setCustomExams((prev) => [paper, ...prev]);
+            setShowImportModal(false);
+            setImportPreset(null);
+            setActiveSession({ exam: paper, mode: openMode });
+          }}
+        />
+      )}
+
       <TeacherControlPanel
         open={showSettingsModal}
         settings={teacherSettings}

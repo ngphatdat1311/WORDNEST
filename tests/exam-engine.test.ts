@@ -8,6 +8,19 @@ import {
   gradeExamAttempt,
 } from '../src/lib/exam-catalog.ts';
 import { parseBilingualSegments, stripSpeechMarkup } from '../src/lib/bilingual-speech.ts';
+import {
+  buildCustomPdfExamPaper,
+  parseAnswerKeyText,
+} from '../src/lib/pdf-exam-storage.ts';
+import {
+  extractPlainTextFromLatex,
+  generateLatexFromExamPaper,
+  parseLatexExamDocument,
+} from '../src/lib/latex-exam.ts';
+import {
+  EXAM_RESOURCE_LIBRARY,
+  TOEIC_STUDY_ROADMAP,
+} from '../src/lib/exam-resource-library.ts';
 
 describe('WordNest Exam Studio Engine (IELTS & TOEIC)', () => {
   it('provides parallel IELTS Academic and TOEIC LR sample exams with anchored sentences', () => {
@@ -102,5 +115,116 @@ describe('WordNest Exam Studio Engine (IELTS & TOEIC)', () => {
     assert.ok(direct.actions.some((a) => a.type === 'circle'));
     assert.ok(direct.actions.some((a) => a.type === 'theory_card'));
     assert.ok(direct.actions.some((a) => a.type === 'speak'));
+  });
+});
+
+describe('PDF exam booklet & custom PDF import helpers', () => {
+  it('attaches authentic PDF URLs and page mappings to bundled sample exams', () => {
+    for (const exam of EXAM_CATALOG) {
+      assert.ok(exam.pdfUrl?.startsWith('/exams/') && exam.pdfUrl.endsWith('.pdf'));
+      assert.equal(exam.pdfPageCount, 2);
+      for (const q of exam.questions) {
+        assert.ok(q.questionPage && q.questionPage >= 1);
+        assert.ok(q.evidencePage && q.evidencePage >= 1);
+      }
+    }
+  });
+
+  it('parses numbered, line-by-line, and compact TOEIC answer keys accurately', () => {
+    const numbered = parseAnswerKeyText(
+      '1. TRUE  2: FALSE  3) NOT GIVEN  4-B  5. particulate',
+      10
+    );
+    assert.equal(numbered[1], 'TRUE');
+    assert.equal(numbered[2], 'FALSE');
+    assert.equal(numbered[3], 'NOT GIVEN');
+    assert.equal(numbered[4], 'B');
+    assert.equal(numbered[5], 'particulate');
+
+    const compact = parseAnswerKeyText('ABCD BCDA', 8);
+    assert.equal(compact[1], 'A');
+    assert.equal(compact[4], 'D');
+    assert.equal(compact[5], 'B');
+    assert.equal(compact[8], 'A');
+
+    const lines = parseAnswerKeyText('T\nF\nNG\narborists', 4);
+    assert.equal(lines[1], 'TRUE');
+    assert.equal(lines[2], 'FALSE');
+    assert.equal(lines[3], 'NOT GIVEN');
+    assert.equal(lines[4], 'arborists');
+  });
+
+  it('builds custom PDF exam papers with auto-detected question types and handles unkeyed grading cleanly', () => {
+    const paper = buildCustomPdfExamPaper({
+      storageId: 'blob_test_1',
+      title: 'Cambridge 18 Test 1',
+      track: 'ielts_academic',
+      durationMin: 20,
+      totalQuestions: 4,
+      preset: 'auto_from_key',
+      answerKeyRaw: '1. TRUE\n2. B\n3. particulate',
+      pageCount: 3,
+      isScanned: true,
+      fileName: 'cam18_t1_scan.pdf',
+    });
+
+    assert.equal(paper.isCustomPdf, true);
+    assert.equal(paper.pdfIsScanned, true);
+    assert.equal(paper.questions[0].type, 'tfng');
+    assert.equal(paper.questions[1].type, 'mcq');
+    assert.equal(paper.questions[2].type, 'gap_fill');
+    assert.equal(paper.questions[3].hasAnswerKey, false);
+
+    // Unkeyed custom PDF should grade cleanly without false mistakes
+    const unkeyed = buildCustomPdfExamPaper({
+      storageId: 'blob_test_2',
+      title: 'TOEIC Scan No Key',
+      track: 'toeic_lr',
+      durationMin: 30,
+      totalQuestions: 3,
+      preset: 'mcq_abcd',
+      pageCount: 2,
+      isScanned: true,
+      fileName: 'toeic_scan.pdf',
+    });
+    const res = gradeExamAttempt({
+      exam: unkeyed,
+      answers: { [unkeyed.questions[0].id]: 'A', [unkeyed.questions[1].id]: 'C' },
+      mode: 'tutor',
+      durationSec: 120,
+    });
+    assert.equal(res.mistakes.length, 0);
+    assert.ok(res.summary.scoreLabel.includes('2/3'));
+  });
+
+  it('generates and parses structured LaTeX exam papers cleanly for Word-style editing', () => {
+    const ielts = EXAM_CATALOG.find((e) => e.track === 'ielts_academic')!;
+    const tex = generateLatexFromExamPaper(ielts);
+    assert.ok(tex.includes('\\title{'));
+    assert.ok(tex.includes('\\paragraph{A}'));
+    assert.ok(tex.includes('\\begin{enumerate}'));
+
+    const blocks = parseLatexExamDocument(tex);
+    assert.ok(blocks.some((b) => b.kind === 'title'));
+    assert.ok(blocks.some((b) => b.kind === 'box'));
+    assert.ok(blocks.some((b) => b.kind === 'paragraph' && b.label === 'A'));
+    assert.ok(blocks.some((b) => b.kind === 'list' && b.ordered));
+
+    const plain = extractPlainTextFromLatex(tex);
+    assert.ok(plain.includes('soaring land prices'));
+  });
+
+  it('provides a complete, valid HTTPS curated TOEIC & IELTS resource library with zero duplicate IDs', () => {
+    assert.ok(EXAM_RESOURCE_LIBRARY.length >= 55);
+    assert.ok(TOEIC_STUDY_ROADMAP.length >= 4);
+    const seen = new Set<string>();
+    for (const item of EXAM_RESOURCE_LIBRARY) {
+      assert.equal(seen.has(item.id), false, `Duplicate resource id: ${item.id}`);
+      seen.add(item.id);
+      assert.ok(item.url.startsWith('https://'), `Invalid URL: ${item.url}`);
+      assert.ok(item.title.trim().length > 2);
+    }
+    assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.id === 'toeic-ets-2026'));
+    assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.category === 'ielts'));
   });
 });

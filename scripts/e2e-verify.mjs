@@ -189,7 +189,33 @@ async function run() {
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
     console.log('PASS [5/6] Dictation per-word inline editing & Unikey Auto-English Guard');
 
-    // 6. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
+    // 6. Word · LaTeX Exam Studio + Spacious Answer Sheet + 1-click Original PDF toggle
+    await page.getByRole('button', { name: /Luyện Đề/i }).first().click();
+    const firstExamCard = page.locator('[data-testid="exam-card"]').first();
+    await firstExamCard.waitFor({ timeout: 10000 });
+    await firstExamCard.getByRole('button', { name: /Học kèm AI/i }).click();
+    // Verify crisp LaTeX-rendered Word Paper + Word Ribbon tools
+    await page.getByText(/Vertical Forests and Urban Microclimate Resilience/i).first().waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: /In đậm/i }).waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: /Toàn màn hình/i }).waitFor({ timeout: 5000 });
+    // Verify spacious Answer Sheet full pill ("TRUE") ticks and updates counter cleanly
+    await page.getByRole('button', { name: 'TRUE', exact: true }).first().click();
+    await page.getByRole('button', { name: /Nộp bài \(1\/10\)/ }).waitFor({ timeout: 5000 });
+    // Switch to Original PDF view & verify real PDF.js canvas pages render cleanly
+    await page.getByRole('button', { name: /Bản gốc PDF/i }).click();
+    await page.waitForFunction(
+      () => {
+        const canvases = Array.from(document.querySelectorAll('[data-pdf-page] canvas'));
+        return canvases.length >= 2 && canvases.every((c) => c.width > 100 && c.height > 100);
+      },
+      { timeout: 15000 }
+    );
+    await page.getByRole('button', { name: /Nộp bài \(1\/10\)/ }).click();
+    await page.getByText(/Band \d\.\d/).first().waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
+    console.log('PASS [6/7] Word/LaTeX Paper + Spacious Answer Sheet + Original PDF toggle pass cleanly');
+
+    // 7. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /Trang chủ/i }).first().click();
     await page.waitForTimeout(300);
@@ -211,11 +237,11 @@ async function run() {
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [6/6] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [7/7] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);
-    console.log('\nALL 6 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
+    console.log('\nALL 7 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');
