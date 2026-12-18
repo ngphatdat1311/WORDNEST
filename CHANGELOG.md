@@ -10,6 +10,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.7.1] - 2026-12-18
+
+- **Sửa triệt để lỗi `pkexec must be setuid root` khi tự cập nhật 1 chạm `.deb` trên Linux (Electron 43+)**:
+  - Electron 43+ kích hoạt cờ nhân Linux `PR_SET_NO_NEW_PRIVS=1` trên tiến trình chính khiến việc gọi trực tiếp `pkexec` bị nhân Linux tước quyền `setuid root`.
+  - Cập nhật [`installLinuxDebPackage`](electron/self-updater.js) tự động phát hiện `NoNewPrivs: 1` (hoặc lỗi `pkexec must be setuid root`) và chạy `pkexec` qua phiên người dùng `systemd-run --user --wait --pipe --collect` (`NoNewPrivs: 0`), giữ nguyên xác minh toàn vẹn **SHA-256** bên trong ranh giới `root` và hộp thoại mật khẩu Polkit chuẩn của Ubuntu/Debian.
+
 ## [2.7.0] - 2026-12-18
 
 - **Ra mắt Phòng Luyện Đề IELTS & TOEIC kèm Giáo viên AI Trực Tiếp (WordNest Exam Studio)**:

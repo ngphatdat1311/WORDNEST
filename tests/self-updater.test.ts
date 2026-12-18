@@ -227,6 +227,23 @@ sha512: ${expectedSha512B64}
     assert.equal(verifiedCalls[0].args[4], '/private/wordnest_2.6.5_amd64.deb');
     assert.equal(verifiedCalls[0].args[5], 'sha256');
     assert.equal(verifiedCalls[0].args[6], fakeHex);
+
+    // When Electron sets PR_SET_NO_NEW_PRIVS=1, dispatches pkexec cleanly via systemd-run --user
+    const nnpCalls: Array<{ cmd: string; args: string[] }> = [];
+    const nnpRes = await selfUpdater.installLinuxDebPackage('/private/wordnest_2.7.0_amd64.deb', {
+      expectedSpec: { algo: 'sha256', encoding: 'hex', expected: fakeHex },
+      noNewPrivs: true,
+      execFileRunner: async (cmd: string, args: string[]) => {
+        nnpCalls.push({ cmd, args });
+        return { error: null, code: 0, errnoCode: null, stdout: '', stderr: '' };
+      },
+    });
+    assert.equal(nnpRes.ok, true);
+    assert.equal(nnpCalls[0].cmd, 'systemd-run');
+    assert.ok(nnpCalls[0].args.includes('--user'));
+    assert.ok(nnpCalls[0].args.includes('--wait'));
+    assert.ok(nnpCalls[0].args.includes('pkexec'));
+    assert.ok(nnpCalls[0].args.includes('/private/wordnest_2.7.0_amd64.deb'));
   });
 
   it('prepares macOS atomic .app swap using env vars (zero shell interpolation) and flushes before exit', async () => {

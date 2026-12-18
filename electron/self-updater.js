@@ -450,36 +450,65 @@ else
 fi
 `.trim();
 
+function hasLinuxNoNewPrivs() {
+  if (process.platform !== 'linux') return false;
+  try {
+    const status = fs.readFileSync('/proc/self/status', 'utf8');
+    return /^NoNewPrivs:\s*1\b/m.test(status);
+  } catch {
+    return false;
+  }
+}
+
+function buildSystemdUserPkexecArgs(pkexecArgs, env = process.env) {
+  const args = ['--user', '--wait', '--pipe', '--collect', '--quiet'];
+  for (const key of [
+    'DISPLAY',
+    'WAYLAND_DISPLAY',
+    'XAUTHORITY',
+    'DBUS_SESSION_BUS_ADDRESS',
+    'XDG_RUNTIME_DIR',
+    'LC_ALL',
+  ]) {
+    if (env && typeof env[key] === 'string' && env[key].length > 0) {
+      args.push(`--setenv=${key}=${env[key]}`);
+    }
+  }
+  args.push('--', 'pkexec', ...pkexecArgs);
+  return args;
+}
+
 /**
  * Installs a verified `.deb` package on Ubuntu/Debian via native Polkit `pkexec`.
  * When `expectedSpec` is provided, re-verifies the cryptographic digest inside the root boundary
  * to eliminate any TOCTOU swap window while the Polkit password dialog is open.
+ *
+ * On Electron 43+ Linux, Chromium sets `PR_SET_NO_NEW_PRIVS=1` on the main process, which
+ * causes direct `pkexec` invocations to fail with `pkexec must be setuid root`. Dispatching
+ * `pkexec` through `systemd-run --user --wait --pipe --collect` runs it under `systemd --user`
+ * (`NoNewPrivs: 0`) so the normal Polkit GUI password prompt works seamlessly.
  */
 async function installLinuxDebPackage(
   debPath,
-  { expectedSpec = null, execFileRunner = execFileAsync } = {}
+  { expectedSpec = null, execFileRunner = execFileAsync, noNewPrivs = hasLinuxNoNewPrivs() } = {}
 ) {
   if (!debPath || !path.isAbsolute(debPath) || !debPath.endsWith('.deb')) {
     return { ok: false, error: 'Đường dẫn gói .deb không hợp lệ.' };
   }
 
   const hexSpec = toHexDigestSpec(expectedSpec);
-  let res;
-  if (hexSpec) {
-    res = await execFileRunner('pkexec', [
-      '/bin/sh',
-      '-c',
-      LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
-      'wordnest-deb-install',
-      debPath,
-      hexSpec.algo,
-      hexSpec.hex,
-    ]);
-  } else {
-    // Backwards-compatible direct apt-get invocation when caller manages verification externally
-    res = await execFileRunner(
-      'pkexec',
-      [
+  const runEnv = { ...process.env, LC_ALL: 'C' };
+  const pkexecArgs = hexSpec
+    ? [
+        '/bin/sh',
+        '-c',
+        LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
+        'wordnest-deb-install',
+        debPath,
+        hexSpec.algo,
+        hexSpec.hex,
+      ]
+    : [
         'apt-get',
         'install',
         '-y',
@@ -489,10 +518,38 @@ async function installLinuxDebPackage(
         'Dpkg::Options::=--force-confold',
         '--',
         debPath,
-      ],
-      { env: { ...process.env, LC_ALL: 'C' } }
-    );
-  }
+      ];
+
+  const runPkexec = async (argsToRun) => {
+    if (noNewPrivs) {
+      const sdRes = await execFileRunner(
+        'systemd-run',
+        buildSystemdUserPkexecArgs(argsToRun, runEnv),
+        { env: runEnv }
+      );
+      if (sdRes.errnoCode !== 'ENOENT') {
+        return sdRes;
+      }
+    }
+    const directRes = await execFileRunner('pkexec', argsToRun, { env: runEnv });
+    if (
+      !noNewPrivs &&
+      directRes.code !== 0 &&
+      /pkexec must be setuid root/i.test(`${directRes.stderr}\n${directRes.stdout}`)
+    ) {
+      const retryRes = await execFileRunner(
+        'systemd-run',
+        buildSystemdUserPkexecArgs(argsToRun, runEnv),
+        { env: runEnv }
+      );
+      if (retryRes.errnoCode !== 'ENOENT') {
+        return retryRes;
+      }
+    }
+    return directRes;
+  };
+
+  let res = await runPkexec(pkexecArgs);
 
   if (res.errnoCode === 'ENOENT') {
     return {
@@ -515,7 +572,7 @@ async function installLinuxDebPackage(
 
   // Fallback to `dpkg -i` only if apt-get itself wasn't found in non-script mode
   if (!hexSpec && res.code !== 0 && /apt-get.*not found/i.test(res.stderr)) {
-    res = await execFileRunner('pkexec', ['dpkg', '-i', '--', debPath]);
+    res = await runPkexec(['dpkg', '-i', '--', debPath]);
     if (res.code === 126) {
       return { ok: false, cancelled: true };
     }
@@ -523,6 +580,13 @@ async function installLinuxDebPackage(
 
   if (res.code !== 0) {
     const detail = (res.stderr || res.stdout || '').trim().split('\n').slice(-2).join(' ');
+    if (/pkexec must be setuid root/i.test(detail)) {
+      return {
+        ok: false,
+        error:
+          'Môi trường sandbox không cho phép gọi trực tiếp pkexec. Vui lòng bấm "Chi tiết" để tải file .deb và cài bằng: sudo apt install ./wordnest_*.deb',
+      };
+    }
     return {
       ok: false,
       error: detail || `Cài đặt gói .deb thất bại (mã lỗi ${res.code}).`,
