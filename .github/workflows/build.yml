@@ -37,7 +37,8 @@ jobs:
       # Chặn lệch phiên bản giữa Git Tag và package.json (tránh kẹt vòng lặp cập nhật vô hạn)
       - name: Kiểm tra khớp phiên bản tag & package.json
         if: startsWith(github.ref, 'refs/tags/')
-        run: node -e "const v=require('./package.json').version; const tag=process.env.GITHUB_REF_NAME; if ('v'+v !== tag) { console.error('Version mismatch:', { tag, packageVersion: v }); process.exit(1); }"
+        run: |
+          node -e "const v=require('./package.json').version; const t=process.env.GITHUB_REF_NAME; if ('v'+v !== t) { console.error('Version mismatch', t, v); process.exit(1); }"
 
       # Chặn sớm nếu typecheck/lint/test fail — đỡ tốn phút CI cho việc build multi-OS
       - run: npx tsc --noEmit
