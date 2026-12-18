@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
 
-const ttsCache = new TtlLruCache<Uint8Array>(300, 24 * 60 * 60 * 1000);
+export const maxDuration = 20;
+
+const ttsCache = new TtlLruCache<Uint8Array>(180, 24 * 60 * 60 * 1000);
 const ttsLimiter = new SlidingWindowRateLimiter(180, 60_000);
-const MAX_AUDIO_BYTES = 512 * 1024; // 512 KB upper bound prevents memory exhaustion
+const MAX_AUDIO_BYTES = 256 * 1024; // 256 KB upper bound prevents memory exhaustion
+
+function looksLikeAudioBinary(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < 512) return false;
+  // ID3v2 MP3 tag
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;
+  // MPEG Audio frame sync (11 set bits: 0xFF 0xE0..0xFF)
+  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return true;
+  // OggS / RIFF WAV / fLaC
+  if (bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return true;
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return true;
+  return false;
+}
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -47,13 +61,9 @@ async function fetchAudioBuffer(
     });
     if (!res.ok) return null;
 
-    // Allowlist audio binary content types so plain-text/HTML block pages never poison immutable cache
+    // Require explicit audio binary content type so missing-header HTML/error pages never poison immutable cache
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
-    if (
-      contentType &&
-      !contentType.includes('audio/') &&
-      !contentType.includes('application/octet-stream')
-    ) {
+    if (!contentType || (!contentType.includes('audio/') && !contentType.includes('application/octet-stream'))) {
       return null;
     }
 
@@ -62,9 +72,45 @@ async function fetchAudioBuffer(
       return null;
     }
 
-    const ab = await res.arrayBuffer();
-    if (ab.byteLength < 512 || ab.byteLength > MAX_AUDIO_BYTES) return null;
-    return new Uint8Array(ab);
+    let bytes: Uint8Array;
+    if (res.body) {
+      const reader = res.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+          total += value.byteLength;
+          if (total > MAX_AUDIO_BYTES) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          chunks.push(value);
+        }
+      } finally {
+        try {
+          reader.releaseLock();
+        } catch {
+          // Ignore
+        }
+      }
+      if (total < 512) return null;
+      bytes = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) {
+        bytes.set(c, off);
+        off += c.byteLength;
+      }
+    } else {
+      const ab = await res.arrayBuffer();
+      if (ab.byteLength < 512 || ab.byteLength > MAX_AUDIO_BYTES) return null;
+      bytes = new Uint8Array(ab);
+    }
+
+    if (!looksLikeAudioBinary(bytes)) return null;
+    return bytes;
   } catch {
     return null;
   }
@@ -125,6 +171,7 @@ export async function GET(req: NextRequest) {
 
   let audioBytes: Uint8Array | null = null;
   for (const provider of providers) {
+    if (req.signal.aborted) break;
     audioBytes = await fetchAudioBuffer(provider.url, req.signal, provider.referer);
     if (audioBytes) break;
   }

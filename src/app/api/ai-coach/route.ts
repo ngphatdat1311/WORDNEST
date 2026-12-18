@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, getLemmaCandidates, SlidingWindowRateLimiter } from '@/lib/server-cache';
+import {
+  getClientIp,
+  getLemmaCandidates,
+  readRequestTextWithByteLimit,
+  resolveGeminiApiKey,
+  SlidingWindowRateLimiter,
+} from '@/lib/server-cache';
 
 export const maxDuration = 25;
 
 const aiCoachLimiter = new SlidingWindowRateLimiter(40, 60_000);
+const MAX_COACH_POST_BYTES = 16 * 1024;
 
 interface AiCoachRequest {
   mode: 'explain' | 'check-sentence';
@@ -156,6 +163,7 @@ Return STRICT JSON with keys:
   });
 
   for (const model of GEMINI_COACH_MODELS) {
+    if (reqSignal?.aborted) return null;
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -228,9 +236,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const contentType = (request.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    return NextResponse.json(
+      { error: 'Yêu cầu Content-Type: application/json.' },
+      { status: 415 }
+    );
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_COACH_POST_BYTES) {
+    return NextResponse.json({ error: 'Nội dung yêu cầu quá lớn.' }, { status: 413 });
+  }
+
+  const bodyRead = await readRequestTextWithByteLimit(request, MAX_COACH_POST_BYTES);
+  if (!bodyRead.ok) {
+    return NextResponse.json(
+      { error: bodyRead.status === 413 ? 'Nội dung yêu cầu quá lớn.' : 'Dữ liệu yêu cầu không hợp lệ.' },
+      { status: bodyRead.status }
+    );
+  }
+
   let rawBody: unknown;
   try {
-    rawBody = await request.json();
+    rawBody = JSON.parse(bodyRead.text);
   } catch {
     return NextResponse.json({ error: 'Dữ liệu yêu cầu không hợp lệ.' }, { status: 400 });
   }
@@ -240,8 +269,11 @@ export async function POST(request: NextRequest) {
   }
 
   const body = rawBody as Record<string, unknown>;
+  if (body.mode !== 'explain' && body.mode !== 'check-sentence') {
+    return NextResponse.json({ error: 'Chế độ AI Coach không hợp lệ.' }, { status: 400 });
+  }
   const word = typeof body.word === 'string' ? body.word.trim().slice(0, 60) : '';
-  const mode = body.mode === 'explain' ? 'explain' : 'check-sentence';
+  const mode = body.mode;
   const userSentence =
     typeof body.userSentence === 'string' ? body.userSentence.trim().slice(0, 300) : '';
   const contextSentence =
@@ -256,12 +288,14 @@ export async function POST(request: NextRequest) {
   }
 
   const cleanReq: AiCoachRequest = { mode, word, meaning, contextSentence, userSentence };
-  const rawHeaderKey = (request.headers.get('x-gemini-key') || '').trim();
-  const headerKey =
-    rawHeaderKey.length >= 20 && rawHeaderKey.length <= 200 && /^[\x21-\x7E]+$/.test(rawHeaderKey)
-      ? rawHeaderKey
-      : '';
-  const apiKey = headerKey || process.env.GEMINI_API_KEY || '';
+  const keyInfo = resolveGeminiApiKey(request.headers);
+  if (keyInfo.invalidHeaderKey) {
+    return NextResponse.json(
+      { error: 'Gemini API key không đúng định dạng.' },
+      { status: 400 }
+    );
+  }
+  const apiKey = keyInfo.apiKey;
 
   if (apiKey) {
     const aiResult = await callGeminiCoach(apiKey, cleanReq, request.signal);

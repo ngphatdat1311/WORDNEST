@@ -6,6 +6,7 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import { isValidMyMemoryTranslation } from '@/lib/vietsub-align';
 import { LookupResult, WordType } from '@/types/wordnest';
 
 export const maxDuration = 20;
@@ -46,8 +47,12 @@ function mapPosToWordType(pos?: string, word = ''): WordType {
 
 function isSafeAudioUrl(url: unknown): url is string {
   if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  return trimmed.startsWith('https://') || trimmed.startsWith('http://');
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 async function fetchTranslateVi(
@@ -70,23 +75,15 @@ async function fetchTranslateVi(
       });
       if (res.ok) {
         const data = await res.json();
-        const status = Number(data?.responseStatus);
-        const rawMain = data?.responseData?.translatedText;
-        const isOkStatus = !Number.isFinite(status) || status === 200;
-        if (
-          isOkStatus &&
-          data?.quotaFinished !== true &&
-          typeof rawMain === 'string' &&
-          rawMain.trim() &&
-          !rawMain.toUpperCase().includes('MYMEMORY WARNING') &&
-          !rawMain.toUpperCase().includes('QUERY LENGTH LIMIT EXCEEDED')
-        ) {
-          const main = decodeBasicEntities(rawMain);
+        const validMain = isValidMyMemoryTranslation(data);
+        if (validMain) {
+          const main = decodeBasicEntities(validMain);
           const alts: string[] = [];
           const seenAlts = new Set<string>([main.toLowerCase()]);
           if (Array.isArray(data?.matches)) {
             for (const m of data.matches) {
               if (typeof m?.translation !== 'string') continue;
+              if (typeof m?.match === 'number' && Number.isFinite(m.match) && m.match < 0.65) continue;
               const tr = decodeBasicEntities(m.translation);
               if (tr && !seenAlts.has(tr.toLowerCase())) {
                 seenAlts.add(tr.toLowerCase());
@@ -254,20 +251,25 @@ export async function GET(request: NextRequest) {
   }
 
   // Preserve Unicode letters (e.g., café, résumé, cliché) while trimming surrounding punctuation
-  const cleanWord = rawWord.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const cleanWord = rawWord
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/\s+/g, ' ');
   if (!cleanWord) {
     return NextResponse.json({ error: 'Từ không hợp lệ.' }, { status: 400 });
   }
 
-  const cacheKey = cleanWord;
+  const cacheKey = cleanWord.toLowerCase();
   const cached = lookupCache.get(cacheKey);
   if (cached) {
-    return NextResponse.json(cached, {
-      headers: {
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-        'X-WordNest-Cache': 'HIT',
-      },
-    });
+    return NextResponse.json(
+      { ...cached, word: cleanWord },
+      {
+        headers: {
+          'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          'X-WordNest-Cache': 'HIT',
+        },
+      }
+    );
   }
 
   const [dict, trans] = await Promise.all([

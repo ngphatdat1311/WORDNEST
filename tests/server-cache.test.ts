@@ -4,6 +4,7 @@ import {
   getClientIp,
   getLemmaCandidates,
   pickEnglishCaptionTrack,
+  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '../src/lib/server-cache.ts';
@@ -59,11 +60,19 @@ describe('getLemmaCandidates', () => {
     assert.deepEqual(getLemmaCandidates('give up'), []);
   });
 
-  it('extracts client IP safely preferring trusted edge headers and rightmost XFF', () => {
+  it('extracts client IP safely preferring trusted edge headers, validating syntax, and rejecting malformed keys', () => {
     const h1 = new Headers({ 'cf-connecting-ip': '203.0.113.5', 'x-forwarded-for': '1.1.1.1, 2.2.2.2' });
     assert.equal(getClientIp(h1), '203.0.113.5');
     const h2 = new Headers({ 'x-forwarded-for': 'spoofed, 198.51.100.9' });
     assert.equal(getClientIp(h2), '198.51.100.9');
+    // Rejects arbitrary oversized/non-IP spoofed header values
+    const h3 = new Headers({ 'cf-connecting-ip': 'not-an-ip-'.repeat(20) });
+    assert.equal(getClientIp(h3), 'local');
+
+    // Explicit invalid client key must NOT fall back to server key
+    const badKey = resolveGeminiApiKey(new Headers({ 'x-gemini-key': 'short' }), 'AIzaServerKey123456789012345');
+    assert.equal(badKey.invalidHeaderKey, true);
+    assert.equal(badKey.apiKey, '');
   });
 });
 

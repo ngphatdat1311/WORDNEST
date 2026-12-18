@@ -3,6 +3,7 @@ import { extractYoutubeId } from '@/lib/dictation-engine';
 import {
   getClientIp,
   pickEnglishCaptionTrack,
+  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
@@ -104,9 +105,16 @@ function parseJson3Captions(json: {
   return results;
 }
 
+const XML_ATTR_REGEX_CACHE = new Map<string, RegExp>();
+
 function extractXmlAttr(attrStr: string, name: string): string | null {
-  const m = new RegExp(`\\b${name}="([^"]+)"`).exec(attrStr);
-  return m ? m[1] : null;
+  let re = XML_ATTR_REGEX_CACHE.get(name);
+  if (!re) {
+    re = new RegExp(`\\b${name}=(?:"([^"]+)"|'([^']+)')`);
+    XML_ATTR_REGEX_CACHE.set(name, re);
+  }
+  const m = re.exec(attrStr);
+  return m ? (m[1] ?? m[2] ?? null) : null;
 }
 
 function parseXmlCaptions(xml: string): RawCaption[] {
@@ -392,16 +400,26 @@ async function downloadCaptionsFromTrack(
 async function transcribeYoutubeWithGemini(
   videoId: string,
   apiKey: string,
-  durationSec: number,
-  reqSignal?: AbortSignal
+  knownDurationSec: number | undefined,
+  reqSignal?: AbortSignal,
+  deadlineMs = Date.now() + 52_000
 ): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean }> {
   if (!apiKey || reqSignal?.aborted) {
     return { segments: [], truncatedTo15m: false };
   }
 
-  const truncatedTo15m = Number.isFinite(durationSec) && durationSec > MAX_AI_VIDEO_WINDOW_SEC;
-  const targetDurSec = truncatedTo15m ? MAX_AI_VIDEO_WINDOW_SEC : Math.max(10, Math.round(durationSec || 120));
-  const targetClock = `${String(Math.floor(targetDurSec / 60)).padStart(2, '0')}:${String(targetDurSec % 60).padStart(2, '0')}`;
+  const hasKnownDuration =
+    typeof knownDurationSec === 'number' && Number.isFinite(knownDurationSec) && knownDurationSec > 5;
+  const truncatedTo15m = hasKnownDuration && knownDurationSec > MAX_AI_VIDEO_WINDOW_SEC;
+  const targetDurSec = truncatedTo15m
+    ? MAX_AI_VIDEO_WINDOW_SEC
+    : hasKnownDuration
+      ? Math.max(10, Math.round(knownDurationSec))
+      : 0;
+  const targetClock =
+    targetDurSec > 0
+      ? `${String(Math.floor(targetDurSec / 60)).padStart(2, '0')}:${String(targetDurSec % 60).padStart(2, '0')}`
+      : 'the end';
   const systemInstruction = `You are a precision English speech-to-text transcriber and Netflix-quality Vietnamese subtitle translator for English learners.
 Rules:
 1. Listen directly to the ENTIRE spoken audio of the YouTube video from 00:00 all the way to ${targetClock} and transcribe EVERY SINGLE spoken sentence completely without skipping, summarizing, or stopping early.
@@ -427,6 +445,9 @@ Rules:
 
   for (const model of GEMINI_AUDIO_MODELS) {
     if (reqSignal?.aborted) break;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 3500) break;
+    const callTimeoutMs = Math.min(28_000, remainingMs);
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -476,12 +497,20 @@ Rules:
               },
             },
           }),
-          signal: combineSignal(reqSignal, 30000),
+          signal: combineSignal(reqSignal, callTimeoutMs),
         }
       );
 
       if (res.status === 401 || res.status === 403) {
         return { segments: [], truncatedTo15m, authError: true };
+      }
+      // Google Gemini returns HTTP 400 with API_KEY_INVALID for invalid/revoked API keys
+      if (res.status === 400) {
+        const errText = await res.text().catch(() => '');
+        if (/API_KEY_INVALID|API key not valid|API key expired/i.test(errText)) {
+          return { segments: [], truncatedTo15m, authError: true };
+        }
+        continue;
       }
       if (res.status === 429) {
         // Rate limited on this model — try next fallback alias
@@ -500,7 +529,7 @@ Rules:
       const parsed = JSON.parse(cleaned) as { segments?: unknown };
       const segments = sanitizeAiTranscriptSegments(
         parsed?.segments,
-        truncatedTo15m ? MAX_AI_VIDEO_WINDOW_SEC : durationSec
+        truncatedTo15m ? MAX_AI_VIDEO_WINDOW_SEC : hasKnownDuration ? knownDurationSec : undefined
       );
       if (segments.length > 0) {
         return { segments, truncatedTo15m };
@@ -565,15 +594,24 @@ async function resolveYoutubeTranscript({
     }
   }
 
+  const deadlineMs = Date.now() + (maxDuration - 3) * 1000;
+  const allPlayerResults = [...candidates, androidResult, vrResult, iosResult];
   const metaSource =
-    candidates.find((c) => c.title || c.lengthSeconds) ||
-    androidResult ||
-    vrResult ||
-    iosResult;
+    allPlayerResults.find(
+      (c) => typeof c.lengthSeconds === 'number' && Number.isFinite(c.lengthSeconds) && c.lengthSeconds > 0
+    ) ||
+    allPlayerResults.find((c) => Boolean(c.title)) ||
+    androidResult;
   const title = oembed.title || metaSource?.title || `YouTube Video (${videoId})`;
   const channel = oembed.author || metaSource?.author || 'YouTube';
   const thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-  const durationSec = metaSource?.lengthSeconds || 120;
+  const knownDurationSec =
+    typeof metaSource?.lengthSeconds === 'number' &&
+    Number.isFinite(metaSource.lengthSeconds) &&
+    metaSource.lengthSeconds > 0
+      ? metaSource.lengthSeconds
+      : undefined;
+  const durationSec = knownDurationSec ?? 120;
 
   let rawCaptions: RawCaption[] = [];
   let rawViCaptions: RawCaption[] = [];
@@ -594,11 +632,15 @@ async function resolveYoutubeTranscript({
         : Promise.resolve({ cues: [] as RawCaption[] }),
     ]);
 
-    if (isUsableCaptionSet(enRes.cues, durationSec)) {
-      // Quality gate: reject garbled or sparse YouTube ASR (e.g. phonetic stutter/missing speech)
-      // when Gemini AI can transcribe the clean audio directly!
+    if (isUsableCaptionSet(enRes.cues, knownDurationSec)) {
+      // Quality gate: only reject garbled/sparse YouTube ASR when Gemini AI is available
+      // to transcribe clean audio directly — never discard real English captions when user has no AI key!
       const candidateSegs = mergeIntoSentences(enRes.cues);
-      if (track.kind === 'asr' && isGibberishOrSparseTranscript(candidateSegs, durationSec)) {
+      if (
+        track.kind === 'asr' &&
+        Boolean(geminiKey) &&
+        isGibberishOrSparseTranscript(candidateSegs, knownDurationSec)
+      ) {
         return false;
       }
       rawCaptions = enRes.cues;
@@ -638,10 +680,6 @@ async function resolveYoutubeTranscript({
       for (const cand of candidates) {
         const fallbackTrack = pickFallbackNonEnglishTrack(cand.tracks);
         if (!fallbackTrack?.baseUrl) continue;
-        // Skip broken ASR non-English tracks when Gemini AI can transcribe the real English audio in ~3.6s!
-        if (fallbackTrack.kind === 'asr' && geminiKey) {
-          break;
-        }
         const isOrigVi = fallbackTrack.languageCode.toLowerCase().startsWith('vi');
         const [translatedRes, origViRes] = await Promise.all([
           downloadCaptionsFromTrack(fallbackTrack, cand, reqSignal, { tlang: 'en' }),
@@ -653,7 +691,7 @@ async function resolveYoutubeTranscript({
           // Stop immediately instead of wasting 5 more sequential calls against Google 429 CAPTCHA
           break;
         }
-        if (isUsableCaptionSet(translatedRes.cues, durationSec)) {
+        if (isUsableCaptionSet(translatedRes.cues, knownDurationSec)) {
           rawCaptions = translatedRes.cues;
           rawViCaptions = origViRes.cues;
           chosenTrack = fallbackTrack;
@@ -674,8 +712,9 @@ async function resolveYoutubeTranscript({
       const aiRes = await transcribeYoutubeWithGemini(
         videoId,
         geminiKey,
-        durationSec,
-        reqSignal
+        knownDurationSec,
+        reqSignal,
+        deadlineMs
       );
       if (aiRes.segments.length > 0) {
         emit(96, 'Đang hoàn thiện câu thoại & mốc thời gian...');
@@ -685,7 +724,7 @@ async function resolveYoutubeTranscript({
           title,
           channel,
           thumbnail,
-          durationSec: metaSource?.lengthSeconds || Math.ceil(lastEnd),
+          durationSec: knownDurationSec || Math.ceil(lastEnd),
           language: 'en',
           isAutoGenerated: false,
           hasNativeVietsub: false,
@@ -699,7 +738,7 @@ async function resolveYoutubeTranscript({
             : {}),
         };
         transcriptCache.set(cacheKey, payload);
-        if (!forceAi) transcriptCache.set(videoId, payload);
+        if (!forceAi) transcriptCache.set(`${videoId}:ai`, payload);
         emit(100, 'Hoàn tất!');
         return { payload, cacheStatus: 'MISS' };
       }
@@ -790,7 +829,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const rawUrl = request.nextUrl.searchParams.get('url') || '';
+  const rawUrl = (request.nextUrl.searchParams.get('url') || '').slice(0, 2048);
   const forceAi = request.nextUrl.searchParams.get('forceAi') === '1';
   const streamMode = request.nextUrl.searchParams.get('stream') === '1';
   const videoId = extractYoutubeId(rawUrl);
@@ -802,19 +841,28 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const headerKey = (request.headers.get('x-gemini-key') || '').trim();
-  const geminiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+  const keyInfo = resolveGeminiApiKey(request.headers);
+  if (keyInfo.invalidHeaderKey) {
+    return NextResponse.json(
+      { error: 'Gemini API key không đúng định dạng (chỉ chứa ký tự ASCII hợp lệ, độ dài 20–200).' },
+      { status: 400 }
+    );
+  }
+  const geminiKey = keyInfo.apiKey;
 
-  // Streaming NDJSON progress mode for live UI progress bar
+  // Streaming NDJSON progress mode for live UI progress bar (with cancel() abort propagation)
   if (streamMode) {
     const encoder = new TextEncoder();
+    const streamAbort = new AbortController();
+    const linkedSignal = AbortSignal.any([request.signal, streamAbort.signal]);
     const stream = new ReadableStream({
       async start(controller) {
         const pushLine = (obj: unknown) => {
+          if (streamAbort.signal.aborted) return;
           try {
             controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
           } catch {
-            // Stream closed by client
+            streamAbort.abort();
           }
         };
         try {
@@ -822,26 +870,30 @@ export async function GET(request: NextRequest) {
             videoId,
             forceAi,
             geminiKey,
-            reqSignal: request.signal,
+            reqSignal: linkedSignal,
             onProgress: (percent, stage) => {
               pushLine({ type: 'progress', percent, stage });
             },
           });
           pushLine({ type: 'done', status: 200, data: payload });
-        } catch (err) {
+        } catch {
           pushLine({
             type: 'error',
             status: 500,
-            error:
-              err instanceof Error ? err.message : 'Lỗi máy chủ khi xử lý phụ đề video.',
+            error: 'Lỗi máy chủ khi xử lý phụ đề video. Vui lòng thử lại.',
           });
         } finally {
-          try {
-            controller.close();
-          } catch {
-            // Already closed
+          if (!streamAbort.signal.aborted) {
+            try {
+              controller.close();
+            } catch {
+              // Already closed
+            }
           }
         }
+      },
+      cancel() {
+        streamAbort.abort();
       },
     });
 

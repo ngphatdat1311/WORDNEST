@@ -105,25 +105,142 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+const IPV4_RE =
+  /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const IPV6_RE = /^[0-9a-fA-F:]{2,45}$/;
+
+function sanitizeIpCandidate(raw?: string | null): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim();
+  if (!candidate || candidate.length > 45) return null;
+  // Strip optional IPv4-mapped IPv6 prefix or bracketed port
+  if (candidate.startsWith('[') && candidate.includes(']')) {
+    candidate = candidate.slice(1, candidate.indexOf(']'));
+  }
+  if (IPV4_RE.test(candidate)) return candidate;
+  if (candidate.includes(':') && IPV6_RE.test(candidate)) return candidate.toLowerCase();
+  return null;
+}
+
 export function getClientIp(headers: { get: (name: string) => string | null }): string {
-  // Prefer platform-set single-value headers that cannot be trivially spoofed behind CDNs/proxies
-  const cfIp = headers.get('cf-connecting-ip')?.trim();
+  // If operator configured a single explicit trusted proxy header, honor ONLY that header
+  // so clients cannot spoof alternate CDN headers (e.g. cf-connecting-ip on Vercel/Node).
+  const explicitHeader =
+    typeof process !== 'undefined' ? (process.env.TRUSTED_PROXY_HEADER || '').trim().toLowerCase() : '';
+  if (explicitHeader) {
+    const raw = headers.get(explicitHeader);
+    if (raw) {
+      const parts = raw
+        .split(',')
+        .map((s) => sanitizeIpCandidate(s))
+        .filter((s): s is string => Boolean(s));
+      const picked = parts[parts.length - 1];
+      if (picked) return picked;
+    }
+    return 'local';
+  }
+
+  // Prefer platform-set single-value headers, strictly validating IPv4/IPv6 syntax & length
+  const cfIp = sanitizeIpCandidate(headers.get('cf-connecting-ip'));
   if (cfIp) return cfIp;
-  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
-  if (vercelIp) return vercelIp;
-  const realIp = headers.get('x-real-ip')?.trim();
+  const vercelRaw = headers.get('x-vercel-forwarded-for');
+  if (vercelRaw) {
+    const parts = vercelRaw
+      .split(',')
+      .map((s) => sanitizeIpCandidate(s))
+      .filter((s): s is string => Boolean(s));
+    const last = parts[parts.length - 1];
+    if (last) return last;
+  }
+  const realIp = sanitizeIpCandidate(headers.get('x-real-ip'));
   if (realIp) return realIp;
   const xff = headers.get('x-forwarded-for');
   if (xff) {
-    // Use rightmost non-empty IP (appended by trusted edge proxy rather than client-spoofed leftmost)
+    // Use rightmost valid IP (appended by trusted edge proxy rather than client-spoofed leftmost)
     const parts = xff
       .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+      .map((s) => sanitizeIpCandidate(s))
+      .filter((s): s is string => Boolean(s));
     const last = parts[parts.length - 1];
     if (last) return last;
   }
   return 'local';
+}
+
+/**
+ * Resolves a Gemini API key from `x-gemini-key` header or server env.
+ * If a caller explicitly provides a non-empty `x-gemini-key` that fails format validation,
+ * returns `invalidHeaderKey: true` so routes reject with HTTP 400 instead of silently falling
+ * back to burning the server's `GEMINI_API_KEY` quota.
+ */
+export function resolveGeminiApiKey(
+  headers: { get: (name: string) => string | null },
+  serverKey = typeof process !== 'undefined' ? process.env.GEMINI_API_KEY || '' : ''
+): { apiKey: string; fromClientHeader: boolean; invalidHeaderKey: boolean } {
+  const rawHeader = (headers.get('x-gemini-key') || '').trim();
+  if (rawHeader) {
+    if (rawHeader.length >= 20 && rawHeader.length <= 200 && /^[\x21-\x7E]+$/.test(rawHeader)) {
+      return { apiKey: rawHeader, fromClientHeader: true, invalidHeaderKey: false };
+    }
+    return { apiKey: '', fromClientHeader: true, invalidHeaderKey: true };
+  }
+  const cleanServer = String(serverKey || '').trim();
+  return { apiKey: cleanServer, fromClientHeader: false, invalidHeaderKey: false };
+}
+
+/**
+ * Reads a Request body incrementally while enforcing a strict UTF-8 byte cap
+ * (prevents chunked-encoding bypasses of Content-Length checks and memory DoS).
+ */
+export async function readRequestTextWithByteLimit(
+  request: { body: ReadableStream<Uint8Array> | null; text: () => Promise<string> },
+  maxBytes: number
+): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413 }> {
+  if (!request.body) {
+    try {
+      const text = await request.text();
+      if (new TextEncoder().encode(text).byteLength > maxBytes) {
+        return { ok: false, status: 413 };
+      }
+      return { ok: true, text };
+    } catch {
+      return { ok: false, status: 400 };
+    }
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => {});
+    return { ok: false, status: 400 };
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore if already released
+    }
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(merged) };
 }
 
 /**
