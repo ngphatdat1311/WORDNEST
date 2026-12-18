@@ -1,31 +1,45 @@
-// Chạy trên mọi trang (trừ trang WordNest). Khi người dùng bôi đen một từ/cụm
-// từ tiếng Anh ngắn, hiện một nút nhỏ "+ WordNest" cạnh vùng chọn để gửi vào
-// hàng đợi của tiện ích — không cần mở context menu.
+// Chạy trên mọi trang HTTP/HTTPS (trừ chính trang WordNest). Khi người dùng bôi đen
+// một từ/cụm từ tiếng Anh ngắn, hiện nút "+ WordNest" bên trong Closed Shadow DOM
+// để chống script lạ trên trang web giả lập click hoặc đọc/chỉnh DOM.
 
 (() => {
-  // Không hiện nút nổi trên chính ứng dụng WordNest (đã có tra từ 1 chạm tích hợp sẵn)
   if (document.querySelector('meta[name="wordnest-app"]')) return;
 
   const ENGLISH_PATTERN = /^[A-Za-z][A-Za-z'-]*(?:\s[A-Za-z][A-Za-z'-]*){0,3}$/;
-  let bubble = null;
+  let hostEl = null;
 
   function removeBubble() {
-    if (bubble) { bubble.remove(); bubble = null; }
+    if (hostEl) {
+      hostEl.remove();
+      hostEl = null;
+    }
   }
 
   function showBubble(text, rect) {
     removeBubble();
-    bubble = document.createElement('div');
-    bubble.textContent = '+ WordNest';
+    hostEl = document.createElement('div');
     const clampedLeft = Math.max(8, Math.min(window.innerWidth - 116, rect.left));
     const topPos = rect.top >= 40 ? rect.top - 34 : Math.min(window.innerHeight - 36, rect.bottom + 8);
-    Object.assign(bubble.style, {
+    Object.assign(hostEl.style, {
       position: 'fixed',
       left: `${clampedLeft}px`,
       top: `${Math.max(6, topPos)}px`,
       zIndex: '2147483647',
+      margin: '0',
+      padding: '0',
+      border: 'none',
+      background: 'transparent',
+    });
+
+    // Closed Shadow DOM prevents host page scripts from locating or dispatching fake clicks on the button
+    const shadow = hostEl.attachShadow({ mode: 'closed' });
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.textContent = '+ WordNest';
+    Object.assign(bubble.style, {
       background: '#8B6F47',
       color: '#fff',
+      border: 'none',
       font: '600 12px/1 Inter, Arial, sans-serif',
       padding: '6px 12px',
       borderRadius: '999px',
@@ -34,37 +48,49 @@
       userSelect: 'none',
       transition: 'transform .12s ease',
     });
-    bubble.addEventListener('mouseenter', () => { bubble.style.transform = 'scale(1.06)'; });
-    bubble.addEventListener('mouseleave', () => { bubble.style.transform = 'scale(1)'; });
-    bubble.addEventListener('mousedown', (e) => e.preventDefault()); // tránh xóa selection khi click
+
+    bubble.addEventListener('mouseenter', () => {
+      bubble.style.transform = 'scale(1.06)';
+    });
+    bubble.addEventListener('mouseleave', () => {
+      bubble.style.transform = 'scale(1)';
+    });
+    bubble.addEventListener('mousedown', (e) => e.preventDefault());
     bubble.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
       e.stopPropagation();
       const targetBubble = bubble;
       try {
         chrome.runtime.sendMessage(
-          { type: 'CAPTURE_WORD', word: text, pageUrl: location.href },
+          { type: 'CAPTURE_WORD', word: text, pageUrl: `${location.origin}${location.pathname}` },
           (resp) => {
             if (chrome.runtime.lastError || !resp?.ok) {
-              if (targetBubble) targetBubble.textContent = '⚠ Thử lại';
-            } else if (targetBubble) {
+              targetBubble.textContent = '⚠ Thử lại';
+            } else {
               targetBubble.textContent = '✓ Đã lưu';
             }
             setTimeout(removeBubble, 700);
           }
         );
       } catch {
-        if (targetBubble) targetBubble.textContent = '⚠ Hãy tải lại trang';
+        targetBubble.textContent = '⚠ Hãy tải lại trang';
         setTimeout(removeBubble, 1000);
       }
     });
-    document.documentElement.appendChild(bubble);
+
+    shadow.appendChild(bubble);
+    document.documentElement.appendChild(hostEl);
   }
 
-  document.addEventListener('mouseup', () => {
+  document.addEventListener('mouseup', (e) => {
+    if (!e.isTrusted) return;
     setTimeout(() => {
       const sel = window.getSelection();
       const text = sel ? sel.toString().trim() : '';
-      if (!text || text.length > 60 || !ENGLISH_PATTERN.test(text)) { removeBubble(); return; }
+      if (!text || text.length > 60 || !ENGLISH_PATTERN.test(text)) {
+        removeBubble();
+        return;
+      }
       if (sel.rangeCount === 0) return;
       const rect = sel.getRangeAt(0).getBoundingClientRect();
       if (!rect || (rect.width === 0 && rect.height === 0)) return;
@@ -73,8 +99,10 @@
   });
 
   document.addEventListener('mousedown', (e) => {
-    if (bubble && e.target !== bubble) removeBubble();
+    if (hostEl && e.target !== hostEl) removeBubble();
   });
   document.addEventListener('scroll', removeBubble, { passive: true });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') removeBubble(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') removeBubble();
+  });
 })();

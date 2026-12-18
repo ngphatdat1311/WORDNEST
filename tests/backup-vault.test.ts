@@ -142,4 +142,62 @@ describe('Protected Auto-Backup Vault (Encrypted, Lightweight & Delete-Locked)',
       fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
+
+  it('rotates DEK on password change, authenticates WNBK2 headers with AAD, and never stores plaintext key on disk', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-vault-crypto-'));
+    const userDataDir = path.join(tmpRoot, 'userdata');
+    const vaultDir = path.join(tmpRoot, 'vault');
+
+    try {
+      const mgr = createBackupVaultManager({
+        userDataDir,
+        defaultVaultDir: vaultDir,
+        forbiddenDirs: [tmpRoot],
+      });
+
+      assert.equal(mgr.setupVault({ password: 'OldPassword1', vaultDir }).ok, true);
+      // Without OS keychain safeStorage, vault-config.json must NEVER store a plaintext key blob
+      const cfgOnDisk = JSON.parse(fs.readFileSync(path.join(userDataDir, 'vault-config.json'), 'utf8'));
+      assert.equal(cfgOnDisk.runtimeSealedKey.mode, 'memory-only');
+      assert.equal(cfgOnDisk.runtimeSealedKey.blob, undefined);
+
+      assert.equal(mgr.writeContinuousBackup(JSON.stringify({ v: 1 })).ok, true);
+      const latestFile = path.join(vaultDir, 'wordnest-latest.wnbak');
+      const oldBackupBuf = fs.readFileSync(latestFile);
+      assert.equal(oldBackupBuf.subarray(0, 5).toString('utf8'), 'WNBK2');
+
+      // Rotate password -> must generate a fresh DEK
+      assert.equal(
+        mgr.setupVault({ password: 'NewPassword2', currentPassword: 'OldPassword1', vaultDir }).ok,
+        true
+      );
+      assert.equal(mgr.writeContinuousBackup(JSON.stringify({ v: 2, secret: 'after-rotation' })).ok, true);
+      const newBackupBuf = fs.readFileSync(latestFile);
+
+      // Old password must NOT decrypt the new backup
+      assert.equal(mgr.restoreFromFile(latestFile, 'OldPassword1').ok, false);
+      // New password restores cleanly
+      const restored = mgr.restoreFromFile(latestFile, 'NewPassword2');
+      assert.equal(restored.ok, true);
+      assert.equal(restored.rawJson, JSON.stringify({ v: 2, secret: 'after-rotation' }));
+
+      // Header-splice attack: splice old wrappedKeyBlock header onto new ciphertext -> MUST fail AAD/key check
+      const oldWrappedLen = oldBackupBuf.readUInt16BE(5);
+      const newWrappedLen = newBackupBuf.readUInt16BE(5);
+      const spliced = Buffer.concat([
+        oldBackupBuf.subarray(0, 7 + oldWrappedLen),
+        newBackupBuf.subarray(7 + newWrappedLen),
+      ]);
+      const splicedFile = path.join(tmpRoot, 'spliced.wnbak');
+      fs.writeFileSync(splicedFile, spliced);
+      assert.equal(mgr.restoreFromFile(splicedFile, 'OldPassword1').ok, false);
+    } finally {
+      try {
+        unlockDirAndFiles(vaultDir);
+      } catch {
+        // ignore
+      }
+      fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
 });

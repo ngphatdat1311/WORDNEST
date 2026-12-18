@@ -23,11 +23,34 @@ function getLocalDateKey(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+function fsyncDirSync(dir) {
+  if (process.platform === 'win32') return;
+  let dirFd = null;
+  try {
+    dirFd = fs.openSync(dir, 'r');
+    fs.fsyncSync(dirFd);
+  } catch {
+    // Ignore on filesystems that do not support directory fsync
+  } finally {
+    if (dirFd !== null) {
+      try {
+        fs.closeSync(dirFd);
+      } catch {
+        // Ignore
+      }
+    }
+  }
+}
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function writeFileAtomicallyNoPrevSync(filePath, content) {
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`;
-  const fd = fs.openSync(tmpPath, 'w');
+  const fd = fs.openSync(tmpPath, 'w', 0o600);
   try {
     fs.writeFileSync(fd, content, 'utf8');
     try {
@@ -40,8 +63,9 @@ function writeFileAtomicallyNoPrevSync(filePath, content) {
   }
   try {
     fs.renameSync(tmpPath, filePath);
+    fsyncDirSync(dir);
   } catch {
-    fs.writeFileSync(filePath, content, 'utf8');
+    fs.writeFileSync(filePath, content, { encoding: 'utf8', mode: 0o600 });
     try {
       fs.unlinkSync(tmpPath);
     } catch {
@@ -91,13 +115,14 @@ function createDurableStorage(userDataDir) {
     try {
       fs.mkdirSync(backupsDir, { recursive: true });
       const today = getLocalDateKey();
-      const prefix = `${sanitizeStorageKey(key)}-`;
-      const backupPath = path.join(backupsDir, `${prefix}${today}.json`);
+      const safeKey = sanitizeStorageKey(key);
+      const dailyRe = new RegExp(`^${escapeRegExp(safeKey)}-\\d{4}-\\d{2}-\\d{2}\\.json$`);
+      const backupPath = path.join(backupsDir, `${safeKey}-${today}.json`);
       if (!fs.existsSync(backupPath)) {
         writeFileAtomicallyNoPrevSync(backupPath, rawValue);
         const existing = fs
           .readdirSync(backupsDir)
-          .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
+          .filter((f) => dailyRe.test(f))
           .sort();
         while (existing.length > 7) {
           const oldest = existing.shift();
@@ -149,15 +174,11 @@ function createDurableStorage(userDataDir) {
 
     if (fs.existsSync(backupsDir)) {
       const safeKey = sanitizeStorageKey(key);
-      const dailyPrefix = `${safeKey}-`;
-      const preUpdatePrefix = `pre-update-${safeKey}-`;
+      const dailyRe = new RegExp(`^${escapeRegExp(safeKey)}-\\d{4}-\\d{2}-\\d{2}\\.json$`);
+      const preUpdateRe = new RegExp(`^pre-update-${escapeRegExp(safeKey)}-\\d{4}-\\d{2}-\\d{2}T.*\\.json$`);
       const backupFiles = fs
         .readdirSync(backupsDir)
-        .filter(
-          (f) =>
-            f.endsWith('.json') &&
-            (f.startsWith(dailyPrefix) || f.startsWith(preUpdatePrefix))
-        )
+        .filter((f) => dailyRe.test(f) || preUpdateRe.test(f))
         .map((f) => {
           const full = path.join(backupsDir, f);
           let mtimeMs = 0;
@@ -239,36 +260,30 @@ function createDurableStorage(userDataDir) {
         await fh.close();
       }
 
-      // Preserve previous valid snapshot as .prev atomically before replacing
-      if (fs.existsSync(filePath)) {
-        try {
-          const prev = await fs.promises.readFile(filePath, 'utf8');
-          if (isValidJsonObjectString(prev)) {
-            const prevTmp = `${filePath}.prev.${seq}.tmp`;
-            await fs.promises.writeFile(prevTmp, prev, 'utf8');
-            try {
-              await fs.promises.rename(prevTmp, `${filePath}.prev`);
-            } catch {
-              await fs.promises.writeFile(`${filePath}.prev`, prev, 'utf8');
-              await fs.promises.unlink(prevTmp).catch(() => {});
-            }
-          }
-        } catch {
-          // Ignore
-        }
-      }
-
-      // Final synchronous generation check + atomic swap (zero TOCTOU gap vs writeSyncSafe/removeSafe!)
+      // Final synchronous generation check + atomic .prev preservation & primary swap
+      // (zero TOCTOU gap vs writeSyncSafe/removeSafe — stale queued writes can never overwrite .prev!)
       if (expectedGen < (keyGenerations.get(safeKey) || 0)) {
         await fs.promises.unlink(tmpPath).catch(() => {});
         return true;
       }
 
+      if (fs.existsSync(filePath)) {
+        try {
+          const prev = fs.readFileSync(filePath, 'utf8');
+          if (isValidJsonObjectString(prev)) {
+            writeFileAtomicallyNoPrevSync(`${filePath}.prev`, prev);
+          }
+        } catch {
+          // Best-effort shadow backup
+        }
+      }
+
       try {
         fs.renameSync(tmpPath, filePath);
+        fsyncDirSync(path.dirname(filePath));
       } catch {
         // Windows Defender transient lock fallback
-        fs.writeFileSync(filePath, strVal, 'utf8');
+        fs.writeFileSync(filePath, strVal, { encoding: 'utf8', mode: 0o600 });
         try {
           fs.unlinkSync(tmpPath);
         } catch {
@@ -349,19 +364,26 @@ function createDurableStorage(userDataDir) {
     const prev = writeQueues.get(safeKey) || Promise.resolve();
     const next = prev
       .catch(() => {})
-      .then(async () => {
+      .then(() => {
+        // Perform generation check, unlinks, and .deleted tombstone creation synchronously
+        // so writeSyncSafe() can NEVER interleave and lose newly saved data to a stale tombstone!
         if (gen < (keyGenerations.get(safeKey) || 0)) {
           return true;
         }
         const filePath = getStorageFilePath(safeKey);
         if (fs.existsSync(filePath)) {
-          await fs.promises.unlink(filePath);
+          fs.unlinkSync(filePath);
         }
         if (fs.existsSync(`${filePath}.prev`)) {
-          await fs.promises.unlink(`${filePath}.prev`).catch(() => {});
+          try {
+            fs.unlinkSync(`${filePath}.prev`);
+          } catch {
+            // Ignore
+          }
         }
         // Write deletion tombstone so readSafe() does not resurrect data from daily backups
-        await fs.promises.writeFile(`${filePath}.deleted`, new Date().toISOString(), 'utf8');
+        fs.writeFileSync(`${filePath}.deleted`, new Date().toISOString(), { encoding: 'utf8', mode: 0o600 });
+        fsyncDirSync(path.dirname(filePath));
         return true;
       })
       .catch((err) => {

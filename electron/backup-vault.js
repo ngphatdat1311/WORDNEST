@@ -4,9 +4,11 @@ const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
-const MAGIC = Buffer.from('WNBK1'); // 5-byte magic header for WordNest Protected Backup v1
+const MAGIC_V1 = Buffer.from('WNBK1'); // Legacy 5-byte magic header (no AAD)
+const MAGIC_V2 = Buffer.from('WNBK2'); // 5-byte magic header with AES-256-GCM AAD header authentication
 const MAX_DAILY_SNAPSHOTS = 7;
 const MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024; // 64 MB cap against gzip bombs
+const MAX_ENCRYPTED_FILE_BYTES = 64 * 1024 * 1024; // 64 MB file read cap against OOM
 
 function getLocalDateKey(d = new Date()) {
   const y = d.getFullYear();
@@ -49,17 +51,21 @@ function verifyPassword(password, saltHex, expectedHashHex) {
 function encodeProtectedBackup(rawJsonString, dataKeyBuf, wrappedKeyBlock) {
   const compressed = zlib.gzipSync(Buffer.from(String(rawJsonString), 'utf8'), { level: 9 });
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', dataKeyBuf, iv);
-  const ciphertext = Buffer.concat([cipher.update(compressed), cipher.final()]);
-  const authTag = cipher.getAuthTag();
 
-  // Binary layout:
-  // [5B MAGIC] [2B wrappedLen] [wrappedKeyBlock JSON UTF8] [12B iv] [16B authTag] [ciphertext]
+  // Binary layout (WNBK2):
+  // [5B MAGIC_V2] [2B wrappedLen] [wrappedKeyBlock JSON UTF8] [12B iv] [16B authTag] [ciphertext]
+  // Header ([MAGIC_V2 || lenBuf || wrappedBuf]) is bound via AES-GCM AAD to prevent header-splice attacks.
   const wrappedBuf = Buffer.from(JSON.stringify(wrappedKeyBlock), 'utf8');
   const lenBuf = Buffer.alloc(2);
   lenBuf.writeUInt16BE(wrappedBuf.length, 0);
+  const headerAad = Buffer.concat([MAGIC_V2, lenBuf, wrappedBuf]);
 
-  return Buffer.concat([MAGIC, lenBuf, wrappedBuf, iv, authTag, ciphertext]);
+  const cipher = crypto.createCipheriv('aes-256-gcm', dataKeyBuf, iv);
+  cipher.setAAD(headerAad);
+  const ciphertext = Buffer.concat([cipher.update(compressed), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+
+  return Buffer.concat([headerAad, iv, authTag, ciphertext]);
 }
 
 function createWrappedKeyBlock(password, dataKeyBuf) {
@@ -98,7 +104,10 @@ function decodeProtectedBackup(fileBuf, password) {
   if (!Buffer.isBuffer(fileBuf) || fileBuf.length < 40) {
     throw new Error('File sao lưu không hợp lệ hoặc bị hỏng.');
   }
-  if (!fileBuf.subarray(0, 5).equals(MAGIC)) {
+  const magic = fileBuf.subarray(0, 5);
+  const isV2 = magic.equals(MAGIC_V2);
+  const isV1 = !isV2 && magic.equals(MAGIC_V1);
+  if (!isV1 && !isV2) {
     throw new Error('Định dạng file không phải WordNest Protected Backup (.wnbak).');
   }
   const wrappedLen = fileBuf.readUInt16BE(5);
@@ -143,6 +152,9 @@ function decodeProtectedBackup(fileBuf, password) {
   let compressed;
   try {
     const decipher = crypto.createDecipheriv('aes-256-gcm', dataKeyBuf, iv, { authTagLength: 16 });
+    if (isV2) {
+      decipher.setAAD(fileBuf.subarray(0, wrappedEnd));
+    }
     decipher.setAuthTag(authTag);
     compressed = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   } catch {
@@ -161,19 +173,22 @@ function lockFileAndDir(vaultDir, filePaths) {
   for (const fp of filePaths) {
     if (!fs.existsSync(fp)) continue;
     try {
+      const st = fs.lstatSync(fp);
+      // Never follow symlinks when applying OS read-only/delete locks
+      if (st.isSymbolicLink()) continue;
       if (platform === 'darwin') {
-        fs.chmodSync(fp, 0o444);
+        fs.chmodSync(fp, 0o400);
         execFileSync('chflags', ['--', 'uchg', fp], { stdio: 'ignore' });
       } else if (platform === 'win32') {
         execFileSync('attrib', ['+R', fp], { stdio: 'ignore', windowsHide: true });
         // Deny specific Delete (DE) right on the backup file itself
-        execFileSync('icacls', [fp, '/deny', `${WIN_EVERYONE_SID}:(DE)`], {
+        execFileSync('icacls', [fp, '/deny', `${WIN_EVERYONE_SID}:(DE)`, '/L'], {
           stdio: 'ignore',
           windowsHide: true,
         });
       } else {
-        // Linux: file read-only (0444)
-        fs.chmodSync(fp, 0o444);
+        // Linux: owner read-only (0400) so other local users cannot read backup files
+        fs.chmodSync(fp, 0o400);
       }
     } catch {
       // Best-effort OS lock; never crash app
@@ -181,18 +196,19 @@ function lockFileAndDir(vaultDir, filePaths) {
   }
 
   try {
+    const dirSt = fs.lstatSync(vaultDir);
+    if (dirSt.isSymbolicLink()) return;
     if (platform === 'darwin') {
       execFileSync('chflags', ['--', 'uchg', vaultDir], { stdio: 'ignore' });
     } else if (platform === 'win32') {
       // Deny specific Delete (DE) and Delete Child (DC) rights on the vault folder
-      execFileSync('icacls', [vaultDir, '/deny', `${WIN_EVERYONE_SID}:(DE,DC)`], {
+      execFileSync('icacls', [vaultDir, '/deny', `${WIN_EVERYONE_SID}:(DE,DC)`, '/L'], {
         stdio: 'ignore',
         windowsHide: true,
       });
     } else {
-      // Linux: removing write permission on the vault directory (0555) makes normal
-      // rm / unlink / Finder / Files delete fail with EACCES Permission Denied!
-      fs.chmodSync(vaultDir, 0o555);
+      // Linux: owner read+traverse only (0500) blocks unlink/rm AND blocks other local users
+      fs.chmodSync(vaultDir, 0o500);
     }
   } catch {
     // Ignore unsupported filesystem errors (e.g. FAT32/exFAT USB drives)
@@ -204,18 +220,20 @@ function unlockDirAndFiles(vaultDir) {
   const platform = process.platform;
 
   try {
+    const dirSt = fs.lstatSync(vaultDir);
+    if (dirSt.isSymbolicLink()) return;
     if (platform === 'darwin') {
       execFileSync('chflags', ['--', 'nouchg', vaultDir], { stdio: 'ignore' });
     } else if (platform === 'win32') {
-      // Remove all explicit DENY ACEs recursively on folder + files
-      execFileSync('icacls', [vaultDir, '/remove:d', WIN_EVERYONE_SID, '/T', '/C', '/Q'], {
+      // Remove all explicit DENY ACEs recursively on folder + files (/L prevents following NTFS junctions)
+      execFileSync('icacls', [vaultDir, '/remove:d', WIN_EVERYONE_SID, '/T', '/C', '/Q', '/L'], {
         stdio: 'ignore',
         windowsHide: true,
       });
       const user = process.env.USERNAME || '';
       if (user) {
         try {
-          execFileSync('icacls', [vaultDir, '/remove:d', user, '/T', '/C', '/Q'], {
+          execFileSync('icacls', [vaultDir, '/remove:d', user, '/T', '/C', '/Q', '/L'], {
             stdio: 'ignore',
             windowsHide: true,
           });
@@ -229,7 +247,7 @@ function unlockDirAndFiles(vaultDir) {
         // Ignore
       }
     } else {
-      fs.chmodSync(vaultDir, 0o755);
+      fs.chmodSync(vaultDir, 0o700);
     }
   } catch {
     // Ignore
@@ -241,17 +259,17 @@ function unlockDirAndFiles(vaultDir) {
       const fp = path.join(vaultDir, name);
       try {
         const st = fs.lstatSync(fp);
-        // Never follow symlinks or strip execute (+x) bits from subdirectories
+        // Never follow symlinks or expose private backups to other local users
         if (st.isSymbolicLink()) continue;
         if (platform === 'darwin') {
           execFileSync('chflags', ['--', 'nouchg', fp], { stdio: 'ignore' });
-          fs.chmodSync(fp, st.isDirectory() ? 0o755 : 0o644);
+          fs.chmodSync(fp, st.isDirectory() ? 0o700 : 0o600);
         } else if (platform === 'win32') {
           if (st.isFile()) {
             execFileSync('attrib', ['-R', fp], { stdio: 'ignore', windowsHide: true });
           }
         } else {
-          fs.chmodSync(fp, st.isDirectory() ? 0o755 : 0o644);
+          fs.chmodSync(fp, st.isDirectory() ? 0o700 : 0o600);
         }
       } catch {
         // Ignore
@@ -264,10 +282,19 @@ function unlockDirAndFiles(vaultDir) {
 
 /* ═══ Vault Manager (Config + Continuous Auto-Backup + Password-Gated Unlock) ═══ */
 
-function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, forbiddenDirs = [] }) {
+function createBackupVaultManager({
+  userDataDir,
+  defaultVaultDir,
+  safeStorage,
+  forbiddenDirs = [],
+  forbiddenSubtrees = [],
+}) {
   const configPath = path.join(userDataDir, 'vault-config.json');
   let failedAttempts = 0;
   let lockedUntilMs = 0;
+  // Session-only in-RAM data key so headless Linux/environments without OS Keychain
+  // never persist plaintext AES-256 keys to disk in vault-config.json.
+  let inMemoryDataKey = null;
 
   function checkRateLimit() {
     if (Date.now() < lockedUntilMs) {
@@ -343,6 +370,18 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
         return true;
       }
     }
+
+    // Reject sensitive system/credential directories and any path inside them (.ssh, .gnupg, /etc, C:\Windows)
+    for (const subtree of forbiddenSubtrees) {
+      if (!subtree) continue;
+      const normSubtree = norm(resolveCanonicalPath(subtree));
+      if (
+        isSameOrParentPath(normSubtree, normResolved) ||
+        isSameOrParentPath(normResolved, normSubtree)
+      ) {
+        return true;
+      }
+    }
     return false;
   }
 
@@ -372,35 +411,66 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
     }
   }
 
+  function hasStrongSafeStorage() {
+    if (!safeStorage || typeof safeStorage.isEncryptionAvailable !== 'function') {
+      return false;
+    }
+    if (!safeStorage.isEncryptionAvailable()) {
+      return false;
+    }
+    // On Linux, Chromium's `basic_text` backend uses a hardcoded key ('peanuts') — never treat as strong!
+    if (
+      process.platform === 'linux' &&
+      typeof safeStorage.getSelectedStorageBackend === 'function' &&
+      safeStorage.getSelectedStorageBackend() === 'basic_text'
+    ) {
+      return false;
+    }
+    return true;
+  }
+
   function sealDataKeyForRuntime(dataKeyBuf) {
+    inMemoryDataKey = Buffer.from(dataKeyBuf);
     const hex = dataKeyBuf.toString('hex');
-    if (safeStorage && typeof safeStorage.isEncryptionAvailable === 'function' && safeStorage.isEncryptionAvailable()) {
+    if (hasStrongSafeStorage()) {
       return {
         mode: 'safeStorage',
         blob: safeStorage.encryptString(hex).toString('base64'),
       };
     }
+    // Never store raw/base64-encoded AES keys on disk without OS keychain encryption
     return {
-      mode: 'local',
-      blob: Buffer.from(hex, 'utf8').toString('base64'),
+      mode: 'memory-only',
     };
   }
 
   function unsealDataKeyForRuntime(sealed) {
-    if (!sealed?.blob) return null;
+    if (inMemoryDataKey && inMemoryDataKey.length === 32) {
+      return inMemoryDataKey;
+    }
+    if (!sealed) return null;
     try {
-      if (sealed.mode === 'safeStorage') {
+      if (sealed.mode === 'safeStorage' && sealed.blob) {
         if (!safeStorage || typeof safeStorage.decryptString !== 'function') {
           return null;
         }
         const hex = safeStorage.decryptString(Buffer.from(sealed.blob, 'base64'));
         const buf = Buffer.from(hex, 'hex');
-        return buf.length === 32 ? buf : null;
+        if (buf.length === 32) {
+          inMemoryDataKey = buf;
+          return buf;
+        }
+        return null;
       }
-      if (sealed.mode === 'local') {
+      if (sealed.mode === 'local' && sealed.blob) {
+        // Legacy migration read-only support; new configs never write mode: 'local'
         const hex = Buffer.from(sealed.blob, 'base64').toString('utf8');
         const buf = Buffer.from(hex, 'hex');
-        return buf.length === 32 ? buf : null;
+        if (buf.length === 32) {
+          inMemoryDataKey = buf;
+          return buf;
+        }
+        return null;
       }
       return null;
     } catch {
@@ -484,12 +554,9 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
       fs.mkdirSync(targetDir, { recursive: true });
 
       const { saltHex, hashHex } = hashPassword(cleanPass);
-      // Reuse existing 32-byte data key when rotating password, or generate fresh on first setup
-      const existingKey = existing?.runtimeSealedKey
-        ? unsealDataKeyForRuntime(existing.runtimeSealedKey)
-        : null;
-      const dataKeyBuf =
-        existingKey && existingKey.length === 32 ? existingKey : crypto.randomBytes(32);
+      // Always generate a fresh 32-byte DEK on setup or password rotation so revoked passwords
+      // (and any old .wnbak headers) can NEVER decrypt future backups.
+      const dataKeyBuf = crypto.randomBytes(32);
       const wrappedKeyBlock = createWrappedKeyBlock(cleanPass, dataKeyBuf);
       const runtimeSealedKey = sealDataKeyForRuntime(dataKeyBuf);
 
@@ -539,12 +606,12 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
       const encoded = encodeProtectedBackup(rawJsonString, dataKeyBuf, cfg.wrappedKeyBlock);
       const latestPath = path.join(cfg.vaultDir, 'wordnest-latest.wnbak');
       const tmpPath = path.join(cfg.vaultDir, '.wordnest-latest.tmp');
-      fs.writeFileSync(tmpPath, encoded);
+      fs.writeFileSync(tmpPath, encoded, { mode: 0o600 });
       try {
         fs.renameSync(tmpPath, latestPath);
       } catch {
         // Windows fallback if AV momentarily inspects latestPath during rename
-        fs.writeFileSync(latestPath, encoded);
+        fs.writeFileSync(latestPath, encoded, { mode: 0o600 });
         try {
           fs.unlinkSync(tmpPath);
         } catch {
@@ -557,11 +624,11 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
       const dailyName = `wordnest-${todayKey}.wnbak`;
       const dailyPath = path.join(cfg.vaultDir, dailyName);
       const dailyTmpPath = path.join(cfg.vaultDir, `.${dailyName}.tmp`);
-      fs.writeFileSync(dailyTmpPath, encoded);
+      fs.writeFileSync(dailyTmpPath, encoded, { mode: 0o600 });
       try {
         fs.renameSync(dailyTmpPath, dailyPath);
       } catch {
-        fs.writeFileSync(dailyPath, encoded);
+        fs.writeFileSync(dailyPath, encoded, { mode: 0o600 });
         try {
           fs.unlinkSync(dailyTmpPath);
         } catch {
@@ -618,6 +685,19 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
       return { ok: false, error: 'Mật khẩu không đúng! Không thể mở khóa hoặc xóa file backup.' };
     }
     resetFailedAttempts();
+
+    // Hydrate session data key in RAM when running in memory-only mode (no OS keychain)
+    if (!inMemoryDataKey && cfg.wrappedKeyBlock) {
+      try {
+        inMemoryDataKey = unwrapDataKeyWithPassword(cleanPass, cfg.wrappedKeyBlock);
+      } catch {
+        try {
+          inMemoryDataKey = unwrapDataKeyWithPassword(String(password || ''), cfg.wrappedKeyBlock);
+        } catch {
+          // Non-fatal
+        }
+      }
+    }
 
     unlockDirAndFiles(cfg.vaultDir);
 
@@ -679,6 +759,10 @@ function createBackupVaultManager({ userDataDir, defaultVaultDir, safeStorage, f
       return { ok: false, error: 'Không tìm thấy file sao lưu (.wnbak).' };
     }
     try {
+      const st = fs.statSync(targetFile);
+      if (st.size > MAX_ENCRYPTED_FILE_BYTES) {
+        return { ok: false, error: 'File sao lưu vượt quá giới hạn dung lượng 64 MB.' };
+      }
       const buf = fs.readFileSync(targetFile);
       const rawJson = decodeProtectedBackup(buf, password);
       resetFailedAttempts();

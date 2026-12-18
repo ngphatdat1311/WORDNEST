@@ -1,0 +1,223 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const SECRET_FIELDS = ['accessToken', 'refreshToken', 'geminiApiKey'];
+const SECRETS_FILENAME = 'wordnest-secrets.enc';
+
+function isStrongSafeStorageAvailable(safeStorage) {
+  if (!safeStorage || typeof safeStorage.isEncryptionAvailable !== 'function') {
+    return false;
+  }
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return false;
+    if (
+      process.platform === 'linux' &&
+      typeof safeStorage.getSelectedStorageBackend === 'function'
+    ) {
+      const backend = safeStorage.getSelectedStorageBackend();
+      if (backend === 'basic_text' || backend === 'unknown') {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Separates sensitive credentials (Supabase OAuth accessToken/refreshToken & Gemini API key)
+ * out of plaintext Zustand storage files (.json / .prev / daily backups / pre-update snapshots)
+ * and seals them in an OS-Keychain-encrypted file (Electron safeStorage) with 0o600 permissions.
+ */
+function createDesktopSecretStore({ userDataDir, safeStorage }) {
+  const secretsPath = path.join(userDataDir, SECRETS_FILENAME);
+  let lastSealedJson = null;
+
+  function canEncrypt() {
+    return isStrongSafeStorageAvailable(safeStorage);
+  }
+
+  function readSealedSecrets() {
+    if (!canEncrypt() || !fs.existsSync(secretsPath)) return null;
+    try {
+      const cipherBuf = fs.readFileSync(secretsPath);
+      if (!cipherBuf || cipherBuf.length === 0) return null;
+      const plain = safeStorage.decryptString(cipherBuf);
+      const parsed = JSON.parse(plain);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      const out = {};
+      for (const field of SECRET_FIELDS) {
+        if (typeof parsed[field] === 'string' && parsed[field].length > 0) {
+          out[field] = parsed[field];
+        }
+      }
+      return out;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSealedSecrets(secretsObj) {
+    if (!canEncrypt()) return false;
+    const cleaned = {};
+    let hasAny = false;
+    for (const field of SECRET_FIELDS) {
+      const val = typeof secretsObj?.[field] === 'string' ? secretsObj[field] : '';
+      if (val) {
+        cleaned[field] = val;
+        hasAny = true;
+      }
+    }
+
+    if (!hasAny) {
+      clearSecrets();
+      return true;
+    }
+
+    const serialized = JSON.stringify(cleaned);
+    if (serialized === lastSealedJson && fs.existsSync(secretsPath)) {
+      return true;
+    }
+
+    try {
+      fs.mkdirSync(userDataDir, { recursive: true });
+      const encrypted = safeStorage.encryptString(serialized);
+      const tmpPath = `${secretsPath}.tmp.${process.pid}.${Date.now()}`;
+      fs.writeFileSync(tmpPath, encrypted, { mode: 0o600 });
+      try {
+        fs.chmodSync(tmpPath, 0o600);
+      } catch {
+        // Ignore on Windows
+      }
+      fs.renameSync(tmpPath, secretsPath);
+      lastSealedJson = serialized;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function clearSecrets() {
+    lastSealedJson = null;
+    try {
+      if (fs.existsSync(secretsPath)) {
+        fs.unlinkSync(secretsPath);
+      }
+    } catch {
+      // Ignore cleanup error
+    }
+  }
+
+  /**
+   * Extracts sensitive fields from a persisted Zustand JSON payload, seals them in
+   * safeStorage, and returns a scrubbed JSON string safe to write to disk/backups.
+   * Falls back to returning rawJson unchanged if strong OS encryption is unavailable.
+   */
+  function stripAndSealFromStorageJson(rawJson) {
+    if (typeof rawJson !== 'string' || !canEncrypt()) {
+      return rawJson;
+    }
+    try {
+      const parsed = JSON.parse(rawJson);
+      const cloudSync = parsed?.state?.cloudSync;
+      if (!cloudSync || typeof cloudSync !== 'object' || Array.isArray(cloudSync)) {
+        return rawJson;
+      }
+
+      const extracted = {};
+      let hadSecretInPayload = false;
+      for (const field of SECRET_FIELDS) {
+        if (typeof cloudSync[field] === 'string' && cloudSync[field].length > 0) {
+          extracted[field] = cloudSync[field];
+          hadSecretInPayload = true;
+        }
+      }
+
+      if (!writeSealedSecrets(extracted)) {
+        // Do not strip secrets if sealing failed, otherwise user session would be lost
+        return rawJson;
+      }
+
+      if (!hadSecretInPayload) {
+        return rawJson;
+      }
+
+      const scrubbedCloudSync = { ...cloudSync };
+      for (const field of SECRET_FIELDS) {
+        if (field in scrubbedCloudSync) {
+          scrubbedCloudSync[field] = '';
+        }
+      }
+      parsed.state = {
+        ...parsed.state,
+        cloudSync: scrubbedCloudSync,
+      };
+      return JSON.stringify(parsed);
+    } catch {
+      return rawJson;
+    }
+  }
+
+  /**
+   * Re-injects OS-encrypted secrets back into the Zustand JSON string when the renderer
+   * hydrates from desktop storage. Also transparently migrates any legacy plaintext secrets.
+   */
+  function rehydrateIntoStorageJson(rawJson) {
+    if (typeof rawJson !== 'string' || !canEncrypt()) {
+      return rawJson;
+    }
+    try {
+      const parsed = JSON.parse(rawJson);
+      const cloudSync = parsed?.state?.cloudSync;
+      if (!cloudSync || typeof cloudSync !== 'object' || Array.isArray(cloudSync)) {
+        return rawJson;
+      }
+
+      const sealed = readSealedSecrets() || {};
+      const mergedSecrets = {};
+      let needsMigrationSeal = false;
+      let changed = false;
+
+      for (const field of SECRET_FIELDS) {
+        const plainVal = typeof cloudSync[field] === 'string' ? cloudSync[field] : '';
+        const sealedVal = typeof sealed[field] === 'string' ? sealed[field] : '';
+        if (plainVal) {
+          // Legacy unmigrated plaintext secret found in main JSON -> keep it and seal immediately
+          mergedSecrets[field] = plainVal;
+          if (plainVal !== sealedVal) {
+            needsMigrationSeal = true;
+          }
+        } else if (sealedVal) {
+          cloudSync[field] = sealedVal;
+          mergedSecrets[field] = sealedVal;
+          changed = true;
+        }
+      }
+
+      if (needsMigrationSeal) {
+        writeSealedSecrets(mergedSecrets);
+      }
+
+      return changed ? JSON.stringify(parsed) : rawJson;
+    } catch {
+      return rawJson;
+    }
+  }
+
+  return {
+    canEncrypt,
+    secretsPath,
+    stripAndSealFromStorageJson,
+    rehydrateIntoStorageJson,
+    clearSecrets,
+  };
+}
+
+module.exports = {
+  createDesktopSecretStore,
+  isStrongSafeStorageAvailable,
+  SECRET_FIELDS,
+};

@@ -5,6 +5,7 @@ const MENU_ID = 'wordnest-capture-selection';
 // App desktop (Electron) mở 1 server cục bộ ở cổng này khi đang chạy — nếu gửi
 // được nghĩa là app đang mở, từ sẽ vào thẳng app, không cần xếp hàng đợi.
 const DESKTOP_APP_URL = 'http://127.0.0.1:51789';
+const MAX_PENDING_WORDS = 200;
 
 let queueChain = Promise.resolve();
 
@@ -39,7 +40,11 @@ chrome.contextMenus.onClicked.addListener((info) => {
   void enqueueOp(() => captureWord(info.selectionText, info.pageUrl || ''));
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  // Strictly accept messages only from our own extension contexts (content scripts / popup)
+  if (sender?.id && sender.id !== chrome.runtime.id) {
+    return false;
+  }
   if (msg && msg.type === 'CAPTURE_WORD' && msg.word) {
     enqueueOp(() => captureWord(msg.word, msg.pageUrl || ''))
       .then((ok) => sendResponse({ ok: Boolean(ok) }))
@@ -75,27 +80,39 @@ function sanitizeWord(raw) {
   return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 }
 
-async function captureWord(rawWord, pageUrl) {
+function sanitizePageUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    // Strip query params and hash fragments to prevent leaking tokens/private query state
+    return `${parsed.origin}${parsed.pathname}`.slice(0, 240);
+  } catch {
+    return '';
+  }
+}
+
+async function captureWord(rawWord, rawPageUrl) {
   const word = sanitizeWord(rawWord);
   if (!word) return false;
+  const pageUrl = sanitizePageUrl(rawPageUrl);
 
-  // Thử gửi trực tiếp cho app desktop trước — nếu app đang mở, từ vào ngay
-  // hộp thư trên app, không cần qua hàng đợi/mở tab nào cả.
-  const sentToDesktopApp = await sendToDesktopApp(word, pageUrl);
-
-  if (sentToDesktopApp) {
-    // App đang mở và đã nhận — không cần xếp hàng đợi cho từ này.
-    // Nhân lúc app đang mở, đẩy luôn các từ cũ còn kẹt từ trước (nếu có).
-    await flushPendingToDesktopApp();
-  } else {
-    // App chưa mở — lưu vào hàng đợi để dùng cho bản web (content-bridge.js)
-    // và để không mất từ, sẽ tự đẩy vào app ngay khi mở lại (xem flushPendingToDesktopApp).
-    const { pendingWords = [] } = await chrome.storage.local.get('pendingWords');
-    const exists = pendingWords.some((w) => w.word.toLowerCase() === word.toLowerCase());
-    if (!exists) {
-      pendingWords.push({ word, pageUrl, ts: Date.now() });
-      await chrome.storage.local.set({ pendingWords });
+  // Write-ahead persist to chrome.storage.local FIRST so MV3 service worker suspension
+  // during the 1.5s Desktop fetch can never lose a captured word.
+  const { pendingWords = [] } = await chrome.storage.local.get('pendingWords');
+  const exists = pendingWords.some((w) => String(w.word || '').toLowerCase() === word.toLowerCase());
+  if (!exists) {
+    pendingWords.push({ word, pageUrl, ts: Date.now() });
+    if (pendingWords.length > MAX_PENDING_WORDS) {
+      pendingWords.splice(0, pendingWords.length - MAX_PENDING_WORDS);
     }
+    await chrome.storage.local.set({ pendingWords });
+  }
+
+  // Try delivering live to Desktop App; remove from storage only after HTTP 200 confirmation
+  const sentToDesktopApp = await sendToDesktopApp(word, pageUrl);
+  if (sentToDesktopApp) {
+    await removePendingWord(word);
+    await flushPendingToDesktopApp();
   }
   notifyCaptured(word, sentToDesktopApp);
   return true;

@@ -32,8 +32,8 @@ function isAllowedDownloadUrl(rawUrl) {
 function resolveMacAppBundlePath(execPath) {
   if (!execPath || typeof execPath !== 'string') return null;
   const normalized = path.posix.normalize(execPath.replace(/\\/g, '/'));
-  // Never attempt in-place replacement inside a read-only mounted DMG volume
-  if (normalized.startsWith('/Volumes/')) return null;
+  // Never attempt in-place replacement inside a read-only mounted DMG volume or macOS AppTranslocation mount
+  if (normalized.startsWith('/Volumes/') || normalized.includes('/AppTranslocation/')) return null;
   const marker = '/Contents/MacOS/';
   const idx = normalized.indexOf(marker);
   if (idx === -1) return null;
@@ -42,6 +42,37 @@ function resolveMacAppBundlePath(execPath) {
     return null;
   }
   return appPath;
+}
+
+/**
+ * Creates a strictly private (0700, non-symlink, current-user-owned) staging directory
+ * inside `baseDir` so unprivileged local users cannot perform /tmp TOCTOU swaps.
+ */
+function createPrivateUpdateSessionDir(baseDir, prefix = 'session-') {
+  const root = path.resolve(String(baseDir || path.join(os.tmpdir(), 'wordnest-updates')));
+  if (fs.existsSync(root)) {
+    const st = fs.lstatSync(root);
+    if (st.isSymbolicLink() || !st.isDirectory()) {
+      throw new Error('Thư mục tạm cập nhật không hợp lệ (symlink).');
+    }
+    if (process.platform !== 'win32' && typeof process.getuid === 'function' && st.uid !== process.getuid()) {
+      throw new Error('Thư mục tạm cập nhật không thuộc quyền sở hữu của người dùng hiện tại.');
+    }
+    try {
+      fs.chmodSync(root, 0o700);
+    } catch {
+      // Ignore on filesystems without POSIX chmod
+    }
+  } else {
+    fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  }
+  const sessionDir = fs.mkdtempSync(path.join(root, prefix));
+  try {
+    fs.chmodSync(sessionDir, 0o700);
+  } catch {
+    // Ignore on filesystems without POSIX chmod
+  }
+  return sessionDir;
 }
 
 /**
@@ -139,10 +170,15 @@ function parseLatestYmlSha512(ymlText, assetName) {
     }
   }
 
-  // Fallback to top-level `sha512:` line
-  const topMatch = text.match(/^sha512:\s*([A-Za-z0-9+/=]+)\s*$/m);
-  if (topMatch) {
-    return { algo: 'sha512', encoding: 'base64', expected: topMatch[1] };
+  // Fallback to top-level `sha512:` only when no target filename was specified
+  // OR when top-level `path:` matches `cleanTarget` (prevents matching AppImage hash for a .deb!)
+  const pathMatch = text.match(/^path:\s*(.+?)\s*$/m);
+  const topPath = pathMatch ? pathMatch[1].replace(/^['"]|['"]$/g, '') : '';
+  if (!cleanTarget || (topPath && topPath === cleanTarget)) {
+    const topMatch = text.match(/^sha512:\s*([A-Za-z0-9+/=]+)\s*$/m);
+    if (topMatch) {
+      return { algo: 'sha512', encoding: 'base64', expected: topMatch[1] };
+    }
   }
   return null;
 }
@@ -196,7 +232,13 @@ function safeRmDir(dir) {
 function downloadFileWithProgress(
   url,
   destPath,
-  { userAgent = 'WordNest-Updater', onProgress, maxRedirects = 5, timeoutMs = 30000 } = {}
+  {
+    userAgent = 'WordNest-Updater',
+    onProgress,
+    maxRedirects = 5,
+    timeoutMs = 30000,
+    maxBytes = 512 * 1024 * 1024,
+  } = {}
 ) {
   return new Promise((resolve, reject) => {
     if (!isAllowedDownloadUrl(url)) {
@@ -204,8 +246,8 @@ function downloadFileWithProgress(
       return;
     }
 
-    fs.mkdirSync(path.dirname(destPath), { recursive: true, mode: 0o755 });
-    const partPath = `${destPath}.part`;
+    fs.mkdirSync(path.dirname(destPath), { recursive: true, mode: 0o700 });
+    const partPath = `${destPath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.part`;
     safeUnlink(partPath);
 
     let redirectsLeft = maxRedirects;
@@ -259,11 +301,17 @@ function downloadFileWithProgress(
           }
 
           const totalBytes = parseInt(String(res.headers['content-length'] || '0'), 10) || 0;
+          if (maxBytes > 0 && totalBytes > maxBytes) {
+            res.resume();
+            fail(new Error('Tệp cập nhật vượt quá dung lượng cho phép.'));
+            return;
+          }
           let transferredBytes = 0;
           const startedAt = Date.now();
           let lastEmit = 0;
 
-          const out = fs.createWriteStream(partPath, { mode: 0o644 });
+          // Use wx (O_CREAT|O_EXCL) so a pre-planted symlink cannot be followed
+          const out = fs.createWriteStream(partPath, { flags: 'wx', mode: 0o600 });
 
           const emitProgress = (force = false) => {
             if (typeof onProgress !== 'function') return;
@@ -281,7 +329,18 @@ function downloadFileWithProgress(
 
           res.on('data', (chunk) => {
             transferredBytes += chunk.length;
+            if (maxBytes > 0 && transferredBytes > maxBytes) {
+              res.destroy();
+              out.destroy();
+              fail(new Error('Tệp cập nhật vượt quá dung lượng cho phép.'));
+              return;
+            }
             emitProgress(false);
+          });
+
+          res.on('aborted', () => {
+            out.destroy();
+            fail(new Error('Kết nối tải bản cập nhật bị ngắt giữa chừng.'));
           });
 
           res.on('error', (err) => {
@@ -296,8 +355,12 @@ function downloadFileWithProgress(
 
           out.on('finish', () => {
             if (settled) return;
+            if (totalBytes > 0 && transferredBytes !== totalBytes) {
+              fail(new Error('Tệp cập nhật tải về chưa đầy đủ (kích thước không khớp).'));
+              return;
+            }
             try {
-              fs.chmodSync(partPath, 0o644);
+              fs.chmodSync(partPath, 0o600);
               fs.renameSync(partPath, destPath);
               emitProgress(true);
               settled = true;
@@ -336,25 +399,100 @@ function execFileAsync(cmd, args, options = {}) {
 }
 
 /**
- * Installs a verified `.deb` package on Ubuntu/Debian via native Polkit `pkexec`.
- * Keeps WordNest alive cleanly if the user cancels the system password prompt.
+ * Normalizes a digest spec into lowercase hex + algorithm name for shell verification tools.
  */
-async function installLinuxDebPackage(debPath, { execFileRunner = execFileAsync } = {}) {
+function toHexDigestSpec(spec) {
+  if (!spec || !spec.algo || !spec.expected) return null;
+  const algo = String(spec.algo).toLowerCase();
+  if (algo !== 'sha256' && algo !== 'sha512') return null;
+  const encoding = spec.encoding === 'base64' ? 'base64' : 'hex';
+  const hex =
+    encoding === 'base64'
+      ? Buffer.from(spec.expected, 'base64').toString('hex').toLowerCase()
+      : String(spec.expected).toLowerCase();
+  const expectedLen = algo === 'sha256' ? 64 : 128;
+  if (!/^[a-f0-9]+$/.test(hex) || hex.length !== expectedLen) return null;
+  return { algo, hex };
+}
+
+/**
+ * Root-boundary Linux .deb verifier + installer script.
+ * Copies the user-owned .deb into a root-owned temp directory (0755 dir / 0644 file so `_apt`
+ * can read it while NO unprivileged user can modify it), re-verifies the exact SHA-256/512
+ * digest as root (closing the Polkit prompt TOCTOU window completely), then installs.
+ */
+const LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT = `
+set -eu
+SRC_DEB="$1"
+ALGO="$2"
+EXPECTED_HEX="$3"
+ROOT_TMP="$(mktemp -d /tmp/wordnest-root-deb-XXXXXX)"
+cleanup() { rm -rf "$ROOT_TMP"; }
+trap cleanup EXIT
+chmod 755 "$ROOT_TMP"
+SAFE_DEB="$ROOT_TMP/wordnest-verified.deb"
+cp -f -- "$SRC_DEB" "$SAFE_DEB"
+chown root:root "$SAFE_DEB"
+chmod 644 "$SAFE_DEB"
+if [ "$ALGO" = "sha512" ]; then
+  ACTUAL_HEX="$(sha512sum -- "$SAFE_DEB" | awk '{print tolower($1)}')"
+else
+  ACTUAL_HEX="$(sha256sum -- "$SAFE_DEB" | awk '{print tolower($1)}')"
+fi
+if [ "$ACTUAL_HEX" != "$EXPECTED_HEX" ]; then
+  echo "Checksum verification failed inside privileged installer" >&2
+  exit 91
+fi
+if command -v apt-get >/dev/null 2>&1; then
+  LC_ALL=C apt-get install -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -- "$SAFE_DEB"
+else
+  LC_ALL=C dpkg -i -- "$SAFE_DEB"
+fi
+`.trim();
+
+/**
+ * Installs a verified `.deb` package on Ubuntu/Debian via native Polkit `pkexec`.
+ * When `expectedSpec` is provided, re-verifies the cryptographic digest inside the root boundary
+ * to eliminate any TOCTOU swap window while the Polkit password dialog is open.
+ */
+async function installLinuxDebPackage(
+  debPath,
+  { expectedSpec = null, execFileRunner = execFileAsync } = {}
+) {
   if (!debPath || !path.isAbsolute(debPath) || !debPath.endsWith('.deb')) {
     return { ok: false, error: 'Đường dẫn gói .deb không hợp lệ.' };
   }
 
-  // Prefer `apt-get install -y /abs/path.deb` so any new dependencies are resolved cleanly
-  let res = await execFileRunner('pkexec', [
-    'apt-get',
-    'install',
-    '-y',
-    '-o',
-    'Dpkg::Options::=--force-confdef',
-    '-o',
-    'Dpkg::Options::=--force-confold',
-    debPath,
-  ]);
+  const hexSpec = toHexDigestSpec(expectedSpec);
+  let res;
+  if (hexSpec) {
+    res = await execFileRunner('pkexec', [
+      '/bin/sh',
+      '-c',
+      LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
+      'wordnest-deb-install',
+      debPath,
+      hexSpec.algo,
+      hexSpec.hex,
+    ]);
+  } else {
+    // Backwards-compatible direct apt-get invocation when caller manages verification externally
+    res = await execFileRunner(
+      'pkexec',
+      [
+        'apt-get',
+        'install',
+        '-y',
+        '-o',
+        'Dpkg::Options::=--force-confdef',
+        '-o',
+        'Dpkg::Options::=--force-confold',
+        '--',
+        debPath,
+      ],
+      { env: { ...process.env, LC_ALL: 'C' } }
+    );
+  }
 
   if (res.errnoCode === 'ENOENT') {
     return {
@@ -368,9 +506,16 @@ async function installLinuxDebPackage(debPath, { execFileRunner = execFileAsync 
     return { ok: false, cancelled: true };
   }
 
-  // Fallback to `dpkg -i` only if apt-get itself wasn't found or failed with lock/missing apt
-  if (res.code !== 0 && /apt-get.*not found/i.test(res.stderr)) {
-    res = await execFileRunner('pkexec', ['dpkg', '-i', debPath]);
+  if (res.code === 91) {
+    return {
+      ok: false,
+      error: 'Kiểm tra toàn vẹn SHA-256 trong bước cài đặt thất bại. Vui lòng thử lại.',
+    };
+  }
+
+  // Fallback to `dpkg -i` only if apt-get itself wasn't found in non-script mode
+  if (!hexSpec && res.code !== 0 && /apt-get.*not found/i.test(res.stderr)) {
+    res = await execFileRunner('pkexec', ['dpkg', '-i', '--', debPath]);
     if (res.code === 126) {
       return { ok: false, cancelled: true };
     }
@@ -400,19 +545,25 @@ BACKUP_APP="$WN_BACKUP_APP"
 CLEANUP_DIR="$WN_CLEANUP_DIR"
 
 i=0
+exited=0
 while [ "$i" -lt 75 ]; do
   if ! kill -0 "$OLD_PID" 2>/dev/null; then
+    exited=1
     break
   fi
   sleep 0.2
   i=$((i + 1))
 done
+if [ "$exited" -ne 1 ]; then
+  exit 1
+fi
 
 rm -rf "$BACKUP_APP"
 if mv "$TARGET_APP" "$BACKUP_APP"; then
   if mv "$NEW_APP" "$TARGET_APP"; then
     rm -rf "$BACKUP_APP"
   else
+    rm -rf "$TARGET_APP" || true
     mv "$BACKUP_APP" "$TARGET_APP" || true
     exit 1
   fi
@@ -438,9 +589,62 @@ function findExtractedAppBundle(extractDir) {
   return null;
 }
 
-function escapePosixSingleQuote(str) {
-  return `'${String(str).replace(/'/g, "'\\''")}'`;
-}
+/**
+ * Static privileged macOS update script run via osascript `on run argv` (zero string interpolation).
+ * Copies the .zip into a root-owned private directory, re-verifies SHA-256/512 as root, extracts
+ * via ditto, and atomically replaces the target .app bundle.
+ */
+const MAC_PRIVILEGED_ZIP_SWAP_SCRIPT = `
+set -eu
+ZIP_PATH="$1"
+TARGET_APP="$2"
+ALGO="$3"
+EXPECTED_HEX="$4"
+ROOT_STAGE="$(mktemp -d /tmp/wordnest-mac-root-XXXXXX)"
+cleanup() { rm -rf "$ROOT_STAGE"; }
+trap cleanup EXIT
+chmod 700 "$ROOT_STAGE"
+SAFE_ZIP="$ROOT_STAGE/update.zip"
+cp -f -- "$ZIP_PATH" "$SAFE_ZIP"
+chmod 600 "$SAFE_ZIP"
+if [ -n "$EXPECTED_HEX" ]; then
+  if [ "$ALGO" = "sha512" ]; then
+    ACTUAL_HEX="$(/usr/bin/shasum -a 512 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
+  else
+    ACTUAL_HEX="$(/usr/bin/shasum -a 256 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
+  fi
+  if [ "$ACTUAL_HEX" != "$EXPECTED_HEX" ]; then
+    echo "Checksum verification failed inside privileged macOS installer" >&2
+    exit 91
+  fi
+fi
+EXTRACT_DIR="$ROOT_STAGE/extracted"
+mkdir -p "$EXTRACT_DIR"
+/usr/bin/ditto -xk "$SAFE_ZIP" "$EXTRACT_DIR"
+NEW_APP=""
+for cand in "$EXTRACT_DIR"/*.app; do
+  if [ -d "$cand/Contents/MacOS" ]; then
+    NEW_APP="$cand"
+    break
+  fi
+done
+if [ -z "$NEW_APP" ]; then
+  echo "No valid .app bundle found in archive" >&2
+  exit 92
+fi
+/usr/bin/xattr -dr com.apple.quarantine "$NEW_APP" 2>/dev/null || true
+BACKUP_APP="\${TARGET_APP}.old-$$"
+rm -rf "$BACKUP_APP"
+mv "$TARGET_APP" "$BACKUP_APP"
+if mv "$NEW_APP" "$TARGET_APP"; then
+  rm -rf "$BACKUP_APP"
+else
+  rm -rf "$TARGET_APP" || true
+  mv "$BACKUP_APP" "$TARGET_APP" || true
+  exit 1
+fi
+/usr/bin/xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
+`.trim();
 
 /**
  * Extracts a verified macOS Universal `.zip` via `ditto`, flushes WordNest data,
@@ -449,6 +653,8 @@ function escapePosixSingleQuote(str) {
 async function installMacZipUpdate({
   zipPath,
   targetAppPath,
+  stagingBaseDir,
+  expectedSpec = null,
   pid = process.pid,
   onBeforeExit,
   execFileRunner = execFileAsync,
@@ -457,27 +663,6 @@ async function installMacZipUpdate({
   if (!targetAppPath || !targetAppPath.endsWith('.app')) {
     return { ok: false, error: 'Không xác định được thư mục WordNest.app để cập nhật.' };
   }
-
-  const stagingDir = path.join(os.tmpdir(), 'wordnest-updates', `mac-stage-${Date.now()}`);
-  fs.mkdirSync(stagingDir, { recursive: true, mode: 0o700 });
-
-  const dittoRes = await execFileRunner('/usr/bin/ditto', ['-xk', zipPath, stagingDir]);
-  if (dittoRes.code !== 0) {
-    safeRmDir(stagingDir);
-    return {
-      ok: false,
-      error: 'Không thể giải nén bản cập nhật macOS (.zip). Vui lòng thử lại.',
-    };
-  }
-
-  const newAppPath = findExtractedAppBundle(stagingDir);
-  if (!newAppPath) {
-    safeRmDir(stagingDir);
-    return { ok: false, error: 'Gói cập nhật macOS không chứa ứng dụng WordNest.app hợp lệ.' };
-  }
-
-  // Best-effort strip quarantine attribute (Node downloads normally have none, but guard anyway)
-  await execFileRunner('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', newAppPath]);
 
   const parentDir = path.dirname(targetAppPath);
   const backupAppPath = `${targetAppPath}.old-${Date.now()}`;
@@ -491,6 +676,28 @@ async function installMacZipUpdate({
   }
 
   if (parentWritable) {
+    const stagingDir = createPrivateUpdateSessionDir(
+      stagingBaseDir || path.join(os.tmpdir(), 'wordnest-updates'),
+      'mac-stage-'
+    );
+
+    const dittoRes = await execFileRunner('/usr/bin/ditto', ['-xk', zipPath, stagingDir]);
+    if (dittoRes.code !== 0) {
+      safeRmDir(stagingDir);
+      return {
+        ok: false,
+        error: 'Không thể giải nén bản cập nhật macOS (.zip). Vui lòng thử lại.',
+      };
+    }
+
+    const newAppPath = findExtractedAppBundle(stagingDir);
+    if (!newAppPath) {
+      safeRmDir(stagingDir);
+      return { ok: false, error: 'Gói cập nhật macOS không chứa ứng dụng WordNest.app hợp lệ.' };
+    }
+
+    await execFileRunner('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', newAppPath]);
+
     if (typeof onBeforeExit === 'function') {
       await onBeforeExit();
     }
@@ -512,38 +719,46 @@ async function installMacZipUpdate({
   }
 
   // Non-writable /Applications (standard non-admin macOS user):
-  // Prompt native macOS Administrator dialog via osascript before exiting
-  const scriptPath = path.join(stagingDir, 'swap.sh');
-  const scriptBody = [
-    '#!/bin/sh',
-    'set -e',
-    `TARGET_APP=${escapePosixSingleQuote(targetAppPath)}`,
-    `NEW_APP=${escapePosixSingleQuote(newAppPath)}`,
-    `BACKUP_APP=${escapePosixSingleQuote(backupAppPath)}`,
-    'rm -rf "$BACKUP_APP"',
-    'mv "$TARGET_APP" "$BACKUP_APP"',
-    'if mv "$NEW_APP" "$TARGET_APP"; then',
-    '  rm -rf "$BACKUP_APP"',
-    'else',
-    '  mv "$BACKUP_APP" "$TARGET_APP" || true',
-    '  exit 1',
-    'fi',
-    'xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true',
-  ].join('\n');
-  fs.writeFileSync(scriptPath, scriptBody, { encoding: 'utf8', mode: 0o700 });
-
+  // Pass all arguments strictly via AppleScript `on run argv` + `quoted form of` (zero interpolation)
+  // and re-verify the .zip digest inside the elevated root helper to eliminate TOCTOU attacks.
   if (typeof onBeforeExit === 'function') {
     await onBeforeExit();
   }
 
-  const osaCmd = `do shell script ${JSON.stringify(`/bin/sh ${escapePosixSingleQuote(scriptPath)}`)} with administrator privileges`;
-  const osaRes = await execFileRunner('/usr/bin/osascript', ['-e', osaCmd]);
+  const hexSpec = toHexDigestSpec(expectedSpec);
+  const appleScript = [
+    'on run argv',
+    '  set shScript to item 1 of argv',
+    '  set zipArg to item 2 of argv',
+    '  set targetArg to item 3 of argv',
+    '  set algoArg to item 4 of argv',
+    '  set hashArg to item 5 of argv',
+    '  set cmd to "/bin/sh -c " & quoted form of shScript & " wordnest-mac-swap " & quoted form of zipArg & " " & quoted form of targetArg & " " & quoted form of algoArg & " " & quoted form of hashArg',
+    '  do shell script cmd with administrator privileges',
+    'end run',
+  ].join('\n');
+
+  const osaRes = await execFileRunner('/usr/bin/osascript', [
+    '-e',
+    appleScript,
+    '--',
+    MAC_PRIVILEGED_ZIP_SWAP_SCRIPT,
+    zipPath,
+    targetAppPath,
+    hexSpec ? hexSpec.algo : '',
+    hexSpec ? hexSpec.hex : '',
+  ]);
   safeUnlink(zipPath);
-  safeRmDir(stagingDir);
 
   if (osaRes.code !== 0) {
     if (/User canceled|-128/i.test(osaRes.stderr)) {
       return { ok: false, cancelled: true };
+    }
+    if (osaRes.code === 91) {
+      return {
+        ok: false,
+        error: 'Kiểm tra toàn vẹn SHA-256 trong bước cài đặt macOS thất bại. Vui lòng thử lại.',
+      };
     }
     return {
       ok: false,
@@ -611,6 +826,7 @@ function resolveEmbeddedNodeExecPath({
 
 module.exports = {
   MAC_ATOMIC_SWAP_SCRIPT,
+  createPrivateUpdateSessionDir,
   detectInstallStrategy,
   downloadFileWithProgress,
   installLinuxDebPackage,

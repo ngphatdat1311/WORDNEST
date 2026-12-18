@@ -55,13 +55,22 @@ describe('Universal 3-OS Zero-Cost In-App Self-Updater', () => {
       }),
       'darwin-zip-swap'
     );
-    // Mounted read-only DMG should NOT attempt in-place swap
+    // Mounted read-only DMG and macOS AppTranslocation should NOT attempt in-place swap
     assert.equal(
       selfUpdater.detectInstallStrategy({
         isPackaged: true,
         platform: 'darwin',
         arch: 'arm64',
         execPath: '/Volumes/WordNest 2.6.0/WordNest.app/Contents/MacOS/WordNest',
+      }),
+      'external'
+    );
+    assert.equal(
+      selfUpdater.detectInstallStrategy({
+        isPackaged: true,
+        platform: 'darwin',
+        arch: 'arm64',
+        execPath: '/private/var/folders/xx/yy/T/AppTranslocation/ABC123/d/WordNest.app/Contents/MacOS/WordNest',
       }),
       'external'
     );
@@ -146,6 +155,17 @@ files:
       assert.ok(ymlSpec);
       assert.equal((await selfUpdater.verifyFileDigest(tmpFile, ymlSpec)).ok, true);
 
+      // Must NOT fall back to top-level AppImage sha512 when looking up a .deb asset
+      const linuxYml = `
+version: 2.6.0
+files:
+  - url: WordNest-2.6.0.AppImage
+    sha512: ${expectedSha512B64}
+path: WordNest-2.6.0.AppImage
+sha512: ${expectedSha512B64}
+`;
+      assert.equal(selfUpdater.parseLatestYmlSha512(linuxYml, 'wordnest_2.6.0_amd64.deb'), null);
+
       // Tamper 1 byte -> must fail verification
       fs.writeFileSync(tmpFile, Buffer.from('wordnest-TAMPERED-release-binary-payload'));
       assert.equal((await selfUpdater.verifyFileDigest(tmpFile, sha256Spec)).ok, false);
@@ -190,6 +210,23 @@ files:
     });
     assert.equal(missingRes.ok, false);
     assert.ok(missingRes.error?.includes('pkexec'));
+
+    // With expectedSpec, pkexec runs the root-verified copy+sha256+install script (closes TOCTOU)
+    const verifiedCalls: Array<{ cmd: string; args: string[] }> = [];
+    const fakeHex = 'a'.repeat(64);
+    const verifiedRes = await selfUpdater.installLinuxDebPackage('/private/wordnest_2.6.5_amd64.deb', {
+      expectedSpec: { algo: 'sha256', encoding: 'hex', expected: fakeHex },
+      execFileRunner: async (cmd: string, args: string[]) => {
+        verifiedCalls.push({ cmd, args });
+        return { error: null, code: 0, errnoCode: null, stdout: '', stderr: '' };
+      },
+    });
+    assert.equal(verifiedRes.ok, true);
+    assert.equal(verifiedCalls[0].cmd, 'pkexec');
+    assert.equal(verifiedCalls[0].args[0], '/bin/sh');
+    assert.equal(verifiedCalls[0].args[4], '/private/wordnest_2.6.5_amd64.deb');
+    assert.equal(verifiedCalls[0].args[5], 'sha256');
+    assert.equal(verifiedCalls[0].args[6], fakeHex);
   });
 
   it('prepares macOS atomic .app swap using env vars (zero shell interpolation) and flushes before exit', async () => {

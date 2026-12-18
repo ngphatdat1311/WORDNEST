@@ -1,15 +1,16 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { spawn } = require('child_process');
 const path = require('path');
 const http = require('http');
 const https = require('https');
 const net = require('net');
-const os = require('os');
 const fs = require('fs');
 const { createBackupVaultManager } = require('./backup-vault');
 const { createDurableStorage, isValidJsonObjectString } = require('./durable-storage');
+const { createDesktopSecretStore } = require('./secret-store');
 const {
+  createPrivateUpdateSessionDir,
   detectInstallStrategy,
   downloadFileWithProgress,
   installLinuxDebPackage,
@@ -32,6 +33,7 @@ const GITHUB_OWNER = 'ngphatdat1311';
 const GITHUB_REPO = 'WORDNEST';
 
 let durableStorage = null;
+let secretStore = null;
 let backupVault = null;
 let vaultDebounceTimer = null;
 let pendingVaultPayload = null;
@@ -93,15 +95,28 @@ function ensureDurableStorage() {
   return durableStorage;
 }
 
+function ensureSecretStore() {
+  if (!secretStore) {
+    secretStore = createDesktopSecretStore({
+      userDataDir: app.getPath('userData'),
+      safeStorage,
+    });
+  }
+  return secretStore;
+}
+
 function setupStorageIpc() {
   const store = ensureDurableStorage();
+  const secrets = ensureSecretStore();
 
   ipcMain.on('wordnest:storage-get-sync', (event, key) => {
     if (!isTrustedIpcSender(event)) {
       event.returnValue = null;
       return;
     }
-    event.returnValue = store.readSafe(key);
+    const raw = store.readSafe(key);
+    event.returnValue =
+      raw && key === 'wordnest-v2-storage' ? secrets.rehydrateIntoStorageJson(raw) : raw;
   });
 
   ipcMain.on('wordnest:storage-set-sync', (event, key, value) => {
@@ -109,7 +124,9 @@ function setupStorageIpc() {
       event.returnValue = false;
       return;
     }
-    const strVal = String(value);
+    const rawVal = String(value);
+    const strVal =
+      key === 'wordnest-v2-storage' ? secrets.stripAndSealFromStorageJson(rawVal) : rawVal;
     const ok = store.writeSyncSafe(key, strVal);
     if (ok && key === 'wordnest-v2-storage') {
       pendingVaultPayload = strVal;
@@ -120,7 +137,9 @@ function setupStorageIpc() {
 
   ipcMain.handle('wordnest:storage-set', async (event, key, value) => {
     if (!isTrustedIpcSender(event)) return false;
-    const strVal = String(value);
+    const rawVal = String(value);
+    const strVal =
+      key === 'wordnest-v2-storage' ? secrets.stripAndSealFromStorageJson(rawVal) : rawVal;
     const ok = await store.writeQueued(key, strVal);
     if (ok && key === 'wordnest-v2-storage') {
       scheduleContinuousVaultBackup(strVal);
@@ -130,6 +149,9 @@ function setupStorageIpc() {
 
   ipcMain.handle('wordnest:storage-remove', async (event, key) => {
     if (!isTrustedIpcSender(event)) return false;
+    if (key === 'wordnest-v2-storage') {
+      secrets.clearSecrets();
+    }
     return store.removeSafe(key);
   });
 
@@ -177,12 +199,46 @@ function setupBackupVaultIpc() {
       // Ignore unavailable platform path
     }
   }
+  const forbiddenSubtrees = [];
+  try {
+    const homeDir = app.getPath('home');
+    if (homeDir) {
+      forbiddenSubtrees.push(
+        path.join(homeDir, '.ssh'),
+        path.join(homeDir, '.gnupg'),
+        path.join(homeDir, '.config'),
+        path.join(homeDir, '.aws')
+      );
+    }
+  } catch {
+    // Ignore unavailable home path
+  }
+  if (process.platform === 'win32') {
+    const winRoot = process.env.SystemRoot || 'C:\\Windows';
+    forbiddenSubtrees.push(winRoot, 'C:\\Program Files', 'C:\\Program Files (x86)');
+  } else {
+    forbiddenSubtrees.push('/etc', '/usr', '/bin', '/sbin', '/var', '/System', '/Library');
+  }
+
   backupVault = createBackupVaultManager({
     userDataDir: app.getPath('userData'),
     defaultVaultDir,
     safeStorage,
     forbiddenDirs,
+    forbiddenSubtrees,
   });
+
+  // Only allow vault-setup to target defaultVaultDir, current persisted vaultDir,
+  // or a directory explicitly chosen by the user via OS native dialog.
+  const normalizeDirKey = (dir) => {
+    const resolved = path.resolve(String(dir || ''));
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  const approvedVaultDirs = new Set([normalizeDirKey(defaultVaultDir)]);
+  const initialVaultDir = backupVault.getStatus()?.vaultDir;
+  if (initialVaultDir) {
+    approvedVaultDirs.add(normalizeDirKey(initialVaultDir));
+  }
 
   ipcMain.handle('wordnest:vault-status', (event) => {
     if (!isTrustedIpcSender(event)) return null;
@@ -197,11 +253,19 @@ function setupBackupVaultIpc() {
       properties: ['openDirectory', 'createDirectory'],
     });
     if (result.canceled || !result.filePaths[0]) return { canceled: true };
+    approvedVaultDirs.add(normalizeDirKey(result.filePaths[0]));
     return { canceled: false, path: result.filePaths[0] };
   });
 
   ipcMain.handle('wordnest:vault-setup', (event, opts) => {
     if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
+    const requestedDir = typeof opts?.vaultDir === 'string' ? opts.vaultDir.trim() : '';
+    if (requestedDir && !approvedVaultDirs.has(normalizeDirKey(requestedDir))) {
+      return {
+        ok: false,
+        error: 'Vui lòng chọn thư mục sao lưu qua nút "Chọn thư mục" của hệ thống.',
+      };
+    }
     const res = backupVault.setupVault(opts || {});
     if (res.ok) {
       // Immediately create the first encrypted compressed snapshot from current stored data
@@ -220,11 +284,12 @@ function setupBackupVaultIpc() {
 
   ipcMain.handle('wordnest:vault-backup-now', (event, rawJson) => {
     if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
-    const payload = rawJson || ensureDurableStorage().readSafe('wordnest-v2-storage');
-    if (!payload || !isValidJsonObjectString(String(payload))) {
+    const rawPayload = rawJson || ensureDurableStorage().readSafe('wordnest-v2-storage');
+    if (!rawPayload || !isValidJsonObjectString(String(rawPayload))) {
       return { ok: false, error: 'Dữ liệu sao lưu không hợp lệ hoặc trống.' };
     }
-    return backupVault.writeContinuousBackup(String(payload));
+    const safePayload = ensureSecretStore().stripAndSealFromStorageJson(String(rawPayload));
+    return backupVault.writeContinuousBackup(safePayload);
   });
 
   ipcMain.handle('wordnest:vault-unlock', (event, password, action) => {
@@ -278,6 +343,10 @@ function isAllowedCaptureOrigin(origin) {
 
 function startExtensionCaptureServer() {
   if (captureServer) return;
+  const captureTimestamps = [];
+  const CAPTURE_RATE_LIMIT_MAX = 60;
+  const CAPTURE_RATE_WINDOW_MS = 60_000;
+
   captureServer = http.createServer((req, res) => {
     // Reject DNS rebinding via Host header check
     const host = String(req.headers.host || '').toLowerCase();
@@ -315,6 +384,17 @@ function startExtensionCaptureServer() {
       res.end();
       return;
     }
+
+    const now = Date.now();
+    while (captureTimestamps.length > 0 && now - captureTimestamps[0] >= CAPTURE_RATE_WINDOW_MS) {
+      captureTimestamps.shift();
+    }
+    if (captureTimestamps.length >= CAPTURE_RATE_LIMIT_MAX) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '60' });
+      res.end(JSON.stringify({ ok: false, error: 'Too many requests' }));
+      return;
+    }
+    captureTimestamps.push(now);
 
     const ct = String(req.headers['content-type'] || '').toLowerCase();
     if (!ct.includes('application/json')) {
@@ -375,6 +455,9 @@ function startExtensionCaptureServer() {
     });
   });
 
+  captureServer.headersTimeout = 5000;
+  captureServer.requestTimeout = 5000;
+
   captureServer.on('error', (err) => {
     console.warn('[WordNest Extension Capture]', err.message);
     captureServer = null;
@@ -387,6 +470,9 @@ function stopExtensionCaptureServer() {
   if (captureServer) {
     try {
       captureServer.close();
+      if (typeof captureServer.closeAllConnections === 'function') {
+        captureServer.closeAllConnections();
+      }
     } catch {
       // Ignore cleanup errors
     }
@@ -411,20 +497,67 @@ function findFreePort(startPort = 3210, attempts = 0) {
   });
 }
 
-function waitForServer(url, timeoutMs = 20000) {
+function waitForServer(url, timeoutMs = 20000, signal) {
   const started = Date.now();
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let retryTimer = null;
+    let activeReq = null;
+
+    const cleanup = () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      if (activeReq) {
+        try {
+          activeReq.destroy();
+        } catch {
+          // Ignore
+        }
+        activeReq = null;
+      }
+      if (signal) {
+        signal.removeEventListener('abort', onAbort);
+      }
+    };
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('WordNest local server startup aborted'));
+    };
+
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
     const check = () => {
+      if (settled) return;
       const req = http.get(url, (res) => {
         res.resume();
+        if (settled) return;
+        settled = true;
+        activeReq = null;
+        cleanup();
         resolve();
       });
+      activeReq = req;
       req.on('error', () => {
+        if (activeReq === req) activeReq = null;
+        if (settled) return;
         if (Date.now() - started > timeoutMs) {
+          settled = true;
+          cleanup();
           reject(new Error('WordNest local server timed out'));
           return;
         }
-        setTimeout(check, 200);
+        retryTimer = setTimeout(check, 200);
       });
       req.setTimeout(1500, () => {
         req.destroy();
@@ -503,9 +636,10 @@ async function startEmbeddedServer() {
         );
         setTimeout(() => {
           if (!isAppQuitting && !serverProcess && !serverStartPromise) {
-            startEmbeddedServer().catch((err) =>
-              console.error('[WordNest Server Auto-Restart Failed]', err)
-            );
+            startEmbeddedServer().catch((err) => {
+              activeServerPort = null;
+              console.error('[WordNest Server Auto-Restart Failed]', err);
+            });
           }
         }, 600 * serverCrashRetries);
       }
@@ -518,9 +652,10 @@ async function startEmbeddedServer() {
     });
 
     let checkExit = null;
+    const waitAbort = new AbortController();
     try {
       await Promise.race([
-        waitForServer(url),
+        waitForServer(url, 20000, waitAbort.signal),
         new Promise((_resolve, reject) => {
           checkExit = setInterval(() => {
             if (exitedEarly) {
@@ -536,6 +671,7 @@ async function startEmbeddedServer() {
         }),
       ]);
     } catch (err) {
+      activeServerPort = null;
       // Kill any hung child process so it does not remain orphaned holding the port
       if (serverProcess && !serverProcess.killed) {
         try {
@@ -547,6 +683,7 @@ async function startEmbeddedServer() {
       }
       throw err;
     } finally {
+      waitAbort.abort();
       if (checkExit) {
         clearInterval(checkExit);
         checkExit = null;
@@ -676,23 +813,29 @@ function createWindow(appUrl) {
   // Open external links in system browser while allowing YouTube iframe embeds
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) {
-      shell.openExternal(url);
+      shell.openExternal(url).catch(() => {});
     }
     return { action: 'deny' };
   });
 
-  // Prevent top-level navigation away from the embedded local origin
-  mainWindow.webContents.on('will-navigate', (event, navUrl) => {
+  // Prevent top-level navigation or HTTP redirects away from the embedded local origin
+  const guardTopLevelNavigation = (event, navUrl) => {
     const allowedOrigin = getAllowedAppOrigin();
     try {
       const parsed = new URL(navUrl);
       if (allowedOrigin && parsed.origin === allowedOrigin) return;
       event.preventDefault();
       if (isSafeExternalUrl(navUrl)) {
-        shell.openExternal(navUrl);
+        shell.openExternal(navUrl).catch(() => {});
       }
     } catch {
       event.preventDefault();
+    }
+  };
+  mainWindow.webContents.on('will-navigate', guardTopLevelNavigation);
+  mainWindow.webContents.on('will-redirect', (event, navUrl, _isInPlace, isMainFrame) => {
+    if (isMainFrame) {
+      guardTopLevelNavigation(event, navUrl);
     }
   });
 
@@ -718,8 +861,8 @@ function createWindow(appUrl) {
     }
   });
 
-  mainWindow.webContents.on('did-start-navigation', (_event, _url, _isInPlace, isMainFrame) => {
-    if (isMainFrame) {
+  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) {
       rendererExtensionReady = false;
     }
   });
@@ -782,17 +925,26 @@ function createWindow(appUrl) {
 }
 
 function compareSemver(a, b) {
-  const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const len = Math.max(pa.length, pb.length, 3);
+  const parse = (ver) => {
+    const clean = String(ver || '').replace(/^v/i, '').trim();
+    const withoutBuild = clean.split('+')[0] || '';
+    const [core, pre = ''] = withoutBuild.split('-');
+    const nums = core.split('.').map((n) => parseInt(n, 10) || 0);
+    return { nums, pre };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.nums.length, pb.nums.length, 3);
   for (let i = 0; i < len; i++) {
-    const diff = (pa[i] || 0) - (pb[i] || 0);
+    const diff = (pa.nums[i] || 0) - (pb.nums[i] || 0);
     if (diff !== 0) return diff;
   }
-  return 0;
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  return pa.pre.localeCompare(pb.pre);
 }
 
-function fetchHttpsText(hostname, reqPath, headers = {}) {
+function fetchHttpsText(hostname, reqPath, headers = {}, maxBytes = 2 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const req = https.get(
       {
@@ -804,17 +956,34 @@ function fetchHttpsText(hostname, reqPath, headers = {}) {
         },
       },
       (res) => {
-        let body = '';
-        res.setEncoding('utf8');
+        const chunks = [];
+        let total = 0;
+        let settled = false;
         res.on('data', (chunk) => {
-          body += chunk;
+          if (settled) return;
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          total += buf.length;
+          if (total > maxBytes) {
+            settled = true;
+            res.destroy();
+            reject(new Error(`HTTPS ${hostname} response exceeded size limit`));
+            return;
+          }
+          chunks.push(buf);
+        });
+        res.on('error', (err) => {
+          if (settled) return;
+          settled = true;
+          reject(err);
         });
         res.on('end', () => {
+          if (settled) return;
+          settled = true;
           if (res.statusCode !== 200) {
             reject(new Error(`HTTPS ${hostname} HTTP ${res.statusCode}`));
             return;
           }
-          resolve(body);
+          resolve(Buffer.concat(chunks).toString('utf8'));
         });
       }
     );
@@ -838,7 +1007,7 @@ function extractChangelogForVersion(md, ver) {
   const cleanVer = String(ver || '').replace(/^v/i, '').trim();
   if (!cleanVer || !md) return '';
   const lines = md.replace(/\r\n/g, '\n').split('\n');
-  const escaped = cleanVer.replace(/\./g, '\\.');
+  const escaped = cleanVer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`, 'i');
   let collecting = false;
   const out = [];
@@ -967,7 +1136,11 @@ async function performQuitAndInstall() {
   autoUpdater.quitAndInstall(true, true);
 }
 
-async function resolveAssetIntegritySpec(release, asset, strategy) {
+function getPrivateUpdatesDir() {
+  return path.join(app.getPath('userData'), 'updates');
+}
+
+async function resolveAssetIntegritySpec(release, asset, strategy, sessionDir) {
   const direct = parseExpectedDigest(asset?.digest);
   if (direct) return direct;
 
@@ -977,10 +1150,11 @@ async function resolveAssetIntegritySpec(release, asset, strategy) {
   const ymlAsset = assets.find((a) => String(a?.name || '').toLowerCase() === ymlName);
   if (ymlAsset?.browser_download_url) {
     try {
-      const ymlPath = path.join(os.tmpdir(), 'wordnest-updates', `${Date.now()}-${ymlName}`);
+      const ymlPath = path.join(sessionDir, `${Date.now()}-${ymlName}`);
       await downloadFileWithProgress(ymlAsset.browser_download_url, ymlPath, {
         userAgent: `WordNest-Desktop/${app.getVersion()}`,
         timeoutMs: 10000,
+        maxBytes: 1024 * 1024,
       });
       const ymlText = fs.readFileSync(ymlPath, 'utf8');
       try {
@@ -1000,21 +1174,34 @@ async function resolveAssetIntegritySpec(release, asset, strategy) {
 async function runCustomInAppSelfUpdate(strategy) {
   if (selfUpdateInProgress) return { ok: true };
   selfUpdateInProgress = true;
+  let sessionDir = null;
   let downloadedPath = null;
 
   try {
     const release = latestReleaseCache || (await fetchLatestGithubRelease());
     latestReleaseCache = release;
+    const latestTag = String(release?.tag_name || '').replace(/^v/i, '').trim();
+    const currentVer = app.getVersion();
+    if (!latestTag || compareSemver(latestTag, currentVer) <= 0) {
+      emitUpdaterState({
+        status: 'up-to-date',
+        latestVersion: currentVer,
+        error: undefined,
+        installHint: undefined,
+      });
+      return { ok: false, error: 'Ứng dụng đã ở phiên bản mới nhất.' };
+    }
+
     const asset = pickSelfUpdateAsset(release, strategy);
     if (!asset) {
       selfUpdateInProgress = false;
       return openExternalUpdateDownload();
     }
 
+    const updatesBaseDir = getPrivateUpdatesDir();
+    sessionDir = createPrivateUpdateSessionDir(updatesBaseDir, 'dl-');
     const safeFileName = path.basename(asset.name).replace(/[^a-zA-Z0-9._-]/g, '_');
-    const updatesDir = path.join(os.tmpdir(), 'wordnest-updates');
-    fs.mkdirSync(updatesDir, { recursive: true, mode: 0o755 });
-    downloadedPath = path.join(updatesDir, safeFileName);
+    downloadedPath = path.join(sessionDir, safeFileName);
 
     emitUpdaterState({
       status: 'downloading',
@@ -1042,14 +1229,9 @@ async function runCustomInAppSelfUpdate(strategy) {
       installHint: 'Đang kiểm tra chữ ký toàn vẹn SHA-256...',
     });
 
-    const expectedSpec = await resolveAssetIntegritySpec(release, asset, strategy);
+    const expectedSpec = await resolveAssetIntegritySpec(release, asset, strategy, sessionDir);
     if (!expectedSpec) {
       // Fail-closed: never auto-install an asset whose cryptographic checksum could not be resolved
-      try {
-        fs.unlinkSync(downloadedPath);
-      } catch {
-        // Ignore cleanup
-      }
       emitUpdaterState({
         status: 'error',
         error:
@@ -1061,11 +1243,6 @@ async function runCustomInAppSelfUpdate(strategy) {
 
     const check = await verifyFileDigest(downloadedPath, expectedSpec);
     if (!check.ok) {
-      try {
-        fs.unlinkSync(downloadedPath);
-      } catch {
-        // Ignore cleanup
-      }
       emitUpdaterState({
         status: 'error',
         error: 'Tệp cập nhật không khớp mã kiểm tra SHA-256 (có thể do lỗi mạng). Vui lòng thử lại.',
@@ -1078,14 +1255,11 @@ async function runCustomInAppSelfUpdate(strategy) {
       emitUpdaterState({
         status: 'installing',
         installHint:
-          'Đang cài đặt gói .deb — vui lòng nhập mật khẩu hệ thống Ubuntu/Linux để hoàn tất...',
+          'Đang sao lưu dữ liệu & cài đặt gói .deb — vui lòng nhập mật khẩu hệ thống Ubuntu/Linux để hoàn tất...',
       });
-      const installRes = await installLinuxDebPackage(downloadedPath);
-      try {
-        fs.unlinkSync(downloadedPath);
-      } catch {
-        // Ignore cleanup
-      }
+      // Flush all pending storage & pre-update snapshot BEFORE dpkg replaces installed files
+      await flushAllBeforeUpdate();
+      const installRes = await installLinuxDebPackage(downloadedPath, { expectedSpec });
       if (installRes.cancelled) {
         emitUpdaterState({ status: 'available', progress: undefined, installHint: undefined });
         return { ok: false, cancelled: true };
@@ -1101,7 +1275,7 @@ async function runCustomInAppSelfUpdate(strategy) {
 
       emitUpdaterState({
         status: 'installing',
-        installHint: 'Cài đặt hoàn tất! Đang sao lưu & khởi động lại WordNest...',
+        installHint: 'Cài đặt hoàn tất! Đang khởi động lại WordNest...',
       });
       await flushAllBeforeUpdate();
       isFlushingBeforeQuit = true;
@@ -1128,6 +1302,8 @@ async function runCustomInAppSelfUpdate(strategy) {
       const macRes = await installMacZipUpdate({
         zipPath: downloadedPath,
         targetAppPath,
+        stagingBaseDir: updatesBaseDir,
+        expectedSpec,
         pid: process.pid,
         onBeforeExit: flushAllBeforeUpdate,
       });
@@ -1154,17 +1330,17 @@ async function runCustomInAppSelfUpdate(strategy) {
 
     return openExternalUpdateDownload();
   } catch (err) {
-    if (downloadedPath) {
-      try {
-        if (fs.existsSync(downloadedPath)) fs.unlinkSync(downloadedPath);
-      } catch {
-        // Ignore cleanup
-      }
-    }
     const msg = err instanceof Error ? err.message : 'Tải & cài đặt bản cập nhật thất bại.';
     emitUpdaterState({ status: 'error', error: msg, installHint: undefined });
     return { ok: false, error: msg };
   } finally {
+    if (sessionDir) {
+      try {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+      } catch {
+        // Ignore cleanup error
+      }
+    }
     selfUpdateInProgress = false;
   }
 }
@@ -1416,6 +1592,24 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    // Deny-by-default Chromium permissions; allow microphone ('media') & fullscreen only for our local app origin
+    if (session?.defaultSession?.setPermissionRequestHandler) {
+      session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+        const allowedOrigin = getAllowedAppOrigin();
+        let reqOrigin = '';
+        try {
+          reqOrigin = new URL(webContents?.getURL() || '').origin;
+        } catch {
+          reqOrigin = '';
+        }
+        const isLocalApp = Boolean(allowedOrigin && reqOrigin === allowedOrigin);
+        if (isLocalApp && (permission === 'media' || permission === 'fullscreen' || permission === 'clipboard-sanitized-write')) {
+          callback(true);
+          return;
+        }
+        callback(false);
+      });
+    }
     setupAppMenu();
     setupStorageIpc();
     setupBackupVaultIpc();
@@ -1444,9 +1638,7 @@ if (!gotLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
-      flushPendingVaultBackup();
-      stopExtensionCaptureServer();
-      stopEmbeddedServer();
+      // Let before-quit run ordered flushAll -> vault backup -> server shutdown
       app.quit();
     }
   });
@@ -1455,10 +1647,18 @@ if (!gotLock) {
     if (!isFlushingBeforeQuit && durableStorage) {
       isFlushingBeforeQuit = true;
       event.preventDefault();
-      durableStorage
-        .flushAll()
-        .catch(() => {})
+      let flushTimeout = null;
+      Promise.race([
+        durableStorage.flushAll().catch(() => {}),
+        new Promise((resolve) => {
+          flushTimeout = setTimeout(resolve, 5000);
+        }),
+      ])
         .finally(() => {
+          if (flushTimeout) {
+            clearTimeout(flushTimeout);
+            flushTimeout = null;
+          }
           if (updateReadyToInstallOnQuit) {
             try {
               durableStorage.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
