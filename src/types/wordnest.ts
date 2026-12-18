@@ -116,6 +116,7 @@ export interface DictationLesson {
   viewsFormatted?: string;
   isCustom?: boolean;
   addedAt: string;
+  updatedAt?: string;
 }
 
 export interface DictationLessonProgress {

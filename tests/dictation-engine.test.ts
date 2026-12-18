@@ -238,6 +238,15 @@ describe('evaluateShadowing', () => {
     assert.equal(r.words[3].matched, false); // "little" missed
     assert.equal(r.words[4].matched, true); // "confession" still aligned!
   });
+
+  it('uses LCS alignment so repeated function words and filler insertions do not misalign', () => {
+    const r = evaluateShadowing(
+      'The cat sat on the mat to sleep.',
+      'um well the cat actually sat on the mat to sleep'
+    );
+    assert.equal(r.score, 100);
+    assert.equal(r.matchedCount, 8);
+  });
 });
 
 describe('Per-Word Inline Dictation, US/UK Tolerance & Progressive Scaffolding', () => {
@@ -307,5 +316,20 @@ describe('Per-Word Inline Dictation, US/UK Tolerance & Progressive Scaffolding',
     const tokens = tokenizeSentence('The constructor runs');
     const evaluated = evaluatePerWordDictation(tokens, ['the', 'constru', ''], 1);
     assert.equal(evaluated.slots[1].status, 'partial');
+  });
+
+  it('normalizes accented English loanwords (café/résumé) and decodes HTML entities in SRT', () => {
+    const tokens = tokenizeSentence('Meet at the café with your résumé.');
+    assert.equal(tokens[3].clean, 'café');
+    assert.equal(tokens[3].normalized, 'cafe');
+    assert.equal(tokens[6].clean, 'résumé');
+    assert.equal(tokens[6].normalized, 'resume');
+    assert.equal(isDictationWordMatch('cafe', tokens[3].normalized), true);
+    assert.equal(isDictationWordMatch('café', tokens[3].normalized), true);
+    assert.equal(isDictationWordMatch('resume', tokens[6].normalized), true);
+
+    const srt = '1\n00:00:01,000 --> 00:00:03,000\nTom &amp; Jerry&#39;s &quot;café&quot;\n';
+    const parsed = parseSrtOrLrc(srt, 10);
+    assert.equal(parsed[0]?.text, `Tom & Jerry's "café"`);
   });
 });

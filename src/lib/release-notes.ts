@@ -109,7 +109,7 @@ export function extractChangelogSection(changelogMd: string, version: string): s
   const cleanVer = String(version || '').replace(/^v/i, '').trim();
   if (!cleanVer) return '';
   const lines = String(changelogMd || '').replace(/\r\n/g, '\n').split('\n');
-  const escaped = cleanVer.replace(/\./g, '\\.');
+  const escaped = cleanVer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`, 'i');
 
   let collecting = false;

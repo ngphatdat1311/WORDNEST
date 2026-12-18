@@ -21,6 +21,10 @@ function safeNum(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 }
 
+function asArray<T>(v: unknown): T[] {
+  return Array.isArray(v) ? (v as T[]) : [];
+}
+
 function pickNewerWord(a: Partial<WordItem>, b: Partial<WordItem>): Partial<WordItem> {
   const tsA = parseIsoMs(a.updatedAt);
   const tsB = parseIsoMs(b.updatedAt);
@@ -72,10 +76,10 @@ function mergeTombstones(
     }
   };
 
-  for (const t of [...local, ...remote]) add(t);
+  for (const t of [...asArray<DeletedTombstone>(local), ...asArray<DeletedTombstone>(remote)]) add(t);
 
   // Also derive tombstones from trash entries so soft-deletes sync across devices cleanly
-  for (const entry of [...localTrash, ...remoteTrash]) {
+  for (const entry of [...asArray<TrashEntry>(localTrash), ...asArray<TrashEntry>(remoteTrash)]) {
     if (!entry?.data || !entry.deletedAt) continue;
     if (entry.kind === 'word') {
       const w = entry.data as WordItem;
@@ -112,7 +116,7 @@ function mergeFoldersWithRemap(
   const idByNormName = new Map<string, string>();
   const idRemap = new Map<string, string>();
 
-  for (const f of [...local, ...remote]) {
+  for (const f of [...asArray<FolderItem>(local), ...asArray<FolderItem>(remote)]) {
     if (!f?.id || !f?.name) continue;
     const deletedMs = deletedFolders.get(f.id) || 0;
     const folderMs = Math.max(parseIsoMs(f.updatedAt), parseIsoMs(f.createdAt));
@@ -155,7 +159,7 @@ function mergeFoldersWithRemap(
 
 function mergeTrash(local: TrashEntry[] = [], remote: TrashEntry[] = []): TrashEntry[] {
   const byKey = new Map<string, TrashEntry>();
-  for (const t of [...local, ...remote]) {
+  for (const t of [...asArray<TrashEntry>(local), ...asArray<TrashEntry>(remote)]) {
     if (!t?.data) continue;
     const itemId = (t.data as { id?: string }).id;
     if (!itemId) continue;
@@ -266,7 +270,7 @@ function mergeCustomLessons(
   deletedLessons: Map<string, number>
 ): DictationLesson[] {
   const byKey = new Map<string, DictationLesson>();
-  for (const lesson of [...local, ...remote]) {
+  for (const lesson of [...asArray<DictationLesson>(local), ...asArray<DictationLesson>(remote)]) {
     if (!lesson?.id) continue;
     // Never propagate ephemeral browser blob: URLs across devices
     const sanitized: DictationLesson =
@@ -276,15 +280,26 @@ function mergeCustomLessons(
       deletedLessons.get(sanitized.id) || 0,
       sanitized.youtubeId ? deletedLessons.get(`yt:${sanitized.youtubeId}`) || 0 : 0
     );
-    const addedMs = parseIsoMs(sanitized.addedAt);
-    if (deletedMs > 0 && deletedMs >= addedMs) continue;
+    const lessonMs = Math.max(parseIsoMs(sanitized.updatedAt), parseIsoMs(sanitized.addedAt));
+    if (deletedMs > 0 && deletedMs >= lessonMs) continue;
 
     const key = sanitized.youtubeId ? `yt:${sanitized.youtubeId}` : `id:${sanitized.id}`;
     const existing = byKey.get(key);
-    if (
-      !existing ||
-      (sanitized.segments?.length || 0) > (existing.segments?.length || 0)
-    ) {
+    if (!existing) {
+      byKey.set(key, sanitized);
+      continue;
+    }
+
+    const existingMs = Math.max(parseIsoMs(existing.updatedAt), parseIsoMs(existing.addedAt));
+    const hasExplicitUpdate = Boolean(sanitized.updatedAt || existing.updatedAt);
+    if (hasExplicitUpdate && lessonMs !== existingMs) {
+      if (lessonMs > existingMs) {
+        byKey.set(key, sanitized);
+      }
+      continue;
+    }
+
+    if ((sanitized.segments?.length || 0) > (existing.segments?.length || 0)) {
       byKey.set(key, sanitized);
     }
   }
@@ -363,7 +378,7 @@ export function mergeWordNestBackups(
   const validFolderIds = new Set(folders.map((f) => f.id));
 
   const wordByKey = new Map<string, Partial<WordItem>>();
-  for (const w of [...(local.words || []), ...(remote.words || [])]) {
+  for (const w of [...asArray<Partial<WordItem>>(local.words), ...asArray<Partial<WordItem>>(remote.words)]) {
     const key = (w.word || '').trim().toLowerCase();
     if (!key) continue;
 
@@ -461,7 +476,7 @@ export function mergeWordNestBackups(
   });
 
   return {
-    version: '2.5.0',
+    version: '2.6.5',
     exportedAt: new Date().toISOString(),
     words: mergedWords,
     folders,

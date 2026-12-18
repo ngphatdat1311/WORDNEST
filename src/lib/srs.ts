@@ -268,13 +268,19 @@ export function computeSrsNext(
     };
 
     if (rating === 'again') {
-      // Lapse: memory stability shrinks according to FSRS forget formula using pre-update prevD
-      const forgetS =
-        FSRS_W[11] *
-        Math.pow(prevD, -FSRS_W[12]) *
-        (Math.pow(prevS + 1, FSRS_W[13]) - 1) *
-        Math.exp(FSRS_W[14] * (1 - r));
-      stability = clamp(Math.min(prevS, forgetS), 0.2, MAX_SRS_INTERVAL_DAYS);
+      if (elapsed === 0) {
+        // FSRS-5 same-day short-term lapse: S' = S * exp(w17 * (1 - 3 + w18))
+        const shortTermS = prevS * Math.exp(FSRS_W[17] * (1 - 3 + FSRS_W[18]));
+        stability = clamp(Math.min(prevS, shortTermS), 0.2, MAX_SRS_INTERVAL_DAYS);
+      } else {
+        // Long-term lapse: memory stability shrinks according to FSRS forget formula using pre-update prevD
+        const forgetS =
+          FSRS_W[11] *
+          Math.pow(prevD, -FSRS_W[12]) *
+          (Math.pow(prevS + 1, FSRS_W[13]) - 1) *
+          Math.exp(FSRS_W[14] * (1 - r));
+        stability = clamp(Math.min(prevS, forgetS), 0.2, MAX_SRS_INTERVAL_DAYS);
+      }
       reps = 0;
       interval = 1;
       ease = Math.max(1.3, prevEase - 0.2);
@@ -284,12 +290,15 @@ export function computeSrsNext(
       const goodS = calcNextStability(3);
       const easyS = calcNextStability(4);
 
-      const hardInterval = clamp(Math.max(2, stabilityToInterval(hardS)), 1, MAX_SRS_INTERVAL_DAYS);
-      const goodInterval = clamp(
-        Math.max(hardInterval + 1, stabilityToInterval(goodS)),
-        1,
-        MAX_SRS_INTERVAL_DAYS
-      );
+      // For same-day relearning or low-stability (recently lapsed) cards, respect true FSRS 90%
+      // target retention intervals (allowing 1-day review) instead of forcing >= 2/3/4 days.
+      const isShortTermOrLowS = elapsed === 0 || prevS < 2;
+      const hardInterval = isShortTermOrLowS
+        ? stabilityToInterval(hardS)
+        : clamp(Math.max(2, stabilityToInterval(hardS)), 1, MAX_SRS_INTERVAL_DAYS);
+      const goodInterval = isShortTermOrLowS
+        ? clamp(Math.max(hardInterval, stabilityToInterval(goodS)), 1, MAX_SRS_INTERVAL_DAYS)
+        : clamp(Math.max(hardInterval + 1, stabilityToInterval(goodS)), 1, MAX_SRS_INTERVAL_DAYS);
       const easyInterval = clamp(
         Math.max(goodInterval + 1, stabilityToInterval(easyS)),
         1,
@@ -377,8 +386,9 @@ export function buildFlashcardSessionIds(
   }
 
   const ids = pool.map((w) => w.id);
-  if (shuffleSeed > 0) {
-    let s = shuffleSeed * 9301 + 49297;
+  const safeSeed = Number.isFinite(shuffleSeed) ? Math.abs(Math.floor(shuffleSeed)) : 0;
+  if (safeSeed > 0) {
+    let s = (safeSeed * 9301 + 49297) % 233280;
     for (let i = ids.length - 1; i > 0; i--) {
       s = (s * 9301 + 49297) % 233280;
       const j = Math.floor((s / 233280) * (i + 1));

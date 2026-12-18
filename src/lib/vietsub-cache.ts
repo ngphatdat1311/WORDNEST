@@ -16,6 +16,8 @@ const DB_NAME = 'wordnest-vietsub-cache';
 const STORE_NAME = 'lessons';
 const MAX_CACHED_LESSONS = 40;
 
+let vietsubDbPromise: Promise<IDBDatabase | null> | null = null;
+
 /**
  * Lightweight signature for a segment's English text so edited transcripts auto-invalidate stale translations.
  */
@@ -29,15 +31,33 @@ export function segmentTextSignature(text: string): string {
   return `${norm.length}:${(hash >>> 0).toString(36)}`;
 }
 
+/**
+ * Opens and caches a single shared IDBDatabase handle with onclose/onversionchange
+ * cleanup so repeated Vietsub reads/writes never leak IndexedDB connections.
+ */
 function openVietsubDb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !('indexedDB' in window)) {
     return Promise.resolve(null);
   }
-  return new Promise((resolve) => {
+  if (vietsubDbPromise) return vietsubDbPromise;
+
+  const thisPromise = new Promise<IDBDatabase | null>((resolve) => {
     let settled = false;
     const finish = (db: IDBDatabase | null) => {
-      if (settled) return;
+      if (settled) {
+        if (db) {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+        }
+        return;
+      }
       settled = true;
+      if (!db && vietsubDbPromise === thisPromise) {
+        vietsubDbPromise = null;
+      }
       resolve(db);
     };
     const timer = setTimeout(() => finish(null), 1500);
@@ -51,7 +71,27 @@ function openVietsubDb(): Promise<IDBDatabase | null> {
       };
       req.onsuccess = () => {
         clearTimeout(timer);
-        finish(req.result);
+        const db = req.result;
+        if (settled) {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+          return;
+        }
+        db.onclose = () => {
+          if (vietsubDbPromise === thisPromise) vietsubDbPromise = null;
+        };
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch {
+            // Ignore
+          }
+          if (vietsubDbPromise === thisPromise) vietsubDbPromise = null;
+        };
+        finish(db);
       };
       req.onerror = () => {
         clearTimeout(timer);
@@ -66,6 +106,9 @@ function openVietsubDb(): Promise<IDBDatabase | null> {
       finish(null);
     }
   });
+
+  vietsubDbPromise = thisPromise;
+  return thisPromise;
 }
 
 export async function loadLessonVietsubCache(
@@ -85,6 +128,7 @@ export async function loadLessonVietsubCache(
       req.onerror = () => resolve({});
       tx.onabort = () => resolve({});
     } catch {
+      vietsubDbPromise = null;
       resolve({});
     }
   });
@@ -126,6 +170,7 @@ export async function saveLessonVietsubCache(
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();
     } catch {
+      vietsubDbPromise = null;
       resolve();
     }
   });

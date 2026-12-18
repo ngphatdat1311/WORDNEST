@@ -320,17 +320,24 @@ export function alignVietnameseCaptions(
   }
 
   const buckets: string[][] = enSegments.map(() => []);
+  // Two-pointer window over sorted `enSegments` reduces alignment from O(N*M) to O(N+M)
+  let segCursor = 0;
 
   for (const cue of cleanVi) {
     const cueStart = cue.start;
     const cueEnd = Math.max(cueStart + 0.2, cueStart + cue.dur);
     const cueMid = (cueStart + cueEnd) / 2;
 
+    while (segCursor < enSegments.length && enSegments[segCursor].end < cueStart - 0.35) {
+      segCursor++;
+    }
+
     let bestIdx = -1;
     let bestOverlap = 0;
 
-    for (let i = 0; i < enSegments.length; i++) {
+    for (let i = segCursor; i < enSegments.length; i++) {
       const seg = enSegments[i];
+      if (seg.start > cueEnd + 0.35) break;
       const overlap = Math.min(seg.end, cueEnd) - Math.max(seg.start, cueStart);
       if (overlap > bestOverlap) {
         bestOverlap = overlap;
@@ -341,8 +348,9 @@ export function alignVietnameseCaptions(
     // Fallback: match nearest segment containing the cue midpoint within ±0.35s
     if (bestIdx === -1) {
       let bestDist = Infinity;
-      for (let i = 0; i < enSegments.length; i++) {
+      for (let i = segCursor; i < enSegments.length; i++) {
         const seg = enSegments[i];
+        if (seg.start > cueMid + 0.35) break;
         if (cueMid >= seg.start - 0.35 && cueMid <= seg.end + 0.35) {
           const segMid = (seg.start + seg.end) / 2;
           const dist = Math.abs(cueMid - segMid);

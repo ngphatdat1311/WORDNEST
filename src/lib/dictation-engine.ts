@@ -31,6 +31,8 @@ export function extractYoutubeId(input: string): string | null {
  */
 export function normalizeToken(raw: string): string {
   return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[’‘`'"]/g, '')
     .replace(/[-–—]/g, '')
@@ -68,8 +70,10 @@ export function tokenizeSentence(text: string): WordToken[] {
     // Skip pure-punctuation ghost tokens that contain zero letters or digits
     if (!normalized) continue;
 
-    // Match leading punctuation, core word (must start & end with alphanumeric so surrounding quotes stay punctuation), trailing punctuation
-    const m = raw.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9](?:[a-zA-Z0-9'’`,.-]*[a-zA-Z0-9])?)([^a-zA-Z0-9]*)$/);
+    // Match leading punctuation, core word (Unicode-aware so accented loanwords like "café"/"résumé" stay intact), trailing punctuation
+    const m = raw.match(
+      /^([^\p{L}\p{N}]*)([\p{L}\p{N}](?:[\p{L}\p{N}'’`,.-]*[\p{L}\p{N}])?)([^\p{L}\p{N}]*)$/u
+    );
     if (!m) {
       tokens.push({
         raw,
@@ -541,6 +545,12 @@ export function parseSrtOrLrc(
     const end = parseSrtTimestamp(m[2]);
     const text = m[3]
       .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&#x27;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
       .replace(/\n+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -832,8 +842,9 @@ export interface ShadowingWordResult {
 }
 
 /**
- * Evaluates spoken Shadowing transcript against target sentence using greedy forward matching
- * so 1 skipped or misheard word does not cascade errors onto the rest of the sentence.
+ * Evaluates spoken Shadowing transcript against target sentence using exact Longest Common
+ * Subsequence (LCS) dynamic programming so skipped, inserted, or repeated function words
+ * ("the", "to", "a") always align optimally without cascading false errors.
  */
 export function evaluateShadowing(
   targetText: string,
@@ -846,31 +857,53 @@ export function evaluateShadowing(
 } {
   const targetTokens = tokenizeSentence(targetText);
   const spokenNorms = tokenizeSentence(spokenText).map((t) => t.normalized);
+  const n = targetTokens.length;
+  const m = spokenNorms.length;
 
-  let spokenCursor = 0;
-  let matchedCount = 0;
+  if (n === 0) {
+    return { words: [], score: 0, matchedCount: 0, totalCount: 0 };
+  }
 
-  const words: ShadowingWordResult[] = targetTokens.map((token) => {
-    // Look ahead up to 3 words in spoken transcript for resilient alignment
-    const windowEnd = Math.min(spokenNorms.length, spokenCursor + 4);
-    let foundIdx = -1;
-    for (let i = spokenCursor; i < windowEnd; i++) {
-      if (isDictationWordMatch(spokenNorms[i], token.normalized)) {
-        foundIdx = i;
-        break;
+  // dp[i][j] = length of LCS between targetTokens[i..] and spokenNorms[j..]
+  const dp: Uint16Array[] = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    const targetNorm = targetTokens[i].normalized;
+    const row = dp[i];
+    const nextRow = dp[i + 1];
+    for (let j = m - 1; j >= 0; j--) {
+      if (isDictationWordMatch(spokenNorms[j], targetNorm)) {
+        row[j] = nextRow[j + 1] + 1;
+      } else {
+        row[j] = nextRow[j] >= row[j + 1] ? nextRow[j] : row[j + 1];
       }
     }
+  }
 
-    if (foundIdx !== -1) {
+  const matchedFlags = new Uint8Array(n);
+  let i = 0;
+  let j = 0;
+  let matchedCount = 0;
+  while (i < n && j < m) {
+    if (
+      isDictationWordMatch(spokenNorms[j], targetTokens[i].normalized) &&
+      dp[i][j] === dp[i + 1][j + 1] + 1
+    ) {
+      matchedFlags[i] = 1;
       matchedCount++;
-      spokenCursor = foundIdx + 1;
-      return { token, matched: true };
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i++;
+    } else {
+      j++;
     }
+  }
 
-    return { token, matched: false };
-  });
+  const words: ShadowingWordResult[] = targetTokens.map((token, idx) => ({
+    token,
+    matched: matchedFlags[idx] === 1,
+  }));
 
-  const totalCount = targetTokens.length;
-  const score = totalCount > 0 ? Math.round((matchedCount / totalCount) * 100) : 0;
-  return { words, score, matchedCount, totalCount };
+  const score = Math.round((matchedCount / n) * 100);
+  return { words, score, matchedCount, totalCount: n };
 }

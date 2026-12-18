@@ -76,6 +76,20 @@ describe('SRS FSRS v5 Algorithm', () => {
     assert.ok(lapse.srsStability <= first.srsStability);
     assert.equal(lapse.srsInterval, 1);
     assert.equal(lapse.srsReps, 0);
+
+    // Same-day intra-session relearning after a lapse must honor 90% target retention (1 day, not forced 3 days)
+    const lapsedWord = makeWord({
+      ...reviewedWord,
+      srsStability: 0.4,
+      srsDifficulty: 7.2,
+      srsInterval: 1,
+      srsReps: 0,
+      srsLastReview: '2026-11-23',
+    });
+    const sameDayGood = computeSrsNext(lapsedWord, 'good', '2026-11-23');
+    assert.equal(sameDayGood.srsInterval, 1);
+    const sameDayAgain = computeSrsNext(lapsedWord, 'again', '2026-11-23');
+    assert.ok(sameDayAgain.srsStability <= 0.4 && sameDayAgain.srsStability >= 0.2);
   });
 
   it('migrates legacy SM-2 words seamlessly into FSRS state and estimates retrievability', () => {

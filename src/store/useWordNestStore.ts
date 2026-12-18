@@ -105,6 +105,7 @@ interface WordNestState {
   ) => { added: number; skipped: number };
   importStarterPack: (packId: string) => { added: number; skipped: number; folderName: string };
   updateWord: (id: string, patch: Partial<WordItem>) => void;
+  bulkUpdateWords: (patches: Array<{ id: string; patch: Partial<WordItem> }>) => void;
   deleteWordSoft: (id: string) => void;
   toggleSuspendWord: (id: string) => void;
   markWordSeen: (id: string) => void;
@@ -402,6 +403,21 @@ export const useWordNestStore = create<WordNestState>()(
         const nowIso = new Date().toISOString();
         set((s) => ({
           words: s.words.map((w) => (w.id === id ? { ...w, ...patch, updatedAt: nowIso } : w)),
+        }));
+      },
+
+      bulkUpdateWords: (patches) => {
+        if (!patches.length) return;
+        const patchMap = new Map<string, Partial<WordItem>>();
+        for (const item of patches) {
+          patchMap.set(item.id, item.patch);
+        }
+        const nowIso = new Date().toISOString();
+        set((s) => ({
+          words: s.words.map((w) => {
+            const p = patchMap.get(w.id);
+            return p ? { ...w, ...p, updatedAt: nowIso } : w;
+          }),
         }));
       },
 
@@ -736,20 +752,63 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       completeOnboarding: (level, dailyGoal, packIds) => {
-        let totalAdded = 0;
+        const nowIso = new Date().toISOString();
+        const today = localDateKey();
+        const state = get();
+        const nextFolders = [...state.folders];
+        const existingSet = new Set(state.words.map((w) => w.word.toLowerCase()));
+        const toAdd: WordItem[] = [];
+
         for (const packId of packIds) {
-          const res = get().importStarterPack(packId);
-          totalAdded += res.added;
+          const pack = VOCAB_STARTER_PACKS.find((p) => p.id === packId);
+          if (!pack) continue;
+          let folder = nextFolders.find(
+            (f) => f.name.trim().toLowerCase() === pack.folderName.trim().toLowerCase()
+          );
+          if (!folder) {
+            folder = {
+              id: genId('f'),
+              name: pack.folderName.trim(),
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            };
+            nextFolders.push(folder);
+          }
+          for (const item of pack.words) {
+            const key = item.word.trim().toLowerCase();
+            if (!key || existingSet.has(key)) continue;
+            existingSet.add(key);
+            toAdd.push({
+              id: genId('w'),
+              word: item.word.trim(),
+              phonetic: item.phonetic.trim(),
+              meaning: item.meaning.trim(),
+              example: item.example.trim(),
+              type: item.type,
+              category: pack.category,
+              level: item.level,
+              mastery: 0,
+              known: 0,
+              seen: 0,
+              folderIds: [folder.id],
+              addedAt: today,
+              updatedAt: nowIso,
+            });
+          }
         }
+
         const safeGoal = Number.isFinite(dailyGoal)
           ? Math.max(5, Math.min(100, Math.round(dailyGoal)))
           : 15;
-        set({
+        // Single atomic store commit avoids up to 9 consecutive full-JSON disk/IDB writes
+        set((s) => ({
+          folders: nextFolders,
+          words: toAdd.length ? [...toAdd, ...s.words] : s.words,
           learnerLevel: level,
           dailyGoal: safeGoal,
           onboardingCompleted: true,
-        });
-        return { totalAdded };
+        }));
+        return { totalAdded: toAdd.length };
       },
 
       setOnboardingCompleted: (completed) => set({ onboardingCompleted: completed }),
@@ -781,12 +840,14 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       addCustomLesson: (lesson) => {
+        const nowIso = new Date().toISOString();
         const stampedLesson: DictationLesson = {
           ...lesson,
           addedAt:
             typeof lesson.addedAt === 'string' && lesson.addedAt.includes('T')
               ? lesson.addedAt
-              : new Date().toISOString(),
+              : nowIso,
+          updatedAt: nowIso,
         };
         set((s) => ({
           customLessons: [
@@ -844,6 +905,7 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       updateLessonSegments: (lessonId, segments) => {
+        const nowIso = new Date().toISOString();
         const validSegIds = new Set(segments.map((seg) => seg.id));
         set((s) => {
           const prevProg = s.dictationProgress[lessonId];
@@ -864,7 +926,9 @@ export const useWordNestStore = create<WordNestState>()(
             : s.dictationProgress;
           return {
             customLessons: s.customLessons.map((l) =>
-              l.id === lessonId ? { ...l, segments, segmentCount: segments.length } : l
+              l.id === lessonId
+                ? { ...l, segments, segmentCount: segments.length, updatedAt: nowIso }
+                : l
             ),
             dictationProgress: nextDictationProgress,
           };
@@ -933,7 +997,7 @@ export const useWordNestStore = create<WordNestState>()(
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.5.0',
+          version: '2.6.5',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,

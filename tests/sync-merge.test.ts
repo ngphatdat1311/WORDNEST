@@ -228,4 +228,55 @@ describe('Conflict-Free Two-Way Sync Merge', () => {
     assert.equal(merged.trash?.length, 0);
     assert.equal(merged.deletedItems?.length, 0);
   });
+
+  it('prefers newer DictationLesson.updatedAt even when edited transcript has fewer segments', () => {
+    const local: WordNestBackupV1 = {
+      words: [],
+      customLessons: [
+        {
+          id: 'lesson-1',
+          youtubeId: 'dQw4w9WgXcQ',
+          title: 'Demo Video',
+          channel: 'Test',
+          category: 'custom',
+          level: 'medium',
+          durationSec: 60,
+          thumbnail: '',
+          segments: [
+            { id: 's1', start: 0, end: 5, text: 'Fragment one' },
+            { id: 's2', start: 5, end: 10, text: 'Fragment two' },
+            { id: 's3', start: 10, end: 15, text: 'Fragment three' },
+          ],
+          isCustom: true,
+          addedAt: '2026-11-26T10:00:00.000Z',
+          updatedAt: '2026-11-26T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const remote: WordNestBackupV1 = {
+      words: [],
+      customLessons: [
+        {
+          id: 'lesson-1',
+          youtubeId: 'dQw4w9WgXcQ',
+          title: 'Demo Video',
+          channel: 'Test',
+          category: 'custom',
+          level: 'medium',
+          durationSec: 60,
+          thumbnail: '',
+          segments: [{ id: 's-clean', start: 0, end: 15, text: 'Clean merged sentence.' }],
+          isCustom: true,
+          addedAt: '2026-11-26T10:00:00.000Z',
+          updatedAt: '2026-11-26T12:00:00.000Z',
+        },
+      ],
+    };
+
+    const merged = mergeWordNestBackups(local, remote);
+    assert.equal(merged.customLessons?.length, 1);
+    assert.equal(merged.customLessons?.[0]?.segments.length, 1);
+    assert.equal(merged.customLessons?.[0]?.segments[0]?.text, 'Clean merged sentence.');
+  });
 });
