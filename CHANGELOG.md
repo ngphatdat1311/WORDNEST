@@ -10,6 +10,22 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.6.6] - 2026-12-18
+
+- **Gia cố bảo mật toàn diện (Electron Desktop, Két sao lưu, Chrome Extension & Backend API)**:
+  - **Chống TOCTOU & kiểm định gốc cho Tự cập nhật 1 chạm ([`electron/self-updater.js`](electron/self-updater.js), [`electron/main.js`](electron/main.js))**: Dời thư mục staging sang vùng riêng `userData/updates` (`0o700`), xác minh lại **SHA-256 / SHA-512** bên trong ranh giới đặc quyền (`pkexec` / `osascript`), chặn hạ cấp phiên bản (downgrade) và chặn `/AppTranslocation/` trên macOS.
+  - **Nâng cấp Két sao lưu lên định dạng `WNBK2` + Mã hóa bí mật qua OS Keychain ([`electron/backup-vault.js`](electron/backup-vault.js), [`electron/secret-store.js`](electron/secret-store.js))**: Bật xác thực header AES-256-GCM AAD, xoay vòng DEK mới mỗi lần đổi mật khẩu, loại bỏ chế độ lưu khóa plaintext `mode: 'local'`, khóa quyền chỉ chủ sở hữu (`0o400`/`0o500`/`0o600`), và tách tự động `accessToken`/`refreshToken`/`geminiApiKey` sang tệp mã hóa `safeStorage` riêng trên Desktop.
+  - **Bảo vệ Chrome Extension & Lưu trữ bền vững ([`extension/`](extension/), [`electron/durable-storage.js`](electron/durable-storage.js))**: Khóa domain cụ thể thay wildcard `*.vercel.app`, thêm Closed Shadow DOM + `e.isTrusted` + write-ahead queue, vá race condition `removeSafe` và thêm `fsync` thư mục cha trên POSIX.
+  - **Gia cố API & CSP ([`src/lib/server-cache.ts`](src/lib/server-cache.ts), [`next.config.ts`](next.config.ts))**: Validate IPv4/IPv6 cho rate-limiter, trả HTTP `400` khi client gửi `x-gemini-key` sai định dạng, chặn đầu độc cache dịch AI, kiểm tra magic bytes âm thanh `/api/tts`, thêm `Content-Security-Policy` và vá lỗ hổng phụ thuộc `tar`.
+- **Nâng cao độ chính xác Thuật toán, Cloud Sync & Đường ống YouTube/AI**:
+  - **Sửa lỗi `metaSource` cắt phụ đề AI ở phút `02:02` & hoàn thiện NDJSON stream ([`src/app/api/youtube/transcript/route.ts`](src/app/api/youtube/transcript/route.ts), [`src/lib/transcript-stream.ts`](src/lib/transcript-stream.ts))**: Nhận diện chính xác lỗi HTTP `400 API_KEY_INVALID` của Gemini, hủy tác vụ nền ngay khi client ngắt kết nối và giữ ngân sách deadline trong `maxDuration`.
+  - **Chuẩn hóa FSRS v5, Dictation NFD, Shadowing LCS & Vietsub $O(N+M)$ ([`src/lib/srs.ts`](src/lib/srs.ts), [`src/lib/dictation-engine.ts`](src/lib/dictation-engine.ts), [`src/lib/vietsub-align.ts`](src/lib/vietsub-align.ts))**: Sửa công thức ôn trong ngày `Again`/interval ngắn của FSRS v5, hỗ trợ từ mượn có dấu (`café`, `résumé`) trong nghe chép, nâng cấp chấm Shadowing lên quy hoạch động LCS tối ưu, và tăng tốc canh dòng Vietsub từ $O(N \times M)$ xuống $O(N + M)$.
+  - **Đồng bộ Cloud Sync an toàn tuyệt đối ([`src/lib/sync-coordinator.ts`](src/lib/sync-coordinator.ts), [`src/lib/cloud-sync.ts`](src/lib/cloud-sync.ts), [`src/lib/sync-merge.ts`](src/lib/sync-merge.ts))**: Tuần tự hóa bằng mutex + `navigator.locks` chống thu hồi refresh token, không đăng xuất oan khi rớt mạng tạm thời, cấm hạ cấp im lặng sang bảng `wordnest_sync`, và bảo toàn bản sửa bài nghe qua `DictationLesson.updatedAt`.
+- **Hiệu năng 60fps, PWA Offline & Chuẩn trợ năng WCAG 2.1 AA**:
+  - Triệt tiêu over-subscription ở [`AppShell.tsx`](src/components/AppShell.tsx), tách & ảo hóa danh sách câu thoại cho video dài ([`TranscriptOutlineDrawer.tsx`](src/components/dictation/TranscriptOutlineDrawer.tsx), [`ManualTranscriptModal.tsx`](src/components/dictation/ManualTranscriptModal.tsx)), dừng timer 60ms khi tạm dừng video, tối ưu 60fps zero-allocation cho Không Chiến Từ Vựng ([`AirCombatView.tsx`](src/components/AirCombatView.tsx), [`air-combat-renderer.ts`](src/components/game/air-combat-renderer.ts)).
+  - Sửa vi phạm `event.waitUntil()` & chuẩn hóa cache offline trong [`public/sw.js`](public/sw.js), gỡ bẫy bàn phím `Tab` toàn cục, bổ sung Focus Trap + Scroll Lock dùng chung cho 100% hộp thoại ([`use-focus-trap.ts`](src/lib/use-focus-trap.ts)), nâng tương phản màu chuẩn WCAG AA và tôn trọng `prefers-reduced-motion`.
+  - Mở rộng ESLint phủ toàn bộ `electron/`, `extension/`, `scripts/` và bổ sung cổng kiểm tra khớp phiên bản + E2E trong CI/CD (109/109 unit tests, 6/6 Playwright E2E).
+
 ## [2.6.5] - 2026-12-14
 
 - **Sửa triệt để lỗi phụ đề tiếng Anh bị rác (`pou dou dou...`), lỗi cắt JSON & lệch mốc thời gian AI trên video dài**:

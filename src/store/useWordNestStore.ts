@@ -997,7 +997,7 @@ export const useWordNestStore = create<WordNestState>()(
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.6.5',
+          version: '2.6.6',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,
