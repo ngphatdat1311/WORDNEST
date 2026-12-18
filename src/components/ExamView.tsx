@@ -1,0 +1,418 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  BookOpenCheck,
+  Clock,
+  Cpu,
+  GraduationCap,
+  Play,
+  Settings2,
+  Sparkles,
+  Timer,
+  Trash2,
+} from 'lucide-react';
+import {
+  EXAM_CATALOG,
+  SKILL_TAG_LABELS_VI,
+  TEACHER_PERSONAS,
+} from '@/lib/exam-catalog';
+import { useWordNestStore } from '@/store/useWordNestStore';
+import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
+import { AntigravityConnectionModal } from './exam/AntigravityConnectionModal';
+import { ExamStudio } from './exam/ExamStudio';
+import { EducatorPortraitSvg } from './exam/TeacherAvatar';
+import { TeacherControlPanel } from './exam/TeacherControlPanel';
+
+export function ExamView() {
+  const examHistory = useWordNestStore((s) => s.examHistory);
+  const examMistakes = useWordNestStore((s) => s.examMistakes);
+  const clearExamMistake = useWordNestStore((s) => s.clearExamMistake);
+  const teacherSettings = useWordNestStore((s) => s.teacherSettings);
+  const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+
+  const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
+  const [activeSession, setActiveSession] = useState<{
+    exam: ExamPaper;
+    mode: 'tutor' | 'mock';
+  } | null>(null);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showConnectModal, setShowConnectModal] = useState(false);
+  const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
+
+  // Check Antigravity / Local AI readiness once when entering Exam Hub
+  useEffect(() => {
+    const controller = new AbortController();
+    const headers: Record<string, string> = {};
+    const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+    if (cleanKey) headers['x-gemini-key'] = cleanKey;
+
+    fetch(
+      `/api/exam-tutor?action=status&localEndpoint=${encodeURIComponent(teacherSettings.localEndpoint || '')}`,
+      { headers, signal: controller.signal }
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<TutorConnectionStatus>) : null))
+      .then((data) => {
+        if (data) setConnStatus(data);
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [geminiApiKey, teacherSettings.localEndpoint]);
+
+  const filteredExams = useMemo(
+    () =>
+      trackFilter === 'all'
+        ? EXAM_CATALOG
+        : EXAM_CATALOG.filter((e) => e.track === trackFilter),
+    [trackFilter]
+  );
+
+  const persona = TEACHER_PERSONAS[teacherSettings.persona] || TEACHER_PERSONAS.mai;
+
+  if (activeSession) {
+    return (
+      <ExamStudio
+        exam={activeSession.exam}
+        initialMode={activeSession.mode}
+        onBack={() => setActiveSession(null)}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* ═══ HERO HEADER WITH LIVE TEACHER PREVIEW & ANTIGRAVITY STATUS ═══ */}
+      <div
+        className="rounded-3xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
+        style={{
+          backgroundColor: 'var(--card)',
+          borderColor: 'var(--border)',
+        }}
+      >
+        <div className="flex items-start gap-4">
+          <EducatorPortraitSvg
+            persona={teacherSettings.persona}
+            emotion="encouraging"
+            mouthLevel={0}
+            size={76}
+          />
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3 h-3" />
+                Phòng Luyện Đề AI Trực Tiếp
+              </span>
+              <span
+                className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
+              >
+                Giáo viên: {persona.name}
+              </span>
+            </div>
+            <h1 className="font-serif-display text-xl sm:text-2xl font-bold">
+              Luyện Đề IELTS &amp; TOEIC kèm Gia sư AI 1-1
+            </h1>
+            <p className="text-xs sm:text-sm max-w-xl leading-relaxed" style={{ color: 'var(--text2)' }}>
+              {persona.name} trực tiếp đồng hành trên đề thi: gạch chân từ bẫy, tô sáng dẫn chứng, nói song ngữ Việt–Anh tự nhiên và giải thích lý thuyết ngay khi bạn cần.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowConnectModal(true)}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: connStatus?.antigravityBridgeReachable
+                ? 'var(--green-soft)'
+                : 'var(--bg)',
+              borderColor: connStatus?.antigravityBridgeReachable
+                ? 'var(--green)'
+                : 'var(--border)',
+              color: connStatus?.antigravityBridgeReachable ? 'var(--green)' : 'var(--text)',
+            }}
+          >
+            <Cpu className="w-4 h-4" />
+            {connStatus?.antigravityBridgeReachable
+              ? 'Antigravity Local ✓'
+              : 'Kết nối Antigravity'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSettingsModal(true)}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+          >
+            <Settings2 className="w-4 h-4" />
+            Cài đặt Giáo viên
+          </button>
+        </div>
+      </div>
+
+      {/* ═══ TRACK SWITCHER (Tất cả / IELTS Academic / TOEIC LR) ═══ */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {(
+            [
+              { id: 'all', label: `Tất cả (${EXAM_CATALOG.length})` },
+              { id: 'ielts_academic', label: 'IELTS Academic' },
+              { id: 'toeic_lr', label: 'TOEIC LR' },
+            ] as const
+          ).map((tab) => {
+            const active = trackFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTrackFilter(tab.id)}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  color: active ? '#fff' : 'var(--text2)',
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-xs" style={{ color: 'var(--text3)' }}>
+          Kiến trúc kho đề mở rộng · Sẵn sàng nạp thêm bộ đề mới
+        </span>
+      </div>
+
+      {/* ═══ SAMPLE EXAM CARDS (IELTS + TOEIC PARALLEL) ═══ */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {filteredExams.map((paper) => {
+          const lastAttempt = examHistory.find((h) => h.examId === paper.id);
+          return (
+            <article
+              key={paper.id}
+              data-testid="exam-card"
+              className="rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span
+                    className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor:
+                        paper.track === 'ielts_academic'
+                          ? 'var(--accent-soft)'
+                          : 'var(--green-soft)',
+                      color:
+                        paper.track === 'ielts_academic' ? 'var(--accent)' : 'var(--green)',
+                    }}
+                  >
+                    {paper.badge} · {paper.levelLabel}
+                  </span>
+                  <span
+                    className="text-xs inline-flex items-center gap-1"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {paper.durationMin} phút · {paper.questions.length} câu
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-serif-display text-lg font-semibold leading-snug">
+                    {paper.title}
+                  </h2>
+                  <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
+                    {paper.subtitle}
+                  </p>
+                </div>
+
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {paper.description}
+                </p>
+
+                {lastAttempt && (
+                  <div
+                    className="rounded-xl px-3 py-2 border flex items-center justify-between text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Award className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+                      Lần gần nhất: <strong>{lastAttempt.scoreLabel}</strong>
+                    </span>
+                    <span style={{ color: 'var(--text3)' }}>
+                      {lastAttempt.correctCount}/{lastAttempt.totalCount} đúng
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button
+                  type="button"
+                  onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
+                  className="py-2.5 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  Học kèm AI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
+                  className="py-2.5 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <Timer className="w-4 h-4" />
+                  Thi thử chuẩn
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* ═══ MISTAKE NOTEBOOK & RECENT HISTORY ═══ */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Mistake Notebook */}
+        <div
+          className="rounded-3xl border p-5 space-y-3"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+              Sổ tay lỗi sai ({examMistakes.length})
+            </h3>
+          </div>
+          {examMistakes.length === 0 ? (
+            <p className="text-xs py-4 text-center" style={{ color: 'var(--text3)' }}>
+              Chưa có lỗi sai nào được ghi nhận. Hoàn thành 1 đề mẫu để hệ thống tự phân loại lỗ hổng kỹ năng cho bạn!
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {examMistakes.slice(0, 8).map((m) => (
+                <div
+                  key={m.id}
+                  className="p-3 rounded-2xl border space-y-1 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold line-clamp-1">
+                      Câu #{m.questionNumber} · {m.examTitle}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => clearExamMistake(m.id)}
+                      aria-label="Đã hiểu lỗi này"
+                      className="p-1 rounded hover:bg-black/5 cursor-pointer shrink-0"
+                      style={{ color: 'var(--text3)' }}
+                      title="Đánh dấu đã khắc phục"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p style={{ color: 'var(--text2)' }} className="line-clamp-2">
+                    {m.explanationVi}
+                  </p>
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {m.skillTags.map((t) => (
+                      <span
+                        key={t}
+                        className="text-[10px] px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      >
+                        {SKILL_TAG_LABELS_VI[t] || t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Recent Exam Attempts */}
+        <div
+          className="rounded-3xl border p-5 space-y-3"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">
+            <BookOpenCheck className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            Lịch sử luyện đề gần đây ({examHistory.length})
+          </h3>
+          {examHistory.length === 0 ? (
+            <div className="py-4 text-center space-y-2">
+              <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                Chọn đề mẫu IELTS hoặc TOEIC ở trên để bắt đầu buổi luyện cùng {persona.name}!
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveSession({ exam: EXAM_CATALOG[0], mode: 'tutor' })}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                Thử ngay đề IELTS mẫu
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {examHistory.slice(0, 8).map((att) => (
+                <div
+                  key={att.id}
+                  className="p-3 rounded-2xl border flex items-center justify-between gap-3 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate">{att.examTitle}</div>
+                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm AI'} · {att.correctCount}/{att.totalCount} câu đúng
+                    </div>
+                  </div>
+                  <span
+                    className="px-2.5 py-1 rounded-full font-bold shrink-0"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
+                    {att.scoreLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <TeacherControlPanel
+        open={showSettingsModal}
+        settings={teacherSettings}
+        onChange={updateTeacherSettings}
+        onClose={() => setShowSettingsModal(false)}
+      />
+
+      <AntigravityConnectionModal
+        open={showConnectModal}
+        settings={teacherSettings}
+        geminiApiKey={geminiApiKey}
+        status={connStatus}
+        onStatusUpdate={setConnStatus}
+        onChangeSettings={updateTeacherSettings}
+        onClose={() => setShowConnectModal(false)}
+      />
+    </div>
+  );
+}

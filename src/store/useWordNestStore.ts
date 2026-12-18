@@ -20,6 +20,12 @@ import {
   WordNestBackupV1,
   WordType,
 } from '@/types/wordnest';
+import type {
+  ExamAttemptSummary,
+  ExamMistakeRecord,
+  TeacherSettings,
+} from '@/types/exam';
+import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
 import { deleteLocalAudioBlob, wordNestStateStorage } from '@/lib/storage-adapter';
@@ -70,6 +76,9 @@ interface WordNestState {
   learnerLevel: LearnerLevel;
   customLessons: DictationLesson[];
   dictationProgress: Record<string, DictationLessonProgress>;
+  examHistory: ExamAttemptSummary[];
+  examMistakes: ExamMistakeRecord[];
+  teacherSettings: TeacherSettings;
   cloudSync: CloudSyncConfig;
   toast: ToastState | null;
 
@@ -140,6 +149,11 @@ interface WordNestState {
   updateLessonSegments: (lessonId: string, segments: DictationLesson['segments']) => void;
   markDictationSegmentComplete: (lessonId: string, segmentId: string, segmentIndex: number, accuracy: number) => void;
   setLessonLastIndex: (lessonId: string, segmentIndex: number) => void;
+
+  // Exam Studio & Live AI Teacher
+  recordExamAttempt: (summary: ExamAttemptSummary, mistakes: ExamMistakeRecord[]) => void;
+  updateTeacherSettings: (patch: Partial<TeacherSettings>) => void;
+  clearExamMistake: (mistakeId: string) => void;
 
   // Import / Export / Sync
   exportBackup: () => WordNestBackupV1;
@@ -243,6 +257,9 @@ export const useWordNestStore = create<WordNestState>()(
       learnerLevel: 'intermediate',
       customLessons: [],
       dictationProgress: {},
+      examHistory: [],
+      examMistakes: [],
+      teacherSettings: DEFAULT_TEACHER_SETTINGS,
       cloudSync: {
         enabled: false,
         autoSync: false,
@@ -994,10 +1011,39 @@ export const useWordNestStore = create<WordNestState>()(
         });
       },
 
+      recordExamAttempt: (summary, mistakes) => {
+        set((s) => {
+          const nextHistory = [summary, ...s.examHistory].slice(0, 60);
+          // Deduplicate mistakes by (examId, questionId) keeping newest entry, cap at 120
+          const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
+          const keptOld = s.examMistakes.filter(
+            (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
+          );
+          const nextMistakes = [...mistakes, ...keptOld].slice(0, 120);
+          return {
+            examHistory: nextHistory,
+            examMistakes: nextMistakes,
+          };
+        });
+        get().recordActivity();
+      },
+
+      updateTeacherSettings: (patch) => {
+        set((s) => ({
+          teacherSettings: { ...s.teacherSettings, ...patch },
+        }));
+      },
+
+      clearExamMistake: (mistakeId) => {
+        set((s) => ({
+          examMistakes: s.examMistakes.filter((m) => m.id !== mistakeId),
+        }));
+      },
+
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.6.6',
+          version: '2.7.0',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,
@@ -1011,6 +1057,8 @@ export const useWordNestStore = create<WordNestState>()(
             l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
           ),
           dictationProgress: s.dictationProgress,
+          examHistory: s.examHistory,
+          examMistakes: s.examMistakes,
         };
       },
 
@@ -1248,6 +1296,15 @@ export const useWordNestStore = create<WordNestState>()(
           cloudSync: persisted.cloudSync
             ? { ...currentState.cloudSync, ...persisted.cloudSync }
             : currentState.cloudSync,
+          examHistory: Array.isArray(persisted.examHistory)
+            ? persisted.examHistory.slice(0, 60)
+            : currentState.examHistory,
+          examMistakes: Array.isArray(persisted.examMistakes)
+            ? persisted.examMistakes.slice(0, 120)
+            : currentState.examMistakes,
+          teacherSettings: persisted.teacherSettings
+            ? { ...DEFAULT_TEACHER_SETTINGS, ...persisted.teacherSettings }
+            : currentState.teacherSettings,
           onboardingCompleted:
             typeof persisted.onboardingCompleted === 'boolean'
               ? persisted.onboardingCompleted
@@ -1272,6 +1329,9 @@ export const useWordNestStore = create<WordNestState>()(
           l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
         ),
         dictationProgress: state.dictationProgress,
+        examHistory: state.examHistory,
+        examMistakes: state.examMistakes,
+        teacherSettings: state.teacherSettings,
         cloudSync: state.cloudSync,
       }),
     }

@@ -40,4 +40,9 @@ contextBridge.exposeInMainWorld('wordnestDesktop', {
     restore: (password, useLatest) => ipcRenderer.invoke('wordnest:vault-restore', password, useLatest),
     openFolder: () => ipcRenderer.invoke('wordnest:vault-open-folder'),
   },
+  tutor: {
+    detect: () => ipcRenderer.invoke('wordnest:tutor-detect'),
+    startBridge: () => ipcRenderer.invoke('wordnest:tutor-start-bridge'),
+    stopBridge: () => ipcRenderer.invoke('wordnest:tutor-stop-bridge'),
+  },
 });

@@ -8,6 +8,7 @@ import {
   BookOpen,
   Brain,
   Flame,
+  GraduationCap,
   Headphones,
   Home,
   Layers,
@@ -52,6 +53,10 @@ function TabLoadingFallback() {
 // Code-split secondary views so initial load only ships AppShell + HomeView
 const DictationView = dynamic(
   () => import('./DictationView').then((m) => ({ default: m.DictationView })),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const ExamView = dynamic(
+  () => import('./ExamView').then((m) => ({ default: m.ExamView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
 const FlashcardView = dynamic(
@@ -151,10 +156,11 @@ function useStoreHydrated(): boolean {
   );
 }
 
-const PRACTICE_TABS: NavTab[] = ['flashcard', 'quiz', 'spelling', 'game'];
+const PRACTICE_TABS: NavTab[] = ['exam', 'flashcard', 'quiz', 'spelling', 'game'];
 const VALID_TABS: NavTab[] = [
   'home',
   'dictation',
+  'exam',
   'flashcard',
   'quiz',
   'spelling',
@@ -663,7 +669,8 @@ export function AppShell() {
     {
       title: 'Luyện tập',
       items: [
-        { id: 'dictation', label: 'Nghe YouTube', icon: Headphones, badge: 'Mới' },
+        { id: 'dictation', label: 'Nghe YouTube', icon: Headphones },
+        { id: 'exam', label: 'Luyện Đề AI', icon: GraduationCap, badge: 'Mới' },
         {
           id: 'flashcard',
           label: 'Flashcard SRS',
@@ -796,8 +803,13 @@ export function AppShell() {
                           className="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
                           style={{
                             backgroundColor:
-                              item.id === 'dictation' ? 'var(--accent)' : 'var(--gold-soft)',
-                            color: item.id === 'dictation' ? '#fff' : 'var(--gold)',
+                              item.id === 'exam' || item.id === 'dictation'
+                                ? 'var(--accent)'
+                                : 'var(--gold-soft)',
+                            color:
+                              item.id === 'exam' || item.id === 'dictation'
+                                ? '#fff'
+                                : 'var(--gold)',
                           }}
                         >
                           {item.badge}
@@ -967,17 +979,20 @@ export function AppShell() {
       <main className="flex-1 lg:pl-64 pb-24 lg:pb-12">
         <div
           className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
-            activeTab === 'dictation' || activeTab === 'game' ? 'max-w-6xl' : 'max-w-4xl'
+            activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam'
+              ? 'max-w-6xl'
+              : 'max-w-4xl'
           }`}
         >
-          {/* Mobile Practice Mode Sub-Switcher (only visible when inside Flashcard / Quiz / Spelling on mobile) */}
+          {/* Mobile Practice Mode Sub-Switcher (only visible when inside Practice tabs on mobile) */}
           {isPracticeTab && (
             <div
-              className="lg:hidden mb-4 p-1 rounded-2xl border grid grid-cols-4 gap-1"
+              className="lg:hidden mb-4 p-1 rounded-2xl border grid grid-cols-5 gap-1"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
               {(
                 [
+                  { id: 'exam', label: 'Đề AI', icon: GraduationCap },
                   { id: 'flashcard', label: 'Thẻ', icon: Layers },
                   { id: 'quiz', label: 'Quiz', icon: Brain },
                   { id: 'spelling', label: 'Chính tả', icon: PenLine },
@@ -1055,6 +1070,7 @@ export function AppShell() {
           <ErrorBoundary key={activeTab} onGoHome={() => setActiveTab('home')}>
             {activeTab === 'home' && <HomeView />}
             {activeTab === 'dictation' && <DictationView />}
+            {activeTab === 'exam' && <ExamView />}
             {activeTab === 'flashcard' && <FlashcardView />}
             {activeTab === 'quiz' && <QuizView />}
             {activeTab === 'spelling' && <SpellingView />}

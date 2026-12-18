@@ -1,3 +1,5 @@
+import type { ExamAttemptSummary, ExamMistakeRecord } from './exam';
+
 export type WordType = 'noun' | 'verb' | 'adj' | 'adv' | 'phrase' | 'other';
 export type WordLevel = 'easy' | 'medium' | 'hard';
 export type LearnerLevel = 'beginner' | 'intermediate' | 'advanced';
@@ -6,6 +8,7 @@ export type DictationMode = 'tap' | 'blanks' | 'full';
 export type NavTab =
   | 'home'
   | 'dictation'
+  | 'exam'
   | 'flashcard'
   | 'quiz'
   | 'spelling'
@@ -169,4 +172,6 @@ export interface WordNestBackupV1 {
   dailyGoal?: number;
   customLessons?: DictationLesson[];
   dictationProgress?: Record<string, DictationLessonProgress>;
+  examHistory?: ExamAttemptSummary[];
+  examMistakes?: ExamMistakeRecord[];
 }

@@ -58,7 +58,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`${inter.variable} ${lora.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="wordnest-app" content="2.6.6" />
+        <meta name="wordnest-app" content="2.7.0" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased selection:bg-[#8B6F47]/20">{children}</body>

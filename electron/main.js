@@ -9,6 +9,7 @@ const fs = require('fs');
 const { createBackupVaultManager } = require('./backup-vault');
 const { createDurableStorage, isValidJsonObjectString } = require('./durable-storage');
 const { createDesktopSecretStore } = require('./secret-store');
+const { createAiTutorBridge } = require('./ai-tutor-bridge');
 const {
   createPrivateUpdateSessionDir,
   detectInstallStrategy,
@@ -35,6 +36,7 @@ const GITHUB_REPO = 'WORDNEST';
 let durableStorage = null;
 let secretStore = null;
 let backupVault = null;
+let aiTutorBridge = null;
 let vaultDebounceTimer = null;
 let pendingVaultPayload = null;
 
@@ -187,6 +189,31 @@ function flushPendingVaultBackup() {
     pendingVaultPayload = null;
     backupVault.writeContinuousBackup(payload);
   }
+}
+
+function setupAiTutorIpc() {
+  const scriptPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'antigravity-tutor-bridge.py')
+    : path.join(__dirname, '..', 'scripts', 'antigravity-tutor-bridge.py');
+  aiTutorBridge = createAiTutorBridge({
+    userDataDir: app.getPath('userData'),
+    scriptPath,
+  });
+
+  ipcMain.handle('wordnest:tutor-detect', (event) => {
+    if (!isTrustedIpcSender(event)) return null;
+    return aiTutorBridge.detectEnvironment();
+  });
+
+  ipcMain.handle('wordnest:tutor-start-bridge', (event) => {
+    if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
+    return aiTutorBridge.startBridge();
+  });
+
+  ipcMain.handle('wordnest:tutor-stop-bridge', (event) => {
+    if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
+    return aiTutorBridge.stopBridge();
+  });
 }
 
 function setupBackupVaultIpc() {
@@ -1613,6 +1640,7 @@ if (!gotLock) {
     setupAppMenu();
     setupStorageIpc();
     setupBackupVaultIpc();
+    setupAiTutorIpc();
     startExtensionCaptureServer();
     try {
       const appUrl = await startEmbeddedServer();
@@ -1669,6 +1697,7 @@ if (!gotLock) {
             }
           }
           flushPendingVaultBackup();
+          aiTutorBridge?.stopBridge();
           stopExtensionCaptureServer();
           stopEmbeddedServer();
           app.quit();
@@ -1676,6 +1705,7 @@ if (!gotLock) {
       return;
     }
     flushPendingVaultBackup();
+    aiTutorBridge?.stopBridge();
     stopExtensionCaptureServer();
     stopEmbeddedServer();
   });

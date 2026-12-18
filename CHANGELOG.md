@@ -10,6 +10,15 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.7.0] - 2026-12-18
+
+- **Ra mắt Phòng Luyện Đề IELTS & TOEIC kèm Giáo viên AI Trực Tiếp (WordNest Exam Studio)**:
+  - **Luyện đề song song IELTS Academic & TOEIC LR ([`ExamView.tsx`](src/components/ExamView.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`exam-catalog.ts`](src/lib/exam-catalog.ts))**: Tích hợp sẵn 2 bộ đề mẫu chuẩn (*IELTS Academic Reading* 10 câu TFNG/MCQ/Summary Gap Fill + *TOEIC LR Intensive* 12 câu Part 5/6/7 Double Passage) với giao diện Split-Pane chuẩn thi máy tính, bút Highlight 4 màu, gạch loại trừ đáp án, cắm cờ xem lại, đồng hồ đếm ngược, quy đổi **Band IELTS (0.0–9.0)** / **TOEIC (10–990)**, Sổ tay lỗi sai theo kỹ năng và lưu 1-click từ đắt giá vào kho **Flashcard FSRS v5**.
+  - **Mô hình Giáo viên AI tương tác trực tiếp & Thao tác lên đề thi ([`TeacherAvatar.tsx`](src/components/exam/TeacherAvatar.tsx), [`AnnotatedText.tsx`](src/components/exam/AnnotatedText.tsx))**: 3 nhân vật giáo viên (**Cô Mai**, **Thầy Minh**, **Giám khảo Alex**) với eye-tracking theo câu đang giảng, chớp mắt & thở tự nhiên, Lip-Sync khớp sóng âm thời gian thực, di chuyển thông minh kèm tia laser chỉ thẳng dẫn chứng, tự tay tô sáng, gạch chân lượn sóng từ bẫy, gạch bỏ đáp án nhiễu, khoanh đáp án đúng và mở **Bảng công thức lý thuyết** ngay trên đề.
+  - **Giáo viên đồng hành xuyên suốt & Bảng Cài Đặt 4 cấp độ chống làm phiền ([`TeacherControlPanel.tsx`](src/components/exam/TeacherControlPanel.tsx))**: Tự tùy chỉnh 4 mức chủ động (*Im lặng tuyệt đối* · *Chỉ nói khi em hỏi* · *Nhắc nhẹ tinh tế* · *Kèm sát 1-1 xuyên suốt*), phương pháp sư phạm (*Gợi mở Socratic* vs *Giải thích thẳng*), tốc độ giọng, vị trí mô hình và tắt tiếng 1 chạm.
+  - **Giọng nói Song ngữ Việt–Anh tự nhiên ([`bilingual-speech.ts`](src/lib/bilingual-speech.ts), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts))**: Tự động tách cụm tiếng Việt & tiếng Anh (`<en>...</en>`) phát bằng **Microsoft Edge Neural TTS** miễn phí (kèm preload mượt, phân tích RMS lip-sync và Micro nói hỏi trực tiếp có ngắt lời tự nhiên).
+  - **Tích hợp Antigravity Local & Trình kiểm tra kết nối tự động ([`electron/ai-tutor-bridge.js`](electron/ai-tutor-bridge.js), [`scripts/antigravity-tutor-bridge.py`](scripts/antigravity-tutor-bridge.py), [`AntigravityConnectionModal.tsx`](src/components/exam/AntigravityConnectionModal.tsx))**: Tự kiểm tra trạng thái cài đặt & đo độ trễ Antigravity Local (SDK/CLI/Bridge), hỗ trợ tự khởi động cầu nối read-only an toàn trên Desktop, chọn hồ sơ **⚡ Tốc độ trong lúc làm bài** vs **🧠 Chuyên sâu**, kèm dự phòng mượt qua Local LLM / Gemini Fast / Offline Smart Coach (114/114 unit tests, 6/6 Playwright E2E).
+
 ## [2.6.6] - 2026-12-18
 
 - **Gia cố bảo mật toàn diện (Electron Desktop, Két sao lưu, Chrome Extension & Backend API)**:
