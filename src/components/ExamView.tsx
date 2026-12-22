@@ -182,7 +182,7 @@ export function ExamView() {
     <div className="space-y-6">
       {/* ═══ HERO HEADER WITH LIVE TEACHER PREVIEW & ANTIGRAVITY STATUS ═══ */}
       <div
-        className="rounded-3xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
+        className="rounded-3xl border p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5"
         style={{
           backgroundColor: 'var(--card)',
           borderColor: 'var(--border)',
@@ -220,7 +220,7 @@ export function ExamView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setActiveSwSkill('speaking')}

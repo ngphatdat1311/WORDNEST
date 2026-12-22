@@ -1444,7 +1444,7 @@ export function DictationPlayerStudio({
       <h1 className="sr-only">{lesson.title}</h1>
       {/* Top Studio Bar (Sticky below mobile header so Back & controls are always reachable!) */}
       <div
-        className="sticky top-14 lg:top-0 z-20 -mx-2 px-2 py-2 rounded-2xl backdrop-blur-md flex items-center justify-between gap-2"
+        className="sticky top-14 lg:top-0 z-20 px-2 py-2 rounded-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-2"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)',
         }}
@@ -1452,7 +1452,7 @@ export function DictationPlayerStudio({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-xl border transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-xl border transition-colors cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -1463,7 +1463,7 @@ export function DictationPlayerStudio({
           Kho bài nghe
         </button>
 
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {!isAudioLesson && (
             <>
               {!compactVideo && (
