@@ -6,7 +6,8 @@ export type LatexInlineNode =
   | { kind: 'italic'; children: LatexInlineNode[] }
   | { kind: 'underline'; children: LatexInlineNode[] }
   | { kind: 'math'; value: string }
-  | { kind: 'blank'; number?: string };
+  | { kind: 'blank'; number?: string }
+  | { kind: 'image'; src: string; caption?: string };
 
 export type LatexBlockNode =
   | { id: string; kind: 'title'; title: string; subtitle?: string; badge?: string }
@@ -15,6 +16,7 @@ export type LatexBlockNode =
   | { id: string; kind: 'box'; title?: string; body: LatexBlockNode[] }
   | { id: string; kind: 'paragraph'; label?: string; inlines: LatexInlineNode[]; anchorId?: string }
   | { id: string; kind: 'list'; ordered: boolean; items: Array<{ label?: string; inlines: LatexInlineNode[] }> }
+  | { id: string; kind: 'image'; src: string; caption?: string }
   | { id: string; kind: 'rule' };
 
 function escLatex(text: string): string {
@@ -269,10 +271,33 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
 
     if (raw[i] === '\\') {
       const rest = raw.slice(i);
-      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|blank)\b/);
+      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|blank|includegraphics)\b/);
       if (cmdMatch) {
         const cmd = cmdMatch[1];
         const afterCmd = i + cmdMatch[0].length;
+
+        if (cmd === 'includegraphics') {
+          let nextIdx = afterCmd;
+          let caption: string | undefined;
+          if (raw[nextIdx] === '[') {
+            const close = raw.indexOf(']', nextIdx);
+            if (close !== -1) {
+              caption = unescapeLatex(raw.slice(nextIdx + 1, close).trim());
+              nextIdx = close + 1;
+            }
+          }
+          while (nextIdx < raw.length && raw[nextIdx] === ' ') nextIdx++;
+          if (raw[nextIdx] === '{') {
+            flushBuf();
+            const { content, nextIdx: endIdx } = readBracedGroup(raw, nextIdx);
+            const safeSrc = content.trim();
+            if (safeSrc.startsWith('/') || safeSrc.startsWith('https://')) {
+              nodes.push({ kind: 'image', src: safeSrc, caption: caption || undefined });
+            }
+            i = endIdx;
+            continue;
+          }
+        }
 
         if (cmd === 'blank') {
           flushBuf();
@@ -441,6 +466,23 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       continue;
     }
     if (trimmed === '\\maketitle') {
+      i++;
+      continue;
+    }
+
+    // Standalone image: \includegraphics[caption]{/exam-images/...}
+    const imgM = trimmed.match(/^\\includegraphics(?:\[([^\]]*)\])?\{([^}]+)\}$/);
+    if (imgM) {
+      flushLoose();
+      const safeSrc = imgM[2].trim();
+      if (safeSrc.startsWith('/') || safeSrc.startsWith('https://')) {
+        blocks.push({
+          id: nextId('img'),
+          kind: 'image',
+          src: safeSrc,
+          caption: imgM[1] ? unescapeLatex(imgM[1].trim()) : undefined,
+        });
+      }
       i++;
       continue;
     }

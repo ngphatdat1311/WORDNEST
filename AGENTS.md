@@ -11,7 +11,7 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
    - Toàn bộ đề LaTeX (`.tex`), tách từng Test lẻ, cắt ảnh bìa sách thật, và nạp Transcript Listening theo mốc giờ đều do **chính AI (Antigravity) trong phiên tự xử lý offline và nạp tĩnh vào mã nguồn**.
 2. **Tách từng Test riêng & Soạn LaTeX chuẩn (`public/exams-latex/<id>.tex`):**
    - Nếu 1 cuốn sách có nhiều đề (VD: 5 đề hoặc 10 đề), bắt buộc **tách riêng từng Test** (`Test 1`, `Test 2`, ..., `Test N`) và gom cùng `bookGroup` để trong Thư viện đề thi hiện **1 thẻ bìa sách + hàng nút chọn `Test 1..N`**.
-   - Dùng đúng cú pháp WordNest LaTeX (`\badge`, `\title`, `\subtitle`, `\section*`, `\begin{exambox}`, `\begin{enumerate}`, `\item[101.]`, `\blank[101]`, `\textbf{(A)}...\textbf{(D)}`).
+   - Dùng đúng cú pháp WordNest LaTeX (`\badge`, `\title`, `\subtitle`, `\section*`, `\begin{exambox}`, `\begin{enumerate}`, `\item[101.]`, `\blank[101]`, `\textbf{(A)}...\textbf{(D)}`, và `\includegraphics[Chú thích]{/exam-images/<ten-anh>.jpg}` cho tranh Part 1 / biểu đồ Part 3–4–7 / IELTS Writing Task 1).
    - Lọc sạch watermark/QR/footer rác, **không** dính lỗi escape `\0`, **không** để lộ đáp án/giải thích lên đề thi của học sinh.
    - Mặc định mở thẳng bản **LaTeX chuẩn** để người dùng vào là làm bài ngay.
 3. **Cắt ảnh bìa sách thật (`public/exam-covers/<id>.jpg`):**

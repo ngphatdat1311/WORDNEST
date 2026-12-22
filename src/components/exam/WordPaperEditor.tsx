@@ -121,6 +121,29 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
         </span>
       );
     }
+    if (node.kind === 'image') {
+      return (
+        <figure
+          key={key}
+          data-wn-ui="true"
+          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[460px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={node.src}
+            alt={node.caption || 'Hình minh họa đề thi'}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-auto rounded-lg object-contain"
+          />
+          {node.caption && (
+            <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
+              {node.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+    }
     return null;
   });
 }
@@ -176,6 +199,30 @@ function renderBlockNodes(
 
     if (block.kind === 'rule') {
       return <hr key={block.id} className="my-6 border-t-2 border-dashed border-neutral-300" />;
+    }
+
+    if (block.kind === 'image') {
+      return (
+        <figure
+          key={block.id}
+          data-wn-ui="true"
+          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[520px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={block.src}
+            alt={block.caption || 'Hình minh họa đề thi'}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-auto rounded-lg object-contain"
+          />
+          {block.caption && (
+            <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
     }
 
     if (block.kind === 'box') {
