@@ -337,111 +337,54 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
   const [latexSource, setLatexSource] = useState<string>(initialLatex);
   const [paperMode, setPaperMode] = useState<'word' | 'pdf'>(() =>
-    initialLatex || exam.isLibraryDriveExam ? 'word' : 'pdf'
+    initialLatex || exam.latexUrl ? 'word' : 'pdf'
   );
-  const [typesettingLatex, setTypesettingLatex] = useState(false);
+  const [typesettingLatex, setTypesettingLatex] = useState(() =>
+    Boolean(exam.latexUrl && !initialLatex)
+  );
+  const preloadedTranscriptRef = useRef<string>('');
 
-  // Auto-typeset real Library Drive PDFs into crisp LaTeX on first open (cached in sessionStorage!)
+  // Instant load of pre-generated static .tex file (< 15ms, zero client-side PDF parsing overhead!)
   useEffect(() => {
-    if (!exam.isLibraryDriveExam || !exam.pdfUrl || latexSource) return;
+    if (!exam.latexUrl || latexSource) return;
     let cancelled = false;
     const controller = new AbortController();
-
-    async function autoBuildLatexFromLibraryPdf() {
-      setTypesettingLatex(true);
-      try {
-        const pdfjs = await import('pdfjs-dist');
-        if (pdfjs.GlobalWorkerOptions.workerSrc !== '/pdf.worker.min.mjs') {
-          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-        }
-        const loadingTask = pdfjs.getDocument({
-          url: exam.pdfUrl,
-          rangeChunkSize: 262144,
-          disableAutoFetch: true,
-          disableStream: false,
-          useSystemFonts: true,
-        });
-        const doc = await loadingTask.promise;
-        if (cancelled) {
-          await loadingTask.destroy().catch(() => {});
-          return;
-        }
-
-        const pageLimit = Math.min(doc.numPages, 6);
-        const pagesText: Array<{ page: number; text: string }> = [];
-        let totalChars = 0;
-
-        for (let p = 1; p <= pageLimit; p++) {
-          if (cancelled) break;
-          const page = await doc.getPage(p);
-          const tc = await page.getTextContent();
-          const parts: string[] = [];
-          for (const item of tc.items) {
-            if ('str' in item && typeof item.str === 'string' && item.str.trim()) {
-              parts.push(item.str);
-            }
-          }
-          const txt = parts.join(' ').replace(/\s+/g, ' ').trim();
-          totalChars += txt.length;
-          pagesText.push({ page: p, text: txt });
-          page.cleanup();
-        }
-        await doc.cleanup().catch(() => {});
-        await loadingTask.destroy().catch(() => {});
-
+    fetch(exam.latexUrl, { signal: controller.signal })
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((tex) => {
         if (cancelled) return;
-
-        // If scanned image PDF without text layer and no Gemini API key, switch cleanly to crisp Original PDF
-        const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
-        if (totalChars < 120 && !cleanKey) {
-          setPaperMode('pdf');
-          showToast(
-            'Đề này là bản Scan ảnh — đã mở sẵn Bản gốc PDF sắc nét (gắn Gemini API Key để AI tự biên tập sang LaTeX!).',
-            'default'
-          );
-          return;
-        }
-
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (cleanKey) headers['x-gemini-key'] = cleanKey;
-
-        const res = await fetch('/api/exam-latex-typeset', {
-          method: 'POST',
-          headers,
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
-          body: JSON.stringify({
-            title: exam.title,
-            track: exam.track,
-            pagesText,
-          }),
-        });
-        const data = (await res.json().catch(() => null)) as { latexSource?: string } | null;
-        if (cancelled) return;
-
-        if (res.ok && data?.latexSource && data.latexSource.trim().length > 30) {
-          setLatexSource(data.latexSource);
+        if (tex && tex.trim().length > 30) {
+          setLatexSource(tex);
           setPaperMode('word');
-          try {
-            window.sessionStorage.setItem(`wn_latex_cache_${exam.id}`, data.latexSource);
-          } catch {
-            // Ignore quota
-          }
         } else {
           setPaperMode('pdf');
         }
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) setPaperMode('pdf');
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setTypesettingLatex(false);
-      }
-    }
-
-    void autoBuildLatexFromLibraryPdf();
+      });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [exam.id, exam.isLibraryDriveExam, exam.pdfUrl, exam.title, exam.track, geminiApiKey, latexSource, showToast]);
+  }, [exam.latexUrl, latexSource]);
+
+  // Preload static Listening transcript text so Thầy Tấn Tài immediately knows exact spoken lines!
+  useEffect(() => {
+    preloadedTranscriptRef.current = '';
+    if (!exam.transcriptTextUrl) return;
+    const controller = new AbortController();
+    fetch(exam.transcriptTextUrl, { signal: controller.signal })
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((txt) => {
+        if (txt) preloadedTranscriptRef.current = txt;
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [exam.transcriptTextUrl]);
 
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [qIndex, setQIndex] = useState(() => {
@@ -763,7 +706,22 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
         const currentPageNum = pdfViewerRef.current?.getCurrentPage() || activePdfPage || 1;
         const latexPlainText = latexSource ? extractPlainTextFromLatex(latexSource).slice(0, 7200) : '';
+        // If preloaded Listening transcript exists, extract the exact excerpt around the active question number!
+        let transcriptExcerpt = '';
+        if (preloadedTranscriptRef.current) {
+          const fullTr = preloadedTranscriptRef.current;
+          const qRe = new RegExp(`(?:^|\\s)(?:Question\\s*)?${params.question.number}[.)\\s]`, 'i');
+          const hitIdx = fullTr.search(qRe);
+          transcriptExcerpt =
+            hitIdx >= 0
+              ? `[TRÍCH ĐOẠN TRANSCRIPT CÂU ${params.question.number}]:\n${fullTr.slice(
+                  Math.max(0, hitIdx - 120),
+                  hitIdx + 1600
+                )}`
+              : `[TRÍCH ĐOẠN TRANSCRIPT]:\n${fullTr.slice(0, 1800)}`;
+        }
         const pageText =
+          transcriptExcerpt ||
           ocrPagesText[currentPageNum] ||
           pdfInfo?.pagesText?.[currentPageNum] ||
           latexPlainText ||

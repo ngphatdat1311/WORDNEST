@@ -4582,7 +4582,9 @@ interface RawDriveExamSpec {
   pdfUrl?: string;
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
+  latexUrl?: string;
   transcriptPdfUrl?: string;
+  transcriptTextUrl?: string;
   answerKeyPdfUrl?: string;
   qSpec: { startNum: number; count: number; track: ExamTrack; skill: ExamSkill };
 }
@@ -7522,7 +7524,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2024-rc.tex"
   },
   {
     "id": "toeic-ets-2022-lc",
@@ -7593,7 +7596,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2022-rc.tex"
   },
   {
     "id": "toeic-ets-2021-lc",
@@ -7753,7 +7757,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-rc.tex"
   },
   {
     "id": "toeic-ets-2020-p1",
@@ -7825,7 +7830,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p1.tex"
   },
   {
     "id": "toeic-ets-2020-p2",
@@ -7844,7 +7850,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p2.tex"
   },
   {
     "id": "toeic-ets-2020-p3",
@@ -7863,7 +7870,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p3.tex"
   },
   {
     "id": "toeic-ets-2020-p4",
@@ -7882,7 +7890,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p4.tex"
   },
   {
     "id": "toeic-ets-2020-p5",
@@ -7901,7 +7910,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p5.tex"
   },
   {
     "id": "toeic-ets-2020-p6",
@@ -7920,7 +7930,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p6.tex"
   },
   {
     "id": "toeic-ets-2020-p7",
@@ -7939,7 +7950,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p7.tex"
   },
   {
     "id": "toeic-ets-2020-p8",
@@ -7958,7 +7970,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p8.tex"
   },
   {
     "id": "toeic-ets-2020-p9",
@@ -7977,7 +7990,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p9.tex"
   },
   {
     "id": "toeic-ets-2020-p10",
@@ -7996,7 +8010,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2020-p10.tex"
   },
   {
     "id": "toeic-ets-2019-lc",
@@ -8829,7 +8844,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2019-lc.tex"
   },
   {
     "id": "toeic-ets-2019-rc",
@@ -8849,7 +8865,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ets-2019-rc.tex"
   },
   {
     "id": "toeic-sinagong-850",
@@ -9154,7 +9171,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-hackers-1000-2-lc.tex"
   },
   {
     "id": "toeic-hackers-1000-2-rc",
@@ -9173,7 +9191,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-hackers-1000-2-rc.tex"
   },
   {
     "id": "toeic-hackers-1000-3-lc",
@@ -9245,7 +9264,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-hackers-1000-3-lc.tex"
   },
   {
     "id": "toeic-hackers-1000-3-rc",
@@ -9264,7 +9284,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-hackers-1000-3-rc.tex"
   },
   {
     "id": "toeic-ybm-vol1-lc",
@@ -9446,7 +9467,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/toeic-ybm-vol2-rc.tex"
   },
   {
     "id": "toeic-ybm-vol3-lc",
@@ -9637,7 +9659,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "transcriptTextUrl": "/exams-transcripts/1_6aCyoua984MOWf-wK15SWov4ahITCE2.txt"
   },
   {
     "id": "toeic-ybm-650-lc",
@@ -9665,7 +9688,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "transcriptTextUrl": "/exams-transcripts/1sQZJ5xgXgqc7V6rajZrXFXc2J1403tg8.txt"
   },
   {
     "id": "toeic-ybm-750-lc",
@@ -9693,7 +9717,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 100,
       "track": "toeic_lr",
       "skill": "listening"
-    }
+    },
+    "transcriptTextUrl": "/exams-transcripts/1dGNAehMF0p34xPX21XlsQvOxDJOOifiP.txt"
   },
   {
     "id": "ielts-complete-50-65-p1",
@@ -9712,7 +9737,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-complete-50-65-p1.tex"
   },
   {
     "id": "ielts-complete-50-65-p2",
@@ -9750,7 +9776,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "reading"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-complete-65-75-p1.tex"
   },
   {
     "id": "ielts-complete-65-75-p2",
@@ -9891,7 +9918,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-mindset-foundation.tex"
   },
   {
     "id": "ielts-mindset-1",
@@ -10263,7 +10291,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-mindset-1.tex"
   },
   {
     "id": "ielts-mindset-2",
@@ -10660,7 +10689,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-mindset-2.tex"
   },
   {
     "id": "ielts-mindset-3",
@@ -11027,7 +11057,8 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
       "count": 40,
       "track": "ielts_academic",
       "skill": "listening"
-    }
+    },
+    "latexUrl": "/exams-latex/ielts-mindset-3.tex"
   }
 ];
 
@@ -11102,7 +11133,9 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.map((spec) => ({
   pdfUrl: spec.pdfUrl,
   audioUrl: spec.audioUrl,
   audioTracks: spec.audioTracks,
+  latexUrl: spec.latexUrl,
   transcriptPdfUrl: spec.transcriptPdfUrl,
+  transcriptTextUrl: spec.transcriptTextUrl,
   answerKeyPdfUrl: spec.answerKeyPdfUrl,
   passages: [],
   questions: buildPlaceholderQuestions(spec.id, spec.qSpec),

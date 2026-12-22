@@ -8,14 +8,12 @@ import {
   BookOpenCheck,
   Clock,
   Cpu,
-  FileText,
   GraduationCap,
   Loader2,
   Mic,
   PenTool,
   Play,
   RefreshCw,
-  ScanSearch,
   Settings2,
   Sparkles,
   Timer,
@@ -499,78 +497,123 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ LIBRARY EXAM CARDS (Windowed 12 at a time to keep DOM & RAM ultra-light) ═══ */}
+      {/* ═══ LIBRARY EXAM CARDS WITH BOOK COVERS (Windowed 12 at a time to keep DOM & RAM ultra-light) ═══ */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filteredExams.slice(0, visibleCount).map((paper) => {
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
+          const coverPalette =
+            paper.sourceGroup === 'ETS'
+              ? { from: '#1E3A8A', to: '#1D4ED8', tag: 'ETS' }
+              : paper.sourceGroup === 'YBM'
+                ? { from: '#581C87', to: '#7E22CE', tag: 'YBM' }
+                : paper.sourceGroup === 'Hackers'
+                  ? { from: '#9A3412', to: '#EA580C', tag: 'HACKERS' }
+                  : paper.sourceGroup === 'Sinagong'
+                    ? { from: '#0F766E', to: '#0D9488', tag: 'SINAGONG' }
+                    : { from: '#881337', to: '#BE123C', tag: 'IELTS' };
           return (
             <article
               key={paper.id}
               data-testid="exam-card"
-              className="rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
+              className="rounded-3xl border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span
-                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          paper.track === 'ielts_academic'
-                            ? 'var(--accent-soft)'
-                            : 'var(--green-soft)',
-                        color:
-                          paper.track === 'ielts_academic' ? 'var(--accent)' : 'var(--green)',
-                      }}
-                    >
-                      {paper.badge} · {paper.levelLabel}
-                    </span>
-                    <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
-                      style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
-                    >
-                      {paper.pdfIsScanned ? (
-                        <ScanSearch className="w-3 h-3" />
-                      ) : (
-                        <FileText className="w-3 h-3" />
-                      )}
-                      {paper.pdfPageCount ? `${paper.pdfPageCount} trang PDF` : 'PDF'}
-                    </span>
+              <div className="flex items-start gap-3.5">
+                {/* Academic Book Cover Thumbnail */}
+                <div
+                  className="w-16 h-22 rounded-xl shrink-0 p-2 flex flex-col justify-between text-white shadow-sm select-none relative overflow-hidden"
+                  style={{
+                    background: `linear-gradient(145deg, ${coverPalette.from}, ${coverPalette.to})`,
+                  }}
+                >
+                  <span className="text-[9px] font-black tracking-wider opacity-90 uppercase">
+                    {coverPalette.tag}
+                  </span>
+                  <div className="space-y-0.5">
+                    <div className="text-[10px] font-bold leading-tight line-clamp-2">
+                      {paper.skill === 'listening' ? 'LC Audio' : 'RC Exam'}
+                    </div>
+                    <div className="text-[8px] font-mono opacity-80">
+                      {paper.latexUrl ? 'LaTeX' : 'PDF'}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="text-xs inline-flex items-center gap-1"
-                      style={{ color: 'var(--text3)' }}
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      {paper.durationMin} phút · {paper.questions.length} câu
-                    </span>
-                    {paper.isCustomPdf && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteCustomExam(paper)}
-                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
-                        style={{ color: 'var(--text3)' }}
-                        title="Xóa đề PDF này"
-                        aria-label={`Xóa đề ${paper.title}`}
+                </div>
+
+                <div className="space-y-2 min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            paper.track === 'ielts_academic'
+                              ? 'var(--accent-soft)'
+                              : 'var(--green-soft)',
+                          color:
+                            paper.track === 'ielts_academic'
+                              ? 'var(--accent)'
+                              : 'var(--green)',
+                        }}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                        {paper.badge}
+                      </span>
+                      {paper.latexUrl && (
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                        >
+                          LaTeX Chuẩn
+                        </span>
+                      )}
+                      {paper.audioUrl && (
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'rgba(37,99,235,0.12)', color: '#1D4ED8' }}
+                        >
+                          🎧 Audio
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+                      {paper.levelLabel}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2">
+                      {paper.title}
+                    </h3>
+                    <p className="text-[11px] mt-0.5 line-clamp-1" style={{ color: 'var(--text3)' }}>
+                      {paper.subtitle}
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                <div>
-                  <h2 className="font-serif-display text-lg font-semibold leading-snug">
-                    {paper.title}
-                  </h2>
-                  <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-                    {paper.subtitle}
-                  </p>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span
+                    className="text-xs inline-flex items-center gap-1"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {paper.durationMin} phút · {paper.questions.length} câu
+                  </span>
+                  {paper.isCustomPdf && !paper.isLibraryDriveExam && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteCustomExam(paper)}
+                      className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                      style={{ color: 'var(--text3)' }}
+                      title="Xóa đề PDF này"
+                      aria-label={`Xóa đề ${paper.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--text2)' }}>
                   {paper.description}
                 </p>
 

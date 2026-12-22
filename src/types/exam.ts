@@ -99,7 +99,9 @@ export interface ExamPaper {
   skill?: ExamSkill;
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
+  latexUrl?: string;
   transcriptPdfUrl?: string;
+  transcriptTextUrl?: string;
   answerKeyPdfUrl?: string;
   sourceGroup?: string;
   isLibraryDriveExam?: boolean;
