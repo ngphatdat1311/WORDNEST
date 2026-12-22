@@ -35,6 +35,7 @@ import {
 import {
   BilingualVoicePlayer,
   stripSpeechMarkup,
+  warmupTutorVoice,
 } from '@/lib/bilingual-speech';
 import { isLeechWord } from '@/lib/srs';
 import {
@@ -477,8 +478,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     };
   }, []);
 
-  // Silent initial connection check
+  // Silent initial connection check + Edge Neural TTS WebSocket warm-up for instant first speech
   useEffect(() => {
+    if (teacherSettings.voiceEnabled) {
+      warmupTutorVoice();
+    }
     const controller = new AbortController();
     const headers: Record<string, string> = {};
     const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -495,7 +499,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       .catch(() => {});
 
     return () => controller.abort();
-  }, [geminiApiKey, teacherSettings.localEndpoint]);
+  }, [geminiApiKey, teacherSettings.localEndpoint, teacherSettings.voiceEnabled]);
 
   const stopSpeaking = useCallback(() => {
     voicePlayerRef.current?.stop();
@@ -509,7 +513,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       if (!forceVoice && !teacherSettings.voiceEnabled) return;
       void voicePlayerRef.current?.speak(rawMarkup, {
         persona: 'minh',
-        voiceId: teacherSettings.voiceId || 'andrew_multi',
+        voiceId: teacherSettings.voiceId || 'namminh_vi',
         vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
         rate: teacherSettings.voiceRate,
         onMouthLevel: (lvl) => {
@@ -739,7 +743,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             if (voiceStreamToken === null && voicePlayerRef.current) {
               voiceStreamToken = voicePlayerRef.current.beginStream({
                 persona: 'minh',
-                voiceId: teacherSettings.voiceId || 'andrew_multi',
+                voiceId: teacherSettings.voiceId || 'namminh_vi',
                 vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
                 rate: teacherSettings.voiceRate,
                 onMouthLevel: (lvl) => {
@@ -2265,8 +2269,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
             {/* Grouped Spacious Answer Cards */}
             <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-4">
-              {groupedQuestions.map((group) => (
-                <div key={group.partLabel} className="space-y-2">
+              {groupedQuestions.map((group, groupIdx) => (
+                <div key={`${group.partLabel}-${groupIdx}`} className="space-y-2">
                   <div
                     className="text-[11px] font-bold uppercase tracking-wider px-1 flex items-center justify-between"
                     style={{ color: 'var(--text3)' }}

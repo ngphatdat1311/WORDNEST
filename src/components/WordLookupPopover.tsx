@@ -7,6 +7,27 @@ import { playAudioUrlOrSpeak } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
+// In-memory client LRU cache (250 words) -> 0ms instant re-lookup across tabs & passages
+const CLIENT_LOOKUP_CACHE_MAX = 250;
+const clientLookupCache = new Map<string, LookupResult>();
+
+function getClientLookupCache(key: string): LookupResult | undefined {
+  const hit = clientLookupCache.get(key);
+  if (!hit) return undefined;
+  clientLookupCache.delete(key);
+  clientLookupCache.set(key, hit);
+  return hit;
+}
+
+function setClientLookupCache(key: string, value: LookupResult): void {
+  clientLookupCache.delete(key);
+  if (clientLookupCache.size >= CLIENT_LOOKUP_CACHE_MAX) {
+    const oldest = clientLookupCache.keys().next().value;
+    if (oldest !== undefined) clientLookupCache.delete(oldest);
+  }
+  clientLookupCache.set(key, value);
+}
+
 interface CoachFeedback {
   provider: 'gemini' | 'local';
   isCorrect?: boolean;
@@ -61,11 +82,31 @@ export function WordLookupPopover({
   const showToast = useWordNestStore((s) => s.showToast);
 
   const cleanWord = (word || '').replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
+  const cacheKey = cleanWord.toLowerCase();
   const coachKey = cleanWord ? `${cleanWord}::${contextSentence || ''}` : '';
-  const loading = Boolean(cleanWord) && fetchedFor !== cleanWord;
-  const alreadySaved = words.some(
-    (w) => w.word.toLowerCase() === cleanWord.toLowerCase()
-  );
+  const savedMatch = cleanWord
+    ? words.find((w) => w.word.toLowerCase() === cacheKey)
+    : undefined;
+  const alreadySaved = Boolean(savedMatch);
+  const cachedHit = cleanWord ? getClientLookupCache(cacheKey) : undefined;
+  const instantLocalData: LookupResult | null =
+    cachedHit ||
+    (savedMatch
+      ? {
+          word: savedMatch.word,
+          phonetic: savedMatch.phonetic || '',
+          meaning: savedMatch.meaning || '',
+          altMeanings: [],
+          type: savedMatch.type || 'other',
+          examples: savedMatch.example ? [savedMatch.example] : [],
+          level: savedMatch.level || 'medium',
+        }
+      : null);
+  const activeData = fetchedFor === cleanWord ? data : instantLocalData;
+  const loading = Boolean(cleanWord) && fetchedFor !== cleanWord && !instantLocalData;
+  const [customMeaningFor, setCustomMeaningFor] = useState<string>('');
+  const displayMeaning =
+    customMeaningFor === cleanWord ? customMeaning : activeData?.meaning || '';
 
   // Scope AI Coach state to current word + context sentence (zero stale carry-over & zero setState-in-effect)
   const isSameCoachScope = Boolean(coachKey) && coachState.key === coachKey;
@@ -81,6 +122,7 @@ export function WordLookupPopover({
     setFetchedFor('');
     setData(null);
     setCustomMeaning('');
+    setCustomMeaningFor('');
     setError('');
     onClose();
   }, [onClose]);
@@ -108,12 +150,17 @@ export function WordLookupPopover({
 
   useEffect(() => {
     if (!cleanWord) return;
+    const hit = getClientLookupCache(cleanWord.toLowerCase());
+    if (hit) {
+      return;
+    }
+
     const controller = new AbortController();
     let timedOut = false;
     const timeoutId = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 15_000);
+    }, 8_000);
 
     fetch(`/api/lookup?word=${encodeURIComponent(cleanWord)}`, {
       signal: controller.signal,
@@ -126,6 +173,7 @@ export function WordLookupPopover({
           setCustomMeaning('');
           setError(res?.error || 'Không tra được từ lúc này.');
         } else {
+          setClientLookupCache(cleanWord.toLowerCase(), res);
           setError('');
           setData(res);
           setCustomMeaning(res.meaning || '');
@@ -140,7 +188,7 @@ export function WordLookupPopover({
         setCustomMeaning('');
         setError(
           timedOut
-            ? 'Tra từ quá thời gian phản hồi (15 giây). Hãy thử lại.'
+            ? 'Tra từ quá thời gian phản hồi (8 giây). Hãy thử lại.'
             : 'Không tra được từ lúc này.'
         );
         setFetchedFor(cleanWord);
@@ -160,23 +208,23 @@ export function WordLookupPopover({
   if (!word || !cleanWord) return null;
 
   const handleSave = () => {
-    const meaning = customMeaning.trim() || data?.meaning || '';
+    const meaning = displayMeaning.trim() || activeData?.meaning || '';
     if (!meaning) {
       showToast('Hãy nhập nghĩa tiếng Việt trước khi lưu', 'error');
       return;
     }
     const res = addWord({
       word: cleanWord,
-      phonetic: data?.phonetic || '',
+      phonetic: activeData?.phonetic || '',
       meaning,
       example:
         (coachResult?.naturalRewrite || practiceSentence.trim()) ||
         contextSentence ||
-        data?.examples?.[0] ||
+        activeData?.examples?.[0] ||
         '',
-      type: data?.type || 'other',
+      type: activeData?.type || 'other',
       category: sourceVideoId ? 'YouTube' : 'Tra nhanh',
-      level: data?.level || 'medium',
+      level: activeData?.level || 'medium',
       sourceVideoId,
     });
     if (res.ok) {
@@ -223,7 +271,7 @@ export function WordLookupPopover({
         body: JSON.stringify({
           mode,
           word: targetWord,
-          meaning: customMeaning || data?.meaning || '',
+          meaning: displayMeaning || activeData?.meaning || '',
           contextSentence,
           userSentence: practiceSentence.trim(),
         }),
@@ -284,7 +332,7 @@ export function WordLookupPopover({
                 onClick={() =>
                   playAudioUrlOrSpeak(
                     cleanWord,
-                    !loading && fetchedFor === cleanWord ? data?.audioUrl : undefined
+                    !loading ? activeData?.audioUrl : undefined
                   )
                 }
                 className="w-8 h-8 rounded-full flex items-center justify-center border transition-colors hover:opacity-80 cursor-pointer"
@@ -298,15 +346,15 @@ export function WordLookupPopover({
                 <Volume2 className="w-4 h-4" />
               </button>
             </div>
-            {!loading && (data?.phonetic || data?.cefr) && (
+            {!loading && (activeData?.phonetic || activeData?.cefr) && (
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                {data?.phonetic && (
+                {activeData?.phonetic && (
                   <p className="text-sm italic" style={{ color: 'var(--text3)' }}>
-                    {data.phonetic}
-                    {data.type && data.type !== 'other' ? ` · ${data.type}` : ''}
+                    {activeData.phonetic}
+                    {activeData.type && activeData.type !== 'other' ? ` · ${activeData.type}` : ''}
                   </p>
                 )}
-                {data?.cefr && (
+                {activeData?.cefr && (
                   <span
                     className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
                     style={{
@@ -315,7 +363,7 @@ export function WordLookupPopover({
                       color: 'var(--accent)',
                     }}
                   >
-                    CEFR {data.cefr}
+                    CEFR {activeData.cefr}
                   </span>
                 )}
               </div>
@@ -351,8 +399,11 @@ export function WordLookupPopover({
               </label>
               <input
                 type="text"
-                value={customMeaning}
-                onChange={(e) => setCustomMeaning(e.target.value)}
+                value={displayMeaning}
+                onChange={(e) => {
+                  setCustomMeaningFor(cleanWord);
+                  setCustomMeaning(e.target.value);
+                }}
                 placeholder="Nhập nghĩa tiếng Việt..."
                 className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none transition-colors"
                 style={{
@@ -361,13 +412,16 @@ export function WordLookupPopover({
                   color: 'var(--text)',
                 }}
               />
-              {data?.altMeanings && data.altMeanings.length > 0 && (
+              {activeData?.altMeanings && activeData.altMeanings.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {data.altMeanings.map((alt) => (
+                  {activeData.altMeanings.map((alt) => (
                     <button
                       key={alt}
                       type="button"
-                      onClick={() => setCustomMeaning(alt)}
+                      onClick={() => {
+                        setCustomMeaningFor(cleanWord);
+                        setCustomMeaning(alt);
+                      }}
                       className="text-xs px-2.5 py-1 rounded-full border cursor-pointer transition-colors"
                       style={{
                         backgroundColor: 'var(--bg2)',
@@ -382,7 +436,7 @@ export function WordLookupPopover({
               )}
             </div>
 
-            {(contextSentence || data?.examples?.[0]) && (
+            {(contextSentence || activeData?.examples?.[0]) && (
               <div
                 className="rounded-xl p-3 text-xs leading-relaxed border"
                 style={{
@@ -394,7 +448,7 @@ export function WordLookupPopover({
                 <span className="font-semibold block mb-0.5" style={{ color: 'var(--text3)' }}>
                   Ngữ cảnh lưu kèm:
                 </span>
-                <span className="italic">&ldquo;{contextSentence || data?.examples?.[0]}&rdquo;</span>
+                <span className="italic">&ldquo;{contextSentence || activeData?.examples?.[0]}&rdquo;</span>
               </div>
             )}
 

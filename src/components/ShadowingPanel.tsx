@@ -453,7 +453,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       if (teacherSettings.voiceEnabled) {
         void voicePlayerRef.current?.speak(data.mentorReplyVi, {
           persona: 'minh',
-          voiceId: teacherSettings.voiceId || 'andrew_multi',
+          voiceId: teacherSettings.voiceId || 'namminh_vi',
           vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
           rate: teacherSettings.voiceRate,
           onSpeakingChange: (s) => {
@@ -691,7 +691,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
                 } else {
                   void voicePlayerRef.current?.speak(aiFeedback.mentorReplyVi, {
                     persona: 'minh',
-                    voiceId: teacherSettings.voiceId || 'andrew_multi',
+                    voiceId: teacherSettings.voiceId || 'namminh_vi',
                     vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
                     rate: teacherSettings.voiceRate,
                     onSpeakingChange: (s) => {

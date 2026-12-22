@@ -46,7 +46,8 @@ export const TEACHER_PERSONAS: Record<TeacherPersonaId, TeacherPersonaMeta> = {
 export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   companionLevel: 'gentle',
   persona: 'minh',
-  voiceId: 'andrew_multi',
+  voiceId: 'namminh_vi',
+  voicePresetV28: true,
   vieneuVoice: 'Adam',
   voiceEnabled: true,
   voiceRate: 1.0,
@@ -1060,10 +1061,35 @@ export function gradeExamAttempt(params: {
 }
 
 /**
+ * Extracts a quoted or English target word/phrase that the learner is asking about
+ * (e.g., "Từ soaring land prices nghĩa là gì?" -> "soaring land prices").
+ */
+export function extractQueriedEnglishTerm(studentMessage?: string): string | null {
+  if (!studentMessage) return null;
+  const quoted = studentMessage.match(/["'“”‘’`]([^"'“”‘’`]{2,80})["'“”‘’`]/);
+  if (quoted && /[A-Za-z]{2,}/.test(quoted[1])) {
+    return quoted[1].trim();
+  }
+  const cleaned = studentMessage
+    .replace(
+      /\b(từ|cụm|câu|chữ|nghĩa|là|gì|vậy|thầy|ơi|nha|nhé|dịch|giúp|em|mình|với|cho|hỏi|xem|giải|thích|sang|tiếng|việt|meaning|of|what|does|mean)\b/gi,
+      ' '
+    )
+    .replace(/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/gi, ' ')
+    .replace(/[^A-Za-z0-9'\-\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length >= 2 && /[A-Za-z]{2,}/.test(cleaned)) {
+    return cleaned.slice(0, 70);
+  }
+  return null;
+}
+
+/**
  * Deterministic Offline Smart Coach that produces rich on-paper teaching actions
- * (move avatar, highlight evidence, underline traps, cross out distractors, theory card,
- * and natural bilingual <en>...</en> speech) with 0ms latency even when offline or before
- * Antigravity Local / Gemini is connected.
+ * and context-aware conversational replies (greetings, vocabulary lookup, translation,
+ * grammar/theory, trap analysis, progressive non-repeating hints, and full explanations)
+ * with zero repetitive canned loops even before Gemini / Antigravity Local is connected.
  */
 export function buildOfflineTeachingActions(params: {
   question: ExamQuestion;
@@ -1072,12 +1098,30 @@ export function buildOfflineTeachingActions(params: {
   userAnswer?: string;
   studentMessage?: string;
   personaId?: TeacherPersonaId;
+  chatHistory?: Array<{ role: string; text: string }>;
+  vocabHighlights?: ExamPaper['vocabHighlights'];
+  translatedTerm?: { term: string; vi: string };
+  translatedPromptVi?: string;
+  translatedEvidenceVi?: string;
 }): { actions: TeachingAction[]; summaryText: string; replyChips: string[] } {
-  const { question, pedagogy, trigger, userAnswer, studentMessage } = params;
+  const {
+    question,
+    pedagogy,
+    trigger,
+    userAnswer,
+    studentMessage,
+    chatHistory = [],
+    vocabHighlights = [],
+    translatedTerm,
+    translatedPromptVi,
+    translatedEvidenceVi,
+  } = params;
   const actions: TeachingAction[] = [];
 
   const qAnchor = `q_${question.id}`;
   const evAnchor = question.evidenceAnchorId;
+  const msg = (studentMessage || '').trim();
+  const msgLower = msg.toLowerCase();
 
   if (trigger === 'proactive_enter') {
     if (question.partTipVi) {
@@ -1203,31 +1247,177 @@ export function buildOfflineTeachingActions(params: {
     }
   }
 
-  const asksHintOnly =
-    studentMessage && /gợi ý|đừng nói đáp án|không lộ|hint|hướng làm/i.test(studentMessage);
+  // ── Smart Intent Routing for student_ask (never repeats the same canned line!) ──
+  if (trigger === 'student_ask') {
+    const prevTeacherTexts = chatHistory
+      .filter((m) => m.role === 'teacher')
+      .map((m) => m.text);
+    const alreadySpokeHint = prevTeacherTexts.some(
+      (t) => t.includes(question.socraticHintVi.slice(0, 28)) || t.includes('khoanh vùng trên đề')
+    );
+    const alreadySpokeTheory = prevTeacherTexts.some(
+      (t) =>
+        (question.theoryTitle && t.includes(question.theoryTitle)) ||
+        t.includes('Công thức nhớ nhanh')
+    );
+    const alreadySpokeFull = prevTeacherTexts.some((t) =>
+      t.includes(question.explanationVi.slice(0, 28))
+    );
 
-  if (
-    asksHintOnly ||
-    (trigger === 'student_ask' &&
-      pedagogy === 'socratic' &&
-      !/đáp án|giải thích|chữa|tại sao|lý thuyết|chốt/i.test(studentMessage || ''))
-  ) {
-    if (evAnchor) {
-      actions.push({ type: 'scroll_to', anchorId: evAnchor });
-      actions.push({ type: 'move_avatar', anchorId: evAnchor, emotion: 'explaining' });
-      if (question.evidenceQuote) {
-        actions.push({
-          type: 'highlight',
-          anchorId: evAnchor,
-          quote: question.evidenceQuote,
-          color: 'gold',
-          label: `Manh mối câu ${question.number}`,
-        });
-      }
-    } else {
-      actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
+    const asksHintOnly =
+      /gợi ý|đừng nói đáp án|không lộ|không nói đáp án|hint|hướng làm/i.test(msgLower);
+    const asksDirectAnswer =
+      !asksHintOnly && /chốt|đáp án|chữa|kết quả|nói thẳng|giải thích kỹ/i.test(msgLower);
+
+    // 1. Greeting / acknowledgement / social chat
+    const isPureGreeting =
+      Boolean(msg) &&
+      /^(chào|hello|hi|hey|alo|thầy ơi|ê thầy|cảm ơn|cam on|thanks|thank you|ok|oke|okay|được rồi|hiểu rồi|rõ rồi|tuyệt|hay quá|sang câu sau|qua câu tiếp)\b/i.test(
+        msgLower
+      ) && msg.length <= 45;
+    if (isPureGreeting) {
+      actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
+      const isThanksOrDone = /cảm ơn|cam on|thanks|hiểu rồi|rõ rồi|sang câu|qua câu|tuyệt|hay quá/i.test(
+        msgLower
+      );
+      const reply = isThanksOrDone
+        ? `Quá ngon luôn! Chốt xong câu ${question.number} rồi thì bạn bấm chuyển qua câu tiếp theo đi, đụng câu nào khó lại gọi mình nha.`
+        : `Chào bạn nha! Mình đang ngồi ngay cạnh ở câu ${question.number} đây. Bạn muốn mình dịch câu hỏi, tra nghĩa từ khó, chỉ mẹo làm hay gợi ý vùng dẫn chứng nào?`;
+      actions.push({ type: 'speak', text: reply });
+      return {
+        actions,
+        summaryText: reply,
+        replyChips: [
+          'Dịch câu này giúp mình',
+          'Chỉ mình vùng dẫn chứng đi',
+          'Cho mình công thức câu này',
+        ],
+      };
     }
-    if (question.trapQuote) {
+
+    // 2. Vocabulary meaning lookup ("Từ X nghĩa là gì?", "X là gì?")
+    const asksVocab = /nghĩa là gì|là gì|meaning|từ này|cụm này|giải thích từ|giải thích lại từ/i.test(
+      msgLower
+    );
+    if (asksVocab) {
+      actions.push({ type: 'move_avatar', anchorId: evAnchor || qAnchor, emotion: 'explaining' });
+      const queriedTerm = translatedTerm?.term || extractQueriedEnglishTerm(msg);
+      const vocabHit = queriedTerm
+        ? vocabHighlights.find(
+            (v) =>
+              v.word.toLowerCase() === queriedTerm.toLowerCase() ||
+              v.word.toLowerCase().includes(queriedTerm.toLowerCase()) ||
+              queriedTerm.toLowerCase().includes(v.word.toLowerCase())
+          )
+        : vocabHighlights[0];
+
+      if (vocabHit) {
+        const reply = `Từ <en>${vocabHit.word}</en> đọc là ${vocabHit.phonetic || ''}, nghĩa tiếng Việt là ${vocabHit.meaning}. Ví dụ trong ngữ cảnh: <en>${vocabHit.example}</en>. Bạn thấy áp vào câu ${question.number} dễ hiểu hơn chưa?`;
+        actions.push({ type: 'speak', text: reply });
+        return {
+          actions,
+          summaryText: reply,
+          replyChips: ['À hiểu nghĩa rồi!', 'Dịch luôn cả câu hỏi đi thầy', 'Chốt đáp án câu này'],
+        };
+      }
+      if (translatedTerm?.term && translatedTerm.vi) {
+        const reply = `Cụm <en>${translatedTerm.term}</en> nghĩa tiếng Việt là "${translatedTerm.vi}" nha bạn! Áp nghĩa này vào câu ${question.number}${question.evidenceQuote ? `, đối chiếu với đoạn <en>${question.evidenceQuote}</en>` : ''} là thấy rõ ý tác giả ngay đó.`;
+        actions.push({ type: 'speak', text: reply });
+        return {
+          actions,
+          summaryText: reply,
+          replyChips: ['Dịch cả câu dẫn chứng đi thầy', 'Chốt đáp án luôn đi'],
+        };
+      }
+      const fallbackVocab = question.trapQuote || question.evidenceQuote;
+      const reply = fallbackVocab
+        ? `Ở câu ${question.number}, cụm từ khóa quan trọng nhất là <en>${fallbackVocab}</en>. ${question.socraticHintVi}`
+        : `Bạn gõ rõ từ tiếng Anh muốn hỏi (ví dụ: "Từ resilience nghĩa là gì?") hoặc bôi đen thẳng chữ đó trên đề để mình dịch ngay cho bạn nhé!`;
+      actions.push({ type: 'speak', text: reply });
+      return {
+        actions,
+        summaryText: reply,
+        replyChips: ['Dịch câu này giúp mình', 'Chốt đáp án luôn đi'],
+      };
+    }
+
+    // 3. Translation request ("Dịch câu này", "Dịch đoạn này")
+    const asksTranslate = /\bdịch\b|translate|tiếng việt/i.test(msgLower);
+    if (asksTranslate) {
+      if (evAnchor) {
+        actions.push({ type: 'scroll_to', anchorId: evAnchor });
+        actions.push({ type: 'move_avatar', anchorId: evAnchor, emotion: 'explaining' });
+        if (question.evidenceQuote) {
+          actions.push({
+            type: 'highlight',
+            anchorId: evAnchor,
+            quote: question.evidenceQuote,
+            color: 'gold',
+            label: `Câu dẫn chứng (Câu ${question.number})`,
+          });
+        }
+      } else {
+        actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
+      }
+      const parts: string[] = [];
+      if (translatedPromptVi) {
+        parts.push(`Câu hỏi số ${question.number} dịch thoáng là: "${translatedPromptVi}".`);
+      }
+      if (translatedEvidenceVi && question.evidenceQuote) {
+        parts.push(
+          `Còn câu dẫn chứng trong bài có ý là: "${translatedEvidenceVi}".`
+        );
+      }
+      const reply =
+        parts.length > 0
+          ? `${parts.join(' ')} Nghe qua bản dịch là bạn thấy khớp hay lệch với đáp án nào chưa?`
+          : `Ý chính của câu ${question.number} nằm ở chỗ này nè: ${question.socraticHintVi}`;
+      actions.push({ type: 'speak', text: reply });
+      return {
+        actions,
+        summaryText: reply,
+        replyChips: ['À mình thấy rồi!', 'Chỉ rõ bẫy câu này đi thầy', 'Chốt đáp án luôn đi'],
+      };
+    }
+
+    // 4. Grammar / Theory / Formula / Strategy question
+    const asksTheory = /công thức|ngữ pháp|lý thuyết|mẹo|cách làm|dạng bài|quy tắc|phân biệt/i.test(
+      msgLower
+    );
+    if (asksTheory) {
+      actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
+      if (question.theoryTitle && question.theoryFormula) {
+        actions.push({
+          type: 'theory_card',
+          anchorId: qAnchor,
+          title: question.theoryTitle,
+          formula: question.theoryFormula,
+          example: question.theoryExample,
+        });
+        const reply = `Công thức nhớ nhanh cho câu ${question.number} là ${question.theoryTitle}: ${question.theoryFormula}${question.theoryExample ? ` Ví dụ: ${question.theoryExample}.` : ''} Mình vừa ghim bảng công thức lên đề cho bạn xem lại rồi đó!`;
+        actions.push({ type: 'speak', text: reply });
+        return {
+          actions,
+          summaryText: reply,
+          replyChips: ['Dễ hiểu ghê! Giờ chốt câu này đi', 'Dịch câu dẫn chứng giúp mình'],
+        };
+      }
+      if (question.partTipVi) {
+        const reply = `Mẹo thực chiến cho dạng này nè bạn: ${question.partTipVi} Áp thẳng vào câu ${question.number} là lọc đáp án siêu nhanh luôn!`;
+        actions.push({ type: 'speak', text: reply });
+        return {
+          actions,
+          summaryText: reply,
+          replyChips: ['Thử áp vào câu này đi thầy', 'Chốt đáp án luôn cho mình'],
+        };
+      }
+    }
+
+    // 5. Trap / Why wrong / Specific option inquiry ("bẫy chỗ nào", "tại sao sai", "gài chỗ nào")
+    const asksTrap = /bẫy|gài|tại sao|vì sao|sai chỗ|sao lại|khác gì|phân vân/i.test(msgLower);
+
+    if (asksTrap && !asksDirectAnswer && question.trapQuote && !alreadySpokeTheory) {
+      actions.push({ type: 'move_avatar', anchorId: evAnchor || qAnchor, emotion: 'thinking' });
       actions.push({
         type: 'underline',
         anchorId: qAnchor,
@@ -1235,14 +1425,93 @@ export function buildOfflineTeachingActions(params: {
         style: 'wavy',
         color: 'red',
       });
+      if (evAnchor && question.evidenceQuote) {
+        actions.push({
+          type: 'highlight',
+          anchorId: evAnchor,
+          quote: question.evidenceQuote,
+          color: 'gold',
+          label: `Đối chiếu bẫy câu ${question.number}`,
+        });
+      }
+      const trapReply = `Bẫy của câu ${question.number} nằm đúng ngay cụm <en>${question.trapQuote}</en> mình vừa gạch đỏ đó! ${
+        question.evidenceQuote
+          ? `Trong bài đọc người ta lại viết là <en>${question.evidenceQuote}</en>.`
+          : question.socraticHintVi
+      } Bạn so hai cụm đó xem nghĩa khớp hoàn toàn, trái ngược, hay không hề nhắc tới ha?`;
+      actions.push({ type: 'speak', text: trapReply });
+      return {
+        actions,
+        summaryText: trapReply,
+        replyChips: ['À mình nhận ra bẫy rồi!', 'Chốt đáp án luôn đi thầy'],
+      };
     }
-    const hint = `Rồi nè, mình khoanh vùng trên đề cho bạn rồi đó — ${question.socraticHintVi} Bạn đoán ra đáp án nào chưa?`;
-    actions.push({ type: 'speak', text: hint });
-    return {
-      actions,
-      summaryText: hint,
-      replyChips: ['À mình đoán ra rồi!', 'Chưa chắc lắm, chỉ rõ bẫy đi thầy', 'Chốt đáp án luôn cho mình'],
-    };
+
+    // 6. Anti-repeat progressive escalation when learner keeps asking on the same question
+    if (!asksDirectAnswer && pedagogy === 'socratic') {
+      if (!alreadySpokeHint) {
+        if (evAnchor) {
+          actions.push({ type: 'scroll_to', anchorId: evAnchor });
+          actions.push({ type: 'move_avatar', anchorId: evAnchor, emotion: 'explaining' });
+          if (question.evidenceQuote) {
+            actions.push({
+              type: 'highlight',
+              anchorId: evAnchor,
+              quote: question.evidenceQuote,
+              color: 'gold',
+              label: `Manh mối câu ${question.number}`,
+            });
+          }
+        } else {
+          actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
+        }
+        if (question.trapQuote) {
+          actions.push({
+            type: 'underline',
+            anchorId: qAnchor,
+            quote: question.trapQuote,
+            style: 'wavy',
+            color: 'red',
+          });
+        }
+        const hint = `Rồi nè, mình khoanh vùng trên đề cho bạn rồi đó — ${question.socraticHintVi} Bạn đoán ra đáp án nào chưa?`;
+        actions.push({ type: 'speak', text: hint });
+        return {
+          actions,
+          summaryText: hint,
+          replyChips: ['À mình đoán ra rồi!', 'Chỉ rõ công thức & bẫy đi thầy', 'Chốt đáp án luôn cho mình'],
+        };
+      }
+
+      if (!alreadySpokeTheory && question.theoryTitle && question.theoryFormula) {
+        actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'explaining' });
+        actions.push({
+          type: 'theory_card',
+          anchorId: qAnchor,
+          title: question.theoryTitle,
+          formula: question.theoryFormula,
+          example: question.theoryExample,
+        });
+        const step2 = `Mình gỡ thêm một nấc nữa cho dễ thấy nha! Câu ${question.number} đang kiểm tra phần ${question.theoryTitle}: ${question.theoryFormula}. Bạn nhìn lại đề một lần nữa xem loại được phương án nào chưa?`;
+        actions.push({ type: 'speak', text: step2 });
+        return {
+          actions,
+          summaryText: step2,
+          replyChips: ['Hiểu rồi để mình chọn!', 'Chốt luôn đáp án giúp mình'],
+        };
+      }
+
+      if (alreadySpokeFull) {
+        actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
+        const followUp = `Câu ${question.number} mình đã chốt đáp án ${question.correctAnswer} rồi đó bạn! Nếu muốn hỏi sâu thêm câu hỏi mở ngoài đáp án có sẵn, bạn bấm "Kết nối Antigravity / Gemini API Key" trên góc phải để mình bật chế độ AI giải đáp tự do 100% nhé!`;
+        actions.push({ type: 'speak', text: followUp });
+        return {
+          actions,
+          summaryText: followUp,
+          replyChips: ['Dịch câu dẫn chứng giúp mình', 'Công thức câu này là gì?'],
+        };
+      }
+    }
   }
 
   // Full conversational walkthrough (still natural spoken mentor style, never dry Google definition)

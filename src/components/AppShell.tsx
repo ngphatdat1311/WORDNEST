@@ -92,6 +92,42 @@ const OnboardingWizard = dynamic(
   { ssr: false }
 );
 
+// Prefetch dynamic tab chunks on hover / idle so tab switching feels instant (0ms)
+const prefetchedTabs = new Set<NavTab>();
+function prefetchTabView(tab: NavTab): void {
+  if (tab === 'home' || prefetchedTabs.has(tab)) return;
+  prefetchedTabs.add(tab);
+  switch (tab) {
+    case 'exam':
+      void import('./ExamView');
+      break;
+    case 'dictation':
+      void import('./DictationView');
+      break;
+    case 'flashcard':
+      void import('./FlashcardView');
+      break;
+    case 'quiz':
+      void import('./QuizView');
+      break;
+    case 'spelling':
+      void import('./SpellingView');
+      break;
+    case 'game':
+      void import('./AirCombatView');
+      break;
+    case 'wordlist':
+      void import('./WordlistView');
+      break;
+    case 'add':
+      void import('./AddWordView');
+      break;
+    case 'progress':
+      void import('./ProgressView');
+      break;
+  }
+}
+
 function WordNestLogo({ size = 34 }: { size?: number }) {
   const gradId = `wnLogoGrad-${useId().replace(/:/g, '')}`;
   return (
@@ -471,6 +507,22 @@ export function AppShell() {
     return () => window.removeEventListener('wordnest:storage-quota-error', onQuotaError);
   }, [hydrated, showToast]);
 
+  // Idle-time background prefetch of the 3 most-used tabs so first click opens with zero spinner
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return;
+    const warmCoreTabs = () => {
+      prefetchTabView('exam');
+      prefetchTabView('dictation');
+      prefetchTabView('flashcard');
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warmCoreTabs, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(warmCoreTabs, 1200);
+    return () => clearTimeout(t);
+  }, [hydrated]);
+
   // Background debounced Conflict-Free Two-Way Auto Cloud Sync (revision-safe & serialized!)
   // Auto-sync via imperative Zustand store subscription (zero AppShell React re-renders on store edits)
   useEffect(() => {
@@ -794,6 +846,8 @@ export function AppShell() {
                       key={item.id}
                       type="button"
                       aria-current={active ? 'page' : undefined}
+                      onPointerEnter={() => prefetchTabView(item.id)}
+                      onFocus={() => prefetchTabView(item.id)}
                       onClick={() => setActiveTab(item.id)}
                       className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer"
                       style={{
@@ -1156,6 +1210,7 @@ export function AppShell() {
                 key={tab.id}
                 type="button"
                 aria-current={tab.match ? 'page' : undefined}
+                onPointerEnter={() => prefetchTabView(tab.id)}
                 onClick={() => setActiveTab(tab.id)}
                 className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer"
                 style={{ color: tab.match ? 'var(--accent)' : 'var(--text3)' }}

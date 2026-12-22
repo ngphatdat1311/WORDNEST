@@ -1347,7 +1347,18 @@ export const useWordNestStore = create<WordNestState>()(
             ? persisted.examMistakes.slice(0, 120)
             : currentState.examMistakes,
           teacherSettings: persisted.teacherSettings
-            ? { ...DEFAULT_TEACHER_SETTINGS, ...persisted.teacherSettings }
+            ? {
+                ...DEFAULT_TEACHER_SETTINGS,
+                ...persisted.teacherSettings,
+                // One-time upgrade for legacy sessions stuck on foreign-accent 'andrew_multi' default
+                voiceId:
+                  !persisted.teacherSettings.voicePresetV28 &&
+                  (!persisted.teacherSettings.voiceId ||
+                    persisted.teacherSettings.voiceId === 'andrew_multi')
+                    ? 'namminh_vi'
+                    : persisted.teacherSettings.voiceId || 'namminh_vi',
+                voicePresetV28: true,
+              }
             : currentState.teacherSettings,
           onboardingCompleted:
             typeof persisted.onboardingCompleted === 'boolean'

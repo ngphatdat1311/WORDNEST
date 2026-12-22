@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
   Award,
@@ -10,6 +11,7 @@ import {
   FileText,
   FileUp,
   GraduationCap,
+  Loader2,
   Mic,
   PenTool,
   Play,
@@ -28,15 +30,41 @@ import {
   deleteCustomPdfExam,
   listCustomPdfExams,
 } from '@/lib/pdf-exam-storage';
+import { warmupTutorVoice } from '@/lib/bilingual-speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
-import { AntigravityConnectionModal } from './exam/AntigravityConnectionModal';
-import { ExamStudio } from './exam/ExamStudio';
-import { PdfExamImportModal } from './exam/PdfExamImportModal';
 import { ResourceLibrarySection } from './exam/ResourceLibrarySection';
-import { SpeakingWritingStudio } from './exam/SpeakingWritingStudio';
 import { EducatorPortraitSvg } from './exam/TeacherAvatar';
-import { TeacherControlPanel } from './exam/TeacherControlPanel';
+
+function StudioLoadingFallback() {
+  return (
+    <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
+      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+      <span className="text-xs font-medium">Đang mở phòng học...</span>
+    </div>
+  );
+}
+
+const ExamStudio = dynamic(
+  () => import('./exam/ExamStudio').then((m) => ({ default: m.ExamStudio })),
+  { ssr: false, loading: () => <StudioLoadingFallback /> }
+);
+const SpeakingWritingStudio = dynamic(
+  () => import('./exam/SpeakingWritingStudio').then((m) => ({ default: m.SpeakingWritingStudio })),
+  { ssr: false, loading: () => <StudioLoadingFallback /> }
+);
+const PdfExamImportModal = dynamic(
+  () => import('./exam/PdfExamImportModal').then((m) => ({ default: m.PdfExamImportModal })),
+  { ssr: false }
+);
+const AntigravityConnectionModal = dynamic(
+  () => import('./exam/AntigravityConnectionModal').then((m) => ({ default: m.AntigravityConnectionModal })),
+  { ssr: false }
+);
+const TeacherControlPanel = dynamic(
+  () => import('./exam/TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })),
+  { ssr: false }
+);
 
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
@@ -76,8 +104,17 @@ export function ExamView() {
     };
   }, []);
 
-  // Check Antigravity / Local AI readiness once when entering Exam Hub
+  // Check Antigravity / Local AI readiness, pre-warm TTS socket, and idle-prefetch studio chunks
   useEffect(() => {
+    if (teacherSettings.voiceEnabled) {
+      warmupTutorVoice();
+    }
+    const prefetchStudios = () => {
+      void import('./exam/ExamStudio');
+      void import('./exam/SpeakingWritingStudio');
+    };
+    const idleTimer = window.setTimeout(prefetchStudios, 600);
+
     const controller = new AbortController();
     const headers: Record<string, string> = {};
     const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -93,8 +130,11 @@ export function ExamView() {
       })
       .catch(() => {});
 
-    return () => controller.abort();
-  }, [geminiApiKey, teacherSettings.localEndpoint]);
+    return () => {
+      window.clearTimeout(idleTimer);
+      controller.abort();
+    };
+  }, [geminiApiKey, teacherSettings.localEndpoint, teacherSettings.voiceEnabled]);
 
   const allExams = useMemo(() => [...customExams, ...EXAM_CATALOG], [customExams]);
 

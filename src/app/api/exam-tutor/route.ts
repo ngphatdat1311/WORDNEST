@@ -8,6 +8,7 @@ import {
 } from '@/lib/ai-models';
 import {
   buildOfflineTeachingActions,
+  extractQueriedEnglishTerm,
   getExamById,
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
@@ -37,6 +38,83 @@ const examTutorAskLimiter = new SlidingWindowRateLimiter(45, 60_000);
 let agyCircuitOpenUntilMs = 0;
 
 const DEFAULT_ANTIGRAVITY_BRIDGE_URL = 'http://127.0.0.1:41938';
+
+async function quickTranslateEnToViFree(
+  text: string,
+  signal?: AbortSignal
+): Promise<string | undefined> {
+  const clean = text.replace(/\s+/g, ' ').trim().slice(0, 350);
+  if (!clean) return undefined;
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(
+      clean
+    )}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(1800)])
+        : AbortSignal.timeout(1800),
+    });
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    const joined = Array.isArray(data?.[0])
+      ? data[0].map((p: [string]) => (typeof p?.[0] === 'string' ? p[0] : '')).join('').trim()
+      : '';
+    return joined || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function buildSmartOfflineReply(params: {
+  exam: ExamPaper;
+  question: ExamQuestion;
+  pedagogy: PedagogyStyle;
+  trigger: 'proactive_enter' | 'proactive_stuck' | 'after_answer' | 'student_ask' | 'review';
+  userAnswer?: string;
+  studentMessage?: string;
+  personaId: TeacherPersonaId;
+  chatHistory: Array<{ role: string; text: string }>;
+  signal?: AbortSignal;
+}) {
+  const msgLower = (params.studentMessage || '').toLowerCase();
+  let translatedTerm: { term: string; vi: string } | undefined;
+  let translatedPromptVi: string | undefined;
+  let translatedEvidenceVi: string | undefined;
+
+  if (params.trigger === 'student_ask' && params.studentMessage) {
+    if (/nghĩa là gì|là gì|meaning|giải thích từ|giải thích lại từ/i.test(msgLower)) {
+      const term = extractQueriedEnglishTerm(params.studentMessage);
+      if (term) {
+        const vi = await quickTranslateEnToViFree(term, params.signal);
+        if (vi) translatedTerm = { term, vi };
+      }
+    } else if (/\bdịch\b|translate|tiếng việt/i.test(msgLower)) {
+      const [pVi, eVi] = await Promise.all([
+        quickTranslateEnToViFree(params.question.prompt, params.signal),
+        params.question.evidenceQuote
+          ? quickTranslateEnToViFree(params.question.evidenceQuote, params.signal)
+          : Promise.resolve(undefined),
+      ]);
+      translatedPromptVi = pVi;
+      translatedEvidenceVi = eVi;
+    }
+  }
+
+  return buildOfflineTeachingActions({
+    question: params.question,
+    pedagogy: params.pedagogy,
+    trigger: params.trigger,
+    userAnswer: params.userAnswer,
+    studentMessage: params.studentMessage,
+    personaId: params.personaId,
+    chatHistory: params.chatHistory,
+    vocabHighlights: params.exam.vocabHighlights,
+    translatedTerm,
+    translatedPromptVi,
+    translatedEvidenceVi,
+  });
+}
 const ALLOWED_EMOTIONS = new Set<AvatarEmotion>([
   'idle',
   'listening',
@@ -673,13 +751,16 @@ export async function POST(request: NextRequest) {
       speedProfile === 'fast' &&
       (trigger === 'proactive_enter' || trigger === 'proactive_stuck'))
   ) {
-    const offline = buildOfflineTeachingActions({
+    const offline = await buildSmartOfflineReply({
+      exam,
       question,
       pedagogy,
       trigger,
       userAnswer,
       studentMessage,
       personaId,
+      chatHistory,
+      signal: request.signal,
     });
     return respondPayload({
       actions: offline.actions,
@@ -1027,13 +1108,16 @@ export async function POST(request: NextRequest) {
             }
 
             if (!succeeded && !request.signal.aborted) {
-              const offline = buildOfflineTeachingActions({
+              const offline = await buildSmartOfflineReply({
+                exam,
                 question,
                 pedagogy,
                 trigger,
                 userAnswer,
                 studentMessage,
                 personaId,
+                chatHistory,
+                signal: request.signal,
               });
               const speakText =
                 offline.actions
@@ -1153,13 +1237,16 @@ export async function POST(request: NextRequest) {
   }
 
   // 4. Guaranteed Deterministic Offline Smart Coach fallback (never fails or hangs!)
-  const offline = buildOfflineTeachingActions({
+  const offline = await buildSmartOfflineReply({
+    exam,
     question,
     pedagogy,
     trigger,
     userAnswer,
     studentMessage,
     personaId,
+    chatHistory,
+    signal: request.signal,
   });
   return respondPayload({
     actions: offline.actions,

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { synthesizeEdgeNeuralSpeech } from '@/lib/edge-tts-pool';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
 
+export const runtime = 'nodejs';
 export const maxDuration = 20;
 
 const ttsCache = new TtlLruCache<Uint8Array>(180, 24 * 60 * 60 * 1000);
@@ -164,28 +166,61 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const encoded = encodeURIComponent(text);
-  const providers: Array<{ url: string; referer?: string }> = [
-    {
-      url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encoded}`,
-      referer: 'https://translate.google.com/',
-    },
-    {
-      url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encoded}`,
-      referer: 'https://translate.google.com/',
-    },
-  ];
+  let audioBytes: Uint8Array | null = null;
+  let ttsProvider = 'google-tts';
 
-  // For single words & short phrases, also include US English human dictionary pronunciation fallback
-  if (lang.toLowerCase().startsWith('en') && text.length <= 45) {
-    providers.push({ url: `https://dict.youdao.com/dictvoice?audio=${encoded}&type=2` });
+  // Priority #1: Natural Edge Neural voice (replaces robotic Google Translate TTS for vocabulary & examples!)
+  const langLower = lang.toLowerCase();
+  const neuralSpec = langLower.startsWith('en-gb')
+    ? { voice: 'en-GB-SoniaNeural', xmlLang: 'en-GB' }
+    : langLower.startsWith('en')
+      ? { voice: 'en-US-AndrewMultilingualNeural', xmlLang: 'en-US' }
+      : langLower.startsWith('vi')
+        ? { voice: 'vi-VN-NamMinhNeural', xmlLang: 'vi-VN' }
+        : null;
+
+  if (neuralSpec) {
+    try {
+      const buf = await synthesizeEdgeNeuralSpeech({
+        text,
+        voice: neuralSpec.voice,
+        xmlLang: neuralSpec.xmlLang,
+        rate: 1.0,
+        timeoutMs: 4500,
+        signal: req.signal,
+      });
+      if (buf.byteLength >= 512 && buf.byteLength <= MAX_AUDIO_BYTES) {
+        audioBytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+        ttsProvider = 'edge-neural';
+      }
+    } catch {
+      // Fall through cleanly to Google / Youdao fallbacks
+    }
   }
 
-  let audioBytes: Uint8Array | null = null;
-  for (const provider of providers) {
-    if (req.signal.aborted) break;
-    audioBytes = await fetchAudioBuffer(provider.url, req.signal, provider.referer);
-    if (audioBytes) break;
+  if (!audioBytes) {
+    const encoded = encodeURIComponent(text);
+    const providers: Array<{ url: string; referer?: string }> = [
+      {
+        url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encoded}`,
+        referer: 'https://translate.google.com/',
+      },
+      {
+        url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encoded}`,
+        referer: 'https://translate.google.com/',
+      },
+    ];
+
+    // For single words & short phrases, also include US English human dictionary pronunciation fallback
+    if (langLower.startsWith('en') && text.length <= 45) {
+      providers.push({ url: `https://dict.youdao.com/dictvoice?audio=${encoded}&type=2` });
+    }
+
+    for (const provider of providers) {
+      if (req.signal.aborted) break;
+      audioBytes = await fetchAudioBuffer(provider.url, req.signal, provider.referer);
+      if (audioBytes) break;
+    }
   }
 
   if (!audioBytes) {
@@ -206,6 +241,7 @@ export async function GET(req: NextRequest) {
         'Content-Length': String(audioBytes.byteLength),
         'Cache-Control': 'public, max-age=86400, immutable',
         'X-TTS-Cache': 'MISS',
+        'X-TTS-Provider': ttsProvider,
       },
     }
   );

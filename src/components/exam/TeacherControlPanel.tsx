@@ -16,7 +16,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { BilingualVoicePlayer } from '@/lib/bilingual-speech';
+import { BilingualVoicePlayer, warmupTutorVoice } from '@/lib/bilingual-speech';
 import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import type {
@@ -25,8 +25,38 @@ import type {
   PedagogyStyle,
   ProactiveFrequency,
   TeacherSettings,
+  TeacherVoiceId,
 } from '@/types/exam';
 import { EducatorPortraitSvg } from './TeacherAvatar';
+
+const CLOUD_NEURAL_VOICES: Array<{
+  id: TeacherVoiceId;
+  label: string;
+  desc: string;
+  badge?: string;
+}> = [
+  {
+    id: 'namminh_vi',
+    label: 'Thầy Nam Minh (Tiếng Việt chuẩn · Nam)',
+    desc: 'Giọng Việt trầm ấm, rõ thanh điệu (~250ms), tự chuyển giọng Anh-Mỹ khi đọc câu ví dụ dài.',
+    badge: 'Khuyên dùng',
+  },
+  {
+    id: 'hoaimy_vi',
+    label: 'Cô Hoài My (Tiếng Việt tự nhiên · Nữ)',
+    desc: 'Giọng nữ Việt mềm mại, nhấn nhá dễ nghe, tự chuyển giọng Anh-Mỹ chuẩn cho câu tiếng Anh.',
+  },
+  {
+    id: 'andrew_multi',
+    label: 'Andrew (Anh–Mỹ Đa ngữ · Nam)',
+    desc: 'Ưu tiên giọng Mỹ bản xứ khi bạn muốn nghe nhiều tiếng Anh hơn.',
+  },
+  {
+    id: 'brian_multi',
+    label: 'Brian (Anh–Mỹ Trầm ấm · Nam)',
+    desc: 'Giọng nam Mỹ chậm rãi, rõ ràng cho phần luyện nghe tiếng Anh.',
+  },
+];
 
 interface VieNeuStatusInfo {
   vieneuReachable: boolean;
@@ -154,19 +184,25 @@ export function TeacherControlPanel({
     onClose();
   };
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) {
       previewPlayerRef.current?.stop();
       return;
     }
     const timer = setTimeout(() => {
+      warmupTutorVoice();
       void checkVieneuStatus();
     }, 0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         previewPlayerRef.current?.stop();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -175,7 +211,7 @@ export function TeacherControlPanel({
       window.removeEventListener('keydown', onKey);
       previewPlayerRef.current?.stop();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const handleToggleVoicePreview = () => {
     if (previewPlaying) {
@@ -186,10 +222,10 @@ export function TeacherControlPanel({
       previewPlayerRef.current = new BilingualVoicePlayer();
     }
     void previewPlayerRef.current.speak(
-      'Rồi chào bạn nha! Nhìn thẳng vào cụm soaring land prices ở đoạn A coi — theo bạn nó có paraphrase thẳng cho giá bất động sản tăng cao không?',
+      'Rồi chào bạn nha! Nhìn kỹ câu này một chút: <en>Vertical forests significantly reduce urban heat.</en> Bạn thấy cụm nào đang paraphrase cho giảm nhiệt độ đô thị chưa?',
       {
         persona: 'minh',
-        voiceId: settings.voiceId || 'andrew_multi',
+        voiceId: settings.voiceId || 'namminh_vi',
         vieneuVoice: settings.vieneuVoice || 'Adam',
         rate: settings.voiceRate,
         onMouthLevel: setPreviewMouth,
@@ -310,11 +346,11 @@ export function TeacherControlPanel({
             </div>
           </div>
 
-          {/* 2. VieNeu-TTS v3 Turbo (48kHz Local Bilingual Engine) + Voice Picker & Cloning */}
+          {/* 2. Teacher Voice Selection (Instant Cloud Vietnamese+English Neural + Optional Local VieNeu) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-                2. Giọng nói VieNeu-TTS v3 Turbo (48kHz · Song ngữ Việt–Anh)
+                2. Giọng đọc Giáo viên (Việt chuẩn + Song ngữ tức thì)
               </label>
               <button
                 type="button"
@@ -335,7 +371,7 @@ export function TeacherControlPanel({
                 )}
                 {vieneuStatus?.vieneuReachable
                   ? `VieNeu Local 48kHz · Đang chạy`
-                  : 'VieNeu Local chưa bật'}
+                  : 'Cloud Edge Neural · Sẵn sàng'}
               </button>
             </div>
 
@@ -357,7 +393,7 @@ export function TeacherControlPanel({
                       {TEACHER_PERSONAS.minh.roleVi}
                     </div>
                     <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
-                      Open-source <code className="text-[10px]">pnnbao97/VieNeu-TTS</code> · 1 giọng thật duy nhất nói tự nhiên cả tiếng Việt lẫn tiếng Anh.
+                      Phát âm tiếng Việt bản xứ rõ thanh điệu (~250ms), tự động chuyển giọng Anh–Mỹ chuẩn khi đọc câu mẫu tiếng Anh.
                     </p>
                   </div>
                 </div>
@@ -382,10 +418,52 @@ export function TeacherControlPanel({
                 </button>
               </div>
 
-              {/* Preset Voice Selector (All 25 VieNeu voices) */}
+              {/* Instant Cloud Edge Neural Voice Picker (Always Ready, No Local Setup Needed) */}
               <div className="space-y-1.5">
                 <label className="block text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
-                  Chọn giọng đọc VieNeu-TTS ({availableVoices.length} giọng có sẵn)
+                  Chọn giọng đọc trực tiếp (hoạt động ngay trên Web &amp; Desktop)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {CLOUD_NEURAL_VOICES.map((v) => {
+                    const active = (settings.voiceId || 'namminh_vi') === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => {
+                          stopPreview();
+                          onChange({ voiceId: v.id, voicePresetV28: true });
+                        }}
+                        className="p-2.5 rounded-xl border text-left transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-semibold leading-snug">{v.label}</span>
+                          {v.badge && (
+                            <span
+                              className="text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
+                              style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                            >
+                              {v.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] mt-0.5 leading-relaxed" style={{ color: 'var(--text3)' }}>
+                          {v.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Optional Local VieNeu-TTS v3 Turbo (48kHz Offline Voice Cloning) */}
+              <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                <label className="block text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+                  Tùy chọn nâng cao: Giọng VieNeu-TTS Local 48kHz ({availableVoices.length} giọng offline{vieneuStatus?.vieneuReachable ? ' · Đang kích hoạt' : ' · Đang tắt'})
                 </label>
                 <select
                   value={settings.vieneuVoice || 'Adam'}

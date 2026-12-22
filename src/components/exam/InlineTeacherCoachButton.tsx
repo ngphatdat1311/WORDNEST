@@ -68,7 +68,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
     if (!markup.trim()) return;
     void voiceRef.current?.speak(markup, {
       persona: 'minh',
-      voiceId: teacherSettings.voiceId || 'andrew_multi',
+      voiceId: teacherSettings.voiceId || 'namminh_vi',
       vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
       rate: teacherSettings.voiceRate,
       onSpeakingChange: (s) => {

@@ -145,7 +145,7 @@ export interface ExamAttemptSummary {
 }
 
 export type TeacherPersonaId = 'mai' | 'minh' | 'alex';
-export type TeacherVoiceId = 'andrew_multi' | 'brian_multi' | 'namminh_vi';
+export type TeacherVoiceId = 'namminh_vi' | 'hoaimy_vi' | 'andrew_multi' | 'brian_multi';
 export type CompanionLevel = 'silent' | 'on_demand' | 'gentle' | 'active';
 export type PedagogyStyle = 'socratic' | 'direct';
 export type AvatarPlacement = 'follow' | 'pinned' | 'badge';
@@ -157,6 +157,7 @@ export interface TeacherSettings {
   companionLevel: CompanionLevel;
   persona: TeacherPersonaId;
   voiceId?: TeacherVoiceId;
+  voicePresetV28?: boolean;
   vieneuVoice?: string;
   voiceEnabled: boolean;
   voiceRate: number; // 0.85..1.25

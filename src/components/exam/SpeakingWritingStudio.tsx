@@ -13,7 +13,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
-import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { BilingualVoicePlayer, stripSpeechMarkup, warmupTutorVoice } from '@/lib/bilingual-speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface SpeakingPromptItem {
@@ -179,6 +179,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   useEffect(() => {
     mountedRef.current = true;
+    warmupTutorVoice();
     const player = new BilingualVoicePlayer();
     voicePlayerRef.current = player;
     return () => {
@@ -218,7 +219,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     if (!markup.trim()) return;
     void voicePlayerRef.current?.speak(markup, {
       persona: 'minh',
-      voiceId: teacherSettings.voiceId || 'andrew_multi',
+      voiceId: teacherSettings.voiceId || 'namminh_vi',
       vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
       rate: teacherSettings.voiceRate,
       onSpeakingChange: (s) => {

@@ -69,6 +69,13 @@ export function AntigravityConnectionModal({
   const mountedRef = useRef(true);
   const checkAbortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onStatusUpdateRef = useRef(onStatusUpdate);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onStatusUpdateRef.current = onStatusUpdate;
+    onCloseRef.current = onClose;
+  });
 
   useDialogA11y(open, dialogRef);
 
@@ -109,7 +116,7 @@ export function AntigravityConnectionModal({
 
       if (!mountedRef.current || controller.signal.aborted) return;
       if (apiRes) {
-        onStatusUpdate({
+        onStatusUpdateRef.current({
           ...apiRes,
           antigravityCliInstalled:
             desktopDetect?.antigravityCliInstalled ?? apiRes.antigravityCliInstalled,
@@ -127,7 +134,7 @@ export function AntigravityConnectionModal({
         setChecking(false);
       }
     }
-  }, [geminiApiKey, settings.localEndpoint, onStatusUpdate]);
+  }, [geminiApiKey, settings.localEndpoint]);
 
   useEffect(() => {
     if (!open) return;
@@ -137,7 +144,7 @@ export function AntigravityConnectionModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -145,7 +152,7 @@ export function AntigravityConnectionModal({
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, runCheck, onClose]);
+  }, [open, runCheck]);
 
   if (!open) return null;
 

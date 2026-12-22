@@ -7,7 +7,12 @@ import {
   EXAM_CATALOG,
   gradeExamAttempt,
 } from '../src/lib/exam-catalog.ts';
-import { parseBilingualSegments, stripSpeechMarkup } from '../src/lib/bilingual-speech.ts';
+import {
+  normalizeTextForNaturalSpeech,
+  parseBilingualSegments,
+  planSpeechChunks,
+  stripSpeechMarkup,
+} from '../src/lib/bilingual-speech.ts';
 import {
   buildCustomPdfExamPaper,
   parseAnswerKeyText,
@@ -276,5 +281,81 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
     });
     assert.ok(texWithBackslash.includes('\\textbackslash{}'));
     assert.equal(texWithBackslash.includes('\\textbackslash\\{\\}'), false);
+  });
+
+  it('normalizes TTS punctuation & plans compact fast-start bilingual speech chunks', () => {
+    const norm = normalizeTextForNaturalSpeech(
+      'Rồi nè — nhìn cụm a ______ breakdown (bảng phân tích chi tiết): **TFNG** Q1 có dễ dính bẫy không?'
+    );
+    assert.equal(norm.includes('______'), false);
+    assert.ok(norm.includes('chỗ trống'));
+    assert.equal(norm.includes('**'), false);
+    assert.ok(norm.includes('Câu 1'));
+    assert.ok(norm.includes('True, False, Not Given'));
+
+    const planned = planSpeechChunks(
+      'Rồi nè, mình khoanh vùng trên đề cho bạn rồi đó — Nhìn cụm soaring land prices ở đoạn A coi. <en>mitigate</en> là động từ nhé!'
+    );
+    assert.ok(planned.length >= 4);
+    assert.equal(planned[0].lang, 'vi');
+    assert.ok(planned[0].text.length <= 95, `First chunk should stay compact for fast audio start: ${planned[0].text.length}`);
+    assert.ok(
+      planned.some((c) => c.lang === 'en' && c.text.toLowerCase().includes('soaring land prices')),
+      'Untagged inline English phrase should switch cleanly to native English voice'
+    );
+    assert.ok(
+      planned.some((c) => c.lang === 'en' && c.text.toLowerCase().includes('mitigate')),
+      'Single-word <en> tag should switch cleanly to native English voice'
+    );
+    assert.ok(
+      planned.some((c) => c.lang === 'vi' && c.text.includes('đoạn A')),
+      'Vietnamese phrase with single letter label ("đoạn A") must remain Vietnamese'
+    );
+
+    // Ensure unaccented Vietnamese words like "Khoan khoan" are NEVER misclassified as English!
+    const vnCheck = planSpeechChunks('Khoan khoan, bình tĩnh nha bạn! Chọn TRUE là dính bẫy nhẹ.');
+    assert.equal(vnCheck[0].lang, 'vi', '"Khoan khoan" must stay Vietnamese');
+  });
+
+  it('produces distinct context-aware offline mentor answers for different questions without repeating', () => {
+    const ielts = EXAM_CATALOG.find((e) => e.track === 'ielts_academic')!;
+    const q1 = ielts.questions[0];
+    const replies = [
+      buildOfflineTeachingActions({
+        question: q1,
+        pedagogy: 'socratic',
+        trigger: 'student_ask',
+        studentMessage: 'Chào thầy ơi!',
+        vocabHighlights: ielts.vocabHighlights,
+      }).summaryText,
+      buildOfflineTeachingActions({
+        question: q1,
+        pedagogy: 'socratic',
+        trigger: 'student_ask',
+        studentMessage: 'Từ resilience nghĩa là gì vậy thầy?',
+        vocabHighlights: ielts.vocabHighlights,
+        translatedTerm: { term: 'resilience', vi: 'khả năng phục hồi' },
+      }).summaryText,
+      buildOfflineTeachingActions({
+        question: q1,
+        pedagogy: 'socratic',
+        trigger: 'student_ask',
+        studentMessage: 'Dịch câu này giúp em với',
+        translatedPromptVi: 'Rừng thẳng đứng giúp giải quyết giá đất cao.',
+      }).summaryText,
+      buildOfflineTeachingActions({
+        question: q1,
+        pedagogy: 'socratic',
+        trigger: 'student_ask',
+        studentMessage: 'Cho em công thức ngữ pháp câu này',
+      }).summaryText,
+      buildOfflineTeachingActions({
+        question: q1,
+        pedagogy: 'socratic',
+        trigger: 'student_ask',
+        studentMessage: 'Chốt đáp án luôn đi thầy',
+      }).summaryText,
+    ];
+    assert.equal(new Set(replies).size, 5, 'All 5 distinct student questions must get 5 distinct replies');
   });
 });

@@ -86,6 +86,352 @@ export function stripSpeechMarkup(text: string): string {
   return String(text || '').replace(/<\/?en>/gi, '').trim();
 }
 
+/**
+ * Normalizes teacher prose into clean, breath-friendly spoken text so neural TTS
+ * uses natural phrasing, commas, and pauses instead of stumbling on UI symbols.
+ */
+export function normalizeTextForNaturalSpeech(rawText: string, lang: 'vi' | 'en' = 'vi'): string {
+  let text = String(rawText || '').replace(/<\/?en>/gi, '');
+  // Remove emoji / decorative pictographs that cause awkward TTS pauses
+  text = text.replace(/\p{Extended_Pictographic}/gu, ' ');
+  // Replace fill-in-the-blank underscores (e.g. "a ______ breakdown")
+  text = text.replace(/_{2,}/g, lang === 'en' ? ' blank ' : ' chỗ trống ');
+  // Remove markdown decorators
+  text = text.replace(/[*`~#]+/g, '');
+  // Expand exam abbreviations that TTS reads awkwardly
+  if (lang === 'vi') {
+    text = text
+      .replace(/\bTFNG\b/gi, 'True, False, Not Given')
+      .replace(/\bYNNG\b/gi, 'Yes, No, Not Given')
+      .replace(/\bMCQ\b/gi, 'trắc nghiệm')
+      .replace(/\bQ(\d+)\b/g, 'Câu $1');
+  }
+  // Turn parentheticals into gentle comma-paced asides
+  text = text.replace(/\(([^()]{1,100})\)/g, ', $1, ');
+  // Replace slashes between words (e.g. "TRUE/FALSE/NOT GIVEN" or "Anh/Việt") with natural pauses
+  text = text.replace(/([A-Za-zÀ-ỹ])\s*\/\s*([A-Za-zÀ-ỹ])/g, '$1, $2');
+  // Turn dashes, bullets, arrows, colons into natural breath commas
+  text = text
+    .replace(/[—–]+/g, ', ')
+    .replace(/\s+-\s+/g, ', ')
+    .replace(/\s*[·•→↔|]\s*/g, ', ')
+    .replace(/;\s*/g, ', ')
+    .replace(/:\s+/g, ', ');
+  // Collapse redundant punctuation & whitespace
+  text = text
+    .replace(/,\s*([.!?])/g, '$1')
+    .replace(/([.!?])\s*,+/g, '$1 ')
+    .replace(/,\s*,+/g, ', ')
+    .replace(/\s+([,.;!?])/g, '$1')
+    .replace(/^[,.\s]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text;
+}
+
+function countLatinWords(text: string): number {
+  const m = text.match(/[A-Za-z]{2,}/g);
+  return m ? m.length : 0;
+}
+
+function splitSentencesByBudget(cleanText: string, firstMaxLen: number, restMaxLen: number): string[] {
+  const normalized = cleanText.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  if (normalized.length <= firstMaxLen) return [normalized];
+
+  // Protect common abbreviations (Mr., Ms., Dr., e.g., i.e., A.M., P.M.) from false sentence breaks
+  const protectedText = normalized.replace(
+    /\b(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e|A\.M|P\.M)\./gi,
+    '$1\u0000'
+  );
+  const sentences = protectedText
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.replace(/\u0000/g, '.').trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  const pushOversized = (seg: string) => {
+    let rem = seg;
+    while (rem.length > (chunks.length === 0 ? firstMaxLen : restMaxLen)) {
+      const limit = chunks.length === 0 ? firstMaxLen : restMaxLen;
+      let cut = rem.lastIndexOf(', ', limit);
+      if (cut < Math.max(28, limit * 0.35)) cut = rem.lastIndexOf(' ', limit);
+      if (cut < 18) cut = limit;
+      const head = rem.slice(0, cut + 1).trim();
+      if (head) chunks.push(head);
+      rem = rem.slice(cut + 1).trim();
+    }
+    if (rem) chunks.push(rem);
+  };
+
+  let current = '';
+  for (const s of sentences) {
+    const budget = chunks.length === 0 ? firstMaxLen : restMaxLen;
+    if (!current) {
+      if (s.length > budget) {
+        pushOversized(s);
+      } else {
+        current = s;
+      }
+    } else if (current.length + 1 + s.length <= budget) {
+      current += ' ' + s;
+    } else {
+      chunks.push(current);
+      const nextBudget = chunks.length === 0 ? firstMaxLen : restMaxLen;
+      if (s.length > nextBudget) {
+        pushOversized(s);
+        current = '';
+      } else {
+        current = s;
+      }
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.length > 0 ? chunks : [normalized.slice(0, firstMaxLen)];
+}
+
+// Common unaccented Vietnamese words that must NEVER be misclassified as English when adjacent to English terms
+const COMMON_VIET_UNACCENTED = new Set([
+  'a', 'ai', 'an', 'anh', 'ao', 'ba', 'bac', 'bai', 'ban', 'bang', 'bao', 'bat', 'bay', 'be', 'ben',
+  'bi', 'biet', 'bo', 'boi', 'bon', 'buoc', 'ca', 'cac', 'cach', 'cai', 'cam', 'can', 'cao', 'cau',
+  'cha', 'cham', 'chan', 'chao', 'chat', 'chay', 'che', 'chi', 'chia', 'chieu', 'chin', 'chinh',
+  'cho', 'choi', 'chon', 'chu', 'chua', 'chuan', 'chung', 'chut', 'chuyen', 'co', 'coi', 'con',
+  'cong', 'cu', 'cua', 'cuc', 'cum', 'cung', 'cuoi', 'da', 'dai', 'dan', 'dang', 'danh', 'dao',
+  'dap', 'dat', 'dau', 'day', 'de', 'dem', 'den', 'deu', 'di', 'dia', 'diem', 'dieu', 'dinh', 'do',
+  'doan', 'doc', 'doi', 'don', 'dong', 'du', 'dua', 'dung', 'duoc', 'duoi', 'em', 'gach', 'gan',
+  'gap', 'gia', 'giai', 'giam', 'gian', 'giang', 'giao', 'giay', 'gi', 'giu', 'giua', 'giup', 'go',
+  'goi', 'gom', 'ha', 'hai', 'han', 'hang', 'hay', 'he', 'het', 'hieu', 'hinh', 'ho', 'hoa', 'hoac',
+  'hoc', 'hoi', 'hom', 'hon', 'hop', 'huong', 'it', 'ke', 'kem', 'ket', 'kha', 'khac', 'khai',
+  'kham', 'khan', 'khao', 'khi', 'kho', 'khoa', 'khoang', 'khoanh', 'khong', 'khu', 'kia', 'kiem',
+  'kien', 'kieu', 'ky', 'la', 'lai', 'lam', 'lan', 'lap', 'lau', 'lay', 'le', 'len', 'lien', 'lo',
+  'loai', 'loi', 'lon', 'lop', 'luat', 'luc', 'luon', 'luot', 'luu', 'ly', 'ma', 'mac', 'mai', 'manh',
+  'mat', 'mau', 'may', 'me', 'mem', 'minh', 'mo', 'moi', 'mon', 'mong', 'mot', 'mua', 'muc', 'muon',
+  'na', 'nam', 'nang', 'nao', 'nap', 'nay', 'ne', 'nem', 'nen', 'net', 'neu', 'nga', 'ngan', 'ngang',
+  'ngay', 'nghe', 'nghi', 'nghia', 'ngoai', 'ngoi', 'ngon', 'ngu', 'nguoc', 'nguoi', 'nguon', 'nha',
+  'nhac', 'nham', 'nhan', 'nhanh', 'nhap', 'nhat', 'nhe', 'nhieu', 'nhin', 'nhip', 'nho', 'nhom',
+  'nhu', 'nhung', 'no', 'noi', 'non', 'nop', 'nu', 'nua', 'nuoc', 'o', 'ok', 'on', 'ong', 'phai',
+  'phan', 'phap', 'phat', 'phep', 'phim', 'phut', 'qua', 'quan', 'quay', 'quen', 'quyet', 'ra',
+  'rang', 'rat', 'rieng', 'ro', 'roi', 'rong', 'rut', 'sai', 'san', 'sang', 'sao', 'sat', 'sau',
+  'se', 'so', 'song', 'su', 'sua', 'suy', 'ta', 'tac', 'tai', 'tam', 'tan', 'tang', 'tao', 'tap',
+  'tat', 'tay', 'te', 'ten', 'tha', 'thach', 'thai', 'tham', 'than', 'thang', 'thanh', 'thao', 'thap',
+  'that', 'thay', 'the', 'them', 'theo', 'thi', 'thich', 'thien', 'thieu', 'tho', 'thoai', 'thoi',
+  'thong', 'thu', 'thua', 'thuc', 'thue', 'thung', 'thuoc', 'thuong', 'ti', 'tich', 'tien', 'tieng',
+  'tiep', 'tiet', 'tieu', 'tim', 'tin', 'tinh', 'to', 'toa', 'toan', 'toc', 'toi', 'tom', 'ton',
+  'tong', 'tot', 'tra', 'trai', 'tram', 'tran', 'trang', 'tranh', 'trao', 'tren', 'tri', 'trinh',
+  'tro', 'trong', 'tru', 'truc', 'trung', 'truoc', 'tu', 'tuan', 'tui', 'tung', 'tuy', 'ua', 'uoc',
+  'va', 'vai', 'van', 'vao', 'vat', 'vay', 've', 'vi', 'viec', 'vien', 'viet', 'vong', 'vo', 'voi',
+  'vua', 'vui', 'vung', 'vuot', 'xa', 'xac', 'xai', 'xay', 'xe', 'xem', 'xen', 'xep', 'xin', 'xoa',
+  'xong', 'xu', 'xuat', 'xung', 'xuong', 'y', 'yeu', 'nha', 'coi', 'ha', 'nhi', 'a', 'o', 'u',
+]);
+
+// High-confidence English exam & everyday words that could otherwise look short/ambiguous
+const KNOWN_ENGLISH_WORDS = new Set([
+  'ielts', 'toeic', 'true', 'false', 'not', 'given', 'yes', 'no', 'part', 'band', 'gap', 'fill',
+  'word', 'form', 'forms', 'noun', 'verb', 'adj', 'adv', 'tip', 'tips', 'note', 'pdf', 'quiz',
+  'score', 'test', 'exam', 'mock', 'scan', 'trap', 'heat', 'land', 'cost', 'rate', 'time', 'date',
+  'plan', 'data', 'list', 'link', 'text', 'line', 'page', 'item', 'case', 'fact', 'rule', 'idea',
+  'main', 'best', 'good', 'high', 'low', 'more', 'most', 'less', 'only', 'just', 'very', 'much',
+  'many', 'some', 'each', 'both', 'same', 'next', 'last', 'past', 'full', 'free', 'real', 'true',
+  'open', 'make', 'take', 'give', 'find', 'keep', 'turn', 'work', 'need', 'want', 'mean', 'read',
+  'play', 'move', 'live', 'help', 'talk', 'tell', 'show', 'hear', 'feel', 'seem', 'look', 'call',
+  'come', 'from', 'with', 'that', 'this', 'they', 'them', 'then', 'than', 'when', 'what', 'which',
+  'where', 'while', 'about', 'after', 'under', 'above', 'until', 'since', 'never', 'often', 'still',
+  'audio', 'video', 'voice', 'email', 'staff', 'price', 'prices', 'urban', 'green', 'solar', 'power',
+  'plant', 'plants', 'water', 'noise', 'light', 'space', 'place', 'state', 'point', 'sense', 'focus',
+  'check', 'match', 'blank', 'quote', 'draft', 'essay', 'topic', 'skill', 'study', 'learn', 'coach',
+  'tutor', 'flashcard', 'shadowing', 'dictation', 'speaking', 'writing', 'reading', 'listening',
+]);
+
+// Short English glue words (articles/prepositions/conjunctions) that belong inside an English phrase
+// ONLY when immediately adjacent to a strong English word
+const ENGLISH_PHRASE_CONNECTORS = new Set([
+  'a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'for', 'by', 'as', 'or', 'and', 'is', 'are',
+  'was', 'were', 'be', 'of', 'up', 'out', 'off', 'per', 'vs', 'no', 'not',
+]);
+
+// Strictly non-Vietnamese phonological cues:
+// - Letters absent from Vietnamese alphabet (f, j, w, z)
+// - Consonant clusters impossible in Vietnamese (br, cr, dr, fr, gr, pr, bl, cl, fl, gl, pl, sl, sk, sm, sn, sp, st, sw, tw, wr, kn, sc, sh, ck, x)
+// - Word-final consonants impossible in Vietnamese (Vietnamese only ends in c/ch/m/n/ng/nh/p/t)
+// - Distinct English morphological suffixes (-tion, -sion, -ment, -ness, -able, -ible, -ous, -ive, -ing, -ity, -ism, -ist, -ize, -ise)
+const STRONG_ENGLISH_PATTERN_RE =
+  /[fjwzx]|sh|ck|^(?:br|cr|dr|fr|gr|pr|str|spr|bl|cl|fl|gl|pl|sl|sk|sm|sn|sp|st|sw|tw|wr|kn|sc)|(?:[bdfklrsv])(?=$)|(?:tion|sion|ment|ness|able|ible|less|ful|ous|ive|ing|ity|ism|ist|ize|ise|ate|ify|ed|ly|er|or|ce|se|ge|ve|te|de|ke|pe|le|re)$/i;
+
+function isStrongEnglishWord(rawToken: string): boolean {
+  const core = rawToken.replace(/^[^A-Za-zÀ-ỹ]+|[^A-Za-zÀ-ỹ]+$/g, '');
+  if (core.length < 2) return false;
+  if (VIET_DIACRITIC_RE.test(core)) return false;
+  if (!/^[A-Za-z'-]+$/.test(core)) return false;
+  const lower = core.toLowerCase();
+  if (KNOWN_ENGLISH_WORDS.has(lower)) return true;
+  if (COMMON_VIET_UNACCENTED.has(lower)) return false;
+  // Never blindly mark unaccented Vietnamese words (like "khoan", "nhanh", "khoang", "trang") as English!
+  return STRONG_ENGLISH_PATTERN_RE.test(lower);
+}
+
+/**
+ * Splits a Vietnamese prose string containing untagged English phrases into alternating
+ * Vietnamese and English segments. Only switches to English for multi-word English phrases (>= 2 words)
+ * or strong non-Vietnamese terms >= 7 chars so sentences stay smooth and never fragment into 6+ micro-clips.
+ */
+function splitInlineEnglishFromVietnamese(rawVi: string): BilingualSegment[] {
+  const cleaned = normalizeTextForNaturalSpeech(rawVi, 'vi');
+  if (!cleaned) return [];
+
+  // Pure English check first
+  if (!VIET_DIACRITIC_RE.test(cleaned) && countLatinWords(cleaned) >= 2) {
+    return [{ lang: 'en', text: normalizeTextForNaturalSpeech(rawVi, 'en') }];
+  }
+
+  const tokens = cleaned.split(/\s+/).filter(Boolean);
+  const langs: Array<'vi' | 'en'> = tokens.map((tok) =>
+    isStrongEnglishWord(tok) ? 'en' : 'vi'
+  );
+
+  // Pull English connector words ("a", "the", "of", "in", "not"...) into adjacent English phrases
+  for (let i = 0; i < tokens.length; i++) {
+    if (langs[i] !== 'vi') continue;
+    const core = tokens[i].replace(/^[^A-Za-zÀ-ỹ]+|[^A-Za-zÀ-ỹ]+$/g, '').toLowerCase();
+    if (!ENGLISH_PHRASE_CONNECTORS.has(core)) continue;
+    const prevIsEn = i > 0 && langs[i - 1] === 'en' && !/[.!?]$/.test(tokens[i - 1]);
+    const nextIsEn = i + 1 < tokens.length && langs[i + 1] === 'en' && !/[.!?]$/.test(tokens[i]);
+    if ((prevIsEn && nextIsEn) || (nextIsEn && (core === 'a' || core === 'an' || core === 'the' || core === 'not'))) {
+      langs[i] = 'en';
+    }
+  }
+
+  // Group into spans; keep isolated tiny 1-word English tokens (<= 6 chars like "TRUE", "Part", "Tip")
+  // inside Vietnamese flow unless explicitly wrapped in <en>...</en> so speech stays cohesive & avoids micro-switching!
+  const rawSpans: Array<{ lang: 'vi' | 'en'; tokens: string[] }> = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const lang = langs[i];
+    const prev = rawSpans[rawSpans.length - 1];
+    if (prev && prev.lang === lang) {
+      prev.tokens.push(tokens[i]);
+    } else {
+      rawSpans.push({ lang, tokens: [tokens[i]] });
+    }
+  }
+
+  const segs: BilingualSegment[] = [];
+  for (const span of rawSpans) {
+    const text = span.tokens.join(' ');
+    const coreSingle = span.tokens.length === 1
+      ? span.tokens[0].replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '')
+      : '';
+    const keepAsEn =
+      span.lang === 'en' &&
+      (span.tokens.length >= 2 || coreSingle.length >= 7);
+    const effectiveLang: 'vi' | 'en' = keepAsEn ? 'en' : 'vi';
+    const prev = segs[segs.length - 1];
+    if (prev && prev.lang === effectiveLang) {
+      prev.text = `${prev.text} ${text}`;
+    } else {
+      segs.push({ lang: effectiveLang, text });
+    }
+  }
+  return segs;
+}
+
+export interface PlannedSpeechChunk extends BilingualSegment {
+  tightStart?: boolean;
+  tightEnd?: boolean;
+}
+
+/**
+ * Plans speech chunks for fast first-audio playback (~240ms) and authentic bilingual delivery:
+ * - Every <en>...</en> span AND inline English vocabulary/phrases inside Vietnamese sentences
+ *   are routed to a native US English neural voice (Andrew / Emma) so English always sounds natural.
+ * - Mid-sentence VI <-> EN transitions use tight silence trimming (~20-28ms) and 3-way parallel
+ *   prefetch so switching languages inside a sentence sounds seamless without awkward pauses.
+ * - Chunk #0 is capped tightly (~95 chars) for instant first-audio start.
+ */
+export function planSpeechChunks(
+  rawMarkup: string,
+  firstChunkMaxLen = 95,
+  restMaxLen = 190
+): PlannedSpeechChunk[] {
+  const input = String(rawMarkup || '').trim();
+  if (!input) return [];
+
+  const blocks: BilingualSegment[] = [];
+  const tagRe = /<en>([\s\S]*?)<\/en>/gi;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  const pushSeg = (lang: 'vi' | 'en', text: string) => {
+    const trimmed = text.replace(/^[,.\s]+/, '').trim();
+    if (!trimmed) return;
+    const prev = blocks[blocks.length - 1];
+    if (prev && prev.lang === lang) {
+      prev.text = `${prev.text} ${trimmed}`.replace(/\s+([,.;!?])/g, '$1');
+    } else {
+      blocks.push({ lang, text: trimmed });
+    }
+  };
+
+  while ((match = tagRe.exec(input)) !== null) {
+    if (match.index > lastIndex) {
+      for (const s of splitInlineEnglishFromVietnamese(input.slice(lastIndex, match.index))) {
+        pushSeg(s.lang, s.text);
+      }
+    }
+    const enInner = match[1].trim();
+    if (enInner) {
+      const hasViet = VIET_DIACRITIC_RE.test(enInner);
+      const normEn = normalizeTextForNaturalSpeech(enInner, hasViet ? 'vi' : 'en');
+      if (normEn) pushSeg(hasViet ? 'vi' : 'en', normEn);
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < input.length) {
+    for (const s of splitInlineEnglishFromVietnamese(input.slice(lastIndex))) {
+      pushSeg(s.lang, s.text);
+    }
+  }
+
+  const planned: PlannedSpeechChunk[] = [];
+  for (const blk of blocks) {
+    const isFirst = planned.length === 0;
+    const parts = splitSentencesByBudget(
+      blk.text,
+      isFirst ? firstChunkMaxLen : restMaxLen,
+      restMaxLen
+    );
+    for (const part of parts) {
+      if (part) planned.push({ lang: blk.lang, text: part });
+    }
+  }
+
+  // Mark mid-sentence language switches so audio trimming keeps transitions snappy & natural
+  for (let i = 0; i < planned.length - 1; i++) {
+    const cur = planned[i];
+    const next = planned[i + 1];
+    const endsSentence = /[.!?]$/.test(cur.text);
+    if (!endsSentence && cur.lang !== next.lang) {
+      cur.tightEnd = true;
+      next.tightStart = true;
+    }
+  }
+
+  return planned;
+}
+
+let lastWarmupAt = 0;
+
+/**
+ * Silently pre-warms the server's Edge Neural WebSocket connection so the teacher's first spoken
+ * sentence starts immediately (~240ms) instead of paying a cold TLS/WS handshake penalty (~670ms).
+ */
+export function warmupTutorVoice(): void {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (now - lastWarmupAt < 30_000) return;
+  lastWarmupAt = now;
+  void fetch('/api/tutor-tts?action=warmup', { method: 'GET' }).catch(() => {});
+}
+
 export interface BilingualPlaybackOptions {
   persona: TeacherPersonaId;
   voiceId?: TeacherVoiceId;
@@ -110,6 +456,9 @@ export class BilingualVoicePlayer {
   private activeOnSpeakingChange?: (speaking: boolean) => void;
   private streamQueue: Array<{
     text: string;
+    lang: 'vi' | 'en';
+    tightStart?: boolean;
+    tightEnd?: boolean;
     fetchPromise: Promise<{ buf: ArrayBuffer; provider: string } | null> | null;
   }> = [];
   private streamOpts: BilingualPlaybackOptions | null = null;
@@ -194,60 +543,9 @@ export class BilingualVoicePlayer {
     return this.audioCtx;
   }
 
-  private splitNaturalSentences(cleanText: string, maxLen = 260): string[] {
-    const normalized = cleanText.replace(/\s+/g, ' ').trim();
-    if (!normalized) return [];
-    if (normalized.length <= maxLen) return [normalized];
-
-    // Protect common abbreviations (Mr., Ms., Dr., e.g., i.e., A.M., P.M.) from false sentence breaks
-    const protectedText = normalized.replace(
-      /\b(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e|A\.M|P\.M)\./gi,
-      '$1\u0000'
-    );
-    const sentences = protectedText
-      .split(/(?<=[.!?])\s+/)
-      .map((s) => s.replace(/\u0000/g, '.').trim())
-      .filter(Boolean);
-
-    const chunks: string[] = [];
-    let current = '';
-    const pushWithLimit = (seg: string) => {
-      let rem = seg;
-      while (rem.length > maxLen) {
-        let cut = rem.lastIndexOf(', ', maxLen);
-        if (cut < maxLen * 0.4) cut = rem.lastIndexOf(' ', maxLen);
-        if (cut < 20) cut = maxLen;
-        chunks.push(rem.slice(0, cut + 1).trim());
-        rem = rem.slice(cut + 1).trim();
-      }
-      if (rem) chunks.push(rem);
-    };
-
-    for (const s of sentences) {
-      if (!current) {
-        if (s.length > maxLen) {
-          pushWithLimit(s);
-        } else {
-          current = s;
-        }
-      } else if (current.length + 1 + s.length <= maxLen) {
-        current += ' ' + s;
-      } else {
-        chunks.push(current);
-        if (s.length > maxLen) {
-          pushWithLimit(s);
-          current = '';
-        } else {
-          current = s;
-        }
-      }
-    }
-    if (current) chunks.push(current);
-    return chunks.length > 0 ? chunks : [normalized.slice(0, maxLen)];
-  }
-
   private async fetchUnifiedAudio(
     text: string,
+    lang: 'vi' | 'en',
     voiceId: TeacherVoiceId,
     vieneuVoice: string,
     rate: number,
@@ -255,6 +553,7 @@ export class BilingualVoicePlayer {
   ): Promise<{ buf: ArrayBuffer; provider: string } | null> {
     const qs = new URLSearchParams({
       text,
+      lang,
       voiceId,
       vieneuVoice,
       rate: String(rate),
@@ -270,25 +569,30 @@ export class BilingualVoicePlayer {
     }
   }
 
-  private computeTrimWindow(audioBuffer: AudioBuffer): { offset: number; duration: number } {
+  private computeTrimWindow(
+    audioBuffer: AudioBuffer,
+    tightStart = false,
+    tightEnd = false
+  ): { offset: number; duration: number } {
     const total = audioBuffer.duration;
     if (total < 0.25) return { offset: 0, duration: total };
     const ch = audioBuffer.getChannelData(0);
     const sr = audioBuffer.sampleRate;
-    const threshold = 0.008;
-    const padSamples = Math.floor(sr * 0.035); // natural 35ms breath
+    const threshold = 0.006;
+    const startPadSamples = Math.floor(sr * (tightStart ? 0.018 : 0.042));
+    const endPadSamples = Math.floor(sr * (tightEnd ? 0.025 : 0.11));
 
     let startSample = 0;
     for (let i = 0; i < ch.length; i += 8) {
       if (Math.abs(ch[i]) > threshold) {
-        startSample = Math.max(0, i - padSamples);
+        startSample = Math.max(0, i - startPadSamples);
         break;
       }
     }
     let endSample = ch.length;
     for (let i = ch.length - 1; i > startSample; i -= 8) {
       if (Math.abs(ch[i]) > threshold) {
-        endSample = Math.min(ch.length, i + padSamples);
+        endSample = Math.min(ch.length, i + endPadSamples);
         break;
       }
     }
@@ -302,7 +606,9 @@ export class BilingualVoicePlayer {
     audioBuffer: AudioBuffer,
     clientRate: number,
     token: number,
-    onMouthLevel?: (level: number) => void
+    onMouthLevel?: (level: number) => void,
+    tightStart = false,
+    tightEnd = false
   ): Promise<void> {
     return new Promise((resolve) => {
       if (token !== this.playToken) {
@@ -358,7 +664,7 @@ export class BilingualVoicePlayer {
       };
 
       try {
-        const { offset, duration } = this.computeTrimWindow(audioBuffer);
+        const { offset, duration } = this.computeTrimWindow(audioBuffer, tightStart, tightEnd);
         source.start(0, offset, duration);
       } catch {
         onMouthLevel?.(0);
@@ -420,11 +726,10 @@ export class BilingualVoicePlayer {
 
   public async speak(rawText: string, opts: BilingualPlaybackOptions): Promise<void> {
     this.stop();
-    const cleanText = stripSpeechMarkup(rawText);
-    const sentences = this.splitNaturalSentences(cleanText, 240);
-    if (sentences.length === 0) return;
+    const chunks = planSpeechChunks(rawText, 95, 190);
+    if (chunks.length === 0) return;
 
-    const voiceId: TeacherVoiceId = opts.voiceId || 'andrew_multi';
+    const voiceId: TeacherVoiceId = opts.voiceId || 'namminh_vi';
     const vieneuVoice = opts.vieneuVoice || 'Adam';
     const token = ++this.playToken;
     const controller = new AbortController();
@@ -435,27 +740,38 @@ export class BilingualVoicePlayer {
 
     try {
       const ctx = this.ensureAudioContext();
-      // Priority lookahead-1 prefetch: always synthesize sentence 0 FIRST (zero priority inversion
-      // on single-lock local VieNeu CPU!) and prefetch sentence i+1 only while sentence i plays.
-      let nextFetchPromise: Promise<{ buf: ArrayBuffer; provider: string } | null> | null =
-        this.fetchUnifiedAudio(sentences[0], voiceId, vieneuVoice, opts.rate, controller.signal);
+      // Priority lookahead-1 prefetch over the server's single persistent WebSocket:
+      // chunk 0 synthesizes first (~240ms) with zero Edge 429 burst risk, and chunk i+1 prefetches
+      // seamlessly while chunk i is playing!
+      const fetchPromises: Array<Promise<{ buf: ArrayBuffer; provider: string } | null> | null> =
+        new Array(chunks.length).fill(null);
 
-      for (let i = 0; i < sentences.length; i++) {
+      fetchPromises[0] = this.fetchUnifiedAudio(
+        chunks[0].text,
+        chunks[0].lang,
+        voiceId,
+        vieneuVoice,
+        opts.rate,
+        controller.signal
+      );
+
+      for (let i = 0; i < chunks.length; i++) {
         if (token !== this.playToken || controller.signal.aborted) break;
-        const fetched = nextFetchPromise ? await nextFetchPromise : null;
+        const fetched = fetchPromises[i] ? await fetchPromises[i] : null;
         if (token !== this.playToken || controller.signal.aborted) break;
 
-        // Immediately kick off prefetch for sentence i+1 before playing sentence i
-        nextFetchPromise =
-          i + 1 < sentences.length
-            ? this.fetchUnifiedAudio(
-                sentences[i + 1],
-                voiceId,
-                vieneuVoice,
-                opts.rate,
-                controller.signal
-              )
-            : null;
+        // Immediately start prefetching chunk i+1 while chunk i plays
+        const ahead = i + 1;
+        if (ahead < chunks.length && !fetchPromises[ahead]) {
+          fetchPromises[ahead] = this.fetchUnifiedAudio(
+            chunks[ahead].text,
+            chunks[ahead].lang,
+            voiceId,
+            vieneuVoice,
+            opts.rate,
+            controller.signal
+          );
+        }
 
         if (fetched && ctx) {
           try {
@@ -467,14 +783,22 @@ export class BilingualVoicePlayer {
               fetched.provider.includes('edge-neural') || fetched.provider.includes('vieneu')
                 ? 1.0
                 : opts.rate;
-            await this.playBufferWithLipSync(ctx, decoded, clientRate, token, opts.onMouthLevel);
+            await this.playBufferWithLipSync(
+              ctx,
+              decoded,
+              clientRate,
+              token,
+              opts.onMouthLevel,
+              chunks[i].tightStart,
+              chunks[i].tightEnd
+            );
             continue;
           } catch {
             // Fall through to Web Speech if decoding fails
           }
         }
         // Use bilingual segment splitter for Web Speech fallback so English terms use en-US!
-        const fallbackSegs = parseBilingualSegments(sentences[i]);
+        const fallbackSegs = parseBilingualSegments(chunks[i].text);
         for (const seg of fallbackSegs) {
           if (token !== this.playToken || controller.signal.aborted) break;
           await this.playWebSpeechFallback(seg, opts.rate, token, opts.onMouthLevel);
@@ -508,7 +832,7 @@ export class BilingualVoicePlayer {
     this.activeOnSpeakingChange = opts.onSpeakingChange;
     opts.onSpeakingChange?.(true);
 
-    const voiceId: TeacherVoiceId = opts.voiceId || 'andrew_multi';
+    const voiceId: TeacherVoiceId = opts.voiceId || 'namminh_vi';
     const vieneuVoice = opts.vieneuVoice || 'Adam';
     const ctx = this.ensureAudioContext();
 
@@ -527,6 +851,7 @@ export class BilingualVoicePlayer {
           if (!item.fetchPromise) {
             item.fetchPromise = this.fetchUnifiedAudio(
               item.text,
+              item.lang,
               voiceId,
               vieneuVoice,
               opts.rate,
@@ -537,11 +862,12 @@ export class BilingualVoicePlayer {
           const fetched = await item.fetchPromise;
           if (token !== this.playToken || controller.signal.aborted) break;
 
-          // Lookahead-1 prefetch for the next already-queued clause while playing current clause
+          // Lookahead-1 prefetch for the next queued clause while playing current clause
           const peekNext = this.streamQueue[0];
           if (peekNext && !peekNext.fetchPromise) {
             peekNext.fetchPromise = this.fetchUnifiedAudio(
               peekNext.text,
+              peekNext.lang,
               voiceId,
               vieneuVoice,
               opts.rate,
@@ -557,7 +883,15 @@ export class BilingualVoicePlayer {
                 fetched.provider.includes('edge-neural') || fetched.provider.includes('vieneu')
                   ? 1.0
                   : opts.rate;
-              await this.playBufferWithLipSync(ctx, decoded, clientRate, token, opts.onMouthLevel);
+              await this.playBufferWithLipSync(
+                ctx,
+                decoded,
+                clientRate,
+                token,
+                opts.onMouthLevel,
+                item.tightStart,
+                item.tightEnd
+              );
               continue;
             } catch {
               // Fall through to Web Speech
@@ -590,21 +924,23 @@ export class BilingualVoicePlayer {
     if (sessionToken !== undefined && sessionToken !== this.streamToken) return;
     if (this.streamToken !== this.playToken) return;
 
-    const clean = stripSpeechMarkup(rawClause).replace(/\s+/g, ' ').trim();
-    if (!clean) return;
+    const parts = planSpeechChunks(rawClause, 110, 190);
+    if (parts.length === 0) return;
 
-    const parts = this.splitNaturalSentences(clean, 220);
-    const voiceId: TeacherVoiceId = this.streamOpts.voiceId || 'andrew_multi';
+    const voiceId: TeacherVoiceId = this.streamOpts.voiceId || 'namminh_vi';
     const vieneuVoice = this.streamOpts.vieneuVoice || 'Adam';
     const signal = this.abortController.signal;
 
     for (const part of parts) {
-      // Eagerly start fetching ONLY if nothing is currently playing/queued yet (zero priority inversion)
+      // Eagerly start fetching ONLY when queue is idle so we never burst Edge Neural with concurrent turns
       const startImmediately = this.streamQueue.length === 0 && !this.activeSource;
       this.streamQueue.push({
-        text: part,
+        text: part.text,
+        lang: part.lang,
+        tightStart: part.tightStart,
+        tightEnd: part.tightEnd,
         fetchPromise: startImmediately
-          ? this.fetchUnifiedAudio(part, voiceId, vieneuVoice, this.streamOpts.rate, signal)
+          ? this.fetchUnifiedAudio(part.text, part.lang, voiceId, vieneuVoice, this.streamOpts.rate, signal)
           : null,
       });
     }

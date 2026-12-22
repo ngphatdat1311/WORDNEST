@@ -55,51 +55,11 @@ function isSafeAudioUrl(url: unknown): url is string {
   }
 }
 
-async function fetchTranslateVi(
+async function fetchGoogleTranslateVi(
   text: string,
+  timeoutMs: number,
   reqSignal?: AbortSignal
-): Promise<{ main: string; alts: string[] }> {
-  const signal = reqSignal
-    ? AbortSignal.any([reqSignal, AbortSignal.timeout(4000)])
-    : AbortSignal.timeout(4000);
-
-  // 1. Try MyMemory API (only within its 500-char query limit)
-  if (text.length <= 480) {
-    try {
-      const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
-        text
-      )}&langpair=en|vi`;
-      const res = await fetch(mmUrl, {
-        headers: { 'User-Agent': 'WordNest/2.5' },
-        signal,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const validMain = isValidMyMemoryTranslation(data);
-        if (validMain) {
-          const main = decodeBasicEntities(validMain);
-          const alts: string[] = [];
-          const seenAlts = new Set<string>([main.toLowerCase()]);
-          if (Array.isArray(data?.matches)) {
-            for (const m of data.matches) {
-              if (typeof m?.translation !== 'string') continue;
-              if (typeof m?.match === 'number' && Number.isFinite(m.match) && m.match < 0.65) continue;
-              const tr = decodeBasicEntities(m.translation);
-              if (tr && !seenAlts.has(tr.toLowerCase())) {
-                seenAlts.add(tr.toLowerCase());
-                alts.push(tr);
-              }
-            }
-          }
-          return { main, alts: alts.slice(0, 4) };
-        }
-      }
-    } catch {
-      // Continue to Google fallback
-    }
-  }
-
-  // 2. Google Translate fallback
+): Promise<{ main: string; alts: string[]; posHint?: string }> {
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=${encodeURIComponent(
       text
@@ -110,8 +70,8 @@ async function fetchTranslateVi(
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
       signal: reqSignal
-        ? AbortSignal.any([reqSignal, AbortSignal.timeout(4000)])
-        : AbortSignal.timeout(4000),
+        ? AbortSignal.any([reqSignal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return { main: '', alts: [] };
     const data = await res.json();
@@ -119,9 +79,13 @@ async function fetchTranslateVi(
       ? data[0].map((part: [string]) => (typeof part?.[0] === 'string' ? part[0] : '')).join('').trim()
       : '';
     const alts: string[] = [];
+    let posHint: string | undefined;
     const seenAlts = new Set<string>([main.toLowerCase()]);
     if (Array.isArray(data?.[1])) {
       for (const group of data[1]) {
+        if (!posHint && typeof group?.[0] === 'string' && group[0].trim()) {
+          posHint = group[0].trim();
+        }
         if (Array.isArray(group?.[1])) {
           for (const alt of group[1].slice(0, 3)) {
             if (typeof alt !== 'string') continue;
@@ -134,10 +98,61 @@ async function fetchTranslateVi(
         }
       }
     }
-    return { main, alts: alts.slice(0, 4) };
+    return { main, alts: alts.slice(0, 4), posHint };
   } catch {
     return { main: '', alts: [] };
   }
+}
+
+async function fetchTranslateVi(
+  text: string,
+  reqSignal?: AbortSignal,
+  allowMyMemoryFallback = true
+): Promise<{ main: string; alts: string[]; posHint?: string }> {
+  // 1. Primary: Google Translate (~150-190ms, includes dictionary dt=bd & POS hint)
+  const gtx = await fetchGoogleTranslateVi(text, 2200, reqSignal);
+  if (gtx.main) return gtx;
+
+  if (!allowMyMemoryFallback || text.length > 480 || reqSignal?.aborted) {
+    return { main: '', alts: [] };
+  }
+
+  // 2. Fallback: MyMemory API only if Google Translate fails
+  try {
+    const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      text
+    )}&langpair=en|vi`;
+    const res = await fetch(mmUrl, {
+      headers: { 'User-Agent': 'WordNest/2.8' },
+      signal: reqSignal
+        ? AbortSignal.any([reqSignal, AbortSignal.timeout(2500)])
+        : AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const validMain = isValidMyMemoryTranslation(data);
+      if (validMain) {
+        const main = decodeBasicEntities(validMain);
+        const alts: string[] = [];
+        const seenAlts = new Set<string>([main.toLowerCase()]);
+        if (Array.isArray(data?.matches)) {
+          for (const m of data.matches) {
+            if (typeof m?.translation !== 'string') continue;
+            if (typeof m?.match === 'number' && Number.isFinite(m.match) && m.match < 0.65) continue;
+            const tr = decodeBasicEntities(m.translation);
+            if (tr && !seenAlts.has(tr.toLowerCase())) {
+              seenAlts.add(tr.toLowerCase());
+              alts.push(tr);
+            }
+          }
+        }
+        return { main, alts: alts.slice(0, 4) };
+      }
+    }
+  } catch {
+    // Give up cleanly
+  }
+  return { main: '', alts: [] };
 }
 
 interface DictFetchResult {
@@ -157,8 +172,8 @@ async function fetchDictionarySingle(
       `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
       {
         signal: reqSignal
-          ? AbortSignal.any([reqSignal, AbortSignal.timeout(4000)])
-          : AbortSignal.timeout(4000),
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(1200)])
+          : AbortSignal.timeout(1200),
       }
     );
     if (!res.ok) {
@@ -215,18 +230,18 @@ async function fetchDictionaryApi(
   word: string,
   reqSignal?: AbortSignal
 ): Promise<DictFetchResult> {
-  const direct = await fetchDictionarySingle(word, reqSignal);
-  if (direct.found) return direct;
-
-  // Probe top 3 lemma candidates in parallel instead of slow sequential chain
-  const lemmas = getLemmaCandidates(word).slice(0, 3);
-  if (lemmas.length > 0) {
-    const results = await Promise.all(lemmas.map((l) => fetchDictionarySingle(l, reqSignal)));
-    const hit = results.find((r) => r.found);
-    if (hit) return hit;
+  // Multi-word phrases rarely exist in dictionaryapi.dev — skip wasted round-trip
+  if (word.includes(' ')) {
+    return { found: false, phonetic: '', type: 'phrase', examples: [] };
   }
 
-  return direct;
+  // Probe exact word + top 2 lemma candidates in PARALLEL so inflected words never pay 2 sequential round-trips
+  const candidates = [word, ...getLemmaCandidates(word).slice(0, 2)];
+  const uniqueCandidates = Array.from(new Set(candidates.map((c) => c.toLowerCase())));
+  const results = await Promise.all(
+    uniqueCandidates.map((cand) => fetchDictionarySingle(cand, reqSignal))
+  );
+  return results.find((r) => r.found) || results[0];
 }
 
 export async function GET(request: NextRequest) {
@@ -278,19 +293,24 @@ export async function GET(request: NextRequest) {
   ]);
 
   let exampleVi: string | undefined;
-  if (dict.examples[0]) {
-    const exTrans = await fetchTranslateVi(dict.examples[0], request.signal);
+  if (dict.examples[0] && !request.signal.aborted) {
+    // Fast Google-only example translation (~150ms, strict 1100ms cap) so lookup stays snappy
+    const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 1100, request.signal);
     if (exTrans.main) exampleVi = exTrans.main;
   }
 
   const cefrInfo = classifyWordCefr(cleanWord);
+  const resolvedType =
+    dict.found && dict.type !== 'other'
+      ? dict.type
+      : mapPosToWordType(trans.posHint, cleanWord);
   const result: LookupResult = {
     word: cleanWord,
     phonetic: dict.phonetic,
     audioUrl: dict.audioUrl,
     meaning: trans.main || '',
     altMeanings: trans.alts,
-    type: dict.type,
+    type: resolvedType,
     examples: dict.examples,
     exampleVi,
     level: cefrInfo.level,

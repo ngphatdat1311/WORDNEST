@@ -195,22 +195,28 @@ export function playAudioUrlOrSpeak(text: string, audioUrl?: string, rate = 0.95
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean && !audioUrl) return;
 
-  if (audioUrl) {
+  // Prefer our unified Edge Neural voice (/api/tts -> en-US-AndrewMultilingualNeural) so vocabulary
+  // pronunciation stays 100% consistent in gender & accent instead of jumping between random dictionary voices.
+  if (clean) {
     const seq = ++speakSeq;
     stopActiveAudio();
-    playHtmlAudioSync(audioUrl, rate, seq, () => {
-      if (clean) {
-        const ttsUrl = `/api/tts?text=${encodeURIComponent(clean)}&lang=en-US`;
-        playHtmlAudioSync(ttsUrl, rate, seq, () => {
+    const ttsUrl = `/api/tts?text=${encodeURIComponent(clean)}&lang=en-US`;
+    playHtmlAudioSync(ttsUrl, rate, seq, () => {
+      if (audioUrl) {
+        playHtmlAudioSync(audioUrl, rate, seq, () => {
           speakWithWebSpeechFallback(clean, rate, seq);
         });
+      } else {
+        speakWithWebSpeechFallback(clean, rate, seq);
       }
     });
     return;
   }
 
-  if (clean) {
-    speakEnglish(clean, rate);
+  if (audioUrl) {
+    const seq = ++speakSeq;
+    stopActiveAudio();
+    playHtmlAudioSync(audioUrl, rate, seq);
   }
 }
 

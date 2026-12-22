@@ -59,6 +59,122 @@ interface WritingEvalResult {
   band8SampleParagraph?: string;
 }
 
+function evaluateSpeakingLocally(
+  partLabel: string,
+  typedAnswer: string,
+  hasAudio: boolean
+): SpeakingEvalResult {
+  const words = typedAnswer.split(/\s+/).filter(Boolean);
+  const wc = words.length;
+  const uniqueRatio = wc > 0 ? new Set(words.map((w) => w.toLowerCase().replace(/[^a-z']/g, ''))).size / wc : 0;
+  const hasDiscourse = /\b(actually|honestly|because|although|however|for instance|for example|personally|moreover|besides|in particular|especially)\b/i.test(
+    typedAnswer
+  );
+  const hasComplex = /\b(which|that|although|whereas|because|if|since|while|despite)\b/i.test(typedAnswer);
+
+  const fluency = clampBand(wc >= 35 ? 6.5 : wc >= 18 ? 6.0 : hasAudio ? 6.0 : 5.5);
+  const lexical = clampBand(uniqueRatio >= 0.72 && wc >= 20 ? 6.5 : 5.5 + (hasDiscourse ? 0.5 : 0));
+  const grammar = clampBand(hasComplex ? 6.5 : 5.5);
+  const pronunciation = clampBand(hasAudio ? 6.0 : 6.0);
+  const avg = Math.round(((fluency + lexical + grammar + pronunciation) / 4) * 2) / 2;
+
+  const tips: string[] = [];
+  if (hasAudio) {
+    tips.push('Đã nhận bản ghi âm của bạn! Gắn Gemini API Key (miễn phí ở Tiến Độ & Đồng Bộ) để Thầy Huy nghe trực tiếp sóng âm chấm phát âm từng âm cuối /s/, /ed/ và ngữ điệu.');
+  }
+  if (!hasDiscourse) {
+    tips.push('Thêm từ nối tự nhiên đầu ý như "Personally,", "Actually,", "For instance," để kéo điểm Fluency & Coherence lên 7.0+.');
+  }
+  if (wc > 0 && wc < 25) {
+    tips.push(`Câu trả lời hiện có ${wc} từ — nên kéo dài thêm 1 ví dụ cụ thể theo công thức A.R.E (Answer → Reason → Example).`);
+  } else {
+    tips.push('Chú ý nhấn trọng âm vào các từ mang nghĩa (content words) và giữ rõ âm cuối /s/, /t/, /d/ ở cuối cụm từ.');
+  }
+
+  return {
+    provider: 'offline-local-coach',
+    transcript: typedAnswer || '(Đã thu âm giọng nói — gắn Gemini API Key để chép lời & chấm phát âm chi tiết)',
+    estimatedBand: avg,
+    criteria: { fluency, lexical, grammar, pronunciation },
+    mentorReplyVi: `Mình vừa rà nhanh câu trả lời ${partLabel} của bạn rồi nè! ${
+      wc > 0
+        ? `Độ dài hiện tại là ${wc} từ${hasComplex ? ', đã có câu phức nối ý tốt' : ', nên thêm liên từ như although hoặc because để tăng điểm ngữ pháp'}.`
+        : 'Mình đã nhận file ghi âm của bạn rồi đó.'
+    } Đây là chế độ đánh giá nhanh cục bộ — bạn gắn thêm Gemini API Key là mình nghe trực tiếp giọng nói và sửa chi tiết từng lỗi phát âm cho bạn ngay nhé!`,
+    pronunciationTipsVi: tips.slice(0, 3),
+    band8Upgrade:
+      typedAnswer
+        ? `Personally, ${typedAnswer.charAt(0).toLowerCase()}${typedAnswer.slice(1).replace(/\.$/, '')}, which makes a noticeable difference in my daily productivity.`
+        : 'Personally, I find that dedicating a focused morning block to active practice makes a noticeable difference in my retention and confidence.',
+    followUpQuestion: 'Could you give a specific example from your recent experience to illustrate that point?',
+  };
+}
+
+function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: number): WritingEvalResult {
+  const words = essay.split(/\s+/).filter(Boolean);
+  const sentences = essay
+    .split(/[.!?]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const uniqueRatio =
+    words.length > 0
+      ? new Set(words.map((w) => w.toLowerCase().replace(/[^a-z']/g, ''))).size / words.length
+      : 0;
+  const linkers =
+    essay.match(
+      /\b(however|although|furthermore|moreover|consequently|therefore|nevertheless|whereas|in addition|on the other hand|for instance|for example|despite|while)\b/gi
+    ) || [];
+
+  const targetWords = /task 1/i.test(taskLabel) ? 150 : 250;
+  const tr = clampBand(wordCount >= targetWords * 0.85 ? 6.5 : wordCount >= 80 ? 6.0 : 5.5);
+  const cc = clampBand(linkers.length >= 3 ? 6.5 : linkers.length >= 1 ? 6.0 : 5.5);
+  const lr = clampBand(uniqueRatio >= 0.65 && wordCount >= 40 ? 6.5 : 5.5);
+  const gra = clampBand(sentences.length >= 2 && /\b(which|although|whereas|because|while|that)\b/i.test(essay) ? 6.5 : 5.5);
+  const avg = Math.round(((tr + cc + lr + gra) / 4) * 2) / 2;
+
+  const strengths: string[] = [];
+  if (linkers.length > 0) strengths.push(`Đã biết dùng từ nối mạch văn (${Array.from(new Set(linkers.map((l) => l.toLowerCase()))).slice(0, 3).join(', ')}).`);
+  if (uniqueRatio >= 0.65) strengths.push('Độ đa dạng từ vựng tốt, ít lặp từ đơn điệu.');
+  if (strengths.length === 0) strengths.push('Đã nêu được luận điểm chính bám đúng chủ đề bài viết.');
+
+  const fixes: Array<{ original: string; upgraded: string; reasonVi: string }> = [];
+  const weakPhrases: Array<[RegExp, string, string]> = [
+    [/\bvery good\b/i, 'highly effective / beneficial', 'Tránh "very good" trong IELTS Academic, thay bằng tính từ học thuật mạnh hơn.'],
+    [/\ba lot of\b/i, 'a significant number of / substantial', '"a lot of" mang văn phong nói; đổi sang cụm học thuật giúp tăng điểm Lexical Resource.'],
+    [/\bvery important\b/i, 'crucial / indispensable', 'Thay "very important" bằng "crucial" hoặc "indispensable" để nâng band từ vựng.'],
+    [/\bbig\b/i, 'considerable / substantial', 'Trong văn viết IELTS nên thay "big" bằng "considerable" hoặc "substantial".'],
+  ];
+  for (const [re, upgraded, reasonVi] of weakPhrases) {
+    const hit = essay.match(re);
+    if (hit) {
+      fixes.push({ original: hit[0], upgraded, reasonVi });
+    }
+  }
+  if (fixes.length === 0 && sentences[0]) {
+    fixes.push({
+      original: sentences[0].slice(0, 140),
+      upgraded: `It is widely argued that ${sentences[0].charAt(0).toLowerCase()}${sentences[0].slice(1, 140)}, particularly in modern educational contexts.`,
+      reasonVi: 'Mở đầu bằng cấu trúc khách quan học thuật giúp bài viết đạt chuẩn IELTS Writing Band 7.5+.',
+    });
+  }
+
+  return {
+    provider: 'offline-local-coach',
+    estimatedBand: avg,
+    wordCount,
+    criteria: { taskResponse: tr, coherence: cc, lexical: lr, grammar: gra },
+    mentorReplyVi: `Mình vừa chấm nhanh bài ${taskLabel} dài ${wordCount} từ của bạn ở chế độ cục bộ nè! ${
+      wordCount < targetWords * 0.7
+        ? `Điểm cần lưu ý nhất là độ dài mới đạt ${wordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
+        : 'Độ dài và bố cục cơ bản đang đi đúng hướng rồi đó.'
+    } Bạn gắn thêm Gemini API Key trong mục Tiến Độ & Đồng Bộ để mình sửa chi tiết từng lỗi ngữ pháp và viết lại đoạn mẫu Band 8.0+ theo đúng ý bạn nhé!`,
+    strengthsVi: strengths,
+    fixes: fixes.slice(0, 4),
+    band8SampleParagraph:
+      'While artificial intelligence can undeniably personalize instruction and provide instantaneous feedback, human educators remain indispensable in nurturing critical thinking, empathy, and collaborative ethics among learners.',
+  };
+}
+
 function clampBand(val: unknown, fallback = 6.0): number {
   const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
   const clamped = Math.max(0, Math.min(9, n));
@@ -460,8 +576,7 @@ Trả về DUY NHẤT JSON:
     }
     if (!keyInfo.apiKey) {
       return NextResponse.json(
-        { error: 'Cần cấu hình Gemini API Key (trong Tiến Độ & Đồng Bộ) để chấm IELTS Speaking 1-1 bằng AI.' },
-        { status: 400 }
+        evaluateSpeakingLocally(partLabel, typedAnswer, Boolean(audioInline))
       );
     }
 
@@ -543,10 +658,7 @@ Trả về DUY NHẤT JSON:
     );
   }
   if (!keyInfo.apiKey) {
-    return NextResponse.json(
-      { error: 'Cần cấu hình Gemini API Key (trong Tiến Độ & Đồng Bộ) để chấm & sửa bài IELTS Writing 1-1.' },
-      { status: 400 }
-    );
+    return NextResponse.json(evaluateWritingLocally(taskLabel, essay, wordCount));
   }
 
   const ai = await callGeminiJson({
