@@ -19,6 +19,7 @@ import {
   Loader2,
   Maximize2,
   MousePointer2,
+  PenTool,
   ScanSearch,
   Sparkles,
   StickyNote,
@@ -56,6 +57,8 @@ interface PdfExamViewerProps {
   pdfStorageId?: string;
   pdfTitle?: string;
   teacherFocus?: PdfTeacherFocus | null;
+  teacherMarks?: PdfTeacherFocus[];
+  onClearTeacherMarks?: () => void;
   studentHighlights: StudentPdfHighlight[];
   ocrPagesText?: Record<number, string>;
   scanningPage?: number | null;
@@ -143,7 +146,7 @@ function findQuoteRectsInTokens(
   quote: string
 ): Array<{ x: number; y: number; w: number; h: number }> {
   const target = normalizeSearchStr(quote);
-  if (!target || target.length < 4 || tokens.length === 0) return [];
+  if (!target || target.length < 2 || tokens.length === 0) return [];
 
   const charToToken: number[] = [];
   let joined = '';
@@ -160,19 +163,35 @@ function findQuoteRectsInTokens(
     }
   }
 
-  let matchStart = joined.indexOf(target);
+  let matchStart = -1;
   let matchLen = target.length;
 
+  // For short words (< 4 chars like "not", "all", "but", "yet"), require word boundaries
+  if (target.length < 4) {
+    const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|\\s)(${escaped})(?:\\s|$)`);
+    const m = re.exec(joined);
+    if (m && typeof m.index === 'number') {
+      matchStart = m.index + (m[0].startsWith(' ') ? 1 : 0);
+      matchLen = target.length;
+    }
+  } else {
+    matchStart = joined.indexOf(target);
+  }
+
+  // Sliding-window n-gram fallback across ALL positions (not just prefix!)
   if (matchStart === -1) {
     const words = target.split(' ').filter(Boolean);
-    for (const sliceLen of [6, 4, 3]) {
-      if (words.length >= sliceLen) {
-        const sub = words.slice(0, sliceLen).join(' ');
+    outer: for (const sliceLen of [6, 5, 4, 3, 2]) {
+      if (words.length < sliceLen) continue;
+      for (let start = 0; start <= words.length - sliceLen; start++) {
+        const sub = words.slice(start, start + sliceLen).join(' ');
+        if (sub.length < 5) continue;
         const idx = joined.indexOf(sub);
         if (idx !== -1) {
           matchStart = idx;
           matchLen = sub.length;
-          break;
+          break outer;
         }
       }
     }
@@ -211,6 +230,8 @@ export const PdfExamViewer = React.memo(
       pdfStorageId,
       pdfTitle,
       teacherFocus,
+      teacherMarks,
+      onClearTeacherMarks,
       studentHighlights,
       ocrPagesText,
       scanningPage,
@@ -226,6 +247,7 @@ export const PdfExamViewer = React.memo(
   ) {
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
     const pageWrapperRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+    const teacherMarkRefs = useRef<Map<string, HTMLDivElement>>(new Map());
     const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
     const pdfDocRef = useRef<import('pdfjs-dist').PDFDocumentProxy | null>(null);
     const loadingTaskRef = useRef<import('pdfjs-dist').PDFDocumentLoadingTask | null>(null);
@@ -672,54 +694,106 @@ export const PdfExamViewer = React.memo(
       [scrollToPage, currentPage, capturePageImage]
     );
 
-    // Compute AI Teacher highlights on the PDF from teacherFocus
-    const teacherHighlights = useMemo<PdfOverlayHighlight[]>(() => {
-      if (!teacherFocus || pagesMeta.length === 0) return [];
-      const results: PdfOverlayHighlight[] = [];
-      const quote = (teacherFocus.quote || '').trim();
-      const preferredOrder = teacherFocus.page
-        ? [
-            ...pagesMeta.filter((p) => p.pageNumber === teacherFocus.page),
-            ...pagesMeta.filter((p) => p.pageNumber !== teacherFocus.page),
-          ]
-        : pagesMeta;
+    // Normalize incoming teacher marks (supports multiple simultaneous highlights + underlines!)
+    const activeTeacherMarks = useMemo<PdfTeacherFocus[]>(() => {
+      if (teacherMarks && teacherMarks.length > 0) return teacherMarks;
+      if (teacherFocus) return [teacherFocus];
+      return [];
+    }, [teacherMarks, teacherFocus]);
 
-      if (quote) {
-        for (const meta of preferredOrder) {
-          const rects = findQuoteRectsInTokens(meta.tokens, quote);
-          if (rects.length > 0) {
-            rects.forEach((r, idx) => {
-              results.push({
-                id: `${teacherFocus.id}_${meta.pageNumber}_${idx}`,
-                page: meta.pageNumber,
-                x: r.x,
-                y: r.y,
-                w: r.w,
-                h: r.h,
-                color: teacherFocus.color,
-                kind: teacherFocus.kind || 'highlight',
-                source: 'teacher',
-                label: idx === 0 ? teacherFocus.label : undefined,
+    // Compute ALL AI Teacher highlights/underlines on the PDF + scanned/unmatched fallbacks
+    const teacherResolved = useMemo(() => {
+      const highlights: Array<PdfOverlayHighlight & { focusId: string; isFirstOfFocus: boolean }> = [];
+      const unmatched: Array<{ focus: PdfTeacherFocus; page: number }> = [];
+      const summary: Array<{
+        focus: PdfTeacherFocus;
+        page: number;
+        matched: boolean;
+      }> = [];
+
+      if (activeTeacherMarks.length === 0 || pagesMeta.length === 0) {
+        return { highlights, unmatched, summary };
+      }
+
+      for (const mark of activeTeacherMarks) {
+        const quote = (mark.quote || '').trim();
+        const preferredOrder = mark.page
+          ? [
+              ...pagesMeta.filter((p) => p.pageNumber === mark.page),
+              ...pagesMeta.filter((p) => p.pageNumber !== mark.page),
+            ]
+          : pagesMeta;
+
+        let matchedPage: number | null = null;
+        if (quote) {
+          for (const meta of preferredOrder) {
+            const rects = findQuoteRectsInTokens(meta.tokens, quote);
+            if (rects.length > 0) {
+              matchedPage = meta.pageNumber;
+              rects.forEach((r, idx) => {
+                highlights.push({
+                  id: `${mark.id}_${meta.pageNumber}_${idx}`,
+                  focusId: mark.id,
+                  isFirstOfFocus: idx === 0,
+                  page: meta.pageNumber,
+                  x: r.x,
+                  y: r.y,
+                  w: r.w,
+                  h: r.h,
+                  color: mark.color,
+                  kind: mark.kind || 'highlight',
+                  source: 'teacher',
+                  label: idx === 0 ? mark.label : undefined,
+                });
               });
-            });
-            break;
+              break;
+            }
           }
         }
-      }
-      return results;
-    }, [teacherFocus, pagesMeta]);
 
-    // Auto-scroll PDF to AI Teacher focus page when teacherFocus changes
-    useEffect(() => {
-      if (!teacherFocus || pagesMeta.length === 0) return;
-      const targetPage = teacherHighlights[0]?.page || teacherFocus.page;
-      if (targetPage && targetPage >= 1 && targetPage <= pagesMeta.length) {
-        const el = pageWrapperRefs.current.get(targetPage);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const fallbackPage =
+          mark.page && mark.page >= 1 && mark.page <= pagesMeta.length ? mark.page : currentPage || 1;
+        if (matchedPage === null && quote) {
+          unmatched.push({ focus: mark, page: fallbackPage });
         }
+        summary.push({
+          focus: mark,
+          page: matchedPage ?? fallbackPage,
+          matched: matchedPage !== null,
+        });
       }
-    }, [teacherFocus, teacherHighlights, pagesMeta.length]);
+
+      return { highlights, unmatched, summary };
+    }, [activeTeacherMarks, pagesMeta, currentPage]);
+
+    const jumpToTeacherMark = useCallback(
+      (focusId: string, fallbackPage?: number) => {
+        const markEl = teacherMarkRefs.current.get(focusId);
+        if (markEl) {
+          markEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          return;
+        }
+        if (fallbackPage && fallbackPage >= 1 && fallbackPage <= pagesMeta.length) {
+          scrollToPage(fallbackPage);
+        }
+      },
+      [pagesMeta.length, scrollToPage]
+    );
+
+    // Auto-scroll PDF directly to the FIRST AI Teacher mark (centered in viewport, never hidden behind toolbar!)
+    const teacherMarksKey = useMemo(
+      () => activeTeacherMarks.map((m) => m.id).join('|'),
+      [activeTeacherMarks]
+    );
+    useEffect(() => {
+      if (!teacherMarksKey || pagesMeta.length === 0) return;
+      const primary = teacherResolved.summary[0];
+      if (!primary) return;
+      const raf = requestAnimationFrame(() => {
+        jumpToTeacherMark(primary.focus.id, primary.page);
+      });
+      return () => cancelAnimationFrame(raf);
+    }, [teacherMarksKey, teacherResolved.summary, pagesMeta.length, jumpToTeacherMark]);
 
     // Commit a new student highlight (text-locked or clamped scan rect)
     const commitStudentHighlight = useCallback(
@@ -1200,6 +1274,67 @@ export const PdfExamViewer = React.memo(
           </div>
         </div>
 
+        {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Huy just marked! */}
+        {teacherResolved.summary.length > 0 && (
+          <div
+            data-teacher-marks-bar="true"
+            className="border-b px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap shrink-0"
+            style={{
+              borderColor: 'rgba(202, 138, 4, 0.35)',
+              backgroundColor: 'rgba(254, 249, 195, 0.55)',
+            }}
+          >
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
+                style={{ color: '#92400E' }}
+              >
+                <PenTool className="w-3 h-3" />
+                Thầy Huy đã đánh dấu ({teacherResolved.summary.length}):
+              </span>
+              {teacherResolved.summary.map((item) => {
+                const pal = HIGHLIGHT_FILL[item.focus.color];
+                const isUnderline = item.focus.kind === 'underline';
+                return (
+                  <button
+                    key={item.focus.id}
+                    type="button"
+                    onClick={() => jumpToTeacherMark(item.focus.id, item.page)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-transform hover:scale-[1.02] cursor-pointer"
+                    style={{
+                      backgroundColor: '#fff',
+                      borderColor: pal.border,
+                      color: '#111827',
+                    }}
+                    title={`Nhảy tới dấu "${item.focus.label || item.focus.quote}" ở Trang ${item.page}`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: pal.border }}
+                    />
+                    <span className="truncate max-w-[180px]">
+                      {item.focus.label || (isUnderline ? 'Gạch chân bẫy' : 'Dẫn chứng')}
+                    </span>
+                    <span className="text-[10px] font-mono opacity-70">Tr.{item.page}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {onClearTeacherMarks && (
+              <button
+                type="button"
+                onClick={onClearTeacherMarks}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
+                style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
+                title="Xóa các nét bút của Thầy Huy trên đề"
+              >
+                <X className="w-3 h-3" />
+                Xóa dấu
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Collapsible Student Highlights & Notes Drawer */}
         {showNotesList && studentHighlights.length > 0 && (
           <div
@@ -1319,7 +1454,8 @@ export const PdfExamViewer = React.memo(
               const hasTextTokens = meta.tokens.length > 0;
 
               const pageStudentHls = studentHighlights.filter((h) => h.page === meta.pageNumber);
-              const pageTeacherHls = teacherHighlights.filter((h) => h.page === meta.pageNumber);
+              const pageTeacherHls = teacherResolved.highlights.filter((h) => h.page === meta.pageNumber);
+              const pageTeacherUnmatched = teacherResolved.unmatched.filter((u) => u.page === meta.pageNumber);
               const activeDraft =
                 scanDrag && scanDrag.page === meta.pageNumber ? scanDrag : null;
               const pageSelection =
@@ -1413,36 +1549,106 @@ export const PdfExamViewer = React.memo(
                       );
                     })}
 
-                    {/* AI Teacher Highlights */}
+                    {/* AI Teacher Highlights & Hand-Drawn Wavy Underlines */}
                     {pageTeacherHls.map((hl) => {
                       const palette = HIGHLIGHT_FILL[hl.color];
+                      const isUnderline = hl.kind === 'underline';
+                      const labelBelow = hl.y < 0.065;
                       return (
                         <div
                           key={hl.id}
-                          className="absolute rounded-[3px] animate-pulse"
+                          data-teacher-mark="true"
+                          data-teacher-mark-kind={isUnderline ? 'underline' : 'highlight'}
+                          ref={(el) => {
+                            if (!hl.isFirstOfFocus) return;
+                            if (el) teacherMarkRefs.current.set(hl.focusId, el);
+                            else teacherMarkRefs.current.delete(hl.focusId);
+                          }}
+                          className="absolute z-10 rounded-[3px] transition-all"
                           style={{
-                            left: `${hl.x * 100}%`,
-                            top: `${hl.y * 100}%`,
-                            width: `${hl.w * 100}%`,
-                            height: `${hl.h * 100}%`,
-                            backgroundColor: hl.kind === 'underline' ? 'transparent' : palette.bg,
-                            borderBottom:
-                              hl.kind === 'underline'
-                                ? `2.5px solid ${palette.border}`
-                                : `1.5px solid ${palette.border}`,
+                            left: `${Math.max(0, hl.x - 0.004) * 100}%`,
+                            top: `${Math.max(0, hl.y - 0.002) * 100}%`,
+                            width: `${Math.min(1 - Math.max(0, hl.x - 0.004), hl.w + 0.008) * 100}%`,
+                            height: `${Math.min(1 - Math.max(0, hl.y - 0.002), hl.h + 0.004) * 100}%`,
+                            backgroundColor: isUnderline
+                              ? hl.color === 'blue'
+                                ? 'rgba(96, 165, 250, 0.14)'
+                                : 'rgba(251, 113, 133, 0.15)'
+                              : palette.bg,
+                            boxShadow: isUnderline
+                              ? undefined
+                              : `0 0 0 1.5px ${palette.border}, 0 2px 8px rgba(202, 138, 4, 0.25)`,
+                            borderBottom: isUnderline ? undefined : `2.5px solid ${palette.border}`,
                           }}
                         >
+                          {isUnderline && (
+                            <svg
+                              viewBox="0 0 120 8"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                              className="absolute left-0 right-0 -bottom-[4px] w-full h-[7px] pointer-events-none"
+                            >
+                              <path
+                                d="M0 4 Q 3 0.5, 6 4 T 12 4 T 18 4 T 24 4 T 30 4 T 36 4 T 42 4 T 48 4 T 54 4 T 60 4 T 66 4 T 72 4 T 78 4 T 84 4 T 90 4 T 96 4 T 102 4 T 108 4 T 114 4 T 120 4"
+                                fill="none"
+                                stroke={palette.border}
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          )}
                           {hl.label && (
                             <span
-                              className="absolute -top-5 left-0 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap"
+                              className={`absolute ${
+                                labelBelow ? '-bottom-6' : '-top-6'
+                              } left-0 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap z-20`}
                               style={{ backgroundColor: palette.border, color: '#fff' }}
                             >
+                              <PenTool className="w-2.5 h-2.5 shrink-0" />
                               {hl.label}
                             </span>
                           )}
                         </div>
                       );
                     })}
+
+                    {/* Scanned / Unmatched Quote Callout Banner so student ALWAYS sees Thầy Huy's note on the page */}
+                    {pageTeacherUnmatched.length > 0 && (
+                      <div className="absolute top-2.5 left-2.5 right-2.5 z-20 space-y-1.5 pointer-events-none">
+                        {pageTeacherUnmatched.map(({ focus }) => {
+                          const palette = HIGHLIGHT_FILL[focus.color];
+                          return (
+                            <div
+                              key={focus.id}
+                              data-teacher-mark="true"
+                              data-teacher-mark-kind="callout"
+                              ref={(el) => {
+                                if (el) teacherMarkRefs.current.set(focus.id, el);
+                                else teacherMarkRefs.current.delete(focus.id);
+                              }}
+                              className="rounded-xl border-2 px-3 py-2 shadow-lg backdrop-blur-xs"
+                              style={{
+                                backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                                borderColor: palette.border,
+                              }}
+                            >
+                              <div
+                                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide mb-0.5"
+                                style={{ color: palette.border }}
+                              >
+                                <PenTool className="w-3 h-3" />
+                                {focus.label || 'Thầy Huy chỉ điểm trên trang này'}
+                              </div>
+                              {focus.quote && (
+                                <p className="text-[11px] font-medium text-neutral-900 line-clamp-2">
+                                  &ldquo;{focus.quote}&rdquo;
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {/* Pending text selection preview */}
                     {pageSelection &&

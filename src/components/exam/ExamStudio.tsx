@@ -135,7 +135,17 @@ function extractTeachingStateUpdate(
   const speechChunks: string[] = [];
   let movedAnchor: string | null = null;
   let nextEmotion: AvatarEmotion | null = null;
-  let focusCandidate: PdfTeacherFocus | null = null;
+  const focusMarks: PdfTeacherFocus[] = [];
+  const seenFocusKeys = new Set<string>();
+
+  const pushFocusMark = (mark: PdfTeacherFocus) => {
+    const cleanQuote = (mark.quote || '').trim();
+    if (!cleanQuote) return;
+    const dedupeKey = `${mark.kind || 'highlight'}:${cleanQuote.toLowerCase().replace(/\s+/g, ' ')}`;
+    if (seenFocusKeys.has(dedupeKey)) return;
+    seenFocusKeys.add(dedupeKey);
+    focusMarks.push(mark);
+  };
 
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i];
@@ -151,15 +161,15 @@ function extractTeachingStateUpdate(
         color: a.color,
         label: a.label,
       });
-      if (!focusCandidate && a.quote) {
-        focusCandidate = {
+      if (a.quote) {
+        pushFocusMark({
           id: `tf_hl_${Date.now()}_${i}`,
           page: question?.evidencePage,
           quote: a.quote,
           color: a.color,
           kind: 'highlight',
           label: a.label || 'Thầy Huy · Dẫn chứng',
-        };
+        });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
     } else if (a.type === 'underline' && autoAnnotate) {
@@ -171,15 +181,15 @@ function extractTeachingStateUpdate(
         style: a.style || 'wavy',
         color: a.color || 'red',
       });
-      if (!focusCandidate && a.quote) {
-        focusCandidate = {
+      if (a.quote) {
+        pushFocusMark({
           id: `tf_ul_${Date.now()}_${i}`,
           page: question?.questionPage || question?.evidencePage,
           quote: a.quote,
           color: a.color === 'blue' ? 'blue' : 'red',
           kind: 'underline',
           label: 'Thầy Huy · Chú ý bẫy',
-        };
+        });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
     } else if (a.type === 'circle' && autoAnnotate) {
@@ -214,7 +224,7 @@ function extractTeachingStateUpdate(
     nextTheory,
     movedAnchor,
     nextEmotion,
-    focusCandidate,
+    focusMarks: focusMarks.slice(0, 6),
     fullSpeech: speechChunks.join(' ').trim(),
   };
 }
@@ -298,7 +308,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   );
   const [scanningPage, setScanningPage] = useState<number | null>(null);
   const [activePdfPage, setActivePdfPage] = useState<number>(1);
-  const [pdfTeacherFocus, setPdfTeacherFocus] = useState<PdfTeacherFocus | null>(null);
+  const [pdfTeacherMarks, setPdfTeacherMarks] = useState<PdfTeacherFocus[]>([]);
   const [studentHighlights, setStudentHighlights] = useState<StudentPdfHighlight[]>([]);
   const [wordAnnotations, setWordAnnotations] = useState<WordPaperAnnotation[]>([]);
   const [lookupCtx, setLookupCtx] = useState<{ word: string; sentence: string } | null>(null);
@@ -586,7 +596,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           opts.replaceAnnotations ? parsed.nextAnns : [...prev, ...parsed.nextAnns]
         );
       }
-      if (parsed.focusCandidate) setPdfTeacherFocus(parsed.focusCandidate);
+      if (parsed.focusMarks.length > 0) {
+        setPdfTeacherMarks(parsed.focusMarks);
+      }
       if (parsed.nextTheory) setTheoryCard(parsed.nextTheory);
       if (parsed.movedAnchor) setActiveAnchorId(parsed.movedAnchor);
       if (parsed.nextEmotion) setAvatarEmotion(parsed.nextEmotion);
@@ -2070,7 +2082,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               hasPdfOriginal={hasPdfSource}
               isCustomPdf={exam.isCustomPdf}
               typesetting={typesettingLatex}
-              teacherFocus={pdfTeacherFocus}
+              teacherMarks={pdfTeacherMarks}
+              onClearTeacherMarks={() => setPdfTeacherMarks([])}
               annotations={wordAnnotations}
               onAnnotationsChange={setWordAnnotations}
               onAnnotationCreated={handleWordAnnotationCreated}
@@ -2123,7 +2136,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                   pdfUrl={exam.pdfUrl}
                   pdfStorageId={exam.pdfStorageId}
                   pdfTitle={exam.title}
-                  teacherFocus={pdfTeacherFocus}
+                  teacherMarks={pdfTeacherMarks}
+                  onClearTeacherMarks={() => setPdfTeacherMarks([])}
                   studentHighlights={studentHighlights}
                   ocrPagesText={ocrPagesText}
                   scanningPage={scanningPage}

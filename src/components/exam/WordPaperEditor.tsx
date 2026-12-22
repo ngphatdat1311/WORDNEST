@@ -12,6 +12,7 @@ import {
   Loader2,
   MessageSquarePlus,
   Minus,
+  PenTool,
   Plus,
   Sparkles,
   StickyNote,
@@ -37,6 +38,8 @@ interface WordPaperEditorProps {
   isCustomPdf?: boolean;
   typesetting?: boolean;
   teacherFocus?: PdfTeacherFocus | null;
+  teacherMarks?: PdfTeacherFocus[];
+  onClearTeacherMarks?: () => void;
   annotations: WordPaperAnnotation[];
   onAnnotationsChange: (next: WordPaperAnnotation[]) => void;
   onAnnotationCreated?: (ann: WordPaperAnnotation) => void;
@@ -302,6 +305,8 @@ function unwrapFormatById(container: HTMLElement | null, annId: string) {
 
 function clearTeacherMarks(container: HTMLElement | null) {
   if (!container) return;
+  const badges = Array.from(container.querySelectorAll<HTMLElement>('[data-wn-teacher-badge="true"]'));
+  for (const b of badges) b.remove();
   const marks = Array.from(container.querySelectorAll<HTMLElement>('[data-wn-teacher-mark="true"]'));
   for (const el of marks) {
     const parent = el.parentNode;
@@ -375,86 +380,132 @@ function replayMissingAnnotations(
   }
 }
 
-function highlightTeacherQuoteInPaper(
+function highlightTeacherQuotesInPaper(
   container: HTMLElement,
-  focus: PdfTeacherFocus
-): HTMLElement | null {
+  marks: PdfTeacherFocus[]
+): Map<string, HTMLElement> {
   clearTeacherMarks(container);
-  const rawQuote = (focus.quote || '').trim();
-  if (rawQuote.length < 4) return null;
+  const placedMap = new Map<string, HTMLElement>();
+  if (marks.length === 0) return placedMap;
 
-  // Build flat lowercase string + textNode offset index
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  const segments: Array<{ node: Text; startOffset: number; endOffset: number }> = [];
-  let flat = '';
-  let cur = walker.nextNode() as Text | null;
-  while (cur) {
-    const val = cur.nodeValue || '';
-    if (val.length > 0) {
-      const startOffset = flat.length;
-      flat += val.toLowerCase();
-      segments.push({ node: cur, startOffset, endOffset: flat.length });
+  const colorMap = {
+    gold: { bg: 'rgba(250, 204, 21, 0.44)', border: '#CA8A04' },
+    green: { bg: 'rgba(74, 222, 128, 0.36)', border: '#16A34A' },
+    blue: { bg: 'rgba(96, 165, 250, 0.34)', border: '#2563EB' },
+    red: { bg: 'rgba(251, 113, 133, 0.24)', border: '#E11D48' },
+  };
+
+  for (const focus of marks) {
+    const rawQuote = (focus.quote || '').trim();
+    if (rawQuote.length < 2) continue;
+
+    // Rebuild flat text map per mark over un-marked text nodes so multiple marks never collide
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const segments: Array<{ node: Text; startOffset: number; endOffset: number }> = [];
+    let flat = '';
+    let cur = walker.nextNode() as Text | null;
+    while (cur) {
+      const parentEl = cur.parentElement;
+      if (
+        !parentEl?.closest('[data-wn-teacher-mark="true"]') &&
+        !parentEl?.closest('[data-wn-teacher-badge="true"]')
+      ) {
+        const val = cur.nodeValue || '';
+        if (val.length > 0) {
+          const startOffset = flat.length;
+          flat += val.toLowerCase();
+          segments.push({ node: cur, startOffset, endOffset: flat.length });
+        }
+      }
+      cur = walker.nextNode() as Text | null;
     }
-    cur = walker.nextNode() as Text | null;
-  }
 
-  const target = rawQuote.toLowerCase().replace(/\s+/g, ' ');
-  let idx = flat.indexOf(target);
-  let matchLen = target.length;
-  if (idx === -1) {
-    const words = target.split(' ').filter((w) => w.length >= 3);
-    for (const n of [5, 4, 3]) {
-      if (words.length >= n) {
-        const sub = words.slice(0, n).join(' ');
-        const pos = flat.indexOf(sub);
-        if (pos !== -1) {
-          idx = pos;
-          matchLen = sub.length;
-          break;
+    const target = rawQuote.toLowerCase().replace(/\s+/g, ' ');
+    let idx = -1;
+    let matchLen = target.length;
+
+    if (target.length < 4) {
+      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(?:^|[^a-z0-9])(${escaped})(?:[^a-z0-9]|$)`);
+      const m = re.exec(flat);
+      if (m && typeof m.index === 'number') {
+        idx = m.index + (m[0].length - m[1].length - (m[0].endsWith(m[1]) ? 0 : 1));
+        matchLen = m[1].length;
+      }
+    } else {
+      idx = flat.indexOf(target);
+    }
+
+    if (idx === -1) {
+      const words = target.split(' ').filter((w) => w.length >= 2);
+      outer: for (const n of [6, 5, 4, 3, 2]) {
+        if (words.length < n) continue;
+        for (let start = 0; start <= words.length - n; start++) {
+          const sub = words.slice(start, start + n).join(' ');
+          if (sub.length < 5) continue;
+          const pos = flat.indexOf(sub);
+          if (pos !== -1) {
+            idx = pos;
+            matchLen = sub.length;
+            break outer;
+          }
         }
       }
     }
-  }
-  if (idx === -1) return null;
+    if (idx === -1) continue;
 
-  const endIdx = idx + matchLen;
-  const colorMap = {
-    gold: { bg: 'rgba(250, 204, 21, 0.42)', border: '#CA8A04' },
-    green: { bg: 'rgba(74, 222, 128, 0.34)', border: '#16A34A' },
-    blue: { bg: 'rgba(96, 165, 250, 0.34)', border: '#2563EB' },
-    red: { bg: 'rgba(251, 113, 133, 0.32)', border: '#E11D48' },
-  };
-  const palette = colorMap[focus.color] || colorMap.gold;
+    const endIdx = idx + matchLen;
+    const palette = colorMap[focus.color] || colorMap.gold;
+    const isUnderline = focus.kind === 'underline';
 
-  let firstMark: HTMLElement | null = null;
-  for (const seg of segments) {
-    if (seg.endOffset <= idx || seg.startOffset >= endIdx) continue;
-    const localStart = Math.max(0, idx - seg.startOffset);
-    const localEnd = Math.min(seg.node.length, endIdx - seg.startOffset);
-    if (localEnd <= localStart) continue;
+    let firstMark: HTMLElement | null = null;
+    for (const seg of segments) {
+      if (seg.endOffset <= idx || seg.startOffset >= endIdx) continue;
+      const localStart = Math.max(0, idx - seg.startOffset);
+      const localEnd = Math.min(seg.node.length, endIdx - seg.startOffset);
+      if (localEnd <= localStart) continue;
 
-    let tNode = seg.node;
-    if (localEnd < tNode.length) tNode.splitText(localEnd);
-    if (localStart > 0) tNode = tNode.splitText(localStart);
+      let tNode = seg.node;
+      if (localEnd < tNode.length) tNode.splitText(localEnd);
+      if (localStart > 0) tNode = tNode.splitText(localStart);
 
-    const mark = document.createElement('mark');
-    mark.dataset.wnTeacherMark = 'true';
-    mark.className = 'rounded-[3px] px-0.5 animate-pulse';
-    if (focus.kind === 'underline') {
-      mark.style.backgroundColor = 'transparent';
-      mark.style.textDecoration = 'underline wavy';
-      mark.style.textDecorationColor = palette.border;
-      mark.style.textDecorationThickness = '2px';
-      mark.style.textUnderlineOffset = '3px';
-    } else {
-      mark.style.backgroundColor = palette.bg;
-      mark.style.borderBottom = `2px solid ${palette.border}`;
+      const mark = document.createElement('mark');
+      mark.dataset.wnTeacherMark = 'true';
+      mark.dataset.wnTeacherMarkId = focus.id;
+      mark.dataset.wnTeacherMarkKind = isUnderline ? 'underline' : 'highlight';
+      mark.className = 'rounded-[3px] px-0.5 transition-colors';
+      if (isUnderline) {
+        mark.style.backgroundColor = palette.bg;
+        mark.style.textDecoration = 'underline wavy';
+        mark.style.textDecorationColor = palette.border;
+        mark.style.textDecorationThickness = '2.2px';
+        mark.style.textUnderlineOffset = '3px';
+      } else {
+        mark.style.backgroundColor = palette.bg;
+        mark.style.borderBottom = `2.5px solid ${palette.border}`;
+        mark.style.boxShadow = `0 0 0 1px ${palette.border}`;
+      }
+      if (!firstMark) firstMark = mark;
+      tNode.parentNode?.insertBefore(mark, tNode);
+      mark.appendChild(tNode);
     }
-    if (!firstMark) firstMark = mark;
-    tNode.parentNode?.insertBefore(mark, tNode);
-    mark.appendChild(tNode);
+
+    if (firstMark) {
+      if (focus.label) {
+        const badge = document.createElement('span');
+        badge.dataset.wnTeacherBadge = 'true';
+        badge.textContent = `✏️ ${focus.label}`;
+        badge.className =
+          'inline-flex items-center text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-full mr-1 align-middle select-none shadow-xs';
+        badge.style.backgroundColor = palette.border;
+        badge.style.color = '#ffffff';
+        badge.style.lineHeight = '1.1';
+        firstMark.parentNode?.insertBefore(badge, firstMark);
+      }
+      placedMap.set(focus.id, firstMark);
+    }
   }
-  return firstMark;
+  return placedMap;
 }
 
 export const WordPaperEditor = React.memo(function WordPaperEditor({
@@ -464,6 +515,8 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   isCustomPdf,
   typesetting,
   teacherFocus,
+  teacherMarks,
+  onClearTeacherMarks,
   annotations,
   onAnnotationsChange,
   onAnnotationCreated,
@@ -506,19 +559,36 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     replayMissingAnnotations(el, annotations);
   }, [renderedPaperTree, annotations]);
 
-  // Apply AI Teacher's live highlight/underline directly onto the Word/LaTeX paper
+  const activeTeacherMarks = useMemo<PdfTeacherFocus[]>(() => {
+    if (teacherMarks && teacherMarks.length > 0) return teacherMarks;
+    if (teacherFocus) return [teacherFocus];
+    return [];
+  }, [teacherMarks, teacherFocus]);
+  const placedTeacherMarksRef = useRef<Map<string, HTMLElement>>(new Map());
+
+  // Apply ALL AI Teacher live highlights/underlines directly onto the Word/LaTeX paper
   useEffect(() => {
     const el = paperRef.current;
     if (!el) return;
-    if (!teacherFocus) {
+    if (activeTeacherMarks.length === 0) {
       clearTeacherMarks(el);
+      placedTeacherMarksRef.current.clear();
       return;
     }
-    const firstMark = highlightTeacherQuoteInPaper(el, teacherFocus);
-    if (firstMark) {
-      firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const placed = highlightTeacherQuotesInPaper(el, activeTeacherMarks);
+    placedTeacherMarksRef.current = placed;
+    const firstEl = placed.values().next().value;
+    if (firstEl) {
+      firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [teacherFocus, latexSource]);
+  }, [activeTeacherMarks, latexSource]);
+
+  const jumpToWordTeacherMark = useCallback((markId: string) => {
+    const target = placedTeacherMarksRef.current.get(markId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
 
   const applyFormatToRange = useCallback(
     (kind: WordPaperAnnotation['kind'], color?: HighlightColor, note?: string) => {
@@ -897,6 +967,66 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           </button>
         </div>
       </div>
+
+      {/* Live AI Teacher Marks Navigator Strip */}
+      {activeTeacherMarks.length > 0 && (
+        <div
+          data-teacher-marks-bar="true"
+          className="border-b px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap shrink-0"
+          style={{
+            borderColor: 'rgba(202, 138, 4, 0.35)',
+            backgroundColor: 'rgba(254, 249, 195, 0.55)',
+          }}
+        >
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
+              style={{ color: '#92400E' }}
+            >
+              <PenTool className="w-3 h-3" />
+              Thầy Huy đã đánh dấu ({activeTeacherMarks.length}):
+            </span>
+            {activeTeacherMarks.map((mark) => {
+              const pal = HL_STYLES[mark.color] || HL_STYLES.gold;
+              const isUnderline = mark.kind === 'underline';
+              return (
+                <button
+                  key={mark.id}
+                  type="button"
+                  onClick={() => jumpToWordTeacherMark(mark.id)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-transform hover:scale-[1.02] cursor-pointer"
+                  style={{
+                    backgroundColor: '#fff',
+                    borderColor: pal.border,
+                    color: '#111827',
+                  }}
+                  title={`Nhảy tới dấu "${mark.label || mark.quote}" trên bài`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: pal.border }}
+                  />
+                  <span className="truncate max-w-[200px]">
+                    {mark.label || (isUnderline ? 'Gạch chân bẫy' : 'Dẫn chứng')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {onClearTeacherMarks && (
+            <button
+              type="button"
+              onClick={onClearTeacherMarks}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
+              style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
+              title="Xóa các nét bút của Thầy Huy trên đề"
+            >
+              <X className="w-3 h-3" />
+              Xóa dấu
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Collapsible Student Word Comments & Marks Drawer */}
       {showCommentsPanel && annotations.length > 0 && (
