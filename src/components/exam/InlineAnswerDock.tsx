@@ -352,6 +352,22 @@ export function ListeningAudioBar({
     }
   }, [rate, trackIdx]);
 
+  // Release decoded audio buffer cleanly on unmount so switching exams never leaks MP3 memory
+  useEffect(() => {
+    const el = audioRef.current;
+    return () => {
+      if (el) {
+        try {
+          el.pause();
+          el.removeAttribute('src');
+          el.load();
+        } catch {
+          // Ignore cleanup error
+        }
+      }
+    };
+  }, []);
+
   if (tracks.length === 0) return null;
 
   return (

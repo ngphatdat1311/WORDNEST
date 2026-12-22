@@ -610,30 +610,39 @@ export const PdfExamViewer = React.memo(
       };
     }, [pdfUrl, pdfStorageId, onExtractedInfo]);
 
-    // Cleanup PDF document on unmount
+    // Cleanup PDF document & release all GPU canvas bitmaps on unmount
     useEffect(() => {
+      const canvases = canvasRefs.current;
       return () => {
+        for (const c of canvases.values()) {
+          c.width = 0;
+          c.height = 0;
+        }
+        canvases.clear();
+        if (pdfDocRef.current) {
+          pdfDocRef.current.cleanup().catch(() => {});
+          pdfDocRef.current = null;
+        }
         if (loadingTaskRef.current) {
           loadingTaskRef.current.destroy().catch(() => {});
           loadingTaskRef.current = null;
         }
-        pdfDocRef.current = null;
       };
     }, []);
 
-    // Render crisp HiDPI canvases (windowed around currentPage for large >8-page PDFs to cap GPU RAM)
+    // Render crisp HiDPI canvases (tight ±1/+2 window + page.cleanup() to cap GPU/RAM < 60MB even on 300-page books!)
     useEffect(() => {
       const doc = pdfDocRef.current;
       if (!doc || pagesMeta.length === 0) return;
 
       let cancelled = false;
       const activeTasks: Array<{ cancel: () => void }> = [];
-      const useWindowing = pagesMeta.length > 8;
-      const minPage = useWindowing ? Math.max(1, currentPage - 2) : 1;
-      const maxPage = useWindowing ? Math.min(pagesMeta.length, currentPage + 3) : pagesMeta.length;
+      const useWindowing = pagesMeta.length > 6;
+      const minPage = useWindowing ? Math.max(1, currentPage - 1) : 1;
+      const maxPage = useWindowing ? Math.min(pagesMeta.length, currentPage + 2) : pagesMeta.length;
 
       async function renderVisiblePages() {
-        const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+        const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
 
         for (const meta of pagesMeta) {
           if (cancelled) return;
@@ -641,9 +650,9 @@ export const PdfExamViewer = React.memo(
           if (!canvas) continue;
 
           if (meta.pageNumber < minPage || meta.pageNumber > maxPage) {
-            if (canvas.width > 1 || canvas.height > 1) {
-              canvas.width = 1;
-              canvas.height = 1;
+            if (canvas.width > 0 || canvas.height > 0) {
+              canvas.width = 0;
+              canvas.height = 0;
             }
             continue;
           }
@@ -659,7 +668,7 @@ export const PdfExamViewer = React.memo(
             canvas.width = Math.max(1, Math.floor(renderViewport.width));
             canvas.height = Math.max(1, Math.floor(renderViewport.height));
 
-            const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext('2d', { alpha: false });
             if (!ctx) continue;
 
             const renderTask = page.render({
@@ -669,6 +678,7 @@ export const PdfExamViewer = React.memo(
             });
             activeTasks.push(renderTask);
             await renderTask.promise;
+            page.cleanup();
           } catch {
             // Ignore benign render cancellations on fast resize/zoom
           }

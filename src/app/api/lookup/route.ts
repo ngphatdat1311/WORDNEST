@@ -11,7 +11,7 @@ import { LookupResult, WordType } from '@/types/wordnest';
 
 export const maxDuration = 20;
 
-const lookupCache = new TtlLruCache<LookupResult>(2500, 24 * 60 * 60 * 1000);
+const lookupCache = new TtlLruCache<LookupResult>(1200, 12 * 60 * 60 * 1000);
 const lookupLimiter = new SlidingWindowRateLimiter(180, 60_000);
 const MAX_WORD_LENGTH = 80;
 

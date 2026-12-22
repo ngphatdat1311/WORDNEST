@@ -5,7 +5,7 @@ import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server
 export const runtime = 'nodejs';
 export const maxDuration = 20;
 
-const ttsCache = new TtlLruCache<Uint8Array>(500, 24 * 60 * 60 * 1000);
+const ttsCache = new TtlLruCache<Uint8Array>(220, 6 * 60 * 60 * 1000);
 const ttsLimiter = new SlidingWindowRateLimiter(240, 60_000);
 const MAX_AUDIO_BYTES = 256 * 1024; // 256 KB upper bound prevents memory exhaustion
 

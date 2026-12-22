@@ -525,7 +525,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   }, [geminiApiKey, teacherSettings.localEndpoint]);
 
   const appendTeacherMessage = useCallback((msg: TutorChatMessage) => {
-    setChatMessages((prev) => [...prev, msg]);
+    setChatMessages((prev) => [...prev.slice(-59), msg]);
   }, []);
 
   // Build live desk snapshot combining Word marks, PDF highlights, eliminations & flags

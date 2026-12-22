@@ -76,6 +76,7 @@ export function ExamView() {
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
   const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importPreset, setImportPreset] = useState<{ title?: string; track?: ExamTrack } | null>(
@@ -393,9 +394,9 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ SAMPLE EXAM CARDS (IELTS + TOEIC PARALLEL) ═══ */}
+      {/* ═══ LIBRARY EXAM CARDS (Windowed 12 at a time to keep DOM & RAM ultra-light) ═══ */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredExams.map((paper) => {
+        {filteredExams.slice(0, visibleCount).map((paper) => {
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
           return (
             <article
@@ -512,6 +513,23 @@ export function ExamView() {
           );
         })}
       </div>
+
+      {filteredExams.length > visibleCount && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((n) => n + 12)}
+            className="px-5 py-2 rounded-xl border text-xs font-bold hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            Xem thêm bộ đề (còn {filteredExams.length - visibleCount} bộ)
+          </button>
+        </div>
+      )}
 
       {/* ═══ CURATED TOEIC & IELTS RESOURCE LIBRARY (TEACHER SHEET) ═══ */}
       <ResourceLibrarySection
