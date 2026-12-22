@@ -50,3 +50,19 @@ AI sẽ tự động thực hiện đúng 5 bước sau:
 
 - **Phát liên tục 1 lèo:** Trình phát `<audio>` trong `ListeningAudioBar` dùng file MP3 gốc từ bộ đề, tự động chuyển sang file kế tiếp khi nghe hết (`onEnded`), hỗ trợ chỉnh tốc độ `0.85x / 1.0x / 1.15x / 1.25x`.
 - **Hỏi Thầy Tấn Tài bất kỳ câu nghe nào:** Khi bấm `Hỏi Thầy câu X` hoặc gõ câu hỏi ở khung chat bên phải, hệ thống tự đính kèm tên file Audio đang phát, mốc thời gian (`MM:SS`) và nội dung trang đề PDF/Transcript đang mở để **Thầy Tấn Tài** giải thích chính xác khúc câu đó nói gì, từ khóa và bẫy đồng âm.
+
+---
+
+## 4. Quy Chuẩn Soạn Đề LaTeX Tĩnh, Ảnh Bìa Sách & Transcript Timecode (Offline — Không Dùng API Gen Đề)
+
+> **Nguyên tắc bắt buộc:** API Gemini **chỉ** dùng cho **Thầy Tấn Tài** trò chuyện và chỉ bài 1-1. Toàn bộ đề LaTeX, ảnh bìa sách, tách Test lẻ và Transcript theo mốc giờ đều do **Antigravity soạn trực tiếp trong phiên làm việc** và nạp sẵn dạng file tĩnh:
+
+1. **Ảnh bìa sách thật (`public/exam-covers/<id>.jpg`):**
+   - Cắt trực tiếp từ **Trang 1 PDF** (đã cắt bỏ 8% lề dưới chứa QR/watermark, resize chuẩn `360×480`, dung lượng `< 25KB`).
+   - Khai báo trong `REAL_BOOK_COVERS` tại `src/lib/drive-exam-catalog.ts` → hiển thị tự động ở đầu thẻ sách trong `ExamView.tsx`.
+2. **Tách từng Test lẻ & Đề LaTeX chuẩn (`public/exams-latex/<id>.tex`):**
+   - Nếu 1 cuốn sách có nhiều đề (VD: 10 đề ETS 2024 RC), tách riêng thành `Test 1`..`Test 10` và gom chung `bookGroup` để trong Thư viện đề thi hiện **1 bìa sách + hàng nút chọn `Test 1 .. Test 10`**.
+   - Dùng đúng cú pháp học thuật WordNest (`\badge`, `\title`, `\subtitle`, `\section*`, `\begin{exambox}`, `\begin{enumerate}`, `\item[101.]`, `\blank[101]`, `\textbf{(A)}...`), **không** dính watermark, **không** để lộ đáp án/giải thích lên đề thi của học sinh.
+3. **Nạp sẵn Transcript Listening theo mốc thời gian (`public/exams-transcripts/<id>.json`):**
+   - Cấu trúc `{ examId, totalDurationSec, segments: [{ qStart, qEnd, part, startSec, endSec, text }] }`.
+   - Khi học sinh đang nghe ở bất kỳ mốc giờ nào (VD: `14:30`), `ExamStudio.tsx` tự tra đúng đoạn `startSec <= sec <= endSec` đã nạp sẵn và gửi cho **Thầy Tấn Tài** ngay lập tức.

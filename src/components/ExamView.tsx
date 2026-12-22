@@ -186,6 +186,8 @@ export function ExamView() {
     return Array.from(set);
   }, [allExams]);
 
+  const [selectedTestByGroup, setSelectedTestByGroup] = useState<Record<string, string>>({});
+
   const filteredExams = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allExams.filter((e) => {
@@ -193,12 +195,30 @@ export function ExamView() {
       if (skillFilter !== 'all' && (e.skill || 'reading') !== skillFilter) return false;
       if (groupFilter !== 'all' && e.sourceGroup !== groupFilter) return false;
       if (q) {
-        const hay = `${e.title} ${e.subtitle} ${e.badge} ${e.sourceGroup || ''}`.toLowerCase();
+        const hay = `${e.title} ${e.subtitle} ${e.badge} ${e.sourceGroup || ''} ${e.bookGroup || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }, [trackFilter, skillFilter, groupFilter, searchQuery, allExams]);
+
+  const bookCards = useMemo(() => {
+    const grouped = new Map<string, ExamPaper[]>();
+    const order: string[] = [];
+    for (const exam of filteredExams) {
+      const key = exam.bookGroup ? `book:${exam.bookGroup}` : `single:${exam.id}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, []);
+        order.push(key);
+      }
+      grouped.get(key)!.push(exam);
+    }
+    return order.map((key) => ({
+      key,
+      groupName: grouped.get(key)![0].bookGroup,
+      tests: grouped.get(key)!,
+    }));
+  }, [filteredExams]);
 
   const handleDeleteCustomExam = async (paper: ExamPaper) => {
     try {
@@ -497,9 +517,12 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ LIBRARY EXAM CARDS WITH BOOK COVERS (Windowed 12 at a time to keep DOM & RAM ultra-light) ═══ */}
+      {/* ═══ LIBRARY BOOK CARDS WITH REAL PDF COVERS & SPLIT TEST PICKER (Windowed 12 at a time) ═══ */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredExams.slice(0, visibleCount).map((paper) => {
+        {bookCards.slice(0, visibleCount).map(({ key, groupName, tests }) => {
+          const selectedId = selectedTestByGroup[key];
+          const paper = tests.find((t) => t.id === selectedId) || tests[0];
+          const isMultiTestBook = tests.length > 1;
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
           const coverPalette =
             paper.sourceGroup === 'ETS'
@@ -513,33 +536,49 @@ export function ExamView() {
                     : { from: '#881337', to: '#BE123C', tag: 'IELTS' };
           return (
             <article
-              key={paper.id}
+              key={key}
               data-testid="exam-card"
-              className="rounded-3xl border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
+              className="rounded-3xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-shadow hover:shadow-md"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div className="flex items-start gap-3.5">
-                {/* Academic Book Cover Thumbnail */}
-                <div
-                  className="w-16 h-22 rounded-xl shrink-0 p-2 flex flex-col justify-between text-white shadow-sm select-none relative overflow-hidden"
-                  style={{
-                    background: `linear-gradient(145deg, ${coverPalette.from}, ${coverPalette.to})`,
-                  }}
-                >
-                  <span className="text-[9px] font-black tracking-wider opacity-90 uppercase">
-                    {coverPalette.tag}
-                  </span>
-                  <div className="space-y-0.5">
-                    <div className="text-[10px] font-bold leading-tight line-clamp-2">
-                      {paper.skill === 'listening' ? 'LC Audio' : 'RC Exam'}
-                    </div>
-                    <div className="text-[8px] font-mono opacity-80">
-                      {paper.latexUrl ? 'LaTeX' : 'PDF'}
+                {/* Real PDF Book Cover (with styled academic fallback) */}
+                {paper.coverImageUrl ? (
+                  <div
+                    className="w-18 h-24 rounded-xl shrink-0 border shadow-sm overflow-hidden bg-white"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={paper.coverImageUrl}
+                      alt={groupName || paper.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="w-18 h-24 rounded-xl shrink-0 p-2 flex flex-col justify-between text-white shadow-sm select-none relative overflow-hidden"
+                    style={{
+                      background: `linear-gradient(145deg, ${coverPalette.from}, ${coverPalette.to})`,
+                    }}
+                  >
+                    <span className="text-[9px] font-black tracking-wider opacity-90 uppercase">
+                      {coverPalette.tag}
+                    </span>
+                    <div className="space-y-0.5">
+                      <div className="text-[10px] font-bold leading-tight line-clamp-2">
+                        {paper.skill === 'listening' ? 'LC Audio' : 'RC Exam'}
+                      </div>
+                      <div className="text-[8px] font-mono opacity-80">
+                        {paper.latexUrl ? 'LaTeX' : 'PDF'}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="space-y-2 min-w-0 flex-1">
+                <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
@@ -573,6 +612,14 @@ export function ExamView() {
                           🎧 Audio
                         </span>
                       )}
+                      {paper.transcriptSegmentsUrl && (
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'rgba(147,51,234,0.12)', color: '#7E22CE' }}
+                        >
+                          Transcript AI
+                        </span>
+                      )}
                     </div>
                     <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
                       {paper.levelLabel}
@@ -581,14 +628,49 @@ export function ExamView() {
 
                   <div>
                     <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2">
-                      {paper.title}
+                      {groupName || paper.title}
                     </h3>
                     <p className="text-[11px] mt-0.5 line-clamp-1" style={{ color: 'var(--text3)' }}>
-                      {paper.subtitle}
+                      {isMultiTestBook
+                        ? `Gồm ${tests.length} đề tách riêng · Đang chọn Test ${paper.testNumber || 1}`
+                        : paper.subtitle}
                     </p>
                   </div>
                 </div>
               </div>
+
+              {isMultiTestBook && (
+                <div
+                  className="rounded-2xl border p-2.5 space-y-1.5"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+                    Chọn đề trong sách ({tests.length} đề LaTeX tách riêng):
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {tests.map((t, idx) => {
+                      const active = t.id === paper.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
+                          }
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer"
+                          style={{
+                            backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            color: active ? '#fff' : 'var(--text2)',
+                          }}
+                        >
+                          Test {t.testNumber || idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -662,7 +744,7 @@ export function ExamView() {
         })}
       </div>
 
-      {filteredExams.length > visibleCount && (
+      {bookCards.length > visibleCount && (
         <div className="flex justify-center">
           <button
             type="button"
@@ -674,7 +756,7 @@ export function ExamView() {
               color: 'var(--text)',
             }}
           >
-            Xem thêm bộ đề (còn {filteredExams.length - visibleCount} bộ)
+            Xem thêm đầu sách (còn {bookCards.length - visibleCount} cuốn)
           </button>
         </div>
       )}

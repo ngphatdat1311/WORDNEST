@@ -11117,30 +11117,176 @@ function buildPlaceholderQuestions(
   return out;
 }
 
-export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.map((spec) => ({
-  id: spec.id,
-  track: spec.track,
-  skill: spec.skill,
-  sourceGroup: spec.sourceGroup,
-  isLibraryDriveExam: true,
-  isCustomPdf: true,
-  title: spec.title,
-  subtitle: spec.subtitle,
-  badge: spec.badge,
-  durationMin: spec.durationMin,
-  levelLabel: spec.levelLabel,
-  description: spec.description,
-  pdfUrl: spec.pdfUrl,
-  audioUrl: spec.audioUrl,
-  audioTracks: spec.audioTracks,
-  latexUrl: spec.latexUrl,
-  transcriptPdfUrl: spec.transcriptPdfUrl,
-  transcriptTextUrl: spec.transcriptTextUrl,
-  answerKeyPdfUrl: spec.answerKeyPdfUrl,
-  passages: [],
-  questions: buildPlaceholderQuestions(spec.id, spec.qSpec),
-  vocabHighlights: [],
-}));
+const REAL_BOOK_COVERS: Record<string, string> = {
+  'toeic-ets-2026-lc': '/exam-covers/toeic-ets-2026-lc.jpg',
+  'toeic-ets-2026-rc': '/exam-covers/toeic-ets-2026-rc.jpg',
+  'toeic-ets-2024-lc': '/exam-covers/toeic-ets-2024-lc.jpg',
+  'toeic-ets-2024-rc': '/exam-covers/toeic-ets-2024-rc.jpg',
+  'toeic-ets-2022-lc': '/exam-covers/toeic-ets-2022-lc.jpg',
+  'toeic-ets-2022-rc': '/exam-covers/toeic-ets-2022-rc.jpg',
+  'toeic-ets-2021-lc': '/exam-covers/toeic-ets-2021-lc.jpg',
+  'toeic-ets-2021-rc': '/exam-covers/toeic-ets-2021-rc.jpg',
+  'toeic-ets-2020-lc': '/exam-covers/toeic-ets-2020-lc.jpg',
+  'toeic-ets-2020-rc': '/exam-covers/toeic-ets-2020-rc.jpg',
+  'toeic-ets-2019-lc': '/exam-covers/toeic-ets-2019-lc.jpg',
+  'toeic-ets-2019-rc': '/exam-covers/toeic-ets-2019-rc.jpg',
+  'toeic-ybm-vol1-lc': '/exam-covers/toeic-ybm-vol1-lc.jpg',
+  'toeic-ybm-vol1-rc': '/exam-covers/toeic-ybm-vol1-rc.jpg',
+  'toeic-ybm-vol2-lc': '/exam-covers/toeic-ybm-vol2-lc.jpg',
+  'toeic-ybm-vol2-rc': '/exam-covers/toeic-ybm-vol2-rc.jpg',
+  'toeic-ybm-vol3-lc': '/exam-covers/toeic-ybm-vol3-lc.jpg',
+  'toeic-ybm-vol3-rc': '/exam-covers/toeic-ybm-vol3-rc.jpg',
+  'toeic-sinagong-850': '/exam-covers/toeic-sinagong-850.jpg',
+  'toeic-hackers-2025': '/exam-covers/toeic-hackers-2025.jpg',
+  'toeic-hackers-2024': '/exam-covers/toeic-hackers-2024.jpg',
+  'toeic-hackers-1000-2-lc': '/exam-covers/toeic-hackers-1000-2-lc.jpg',
+  'toeic-hackers-1000-2-rc': '/exam-covers/toeic-hackers-1000-2-rc.jpg',
+  'toeic-hackers-1000-3-lc': '/exam-covers/toeic-hackers-1000-3-lc.jpg',
+  'toeic-hackers-1000-3-rc': '/exam-covers/toeic-hackers-1000-3-rc.jpg',
+  'ielts-complete-50-65-p1': '/exam-covers/ielts-complete-50-65-p1.jpg',
+  'ielts-complete-50-65-p2': '/exam-covers/ielts-complete-50-65-p1.jpg',
+  'ielts-complete-65-75-p1': '/exam-covers/ielts-complete-65-75-p1.jpg',
+  'ielts-complete-65-75-p2': '/exam-covers/ielts-complete-65-75-p1.jpg',
+  'ielts-mindset-foundation': '/exam-covers/ielts-mindset-foundation.jpg',
+  'ielts-mindset-1': '/exam-covers/ielts-mindset-1.jpg',
+  'ielts-mindset-2': '/exam-covers/ielts-mindset-2.jpg',
+  'ielts-mindset-3': '/exam-covers/ielts-mindset-3.jpg',
+};
+
+const SPLIT_RC_BOOKS: Record<string, { bookGroup: string; count: number; baseTitle: string }> = {
+  'toeic-ets-2024-rc': {
+    bookGroup: 'ETS TOEIC 2024 — Reading (RC)',
+    count: 10,
+    baseTitle: 'ETS TOEIC 2024 — Reading',
+  },
+  'toeic-hackers-1000-3-rc': {
+    bookGroup: 'Hackers 1000 Book 3 — Reading (RC)',
+    count: 3,
+    baseTitle: 'Hackers 1000 Book 3 — Reading',
+  },
+};
+
+const CLEAN_SINGLE_LATEX: Record<string, string> = {
+  'toeic-ets-2022-rc': '/exams-latex/toeic-ets-2022-rc-t1.tex',
+  'toeic-ybm-550-lc': '/exams-latex/toeic-ybm-550-lc.tex',
+  'toeic-ybm-650-lc': '/exams-latex/toeic-ybm-650-lc.tex',
+  'toeic-ybm-750-lc': '/exams-latex/toeic-ybm-750-lc.tex',
+};
+
+const TIMECODED_TRANSCRIPTS: Record<string, string> = {
+  'toeic-ybm-550-lc': '/exams-transcripts/toeic-ybm-550-lc.json',
+  'toeic-ybm-650-lc': '/exams-transcripts/toeic-ybm-650-lc.json',
+  'toeic-ybm-750-lc': '/exams-transcripts/toeic-ybm-750-lc.json',
+};
+
+const ets2020AudioTracks =
+  RAW_DRIVE_EXAMS.find((s) => s.id === 'toeic-ets-2020-lc')?.audioTracks || [];
+
+export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): ExamPaper[] => {
+  const splitCfg = SPLIT_RC_BOOKS[spec.id];
+  if (splitCfg) {
+    const out: ExamPaper[] = [];
+    for (let t = 1; t <= splitCfg.count; t++) {
+      const testId = `${spec.id}-t${t}`;
+      out.push({
+        id: testId,
+        track: spec.track,
+        skill: spec.skill,
+        sourceGroup: spec.sourceGroup,
+        bookGroup: splitCfg.bookGroup,
+        testNumber: t,
+        isLibraryDriveExam: true,
+        isCustomPdf: true,
+        title: `${splitCfg.baseTitle} · Test ${t}`,
+        subtitle: `Đề LaTeX chuẩn 100 câu (Part 5–7 · 75 phút) · Tách từ ${spec.title}`,
+        badge: spec.badge,
+        durationMin: spec.durationMin,
+        levelLabel: spec.levelLabel,
+        description: spec.description,
+        pdfUrl: spec.pdfUrl,
+        coverImageUrl: REAL_BOOK_COVERS[spec.id],
+        latexUrl: `/exams-latex/${testId}.tex`,
+        transcriptPdfUrl: spec.transcriptPdfUrl,
+        transcriptTextUrl: spec.transcriptTextUrl,
+        answerKeyPdfUrl: spec.answerKeyPdfUrl,
+        passages: [],
+        questions: buildPlaceholderQuestions(testId, spec.qSpec),
+        vocabHighlights: [],
+      });
+    }
+    return out;
+  }
+
+  // Group ETS 2020 Test 1..10 LC cleanly with matched MP3 + timecoded transcript JSON + clean .tex
+  const ets2020Match = spec.id.match(/^toeic-ets-2020-p(\d+)$/);
+  if (ets2020Match) {
+    const tNum = Number(ets2020Match[1]);
+    const matchedTrack = ets2020AudioTracks[tNum - 1];
+    return [
+      {
+        id: spec.id,
+        track: 'toeic_lr',
+        skill: 'listening',
+        sourceGroup: spec.sourceGroup,
+        bookGroup: 'ETS TOEIC 2020 — Listening (LC · 10 Đề LaTeX)',
+        testNumber: tNum,
+        isLibraryDriveExam: true,
+        isCustomPdf: true,
+        title: `ETS TOEIC 2020 — Listening · Test ${tNum}`,
+        subtitle: 'Đề LaTeX chuẩn 100 câu · Audio phát liền mạch · Transcript nạp sẵn theo mốc giờ',
+        badge: 'TOEIC LISTENING',
+        durationMin: 45,
+        levelLabel: spec.levelLabel,
+        description: spec.description,
+        pdfUrl: spec.pdfUrl,
+        coverImageUrl: REAL_BOOK_COVERS['toeic-ets-2020-lc'],
+        audioUrl: matchedTrack?.url || spec.audioUrl,
+        audioTracks: matchedTrack ? [matchedTrack] : ets2020AudioTracks,
+        latexUrl: `/exams-latex/${spec.id}.tex`,
+        transcriptPdfUrl: spec.transcriptPdfUrl,
+        transcriptSegmentsUrl: `/exams-transcripts/${spec.id}.json`,
+        answerKeyPdfUrl: spec.answerKeyPdfUrl,
+        passages: [],
+        questions: buildPlaceholderQuestions(spec.id, {
+          count: 100,
+          startNum: 1,
+          track: 'toeic_lr',
+          skill: 'listening',
+        }),
+        vocabHighlights: [],
+      },
+    ];
+  }
+
+  return [
+    {
+      id: spec.id,
+      track: spec.track,
+      skill: spec.skill,
+      sourceGroup: spec.sourceGroup,
+      isLibraryDriveExam: true,
+      isCustomPdf: true,
+      title: spec.title,
+      subtitle: spec.subtitle,
+      badge: spec.badge,
+      durationMin: spec.durationMin,
+      levelLabel: spec.levelLabel,
+      description: spec.description,
+      pdfUrl: spec.pdfUrl,
+      coverImageUrl: REAL_BOOK_COVERS[spec.id],
+      audioUrl: spec.audioUrl,
+      audioTracks: spec.audioTracks,
+      latexUrl: CLEAN_SINGLE_LATEX[spec.id],
+      transcriptPdfUrl: spec.transcriptPdfUrl,
+      transcriptTextUrl: spec.transcriptTextUrl,
+      transcriptSegmentsUrl: TIMECODED_TRANSCRIPTS[spec.id],
+      answerKeyPdfUrl: spec.answerKeyPdfUrl,
+      passages: [],
+      questions: buildPlaceholderQuestions(spec.id, spec.qSpec),
+      vocabHighlights: [],
+    },
+  ];
+});
 
 export function getDriveExamById(id: string): ExamPaper | undefined {
   return DRIVE_LIBRARY_EXAMS.find((e) => e.id === id);

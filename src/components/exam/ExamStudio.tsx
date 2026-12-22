@@ -343,6 +343,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     Boolean(exam.latexUrl && !initialLatex)
   );
   const preloadedTranscriptRef = useRef<string>('');
+  const preloadedSegmentsRef = useRef<
+    Array<{ qStart: number; qEnd: number; part: number; startSec: number; endSec: number; text: string }>
+  >([]);
 
   // Instant load of pre-generated static .tex file (< 15ms, zero client-side PDF parsing overhead!)
   useEffect(() => {
@@ -372,19 +375,31 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     };
   }, [exam.latexUrl, latexSource]);
 
-  // Preload static Listening transcript text so Thầy Tấn Tài immediately knows exact spoken lines!
+  // Preload static Listening transcript text & timecoded segments so Thầy Tấn Tài immediately knows exact spoken lines at any timestamp (e.g. 14:30)!
   useEffect(() => {
     preloadedTranscriptRef.current = '';
-    if (!exam.transcriptTextUrl) return;
+    preloadedSegmentsRef.current = [];
     const controller = new AbortController();
-    fetch(exam.transcriptTextUrl, { signal: controller.signal })
-      .then((res) => (res.ok ? res.text() : ''))
-      .then((txt) => {
-        if (txt) preloadedTranscriptRef.current = txt;
-      })
-      .catch(() => {});
+    if (exam.transcriptTextUrl) {
+      fetch(exam.transcriptTextUrl, { signal: controller.signal })
+        .then((res) => (res.ok ? res.text() : ''))
+        .then((txt) => {
+          if (txt) preloadedTranscriptRef.current = txt;
+        })
+        .catch(() => {});
+    }
+    if (exam.transcriptSegmentsUrl) {
+      fetch(exam.transcriptSegmentsUrl, { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.segments)) {
+            preloadedSegmentsRef.current = data.segments;
+          }
+        })
+        .catch(() => {});
+    }
     return () => controller.abort();
-  }, [exam.transcriptTextUrl]);
+  }, [exam.transcriptTextUrl, exam.transcriptSegmentsUrl]);
 
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [qIndex, setQIndex] = useState(() => {
@@ -706,9 +721,45 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
         const currentPageNum = pdfViewerRef.current?.getCurrentPage() || activePdfPage || 1;
         const latexPlainText = latexSource ? extractPlainTextFromLatex(latexSource).slice(0, 7200) : '';
-        // If preloaded Listening transcript exists, extract the exact excerpt around the active question number!
+        // Preloaded Listening transcript: prioritize exact timestamp segment (e.g. 14:30) + active question segment!
         let transcriptExcerpt = '';
-        if (preloadedTranscriptRef.current) {
+        const segs = preloadedSegmentsRef.current;
+        if (segs.length > 0) {
+          const blocks: string[] = [];
+          const lState = listeningStateRef.current;
+          if (lState && lState.currentSec > 0) {
+            const totalDur = lState.durationSec > 60 ? lState.durationSec : 2700;
+            const scaledSec = Math.round((lState.currentSec / totalDur) * 2700);
+            const timeSeg =
+              segs.find((s) => scaledSec >= s.startSec && scaledSec <= s.endSec) ||
+              segs.reduce((best, s) =>
+                Math.abs((s.startSec + s.endSec) / 2 - scaledSec) <
+                Math.abs((best.startSec + best.endSec) / 2 - scaledSec)
+                  ? s
+                  : best
+              );
+            if (timeSeg) {
+              const qLabel =
+                timeSeg.qStart === timeSeg.qEnd
+                  ? `Câu ${timeSeg.qStart}`
+                  : `Câu ${timeSeg.qStart}–${timeSeg.qEnd}`;
+              blocks.push(
+                `[AUDIO ĐANG PHÁT TẠI ${formatClock(lState.currentSec)} · Part ${timeSeg.part} · ${qLabel}]:\n${timeSeg.text}`
+              );
+            }
+          }
+          const qSeg = segs.find(
+            (s) => params.question.number >= s.qStart && params.question.number <= s.qEnd
+          );
+          if (qSeg && !blocks.some((b) => b.includes(qSeg.text.slice(0, 40)))) {
+            const qLabel =
+              qSeg.qStart === qSeg.qEnd ? `Câu ${qSeg.qStart}` : `Câu ${qSeg.qStart}–${qSeg.qEnd}`;
+            blocks.push(
+              `[TRANSCRIPT NẠP SẴN · Part ${qSeg.part} · ${qLabel}]:\n${qSeg.text}`
+            );
+          }
+          transcriptExcerpt = blocks.join('\n\n');
+        } else if (preloadedTranscriptRef.current) {
           const fullTr = preloadedTranscriptRef.current;
           const qRe = new RegExp(`(?:^|\\s)(?:Question\\s*)?${params.question.number}[.)\\s]`, 'i');
           const hitIdx = fullTr.search(qRe);

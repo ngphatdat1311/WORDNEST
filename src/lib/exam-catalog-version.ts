@@ -11,14 +11,14 @@ export interface ExamCatalogManifest {
  * Bump both this constant and public/exams-manifest.json whenever Admin adds new exams!
  */
 export const LOCAL_EXAM_CATALOG_MANIFEST: ExamCatalogManifest = {
-  catalogVersion: '2026.12.22-1',
+  catalogVersion: '2026.12.22-2',
   updatedAt: '2026-12-22',
-  totalExams: 49,
+  totalExams: 60,
   totalMediaFiles: 1140,
   highlights: [
-    'Tích hợp trọn bộ ETS TOEIC 2019–2026 (LC + RC + Audio MP3 liên tục + Transcript)',
-    'Bổ sung YBM Vol 1–3, YBM 550/650/750, Hackers 2023–2025, Hackers 1000 & Sinagong 850/950',
-    'Bổ sung Complete IELTS 5.0–7.5 & Mindset for IELTS Foundation / 1 / 2 / 3 kèm Audio gốc',
+    'Tách riêng từng Test LaTeX chuẩn (ETS 2024 RC Test 1–10, ETS 2020 LC Test 1–10, Hackers 1000 Vol 3 Test 1–3, ETS 2022 RC, YBM 550/650/750)',
+    'Hiển thị ảnh bìa sách thật (31 bìa PDF gốc) & gom nhóm theo cuốn sách có nút chọn Test 1–10',
+    'Nạp sẵn Transcript Listening theo mốc thời gian (13 bộ JSON timecode) để Thầy Tấn Tài biết chính xác khúc audio đang phát',
   ],
 };
 

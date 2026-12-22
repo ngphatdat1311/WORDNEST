@@ -100,8 +100,12 @@ export interface ExamPaper {
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
   latexUrl?: string;
+  coverImageUrl?: string;
+  bookGroup?: string;
+  testNumber?: number;
   transcriptPdfUrl?: string;
   transcriptTextUrl?: string;
+  transcriptSegmentsUrl?: string;
   answerKeyPdfUrl?: string;
   sourceGroup?: string;
   isLibraryDriveExam?: boolean;
