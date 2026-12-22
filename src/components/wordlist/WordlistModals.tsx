@@ -235,7 +235,7 @@ export function EditWordModal({
           </button>
         </div>
         {errorMsg && (
-          <p className="text-xs font-medium" style={{ color: 'var(--red)' }}>
+          <p className="text-xs font-medium" style={{ color: 'var(--red-text)' }}>
             {errorMsg}
           </p>
         )}

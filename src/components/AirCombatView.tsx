@@ -589,7 +589,7 @@ export function AirCombatView() {
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold flex items-center gap-2">
-            <Rocket className="w-6 h-6" style={{ color: 'var(--accent)' }} />
+            <Rocket className="w-6 h-6" style={{ color: 'var(--accent-text)' }} />
             Không Chiến Từ Vựng 2.0
           </h1>
           <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -662,7 +662,7 @@ export function AirCombatView() {
           <span className="text-xs" style={{ color: 'var(--text3)' }}>
             Điểm
           </span>
-          <span className="font-serif-display font-bold text-lg tabular-nums" style={{ color: 'var(--accent)' }}>
+          <span className="font-serif-display font-bold text-lg tabular-nums" style={{ color: 'var(--accent-text)' }}>
             {score}
           </span>
         </div>
@@ -736,7 +736,7 @@ export function AirCombatView() {
           width={CANVAS_W}
           height={CANVAS_H}
           aria-label="Sân đấu game Không chiến từ vựng"
-          className={`block bg-[#131018] aspect-[1100/620] w-full ${
+          className={`block bg-[#131018] aspect-[1100/620] min-h-[320px] w-full ${
             expandedArena ? 'max-w-[1260px] mx-auto' : 'max-w-[1024px] mx-auto'
           }`}
         />
@@ -946,7 +946,7 @@ export function AirCombatView() {
               <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--text3)' }}>
                 <span className="truncate">
                   Mục tiêu đang khóa:{' '}
-                  <strong style={{ color: 'var(--accent)' }}>
+                  <strong style={{ color: 'var(--accent-text)' }}>
                     {lockedEnemy ? `${lockedEnemy.word.word} — ${lockedEnemy.word.meaning}` : 'Đang quét radar...'}
                   </strong>
                 </span>
@@ -988,7 +988,7 @@ export function AirCombatView() {
           ) : (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent)' }}>
+                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent-text)' }}>
                   <Sparkles className="w-3.5 h-3.5" />
                   Chạm đúng từ tiếng Anh ứng với nghĩa:
                 </span>

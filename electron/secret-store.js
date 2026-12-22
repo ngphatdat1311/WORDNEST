@@ -216,10 +216,45 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
     }
   }
 
+  /**
+   * Returns a copy of rawJson with all sensitive cloudSync fields blanked out,
+   * WITHOUT modifying or deleting the sealed secrets file on disk.
+   * Use this for backups, vault snapshots, and pre-update flushes reading already-scrubbed disk state.
+   */
+  function scrubSecretsOnly(rawJson) {
+    if (typeof rawJson !== 'string') {
+      return rawJson;
+    }
+    try {
+      const parsed = JSON.parse(rawJson);
+      const cloudSync = parsed?.state?.cloudSync;
+      if (!cloudSync || typeof cloudSync !== 'object' || Array.isArray(cloudSync)) {
+        return rawJson;
+      }
+      let changed = false;
+      const scrubbedCloudSync = { ...cloudSync };
+      for (const field of SECRET_FIELDS) {
+        if (typeof scrubbedCloudSync[field] === 'string' && scrubbedCloudSync[field].length > 0) {
+          scrubbedCloudSync[field] = '';
+          changed = true;
+        }
+      }
+      if (!changed) return rawJson;
+      parsed.state = {
+        ...parsed.state,
+        cloudSync: scrubbedCloudSync,
+      };
+      return JSON.stringify(parsed);
+    } catch {
+      return rawJson;
+    }
+  }
+
   return {
     canEncrypt,
     secretsPath,
     stripAndSealFromStorageJson,
+    scrubSecretsOnly,
     rehydrateIntoStorageJson,
     clearSecrets,
   };

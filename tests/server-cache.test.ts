@@ -61,21 +61,35 @@ describe('getLemmaCandidates', () => {
   });
 
   it('extracts client IP safely preferring trusted edge headers, blocking cf-connecting-ip spoofing, and rejecting malformed keys', () => {
-    // Spoofed cf-connecting-ip without cf-ray must be ignored in favor of x-forwarded-for rightmost IP
+    // Spoofed cf-connecting-ip (even with forged cf-ray) must be ignored unless TRUSTED_PROXY_HEADER is explicitly set
     const hSpoof = new Headers({ 'cf-connecting-ip': '203.0.113.5', 'x-forwarded-for': '1.1.1.1, 2.2.2.2' });
     assert.equal(getClientIp(hSpoof), '2.2.2.2');
-    // Genuine Cloudflare request carrying cf-ray honors cf-connecting-ip
-    const h1 = new Headers({
+    const hSpoofWithRay = new Headers({
       'cf-ray': '8a1b2c3d4e5f6789-SGN',
       'cf-connecting-ip': '203.0.113.5',
       'x-forwarded-for': '1.1.1.1, 2.2.2.2',
     });
-    assert.equal(getClientIp(h1), '203.0.113.5');
+    assert.equal(getClientIp(hSpoofWithRay), '2.2.2.2');
+
+    // When operator explicitly sets TRUSTED_PROXY_HEADER=cf-connecting-ip, honor it
+    const prevTrusted = process.env.TRUSTED_PROXY_HEADER;
+    process.env.TRUSTED_PROXY_HEADER = 'cf-connecting-ip';
+    try {
+      assert.equal(getClientIp(hSpoofWithRay), '203.0.113.5');
+    } finally {
+      if (prevTrusted === undefined) delete process.env.TRUSTED_PROXY_HEADER;
+      else process.env.TRUSTED_PROXY_HEADER = prevTrusted;
+    }
+
     const h2 = new Headers({ 'x-forwarded-for': 'spoofed, 198.51.100.9' });
     assert.equal(getClientIp(h2), '198.51.100.9');
-    // Rejects arbitrary oversized/non-IP spoofed header values
+    // Rejects arbitrary oversized/non-IP and malformed IPv6 (e.g. "::::") values
     const h3 = new Headers({ 'cf-ray': 'abc', 'cf-connecting-ip': 'not-an-ip-'.repeat(20) });
     assert.equal(getClientIp(h3), 'local');
+    const hBadV6 = new Headers({ 'x-forwarded-for': '::::' });
+    assert.equal(getClientIp(hBadV6), 'local');
+    const hGoodV6 = new Headers({ 'x-forwarded-for': '2001:db8::1' });
+    assert.equal(getClientIp(hGoodV6), '2001:db8::1');
 
     // Explicit invalid client key must NOT fall back to server key
     const badKey = resolveGeminiApiKey(new Headers({ 'x-gemini-key': 'short' }), 'AIzaServerKey123456789012345');

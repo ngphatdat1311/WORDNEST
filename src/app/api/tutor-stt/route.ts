@@ -59,6 +59,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Guard against unbounded multipart DoS before parsing formData() (S3)
+  const declaredLen = Number(request.headers.get('content-length') || '0');
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_AUDIO_BYTES + 256 * 1024) {
+    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
+  }
+
   let form: FormData;
   try {
     form = await request.formData();

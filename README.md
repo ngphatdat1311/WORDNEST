@@ -4,7 +4,7 @@
 [![Platform](https://img.shields.io/badge/Nền%20tảng-Windows%20|%20macOS%20|%20Linux%20|%20Web%2FPWA-2A9D8F)](https://github.com/ngphatdat1311/WORDNEST/releases/latest)
 [![License](https://img.shields.io/badge/Bản%20quyền-MIT-E76F51)](LICENSE)
 
-**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp **Giáo viên AI 1-1 (Thầy Huy)** đối thoại song ngữ thời gian thực, Phòng luyện đề IELTS/TOEIC (Word · LaTeX + PDF gốc + Speaking & Writing 1-1), Nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng FSRS v5 và Không Chiến Từ Vựng.
+**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp **Giáo viên AI 1-1 (Thầy Tấn Tài)** phản hồi văn bản thời gian thực kèm chấm/ghi chú trực tiếp lên đề thi, Phòng luyện đề IELTS/TOEIC (Word · LaTeX tĩnh + PDF gốc + Speaking & Writing 1-1), Nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng FSRS v5 và Không Chiến Từ Vựng.
 
 ---
 
@@ -12,10 +12,10 @@
 
 | Hệ điều hành | Định dạng | Tải về trực tiếp | Ghi chú |
 | :--- | :---: | :--- | :--- |
-| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.8.0.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
-| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.0-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
-| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.8.0_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
-| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.0.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
+| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.8.1.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
+| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.1-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
+| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.8.1_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
+| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.1.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
 
 👉 **Xem toàn bộ danh sách phiên bản và file đính kèm:** [**Trang GitHub Releases**](https://github.com/ngphatdat1311/WORDNEST/releases)
 
@@ -29,11 +29,11 @@
 
 ## ✨ Tính năng nổi bật
 
-### 1. Giáo Viên AI 1-1 (Thầy Huy) & Phòng Luyện Đề IELTS / TOEIC Toàn Diện
-- **Đối thoại giọng nói song ngữ Việt–Anh thời gian thực (Speech-First Streaming)**: Phản hồi stream từng mệnh đề và phát âm ngay lập tức (< 1 giây) bằng **VieNeu-TTS v3 Turbo 48kHz** hoặc **Edge Neural Multilingual**, hỗ trợ nói hỏi trực tiếp qua Micro trên cả Web và Electron Desktop.
-- **Luyện đề IELTS Academic & TOEIC LR chuẩn Word · LaTeX + PDF gốc**: Tô sáng 4 màu, in đậm, gạch chân, gắn ghi chú lề, chấm điểm quy đổi Band IELTS (0.0–9.0) / TOEIC Reading (5–495), Thầy Huy tự tay khoanh/gạch chân dẫn chứng ngay trên đề thi và kèm Sổ tay lỗi sai.
-- **Phòng luyện IELTS Speaking & Writing 1-1**: Thu âm gửi **audio thật** cho Thầy Huy nghe chấm phát âm & 4 tiêu chí IELTS Speaking kèm câu mẫu Band 8.0+ và câu hỏi nối tiếp; chấm IELTS Writing 4 tiêu chí kèm sửa chi tiết từng câu.
-- **Đồng hành xuyên suốt mọi kỹ năng**: Hỏi Thầy Huy 1 chạm ngay trong Nghe chép YouTube, chấm phát âm Shadowing bằng âm thanh thật và gỡ từ khó (Leech) trong Flashcard FSRS v5.
+### 1. Giáo Viên AI 1-1 (Thầy Tấn Tài) & Phòng Luyện Đề IELTS / TOEIC Toàn Diện
+- **Trợ giảng AI 1-1 thời gian thực (Text-First Streaming)**: Phản hồi stream từng dòng tức thì kèm chỉ thẳng dẫn chứng/gạch chân ngay trên mặt giấy đề thi, bám sát ngữ cảnh đúng câu đang làm.
+- **Luyện đề IELTS Academic & TOEIC LR chuẩn Word · LaTeX + PDF gốc**: Tô sáng 4 màu, in đậm, gạch chân, gắn ghi chú lề, chấm điểm quy đổi Band IELTS (0.0–9.0) / TOEIC Listening & Reading (5–495), Thầy Tấn Tài tự tay khoanh/gạch chân dẫn chứng ngay trên đề thi và kèm Sổ tay lỗi sai.
+- **Phòng luyện IELTS Speaking & Writing 1-1**: Thu âm gửi **audio thật** cho Thầy Tấn Tài nghe chấm phát âm & 4 tiêu chí IELTS Speaking kèm câu mẫu Band 8.0+ và câu hỏi nối tiếp; chấm IELTS Writing 4 tiêu chí kèm sửa chi tiết từng câu.
+- **Đồng hành xuyên suốt mọi kỹ năng**: Hỏi Thầy Tấn Tài 1 chạm ngay trong Nghe chép YouTube, chấm phát âm Shadowing bằng âm thanh thật và gỡ từ khó (Leech) trong Flashcard FSRS v5.
 
 ### 2. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL) & Vietsub 4 Tầng
 - **Động cơ dịch Vietsub YouTube 4 tầng có ngữ cảnh**: Tự động ưu tiên phụ đề tiếng Việt gốc từ YouTube (có kiểm định chống lệch intro TED Talks), dịch theo lô bằng **Gemini AI** hoặc **Google Translate NMT đa dòng**, prefetch ngầm 12 câu (`0ms` khi chuyển câu), lưu đệm bền vững bằng IndexedDB và cho phép chỉnh tay bản dịch từng câu.

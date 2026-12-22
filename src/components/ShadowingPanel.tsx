@@ -435,7 +435,8 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       const form = new FormData();
       form.append('mode', 'shadowing_coach');
       form.append('meta', JSON.stringify({ targetSentence: targetText }));
-      form.append('audio', blob, 'shadowing.webm');
+      const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+      form.append('audio', blob, `shadowing.${ext}`);
 
       const res = await fetch('/api/tutor-companion', {
         method: 'POST',
@@ -450,17 +451,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
         return;
       }
       setAiFeedback(data);
-      if (teacherSettings.voiceEnabled) {
-        void voicePlayerRef.current?.speak(data.mentorReplyVi, {
-          persona: 'minh',
-          voiceId: teacherSettings.voiceId || 'namminh_vi',
-          vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
-          rate: teacherSettings.voiceRate,
-          onSpeakingChange: (s) => {
-            if (mountedRef.current) setCoachSpeaking(s);
-          },
-        });
-      }
+      // Teacher TTS disabled per AGENTS.md (text-only coaching feedback)
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) setErrorMsg('Lỗi kết nối khi gửi audio cho Thầy Tấn Tài.');
@@ -504,7 +495,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="text-xs font-semibold inline-flex items-center gap-1.5"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: 'var(--accent-text)' }}
           >
             <Sparkles className="w-3.5 h-3.5" />
             Shadowing 2.0 (Ghi âm & So sánh giọng mẫu)
@@ -595,7 +586,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
           className="rounded-xl px-3.5 py-2.5 border flex items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--red-border)' }}
         >
-          <span className="text-xs font-medium flex items-center gap-2" style={{ color: 'var(--red)' }}>
+          <span className="text-xs font-medium flex items-center gap-2" style={{ color: 'var(--red-text)' }}>
             <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: 'var(--red)' }} />
             Đang thu âm giọng nói của bạn... Đọc to theo câu mẫu rồi bấm Dừng!
           </span>
@@ -650,7 +641,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border2)',
-                color: 'var(--accent)',
+                color: 'var(--accent-text)',
               }}
               title="Phát giọng mẫu trước rồi tự động phát giọng của bạn ngay sau đó"
             >
@@ -678,7 +669,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
           style={{ backgroundColor: 'var(--card)', borderColor: 'rgba(30,86,72,0.35)' }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: '#1E5648' }}>
+            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--teal-text)' }}>
               <Sparkles className="w-3.5 h-3.5" />
               Thầy Tấn Tài chấm phát âm: {aiFeedback.score}/100
             </span>
@@ -706,7 +697,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               {coachSpeaking ? (
                 <Square className="w-3 h-3 fill-current" style={{ color: '#DC2626' }} />
               ) : (
-                <Volume2 className="w-3 h-3" style={{ color: '#1E5648' }} />
+                <Volume2 className="w-3 h-3" style={{ color: 'var(--teal-text)' }} />
               )}
               {coachSpeaking ? 'Dừng' : 'Nghe nhận xét'}
             </button>
@@ -725,7 +716,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       )}
 
       {errorMsg && (
-        <p className="text-xs" style={{ color: 'var(--red)' }}>
+        <p className="text-xs" style={{ color: 'var(--red-text)' }}>
           {errorMsg}
         </p>
       )}

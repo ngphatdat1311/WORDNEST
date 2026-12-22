@@ -339,7 +339,7 @@ export function WordLookupPopover({
                 style={{
                   backgroundColor: 'var(--bg2)',
                   borderColor: 'var(--border)',
-                  color: 'var(--accent)',
+                  color: 'var(--accent-text)',
                 }}
                 aria-label="Nghe phát âm"
               >
@@ -360,7 +360,7 @@ export function WordLookupPopover({
                     style={{
                       backgroundColor: 'var(--accent-soft)',
                       borderColor: 'var(--border2)',
-                      color: 'var(--accent)',
+                      color: 'var(--accent-text)',
                     }}
                   >
                     CEFR {activeData.cefr}
@@ -382,13 +382,13 @@ export function WordLookupPopover({
 
         {loading ? (
           <div className="py-8 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--text3)' }}>
-            <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+            <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
             <span className="text-sm">Đang tra từ điển...</span>
           </div>
         ) : (
           <div className="space-y-3.5">
             {error && (
-              <p className="text-sm" style={{ color: 'var(--red)' }}>
+              <p className="text-sm" style={{ color: 'var(--red-text)' }}>
                 {error}
               </p>
             )}
@@ -473,7 +473,7 @@ export function WordLookupPopover({
                   }
                 }}
                 className="w-full px-3 py-2 text-xs font-semibold flex items-center justify-between cursor-pointer"
-                style={{ color: 'var(--accent)' }}
+                style={{ color: 'var(--accent-text)' }}
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -558,7 +558,7 @@ export function WordLookupPopover({
                         {coachResult.feedbackVi}
                       </p>
                       {coachResult.naturalRewrite && (
-                        <p className="italic" style={{ color: 'var(--green)' }}>
+                        <p className="italic" style={{ color: 'var(--green-text)' }}>
                           Gợi ý tự nhiên hơn: &ldquo;{coachResult.naturalRewrite}&rdquo;
                         </p>
                       )}
@@ -593,7 +593,7 @@ export function WordLookupPopover({
                   style={{
                     backgroundColor: 'var(--green-soft)',
                     borderColor: 'var(--green-border)',
-                    color: 'var(--green)',
+                    color: 'var(--green-text)',
                   }}
                 >
                   <BookmarkCheck className="w-4 h-4" />

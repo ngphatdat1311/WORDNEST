@@ -167,7 +167,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
         >
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Sparkles className="w-3 h-3" />
               Chào mừng đến WordNest · Bước {step}/3
@@ -263,7 +263,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                     <Target className="w-3.5 h-3.5" />
                     Mục tiêu hoạt động mỗi ngày
                   </span>
-                  <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
                     {goal} lượt học / ngày
                   </span>
                 </div>
@@ -355,13 +355,13 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
               >
                 <div>
                   <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Trình độ</div>
-                  <div className="font-serif-display font-semibold text-base mt-0.5" style={{ color: 'var(--accent)' }}>
+                  <div className="font-serif-display font-semibold text-base mt-0.5" style={{ color: 'var(--accent-text)' }}>
                     {LEVELS.find((l) => l.id === level)?.badge}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Mục tiêu ngày</div>
-                  <div className="font-serif-display font-semibold text-base mt-0.5 inline-flex items-center gap-1" style={{ color: 'var(--green)' }}>
+                  <div className="font-serif-display font-semibold text-base mt-0.5 inline-flex items-center gap-1" style={{ color: 'var(--green-text)' }}>
                     <Flame className="w-4 h-4" />
                     {goal} lượt
                   </div>
@@ -369,7 +369,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                 <div>
                   <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Từ nạp thêm</div>
                   <div className="font-serif-display font-semibold text-base mt-0.5 inline-flex items-center gap-1">
-                    <BookOpen className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
                     +{selectedWordCount} từ
                   </div>
                 </div>
@@ -409,7 +409,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                       color: 'var(--text)',
                     }}
                   >
-                    <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent)' }}>
+                    <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent-text)' }}>
                       <Headphones className="w-4 h-4 shrink-0" />
                       Nghe chép YouTube
                     </div>
@@ -428,7 +428,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                       color: 'var(--text)',
                     }}
                   >
-                    <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent)' }}>
+                    <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent-text)' }}>
                       <Layers className="w-4 h-4 shrink-0" />
                       Ôn Flashcard FSRS v5
                     </div>

@@ -12,6 +12,8 @@ import { LookupResult, WordType } from '@/types/wordnest';
 export const maxDuration = 20;
 
 const lookupCache = new TtlLruCache<LookupResult>(1200, 12 * 60 * 60 * 1000);
+const shortLookupCache = new TtlLruCache<LookupResult>(400, 5 * 60 * 1000);
+const inFlightLookups = new Map<string, Promise<LookupResult>>();
 const lookupLimiter = new SlidingWindowRateLimiter(180, 60_000);
 const MAX_WORD_LENGTH = 80;
 
@@ -172,8 +174,8 @@ async function fetchDictionarySingle(
       `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
       {
         signal: reqSignal
-          ? AbortSignal.any([reqSignal, AbortSignal.timeout(480)])
-          : AbortSignal.timeout(480),
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(1200)])
+          : AbortSignal.timeout(1200),
       }
     );
     if (!res.ok) {
@@ -274,7 +276,7 @@ export async function GET(request: NextRequest) {
   }
 
   const cacheKey = cleanWord.toLowerCase();
-  const cached = lookupCache.get(cacheKey);
+  const cached = lookupCache.get(cacheKey) || shortLookupCache.get(cacheKey);
   if (cached) {
     return NextResponse.json(
       { ...cached, word: cleanWord },
@@ -287,48 +289,67 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const [dict, trans] = await Promise.all([
-    fetchDictionaryApi(cleanWord, request.signal),
-    fetchTranslateVi(cleanWord, request.signal),
-  ]);
+  // Request coalescing (R1): collapse concurrent identical lookups into a single upstream round-trip!
+  let sharedPromise = inFlightLookups.get(cacheKey);
+  const wasCoalesced = Boolean(sharedPromise);
+  if (!sharedPromise) {
+    sharedPromise = (async (): Promise<LookupResult> => {
+      const [dict, trans] = await Promise.all([
+        fetchDictionaryApi(cleanWord),
+        fetchTranslateVi(cleanWord),
+      ]);
 
-  let exampleVi: string | undefined;
-  if (dict.examples[0] && !request.signal.aborted) {
-    // Ultra-tight 420ms cap for optional example translation so lookup stays snappy (~200-450ms total)
-    const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 420, request.signal);
-    if (exTrans.main) exampleVi = exTrans.main;
+      let exampleVi: string | undefined;
+      if (dict.examples[0]) {
+        const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 600);
+        if (exTrans.main) exampleVi = exTrans.main;
+      }
+
+      const cefrInfo = classifyWordCefr(cleanWord);
+      const resolvedType =
+        dict.found && dict.type !== 'other'
+          ? dict.type
+          : mapPosToWordType(trans.posHint, cleanWord);
+      const resObj: LookupResult = {
+        word: cleanWord,
+        phonetic: dict.phonetic,
+        audioUrl: dict.audioUrl,
+        meaning: trans.main || '',
+        altMeanings: trans.alts,
+        type: resolvedType,
+        examples: dict.examples,
+        exampleVi,
+        level: cefrInfo.level,
+        cefr: cefrInfo.cefr,
+      };
+
+      const hasFullData = Boolean(resObj.meaning && (resObj.phonetic || cleanWord.includes(' ')));
+      const hasPartialData = Boolean(resObj.meaning || resObj.phonetic);
+      if (hasFullData) {
+        lookupCache.set(cacheKey, resObj);
+      } else if (hasPartialData) {
+        // Short 5-minute TTL if IPA was missed due to transient dictionaryapi.dev hiccup (R4)
+        shortLookupCache.set(cacheKey, resObj);
+      }
+      return resObj;
+    })().finally(() => {
+      inFlightLookups.delete(cacheKey);
+    });
+    inFlightLookups.set(cacheKey, sharedPromise);
   }
 
-  const cefrInfo = classifyWordCefr(cleanWord);
-  const resolvedType =
-    dict.found && dict.type !== 'other'
-      ? dict.type
-      : mapPosToWordType(trans.posHint, cleanWord);
-  const result: LookupResult = {
-    word: cleanWord,
-    phonetic: dict.phonetic,
-    audioUrl: dict.audioUrl,
-    meaning: trans.main || '',
-    altMeanings: trans.alts,
-    type: resolvedType,
-    examples: dict.examples,
-    exampleVi,
-    level: cefrInfo.level,
-    cefr: cefrInfo.cefr,
-  };
-
-  // Only cache meaningful results (both server memory & HTTP Cache-Control)
+  const result = await sharedPromise;
   const hasMeaningfulData = Boolean(result.meaning || result.phonetic);
-  if (hasMeaningfulData) {
-    lookupCache.set(cacheKey, result);
-  }
 
-  return NextResponse.json(result, {
-    headers: {
-      'Cache-Control': hasMeaningfulData
-        ? 'public, max-age=3600, stale-while-revalidate=86400'
-        : 'no-store',
-      'X-WordNest-Cache': 'MISS',
-    },
-  });
+  return NextResponse.json(
+    { ...result, word: cleanWord },
+    {
+      headers: {
+        'Cache-Control': hasMeaningfulData
+          ? 'public, max-age=3600, stale-while-revalidate=86400'
+          : 'no-store',
+        'X-WordNest-Cache': wasCoalesced ? 'COALESCED' : 'MISS',
+      },
+    }
+  );
 }

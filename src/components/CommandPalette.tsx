@@ -92,7 +92,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
         group: 'lookup',
         title: `Tra từ điển & lưu "${clean}"`,
         subtitle: 'Mở khung tra IPA, phát âm bản ngữ và nghĩa tiếng Việt ngay',
-        icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />,
+        icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />,
         onSelect: () => {
           handleClose();
           onLookupWord(clean);
@@ -117,7 +117,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           group: 'word',
           title: w.phonetic ? `${w.word}  ${w.phonetic}` : w.word,
           subtitle: w.meaning,
-          icon: <BookOpen className="w-4 h-4" style={{ color: 'var(--green)' }} />,
+          icon: <BookOpen className="w-4 h-4" style={{ color: 'var(--green-text)' }} />,
           pronounceText: w.word,
           onSelect: () => {
             handleClose();
@@ -146,7 +146,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
         group: 'lesson',
         title: lesson.title,
         subtitle: `${lesson.channel} · ${getLessonSegmentCount(lesson)} câu`,
-        icon: <Headphones className="w-4 h-4" style={{ color: 'var(--accent)' }} />,
+        icon: <Headphones className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />,
         onSelect: () => {
           openDictationLesson(lesson.id);
           handleClose();
@@ -332,7 +332,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
                       style={{
                         backgroundColor: 'var(--card)',
                         borderColor: 'var(--border)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent-text)',
                       }}
                       aria-label="Phát âm"
                     >

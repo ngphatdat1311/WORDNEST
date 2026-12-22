@@ -22,6 +22,7 @@ export class SpeechFirstStreamParser {
   private replyEmittedLen = 0;
   private clausePending = '';
   private replyClosed = false;
+  private usedFallbackMode = false;
 
   /**
    * Feeds a newly arrived LLM text chunk and returns any newly visible reply
@@ -42,11 +43,18 @@ export class SpeechFirstStreamParser {
       if (trimmed.length >= 16 && !trimmed.startsWith('<') && !trimmed.startsWith('{') && !trimmed.startsWith('```')) {
         const nextSlice = this.fullBuffer.slice(this.replyEmittedLen);
         if (nextSlice) {
+          this.usedFallbackMode = true;
           this.replyEmittedLen = this.fullBuffer.length;
           this.appendReplyDelta(nextSlice, deltas, clauses, false);
         }
       }
       return { deltas, clauses };
+    }
+
+    // If fallback emitted preamble text before <reply> appeared, reset offset so we don't skip inside <reply>
+    if (this.usedFallbackMode) {
+      this.usedFallbackMode = false;
+      this.replyEmittedLen = 0;
     }
 
     const contentStart = openIdx + '<reply>'.length;

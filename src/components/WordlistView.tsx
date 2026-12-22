@@ -405,7 +405,7 @@ export function WordlistView() {
                     setSelectedFolderId(null);
                   }}
                   className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                  style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
+                  style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Xóa
@@ -493,7 +493,7 @@ export function WordlistView() {
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <Upload className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                     Nhập JSON (từ bản v1/v2)
                   </button>
                   <button
@@ -501,7 +501,7 @@ export function WordlistView() {
                     onClick={handleExportJson}
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                     Xuất Backup JSON
                   </button>
                   <button
@@ -597,7 +597,7 @@ export function WordlistView() {
                             style={{
                               backgroundColor: 'var(--bg2)',
                               borderColor: 'var(--border)',
-                              color: 'var(--accent)',
+                              color: 'var(--accent-text)',
                             }}
                           >
                             {TYPE_VI[w.type]}
@@ -645,7 +645,7 @@ export function WordlistView() {
                           onClick={() => speakEnglish(w.word)}
                           aria-label={`Phát âm ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--accent)' }}
+                          style={{ color: 'var(--accent-text)' }}
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
@@ -672,7 +672,7 @@ export function WordlistView() {
                           onClick={() => setEditingWord(w)}
                           aria-label={`Sửa ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--blue)' }}
+                          style={{ color: 'var(--blue-text)' }}
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -681,7 +681,7 @@ export function WordlistView() {
                           onClick={() => deleteWordSoft(w.id)}
                           aria-label={`Xóa ${w.word}`}
                           className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--red)' }}
+                          style={{ color: 'var(--red-text)' }}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -749,7 +749,7 @@ export function WordlistView() {
                             style={{
                               backgroundColor: 'var(--bg2)',
                               borderColor: 'var(--border)',
-                              color: 'var(--accent)',
+                              color: 'var(--accent-text)',
                             }}
                           >
                             {w.category || 'Khác'}
@@ -814,7 +814,7 @@ export function WordlistView() {
                               type="button"
                               onClick={() => deleteWordSoft(w.id)}
                               className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
-                              style={{ color: 'var(--red)' }}
+                              style={{ color: 'var(--red-text)' }}
                               title="Chuyển vào thùng rác"
                               aria-label={`Xóa ${w.word}`}
                             >
@@ -922,7 +922,7 @@ export function WordlistView() {
                       }}
                       className="w-full text-left p-5 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                     >
-                      <Folder className="w-8 h-8 mb-3" style={{ color: 'var(--accent)' }} />
+                      <Folder className="w-8 h-8 mb-3" style={{ color: 'var(--accent-text)' }} />
                       <div className="font-serif-display font-semibold text-base truncate pr-12">{f.name}</div>
                       <div className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
                         {count} từ vựng
@@ -948,7 +948,7 @@ export function WordlistView() {
                           deleteFolderSoft(f.id);
                         }}
                         className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
-                        style={{ color: 'var(--red)' }}
+                        style={{ color: 'var(--red-text)' }}
                         title="Xóa thư mục"
                         aria-label={`Xóa thư mục ${f.name}`}
                       >
@@ -996,7 +996,7 @@ export function WordlistView() {
                   type="button"
                   onClick={() => setConfirmEmptyTrash(true)}
                   className="px-3.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
-                  style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
+                  style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
                 >
                   Đổ sạch thùng rác
                 </button>
@@ -1031,7 +1031,7 @@ export function WordlistView() {
                   type="button"
                   onClick={() => restoreTrashEntry(idx)}
                   className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                  style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                  style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Khôi phục

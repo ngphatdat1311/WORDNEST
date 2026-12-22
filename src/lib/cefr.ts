@@ -1577,10 +1577,10 @@ export function classifyWordCefr(rawWord: string): CefrClassification {
     .replace(/^[^a-z]+|[^a-z]+$/g, '');
   if (!clean) return { cefr: 'B1', level: 'medium' };
 
-  // Multi-word phrases / phrasal verbs: score based on exact-match-first classification per content word
-  if (clean.includes(' ')) {
+  // Multi-word phrases, phrasal verbs, and hyphenated compounds (e.g. "mother-in-law", "up-to-date", "twenty-one")
+  if (clean.includes(' ') || clean.includes('-')) {
     const parts = clean
-      .split(/\s+/)
+      .split(/[\s-]+/)
       .map((p) => p.replace(/[^a-z]/g, ''))
       .filter((p) => p.length >= 2);
     if (parts.length === 0) return { cefr: 'B1', level: 'medium' };
@@ -1599,7 +1599,7 @@ export function classifyWordCefr(rawWord: string): CefrClassification {
       return { cefr: 'C1', level: 'hard' };
     }
     if (bands.every((b) => b === 'easy')) {
-      return { cefr: 'B1', level: 'medium' }; // Phrasal verbs like "give up" / "figure out" are B1
+      return clean.includes('-') ? { cefr: 'A2', level: 'easy' } : { cefr: 'B1', level: 'medium' };
     }
     return { cefr: 'B2', level: 'medium' };
   }
@@ -1615,7 +1615,15 @@ export function classifyWordCefr(rawWord: string): CefrClassification {
     return { cefr: clean.length <= 7 ? 'B1' : 'B2', level: 'medium' };
   }
 
-  const lemmas = getLemmaCandidates(clean);
+  const lemmas = [...getLemmaCandidates(clean)];
+  // Handle common -ly / -ally / -bly adverbs (e.g. comfortably -> comfortable, scientifically -> scientific)
+  if (clean.endsWith('ally') && clean.length > 6) {
+    lemmas.push(clean.slice(0, -4), `${clean.slice(0, -4)}al`);
+  } else if (clean.endsWith('bly') && clean.length > 5) {
+    lemmas.push(`${clean.slice(0, -1)}e`);
+  } else if (clean.endsWith('ly') && clean.length > 4) {
+    lemmas.push(clean.slice(0, -2));
+  }
 
   for (const w of lemmas) {
     if (A1_A2_WORDS.has(w)) {

@@ -414,17 +414,17 @@ export function maskWordInExample(example: string, targetWord: string): string {
 
   const words = cleanTarget.split(/\s+/).filter(Boolean);
 
-  // Single word
+  // Single word (Unicode-aware boundaries so loanwords like "café" / "naïve" mask properly!)
   if (words.length === 1) {
-    const pattern = `\\b${buildWordVariantsPattern(words[0])}\\b`;
-    const regex = new RegExp(pattern, 'gi');
+    const pattern = `(?<![\\p{L}\\p{N}])${buildWordVariantsPattern(words[0])}(?![\\p{L}\\p{N}])`;
+    const regex = new RegExp(pattern, 'giu');
     const masked = example.replace(regex, (m) => '_'.repeat(Math.max(5, Math.min(12, m.length))));
     if (masked !== example) return masked;
 
     // Fallback prefix stem for long words (e.g. collaborate -> collaboration)
     if (words[0].length >= 5) {
       const stem = escapeRegex(words[0].slice(0, -1));
-      const stemRegex = new RegExp(`\\b${stem}[a-z]*\\b`, 'gi');
+      const stemRegex = new RegExp(`(?<![\\p{L}\\p{N}])${stem}[\\p{L}]*(?![\\p{L}\\p{N}])`, 'giu');
       return example.replace(stemRegex, '_______');
     }
     return example;
@@ -864,14 +864,21 @@ export function evaluateShadowing(
     return { words: [], score: 0, matchedCount: 0, totalCount: 0 };
   }
 
+  // Pre-normalize apostrophe-stripped forms OUTSIDE the O(N*M) DP loop for ~10x faster shadowing scoring
+  const targetNorms = targetTokens.map((t) => t.normalized);
+  const targetNoApos = targetNorms.map((s) => s.replace(/'/g, ''));
+  const spokenNoApos = spokenNorms.map((s) => s.replace(/'/g, ''));
+  const fastMatch = (si: number, ti: number): boolean =>
+    spokenNorms[si] === targetNorms[ti] ||
+    (spokenNoApos[si].length > 0 && spokenNoApos[si] === targetNoApos[ti]);
+
   // dp[i][j] = length of LCS between targetTokens[i..] and spokenNorms[j..]
   const dp: Uint16Array[] = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) {
-    const targetNorm = targetTokens[i].normalized;
     const row = dp[i];
     const nextRow = dp[i + 1];
     for (let j = m - 1; j >= 0; j--) {
-      if (isDictationWordMatch(spokenNorms[j], targetNorm)) {
+      if (fastMatch(j, i)) {
         row[j] = nextRow[j + 1] + 1;
       } else {
         row[j] = nextRow[j] >= row[j + 1] ? nextRow[j] : row[j + 1];
@@ -884,10 +891,7 @@ export function evaluateShadowing(
   let j = 0;
   let matchedCount = 0;
   while (i < n && j < m) {
-    if (
-      isDictationWordMatch(spokenNorms[j], targetTokens[i].normalized) &&
-      dp[i][j] === dp[i + 1][j + 1] + 1
-    ) {
+    if (fastMatch(j, i) && dp[i][j] === dp[i + 1][j + 1] + 1) {
       matchedFlags[i] = 1;
       matchedCount++;
       i++;

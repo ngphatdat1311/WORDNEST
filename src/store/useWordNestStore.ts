@@ -28,7 +28,11 @@ import type {
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
-import { deleteLocalAudioBlob, wordNestStateStorage } from '@/lib/storage-adapter';
+import {
+  deleteLocalAudioBlob,
+  subscribeCrossTabStorageSync,
+  wordNestStateStorage,
+} from '@/lib/storage-adapter';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
 
 function genId(prefix = 'w'): string {
@@ -534,14 +538,28 @@ export const useWordNestStore = create<WordNestState>()(
 
       recordSpellingResult: (id, correct) => {
         const nowIso = new Date().toISOString();
+        const today = localDateKey();
         set((s) => ({
           words: s.words.map((w) => {
             if (w.id !== id) return w;
+            const isDueOrNew = !w.srsDue || w.srsDue <= today;
+            const srsPatch = isDueOrNew ? computeSrsNext(w, correct ? 'good' : 'again', today) : null;
             return {
               ...w,
               mastery: Math.max(0, Math.min(3, (w.mastery || 0) + (correct ? 1 : -1))),
               known: correct ? (w.known || 0) + 1 : w.known || 0,
               seen: (w.seen || 0) + 1,
+              ...(srsPatch
+                ? {
+                    srsInterval: srsPatch.srsInterval,
+                    srsEase: srsPatch.srsEase,
+                    srsReps: srsPatch.srsReps,
+                    srsDue: srsPatch.srsDue,
+                    srsStability: srsPatch.srsStability,
+                    srsDifficulty: srsPatch.srsDifficulty,
+                    srsLastReview: srsPatch.srsLastReview,
+                  }
+                : {}),
               updatedAt: nowIso,
             };
           }),
@@ -1045,7 +1063,7 @@ export const useWordNestStore = create<WordNestState>()(
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.8.0',
+          version: '2.8.1',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,
@@ -1292,10 +1310,96 @@ export const useWordNestStore = create<WordNestState>()(
               .map(normalizeImportedWord)
               .filter((x): x is WordItem => Boolean(x))
           : currentState.words;
-        const mergedProgress =
-          persisted.dictationProgress && typeof persisted.dictationProgress === 'object'
-            ? { ...currentState.dictationProgress, ...persisted.dictationProgress }
-            : currentState.dictationProgress;
+        const mergedProgress: Record<string, DictationLessonProgress> = {
+          ...currentState.dictationProgress,
+        };
+        if (
+          persisted.dictationProgress &&
+          typeof persisted.dictationProgress === 'object' &&
+          !Array.isArray(persisted.dictationProgress)
+        ) {
+          for (const [lessonId, rawProg] of Object.entries(persisted.dictationProgress)) {
+            if (!lessonId || !rawProg || typeof rawProg !== 'object' || Array.isArray(rawProg)) {
+              continue;
+            }
+            const p = rawProg as Partial<DictationLessonProgress>;
+            mergedProgress[lessonId] = {
+              lessonId: typeof p.lessonId === 'string' && p.lessonId ? p.lessonId : lessonId,
+              completedSegmentIds: Array.isArray(p.completedSegmentIds)
+                ? p.completedSegmentIds.filter((s): s is string => typeof s === 'string')
+                : [],
+              lastSegmentIndex:
+                typeof p.lastSegmentIndex === 'number' && Number.isFinite(p.lastSegmentIndex)
+                  ? Math.max(0, Math.round(p.lastSegmentIndex))
+                  : 0,
+              accuracySum:
+                typeof p.accuracySum === 'number' && Number.isFinite(p.accuracySum)
+                  ? Math.max(0, p.accuracySum)
+                  : 0,
+              attempts:
+                typeof p.attempts === 'number' && Number.isFinite(p.attempts)
+                  ? Math.max(0, Math.round(p.attempts))
+                  : 0,
+              lastPracticedAt:
+                typeof p.lastPracticedAt === 'string' && p.lastPracticedAt
+                  ? p.lastPracticedAt
+                  : new Date().toISOString(),
+            };
+          }
+        }
+        const safeFolders = Array.isArray(persisted.folders)
+          ? persisted.folders.filter(
+              (f): f is FolderItem =>
+                Boolean(f) &&
+                typeof f === 'object' &&
+                !Array.isArray(f) &&
+                typeof f.id === 'string' &&
+                typeof f.name === 'string'
+            )
+          : currentState.folders;
+        const safeTrash = Array.isArray(persisted.trash)
+          ? pruneExpiredTrash(
+              persisted.trash.filter(
+                (t): t is TrashEntry =>
+                  Boolean(t) &&
+                  typeof t === 'object' &&
+                  !Array.isArray(t) &&
+                  (t.kind === 'word' || t.kind === 'folder') &&
+                  Boolean(t.data) &&
+                  typeof t.data === 'object' &&
+                  typeof t.deletedAt === 'string'
+              )
+            )
+          : currentState.trash;
+        const safeCustomLessons = Array.isArray(persisted.customLessons)
+          ? persisted.customLessons
+              .filter(
+                (l): l is DictationLesson =>
+                  Boolean(l) &&
+                  typeof l === 'object' &&
+                  !Array.isArray(l) &&
+                  typeof l.id === 'string' &&
+                  typeof l.title === 'string' &&
+                  Array.isArray(l.segments)
+              )
+              .map((l) => (l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l))
+          : currentState.customLessons;
+        const safeStreak =
+          persisted.streak && typeof persisted.streak === 'object' && !Array.isArray(persisted.streak)
+            ? { ...currentState.streak, ...persisted.streak }
+            : currentState.streak;
+        const safeQuizStats =
+          persisted.quizStats &&
+          typeof persisted.quizStats === 'object' &&
+          !Array.isArray(persisted.quizStats)
+            ? { ...currentState.quizStats, ...persisted.quizStats }
+            : currentState.quizStats;
+        const safeAirCombatStats =
+          persisted.airCombatStats &&
+          typeof persisted.airCombatStats === 'object' &&
+          !Array.isArray(persisted.airCombatStats)
+            ? { ...currentState.airCombatStats, ...persisted.airCombatStats }
+            : currentState.airCombatStats;
         const hasExistingHistory =
           mergedWords.some((w) => typeof w.id === 'string' && !w.id.startsWith('w_def_')) ||
           Object.keys(mergedProgress).length > 0;
@@ -1305,28 +1409,16 @@ export const useWordNestStore = create<WordNestState>()(
           ...currentState,
           theme: persisted.theme === 'dark' || persisted.theme === 'light' ? persisted.theme : currentState.theme,
           words: mergedWords,
-          folders: Array.isArray(persisted.folders) ? persisted.folders : currentState.folders,
-          trash: Array.isArray(persisted.trash) ? pruneExpiredTrash(persisted.trash) : currentState.trash,
+          folders: safeFolders,
+          trash: safeTrash,
           deletedItems: Array.isArray(persisted.deletedItems)
             ? pruneExpiredTombstones(persisted.deletedItems)
             : currentState.deletedItems,
-          customLessons: Array.isArray(persisted.customLessons)
-            ? persisted.customLessons.map((l) =>
-                l && typeof l === 'object' && l.audioUrl?.startsWith('blob:')
-                  ? { ...l, audioUrl: undefined }
-                  : l
-              )
-            : currentState.customLessons,
+          customLessons: safeCustomLessons,
           dictationProgress: mergedProgress,
-          streak: persisted.streak
-            ? { ...currentState.streak, ...persisted.streak }
-            : currentState.streak,
-          quizStats: persisted.quizStats
-            ? { ...currentState.quizStats, ...persisted.quizStats }
-            : currentState.quizStats,
-          airCombatStats: persisted.airCombatStats
-            ? { ...currentState.airCombatStats, ...persisted.airCombatStats }
-            : currentState.airCombatStats,
+          streak: safeStreak,
+          quizStats: safeQuizStats,
+          airCombatStats: safeAirCombatStats,
           dailyGoal:
             typeof persisted.dailyGoal === 'number' && Number.isFinite(persisted.dailyGoal)
               ? Math.max(5, Math.min(100, Math.round(persisted.dailyGoal)))
@@ -1337,14 +1429,21 @@ export const useWordNestStore = create<WordNestState>()(
             persisted.learnerLevel === 'advanced'
               ? persisted.learnerLevel
               : currentState.learnerLevel,
-          cloudSync: persisted.cloudSync
-            ? { ...currentState.cloudSync, ...persisted.cloudSync }
-            : currentState.cloudSync,
+          cloudSync:
+            persisted.cloudSync &&
+            typeof persisted.cloudSync === 'object' &&
+            !Array.isArray(persisted.cloudSync)
+              ? { ...currentState.cloudSync, ...persisted.cloudSync }
+              : currentState.cloudSync,
           examHistory: Array.isArray(persisted.examHistory)
-            ? persisted.examHistory.slice(0, 60)
+            ? persisted.examHistory
+                .filter((e): e is ExamAttemptSummary => Boolean(e) && typeof e === 'object')
+                .slice(0, 60)
             : currentState.examHistory,
           examMistakes: Array.isArray(persisted.examMistakes)
-            ? persisted.examMistakes.slice(0, 120)
+            ? persisted.examMistakes
+                .filter((e): e is ExamMistakeRecord => Boolean(e) && typeof e === 'object')
+                .slice(0, 120)
             : currentState.examMistakes,
           teacherSettings: persisted.teacherSettings
             ? {
@@ -1392,3 +1491,13 @@ export const useWordNestStore = create<WordNestState>()(
     }
   )
 );
+
+// Cross-tab synchronization: when another tab persists an update to IndexedDB/localStorage,
+// immediately rehydrate this tab so stale tabs never overwrite newly added words or progress!
+if (typeof window !== 'undefined') {
+  subscribeCrossTabStorageSync((updatedKey) => {
+    if (updatedKey === 'wordnest-v2-storage') {
+      void useWordNestStore.persist.rehydrate();
+    }
+  });
+}

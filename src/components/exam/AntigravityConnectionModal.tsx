@@ -211,7 +211,7 @@ export function AntigravityConnectionModal({
           style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2.5">
-            <Cpu className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            <Cpu className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
             <div>
               <h2 className="font-serif-display text-lg font-semibold">
                 Kết nối Antigravity Local &amp; Bộ não Giáo viên AI
@@ -247,7 +247,7 @@ export function AntigravityConnectionModal({
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 {status?.antigravityBridgeReachable ? (
-                  <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--green)' }} />
+                  <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
                 ) : (
                   <WifiOff className="w-4 h-4" style={{ color: 'var(--gold)' }} />
                 )}
@@ -274,7 +274,7 @@ export function AntigravityConnectionModal({
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
-                color: 'var(--accent)',
+                color: 'var(--accent-text)',
               }}
             >
               {checking ? (
@@ -293,7 +293,7 @@ export function AntigravityConnectionModal({
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                <Terminal className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                 Hướng dẫn kết nối Antigravity Local (2 bước)
               </h3>
               {desktopApi && !status?.antigravityBridgeReachable && (
@@ -320,7 +320,7 @@ export function AntigravityConnectionModal({
                   <div className="font-semibold">
                     Bước 1: Cài Antigravity Python SDK trên máy{' '}
                     {status?.antigravitySdkInstalled && (
-                      <span className="text-[11px] font-bold" style={{ color: 'var(--green)' }}>
+                      <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
                         (Đã cài ✓)
                       </span>
                     )}
@@ -362,7 +362,7 @@ export function AntigravityConnectionModal({
             </div>
 
             {bridgeMsg && (
-              <p className="text-xs font-medium" style={{ color: 'var(--accent)' }}>
+              <p className="text-xs font-medium" style={{ color: 'var(--accent-text)' }}>
                 {bridgeMsg}
               </p>
             )}
@@ -415,7 +415,7 @@ export function AntigravityConnectionModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold mb-1.5">
-                <Zap className="w-3.5 h-3.5 inline mr-1" style={{ color: 'var(--accent)' }} />
+                <Zap className="w-3.5 h-3.5 inline mr-1" style={{ color: 'var(--accent-text)' }} />
                 Chế độ chọn bộ não AI
               </label>
               <select

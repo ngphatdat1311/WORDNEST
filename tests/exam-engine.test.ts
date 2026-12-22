@@ -360,4 +360,118 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
     ];
     assert.equal(new Set(replies).size, 5, 'All 5 distinct student questions must get 5 distinct replies');
   });
+
+  it('rejects protocol-relative //evil.com image URLs in LaTeX parser (H8-img)', async () => {
+    const { parseLatexExamDocument } = await import('../src/lib/latex-exam.ts');
+    const blocks = parseLatexExamDocument(
+      '\\documentclass{article}\n\\begin{document}\n\\includegraphics{//evil.com/tracker.png}\n\\includegraphics{/exam-images/ok.jpg}\nText \\includegraphics{//evil.com/inline.png} end.\n\\end{document}'
+    );
+    const imgBlocks = blocks.filter((b) => b.kind === 'image');
+    assert.equal(imgBlocks.length, 1);
+    assert.equal(imgBlocks[0].src, '/exam-images/ok.jpg');
+    const paraBlock = blocks.find((b) => b.kind === 'paragraph');
+    assert.ok(paraBlock && paraBlock.kind === 'paragraph');
+    assert.equal(
+      paraBlock.inlines.some((n) => n.kind === 'image'),
+      false,
+      'Inline protocol-relative //evil.com image must be dropped'
+    );
+  });
+
+  it('grades unkeyed library exams honestly without false 0/100 score (C2)', () => {
+    const ielts = EXAM_CATALOG[0];
+    const unkeyedExam = {
+      ...ielts,
+      questions: ielts.questions.map((q) => ({ ...q, correctAnswer: '', hasAnswerKey: false })),
+    };
+    const res = gradeExamAttempt({
+      exam: unkeyedExam,
+      answers: { [unkeyedExam.questions[0].id]: 'A' },
+      mode: 'tutor',
+      durationSec: 90,
+    });
+    assert.equal(res.summary.unkeyed, true);
+    assert.equal(res.summary.answeredCount, 1);
+    assert.ok(res.summary.scoreLabel.includes('Chưa có key tự chấm'));
+  });
+
+  it('scores TOEIC Listening-only on /495, separates IELTS Listening vs Reading bands, and trims punctuation (H6)', async () => {
+    const {
+      convertRatioToIeltsBand,
+      convertRatioToToeicListeningScaled,
+      normalizeExamAnswer,
+    } = await import('../src/lib/exam-catalog.ts');
+    assert.equal(normalizeExamAnswer('  TRUE.  '), 'true');
+    assert.equal(convertRatioToIeltsBand(32 / 40, 'listening'), 7.5);
+    assert.equal(convertRatioToIeltsBand(32 / 40, 'reading'), 7.0);
+    // ETS Listening curve: 93+/100 reaches 495
+    assert.equal(convertRatioToToeicListeningScaled(0.95), 495);
+
+    const toeicSample = EXAM_CATALOG.find((e) => e.track === 'toeic_lr')!;
+    const lcOnlyExam = {
+      ...toeicSample,
+      skill: 'listening' as const,
+      questions: toeicSample.questions.slice(0, 4).map((q, idx) => ({
+        ...q,
+        partLabel: `Part 1 · Listening`,
+        correctAnswer: 'A',
+        hasAnswerKey: true,
+        id: `lc_q_${idx}`,
+      })),
+    };
+    const lcRes = gradeExamAttempt({
+      exam: lcOnlyExam,
+      answers: { lc_q_0: 'A', lc_q_1: 'A', lc_q_2: 'A', lc_q_3: 'B' },
+      mode: 'mock',
+      durationSec: 120,
+    });
+    assert.ok(
+      lcRes.summary.scoreLabel.includes('TOEIC Listening') && lcRes.summary.scoreLabel.includes('/495'),
+      `Expected TOEIC Listening /495 label, got: ${lcRes.summary.scoreLabel}`
+    );
+    assert.ok(lcRes.summary.numericScore <= 495);
+  });
+
+  it('keeps currency "$50 to $75" as plain text and supports nested lists inside exambox (H8)', async () => {
+    const { parseLatexExamDocument } = await import('../src/lib/latex-exam.ts');
+    const blocks = parseLatexExamDocument(`
+\\documentclass{article}
+\\begin{document}
+Tickets cost $50 to $75 per person.
+\\begin{exambox}[Notice]
+Please bring:
+\\begin{itemize}
+\\item Valid ID
+\\item Receipt
+\\end{itemize}
+\\end{exambox}
+\\end{document}
+`);
+    const para = blocks.find((b) => b.kind === 'paragraph');
+    assert.ok(para && para.kind === 'paragraph');
+    assert.equal(
+      para.inlines.some((n) => n.kind === 'math'),
+      false,
+      'Currency "$50 to $75" must not be parsed as inline math'
+    );
+    const box = blocks.find((b) => b.kind === 'box');
+    assert.ok(box && box.kind === 'box');
+    const nestedList = box.body.find((b) => b.kind === 'list');
+    assert.ok(nestedList && nestedList.kind === 'list' && nestedList.items.length === 2);
+  });
+
+  it('centers LaTeX AI context window around Q195 and never shreds Vietnamese queries into gibberish (A1)', async () => {
+    const { extractQuestionWindowFromLatex } = await import('../src/lib/latex-exam.ts');
+    const { extractQueriedEnglishTerm } = await import('../src/lib/exam-catalog.ts');
+    const bigTex = `${'A'.repeat(12000)}\n\\item[195.] What is the main purpose of the email?\n\\textbf{(A)} To request a refund\n${'B'.repeat(4000)}`;
+    const win = extractQuestionWindowFromLatex(bigTex, 195, 2000);
+    assert.ok(win.includes('What is the main purpose of the email?'), 'Window must contain Q195');
+    assert.ok(win.includes('To request a refund'), 'Window must contain Q195 options');
+    assert.equal(
+      extractQueriedEnglishTerm('Đáp án đúng là gì? Nói thẳng ra đi'),
+      null,
+      'Pure Vietnamese question must NOT be shredded into ASCII consonant gibberish'
+    );
+    assert.equal(extractQueriedEnglishTerm('Từ "resilience" nghĩa là gì vậy thầy?'), 'resilience');
+  });
 });

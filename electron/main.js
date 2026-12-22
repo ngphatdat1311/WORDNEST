@@ -56,9 +56,30 @@ const pendingExtensionWords = [];
 const MAX_PENDING_EXTENSION_WORDS = 200;
 const EXTENSION_CAPTURE_PORT = 51789;
 
+function getSafeDevUrl() {
+  // Security (H-2): Never honor ELECTRON_DEV_URL in packaged production builds,
+  // and restrict dev URLs to loopback hosts only so external origins cannot claim privileged IPC.
+  if (app.isPackaged) return null;
+  const raw = process.env.ELECTRON_DEV_URL;
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.toLowerCase();
+    if (
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (host === '127.0.0.1' || host === 'localhost' || host === '[::1]' || host === '::1')
+    ) {
+      return u.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // Ignore malformed ELECTRON_DEV_URL
+  }
+  return null;
+}
+
 function getAllowedAppOrigin() {
   const target =
-    process.env.ELECTRON_DEV_URL ||
+    getSafeDevUrl() ||
     activeServerUrl ||
     (activeServerPort ? `http://127.0.0.1:${activeServerPort}` : null);
   if (!target) return null;
@@ -445,7 +466,7 @@ function setupBackupVaultIpc() {
       try {
         const raw = ensureDurableStorage().readSafe('wordnest-v2-storage');
         if (raw) {
-          const safePayload = ensureSecretStore().stripAndSealFromStorageJson(String(raw));
+          const safePayload = ensureSecretStore().scrubSecretsOnly(String(raw));
           backupVault.writeContinuousBackup(safePayload);
         }
       } catch {
@@ -462,7 +483,7 @@ function setupBackupVaultIpc() {
     if (!rawPayload || !isValidJsonObjectString(String(rawPayload))) {
       return { ok: false, error: 'Dữ liệu sao lưu không hợp lệ hoặc trống.' };
     }
-    const safePayload = ensureSecretStore().stripAndSealFromStorageJson(String(rawPayload));
+    const safePayload = ensureSecretStore().scrubSecretsOnly(String(rawPayload));
     return backupVault.writeContinuousBackup(safePayload);
   });
 
@@ -742,8 +763,9 @@ function waitForServer(url, timeoutMs = 20000, signal) {
 }
 
 async function startEmbeddedServer() {
-  if (process.env.ELECTRON_DEV_URL) {
-    return process.env.ELECTRON_DEV_URL;
+  const safeDevUrl = getSafeDevUrl();
+  if (safeDevUrl) {
+    return safeDevUrl;
   }
 
   // Reuse the already running embedded server (prevents macOS activate from spawning
@@ -889,12 +911,23 @@ function stopEmbeddedServer() {
     serverStabilityTimer = null;
   }
   if (serverProcess && !serverProcess.killed) {
+    const proc = serverProcess;
+    serverProcess = null;
     try {
-      serverProcess.kill();
+      proc.kill('SIGTERM');
+      const forceKillTimer = setTimeout(() => {
+        try {
+          if (proc.exitCode === null && !proc.killed) {
+            proc.kill('SIGKILL');
+          }
+        } catch {
+          // Already exited
+        }
+      }, 800);
+      if (typeof forceKillTimer.unref === 'function') forceKillTimer.unref();
     } catch {
       // Ignore cleanup errors
     }
-    serverProcess = null;
   }
 }
 
@@ -1287,7 +1320,7 @@ async function flushAllBeforeUpdate() {
     store.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
     const latestRaw = store.readSafe('wordnest-v2-storage');
     if (latestRaw) {
-      pendingVaultPayload = ensureSecretStore().stripAndSealFromStorageJson(String(latestRaw));
+      pendingVaultPayload = ensureSecretStore().scrubSecretsOnly(String(latestRaw));
     }
     flushPendingVaultBackup();
   } catch (err) {
@@ -1493,6 +1526,13 @@ async function runCustomInAppSelfUpdate(strategy) {
         expectedSpec,
         pid: process.pid,
         onBeforeExit: flushAllBeforeUpdate,
+        onBeforeRelaunch: () => {
+          try {
+            app.releaseSingleInstanceLock();
+          } catch {
+            // Ignore
+          }
+        },
       });
       if (macRes.cancelled) {
         emitUpdaterState({ status: 'available', progress: undefined, installHint: undefined });
@@ -1785,7 +1825,11 @@ if (!gotLock) {
       const updatesDir = getPrivateUpdatesDir();
       if (fs.existsSync(updatesDir)) {
         for (const entry of fs.readdirSync(updatesDir)) {
-          if (entry.startsWith('dl-') || entry.startsWith('mac-swap-')) {
+          if (
+            entry.startsWith('dl-') ||
+            entry.startsWith('mac-swap-') ||
+            entry.startsWith('mac-stage-')
+          ) {
             fs.rmSync(path.join(updatesDir, entry), { recursive: true, force: true });
           }
         }
@@ -1879,7 +1923,7 @@ if (!gotLock) {
               durableStorage.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
               const latestRaw = durableStorage.readSafe('wordnest-v2-storage');
               if (latestRaw) {
-                pendingVaultPayload = ensureSecretStore().stripAndSealFromStorageJson(String(latestRaw));
+                pendingVaultPayload = ensureSecretStore().scrubSecretsOnly(String(latestRaw));
               }
             } catch {
               // Best-effort pre-update snapshot before autoInstallOnAppQuit

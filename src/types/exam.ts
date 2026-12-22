@@ -116,6 +116,7 @@ export interface ExamPaper {
   levelLabel: string;
   description: string;
   pdfUrl?: string;
+  answerKeyJsonUrl?: string;
   pdfStorageId?: string;
   pdfPageCount?: number;
   pdfIsScanned?: boolean;
@@ -151,6 +152,8 @@ export interface ExamAttemptSummary {
   mode: 'tutor' | 'mock';
   correctCount: number;
   totalCount: number;
+  answeredCount?: number;
+  unkeyed?: boolean;
   scoreLabel: string; // e.g., "Band 7.5" or "TOEIC ~845"
   numericScore: number;
   durationSec: number;

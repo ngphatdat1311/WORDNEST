@@ -418,18 +418,8 @@ export function planSpeechChunks(
   return planned;
 }
 
-let lastWarmupAt = 0;
-
-/**
- * Silently pre-warms the server's Edge Neural WebSocket connection so the teacher's first spoken
- * sentence starts immediately (~240ms) instead of paying a cold TLS/WS handshake penalty (~670ms).
- */
 export function warmupTutorVoice(): void {
-  if (typeof window === 'undefined') return;
-  const now = Date.now();
-  if (now - lastWarmupAt < 30_000) return;
-  lastWarmupAt = now;
-  void fetch('/api/tutor-tts?action=warmup', { method: 'GET' }).catch(() => {});
+  // Teacher TTS disabled per AGENTS.md (text-only fast AI teacher responses)
 }
 
 export interface BilingualPlaybackOptions {
@@ -544,29 +534,21 @@ export class BilingualVoicePlayer {
   }
 
   private async fetchUnifiedAudio(
-    text: string,
-    lang: 'vi' | 'en',
-    voiceId: TeacherVoiceId,
-    vieneuVoice: string,
-    rate: number,
-    signal: AbortSignal
+    _text: string,
+    _lang: 'vi' | 'en',
+    _voiceId: TeacherVoiceId,
+    _vieneuVoice: string,
+    _rate: number,
+    _signal: AbortSignal
   ): Promise<{ buf: ArrayBuffer; provider: string } | null> {
-    const qs = new URLSearchParams({
-      text,
-      lang,
-      voiceId,
-      vieneuVoice,
-      rate: String(rate),
-    });
-    try {
-      const res = await fetch(`/api/tutor-tts?${qs.toString()}`, { signal });
-      if (!res.ok) return null;
-      const provider = res.headers.get('x-tts-provider') || 'edge-neural';
-      const buf = await res.arrayBuffer();
-      return buf.byteLength > 256 ? { buf, provider } : null;
-    } catch {
-      return null;
-    }
+    // Teacher TTS disabled per AGENTS.md (zero /api/tutor-tts network requests)
+    void _text;
+    void _lang;
+    void _voiceId;
+    void _vieneuVoice;
+    void _rate;
+    void _signal;
+    return null;
   }
 
   private computeTrimWindow(

@@ -32,7 +32,6 @@ interface CoachData {
 
 export function InlineTeacherCoachButton(props: InlineCoachProps) {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
-  const teacherSettings = useWordNestStore((s) => s.teacherSettings);
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -64,17 +63,9 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
     setSpeaking(false);
   };
 
-  const speakReply = (markup: string) => {
-    if (!markup.trim()) return;
-    void voiceRef.current?.speak(markup, {
-      persona: 'minh',
-      voiceId: teacherSettings.voiceId || 'namminh_vi',
-      vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
-      rate: teacherSettings.voiceRate,
-      onSpeakingChange: (s) => {
-        if (mountedRef.current) setSpeaking(s);
-      },
-    });
+  const speakReply = (_markup: string) => {
+    // Teacher TTS disabled per AGENTS.md
+    void _markup;
   };
 
   const askTeacher = async (customSentence?: string) => {
@@ -151,7 +142,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           style={{
             backgroundColor: 'rgba(30, 86, 72, 0.10)',
             borderColor: 'rgba(30, 86, 72, 0.28)',
-            color: '#1E5648',
+            color: 'var(--teal-text)',
           }}
         >
           <Sparkles className="w-3.5 h-3.5" />
@@ -166,7 +157,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: '#1E5648' }}>
+            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--teal-text)' }}>
               <Sparkles className="w-3.5 h-3.5" />
               Thầy Tấn Tài · Gia sư 1-1
             </span>
@@ -181,7 +172,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
                   {speaking ? (
                     <Square className="w-3 h-3 fill-current" style={{ color: '#DC2626' }} />
                   ) : (
-                    <Volume2 className="w-3 h-3" style={{ color: '#1E5648' }} />
+                    <Volume2 className="w-3 h-3" style={{ color: 'var(--teal-text)' }} />
                   )}
                   {speaking ? 'Dừng' : 'Nghe'}
                 </button>
@@ -202,7 +193,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
 
           {loading && (
             <div className="flex items-center gap-2 py-2" style={{ color: 'var(--text3)' }}>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: '#1E5648' }} />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'var(--teal-text)' }} />
               <span>Thầy Tấn Tài đang phân tích câu này cho bạn...</span>
             </div>
           )}

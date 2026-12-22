@@ -316,19 +316,19 @@ export function SpellingView() {
       {/* Clean 3-Stat Display Row */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-warm-card rounded-2xl p-3.5 text-center">
-          <div className="text-xl font-serif-display font-semibold tabular-nums" style={{ color: 'var(--green)' }}>
+          <div className="text-xl font-serif-display font-semibold tabular-nums" style={{ color: 'var(--green-text)' }}>
             {correctCount}
           </div>
           <div className="text-xs flex items-center justify-center gap-1 mt-0.5" style={{ color: 'var(--text3)' }}>
-            <Check className="w-3.5 h-3.5" style={{ color: 'var(--green)' }} /> Đúng
+            <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} /> Đúng
           </div>
         </div>
         <div className="bg-warm-card rounded-2xl p-3.5 text-center">
-          <div className="text-xl font-serif-display font-semibold tabular-nums" style={{ color: 'var(--red)' }}>
+          <div className="text-xl font-serif-display font-semibold tabular-nums" style={{ color: 'var(--red-text)' }}>
             {wrongCount}
           </div>
           <div className="text-xs flex items-center justify-center gap-1 mt-0.5" style={{ color: 'var(--text3)' }}>
-            <X className="w-3.5 h-3.5" style={{ color: 'var(--red)' }} /> Sai
+            <X className="w-3.5 h-3.5" style={{ color: 'var(--red-text)' }} /> Sai
           </div>
         </div>
         <div className="bg-warm-card rounded-2xl p-3.5 text-center">
@@ -481,7 +481,7 @@ export function SpellingView() {
                         }`}
                         style={
                           spaceMismatch
-                            ? { borderColor: 'var(--red)', color: 'var(--red)' }
+                            ? { borderColor: 'var(--red)', color: 'var(--red-text)' }
                             : isActiveChar
                               ? { backgroundColor: 'var(--accent-soft)' }
                               : undefined
@@ -527,7 +527,7 @@ export function SpellingView() {
                 {typed.length > current.word.length && (
                   <div
                     className="h-11 px-1.5 border-b-2 flex items-center justify-center font-serif-display text-xl font-semibold leading-none"
-                    style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
+                    style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
                   >
                     {typed.slice(current.word.length)}
                   </div>
@@ -562,7 +562,7 @@ export function SpellingView() {
                 className="py-2.5 px-3 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
               >
-                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                 Phát âm
               </button>
 

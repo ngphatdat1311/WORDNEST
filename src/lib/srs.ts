@@ -248,11 +248,12 @@ export function computeSrsNext(
 
     const calcNextStability = (g: 2 | 3 | 4): number => {
       if (elapsed === 0) {
-        // Same-day reinforcement: use FSRS-5 short-term factor, capped tightly to prevent
-        // unbounded stability explosion from spamming reviews in one session.
+        // Same-day reinforcement: tightly bound stability growth so spamming reviews in 1 day
+        // cannot explode stability (fixes 38.5x same-day inflation).
+        const maxBump = g === 2 ? 0.5 : g === 3 ? 1.0 : 1.5;
         const factor = Math.exp(FSRS_W[17] * (g - 3 + FSRS_W[18]));
-        const cappedFactor = g === 2 ? Math.min(1.05, factor) : g === 3 ? Math.min(1.25, factor) : Math.min(1.5, factor);
-        return clamp(prevS * cappedFactor, 0.4, MAX_SRS_INTERVAL_DAYS);
+        const cappedFactor = g === 2 ? Math.min(1.03, factor) : g === 3 ? Math.min(1.08, factor) : Math.min(1.15, factor);
+        return clamp(Math.min(prevS * cappedFactor, prevS + maxBump), 0.4, MAX_SRS_INTERVAL_DAYS);
       }
       const hardPenalty = g === 2 ? FSRS_W[15] : 1;
       const easyBonus = g === 4 ? FSRS_W[16] : 1;
@@ -273,13 +274,15 @@ export function computeSrsNext(
         const shortTermS = prevS * Math.exp(FSRS_W[17] * (1 - 3 + FSRS_W[18]));
         stability = clamp(Math.min(prevS, shortTermS), 0.2, MAX_SRS_INTERVAL_DAYS);
       } else {
-        // Long-term lapse: memory stability shrinks according to FSRS forget formula using pre-update prevD
+        // Long-term lapse: memory stability shrinks according to FSRS forget formula using pre-update prevD.
+        // Cap post-lapse stability at 5 days so forgotten mature cards actually re-enter relearning instead
+        // of jumping straight back to 50+ day intervals on the next Good rating!
         const forgetS =
           FSRS_W[11] *
           Math.pow(prevD, -FSRS_W[12]) *
           (Math.pow(prevS + 1, FSRS_W[13]) - 1) *
           Math.exp(FSRS_W[14] * (1 - r));
-        stability = clamp(Math.min(prevS, forgetS), 0.2, MAX_SRS_INTERVAL_DAYS);
+        stability = clamp(Math.min(prevS, forgetS, 5), 0.2, MAX_SRS_INTERVAL_DAYS);
       }
       reps = 0;
       interval = 1;
@@ -307,7 +310,7 @@ export function computeSrsNext(
 
       if (rating === 'hard') {
         stability = hardS;
-        reps = prevReps === 0 ? 1 : prevReps;
+        reps = prevReps + 1;
         interval = hardInterval;
         ease = Math.max(1.3, prevEase - 0.15);
         masteryDelta = 0;
@@ -482,14 +485,18 @@ export function computeUpdatedStreak(
       : 0;
   let usedFreeze = false;
   let earnedFreeze = false;
-  const lastKey = prev.lastDate ? String(prev.lastDate).slice(0, 10) : null;
+  const rawLastKey = prev.lastDate ? String(prev.lastDate).slice(0, 10) : null;
+  const lastKey = rawLastKey && /^\d{4}-\d{2}-\d{2}$/.test(rawLastKey) ? rawLastKey : null;
 
   if (lastKey === cleanToday || (lastKey && lastKey > cleanToday)) {
-    // Same day OR clock skew / traveling west across timezones: preserve streak cleanly
+    // Same day OR small timezone skew (<= 1 day ahead): preserve streak cleanly.
+    // Clamp far-future corrupt dates (> 1 day ahead) back to cleanToday so streak never freezes permanently.
+    const tomorrowKey = addDaysToDateKey(cleanToday, 1);
+    const safeLastDate = lastKey > tomorrowKey ? cleanToday : lastKey > cleanToday ? lastKey : cleanToday;
     return {
       next: {
         count: Math.max(1, count),
-        lastDate: lastKey > cleanToday ? lastKey : cleanToday,
+        lastDate: safeLastDate,
         history,
         freezes,
         frozenDates,

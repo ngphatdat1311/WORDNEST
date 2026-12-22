@@ -296,10 +296,19 @@ function renderBlockNodes(
                 : -1;
             const matchedQ = matchedQIdx >= 0 && interactiveExam ? interactiveExam.questions[matchedQIdx] : null;
 
-            // Avoid rendering duplicate static (A)...(B)... options line when interactive answer cards are mounted right below,
-            // while preserving all stem text AND embedded \includegraphics photographs/diagrams!
+            // Avoid rendering duplicate static (A)...(B)... options line ONLY when matchedQ.options
+            // actually contains full option text (hasFullText === true); otherwise keep the paper's
+            // (A)...(D) text intact so students can read all choices above the compact [A][B][C][D] pills!
+            const matchedQHasFullText = Boolean(
+              matchedQ?.options?.some(
+                (o) =>
+                  Boolean(o.text) &&
+                  o.text.trim() !== o.label.trim() &&
+                  !/^\([A-D]\)\s*Listen/i.test(o.text)
+              )
+            );
             const stemInlines =
-              matchedQ && matchedQ.options && matchedQ.options.length > 0
+              matchedQ && matchedQHasFullText
                 ? (() => {
                     const optIdx = item.inlines.findIndex(
                       (n) =>
@@ -957,7 +966,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           >
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <BookOpen className="w-3.5 h-3.5" />
               Đề chuẩn (Word · LaTeX)
@@ -1029,7 +1038,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     applyFormatToRange('highlight', c);
                   }
                 }}
-                className="w-4 h-4 rounded-full border transition-transform cursor-pointer"
+                className="w-6 h-6 rounded-full border transition-transform cursor-pointer"
                 style={{
                   backgroundColor: HL_STYLES[c].dot,
                   borderColor: activeHlColor === c ? '#111' : 'rgba(0,0,0,0.15)',
@@ -1277,7 +1286,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                   <span className="text-[11px] truncate font-medium">&ldquo;{ann.text}&rdquo;</span>
                 </div>
                 {ann.note && (
-                  <p className="text-[11px] italic" style={{ color: 'var(--accent)' }}>
+                  <p className="text-[11px] italic" style={{ color: 'var(--accent-text)' }}>
                     → {ann.note}
                   </p>
                 )}
@@ -1288,7 +1297,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     type="button"
                     onClick={() => onAskTeacherSelection({ quote: ann.text, note: ann.note })}
                     className="text-[10px] font-bold px-1.5 py-0.5 rounded hover:opacity-85 cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
                     Hỏi thầy
                   </button>
@@ -1456,7 +1465,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         >
           {typesetting ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3 font-sans text-sm text-neutral-500">
-              <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent)' }} />
+              <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent-text)' }} />
               <p className="font-semibold text-neutral-700">
                 AI đang quét PDF và biên tập chuẩn LaTeX sắc nét...
               </p>

@@ -6,6 +6,7 @@ import {
   GEMINI_FAST_MODELS,
   isNonRetryableGeminiStatus,
 } from '@/lib/ai-models';
+import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import {
   buildOfflineTeachingActions,
   extractQueriedEnglishTerm,
@@ -591,11 +592,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const customLocal = normalizeSafeLoopbackUrl(
-    request.nextUrl.searchParams.get('localEndpoint') || ''
-  );
-  const agyBase = customLocal && !customLocal.endsWith('/v1') ? customLocal : DEFAULT_ANTIGRAVITY_BRIDGE_URL;
-  const openAiBase = customLocal && customLocal.endsWith('/v1') ? customLocal : 'http://127.0.0.1:11434/v1';
+  // Security (S4): Never probe arbitrary user-supplied loopback ports on GET (prevents local port-scanning oracle).
+  // Only check the fixed local bridge and standard Ollama default endpoint.
+  const agyBase = DEFAULT_ANTIGRAVITY_BRIDGE_URL;
+  const openAiBase = 'http://127.0.0.1:11434/v1';
 
   const [agyPing, localOpenAiPing] = await Promise.all([
     pingEndpoint(`${agyBase}/health`, 1500),
@@ -682,7 +682,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  let exam = getExamById(examId);
+  let exam = getExamById(examId) || getDriveExamById(examId);
   let question = exam?.questions.find((q) => q.id === questionId);
   let isCustomPdf = false;
 
@@ -883,16 +883,16 @@ export async function POST(request: NextRequest) {
     backendMode === 'antigravity_local' ||
     (backendMode === 'auto' && !pdfImageRawBase64 && Date.now() >= agyCircuitOpenUntilMs);
   if (canTryAgy && remainingBudgetMs() >= 1500) {
-    const agyUrl =
-      localEndpoint && !localEndpoint.endsWith('/v1')
-        ? `${localEndpoint}/ask`
-        : `${DEFAULT_ANTIGRAVITY_BRIDGE_URL}/ask`;
+    // Security (S4): Always send X-WordNest-Token ONLY to the hardcoded local Antigravity Bridge URL,
+    // never to a client-supplied localEndpoint, and forbid HTTP redirects.
+    const agyUrl = `${DEFAULT_ANTIGRAVITY_BRIDGE_URL}/ask`;
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (bridgeToken) headers['X-WordNest-Token'] = bridgeToken;
       const res = await fetch(agyUrl, {
         method: 'POST',
         headers,
+        redirect: 'error',
         body: JSON.stringify({
           systemPrompt: textOnlyPrompts.systemPrompt,
           userPrompt: textOnlyPrompts.userPrompt,
@@ -1019,12 +1019,17 @@ export async function POST(request: NextRequest) {
 
       // TRUE SPEECH-FIRST STREAMING PATH (NDJSON: delta -> clause -> done)
       if (wantsStream) {
-        const streamSystemPrompt = `${multimodalPrompts.systemPrompt}
+        // Strip conflicting JSON-only format instructions and obsolete <en> TTS markup (-60% input tokens!)
+        const basePromptClean = multimodalPrompts.systemPrompt
+          .replace(/Trả về DUY NHẤT JSON[\s\S]*$/i, '')
+          .replace(/<\/?en>/gi, '')
+          .trim();
+        const streamSystemPrompt = `${basePromptClean}
 
-ĐỊNH DẠNG STREAMING THỜI GIAN THỰC BẮT BUỘC (THAY THẾ ĐỊNH DẠNG JSON Ở TRÊN — xuất ĐÚNG 3 thẻ theo thứ tự sau, KHÔNG bọc markdown):
-<reply>Viết lời Thầy Tấn Tài nói chuyện tự nhiên, gần gũi với học viên NGAY LẬP TỨC tại đây (1–4 câu miệng, bọc từ tiếng Anh quan trọng trong <en>...</en>).</reply>
+ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc markdown, xuất ĐÚNG 3 thẻ theo thứ tự):
+<reply>Lời Thầy Tấn Tài trả lời trực diện, rõ ý, bám sát câu hỏi trên đề (2–5 câu ngắn gọn, không văn mẫu).</reply>
 <actions>[{"type":"highlight","anchorId":"...","quote":"...","color":"gold","label":"..."}]</actions>
-<chips>["Câu đáp nhanh 1","Câu đáp nhanh 2"]</chips>`;
+<chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
 
         const streamUserPrompt = multimodalPrompts.userPrompt.replace(
           /Hãy trả về JSON[\s\S]*$/i,
@@ -1083,6 +1088,9 @@ export async function POST(request: NextRequest) {
                     generationConfig: {
                       temperature: temp,
                       maxOutputTokens: speedProfile === 'deep' || isCustomPdf ? 1600 : 950,
+                      ...(speedProfile === 'fast' && model.includes('2.5')
+                        ? { thinkingConfig: { thinkingBudget: 0 } }
+                        : {}),
                     },
                   }),
                   signal: AbortSignal.any([

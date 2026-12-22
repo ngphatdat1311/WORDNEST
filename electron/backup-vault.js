@@ -256,6 +256,8 @@ function unlockDirAndFiles(vaultDir) {
   try {
     const entries = fs.readdirSync(vaultDir);
     for (const name of entries) {
+      // Only modify WordNest vault archives — never alter permissions of unrelated user files (M-7)
+      if (!name.endsWith('.wnbak')) continue;
       const fp = path.join(vaultDir, name);
       try {
         const st = fs.lstatSync(fp);
@@ -501,10 +503,18 @@ function createBackupVaultManager({
       // Ignore
     }
 
+    const runtimeKeyReady = Boolean(
+      inMemoryDataKey ||
+        (cfg.sealedDataKey?.mode === 'safeStorage' &&
+          safeStorage &&
+          typeof safeStorage.decryptString === 'function')
+    );
+
     return {
       configured: true,
       enabled: Boolean(cfg.enabled),
       locked: Boolean(cfg.locked),
+      runtimeKeyReady,
       vaultDir: cfg.vaultDir || defaultVaultDir,
       lastBackupAt: cfg.lastBackupAt || null,
       lastBackupSizeBytes: cfg.lastBackupSizeBytes || 0,

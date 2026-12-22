@@ -44,7 +44,7 @@ import { WordLookupPopover } from './WordLookupPopover';
 function TabLoadingFallback() {
   return (
     <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
       <span className="text-xs font-medium">Đang tải...</span>
     </div>
   );
@@ -236,10 +236,29 @@ export function AppShell() {
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickLookupWord, setQuickLookupWord] = useState<string | null>(null);
-  const [extensionInbox, setExtensionInbox] = useState<CapturedWordItem[]>([]);
-  const extensionInboxRef = useRef<CapturedWordItem[]>([]);
+  const [extensionInbox, setExtensionInbox] = useState<CapturedWordItem[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.sessionStorage.getItem('wn_extension_inbox_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const extensionInboxRef = useRef<CapturedWordItem[]>(extensionInbox);
   useEffect(() => {
     extensionInboxRef.current = extensionInbox;
+    try {
+      if (extensionInbox.length > 0) {
+        window.sessionStorage.setItem('wn_extension_inbox_v1', JSON.stringify(extensionInbox.slice(0, 100)));
+      } else {
+        window.sessionStorage.removeItem('wn_extension_inbox_v1');
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, [extensionInbox]);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
@@ -491,10 +510,11 @@ export function AppShell() {
     }
   }, [activeTab, activeDictationLessonId, hydrated]);
 
-  // Register PWA Offline Service Worker & listen for storage quota warnings
+  // Register PWA Offline Service Worker (Web/PWA only — never inside Electron Desktop, M-5!)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
-    if ('serviceWorker' in navigator) {
+    const isDesktop = Boolean((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop);
+    if ('serviceWorker' in navigator && !isDesktop) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
     const onQuotaError = () => {
@@ -556,8 +576,10 @@ export function AppShell() {
       ) {
         return;
       }
-      if (skipNextAutoSyncRef.current || consumeSkipNextAutoSync()) {
-        skipNextAutoSyncRef.current = false;
+      const skippedLocal = skipNextAutoSyncRef.current;
+      skipNextAutoSyncRef.current = false;
+      const skippedShared = consumeSkipNextAutoSync();
+      if (skippedLocal || skippedShared) {
         return;
       }
 
@@ -605,7 +627,6 @@ export function AppShell() {
                 activeRunCancelled || stateRevisionRef.current !== syncStartRev
                   ? mergeWordNestBackups(postState.exportBackup(), res.mergedPayload)
                   : res.mergedPayload;
-              skipNextAutoSyncRef.current = true;
               markSkipNextAutoSync();
               postState.importBackup(payloadToApply, 'replace');
             }
@@ -626,12 +647,16 @@ export function AppShell() {
       const changed =
         state.words !== prev.words ||
         state.folders !== prev.folders ||
+        state.trash !== prev.trash ||
         state.dictationProgress !== prev.dictationProgress ||
         state.streak !== prev.streak ||
         state.customLessons !== prev.customLessons ||
         state.dailyGoal !== prev.dailyGoal ||
         state.quizStats !== prev.quizStats ||
         state.airCombatStats !== prev.airCombatStats ||
+        state.examHistory !== prev.examHistory ||
+        state.examMistakes !== prev.examMistakes ||
+        state.teacherSettings !== prev.teacherSettings ||
         state.deletedItems !== prev.deletedItems ||
         state.cloudSync.enabled !== prev.cloudSync.enabled ||
         state.cloudSync.autoSync !== prev.cloudSync.autoSync ||
@@ -644,9 +669,15 @@ export function AppShell() {
       }
     });
 
+    const handleOnlineRetry = () => {
+      scheduleAutoSync();
+    };
+    window.addEventListener('online', handleOnlineRetry);
+
     return () => {
       activeRunCancelled = true;
       if (timer) clearTimeout(timer);
+      window.removeEventListener('online', handleOnlineRetry);
       unsubscribe();
     };
   }, [hydrated]);
@@ -764,7 +795,7 @@ export function AppShell() {
           <WordNestLogo size={48} />
           <span
             className="font-serif-display text-lg font-semibold"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: 'var(--accent-text)' }}
           >
             WordNest
           </span>
@@ -792,7 +823,7 @@ export function AppShell() {
           <div>
             <div
               className="font-serif-display font-semibold text-lg leading-none"
-              style={{ color: 'var(--accent)' }}
+              style={{ color: 'var(--accent-text)' }}
             >
               WordNest
             </div>
@@ -894,7 +925,7 @@ export function AppShell() {
               style={{
                 backgroundColor: 'var(--green-soft)',
                 borderColor: 'var(--green-border)',
-                color: 'var(--green)',
+                color: 'var(--green-text)',
               }}
             >
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold truncate">
@@ -931,7 +962,7 @@ export function AppShell() {
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
-              color: 'var(--accent)',
+              color: 'var(--accent-text)',
             }}
             aria-label="Đổi giao diện sáng/tối"
           >
@@ -956,7 +987,7 @@ export function AppShell() {
           <WordNestLogo size={30} />
           <span
             className="font-serif-display font-semibold text-lg"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: 'var(--accent-text)' }}
           >
             WordNest
           </span>
@@ -971,7 +1002,7 @@ export function AppShell() {
               style={{
                 backgroundColor: 'var(--green-soft)',
                 borderColor: 'var(--green-border)',
-                color: 'var(--green)',
+                color: 'var(--green-text)',
               }}
               aria-label="Xem bản cập nhật mới"
             >
@@ -1027,7 +1058,7 @@ export function AppShell() {
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
-              color: 'var(--accent)',
+              color: 'var(--accent-text)',
             }}
             aria-label="Đổi chế độ sáng tối"
           >
@@ -1037,7 +1068,7 @@ export function AppShell() {
       </header>
 
       {/* ═══ MAIN CONTENT CANVAS ═══ */}
-      <main className="flex-1 lg:pl-64 pb-24 lg:pb-12">
+      <main className="flex-1 min-w-0 lg:pl-64 pb-24 lg:pb-12">
         <div
           className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
             activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam'
@@ -1091,7 +1122,7 @@ export function AppShell() {
               }}
             >
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                <span className="font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--accent-text)' }}>
                   <Sparkles className="w-3.5 h-3.5" />
                   Hộp thư tiện ích ({extensionInbox.length}):
                 </span>

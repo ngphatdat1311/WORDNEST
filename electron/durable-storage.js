@@ -107,13 +107,13 @@ function createDurableStorage(userDataDir) {
   }
 
   function getStorageFilePath(key) {
-    fs.mkdirSync(storageDir, { recursive: true });
+    fs.mkdirSync(storageDir, { recursive: true, mode: 0o700 });
     return path.join(storageDir, `${sanitizeStorageKey(key)}.json`);
   }
 
   function maybeWriteDailyBackup(key, rawValue) {
     try {
-      fs.mkdirSync(backupsDir, { recursive: true });
+      fs.mkdirSync(backupsDir, { recursive: true, mode: 0o700 });
       const today = getLocalDateKey();
       const safeKey = sanitizeStorageKey(key);
       const dailyRe = new RegExp(`^${escapeRegExp(safeKey)}-\\d{4}-\\d{2}-\\d{2}\\.json$`);
@@ -347,7 +347,7 @@ function createDurableStorage(userDataDir) {
       if (!isValidJsonObjectString(strVal)) return false;
       bumpGeneration(safeKey);
       const filePath = getStorageFilePath(safeKey);
-      atomicWriteSync(filePath, strVal);
+      // Clear .deleted tombstone BEFORE writing new file so power loss mid-write cannot hide fresh data (L-1)
       if (fs.existsSync(`${filePath}.deleted`)) {
         try {
           fs.unlinkSync(`${filePath}.deleted`);
@@ -355,6 +355,7 @@ function createDurableStorage(userDataDir) {
           // Ignore
         }
       }
+      atomicWriteSync(filePath, strVal);
       maybeWriteDailyBackup(safeKey, strVal);
       return true;
     } catch (err) {

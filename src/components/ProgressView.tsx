@@ -404,14 +404,14 @@ export function ProgressView() {
       {/* 5 Summary Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-warm-card rounded-2xl p-4">
-          <Sparkles className="w-4 h-4 mb-2" style={{ color: 'var(--accent)' }} />
+          <Sparkles className="w-4 h-4 mb-2" style={{ color: 'var(--accent-text)' }} />
           <div className="font-serif-display text-2xl font-semibold">{words.length}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
             Từ vựng ({masteredCount} thuộc)
           </div>
         </div>
         <div className="bg-warm-card rounded-2xl p-4">
-          <Headphones className="w-4 h-4 mb-2" style={{ color: 'var(--green)' }} />
+          <Headphones className="w-4 h-4 mb-2" style={{ color: 'var(--green-text)' }} />
           <div className="font-serif-display text-2xl font-semibold">{totalDictationSentences}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
             Câu YouTube đã chép
@@ -429,14 +429,14 @@ export function ProgressView() {
           </div>
         </div>
         <div className="bg-warm-card rounded-2xl p-4">
-          <Rocket className="w-4 h-4 mb-2" style={{ color: 'var(--blue)' }} />
+          <Rocket className="w-4 h-4 mb-2" style={{ color: 'var(--blue-text)' }} />
           <div className="font-serif-display text-2xl font-semibold">{airCombatStats.bestScore}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
             Kỷ lục Không Chiến ({airCombatStats.bestWpm} WPM)
           </div>
         </div>
         <div className="bg-warm-card rounded-2xl p-4 col-span-2 lg:col-span-1">
-          <Flame className="w-4 h-4 mb-2" style={{ color: 'var(--red)' }} />
+          <Flame className="w-4 h-4 mb-2" style={{ color: 'var(--red-text)' }} />
           <div className="font-serif-display text-2xl font-semibold">{effectiveStreakCount}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
             Ngày liên tiếp · 🛡 {streak.freezes ?? 1}
@@ -448,7 +448,7 @@ export function ProgressView() {
       <div className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-            <Target className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             Mục tiêu học mỗi ngày ({todayCount} / {dailyGoal} lượt · {goalPct}%)
           </h2>
           <p className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -512,9 +512,9 @@ export function ProgressView() {
           <h2 className="font-semibold text-sm">Phân bổ theo độ khó</h2>
           {(
             [
-              { key: 'easy', label: 'Dễ (A1–A2)', color: 'var(--green)' },
+              { key: 'easy', label: 'Dễ (A1–A2)', color: 'var(--green-text)' },
               { key: 'medium', label: 'Trung bình (B1–B2)', color: 'var(--gold)' },
-              { key: 'hard', label: 'Khó (C1–C2)', color: 'var(--red)' },
+              { key: 'hard', label: 'Khó (C1–C2)', color: 'var(--red-text)' },
             ] as const
           ).map((row) => {
             const val = levelStats[row.key];
@@ -567,7 +567,7 @@ export function ProgressView() {
       {difficultWords.length > 0 && (
         <div className="bg-warm-card rounded-2xl p-5 space-y-3">
           <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-            <AlertCircle className="w-4 h-4" style={{ color: 'var(--red)' }} />
+            <AlertCircle className="w-4 h-4" style={{ color: 'var(--red-text)' }} />
             Từ khó cần ôn thêm ({difficultWords.length})
           </h2>
           <div className="divide-y" style={{ borderColor: 'var(--bg3)' }}>
@@ -599,7 +599,7 @@ export function ProgressView() {
                     onClick={() => speakEnglish(w.word)}
                     aria-label={`Nghe phát âm ${w.word}`}
                     className="p-1.5 rounded-lg cursor-pointer"
-                    style={{ color: 'var(--accent)' }}
+                    style={{ color: 'var(--accent-text)' }}
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
@@ -614,7 +614,7 @@ export function ProgressView() {
       <div className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-            <Wand2 className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <Wand2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             Tự động điền phiên âm IPA còn thiếu
           </h2>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -628,7 +628,7 @@ export function ProgressView() {
           disabled={missingPhoneticWords.length === 0 || Boolean(batchProgress)}
           onClick={handleBatchAutoPhonetic}
           className="self-start sm:self-auto px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer shrink-0"
-          style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+          style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}
         >
           {batchProgress ? (
             <>
@@ -664,7 +664,7 @@ export function ProgressView() {
             type="button"
             onClick={() => fileRef.current?.click()}
             className="px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+            style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}
           >
             <Upload className="w-3.5 h-3.5" />
             Nhập file JSON (v1 / v2)
@@ -684,7 +684,7 @@ export function ProgressView() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-              <Cloud className="w-4 h-4" style={{ color: 'var(--blue)' }} />
+              <Cloud className="w-4 h-4" style={{ color: 'var(--blue-text)' }} />
               Đồng bộ Cloud 2 chiều thông minh (Supabase)
             </h2>
             <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text3)' }}>
@@ -759,7 +759,7 @@ export function ProgressView() {
               className="rounded-xl px-3.5 py-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs"
               style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
             >
-              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--green)' }}>
+              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--green-text)' }}>
                 <ShieldCheck className="w-4 h-4" />
                 Đã đăng nhập bảo mật RLS: <strong>{cloudSync.userEmail}</strong>
               </span>
@@ -777,7 +777,7 @@ export function ProgressView() {
                   showToast('Đã đăng xuất khỏi tài khoản Cloud Sync.', 'default');
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                style={{ color: 'var(--red)' }}
+                style={{ color: 'var(--red-text)' }}
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Đăng xuất
@@ -816,7 +816,7 @@ export function ProgressView() {
                   disabled={syncing !== null}
                   onClick={() => void handleAccountAuth('signup')}
                   className="px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer disabled:opacity-50"
-                  style={{ borderColor: 'var(--blue)', color: 'var(--blue)' }}
+                  style={{ borderColor: 'var(--blue)', color: 'var(--blue-text)' }}
                 >
                   Đăng ký
                 </button>
@@ -854,7 +854,7 @@ export function ProgressView() {
             disabled={syncing !== null}
             onClick={handlePushCloud}
             className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            style={{ borderColor: 'var(--blue)', color: 'var(--blue)' }}
+            style={{ borderColor: 'var(--blue)', color: 'var(--blue-text)' }}
           >
             {syncing === 'push' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudUpload className="w-3.5 h-3.5" />}
             Chỉ đẩy lên
@@ -902,7 +902,7 @@ export function ProgressView() {
       {/* Optional AI Coach (Gemini API Key) */}
       <div className="bg-warm-card rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+          <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
           <h2 className="font-semibold text-sm">Trợ lý AI Coach đặt câu & giải thích ngữ cảnh (Tùy chọn)</h2>
         </div>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
@@ -993,7 +993,7 @@ export function ProgressView() {
             setTimeout(() => setCheckingUpdate(false), 1800);
           }}
           className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0"
-          style={{ borderColor: 'var(--green)', color: 'var(--green)', backgroundColor: 'var(--green-soft)' }}
+          style={{ borderColor: 'var(--green)', color: 'var(--green-text)', backgroundColor: 'var(--green-soft)' }}
         >
           {checkingUpdate ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1016,7 +1016,7 @@ export function ProgressView() {
           type="button"
           onClick={() => window.dispatchEvent(new Event('wordnest:open-onboarding'))}
           className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          style={{ borderColor: 'var(--accent)', color: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }}
+          style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)', backgroundColor: 'var(--accent-soft)' }}
         >
           Thiết lập lại lộ trình
         </button>
@@ -1057,7 +1057,7 @@ export function ProgressView() {
             type="button"
             onClick={() => setConfirmReset(true)}
             className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
+            style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Đặt lại tiến độ

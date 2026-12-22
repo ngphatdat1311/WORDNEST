@@ -305,9 +305,17 @@ export const PdfExamViewer = React.memo(
     const lastReportedPageRef = useRef<number>(1);
     const pdfDocRef = useRef<import('pdfjs-dist').PDFDocumentProxy | null>(null);
     const loadingTaskRef = useRef<import('pdfjs-dist').PDFDocumentLoadingTask | null>(null);
+    const indexedPagesRef = useRef<Set<number>>(new Set());
+    const pagesTextRef = useRef<Record<number, string>>({});
+    const onExtractedInfoRef = useRef(onExtractedInfo);
+    const isScannedRef = useRef(false);
+    useEffect(() => {
+      onExtractedInfoRef.current = onExtractedInfo;
+    }, [onExtractedInfo]);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [reloadNonce, setReloadNonce] = useState(0);
     const [pagesMeta, setPagesMeta] = useState<PageMeta[]>([]);
     const [isScanned, setIsScanned] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
@@ -507,6 +515,8 @@ export const PdfExamViewer = React.memo(
           loadingTaskRef.current = loadingTask;
           pdfDocRef.current = doc;
           renderedKeyRef.current.clear();
+          indexedPagesRef.current.clear();
+          pagesTextRef.current = {};
           lastReportedPageRef.current = 1;
 
           const metaList: PageMeta[] = [];
@@ -577,6 +587,8 @@ export const PdfExamViewer = React.memo(
             const fullText = lineParts.join(' ').replace(/\s+/g, ' ').trim();
             totalChars += fullText.length;
             pagesText[p] = fullText;
+            pagesTextRef.current[p] = fullText;
+            indexedPagesRef.current.add(p);
             metaList.push({
               pageNumber: p,
               width: vp.width,
@@ -588,8 +600,11 @@ export const PdfExamViewer = React.memo(
 
           if (cancelled) return;
 
-          const avgCharsPerPage = doc.numPages > 0 ? totalChars / doc.numPages : 0;
+          // Fix (H7): Divide by actual number of indexed pages (initialIndexLimit), NOT doc.numPages,
+          // so 300-page text PDFs are never misclassified as scanned images!
+          const avgCharsPerPage = initialIndexLimit > 0 ? totalChars / initialIndexLimit : 0;
           const detectedScanned = avgCharsPerPage < 45;
+          isScannedRef.current = detectedScanned;
           setIsScanned(detectedScanned);
           setPagesMeta(metaList);
           setLoading(false);
@@ -612,7 +627,7 @@ export const PdfExamViewer = React.memo(
         cancelled = true;
         fetchController.abort();
       };
-    }, [pdfUrl, pdfStorageId, onExtractedInfo]);
+    }, [pdfUrl, pdfStorageId, onExtractedInfo, reloadNonce]);
 
     // Cleanup PDF document & release all GPU canvas bitmaps on unmount
     useEffect(() => {
@@ -681,6 +696,74 @@ export const PdfExamViewer = React.memo(
           try {
             const page = await doc!.getPage(meta.pageNumber);
             if (cancelled) return;
+
+            // Lazy-index selectable text tokens for pages beyond initialIndexLimit (H7: Page 9..N!)
+            if (!indexedPagesRef.current.has(meta.pageNumber)) {
+              indexedPagesRef.current.add(meta.pageNumber);
+              try {
+                const vp1 = page.getViewport({ scale: 1 });
+                const tc = await page.getTextContent();
+                if (!cancelled) {
+                  const tokens: IndexedTextToken[] = [];
+                  const lineParts: string[] = [];
+                  for (const rawItem of tc.items) {
+                    if (!('str' in rawItem) || typeof rawItem.str !== 'string') continue;
+                    const str = rawItem.str;
+                    if (!str.trim()) continue;
+                    lineParts.push(str);
+
+                    const tx = rawItem.transform;
+                    const itemX = tx[4];
+                    const itemY = tx[5];
+                    const itemW = rawItem.width || Math.abs(tx[0]) * str.length * 0.5;
+                    const itemH = Math.max(rawItem.height || Math.hypot(tx[2], tx[3]) || 10, 8);
+
+                    const [a, b, c, d, e, f] = vp1.transform;
+                    const x1 = itemX;
+                    const y1 = itemY - itemH * 0.18;
+                    const x2 = itemX + itemW;
+                    const y2 = itemY + itemH * 0.96;
+                    const vx1 = a * x1 + c * y1 + e;
+                    const vy1 = b * x1 + d * y1 + f;
+                    const vx2 = a * x2 + c * y2 + e;
+                    const vy2 = b * x2 + d * y2 + f;
+                    const minX = Math.min(vx1, vx2);
+                    const maxX = Math.max(vx1, vx2);
+                    const minY = Math.min(vy1, vy2);
+                    const maxY = Math.max(vy1, vy2);
+
+                    tokens.push({
+                      str,
+                      norm: normalizeSearchStr(str),
+                      x: clamp01(minX / vp1.width),
+                      y: clamp01(minY / vp1.height),
+                      w: Math.max(0.004, Math.min(1 - clamp01(minX / vp1.width), (maxX - minX) / vp1.width)),
+                      h: Math.max(0.008, Math.min(1 - clamp01(minY / vp1.height), (maxY - minY) / vp1.height)),
+                    });
+                  }
+                  const fullText = lineParts.join(' ').replace(/\s+/g, ' ').trim();
+                  pagesTextRef.current[meta.pageNumber] = fullText;
+                  setPagesMeta((prev) =>
+                    prev.map((m) =>
+                      m.pageNumber === meta.pageNumber
+                        ? { ...m, width: vp1.width, height: vp1.height, tokens, fullText }
+                        : m
+                    )
+                  );
+                  if (fullText.length >= 45 && isScannedRef.current) {
+                    isScannedRef.current = false;
+                    setIsScanned(false);
+                  }
+                  onExtractedInfoRef.current?.({
+                    pageCount: doc!.numPages,
+                    isScanned: fullText.length >= 45 ? false : isScannedRef.current,
+                    pagesText: { ...pagesTextRef.current },
+                  });
+                }
+              } catch {
+                // Non-fatal text layer extraction failure on this page
+              }
+            }
 
             const baseScale = targetCssWidth / meta.width;
             const renderViewport = page.getViewport({ scale: baseScale * dpr });
@@ -1512,7 +1595,7 @@ export const PdfExamViewer = React.memo(
                       [Tr.{hl.page}] {hl.text ? `"${hl.text}"` : 'Vùng tô trên bản scan'}
                     </p>
                     {hl.note && (
-                      <p className="text-[11px] italic truncate" style={{ color: 'var(--accent)' }}>
+                      <p className="text-[11px] italic truncate" style={{ color: 'var(--accent-text)' }}>
                         Ghi chú: {hl.note}
                       </p>
                     )}
@@ -1566,21 +1649,29 @@ export const PdfExamViewer = React.memo(
               className="h-full min-h-[360px] flex flex-col items-center justify-center gap-2.5 text-sm"
               style={{ color: 'var(--text3)' }}
             >
-              <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+              <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
               <span>Đang mở bản đề thi PDF...</span>
             </div>
           )}
 
           {!loading && error && (
             <div
-              className="rounded-xl border p-4 text-sm text-center"
+              className="rounded-xl border p-4 text-sm text-center space-y-2.5"
               style={{
                 borderColor: 'rgba(220,38,38,0.35)',
                 backgroundColor: 'rgba(220,38,38,0.06)',
                 color: '#DC2626',
               }}
             >
-              {error}
+              <div>{error}</div>
+              <button
+                type="button"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: '#DC2626' }}
+              >
+                Thử lại
+              </button>
             </div>
           )}
 
@@ -2057,7 +2148,7 @@ export const PdfExamViewer = React.memo(
                           style={{
                             borderColor: 'var(--accent)',
                             backgroundColor: 'var(--accent-soft)',
-                            color: 'var(--accent)',
+                            color: 'var(--accent-text)',
                           }}
                         >
                           <Sparkles className="w-3 h-3" />

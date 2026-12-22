@@ -492,7 +492,7 @@ export function TeacherAvatar({
             <span className="text-xs font-semibold truncate">{meta.name}</span>
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-medium shrink-0"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               {thinking
                 ? 'Đang soi bài'
@@ -587,7 +587,7 @@ export function TeacherAvatar({
                 type="button"
                 onClick={onFocusChat}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition-opacity hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
               >
                 <MessageCircle className="w-3 h-3" />
                 Hỏi {meta.name}

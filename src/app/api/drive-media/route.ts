@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ALLOWED_DRIVE_MEDIA } from '@/lib/drive-exam-catalog';
+import { ALLOWED_DRIVE_MEDIA } from '@/lib/drive-media-allowlist.server';
+import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
+const driveMediaLimiter = new SlidingWindowRateLimiter(120, 60_000);
 const DRIVE_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -12,8 +14,19 @@ function buildDriveDownloadUrl(fileId: string): string {
 }
 
 async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
+  const ip = getClientIp(req.headers);
+  const rl = driveMediaLimiter.allow(ip);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Bạn tải tài nguyên hơi nhanh, vui lòng thử lại sau vài giây.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+    );
+  }
+
   const fileId = (req.nextUrl.searchParams.get('id') || '').trim();
-  const meta = ALLOWED_DRIVE_MEDIA[fileId];
+  const meta = Object.hasOwn(ALLOWED_DRIVE_MEDIA, fileId)
+    ? ALLOWED_DRIVE_MEDIA[fileId]
+    : undefined;
   if (!meta) {
     return NextResponse.json({ error: 'Tài nguyên đề thi không hợp lệ.' }, { status: 404 });
   }
@@ -31,8 +44,15 @@ async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
       method,
       headers: upstreamHeaders,
       redirect: 'follow',
-      signal: req.signal,
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(25_000)]),
     });
+
+    if (upstream.status === 416) {
+      const h416 = new Headers({ Vary: 'Range' });
+      const cr = upstream.headers.get('content-range');
+      if (cr) h416.set('Content-Range', cr);
+      return new NextResponse(null, { status: 416, headers: h416 });
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       return NextResponse.json(
@@ -53,6 +73,7 @@ async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
     const resHeaders = new Headers();
     resHeaders.set('Content-Type', meta.mime);
     resHeaders.set('Accept-Ranges', 'bytes');
+    resHeaders.set('Vary', 'Range');
     resHeaders.set('Cache-Control', 'public, max-age=3600');
     const contentLength = upstream.headers.get('content-length');
     if (contentLength) resHeaders.set('Content-Length', contentLength);

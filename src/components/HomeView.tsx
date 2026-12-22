@@ -151,7 +151,7 @@ export function HomeView() {
             {effectiveStreak} ngày
             <span
               className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold"
-              style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue)' }}
+              style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
               title="Khiên Đóng Băng: tự động bảo vệ chuỗi nếu bạn lỡ bận 1 ngày (nhận thêm mỗi 7 ngày liên tiếp)"
             >
               🛡 {streak.freezes ?? 1}
@@ -233,7 +233,7 @@ export function HomeView() {
 
           <div
             className="mt-5 pt-3 w-full border-t flex items-center justify-between text-xs font-semibold"
-            style={{ borderColor: 'var(--border)', color: 'var(--accent)' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
           >
             <span>Mở Flashcard SRS</span>
             <ArrowRight className="w-4 h-4" />
@@ -248,9 +248,9 @@ export function HomeView() {
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
               Kho từ vựng
             </span>
-            <BookOpen className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
           </div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--accent)' }}>
+          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--accent-text)' }}>
             {words.length}
           </div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -263,9 +263,9 @@ export function HomeView() {
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
               Câu đã chép
             </span>
-            <Headphones className="w-4 h-4" style={{ color: 'var(--green)' }} />
+            <Headphones className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
           </div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--green)' }}>
+          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--green-text)' }}>
             {totalDictationDone}
           </div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -293,9 +293,9 @@ export function HomeView() {
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
               Độ thành thạo
             </span>
-            <Sparkles className="w-4 h-4" style={{ color: 'var(--blue)' }} />
+            <Sparkles className="w-4 h-4" style={{ color: 'var(--blue-text)' }} />
           </div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--blue)' }}>
+          <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--blue-text)' }}>
             {words.length ? `${Math.round((masteredCount / words.length) * 100)}%` : '0%'}
           </div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -393,7 +393,7 @@ export function HomeView() {
               type="button"
               onClick={() => setActiveTab('wordlist')}
               className="text-xs font-medium hover:underline cursor-pointer"
-              style={{ color: 'var(--accent)' }}
+              style={{ color: 'var(--accent-text)' }}
             >
               Xem tất cả →
             </button>
@@ -411,7 +411,7 @@ export function HomeView() {
                   color: 'var(--text2)',
                 }}
               >
-                <Volume2 className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                <Volume2 className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
                 {w.word}
               </button>
             ))}

@@ -107,7 +107,27 @@ export class SlidingWindowRateLimiter {
 
 const IPV4_RE =
   /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-const IPV6_RE = /^[0-9a-fA-F:]{2,45}$/;
+
+function isValidIpv6(candidate: string): boolean {
+  if (candidate.length < 2 || candidate.length > 45) return false;
+  if (!/^[0-9a-fA-F:.]+$/.test(candidate)) return false;
+  if (candidate.includes(':::')) return false;
+  const doubleColonCount = candidate.split('::').length - 1;
+  if (doubleColonCount > 1) return false;
+  const parts = candidate.split('::');
+  const left = parts[0] ? parts[0].split(':') : [];
+  const right = parts[1] ? parts[1].split(':') : [];
+  const checkGroup = (g: string, isLast: boolean): boolean => {
+    if (!g) return false;
+    if (isLast && g.includes('.')) return IPV4_RE.test(g);
+    return /^[0-9a-fA-F]{1,4}$/.test(g);
+  };
+  if (!left.every((g, i) => checkGroup(g, !parts[1] && i === left.length - 1))) return false;
+  if (!right.every((g, i) => checkGroup(g, i === right.length - 1))) return false;
+  const lastGroup = parts[1] ? right[right.length - 1] : left[left.length - 1];
+  const totalGroups = left.length + right.length + (lastGroup?.includes('.') ? 1 : 0);
+  return doubleColonCount === 1 ? totalGroups < 8 : totalGroups === 8;
+}
 
 function sanitizeIpCandidate(raw?: string | null): string | null {
   if (!raw) return null;
@@ -118,7 +138,7 @@ function sanitizeIpCandidate(raw?: string | null): string | null {
     candidate = candidate.slice(1, candidate.indexOf(']'));
   }
   if (IPV4_RE.test(candidate)) return candidate;
-  if (candidate.includes(':') && IPV6_RE.test(candidate)) return candidate.toLowerCase();
+  if (candidate.includes(':') && isValidIpv6(candidate)) return candidate.toLowerCase();
   return null;
 }
 
@@ -141,9 +161,8 @@ export function getClientIp(headers: { get: (name: string) => string | null }): 
   }
 
   // Prefer platform-set single-value headers, strictly validating IPv4/IPv6 syntax & length.
-  // On Vercel deployments, honor x-vercel-forwarded-for BEFORE cf-connecting-ip so clients
-  // cannot spoof cf-connecting-ip to bypass rate limits. Outside Vercel, require cf-ray
-  // alongside cf-connecting-ip before trusting Cloudflare's header.
+  // Security (S1): Never trust client-spoofable cf-connecting-ip / cf-ray unless explicitly
+  // configured via TRUSTED_PROXY_HEADER=cf-connecting-ip by the operator.
   const isVercel = typeof process !== 'undefined' && Boolean(process.env.VERCEL);
   const readRightmost = (raw: string | null): string | null => {
     if (!raw) return null;
@@ -157,11 +176,6 @@ export function getClientIp(headers: { get: (name: string) => string | null }): 
   if (isVercel) {
     const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));
     if (vercelIp) return vercelIp;
-  }
-
-  if (headers.get('cf-ray')) {
-    const cfIp = sanitizeIpCandidate(headers.get('cf-connecting-ip'));
-    if (cfIp) return cfIp;
   }
 
   const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));

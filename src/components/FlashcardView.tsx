@@ -401,7 +401,7 @@ export function FlashcardView() {
       {/* 3D Interactive Flashcard */}
       {sessionDone ? (
         <div className="bg-warm-card rounded-3xl p-10 text-center space-y-3">
-          <p className="font-serif-display text-2xl font-semibold" style={{ color: 'var(--green)' }}>
+          <p className="font-serif-display text-2xl font-semibold" style={{ color: 'var(--green-text)' }}>
             Hoàn thành phiên ôn tập!
           </p>
           <p className="text-sm" style={{ color: 'var(--text2)' }}>
@@ -546,7 +546,7 @@ export function FlashcardView() {
                       style={{
                         backgroundColor: 'var(--bg2)',
                         borderColor: 'var(--border)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent-text)',
                       }}
                     >
                       {TYPE_VI[current.type] || 'Khác'}
@@ -565,7 +565,7 @@ export function FlashcardView() {
                     style={{
                       backgroundColor: 'var(--accent-soft)',
                       borderColor: 'var(--accent)',
-                      color: 'var(--accent)',
+                      color: 'var(--accent-text)',
                     }}
                     aria-label="Nghe phát âm từ"
                   >
@@ -593,7 +593,7 @@ export function FlashcardView() {
                       style={{
                         backgroundColor: 'var(--bg2)',
                         borderColor: 'var(--border)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent-text)',
                       }}
                     >
                       {TYPE_VI[current.type] || 'Khác'}
@@ -608,7 +608,7 @@ export function FlashcardView() {
                       style={{
                         backgroundColor: 'var(--accent-soft)',
                         borderColor: 'var(--border)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent-text)',
                       }}
                       aria-label="Phát âm từ"
                     >
@@ -633,7 +633,7 @@ export function FlashcardView() {
                 style={{
                   backgroundColor: 'var(--bg2)',
                   borderColor: 'var(--border)',
-                  color: 'var(--accent)',
+                  color: 'var(--accent-text)',
                 }}
               >
                 {TYPE_VI[current.type] || 'Khác'}
@@ -654,7 +654,7 @@ export function FlashcardView() {
                     style={{
                       backgroundColor: 'var(--accent-soft)',
                       borderColor: 'var(--border)',
-                      color: 'var(--accent)',
+                      color: 'var(--accent-text)',
                     }}
                     aria-label="Phát âm từ"
                   >
@@ -693,7 +693,7 @@ export function FlashcardView() {
                     style={{
                       backgroundColor: 'var(--bg2)',
                       borderColor: 'var(--border)',
-                      color: 'var(--accent)',
+                      color: 'var(--accent-text)',
                     }}
                     title="Nghe câu ví dụ"
                     aria-label="Nghe câu ví dụ"
@@ -718,7 +718,7 @@ export function FlashcardView() {
                     return (
                       <span
                         className="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent)' }}
+                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
                       >
                         FSRS v5 · Thẻ mới
                       </span>
@@ -727,7 +727,7 @@ export function FlashcardView() {
                   return (
                     <span
                       className="px-2 py-0.5 rounded-full text-[11px] font-medium tabular-nums"
-                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                       title="Thuật toán FSRS v5: Xác suất nhớ hiện tại và Độ bền trí nhớ (Stability)"
                     >
                       FSRS · Nhớ {Math.round(ret * 100)}% · S={fsrs.stability.toFixed(1)}d
@@ -745,10 +745,10 @@ export function FlashcardView() {
         <div className="grid grid-cols-4 gap-2">
           {(
             [
-              { rating: 'again', label: 'Quên', hint: previews.again, bg: 'var(--red-soft)', bdr: 'var(--red-border)', color: 'var(--red)' },
+              { rating: 'again', label: 'Quên', hint: previews.again, bg: 'var(--red-soft)', bdr: 'var(--red-border)', color: 'var(--red-text)' },
               { rating: 'hard', label: 'Khó', hint: previews.hard, bg: 'var(--gold-soft)', bdr: 'var(--border2)', color: 'var(--gold)' },
-              { rating: 'good', label: 'Tốt', hint: previews.good, bg: 'var(--green-soft)', bdr: 'var(--green-border)', color: 'var(--green)' },
-              { rating: 'easy', label: 'Dễ', hint: previews.easy, bg: 'var(--blue-soft)', bdr: 'var(--border2)', color: 'var(--blue)' },
+              { rating: 'good', label: 'Tốt', hint: previews.good, bg: 'var(--green-soft)', bdr: 'var(--green-border)', color: 'var(--green-text)' },
+              { rating: 'easy', label: 'Dễ', hint: previews.easy, bg: 'var(--blue-soft)', bdr: 'var(--border2)', color: 'var(--blue-text)' },
             ] as const
           ).map((btn) => (
             <button

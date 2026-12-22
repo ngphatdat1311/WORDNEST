@@ -45,9 +45,98 @@ const IDB_STORE = 'kv';
 const IDB_AUDIO_STORE = 'audio_blobs';
 const THEME_MIRROR_KEY = 'wordnest-theme';
 const LS_FALLBACK_TS_SUFFIX = '__fallback_ts';
+const STATE_SYNC_CHANNEL_NAME = 'wordnest-state-sync';
+const TAB_ID = `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
 let idbPromise: Promise<IDBDatabase | null> | null = null;
 let idbBlockedDuringHydration = false;
+let stateSyncChannel: BroadcastChannel | null = null;
+const crossTabListeners = new Set<(key: string) => void>();
+
+function ensureStateSyncChannel(): BroadcastChannel | null {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
+  if (!stateSyncChannel) {
+    try {
+      stateSyncChannel = new BroadcastChannel(STATE_SYNC_CHANNEL_NAME);
+      stateSyncChannel.onmessage = (ev) => {
+        const msg = ev?.data as { type?: string; key?: string; tabId?: string } | undefined;
+        if (msg?.type === 'state-updated' && typeof msg.key === 'string' && msg.tabId !== TAB_ID) {
+          for (const listener of crossTabListeners) {
+            try {
+              listener(msg.key);
+            } catch {
+              // Ignore listener errors
+            }
+          }
+        }
+      };
+    } catch {
+      stateSyncChannel = null;
+    }
+  }
+  return stateSyncChannel;
+}
+
+export function subscribeCrossTabStorageSync(listener: (key: string) => void): () => void {
+  ensureStateSyncChannel();
+  crossTabListeners.add(listener);
+  return () => {
+    crossTabListeners.delete(listener);
+  };
+}
+
+function broadcastStateUpdated(key: string): void {
+  try {
+    ensureStateSyncChannel()?.postMessage({
+      type: 'state-updated',
+      key,
+      tabId: TAB_ID,
+      ts: Date.now(),
+    });
+  } catch {
+    // Ignore broadcast errors
+  }
+}
+
+function validateOrQuarantineJson(
+  raw: string | null,
+  storageKey: string,
+  source: 'idb' | 'localStorage' | 'desktop'
+): string | null {
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Root state is not a JSON object');
+    }
+    const maybeState = (parsed as { state?: unknown }).state;
+    if (
+      maybeState !== undefined &&
+      (!maybeState || typeof maybeState !== 'object' || Array.isArray(maybeState))
+    ) {
+      throw new Error('Persisted state field is not a JSON object');
+    }
+    return raw;
+  } catch (err) {
+    console.error(`[WordNest Storage] Corrupted JSON in ${source} (${storageKey}), quarantining:`, err);
+    try {
+      window.localStorage.setItem(`${storageKey}.corrupt`, raw.slice(0, 64_000));
+    } catch {
+      // Best-effort quarantine
+    }
+    if (source === 'localStorage') {
+      try {
+        window.localStorage.removeItem(storageKey);
+        window.localStorage.removeItem(`${storageKey}${LS_FALLBACK_TS_SUFFIX}`);
+      } catch {
+        // Ignore cleanup errors
+      }
+    } else if (source === 'idb') {
+      void idbRemove(storageKey);
+    }
+    return null;
+  }
+}
 
 function openWordNestIdb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !('indexedDB' in window)) {
@@ -58,11 +147,16 @@ function openWordNestIdb(): Promise<IDBDatabase | null> {
   const thisPromise = new Promise<IDBDatabase | null>((resolve) => {
     let settled = false;
     let blockedTimer: ReturnType<typeof setTimeout> | null = null;
+    let hardTimer: ReturnType<typeof setTimeout> | null = null;
 
     const finish = (db: IDBDatabase | null) => {
       if (blockedTimer) {
         clearTimeout(blockedTimer);
         blockedTimer = null;
+      }
+      if (hardTimer) {
+        clearTimeout(hardTimer);
+        hardTimer = null;
       }
       if (settled) {
         // Close late connection so an abandoned blocked request never leaks a handle
@@ -79,6 +173,12 @@ function openWordNestIdb(): Promise<IDBDatabase | null> {
       if (!db && idbPromise === thisPromise) idbPromise = null;
       resolve(db);
     };
+
+    // Overall safety timeout so hydration never hangs indefinitely if IDB open stalls
+    hardTimer = setTimeout(() => {
+      idbBlockedDuringHydration = true;
+      finish(null);
+    }, 4000);
 
     try {
       const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
@@ -101,7 +201,6 @@ function openWordNestIdb(): Promise<IDBDatabase | null> {
           }
           return;
         }
-        idbBlockedDuringHydration = false;
         // Reset cached handle only if it still refers to this promise
         db.onclose = () => {
           if (idbPromise === thisPromise) idbPromise = null;
@@ -283,13 +382,17 @@ export const wordNestStateStorage: StateStorage = {
     const desktopStorage = getDesktopStorage();
     if (desktopStorage) {
       try {
-        const diskVal = desktopStorage.getItemSync(name);
+        const diskVal = validateOrQuarantineJson(desktopStorage.getItemSync(name), name, 'desktop');
         if (diskVal !== null) return diskVal;
       } catch {
         // Fallback below
       }
       try {
-        const legacyVal = window.localStorage.getItem(name);
+        const legacyVal = validateOrQuarantineJson(
+          window.localStorage.getItem(name),
+          name,
+          'localStorage'
+        );
         if (legacyVal !== null) {
           void desktopStorage.setItem(name, legacyVal);
           return legacyVal;
@@ -305,7 +408,11 @@ export const wordNestStateStorage: StateStorage = {
     let hasNewerLsFallback = false;
     try {
       if (window.localStorage.getItem(`${name}${LS_FALLBACK_TS_SUFFIX}`)) {
-        lsFallbackVal = window.localStorage.getItem(name);
+        lsFallbackVal = validateOrQuarantineJson(
+          window.localStorage.getItem(name),
+          name,
+          'localStorage'
+        );
         hasNewerLsFallback = lsFallbackVal !== null;
       }
     } catch {
@@ -326,14 +433,21 @@ export const wordNestStateStorage: StateStorage = {
       return lsFallbackVal;
     }
 
-    const idbVal = await idbGet(name);
-    if (idbVal !== null) return idbVal;
+    const idbVal = validateOrQuarantineJson(await idbGet(name), name, 'idb');
+    if (idbVal !== null) {
+      idbBlockedDuringHydration = false;
+      return idbVal;
+    }
 
     // Seamless one-time migration from legacy localStorage -> IndexedDB
     try {
-      const legacyVal = window.localStorage.getItem(name);
+      const legacyVal = validateOrQuarantineJson(
+        window.localStorage.getItem(name),
+        name,
+        'localStorage'
+      );
       if (legacyVal !== null) {
-        const ok = await idbSet(name, legacyVal);
+        const ok = idbBlockedDuringHydration ? false : await idbSet(name, legacyVal);
         if (ok) {
           window.localStorage.removeItem(name);
         }
@@ -387,18 +501,20 @@ export const wordNestStateStorage: StateStorage = {
       .catch(() => {})
       .then(async () => {
         if (pendingIdbWrites.get(name) !== value) return;
-        const savedIdb = await idbSet(name, value);
+        // Data-loss guard (3.3): Never write default/unhydrated state into IndexedDB if IDB was
+        // blocked during initial hydration, otherwise closing the old tab would wipe real data!
+        const savedIdb = idbBlockedDuringHydration ? false : await idbSet(name, value);
         if (savedIdb) {
           if (pendingIdbWrites.get(name) === value) {
             pendingIdbWrites.delete(name);
           }
-          idbBlockedDuringHydration = false;
           try {
             window.localStorage.removeItem(name);
             window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
           } catch {
             // Ignore
           }
+          broadcastStateUpdated(name);
           return;
         }
 
@@ -409,6 +525,7 @@ export const wordNestStateStorage: StateStorage = {
           window.localStorage.setItem(name, value);
           if (!idbBlockedDuringHydration) {
             window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
+            broadcastStateUpdated(name);
           }
         } catch (err) {
           console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);

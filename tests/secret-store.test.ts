@@ -123,4 +123,39 @@ describe('Desktop Encrypted Secret Store (safeStorage)', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('scrubSecretsOnly blanks secrets without deleting sealed wordnest-secrets.enc (H-1)', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-secret-scrub-'));
+    try {
+      const store = createDesktopSecretStore({
+        userDataDir: tmpDir,
+        safeStorage: createMockSafeStorage({ available: true, backend: 'gnome_libsecret' }),
+      });
+      const initialJson = JSON.stringify({
+        state: {
+          cloudSync: {
+            accessToken: 'tok-abc-123',
+            refreshToken: 'ref-xyz-456',
+            geminiApiKey: 'AIzaSySecretKey1234567890',
+          },
+        },
+      });
+      const scrubbed = store.stripAndSealFromStorageJson(initialJson);
+      assert.equal(fs.existsSync(store.secretsPath), true);
+
+      // Calling scrubSecretsOnly on ALREADY-SCRUBBED disk JSON (as in vault-setup / pre-update flush)
+      // MUST NOT delete wordnest-secrets.enc!
+      const afterBackupScrub = store.scrubSecretsOnly(scrubbed);
+      assert.equal(fs.existsSync(store.secretsPath), true);
+      assert.equal(JSON.parse(afterBackupScrub).state.cloudSync.accessToken, '');
+
+      // Rehydrating still restores all sealed tokens intact
+      const rehydrated = JSON.parse(store.rehydrateIntoStorageJson(scrubbed));
+      assert.equal(rehydrated.state.cloudSync.accessToken, 'tok-abc-123');
+      assert.equal(rehydrated.state.cloudSync.refreshToken, 'ref-xyz-456');
+      assert.equal(rehydrated.state.cloudSync.geminiApiKey, 'AIzaSySecretKey1234567890');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

@@ -36,7 +36,7 @@ import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 function StudioLoadingFallback() {
   return (
     <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
       <span className="text-xs font-medium">Đang mở phòng học...</span>
     </div>
   );
@@ -71,7 +71,21 @@ export function ExamView() {
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const filterKey = `${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
+  const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
+    key: filterKey,
+    count: 12,
+  });
+  const visibleCount = visibleState.key === filterKey ? visibleState.count : 12;
+  const setVisibleCount = (updater: number | ((prev: number) => number)) => {
+    setVisibleState((prev) => {
+      const base = prev.key === filterKey ? prev.count : 12;
+      const next = typeof updater === 'function' ? updater(base) : updater;
+      return { key: filterKey, count: next };
+    });
+  };
+  const [showAllMistakes, setShowAllMistakes] = useState(false);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
   const [activeSession, setActiveSession] = useState<{
     exam: ExamPaper;
@@ -264,7 +278,7 @@ export function ExamView() {
             <div className="flex items-center gap-2 flex-wrap">
               <span
                 className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
               >
                 <Sparkles className="w-3 h-3" />
                 Phòng Luyện Đề AI Trực Tiếp
@@ -305,7 +319,7 @@ export function ExamView() {
               color: 'var(--text)',
             }}
           >
-            <PenTool className="w-3.5 h-3.5" style={{ color: '#1E5648' }} />
+            <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
             Chấm Writing 1-1
           </button>
           <button
@@ -700,7 +714,11 @@ export function ExamView() {
                       Lần gần nhất: <strong>{lastAttempt.scoreLabel}</strong>
                     </span>
                     <span style={{ color: 'var(--text3)' }}>
-                      {lastAttempt.correctCount}/{lastAttempt.totalCount} đúng
+                      {lastAttempt.unkeyed ||
+                      (lastAttempt.numericScore === 0 &&
+                        lastAttempt.scoreLabel.startsWith('Đã hoàn thành'))
+                        ? 'Chưa có key tự chấm'
+                        : `${lastAttempt.correctCount}/${lastAttempt.totalCount} đúng`}
                     </span>
                   </div>
                 )}
@@ -771,7 +789,7 @@ export function ExamView() {
             </p>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {examMistakes.slice(0, 8).map((m) => (
+              {(showAllMistakes ? examMistakes : examMistakes.slice(0, 8)).map((m) => (
                 <div
                   key={m.id}
                   className="p-3 rounded-2xl border space-y-1 text-xs"
@@ -801,7 +819,7 @@ export function ExamView() {
                         <span
                           key={t}
                           className="text-[10px] px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                         >
                           {SKILL_TAG_LABELS_VI[t] || t}
                         </span>
@@ -831,6 +849,16 @@ export function ExamView() {
                   </div>
                 </div>
               ))}
+              {examMistakes.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllMistakes((v) => !v)}
+                  className="w-full py-1.5 text-[11px] font-semibold rounded-xl border cursor-pointer hover:opacity-80"
+                  style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                >
+                  {showAllMistakes ? 'Thu gọn' : `Xem tất cả ${examMistakes.length} lỗi sai`}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -841,7 +869,7 @@ export function ExamView() {
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">
-            <BookOpenCheck className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <BookOpenCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             Lịch sử luyện đề gần đây ({examHistory.length})
           </h3>
           {examHistory.length === 0 ? (
@@ -851,7 +879,12 @@ export function ExamView() {
               </p>
               <button
                 type="button"
-                onClick={() => setActiveSession({ exam: DRIVE_LIBRARY_EXAMS[0], mode: 'tutor' })}
+                onClick={() => {
+                  const ieltsExam =
+                    DRIVE_LIBRARY_EXAMS.find((e) => e.track === 'ielts_academic') ||
+                    DRIVE_LIBRARY_EXAMS[0];
+                  setActiveSession({ exam: ieltsExam, mode: 'tutor' });
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
@@ -861,7 +894,7 @@ export function ExamView() {
             </div>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {examHistory.slice(0, 8).map((att) => (
+              {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => (
                 <div
                   key={att.id}
                   className="p-3 rounded-2xl border flex items-center justify-between gap-3 text-xs"
@@ -870,17 +903,30 @@ export function ExamView() {
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{att.examTitle}</div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm AI'} · {att.correctCount}/{att.totalCount} câu đúng
+                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm AI'} ·{' '}
+                      {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
+                        ? 'Chưa có key tự chấm'
+                        : `${att.correctCount}/${att.totalCount} câu đúng`}
                     </div>
                   </div>
                   <span
                     className="px-2.5 py-1 rounded-full font-bold shrink-0"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
                     {att.scoreLabel}
                   </span>
                 </div>
               ))}
+              {examHistory.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHistory((v) => !v)}
+                  className="w-full py-1.5 text-[11px] font-semibold rounded-xl border cursor-pointer hover:opacity-80"
+                  style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                >
+                  {showAllHistory ? 'Thu gọn' : `Xem tất cả ${examHistory.length} lượt thi`}
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -100,7 +100,7 @@ export function ProtectedVaultCard() {
     return (
       <div className="bg-warm-card rounded-2xl p-5 space-y-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green)' }} />
+          <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
           <h2 className="font-semibold text-sm">Két Sao Lưu Tự Động Chống Xóa (Desktop App)</h2>
         </div>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
@@ -114,7 +114,7 @@ export function ProtectedVaultCard() {
     return (
       <div className="bg-warm-card rounded-2xl p-5 space-y-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green)' }} />
+          <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
           <h2 className="font-semibold text-sm">Két Sao Lưu Tự Động Chống Xóa (.wnbak)</h2>
         </div>
         <p className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -270,7 +270,7 @@ export function ProtectedVaultCard() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green)' }} />
+            <ShieldCheck className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
             <h2 className="font-semibold text-sm">Két Sao Lưu Tự Động Chống Xóa (.wnbak)</h2>
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
@@ -338,7 +338,7 @@ export function ProtectedVaultCard() {
                 }
               }}
               className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
             >
               <FolderOpen className="w-3.5 h-3.5" />
               Mở thư mục
@@ -452,7 +452,7 @@ export function ProtectedVaultCard() {
                   }
                 }}
                 className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                style={{ borderColor: 'var(--green)', color: 'var(--green)', backgroundColor: 'var(--green-soft)' }}
+                style={{ borderColor: 'var(--green)', color: 'var(--green-text)', backgroundColor: 'var(--green-soft)' }}
               >
                 <Lock className="w-3.5 h-3.5" />
                 Khóa chống xóa lại
@@ -491,7 +491,7 @@ export function ProtectedVaultCard() {
                 disabled={busy}
                 onClick={() => setPendingDangerAction('restore-latest')}
                 className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--blue)', color: 'var(--blue)' }}
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--blue)', color: 'var(--blue-text)' }}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Khôi phục bản mới nhất
@@ -520,7 +520,7 @@ export function ProtectedVaultCard() {
                 disabled={busy}
                 onClick={() => setPendingDangerAction('delete-all')}
                 className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--red)', color: 'var(--red)' }}
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--red)', color: 'var(--red-text)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Xóa backup
@@ -531,7 +531,7 @@ export function ProtectedVaultCard() {
                 className="rounded-lg px-3 py-2 border flex flex-wrap items-center justify-between gap-2 text-xs"
                 style={{ backgroundColor: 'var(--red-soft)', borderColor: 'var(--red-border)' }}
               >
-                <span style={{ color: 'var(--red)' }}>
+                <span style={{ color: 'var(--red-text)' }}>
                   {pendingDangerAction === 'delete-all'
                     ? 'Xác nhận xóa vĩnh viễn toàn bộ các file .wnbak trong két sao lưu?'
                     : 'Khôi phục sẽ ghi đè dữ liệu hiện tại bằng bản trong két. Tiếp tục?'}

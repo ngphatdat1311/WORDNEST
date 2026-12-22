@@ -283,7 +283,7 @@ export function QuizView() {
           <div>
             <div
               className="font-serif-display text-5xl font-semibold tabular-nums"
-              style={{ color: 'var(--accent)' }}
+              style={{ color: 'var(--accent-text)' }}
             >
               {Math.round((correctCount / questions.length) * 100)}%
             </div>
@@ -294,7 +294,7 @@ export function QuizView() {
 
           {wrongItems.length > 0 && (
             <div className="text-left space-y-2 pt-2">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--red)' }}>
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--red-text)' }}>
                 Từ cần xem lại ({wrongItems.length})
               </p>
               <div className="space-y-1.5">
@@ -317,7 +317,7 @@ export function QuizView() {
                       onClick={() => speakEnglish(w.word)}
                       aria-label={`Phát âm ${w.word}`}
                       className="p-1.5 rounded-lg cursor-pointer"
-                      style={{ color: 'var(--accent)' }}
+                      style={{ color: 'var(--accent-text)' }}
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -373,7 +373,7 @@ export function QuizView() {
                   style={{
                     backgroundColor: 'var(--bg2)',
                     borderColor: 'var(--border)',
-                    color: 'var(--accent)',
+                    color: 'var(--accent-text)',
                   }}
                 >
                   <Volume2 className="w-4 h-4" />

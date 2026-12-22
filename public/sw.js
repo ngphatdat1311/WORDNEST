@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordnest-v2-offline-v5';
+const CACHE_NAME = 'wordnest-v2-offline-v6';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -6,18 +6,20 @@ const PRECACHE_URLS = [
   '/icons/icon-192.png',
   '/pdf.worker.min.mjs',
 ];
-const MAX_RUNTIME_ENTRIES = 160;
+const MAX_RUNTIME_ENTRIES = 240;
 
 async function trimCache(cache) {
   try {
     const keys = await cache.keys();
     if (keys.length <= MAX_RUNTIME_ENTRIES) return;
     const excess = keys.length - MAX_RUNTIME_ENTRIES;
-    for (let i = 0; i < excess; i++) {
-      const req = keys[i];
+    let deleted = 0;
+    for (const req of keys) {
+      if (deleted >= excess) break;
       const pathname = new URL(req.url).pathname;
       if (!PRECACHE_URLS.includes(pathname)) {
         await cache.delete(req);
+        deleted++;
       }
     }
   } catch {
@@ -66,6 +68,11 @@ function isCacheableStaticPath(pathname) {
     pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/lessons/') ||
     pathname.startsWith('/exams/') ||
+    pathname.startsWith('/exams-latex/') ||
+    pathname.startsWith('/exam-covers/') ||
+    pathname.startsWith('/exam-images/') ||
+    pathname.startsWith('/exams-transcripts/') ||
+    pathname.startsWith('/exams-keys/') ||
     pathname.startsWith('/icons/') ||
     pathname === '/pdf.worker.min.mjs' ||
     pathname === '/icon.svg' ||

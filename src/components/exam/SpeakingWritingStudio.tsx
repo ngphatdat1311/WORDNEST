@@ -215,17 +215,9 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     setSpeakingVoice(false);
   };
 
-  const playMentorVoice = (markup: string) => {
-    if (!markup.trim()) return;
-    void voicePlayerRef.current?.speak(markup, {
-      persona: 'minh',
-      voiceId: teacherSettings.voiceId || 'namminh_vi',
-      vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
-      rate: teacherSettings.voiceRate,
-      onSpeakingChange: (s) => {
-        if (mountedRef.current) setSpeakingVoice(s);
-      },
-    });
+  const playMentorVoice = (_markup: string) => {
+    // Teacher TTS disabled per AGENTS.md
+    void _markup;
   };
 
   const toggleSpeakingRecord = async () => {
@@ -483,7 +475,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: '#1E5648' }}
+                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
               >
                 {customSpQuestion ? 'Câu hỏi nối tiếp từ Giám khảo' : currentSp.partLabel}
               </span>
@@ -533,7 +525,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   {speakingVoice ? (
                     <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5" style={{ color: '#1E5648' }} />
+                    <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
                   )}
                 </button>
               </div>
@@ -605,7 +597,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           >
             {!spResult ? (
               <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <Sparkles className="w-8 h-8" style={{ color: '#1E5648' }} />
+                <Sparkles className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
                 <div className="font-serif-display font-bold text-base">
                   Phòng chấm IELTS Speaking 1-1
                 </div>
@@ -620,7 +612,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
                       Điểm ước lượng IELTS Speaking
                     </div>
-                    <div className="font-serif-display text-2xl font-bold" style={{ color: '#1E5648' }}>
+                    <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
                       Band {spResult.estimatedBand.toFixed(1)}
                     </div>
                   </div>
@@ -635,7 +627,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     {speakingVoice ? (
                       <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
                     ) : (
-                      <Volume2 className="w-3.5 h-3.5" style={{ color: '#1E5648' }} />
+                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
                     )}
                     {speakingVoice ? 'Dừng nói' : 'Nghe Thầy nhận xét'}
                   </button>
@@ -665,7 +657,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   className="rounded-2xl p-3.5 border text-xs leading-relaxed space-y-1.5"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 >
-                  <div className="font-bold text-[11px]" style={{ color: '#1E5648' }}>
+                  <div className="font-bold text-[11px]" style={{ color: 'var(--teal-text)' }}>
                     Nhận xét trực tiếp của Thầy Tấn Tài:
                   </div>
                   <p>{stripSpeechMarkup(spResult.mentorReplyVi)}</p>
@@ -679,7 +671,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     <ul className="space-y-1 text-xs" style={{ color: 'var(--text2)' }}>
                       {spResult.pronunciationTipsVi.map((tip, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
                           <span>{tip}</span>
                         </li>
                       ))}
@@ -700,7 +692,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         type="button"
                         onClick={() => playMentorVoice(`<en>${spResult.band8Upgrade}</en>`)}
                         className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white/80 cursor-pointer"
-                        style={{ color: '#1E5648' }}
+                        style={{ color: 'var(--teal-text)' }}
                       >
                         <Volume2 className="w-3 h-3" />
                         Nghe mẫu
@@ -718,7 +710,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >
                     <div className="text-xs min-w-0">
-                      <span className="font-bold block text-[11px]" style={{ color: 'var(--accent)' }}>
+                      <span className="font-bold block text-[11px]" style={{ color: 'var(--accent-text)' }}>
                         Câu hỏi nối tiếp từ Giám khảo:
                       </span>
                       <span>{spResult.followUpQuestion}</span>
@@ -755,7 +747,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: '#1E5648' }}
+                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
               >
                 {currentWr.taskLabel}
               </span>
@@ -824,7 +816,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           >
             {!wrResult ? (
               <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <PenTool className="w-8 h-8" style={{ color: '#1E5648' }} />
+                <PenTool className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
                 <div className="font-serif-display font-bold text-base">
                   Phòng chấm &amp; nâng cấp IELTS Writing 1-1
                 </div>
@@ -839,7 +831,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
                       Điểm ước lượng IELTS Writing ({wrResult.wordCount} từ)
                     </div>
-                    <div className="font-serif-display text-2xl font-bold" style={{ color: '#1E5648' }}>
+                    <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
                       Band {wrResult.estimatedBand.toFixed(1)}
                     </div>
                   </div>
@@ -854,7 +846,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     {speakingVoice ? (
                       <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
                     ) : (
-                      <Volume2 className="w-3.5 h-3.5" style={{ color: '#1E5648' }} />
+                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
                     )}
                     {speakingVoice ? 'Dừng nói' : 'Nghe Thầy nhận xét'}
                   </button>
@@ -884,7 +876,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   className="rounded-2xl p-3.5 border text-xs leading-relaxed"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 >
-                  <div className="font-bold text-[11px] mb-1" style={{ color: '#1E5648' }}>
+                  <div className="font-bold text-[11px] mb-1" style={{ color: 'var(--teal-text)' }}>
                     Nhận xét tổng quan của Thầy Tấn Tài:
                   </div>
                   {stripSpeechMarkup(wrResult.mentorReplyVi)}

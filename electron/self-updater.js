@@ -721,6 +721,7 @@ async function installMacZipUpdate({
   expectedSpec = null,
   pid = process.pid,
   onBeforeExit,
+  onBeforeRelaunch,
   execFileRunner = execFileAsync,
   spawnImpl = spawn,
 }) {
@@ -830,6 +831,10 @@ async function installMacZipUpdate({
     };
   }
 
+  // Release single-instance lock BEFORE launching the new bundle so macOS doesn't self-quit the new instance (H-3)
+  if (typeof onBeforeRelaunch === 'function') {
+    await onBeforeRelaunch();
+  }
   // Launch the freshly swapped app bundle and exit old process
   const relaunch = spawnImpl('/usr/bin/open', ['-n', targetAppPath], {
     detached: true,

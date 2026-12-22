@@ -311,7 +311,7 @@ export function alignVietnameseCaptions(
   viCues: RawCaption[]
 ): TranscriptSegment[] {
   if (!enSegments.length || !viCues.length) return enSegments;
-  const cleanVi = dedupeRollingRawCaptions(viCues);
+  const cleanVi = [...dedupeRollingRawCaptions(viCues)].sort((a, b) => a.start - b.start);
   if (!cleanVi.length) return enSegments;
 
   // Guard 1: Verify both tracks share the same timeline (no intro-bumper shift / different video edit)

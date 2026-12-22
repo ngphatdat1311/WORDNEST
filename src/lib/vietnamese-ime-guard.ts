@@ -172,7 +172,11 @@ function fallbackReverseTelexWord(word: string): string {
         vowelTone += TONE_MARK_TO_TELEX[m];
       }
     }
-    if (vowelTone) out += vowelTone;
+    // Avoid doubling the tone letter when the IME already emitted it right after the vowel (e.g. "thís" -> "this", not "thiss")
+    const nextCh = chars[idx + 1]?.toLowerCase();
+    if (vowelTone && !(vowelTone.length === 1 && nextCh === vowelTone)) {
+      out += vowelTone;
+    }
   }
 
   return out;

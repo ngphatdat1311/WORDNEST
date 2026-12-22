@@ -220,6 +220,42 @@ async function executeRefreshRequest(
 }
 
 const rotatedSessionByOldToken = new Map<string, { result: AuthSessionResult; expiresAt: number }>();
+const ROTATED_TOKEN_LS_KEY = 'wordnest-auth-rotated-v1';
+
+function readPersistedRotatedSession(key: string): AuthSessionResult | null {
+  if (typeof window === 'undefined') return null;
+  // In Electron Desktop there is only a single renderer window; avoid touching localStorage
+  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return null;
+  try {
+    const raw = window.localStorage.getItem(ROTATED_TOKEN_LS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      key?: string;
+      result?: AuthSessionResult;
+      expiresAt?: number;
+    };
+    if (!parsed || typeof parsed.expiresAt !== 'number' || Date.now() >= parsed.expiresAt) {
+      window.localStorage.removeItem(ROTATED_TOKEN_LS_KEY);
+      return null;
+    }
+    if (parsed.key === key && parsed.result?.ok) {
+      return parsed.result;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writePersistedRotatedSession(key: string, result: AuthSessionResult, expiresAt: number): void {
+  if (typeof window === 'undefined') return;
+  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return;
+  try {
+    window.localStorage.setItem(ROTATED_TOKEN_LS_KEY, JSON.stringify({ key, result, expiresAt }));
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 let refreshBroadcastChannel: BroadcastChannel | null = null;
 function ensureRefreshChannel(): BroadcastChannel | null {
@@ -245,6 +281,11 @@ function ensureRefreshChannel(): BroadcastChannel | null {
   return refreshBroadcastChannel;
 }
 
+// Open eagerly on module load so other tabs are listening BEFORE a token rotation begins
+if (typeof window !== 'undefined') {
+  ensureRefreshChannel();
+}
+
 async function refreshSession(
   url: string,
   anonKey: string,
@@ -258,19 +299,34 @@ async function refreshSession(
   if (alreadyRotated && Date.now() < alreadyRotated.expiresAt) {
     return alreadyRotated.result;
   }
+  const persistedRotated = readPersistedRotatedSession(key);
+  if (persistedRotated) {
+    return persistedRotated;
+  }
 
   const existing = inflightRefreshByToken.get(key);
   if (existing) return existing;
 
   const runInsideLock = async (): Promise<AuthSessionResult> => {
-    // Re-check after acquiring cross-tab lock in case Tab A completed while we waited
+    // Re-check both in-memory BroadcastChannel cache AND synchronous localStorage inside navigator.locks
     const postLockRotated = rotatedSessionByOldToken.get(key);
     if (postLockRotated && Date.now() < postLockRotated.expiresAt) {
       return postLockRotated.result;
     }
+    const postLockPersisted = readPersistedRotatedSession(key);
+    if (postLockPersisted) {
+      rotatedSessionByOldToken.set(key, {
+        result: postLockPersisted,
+        expiresAt: Date.now() + 90_000,
+      });
+      return postLockPersisted;
+    }
     const res = await executeRefreshRequest(url, anonKey, refreshToken);
     if (res.ok && res.accessToken && res.refreshToken) {
-      rotatedSessionByOldToken.set(key, { result: res, expiresAt: Date.now() + 90_000 });
+      const expiresAt = Date.now() + 90_000;
+      rotatedSessionByOldToken.set(key, { result: res, expiresAt });
+      // Persist synchronously BEFORE releasing navigator.locks so waiting tabs always see the new token
+      writePersistedRotatedSession(key, res, expiresAt);
       try {
         channel?.postMessage({ type: 'rotated', key, result: res });
       } catch {

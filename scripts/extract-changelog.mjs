@@ -17,7 +17,7 @@ function extractSection(md, ver) {
   if (!ver) return '';
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`, 'i');
+  const startRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|—|–)`, 'i');
   let collecting = false;
   const out = [];
   for (const line of lines) {

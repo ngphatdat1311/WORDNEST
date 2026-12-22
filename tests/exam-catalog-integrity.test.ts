@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { DRIVE_LIBRARY_EXAMS } from '../src/lib/drive-exam-catalog.ts';
+import { ALLOWED_DRIVE_MEDIA } from '../src/lib/drive-media-allowlist.server.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
+  it('enforces isCustomPdf=false, valid <25KB covers, 0 watermarks, 0 duplicate items, and 100% qSpec alignment across all library exams', () => {
+    assert.ok(DRIVE_LIBRARY_EXAMS.length >= 55, 'Expected full library exam catalog');
+
+    for (const exam of DRIVE_LIBRARY_EXAMS) {
+      assert.equal(exam.isCustomPdf, false, `${exam.id} must have isCustomPdf=false (C3)`);
+      assert.equal(exam.isLibraryDriveExam, true, `${exam.id} must have isLibraryDriveExam=true`);
+      assert.ok(exam.coverImageUrl, `${exam.id} missing coverImageUrl`);
+
+      const coverPath = path.join(ROOT, 'public', exam.coverImageUrl.replace(/^\//, ''));
+      assert.ok(fs.existsSync(coverPath), `${exam.id} cover file missing: ${coverPath}`);
+      assert.ok(
+        fs.statSync(coverPath).size <= 25 * 1024,
+        `${exam.id} cover exceeds 25KB: ${coverPath}`
+      );
+
+      if (exam.latexUrl) {
+        const texPath = path.join(ROOT, 'public', exam.latexUrl.replace(/^\//, ''));
+        assert.ok(fs.existsSync(texPath), `${exam.id} LaTeX file missing: ${texPath}`);
+        const tex = fs.readFileSync(texPath, 'utf8');
+        assert.equal(
+          /qriosity|discord\.gg/i.test(tex),
+          false,
+          `${exam.id} contains watermark in ${exam.latexUrl}`
+        );
+
+        const nums = [...tex.matchAll(/\\item\[(\d{1,3})\.?\]/g)].map((m) => Number(m[1]));
+        assert.equal(
+          nums.length,
+          new Set(nums).size,
+          `${exam.id} has duplicate \\item[N.] question numbers`
+        );
+
+        const qNums = new Set(exam.questions.map((q) => q.number));
+        for (const n of nums) {
+          assert.ok(
+            qNums.has(n),
+            `${exam.id} LaTeX question ${n} is missing from qSpec questions`
+          );
+        }
+      }
+    }
+  });
+
+  it('keeps ALLOWED_DRIVE_MEDIA server-only and forbids removed TTS/exam-gen API routes (AGENTS.md)', () => {
+    assert.ok(Object.keys(ALLOWED_DRIVE_MEDIA).length > 500, 'Server allowlist must remain populated');
+    assert.equal(
+      Object.hasOwn(ALLOWED_DRIVE_MEDIA, 'constructor'),
+      false,
+      'Prototype property lookup must not match allowlist'
+    );
+    const forbiddenRoutes = [
+      'src/app/api/tutor-tts/route.ts',
+      'src/app/api/exam-pdf-scan/route.ts',
+      'src/app/api/exam-latex-typeset/route.ts',
+      'scripts/vieneu-tts-server.py',
+    ];
+    for (const rel of forbiddenRoutes) {
+      assert.equal(
+        fs.existsSync(path.join(ROOT, rel)),
+        false,
+        `Forbidden AGENTS.md file still exists: ${rel}`
+      );
+    }
+  });
+});

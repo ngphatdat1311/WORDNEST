@@ -401,7 +401,7 @@ export function UpdateNoticeModal({
               <div className="flex items-center gap-2 flex-wrap">
                 <span
                   className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green)' }}
+                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                 >
                   {isInstalling
                     ? 'Đang cài đặt'
@@ -425,7 +425,7 @@ export function UpdateNoticeModal({
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
                 Phiên bản hiện tại: <strong className="font-semibold">v{state.currentVersion || '—'}</strong> →{' '}
-                <strong className="font-semibold" style={{ color: 'var(--green)' }}>
+                <strong className="font-semibold" style={{ color: 'var(--green-text)' }}>
                   v{state.latestVersion || 'mới'}
                 </strong>
               </p>
@@ -433,9 +433,12 @@ export function UpdateNoticeModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={isInstalling}
+            onClick={() => {
+              if (!isInstalling) onClose();
+            }}
             aria-label="Đóng thông báo cập nhật"
-            className="p-1.5 rounded-xl border cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+            className="p-1.5 rounded-xl border cursor-pointer shrink-0 opacity-75 hover:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
             style={{ borderColor: 'var(--border)', color: 'var(--text3)', backgroundColor: 'var(--card)' }}
           >
             <X className="w-4 h-4" />
@@ -456,7 +459,7 @@ export function UpdateNoticeModal({
               {sections.map((sec, sIdx) => (
                 <div key={sIdx} className="space-y-2">
                   {sec.heading && (
-                    <h4 className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                    <h4 className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
                       {sec.heading}
                     </h4>
                   )}
@@ -473,7 +476,7 @@ export function UpdateNoticeModal({
                         <div className="flex items-start gap-2">
                           <CheckCircle2
                             className="w-4 h-4 shrink-0 mt-0.5"
-                            style={{ color: 'var(--green)' }}
+                            style={{ color: 'var(--green-text)' }}
                           />
                           <div className="min-w-0 flex-1 space-y-1">
                             <p>
@@ -520,7 +523,7 @@ export function UpdateNoticeModal({
             style={{
               backgroundColor: 'var(--green-soft)',
               borderColor: 'var(--green-border)',
-              color: 'var(--green)',
+              color: 'var(--green-text)',
             }}
           >
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
@@ -536,7 +539,7 @@ export function UpdateNoticeModal({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             >
               <div className="flex items-center justify-between text-xs font-medium gap-2">
-                <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent-text)' }}>
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   <span>
                     {isInstalling
@@ -581,7 +584,7 @@ export function UpdateNoticeModal({
               style={{
                 backgroundColor: 'var(--red-soft)',
                 borderColor: 'var(--red)',
-                color: 'var(--red)',
+                color: 'var(--red-text)',
               }}
             >
               {state.error}

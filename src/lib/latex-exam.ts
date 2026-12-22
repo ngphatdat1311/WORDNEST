@@ -250,14 +250,21 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
   };
 
   while (i < raw.length) {
-    // Inline math $...$
+    // Inline math $...$ — guard against plain currency like "$50 to $75" or "$1,200"
     if (raw[i] === '$' && raw[i - 1] !== '\\') {
       const end = raw.indexOf('$', i + 1);
       if (end !== -1) {
-        flushBuf();
-        nodes.push({ kind: 'math', value: formatSimpleMath(raw.slice(i + 1, end)) });
-        i = end + 1;
-        continue;
+        const inner = raw.slice(i + 1, end);
+        const looksLikeCurrency =
+          /^\d[\d,.]*(?:\s|$)/.test(inner) &&
+          !/[\\^_=+*<>]/.test(inner) &&
+          (/\s+[a-zA-Z]{2,}/.test(inner) || inner.length > 40);
+        if (inner.trim() && !looksLikeCurrency) {
+          flushBuf();
+          nodes.push({ kind: 'math', value: formatSimpleMath(inner) });
+          i = end + 1;
+          continue;
+        }
       }
     }
 
@@ -291,7 +298,10 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
             flushBuf();
             const { content, nextIdx: endIdx } = readBracedGroup(raw, nextIdx);
             const safeSrc = content.trim();
-            if (safeSrc.startsWith('/') || safeSrc.startsWith('https://')) {
+            if (
+              (safeSrc.startsWith('/') && !safeSrc.startsWith('//')) ||
+              safeSrc.startsWith('https://')
+            ) {
               nodes.push({ kind: 'image', src: safeSrc, caption: caption || undefined });
             }
             i = endIdx;
@@ -409,7 +419,8 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       });
     };
 
-    for (const rawLine of chunkLines) {
+    for (let ci = 0; ci < chunkLines.length; ci++) {
+      const rawLine = chunkLines[ci];
       const line = rawLine.trim();
       if (!line) {
         flushPara();
@@ -418,6 +429,35 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       if (/^\\(hrule|hline|newpage|clearpage)\b/.test(line)) {
         flushPara();
         out.push({ id: nextId('hr'), kind: 'rule' });
+        continue;
+      }
+      const nestedListStart = line.match(/^\\begin\{(enumerate|itemize)\}/);
+      if (nestedListStart) {
+        flushPara();
+        const envName = nestedListStart[1];
+        const ordered = envName === 'enumerate';
+        const items: Array<{ label?: string; inlines: LatexInlineNode[] }> = [];
+        let curLabel: string | undefined;
+        let curText = '';
+        ci++;
+        while (ci < chunkLines.length && !chunkLines[ci].trim().startsWith(`\\end{${envName}}`)) {
+          const l = chunkLines[ci].trim();
+          const itemM = l.match(/^\\item(?:\[([^\]]+)\])?\s*([\s\S]*)$/);
+          if (itemM) {
+            if (curText || curLabel) {
+              items.push({ label: curLabel, inlines: parseLatexInlines(curText.trim()) });
+            }
+            curLabel = itemM[1] ? unescapeLatex(itemM[1].trim()) : undefined;
+            curText = itemM[2] || '';
+          } else if (l) {
+            curText += (curText ? ' ' : '') + l;
+          }
+          ci++;
+        }
+        if (curText || curLabel) {
+          items.push({ label: curLabel, inlines: parseLatexInlines(curText.trim()) });
+        }
+        out.push({ id: nextId('list'), kind: 'list', ordered, items });
         continue;
       }
       const secMatch = line.match(/^\\(section|subsection)\*?\{([\s\S]+)\}$/);
@@ -475,7 +515,10 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
     if (imgM) {
       flushLoose();
       const safeSrc = imgM[2].trim();
-      if (safeSrc.startsWith('/') || safeSrc.startsWith('https://')) {
+      if (
+        (safeSrc.startsWith('/') && !safeSrc.startsWith('//')) ||
+        safeSrc.startsWith('https://')
+      ) {
         blocks.push({
           id: nextId('img'),
           kind: 'image',
@@ -572,4 +615,45 @@ export function extractPlainTextFromLatex(source: string): string {
     .replace(/\\([%$#&_{}])/g, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+/**
+ * Extracts a targeted plain-text window centered around `questionNumber` so Thầy Tấn Tài
+ * always sees 100% of the active question AND its preceding reading passage/conversation
+ * even in 270 KB TOEIC/IELTS .tex files (fixing the 76.2% blind-spot of .slice(0, 7200)!).
+ */
+export function extractQuestionWindowFromLatex(
+  source: string,
+  questionNumber: number,
+  budgetChars = 6500
+): string {
+  const plain = extractPlainTextFromLatex(source);
+  if (plain.length <= budgetChars) return plain;
+
+  const qStr = String(questionNumber);
+  // Match "\n195. " or "\n195 " or "Question 195"
+  const qRe = new RegExp(`(?:^|\\n)\\s*(?:Question\\s+)?${qStr}\\.?\\s+`, 'i');
+  const match = qRe.exec(plain);
+  if (!match) {
+    return plain.slice(0, budgetChars);
+  }
+
+  // Give ~65% of the budget BEFORE the question (captures the full Part 6/7 passage or IELTS reading text)
+  // and ~35% AFTER the question (captures all options A-D and adjacent sibling questions).
+  const beforeBudget = Math.floor(budgetChars * 0.65);
+  const afterBudget = budgetChars - beforeBudget;
+  let start = Math.max(0, match.index - beforeBudget);
+  let end = Math.min(plain.length, match.index + afterBudget);
+
+  // Snap to newline boundaries so we never cut mid-word
+  if (start > 0) {
+    const nl = plain.indexOf('\n', start);
+    if (nl !== -1 && nl < match.index) start = nl + 1;
+  }
+  if (end < plain.length) {
+    const nl = plain.lastIndexOf('\n', end);
+    if (nl > match.index) end = nl;
+  }
+
+  return plain.slice(start, end).trim();
 }

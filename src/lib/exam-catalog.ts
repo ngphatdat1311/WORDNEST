@@ -22,7 +22,7 @@ export interface TeacherPersonaMeta {
   systemTonePrompt: string;
 }
 
-const HUY_FORUM_PERSONA: TeacherPersonaMeta = {
+const TAN_TAI_PERSONA: TeacherPersonaMeta = {
   id: 'minh',
   name: 'Thầy Tấn Tài',
   roleVi: 'Mentor IELTS / TOEIC Thực Chiến (1-1 Trực Tiếp)',
@@ -32,15 +32,15 @@ const HUY_FORUM_PERSONA: TeacherPersonaMeta = {
   accentColor: '#1E5648',
   bgTint: '#E2F1EC',
   greetingVi:
-    'Rồi chào bạn nha! Hôm nay mình ngồi đây làm chung bộ đề này luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc bấm Micro nói thẳng với mình, mình gỡ cùng bạn ha!',
+    'Rồi chào bạn nha! Hôm nay mình ngồi đây làm chung bộ đề này luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc gõ trực tiếp với mình, mình gỡ cùng bạn ha!',
   systemTonePrompt:
-    'Bạn là Thầy Tấn Tài — mentor IELTS/TOEIC 9.0 nói chuyện trực tiếp 1-1 theo phong cách Huy Forum (thẳng thắn, gần gũi, năng lượng, thực chiến). Xưng "mình" hoặc "thầy", gọi học viên là "bạn". QUY TẮC SỐNG CÒN: TUYỆT ĐỐI KHÔNG viết văn mẫu kiểu sách giáo khoa hay tra Google (cấm kiểu "Đáp án là X. Trong đoạn A, cụm Y có nghĩa là..."). Hãy nói bằng KHẨU NGỮ TỰ NHIÊN như hai người đang ngồi đối diện trò chuyện thật: câu ngắn có nhịp thở, dùng từ nối đời thường ("Rồi ok", "Ê khoan nha", "Nè nhìn kỹ chỗ này đi", "Thấy cấn chỗ nào không?", "Ừa chuẩn bài luôn!"), luôn TƯƠNG TÁC HỎI NGƯỢC hoặc gợi chuyện để học viên đáp lại chứ không độc thoại một chiều!',
+    'Bạn là Thầy Tấn Tài — mentor IELTS/TOEIC 9.0 đồng hành 1-1 thực chiến (thẳng thắn, gần gũi, rõ ý, bám sát đề). Xưng "mình" hoặc "thầy", gọi học viên là "bạn". Trả lời trực diện, ngắn gọn, có dẫn chứng ngay trên đề thay vì văn mẫu dài dòng.',
 };
 
 export const TEACHER_PERSONAS: Record<TeacherPersonaId, TeacherPersonaMeta> = {
-  mai: HUY_FORUM_PERSONA,
-  minh: HUY_FORUM_PERSONA,
-  alex: HUY_FORUM_PERSONA,
+  mai: TAN_TAI_PERSONA,
+  minh: TAN_TAI_PERSONA,
+  alex: TAN_TAI_PERSONA,
 };
 
 export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
@@ -49,7 +49,7 @@ export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   voiceId: 'namminh_vi',
   voicePresetV28: true,
   vieneuVoice: 'Adam',
-  voiceEnabled: true,
+  voiceEnabled: false,
   voiceRate: 1.0,
   autoAnnotate: true,
   avatarPlacement: 'pinned',
@@ -917,7 +917,9 @@ export function normalizeExamAnswer(raw: string): string {
   return String(raw || '')
     .trim()
     .toLowerCase()
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(/[.,;:!?]+$/g, '')
+    .trim();
 }
 
 export function isQuestionAnswerCorrect(q: ExamQuestion, userAnswer: string): boolean {
@@ -931,10 +933,30 @@ export function isQuestionAnswerCorrect(q: ExamQuestion, userAnswer: string): bo
   return normalizeExamAnswer(q.correctAnswer) === cleanUser;
 }
 
-export function convertRatioToIeltsBand(ratio: number): number {
+export function convertRatioToIeltsBand(
+  ratio: number,
+  skill: 'reading' | 'listening' = 'reading'
+): number {
   const clamped = Math.max(0, Math.min(1, ratio));
-  // Standard IELTS Academic Reading band mapping (scaled from 40 questions)
   const eq40 = Math.round(clamped * 40);
+  if (skill === 'listening') {
+    // Official IELTS Listening 40-question band conversion
+    if (eq40 >= 39) return 9.0;
+    if (eq40 >= 37) return 8.5;
+    if (eq40 >= 35) return 8.0;
+    if (eq40 >= 32) return 7.5;
+    if (eq40 >= 30) return 7.0;
+    if (eq40 >= 26) return 6.5;
+    if (eq40 >= 23) return 6.0;
+    if (eq40 >= 18) return 5.5;
+    if (eq40 >= 16) return 5.0;
+    if (eq40 >= 13) return 4.5;
+    if (eq40 >= 10) return 4.0;
+    if (eq40 >= 6) return 3.5;
+    if (eq40 >= 4) return 3.0;
+    return eq40 > 0 ? 2.5 : 0;
+  }
+  // Standard IELTS Academic Reading band mapping (scaled from 40 questions)
   if (eq40 >= 39) return 9.0;
   if (eq40 >= 37) return 8.5;
   if (eq40 >= 35) return 8.0;
@@ -951,18 +973,46 @@ export function convertRatioToIeltsBand(ratio: number): number {
   return eq40 > 0 ? 2.5 : 0;
 }
 
+function interpolateEtsTable(raw100: number, anchors: ReadonlyArray<readonly [number, number]>): number {
+  const x = Math.max(0, Math.min(100, raw100));
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const [x0, y0] = anchors[i];
+    const [x1, y1] = anchors[i + 1];
+    if (x >= x0 && x <= x1) {
+      const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      const val = y0 + t * (y1 - y0);
+      return Math.max(5, Math.min(495, Math.round(val / 5) * 5));
+    }
+  }
+  return 495;
+}
+
+// Non-linear ETS TOEIC 2020-2024 Listening & Reading calibration anchors (raw /100 -> scaled 5..495)
+const ETS_LISTENING_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [0, 5], [7, 5], [15, 45], [25, 95], [35, 145], [45, 200],
+  [55, 260], [65, 325], [75, 390], [85, 450], [93, 495], [100, 495],
+];
+const ETS_READING_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [0, 5], [10, 5], [20, 45], [30, 95], [40, 150], [50, 210],
+  [60, 270], [70, 330], [80, 390], [90, 450], [97, 495], [100, 495],
+];
+
+export function convertRatioToToeicListeningScaled(ratio: number): number {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return interpolateEtsTable(clamped * 100, ETS_LISTENING_ANCHORS);
+}
+
 export function convertRatioToToeicReadingScaled(ratio: number): number {
   const clamped = Math.max(0, Math.min(1, ratio));
-  // Single-section TOEIC Reading scaled score (5..495 in steps of 5)
-  const raw = 5 + clamped * 490;
-  return Math.max(5, Math.min(495, Math.round(raw / 5) * 5));
+  return interpolateEtsTable(clamped * 100, ETS_READING_ANCHORS);
 }
 
 export function convertRatioToToeicScaled(ratio: number): number {
   const clamped = Math.max(0, Math.min(1, ratio));
-  // Projected full LR score (10..990 in steps of 5)
-  const raw = 10 + clamped * 980;
-  return Math.max(10, Math.min(990, Math.round(raw / 5) * 5));
+  return Math.max(
+    10,
+    Math.min(990, convertRatioToToeicListeningScaled(clamped) + convertRatioToToeicReadingScaled(clamped))
+  );
 }
 
 export function gradeExamAttempt(params: {
@@ -1020,27 +1070,39 @@ export function gradeExamAttempt(params: {
     }
   }
 
+  const answeredCount = Object.values(answers).filter((v) => v.trim()).length;
+  const unkeyed = keyedCount === 0;
   const totalCount = keyedCount > 0 ? keyedCount : exam.questions.length;
   const ratio = keyedCount > 0 ? correctCount / keyedCount : 0;
+  const isToeicListeningOnly =
+    exam.track === 'toeic_lr' &&
+    (exam.skill === 'listening' ||
+      exam.questions.every((q) => /part\s*[1-4]\b|listening/i.test(q.partLabel)));
   const isToeicReadingOnly =
     exam.track === 'toeic_lr' &&
-    exam.questions.every((q) => !/part\s*[1-4]\b|listening/i.test(q.partLabel));
+    !isToeicListeningOnly &&
+    (exam.skill === 'reading' ||
+      exam.questions.every((q) => !/part\s*[1-4]\b|listening/i.test(q.partLabel)));
   const numericScore =
-    keyedCount === 0
+    unkeyed
       ? 0
       : exam.track === 'ielts_academic'
-        ? convertRatioToIeltsBand(ratio)
-        : isToeicReadingOnly
-          ? convertRatioToToeicReadingScaled(ratio)
-          : convertRatioToToeicScaled(ratio);
+        ? convertRatioToIeltsBand(ratio, exam.skill === 'listening' ? 'listening' : 'reading')
+        : isToeicListeningOnly
+          ? convertRatioToToeicListeningScaled(ratio)
+          : isToeicReadingOnly
+            ? convertRatioToToeicReadingScaled(ratio)
+            : convertRatioToToeicScaled(ratio);
   const scoreLabel =
-    keyedCount === 0
-      ? `Đã hoàn thành (${Object.values(answers).filter((v) => v.trim()).length}/${exam.questions.length} câu)`
+    unkeyed
+      ? `Đã hoàn thành ${answeredCount}/${exam.questions.length} câu (Chưa có key tự chấm)`
       : exam.track === 'ielts_academic'
         ? `Band ${numericScore.toFixed(1)}`
-        : isToeicReadingOnly
-          ? `TOEIC Reading ~${numericScore}/495`
-          : `TOEIC ~${numericScore}/990`;
+        : isToeicListeningOnly
+          ? `TOEIC Listening ~${numericScore}/495`
+          : isToeicReadingOnly
+            ? `TOEIC Reading ~${numericScore}/495`
+            : `TOEIC ~${numericScore}/990`;
 
   const summary: ExamAttemptSummary = {
     id: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1050,6 +1112,8 @@ export function gradeExamAttempt(params: {
     mode,
     correctCount,
     totalCount,
+    answeredCount,
+    unkeyed: unkeyed || undefined,
     scoreLabel,
     numericScore,
     durationSec: Math.max(1, Math.round(durationSec)),
@@ -1064,25 +1128,40 @@ export function gradeExamAttempt(params: {
  * Extracts a quoted or English target word/phrase that the learner is asking about
  * (e.g., "Từ soaring land prices nghĩa là gì?" -> "soaring land prices").
  */
+const VI_DIACRITIC_RE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+const VI_UNACCENTED_STOPWORDS = new Set([
+  'tu', 'cum', 'cau', 'chu', 'nghia', 'la', 'gi', 'vay', 'thay', 'oi', 'nha', 'nhe',
+  'dich', 'giup', 'em', 'minh', 'voi', 'cho', 'hoi', 'xem', 'giai', 'thich', 'sang',
+  'tieng', 'viet', 'dap', 'an', 'dung', 'sai', 'noi', 'thang', 'ra', 'di', 'sao',
+  'khong', 'ko', 'duoc', 'dc', 'nay', 'kia', 'day', 'tai', 'vi', 'ban', 'chot', 'luon',
+  'what', 'does', 'mean', 'meaning', 'of', 'the', 'is', 'in', 'vietnamese',
+]);
+
 export function extractQueriedEnglishTerm(studentMessage?: string): string | null {
   if (!studentMessage) return null;
   const quoted = studentMessage.match(/["'“”‘’`]([^"'“”‘’`]{2,80})["'“”‘’`]/);
-  if (quoted && /[A-Za-z]{2,}/.test(quoted[1])) {
+  if (quoted && /[A-Za-z]{2,}/.test(quoted[1]) && !VI_DIACRITIC_RE.test(quoted[1])) {
     return quoted[1].trim();
   }
-  const cleaned = studentMessage
-    .replace(
-      /\b(từ|cụm|câu|chữ|nghĩa|là|gì|vậy|thầy|ơi|nha|nhé|dịch|giúp|em|mình|với|cho|hỏi|xem|giải|thích|sang|tiếng|việt|meaning|of|what|does|mean)\b/gi,
-      ' '
-    )
-    .replace(/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/gi, ' ')
-    .replace(/[^A-Za-z0-9'\-\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (cleaned.length >= 2 && /[A-Za-z]{2,}/.test(cleaned)) {
-    return cleaned.slice(0, 70);
+  // Tokenize BEFORE filtering so Vietnamese words with diacritics are dropped whole,
+  // never shredded into consonant gibberish like "p n ng l g N i th ng ra i"!
+  const rawTokens = studentMessage
+    .replace(/[?!.,;:()[\]{}]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const englishTokens: string[] = [];
+  for (const tok of rawTokens) {
+    if (VI_DIACRITIC_RE.test(tok)) continue;
+    if (!/^[A-Za-z][A-Za-z'\-]{1,}$/.test(tok)) continue;
+    const low = tok.toLowerCase();
+    if (VI_UNACCENTED_STOPWORDS.has(low)) continue;
+    // Must contain at least one English vowel
+    if (!/[aeiouy]/i.test(low)) continue;
+    englishTokens.push(tok);
   }
-  return null;
+  if (englishTokens.length === 0) return null;
+  const joined = englishTokens.join(' ').trim();
+  return joined.length >= 2 ? joined.slice(0, 70) : null;
 }
 
 /**

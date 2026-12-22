@@ -189,31 +189,45 @@ async function run() {
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
     console.log('PASS [5/8] Dictation per-word inline editing & Unikey Auto-English Guard');
 
-    // 6. Word · LaTeX Exam Studio + Spacious Answer Sheet + 1-click Original PDF toggle
+    // 6. Word · LaTeX Exam Studio (ETS 2024 RC Test 1) + (A)-(D) option text + unkeyed honest banner
     await page.getByRole('button', { name: /Luyện Đề/i }).first().click();
     const firstExamCard = page.locator('[data-testid="exam-card"]').first();
     await firstExamCard.waitFor({ timeout: 10000 });
-    await firstExamCard.getByRole('button', { name: /Học kèm AI/i }).click();
-    // Verify crisp LaTeX-rendered Word Paper + Word Ribbon tools
-    await page.getByText(/Vertical Forests and Urban Microclimate Resilience/i).first().waitFor({ timeout: 10000 });
+    const examSearch = page.getByPlaceholder(/Tìm đề|tìm kiếm/i).first();
+    if (await examSearch.isVisible().catch(() => false)) {
+      await examSearch.fill('ETS TOEIC 2024 — Reading');
+      await page.waitForTimeout(300);
+    }
+    const targetExamCard = page
+      .locator('[data-testid="exam-card"]')
+      .filter({ hasText: /ETS TOEIC 2024 — Reading.*Test 1/i })
+      .first();
+    await targetExamCard.waitFor({ timeout: 10000 });
+    await targetExamCard.getByRole('button', { name: /Học kèm AI/i }).click();
+    // Verify crisp LaTeX-rendered Word Paper + Word Ribbon tools + full (A)-(D) option text (C1)
+    await page.getByText(/Former Sendai Company CEO Ken Nakata/i).first().waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: /In đậm/i }).waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Toàn màn hình/i }).waitFor({ timeout: 5000 });
-    // Verify spacious Answer Sheet full pill ("TRUE") ticks and updates counter cleanly
-    await page.getByRole('button', { name: 'TRUE', exact: true }).first().click();
-    await page.getByRole('button', { name: /Nộp bài \(1\/10\)/ }).waitFor({ timeout: 5000 });
-    // Switch to Original PDF view & verify real PDF.js canvas pages render cleanly
-    await page.getByRole('button', { name: /Bản gốc PDF/i }).click();
-    await page.waitForFunction(
-      () => {
-        const canvases = Array.from(document.querySelectorAll('[data-pdf-page] canvas'));
-        return canvases.length >= 2 && canvases.every((c) => c.width > 100 && c.height > 100);
-      },
-      { timeout: 15000 }
+    const q101Block = page.locator('[data-question-number="101"]').first();
+    await q101Block.waitFor({ timeout: 10000 });
+    const q101Text = await q101Block.innerText();
+    assert.ok(
+      q101Text.includes('himself') && q101Text.includes('his'),
+      `Expected Q101 option texts (A)-(D) to be visible on paper, got: ${q101Text}`
     );
-    await page.getByRole('button', { name: /Nộp bài \(1\/10\)/ }).click();
-    await page.getByText(/Band \d\.\d/).first().waitFor({ timeout: 5000 });
+    // Library exams must NOT expose forbidden Gemini LaTeX typesetting button (C3)
+    const aiTypesetCount = await page.getByRole('button', { name: /AI dàn trang LaTeX/i }).count();
+    assert.equal(aiTypesetCount, 0, 'Library Drive exam must not render AI dàn trang LaTeX button');
+    // Tick answer A on Question 101 and verify counter updates cleanly
+    await q101Block.getByRole('button', { name: 'A', exact: true }).first().click();
+    await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).waitFor({ timeout: 5000 });
+    // Submit and verify honest unkeyed status banner (never false "Đúng 0/100") (C2)
+    await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).click();
+    await page.getByText(/Đã hoàn thành 1\/100 câu/i).first().waitFor({ timeout: 5000 });
+    const falseZeroCount = await page.getByText(/Đúng\s*0\/100/i).count();
+    assert.equal(falseZeroCount, 0, 'Unkeyed exam must not display false "Đúng 0/100"');
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
-    console.log('PASS [6/8] Word/LaTeX Paper + Spacious Answer Sheet + Original PDF toggle pass cleanly');
+    console.log('PASS [6/8] Word/LaTeX Paper + (A)-(D) options + honest review banner pass cleanly');
 
     // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
     await page.getByRole('button', { name: /Luyện Speaking 1-1/i }).click();

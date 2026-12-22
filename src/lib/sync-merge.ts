@@ -48,10 +48,47 @@ function pickNewerWord(a: Partial<WordItem>, b: Partial<WordItem>): Partial<Word
     secondary = scoreA >= scoreB ? b : a;
   }
 
-  // Always preserve folder assignments when merging concurrent additions across devices
-  const mergedFolderIds = Array.from(
-    new Set([...(primary.folderIds || []), ...(secondary.folderIds || [])])
-  );
+  const pFolders = Array.isArray(primary.folderIds) ? primary.folderIds : [];
+  const sFolders = Array.isArray(secondary.folderIds) ? secondary.folderIds : [];
+  const hasDistinctTimestamps = (tsA > 0 || tsB > 0) && tsA !== tsB;
+  const isStrictFolderRemoval =
+    hasDistinctTimestamps &&
+    pFolders.length < sFolders.length &&
+    pFolders.every((id) => sFolders.includes(id));
+
+  // Respect explicit folder removal on a newer device while still unioning concurrent disjoint additions
+  const mergedFolderIds = isStrictFolderRemoval
+    ? [...pFolders]
+    : Array.from(new Set([...pFolders, ...sFolders]));
+
+  // Detect explicit resetLearningProgress() on the newer record so old SRS/seen stats don't create "Frankenstein" words
+  const isExplicitProgressReset =
+    hasDistinctTimestamps &&
+    safeNum(primary.mastery) === 0 &&
+    safeNum(primary.seen) === 0 &&
+    safeNum(primary.known) === 0 &&
+    safeNum(primary.srsReps) === 0 &&
+    !primary.srsLastReview;
+
+  if (isExplicitProgressReset) {
+    return {
+      ...secondary,
+      ...primary,
+      phonetic: primary.phonetic || secondary.phonetic || '',
+      example: primary.example || secondary.example || '',
+      meaning: primary.meaning || secondary.meaning || '',
+      folderIds: mergedFolderIds,
+      mastery: 0,
+      seen: 0,
+      known: 0,
+      srsReps: 0,
+      srsInterval: undefined,
+      srsDue: undefined,
+      srsStability: undefined,
+      srsDifficulty: undefined,
+      srsLastReview: undefined,
+    };
+  }
 
   return {
     ...secondary,
@@ -536,7 +573,7 @@ export function mergeWordNestBackups(
   });
 
   return {
-    version: '2.8.0',
+    version: '2.8.1',
     exportedAt: new Date().toISOString(),
     words: mergedWords,
     folders,

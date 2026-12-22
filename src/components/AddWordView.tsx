@@ -205,7 +205,7 @@ export function AddWordView() {
               {lookupStatus === 'done' && (
                 <span
                   className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green)' }}
+                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                 >
                   <Sparkles className="w-3 h-3" /> Đã điền tự động
                 </span>
@@ -289,7 +289,7 @@ export function AddWordView() {
                   style={{
                     backgroundColor: 'var(--bg2)',
                     borderColor: 'var(--border)',
-                    color: 'var(--accent)',
+                    color: 'var(--accent-text)',
                   }}
                   title="Nghe phát âm"
                 >
@@ -397,7 +397,7 @@ export function AddWordView() {
                 style={{
                   backgroundColor: 'var(--bg2)',
                   borderColor: 'var(--border)',
-                  color: 'var(--accent)',
+                  color: 'var(--accent-text)',
                 }}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ export function AddWordView() {
       <div className="bg-warm-card rounded-3xl p-5 sm:p-6 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BookMarked className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <BookMarked className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             <h2 className="font-serif-display font-semibold text-base">
               Bộ từ vựng mẫu chuẩn lộ trình (Nạp 1 chạm)
             </h2>
@@ -506,7 +506,7 @@ export function AddWordView() {
                     <span className="font-semibold text-sm leading-snug">{pack.title}</span>
                     <span
                       className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap mt-0.5"
-                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                     >
                       {pack.badge}
                     </span>
@@ -549,7 +549,7 @@ export function AddWordView() {
       {/* Bulk Add Card (Compatible with WordNest v1 syntax) */}
       <div className="bg-warm-card rounded-3xl p-5 sm:p-6 space-y-3.5">
         <div className="flex items-center gap-2">
-          <Plus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+          <Plus className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
           <h2 className="font-serif-display font-semibold text-base">
             Thêm nhanh nhiều từ (mỗi dòng 1 từ)
           </h2>
@@ -590,7 +590,7 @@ export function AddWordView() {
             type="button"
             onClick={handleBulkSubmit}
             className="px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+            style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}
           >
             <Upload className="w-3.5 h-3.5" />
             Thêm hàng loạt

@@ -43,7 +43,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div className="max-w-xl mx-auto my-8 bg-warm-card rounded-3xl p-8 text-center space-y-4">
         <div
           className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
-          style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red)' }}
+          style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
         >
           <AlertTriangle className="w-6 h-6" />
         </div>

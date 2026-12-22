@@ -150,7 +150,7 @@ export function AudioUploadModal({
       >
         <div className="flex items-center justify-between">
           <h3 className="font-serif-display font-semibold text-lg flex items-center gap-2">
-            <FileAudio className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            <FileAudio className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
             Nạp Audio MP3 + Phụ đề (IELTS / DOL)
           </h3>
           <button
@@ -206,7 +206,7 @@ export function AudioUploadModal({
             className="rounded-xl p-3 border-2 border-dashed flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)' }}
           >
-            <FileEdit className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            <FileEdit className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
             <span className="text-xs font-semibold">Tải file .SRT / .VTT / .LRC</span>
             <input
               type="file"

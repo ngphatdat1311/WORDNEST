@@ -10,6 +10,23 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.1] - 2026-12-22
+
+- **Khôi Phục Toàn Diện Phòng Luyện Đề, Kho 59 Bộ Đề LaTeX & `PdfExamViewer`**:
+  - **Hiển thị đầy đủ 100% đáp án `(A)/(B)/(C)/(D)` trên toàn bộ kho đề LaTeX**: Khắc phục lỗi cắt trắng văn bản lựa chọn ở `WordPaperEditor`, gỡ cờ `isCustomPdf: true` khỏi đề thư viện (ẩn nút dàn trang AI trái quy chuẩn, bật lại chế độ đồng hành chủ động của Thầy Tấn Tài), và hiển thị trạng thái nộp bài trung thực khi đề chưa có key tự chấm.
+  - **Tái chuẩn hóa tài nguyên đề thi**: Gỡ sạch **473** watermark (`Qriosity`/`Discord`/`Zalo`), khử **414** câu trùng lặp, xóa 3 tệp `.txt` rác (`314 KB`), lọc sạch lời giải tiếng Hàn khỏi transcript YBM, nén **15/15** ảnh bìa về `< 25 KB`, bổ sung đủ ảnh bìa `100%` và đồng bộ `qSpec` khớp `100%` với số câu trong `.tex`.
+  - **Nâng cấp `PdfExamViewer`, Thang điểm ETS/IELTS & Mock Mode**: Lazy-index text layer từ trang 9..N giúp bôi đen mượt trên sách 300+ trang, thêm nút **Thử lại** khi tải Drive lỗi, ẩn tuyệt đối `Script`/`Đáp án` ở chế độ Thi thử (`Mock`), chống rò rỉ audio khi đổi track, áp dụng bảng quy đổi phi tuyến chuẩn ETS (Listening `/495`, Reading `/495`) & tách bảng Band IELTS Listening vs Reading, và hỗ trợ tiền tệ `$50–$75` + danh sách lồng nhau trong `\begin{exambox}`.
+- **Nâng Cấp AI Thầy Tấn Tài, Tuân Thủ 100% `AGENTS.md` & Chuẩn Hóa Động Cơ Học Tập**:
+  - **Xóa điểm mù `76.2%` đề thi**: Cửa sổ ngữ cảnh `extractQuestionWindowFromLatex` giúp Thầy Tấn Tài luôn nhìn thấy 100% câu đang làm (kể cả Q195–200), gửi song song cả thân câu hỏi lẫn transcript Listening, tối ưu prompt bỏ xung đột JSON/`<en>` và bật `thinkingBudget: 0` cho chế độ nhanh.
+  - **Sửa lỗi cắt chuỗi tiếng Việt chế độ Offline & chấm IELTS Writing/Speaking**: Không còn băm câu hỏi tiếng Việt thành chuỗi rác; ép `estimatedBand` theo trung bình 4 tiêu chí chuẩn IELTS.
+  - **Gỡ sạch TTS thầy & route gen đề theo `AGENTS.md`**: Xóa `/api/tutor-tts`, `/api/exam-pdf-scan`, `/api/exam-latex-typeset`, `vieneu-tts-server.py`, `PdfExamImportModal.tsx`, `ResourceLibrarySection.tsx`.
+  - **Sửa thuật toán lõi FSRS v5, Sync Merge, IME Guard, Dictation & CEFR**: Chống lạm phát stability trong ngày, chống từ "Frankenstein" sau reset tiến độ, sửa Unikey `"thís" → "this"`, che từ Unicode (`café`), tối ưu `evaluateShadowing` và phân loại CEFR từ ghép/trạng từ `-ly`.
+- **Chống Mất Dữ Liệu, Bảo Mật, Electron Desktop, PWA Offline & WCAG 2.1 AA**:
+  - **Bảo vệ dữ liệu tuyệt đối**: Chặn `secret-store` xóa `wordnest-secrets.enc` khi update/setup vault; đồng bộ đa tab qua `BroadcastChannel` (hết ghi đè mất từ); tự cách ly & phục hồi khi `localStorage` hỏng JSON; chuẩn hóa phòng vệ slice khi hydrate; khóa race condition refresh token Supabase trong `navigator.locks`; sửa lỗi `||` nuốt auto-sync.
+  - **Vá 5 lỗ hổng bảo mật**: Khóa `ELECTRON_DEV_URL` chỉ cho loopback ở dev; chặn giả mạo `cf-connecting-ip`/`cf-ray` vượt rate-limit & IPv6 lỗi `::::`; dùng `Object.hasOwn` cho allowlist Drive; khóa đích `X-WordNest-Token` & xóa port-scanning oracle; chặn URL ảnh `//...` trong LaTeX.
+  - **Gia cố Desktop, PWA Offline & Tối ưu Bundle**: Giải phóng `SingleInstanceLock` trước khi relaunch bản macOS mới & dọn `mac-stage-*`; thêm `runtimeKeyReady` và giới hạn `unlockDirAndFiles` chỉ trên `*.wnbak`; tách `4.589` dòng `ALLOWED_DRIVE_MEDIA` sang server-only; nén `favicon.ico` (`364 KB → 2 KB`); tách `<ExamCountdownTimer />`; request coalescing cho `/api/lookup`; cache toàn bộ tài nguyên phòng thi trong `/sw.js` (tắt SW trên Electron).
+  - **Hoàn thiện UI/UX & WCAG 2.1 AA**: Nâng cấp **203** token màu chữ Dark Mode đạt chuẩn tương phản AA, xóa tràn ngang `+384px` tại `1024×768`, nâng kích thước vùng chạm mobile, nối `Quiz`/`Spelling` vào FSRS v5, và mở rộng kiểm thử tự động lên **133/133 unit tests** + **8/8 Playwright E2E** xanh 100%.
+
 ## [2.8.0] - 2026-12-22
 
 - **Kho 60 Bộ Đề Thi Thật Chuẩn LaTeX Tĩnh, Ảnh Bìa Sách Thật & Ảnh Tranh Part 1 Trực Tiếp Trên Đề**:

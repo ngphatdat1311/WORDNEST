@@ -309,7 +309,7 @@ export function InlineQuestionAnswerControls({
               onAskTeacherQuestion(qIndex, question);
             }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
-            style={{ borderColor: '#D1D5DB', color: '#1E5648' }}
+            style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
             title={`Hỏi Thầy Tấn Tài giải thích & gạch đề Câu ${question.number}`}
           >
             <Sparkles className="w-3 h-3" />
@@ -352,7 +352,7 @@ export function ListeningAudioBar({
     }
   }, [rate, trackIdx]);
 
-  // Release decoded audio buffer cleanly on unmount so switching exams never leaks MP3 memory
+  // Release decoded audio buffer cleanly on track change & unmount so switching tracks/exams never leaks MP3 audio
   useEffect(() => {
     const el = audioRef.current;
     return () => {
@@ -366,7 +366,7 @@ export function ListeningAudioBar({
         }
       }
     };
-  }, []);
+  }, [activeTrack?.url]);
 
   if (tracks.length === 0) return null;
 
@@ -445,42 +445,44 @@ export function ListeningAudioBar({
         </select>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        {controls.transcriptPdfUrl && (
-          <a
-            href={controls.transcriptPdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
-            title="Mở file Transcript PDF"
-          >
-            <ExternalLink className="w-3 h-3" />
-            Script
-          </a>
-        )}
-        {controls.answerKeyPdfUrl && (
-          <a
-            href={controls.answerKeyPdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
-            title="Mở file Đáp án PDF"
-          >
-            <ExternalLink className="w-3 h-3" />
-            Đáp án
-          </a>
-        )}
-        {onToggleTranscript && (
-          <button
-            type="button"
-            onClick={onToggleTranscript}
-            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
-          >
-            {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-            {showTranscript ? 'Ẩn' : 'Script'}
-          </button>
-        )}
-      </div>
+      {controls.mode !== 'mock' && (
+        <div className="flex items-center gap-1 shrink-0">
+          {controls.transcriptPdfUrl && (
+            <a
+              href={controls.transcriptPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
+              title="Mở file Transcript PDF"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Script
+            </a>
+          )}
+          {controls.answerKeyPdfUrl && (
+            <a
+              href={controls.answerKeyPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
+              title="Mở file Đáp án PDF"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Đáp án
+            </a>
+          )}
+          {onToggleTranscript && (
+            <button
+              type="button"
+              onClick={onToggleTranscript}
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
+            >
+              {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {showTranscript ? 'Ẩn' : 'Script'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -530,7 +532,7 @@ export function PdfInlineAnswerDock({
           style={{
             borderColor: 'var(--accent)',
             backgroundColor: 'var(--accent-soft)',
-            color: 'var(--accent)',
+            color: 'var(--accent-text)',
           }}
         >
           {controls.questions.map((item, idx) => {

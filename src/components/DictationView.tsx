@@ -42,7 +42,7 @@ const DictationPlayerStudio = dynamic(
     ssr: false,
     loading: () => (
       <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
         <span className="text-xs font-medium">Đang mở phòng luyện nghe...</span>
       </div>
     ),
@@ -65,9 +65,9 @@ type DurationFilter = 'all' | 'short' | 'medium' | 'long';
 type SortOption = 'featured' | 'views_desc' | 'sentences_desc' | 'duration_asc' | 'duration_desc';
 
 const LEVEL_STYLES: Record<string, { label: string; bg: string; color: string }> = {
-  easy: { label: 'Dễ (A2–B1)', bg: 'var(--green-soft)', color: 'var(--green)' },
+  easy: { label: 'Dễ (A2–B1)', bg: 'var(--green-soft)', color: 'var(--green-text)' },
   medium: { label: 'Trung bình (B1–B2)', bg: 'var(--gold-soft)', color: 'var(--gold)' },
-  hard: { label: 'Nâng cao (C1)', bg: 'var(--red-soft)', color: 'var(--red)' },
+  hard: { label: 'Nâng cao (C1)', bg: 'var(--red-soft)', color: 'var(--red-text)' },
 };
 
 export function DictationView() {
@@ -493,7 +493,7 @@ export function DictationView() {
       }
       return (
         <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto" style={{ color: 'var(--accent)' }} />
+          <Loader2 className="w-7 h-7 animate-spin mx-auto" style={{ color: 'var(--accent-text)' }} />
           <p className="font-serif-display text-lg font-medium">{activeLesson.title}</p>
           <p className="text-xs" style={{ color: 'var(--text3)' }}>
             Đang tải {getLessonSegmentCount(activeLesson)} câu phụ đề...
@@ -521,7 +521,7 @@ export function DictationView() {
         <div>
           <div
             className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full mb-2"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             <Headphones className="w-3.5 h-3.5" />
             DOL × YouTube Studio · 100% Full Video · Miễn phí không giới hạn
@@ -541,7 +541,7 @@ export function DictationView() {
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--accent)',
-            color: 'var(--accent)',
+            color: 'var(--accent-text)',
           }}
         >
           <FileAudio className="w-4 h-4" />
@@ -598,7 +598,7 @@ export function DictationView() {
             <div className="flex items-center justify-between gap-2 text-xs">
               <span
                 className="inline-flex items-center gap-1.5 font-medium min-w-0 truncate"
-                style={{ color: 'var(--accent)' }}
+                style={{ color: 'var(--accent-text)' }}
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 <span className="truncate">{loadStage || 'Đang phân tích video YouTube...'}</span>

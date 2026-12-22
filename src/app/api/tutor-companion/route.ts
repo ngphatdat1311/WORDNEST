@@ -116,26 +116,49 @@ function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: num
     .split(/[.!?]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const uniqueRatio =
-    words.length > 0
-      ? new Set(words.map((w) => w.toLowerCase().replace(/[^a-z']/g, ''))).size / words.length
+  const cleanWords = words.map((w) => w.toLowerCase().replace(/[^a-z']/g, '')).filter(Boolean);
+  const uniqueRatio = cleanWords.length > 0 ? new Set(cleanWords).size / cleanWords.length : 0;
+  // Coherence / real-prose heuristic: genuine English essays contain common function words (the, is, to, of, in, a, that, for, are, be...)
+  const commonFunctionWords = new Set([
+    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'to', 'of', 'in', 'on', 'for',
+    'with', 'that', 'this', 'it', 'as', 'by', 'from', 'or', 'and', 'but', 'not', 'have', 'has',
+    'can', 'will', 'would', 'should', 'they', 'their', 'we', 'our', 'people', 'more', 'than',
+  ]);
+  const functionHitRatio =
+    cleanWords.length > 0
+      ? cleanWords.filter((w) => commonFunctionWords.has(w)).length / cleanWords.length
       : 0;
+  const looksGibberishOrFragment =
+    functionHitRatio < 0.12 || sentences.length === 0 || (wordCount >= 20 && sentences.length === 1 && wordCount > 55);
+
   const linkers =
     essay.match(
       /\b(however|although|furthermore|moreover|consequently|therefore|nevertheless|whereas|in addition|on the other hand|for instance|for example|despite|while)\b/gi
     ) || [];
 
   const targetWords = /task 1/i.test(taskLabel) ? 150 : 250;
-  const tr = clampBand(wordCount >= targetWords * 0.85 ? 6.5 : wordCount >= 80 ? 6.0 : 5.5);
-  const cc = clampBand(linkers.length >= 3 ? 6.5 : linkers.length >= 1 ? 6.0 : 5.5);
-  const lr = clampBand(uniqueRatio >= 0.65 && wordCount >= 40 ? 6.5 : 5.5);
-  const gra = clampBand(sentences.length >= 2 && /\b(which|although|whereas|because|while|that)\b/i.test(essay) ? 6.5 : 5.5);
+  const tr = looksGibberishOrFragment
+    ? 3.0
+    : clampBand(wordCount >= targetWords * 0.85 ? 6.5 : wordCount >= 80 ? 5.5 : 4.5);
+  const cc = looksGibberishOrFragment
+    ? 3.0
+    : clampBand(linkers.length >= 3 && sentences.length >= 4 ? 6.5 : linkers.length >= 1 && sentences.length >= 2 ? 5.5 : 4.5);
+  const lr = looksGibberishOrFragment
+    ? 3.5
+    : clampBand(uniqueRatio >= 0.6 && wordCount >= 80 ? 6.0 : 5.0);
+  const gra = looksGibberishOrFragment
+    ? 3.0
+    : clampBand(sentences.length >= 3 && /\b(which|although|whereas|because|while|that)\b/i.test(essay) ? 6.0 : 5.0);
   const avg = Math.round(((tr + cc + lr + gra) / 4) * 2) / 2;
 
   const strengths: string[] = [];
-  if (linkers.length > 0) strengths.push(`Đã biết dùng từ nối mạch văn (${Array.from(new Set(linkers.map((l) => l.toLowerCase()))).slice(0, 3).join(', ')}).`);
-  if (uniqueRatio >= 0.65) strengths.push('Độ đa dạng từ vựng tốt, ít lặp từ đơn điệu.');
-  if (strengths.length === 0) strengths.push('Đã nêu được luận điểm chính bám đúng chủ đề bài viết.');
+  if (!looksGibberishOrFragment) {
+    if (linkers.length > 0) strengths.push(`Đã biết dùng từ nối mạch văn (${Array.from(new Set(linkers.map((l) => l.toLowerCase()))).slice(0, 3).join(', ')}).`);
+    if (uniqueRatio >= 0.6) strengths.push('Độ đa dạng từ vựng ổn, ít lặp từ đơn điệu.');
+    if (strengths.length === 0) strengths.push('Đã triển khai được câu hoàn chỉnh bằng tiếng Anh.');
+  } else {
+    strengths.push('Bài viết hiện chưa đủ cấu trúc câu học thuật mạch lạc — cần viết lại câu có chủ ngữ, động từ và luận điểm rõ ràng.');
+  }
 
   const fixes: Array<{ original: string; upgraded: string; reasonVi: string }> = [];
   const weakPhrases: Array<[RegExp, string, string]> = [
@@ -150,11 +173,11 @@ function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: num
       fixes.push({ original: hit[0], upgraded, reasonVi });
     }
   }
-  if (fixes.length === 0 && sentences[0]) {
+  if (fixes.length === 0 && sentences[0] && !looksGibberishOrFragment) {
     fixes.push({
       original: sentences[0].slice(0, 140),
-      upgraded: `It is widely argued that ${sentences[0].charAt(0).toLowerCase()}${sentences[0].slice(1, 140)}, particularly in modern educational contexts.`,
-      reasonVi: 'Mở đầu bằng cấu trúc khách quan học thuật giúp bài viết đạt chuẩn IELTS Writing Band 7.5+.',
+      upgraded: `It is widely argued that ${sentences[0].charAt(0).toLowerCase()}${sentences[0].slice(1, 140)}.`,
+      reasonVi: 'Mở đầu bằng cấu trúc khách quan học thuật giúp tăng điểm Grammatical Range & Task Response.',
     });
   }
 
@@ -163,15 +186,16 @@ function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: num
     estimatedBand: avg,
     wordCount,
     criteria: { taskResponse: tr, coherence: cc, lexical: lr, grammar: gra },
-    mentorReplyVi: `Mình vừa chấm nhanh bài ${taskLabel} dài ${wordCount} từ của bạn ở chế độ cục bộ nè! ${
-      wordCount < targetWords * 0.7
-        ? `Điểm cần lưu ý nhất là độ dài mới đạt ${wordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
-        : 'Độ dài và bố cục cơ bản đang đi đúng hướng rồi đó.'
-    } Bạn gắn thêm Gemini API Key trong mục Tiến Độ & Đồng Bộ để mình sửa chi tiết từng lỗi ngữ pháp và viết lại đoạn mẫu Band 8.0+ theo đúng ý bạn nhé!`,
+    mentorReplyVi: looksGibberishOrFragment
+      ? `Chế độ chấm cục bộ phát hiện đoạn viết (${wordCount} từ) chưa tạo thành câu văn tiếng Anh mạch lạc đúng chuẩn ${taskLabel}. Bạn hãy viết ít nhất 2–3 đoạn văn rõ luận điểm (mở bài – thân bài – ví dụ) và gắn Gemini API Key để Thầy Tấn Tài sửa chi tiết từng câu nhé!`
+      : `Mình vừa chấm nhanh bài ${taskLabel} dài ${wordCount} từ ở chế độ cục bộ nè! ${
+          wordCount < targetWords * 0.7
+            ? `Điểm cần lưu ý nhất là độ dài mới đạt ${wordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
+            : 'Độ dài và bố cục cơ bản đang đi đúng hướng rồi đó.'
+        } Gắn Gemini API Key trong mục Tiến Độ & Đồng Bộ để mình phân tích sâu đúng theo đề bài của bạn nhé!`,
     strengthsVi: strengths,
     fixes: fixes.slice(0, 4),
-    band8SampleParagraph:
-      'While artificial intelligence can undeniably personalize instruction and provide instantaneous feedback, human educators remain indispensable in nurturing critical thinking, empathy, and collaborative ethics among learners.',
+    band8SampleParagraph: '',
   };
 }
 
@@ -246,6 +270,7 @@ async function callGeminiJson(params: {
             temperature: params.temperature ?? 0.45,
             maxOutputTokens: params.maxOutputTokens ?? 1100,
             responseMimeType: 'application/json',
+            ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
         signal: params.signal
@@ -670,7 +695,8 @@ Trả về DUY NHẤT JSON:
         return NextResponse.json({
           provider: `gemini:${ai.model}`,
           transcript: typeof parsed.transcript === 'string' ? parsed.transcript.trim() : typedAnswer,
-          estimatedBand: clampBand(parsed.estimatedBand, avg),
+          // Always enforce official IELTS 4-criteria average rounding (0.25 -> 0.5, 0.75 -> 1.0)
+          estimatedBand: avg,
           criteria: { fluency, lexical, grammar, pronunciation },
           mentorReplyVi: parsed.mentorReplyVi.trim(),
           pronunciationTipsVi: Array.isArray(parsed.pronunciationTipsVi)
@@ -747,7 +773,8 @@ Trả về DUY NHẤT JSON:
 
       return NextResponse.json({
         provider: `gemini:${ai.model}`,
-        estimatedBand: clampBand(parsed.estimatedBand, avg),
+        // Always enforce official IELTS 4-criteria average rounding (0.25 -> 0.5, 0.75 -> 1.0)
+        estimatedBand: avg,
         wordCount,
         criteria: { taskResponse, coherence, lexical, grammar },
         mentorReplyVi: parsed.mentorReplyVi.trim(),

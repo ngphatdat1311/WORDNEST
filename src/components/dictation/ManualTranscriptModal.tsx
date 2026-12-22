@@ -83,7 +83,7 @@ export const ManualTranscriptModal = React.memo(function ManualTranscriptModal({
             }}
           >
             <div className="flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+              <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
               <div className="space-y-1 text-xs leading-relaxed">
                 <p className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
                   AI nghe trực tiếp âm thanh video &amp; tự tạo phụ đề Anh – Việt
@@ -122,7 +122,7 @@ export const ManualTranscriptModal = React.memo(function ManualTranscriptModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[11px] font-medium underline"
-                    style={{ color: 'var(--accent)' }}
+                    style={{ color: 'var(--accent-text)' }}
                   >
                     Lấy Gemini Key miễn phí (10 giây) →
                   </a>

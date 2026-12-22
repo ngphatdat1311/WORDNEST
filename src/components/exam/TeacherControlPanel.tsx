@@ -168,7 +168,7 @@ export function TeacherControlPanel({
               <label className="flex items-start justify-between gap-2.5 cursor-pointer">
                 <span className="space-y-0.5">
                   <span className="text-xs font-semibold flex items-center gap-1.5">
-                    <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                     Tự động gạch chân &amp; tô sáng đề
                   </span>
                   <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>

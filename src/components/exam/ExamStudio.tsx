@@ -33,13 +33,10 @@ import {
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
 import {
-  extractPlainTextFromLatex,
+  extractQuestionWindowFromLatex,
   generateLatexFromExamPaper,
 } from '@/lib/latex-exam';
-import {
-  updateCustomPdfLatex,
-  updateCustomPdfOcrText,
-} from '@/lib/pdf-exam-storage';
+import { updateCustomPdfLatex } from '@/lib/pdf-exam-storage';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   ActiveTheoryCard,
@@ -97,7 +94,7 @@ function renderInlineChatFormatting(line: string): React.ReactNode {
         <code
           key={pIdx}
           className="px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold"
-          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
         >
           {part.slice(1, -1)}
         </code>
@@ -144,6 +141,55 @@ function formatClock(sec: number): string {
   const s = safe % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
+
+/**
+ * Isolated 1s countdown badge (H1): prevents the 1s setInterval tick from re-rendering
+ * the entire 100-question ExamStudio & WordPaperEditor tree every second!
+ */
+const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
+  durationSec,
+  mode,
+  onTimeUp,
+}: {
+  durationSec: number;
+  mode: 'tutor' | 'mock' | 'review';
+  onTimeUp: () => void;
+}) {
+  const [remainingSec, setRemainingSec] = useState(durationSec);
+  const onTimeUpRef = useRef(onTimeUp);
+  useEffect(() => {
+    onTimeUpRef.current = onTimeUp;
+  }, [onTimeUp]);
+
+  useEffect(() => {
+    if (mode === 'review') return;
+    const timer = setInterval(() => {
+      setRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode === 'mock' && remainingSec === 0) {
+      onTimeUpRef.current();
+    }
+  }, [mode, remainingSec]);
+
+  const isLowTime = mode !== 'review' && remainingSec <= 180;
+  return (
+    <div
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
+      style={{
+        borderColor: isLowTime ? 'rgba(220,38,38,0.45)' : 'var(--border)',
+        backgroundColor: isLowTime ? 'rgba(220,38,38,0.08)' : 'var(--bg)',
+        color: isLowTime ? '#DC2626' : 'var(--text)',
+      }}
+    >
+      <Clock className="w-3.5 h-3.5" />
+      {formatClock(remainingSec)}
+    </div>
+  );
+});
 
 function normalizeOverlap(s: string): string {
   return String(s || '')
@@ -273,7 +319,53 @@ function extractTeachingStateUpdate(
   };
 }
 
-export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: ExamStudioProps) {
+export function ExamStudio({
+  exam: rawExam,
+  initialMode,
+  initialQuestionId,
+  onBack,
+}: ExamStudioProps) {
+  const [staticKeyEntry, setStaticKeyEntry] = useState<{
+    examId: string;
+    map: Record<string, string>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!rawExam.answerKeyJsonUrl) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    fetch(rawExam.answerKeyJsonUrl, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || typeof data !== 'object') return;
+        const map =
+          data.answers && typeof data.answers === 'object'
+            ? (data.answers as Record<string, string>)
+            : (data as Record<string, string>);
+        setStaticKeyEntry({ examId: rawExam.id, map });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [rawExam.id, rawExam.answerKeyJsonUrl]);
+
+  const staticKeyMap = staticKeyEntry?.examId === rawExam.id ? staticKeyEntry.map : null;
+
+  const exam = useMemo<ExamPaper>(() => {
+    if (!staticKeyMap) return rawExam;
+    return {
+      ...rawExam,
+      questions: rawExam.questions.map((q) => {
+        const key = staticKeyMap[String(q.number)] ?? staticKeyMap[q.id];
+        if (typeof key === 'string' && key.trim()) {
+          return { ...q, correctAnswer: key.trim(), hasAnswerKey: true };
+        }
+        return q;
+      }),
+    };
+  }, [rawExam, staticKeyMap]);
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
@@ -329,7 +421,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         // Ignore storage errors
       }
     }
-    if (!exam.isCustomPdf) return generateLatexFromExamPaper(exam);
+    if (!exam.isCustomPdf && !exam.isLibraryDriveExam && !exam.latexUrl) {
+      return generateLatexFromExamPaper(exam);
+    }
     return '';
   }, [exam]);
 
@@ -413,7 +507,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   // Word & PDF annotations (both fed live into Thầy Tấn Tài's desk awareness!)
   const pdfViewerRef = useRef<PdfExamViewerHandle | null>(null);
   const [pdfInfo, setPdfInfo] = useState<PdfExtractedInfo | null>(null);
-  const [ocrPagesText, setOcrPagesText] = useState<Record<number, string>>(
+  const [ocrPagesText] = useState<Record<number, string>>(
     () => exam.ocrPagesText || {}
   );
   const [scanningPage, setScanningPage] = useState<number | null>(null);
@@ -432,7 +526,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   }, []);
 
   // Timer
-  const [remainingSec, setRemainingSec] = useState(exam.durationMin * 60);
   const startedAtRef = useRef<number>(0);
   const submittedRef = useRef(false);
 
@@ -718,16 +811,22 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         if (cleanKey) headers['x-gemini-key'] = cleanKey;
 
         const currentPageNum = pdfViewerRef.current?.getCurrentPage() || activePdfPage || 1;
-        const latexPlainText = latexSource ? extractPlainTextFromLatex(latexSource).slice(0, 7200) : '';
-        // Preloaded Listening transcript: prioritize exact timestamp segment (e.g. 14:30) + active question segment!
+        const latexPlainText = latexSource
+          ? extractQuestionWindowFromLatex(latexSource, params.question.number, 6500)
+          : '';
+        // Preloaded Listening transcript: prioritize exact timestamp segment + active question segment!
         let transcriptExcerpt = '';
         const segs = preloadedSegmentsRef.current;
         if (segs.length > 0) {
           const blocks: string[] = [];
           const lState = listeningStateRef.current;
           if (lState && lState.currentSec > 0) {
-            const totalDur = lState.durationSec > 60 ? lState.durationSec : 2700;
-            const scaledSec = Math.round((lState.currentSec / totalDur) * 2700);
+            const maxSegEnd = segs[segs.length - 1]?.endSec || 2700;
+            const totalDur = lState.durationSec > 10 ? lState.durationSec : maxSegEnd;
+            const scaledSec =
+              totalDur > 0 && Math.abs(totalDur - maxSegEnd) > 30
+                ? Math.round((lState.currentSec / totalDur) * maxSegEnd)
+                : Math.round(lState.currentSec);
             const timeSeg =
               segs.find((s) => scaledSec >= s.startSec && scaledSec <= s.endSec) ||
               segs.reduce((best, s) =>
@@ -769,12 +868,10 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                 )}`
               : `[TRÍCH ĐOẠN TRANSCRIPT]:\n${fullTr.slice(0, 1800)}`;
         }
-        const pageText =
-          transcriptExcerpt ||
-          ocrPagesText[currentPageNum] ||
-          pdfInfo?.pagesText?.[currentPageNum] ||
-          latexPlainText ||
-          '';
+        // Always include printed question stem/options alongside Listening transcript so Thầy sees both!
+        const paperContext =
+          ocrPagesText[currentPageNum] || pdfInfo?.pagesText?.[currentPageNum] || latexPlainText || '';
+        const pageText = [transcriptExcerpt, paperContext].filter(Boolean).join('\n\n').slice(0, 7800);
         const shouldCaptureScan = Boolean(
           paperMode === 'pdf' && (exam.isCustomPdf || pdfInfo?.isScanned) && pageText.length < 45
         );
@@ -806,16 +903,17 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             pdfPageImageBase64: pageImageBase64,
             studentWorkspace,
             learnerProfile,
-            customExamContext: exam.isCustomPdf
-              ? {
-                  title: exam.title,
-                  track: exam.track,
-                  questionNumber: params.question.number,
-                  questionType: params.question.type,
-                  correctAnswer: params.question.correctAnswer,
-                  isScanned: Boolean(pdfInfo?.isScanned || exam.pdfIsScanned),
-                }
-              : undefined,
+            customExamContext:
+              exam.isCustomPdf || exam.isLibraryDriveExam
+                ? {
+                    title: exam.title,
+                    track: exam.track,
+                    questionNumber: params.question.number,
+                    questionType: params.question.type,
+                    correctAnswer: params.question.correctAnswer,
+                    isScanned: Boolean(pdfInfo?.isScanned || exam.pdfIsScanned),
+                  }
+                : undefined,
           }),
         });
 
@@ -1019,6 +1117,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     [
       exam.id,
       exam.isCustomPdf,
+      exam.isLibraryDriveExam,
       exam.title,
       exam.track,
       exam.pdfIsScanned,
@@ -1175,46 +1274,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         if (curImg) pageImages.push({ page: activePdfPage, imageBase64: curImg });
       }
 
-      const res = await fetch('/api/exam-latex-typeset', {
-        method: 'POST',
-        headers,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
-        body: JSON.stringify({
-          title: exam.title,
-          track: exam.track,
-          pagesText,
-          pageImages,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as {
-        latexSource?: string;
-        note?: string;
-        truncated?: boolean;
-        processedPages?: number;
-        totalPages?: number;
-        error?: string;
-      } | null;
-
-      if (!mountedRef.current || controller.signal.aborted) return;
-      if (!res.ok || !data?.latexSource) {
-        showToast(data?.error || 'Không thể biên tập LaTeX lúc này.', 'error');
-        return;
-      }
-
-      setLatexSource(data.latexSource);
-      setPaperMode('word');
-      if (exam.isCustomPdf) {
-        await updateCustomPdfLatex(exam.id, data.latexSource);
-      }
-      if (!mountedRef.current) return;
-      const truncNote =
-        data.truncated || pageCount > 8
-          ? ` (hiển thị ${data.processedPages || Math.min(8, pageCount)}/${pageCount} trang đầu — mở Bản gốc PDF để xem toàn bộ)`
-          : '';
       showToast(
-        (data.note || 'Đã biên tập xong đề thi chuẩn LaTeX — bạn thao tác như Word luôn nhé!') + truncNote,
-        'success'
+        'Đề thư viện đã được biên tập sẵn bằng LaTeX tĩnh (không dùng AI sinh lại đề theo chuẩn AGENTS.md).',
+        'default'
       );
+      return;
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi biên tập LaTeX.', 'error');
@@ -1225,10 +1289,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       }
     }
   }, [
-    exam.id,
-    exam.title,
-    exam.track,
-    exam.isCustomPdf,
     exam.pdfPageCount,
     geminiApiKey,
     pdfInfo,
@@ -1248,50 +1308,17 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     [exam.id, exam.isCustomPdf, showToast]
   );
 
-  // AI OCR Scan for PDF original view
+  // Local PDF scan notice (forbidden Gemini PDF OCR route removed per AGENTS.md)
   const handleScanPdfPage = useCallback(
-    async (pageNumber: number, imageBase64: string) => {
-      scanAbortRef.current?.abort();
-      const controller = new AbortController();
-      scanAbortRef.current = controller;
-      setScanningPage(pageNumber);
-      try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
-        if (cleanKey) headers['x-gemini-key'] = cleanKey;
-
-        const res = await fetch('/api/exam-pdf-scan', {
-          method: 'POST',
-          headers,
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
-          body: JSON.stringify({
-            pageNumber,
-            pageImageBase64: imageBase64,
-            track: exam.track,
-          }),
-        });
-        const data = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
-        if (!mountedRef.current || controller.signal.aborted) return;
-        if (!res.ok || !data?.text) {
-          showToast(data?.error || 'Không thể quét trang scan lúc này.', 'error');
-          return;
-        }
-        setOcrPagesText((prev) => ({ ...prev, [pageNumber]: data.text! }));
-        if (exam.isCustomPdf) {
-          await updateCustomPdfOcrText(exam.id, pageNumber, data.text);
-        }
-        if (mountedRef.current) showToast(`AI đã đọc xong Trang ${pageNumber}!`, 'success');
-      } catch (err) {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
-        if (mountedRef.current) showToast('Lỗi kết nối khi quét PDF.', 'error');
-      } finally {
-        if (mountedRef.current && scanAbortRef.current === controller) {
-          scanAbortRef.current = null;
-          setScanningPage(null);
-        }
-      }
+    async (pageNumber: number, _imageBase64: string) => {
+      void _imageBase64;
+      setScanningPage(null);
+      showToast(
+        `Trang ${pageNumber} đã sẵn sàng — bạn có thể bôi đen trực tiếp hoặc chuyển sang bản Đề chuẩn LaTeX.`,
+        'default'
+      );
     },
-    [exam.id, exam.isCustomPdf, exam.track, geminiApiKey, showToast]
+    [showToast]
   );
 
   // Submit & grade exam
@@ -1349,21 +1376,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     handleSubmitExamRef.current = handleSubmitExam;
   }, [handleSubmitExam]);
 
-  // Drift-free countdown timer (never tears down interval when answers change; no side effects inside state updater)
-  useEffect(() => {
-    if (mode === 'review') return;
-    const timer = setInterval(() => {
-      setRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [mode]);
-
-  // Auto-submit cleanly in an effect once mock exam reaches 00:00
-  useEffect(() => {
-    if (mode === 'mock' && remainingSec === 0 && !submittedRef.current) {
+  const handleAutoSubmitOnTimeUp = useCallback(() => {
+    if (!submittedRef.current) {
       handleSubmitExamRef.current(true);
     }
-  }, [mode, remainingSec]);
+  }, []);
 
   // Proactive Companion Trigger #1: Entering a new Part
   useEffect(() => {
@@ -1455,7 +1472,10 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       const target = e.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
       ) {
         return;
       }
@@ -1899,8 +1919,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     [exam.questions, answers]
   );
 
-  const isLowTime = mode !== 'review' && remainingSec <= 180;
-
   const statusDotColor =
     connStatus?.activeProvider === 'antigravity_local'
       ? '#16A34A'
@@ -1969,7 +1987,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           </button>
           <span
             className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden sm:inline-block"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             {exam.badge}
           </span>
@@ -2012,17 +2030,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             </div>
           )}
 
-          <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
-            style={{
-              borderColor: isLowTime ? 'rgba(220,38,38,0.45)' : 'var(--border)',
-              backgroundColor: isLowTime ? 'rgba(220,38,38,0.08)' : 'var(--bg)',
-              color: isLowTime ? '#DC2626' : 'var(--text)',
-            }}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            {formatClock(remainingSec)}
-          </div>
+          <ExamCountdownTimer
+            durationSec={exam.durationMin * 60}
+            mode={mode}
+            onTimeUp={handleAutoSubmitOnTimeUp}
+          />
 
           <button
             type="button"
@@ -2099,12 +2111,21 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-serif-display text-lg font-bold" style={{ color: 'var(--accent)' }}>
+            <span className="font-serif-display text-lg font-bold" style={{ color: 'var(--accent-text)' }}>
               {attemptResult.summary.scoreLabel}
             </span>
             <span className="text-xs" style={{ color: 'var(--text2)' }}>
-              Đúng <strong>{attemptResult.summary.correctCount}/{attemptResult.summary.totalCount}</strong> ·{' '}
-              {formatClock(attemptResult.summary.durationSec)}
+              {attemptResult.summary.unkeyed ? (
+                <>
+                  Chưa có bộ đáp án tự chấm — mở PDF Đáp án hoặc hỏi Thầy Tấn Tài đối chiếu ·{' '}
+                  {formatClock(attemptResult.summary.durationSec)}
+                </>
+              ) : (
+                <>
+                  Đúng <strong>{attemptResult.summary.correctCount}/{attemptResult.summary.totalCount}</strong> ·{' '}
+                  {formatClock(attemptResult.summary.durationSec)}
+                </>
+              )}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(attemptResult.summary.skillBreakdown)
@@ -2201,7 +2222,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               className="flex flex-col items-center justify-center h-full rounded-2xl border p-8 text-center gap-3"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <Sparkles className="w-7 h-7 animate-pulse" style={{ color: 'var(--accent)' }} />
+              <Sparkles className="w-7 h-7 animate-pulse" style={{ color: 'var(--accent-text)' }} />
               <div className="space-y-1">
                 <p className="text-sm font-bold">Đang tự động biên tập đề chuẩn LaTeX...</p>
                 <p className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -2324,7 +2345,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                       </span>
                       <span
                         className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                       >
                         Câu {currentQuestion.number}
                       </span>
@@ -2376,7 +2397,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                     style={{
                       borderColor: 'var(--accent)',
                       backgroundColor: 'var(--accent-soft)',
-                      color: 'var(--accent)',
+                      color: 'var(--accent-text)',
                     }}
                   >
                     {exam.questions.map((q, idx) => {
@@ -2405,7 +2426,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                   className="text-[11px] font-semibold tabular-nums"
                   style={{ color: 'var(--text3)' }}
                 >
-                  Đã làm <strong style={{ color: 'var(--accent)' }}>{answeredCount}</strong>/{exam.questions.length}
+                  Đã làm <strong style={{ color: 'var(--accent-text)' }}>{answeredCount}</strong>/{exam.questions.length}
                 </span>
               </div>
             </div>
