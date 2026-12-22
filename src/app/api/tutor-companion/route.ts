@@ -347,7 +347,9 @@ export async function POST(request: NextRequest) {
 
   // ── 1. DICTATION CONNECTED-SPEECH COACH ───────────────────────────────────
   if (mode === 'dictation_coach') {
-    const targetSentence = String(payload.targetSentence || '').trim().slice(0, 400);
+    const targetSentence = String(payload.targetSentence || payload.sentence || '')
+      .trim()
+      .slice(0, 400);
     const studentTyped = String(payload.studentTyped || '').trim().slice(0, 400);
     const viTranslation = String(payload.viTranslation || '').trim().slice(0, 400);
     if (!targetSentence) {
@@ -425,13 +427,51 @@ Trả về DUY NHẤT JSON:
       return NextResponse.json({ error: 'Thiếu câu mẫu để chấm phát âm.' }, { status: 400 });
     }
     if (!keyInfo.apiKey) {
-      return NextResponse.json(
-        {
-          error:
-            'Cần cấu hình Gemini API Key (trong Tiến Độ & Đồng Bộ) để Thầy Huy nghe trực tiếp âm thanh phát âm của bạn!',
-        },
-        { status: 400 }
+      const spoken = String(payload.spokenTranscript || '').trim();
+      const localScore =
+        typeof payload.localScore === 'number' && Number.isFinite(payload.localScore)
+          ? Math.max(0, Math.min(100, Math.round(payload.localScore)))
+          : 72;
+      const targetWords = targetSentence
+        .split(/\s+/)
+        .map((w) => w.replace(/[^A-Za-z']/g, ''))
+        .filter((w) => w.length >= 3);
+      const endingClusterWords = targetWords
+        .filter((w) => /(s|ed|t|d|k|ch|sh|th)$/i.test(w))
+        .slice(0, 3);
+      const spokenSet = new Set(
+        spoken
+          .toLowerCase()
+          .split(/\s+/)
+          .map((w) => w.replace(/[^a-z']/g, ''))
+          .filter(Boolean)
       );
+      const missedWords =
+        spokenSet.size > 0
+          ? targetWords.filter((w) => !spokenSet.has(w.toLowerCase())).slice(0, 3)
+          : [];
+      const fixPoints: string[] = [];
+      if (missedWords.length > 0) {
+        fixPoints.push(`Các từ cần đọc rõ hơn: ${missedWords.join(', ')}`);
+      }
+      if (endingClusterWords.length > 0) {
+        fixPoints.push(
+          `Giữ chắc âm cuối (/s/, /t/, /d/, /ed/) ở các từ: ${endingClusterWords.join(', ')}`
+        );
+      }
+      fixPoints.push('Gắn Gemini API Key (trong Tiến Độ & Đồng Bộ) để Thầy Huy nghe trực tiếp bản thu âm chấm phát âm chi tiết từng âm vị!');
+
+      return NextResponse.json({
+        provider: 'offline-local-coach',
+        score: localScore,
+        heardTranscript: spoken || targetSentence,
+        mentorReplyVi: `Mình vừa rà nhanh lượt đọc Shadowing câu <en>${targetSentence}</en> ở chế độ cục bộ nè! ${
+          missedWords.length > 0
+            ? `Bạn chú ý đọc rõ lại mấy từ <en>${missedWords.join(', ')}</en> và giữ chắc âm cuối nha.`
+            : 'Nhịp đọc tổng thể khá đều rồi — nhớ nhấn mạnh trọng âm ở các từ mang nghĩa và bật rõ âm cuối nhé!'
+        }`,
+        fixPoints,
+      });
     }
     if (!audioInline) {
       return NextResponse.json({ error: 'Chưa có đoạn thu âm Shadowing để Thầy Huy nghe.' }, { status: 400 });

@@ -196,6 +196,7 @@ async function synthesizeGoogleTtsFallback(
 function normalizeServerTtsText(raw: string, lang: 'vi' | 'en'): string {
   return raw
     .replace(/<\/?en>/gi, '')
+    .replace(/\p{Extended_Pictographic}/gu, ' ')
     .replace(/_{2,}/g, lang === 'en' ? ' blank ' : ' chỗ trống ')
     .replace(/[*`~#]+/g, '')
     .replace(/[—–]+/g, ', ')
