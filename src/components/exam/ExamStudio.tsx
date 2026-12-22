@@ -8,7 +8,6 @@ import {
   BookOpen,
   Clock,
   Cpu,
-  Eye,
   GraduationCap,
   Lightbulb,
   Maximize2,
@@ -1927,20 +1926,19 @@ export function ExamStudio({
   );
 
   const statusDotColor =
-    connStatus?.activeProvider === 'antigravity_local'
+    connStatus?.activeProvider === 'gemini' ||
+    connStatus?.activeProvider === 'antigravity_local' ||
+    connStatus?.activeProvider === 'local_openai'
       ? '#16A34A'
-      : connStatus?.activeProvider === 'local_openai' || connStatus?.activeProvider === 'gemini'
-        ? '#2563EB'
-        : '#D97706';
+      : '#D97706';
 
   const statusShortLabel =
-    connStatus?.activeProvider === 'antigravity_local'
-      ? 'Antigravity'
-      : connStatus?.activeProvider === 'local_openai'
+    connStatus?.activeProvider === 'gemini'
+      ? 'Gemini AI'
+      : connStatus?.activeProvider === 'local_openai' ||
+          connStatus?.activeProvider === 'antigravity_local'
         ? 'Local AI'
-        : connStatus?.activeProvider === 'gemini'
-          ? 'Gemini'
-          : 'Offline';
+        : 'Cài đặt AI';
 
   const handleExtractedInfo = useCallback((info: PdfExtractedInfo) => {
     setPdfInfo(info);
@@ -2046,28 +2044,26 @@ export function ExamStudio({
           <button
             type="button"
             onClick={() => setExpandedWorkspace((v) => !v)}
-            className="hidden lg:inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-xs font-medium hover:opacity-85 transition-opacity cursor-pointer"
+            className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
             style={{
               borderColor: expandedWorkspace ? 'var(--accent)' : 'var(--border)',
               backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'var(--bg)',
               color: expandedWorkspace ? 'var(--accent)' : 'var(--text2)',
             }}
-            title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên'}
+            title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+            aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
           >
             {expandedWorkspace ? (
-              <PanelLeft className="w-3.5 h-3.5" />
+              <PanelLeft className="w-4 h-4" />
             ) : (
-              <PanelLeftClose className="w-3.5 h-3.5" />
+              <PanelLeftClose className="w-4 h-4" />
             )}
-            <span className="hidden xl:inline">
-              {expandedWorkspace ? 'Hiện thanh bên' : 'Ẩn thanh bên'}
-            </span>
           </button>
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-xs font-medium hover:opacity-85 transition-opacity cursor-pointer"
+            className="inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
             style={{
               borderColor: isFullscreen ? 'var(--accent)' : 'var(--border)',
               backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'var(--bg)',
@@ -2076,8 +2072,7 @@ export function ExamStudio({
             title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
             aria-label="Toàn màn hình"
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            <span className="hidden xl:inline">{isFullscreen ? 'Thoát' : 'Toàn màn hình'}</span>
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
 
           <button
@@ -2346,27 +2341,14 @@ export function ExamStudio({
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold" style={{ color: persona.accentColor }}>
-                        {persona.name}
+                    <span className="text-xs font-bold block leading-tight" style={{ color: persona.accentColor }}>
+                      {persona.name}
+                    </span>
+                    {mode !== 'mock' && totalDeskMarks > 0 && (
+                      <span className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                        Đang thấy {totalDeskMarks} dấu trên đề
                       </span>
-                      <span
-                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                      >
-                        Câu {currentQuestion.number}
-                      </span>
-                      {mode !== 'mock' && (
-                        <span
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md"
-                          style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
-                          title="Thầy Tấn Tài nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trực tiếp trên đề"
-                        >
-                          <Eye className="w-2.5 h-2.5" />
-                          {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Kèm 1-1'}
-                        </span>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
 
@@ -2375,7 +2357,7 @@ export function ExamStudio({
                   onClick={() => setShowConnectModal(true)}
                   className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border hover:opacity-80 cursor-pointer shrink-0"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title="Kiểm tra kết nối Antigravity Local / Gemini"
+                  title="Cài đặt & hướng dẫn kết nối Gemini AI"
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
                   <Cpu className="w-2.5 h-2.5" />
@@ -2488,11 +2470,22 @@ export function ExamStudio({
                         }}
                       >
                         <div className="break-words">{renderRichChatText(msg.text)}</div>
-                        {msg.role === 'teacher' && msg.latencyMs ? (
-                          <div className="mt-1.5 flex items-center justify-end">
-                            <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
-                              {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
-                            </span>
+                        {msg.role === 'teacher' && (msg.latencyMs || msg.provider) ? (
+                          <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                            {msg.provider?.includes('pro') ? (
+                              <span className="text-[10px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                                🧠 Pro
+                              </span>
+                            ) : msg.provider?.includes('flash') ? (
+                              <span className="text-[10px] font-semibold" style={{ color: 'var(--green-text)' }}>
+                                ⚡ Flash
+                              </span>
+                            ) : null}
+                            {msg.latencyMs ? (
+                              <span className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                                {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
+                              </span>
+                            ) : null}
                           </div>
                         ) : null}
                       </div>
@@ -2551,14 +2544,14 @@ export function ExamStudio({
                   className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
                 >
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {activeReplyChips.map((chip) => (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {activeReplyChips.slice(0, 2).map((chip) => (
                       <button
                         key={chip}
                         type="button"
                         disabled={thinking}
                         onClick={() => handleSendStudentChat(chip)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"
                         style={{
                           borderColor: 'var(--border)',
                           backgroundColor: 'var(--card)',

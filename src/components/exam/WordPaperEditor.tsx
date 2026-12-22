@@ -3,11 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bold,
-  BookOpen,
-  Code2,
   Download,
   Eraser,
-  FileText,
   Highlighter,
   Loader2,
   MessageSquarePlus,
@@ -330,19 +327,23 @@ function renderBlockNodes(
               /^\s*\(?A\)?\s*(?:Statement|Response|Option)\s*A\b/i.test(rawOptTail);
 
             // Extract real (A)-(D) option texts from LaTeX so Part 3-7 & Reading render as crisp clickable full-text cards!
+            // Guard: require strictly 3..4 UNIQUE option labels (A-D) so 2-column OCR lines never get stripped or duplicated!
             const parsedLatexOptions: Array<{ id: string; label: string; text: string }> | null =
               matchedQ && !matchedQHasFullText && !isDummyStatementOptions && optIdx > 0
                 ? (() => {
                     const matches = Array.from(
                       rawOptTail.matchAll(/\(([A-D])\)\s*([\s\S]*?)(?=\([A-D]\)|$)/g)
                     );
-                    if (matches.length >= 3) {
+                    if (matches.length >= 3 && matches.length <= 4) {
                       const opts = matches.map((m) => ({
                         id: m[1].toUpperCase(),
                         label: m[1].toUpperCase(),
                         text: m[2].replace(/\s+/g, ' ').trim(),
                       }));
-                      if (opts.every((o) => o.text.length > 0)) return opts;
+                      const uniqueIds = new Set(opts.map((o) => o.id));
+                      if (uniqueIds.size === opts.length && opts.every((o) => o.text.length > 0)) {
+                        return opts;
+                      }
                     }
                     return null;
                   })()
@@ -737,7 +738,6 @@ function highlightTeacherQuotesInPaper(
 export const WordPaperEditor = React.memo(function WordPaperEditor({
   latexSource,
   examTitle,
-  hasPdfOriginal,
   isCustomPdf,
   typesetting,
   teacherFocus,
@@ -747,7 +747,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   annotations,
   onAnnotationsChange,
   onAnnotationCreated,
-  onSwitchToPdf,
   onRequestAiTypeset,
   onUpdateLatexSource,
   onAskTeacherSelection,
@@ -990,44 +989,19 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
       className="flex flex-col h-full rounded-2xl border overflow-hidden"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      {/* ═══ MICROSOFT WORD-STYLE RIBBON TOOLBAR ═══ */}
+      {/* ═══ COMPACT PAPER FORMATTING BAR ═══ */}
       <div
-        className="px-2.5 py-2 border-b flex items-center justify-between gap-2 flex-wrap shrink-0"
+        className="px-3 py-1.5 border-b flex items-center justify-between gap-2 flex-wrap shrink-0"
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
-        {/* Left: Mode Switcher (Word LaTeX Paper <-> Original PDF) */}
-        <div className="flex items-center gap-1.5">
-          <div
-            className="inline-flex items-center rounded-lg border p-0.5"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-          >
-            <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              Đề chuẩn (Word · LaTeX)
-            </span>
-            {hasPdfOriginal && onSwitchToPdf && (
-              <button
-                type="button"
-                onClick={onSwitchToPdf}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium hover:opacity-80 cursor-pointer"
-                style={{ color: 'var(--text3)' }}
-                title="Xem bản PDF gốc ban đầu"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                Bản gốc PDF
-              </button>
-            )}
-          </div>
-
+        {/* Left: Highlight / Bold / Underline / Strike / Undo */}
+        <div className="flex items-center gap-1 flex-wrap">
           {isCustomPdf && onRequestAiTypeset && (
             <button
               type="button"
               disabled={typesetting}
               onClick={onRequestAiTypeset}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer disabled:opacity-50 mr-1"
               style={{
                 borderColor: 'rgba(59,130,246,0.4)',
                 backgroundColor: 'rgba(59,130,246,0.1)',
@@ -1040,13 +1014,9 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               ) : (
                 <Sparkles className="w-3 h-3" />
               )}
-              {typesetting ? 'Đang biên tập...' : 'AI dàn trang LaTeX'}
+              {typesetting ? 'Đang biên tập...' : 'AI dàn trang'}
             </button>
           )}
-        </div>
-
-        {/* Center: Word Formatting Tools (Highlight / Bold / Underline / Strike / Undo) */}
-        <div className="flex items-center gap-1 flex-wrap">
           <button
             type="button"
             onClick={() => setInstantHighlight((v) => !v)}
@@ -1056,10 +1026,10 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               backgroundColor: instantHighlight ? 'var(--accent-soft)' : 'var(--card)',
               color: instantHighlight ? 'var(--accent)' : 'var(--text2)',
             }}
-            title="Bật để bôi đen chữ là tự tô sáng ngay lập tức như bút dạ quang trên Word"
+            title="Bật để bôi đen chữ là tự tô sáng ngay lập tức như bút dạ quang"
           >
             <Highlighter className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Bút tô</span>
+            <span className="hidden sm:inline">Bút tô</span>
           </button>
 
           <div className="flex items-center gap-1 px-1">
@@ -1075,11 +1045,11 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     applyFormatToRange('highlight', c);
                   }
                 }}
-                className="w-6 h-6 rounded-full border transition-transform cursor-pointer"
+                className="w-4 h-4 rounded-full border transition-transform cursor-pointer"
                 style={{
                   backgroundColor: HL_STYLES[c].dot,
                   borderColor: activeHlColor === c ? '#111' : 'rgba(0,0,0,0.15)',
-                  transform: activeHlColor === c ? 'scale(1.15)' : 'scale(1)',
+                  transform: activeHlColor === c ? 'scale(1.18)' : 'scale(1)',
                 }}
                 title={`Màu tô ${HL_STYLES[c].label}`}
                 aria-label={`Màu tô ${HL_STYLES[c].label}`}
@@ -1183,19 +1153,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
             aria-label="Tăng cỡ chữ"
           >
             <Plus className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setLatexDraft(latexSource);
-              setShowLatexModal(true);
-            }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-mono font-semibold hover:opacity-85 cursor-pointer"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-            title="Xem / chỉnh sửa / tải mã nguồn LaTeX (.tex)"
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">.tex</span>
           </button>
         </div>
       </div>

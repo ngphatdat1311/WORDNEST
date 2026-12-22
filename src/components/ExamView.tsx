@@ -7,7 +7,6 @@ import {
   Award,
   BookOpenCheck,
   Clock,
-  Cpu,
   GraduationCap,
   Loader2,
   Mic,
@@ -257,62 +256,81 @@ export function ExamView() {
     );
   }
 
+  const isAiReady = Boolean(
+    connStatus?.geminiConfigured ||
+      connStatus?.activeProvider === 'gemini' ||
+      connStatus?.activeProvider === 'antigravity_local' ||
+      connStatus?.localOpenAiReachable
+  );
+
   return (
-    <div className="space-y-6">
-      {/* ═══ HERO HEADER WITH LIVE TEACHER PREVIEW & ANTIGRAVITY STATUS ═══ */}
+    <div className="space-y-4">
+      {/* ═══ COMPACT CLEAN HEADER BAR ═══ */}
       <div
-        className="rounded-3xl border p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5"
+        data-exam-update-bar="true"
+        className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         style={{
           backgroundColor: 'var(--card)',
           borderColor: 'var(--border)',
         }}
       >
-        <div className="flex items-start gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           <EducatorPortraitSvg
             persona={teacherSettings.persona}
             emotion="encouraging"
             mouthLevel={0}
-            size={76}
+            size={44}
           />
-          <div className="space-y-1.5">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-serif-display text-lg font-bold leading-tight">
+                Luyện Đề AI
+              </h1>
               <span
-                className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
-                <Sparkles className="w-3 h-3" />
-                Phòng Luyện Đề AI Trực Tiếp
-              </span>
-              <span
-                className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                 style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
               >
-                Giáo viên: {persona.name}
+                {allExams.length} đề · {persona.name}
               </span>
+              {examUpdateInfo?.hasExamUpdate ? (
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+                  style={{ backgroundColor: '#16A34A' }}
+                >
+                  Có đề mới v{examUpdateInfo.latestVersion} · Đồng bộ
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={checkingExamUpdates}
+                  onClick={() => void handleCheckExamUpdates()}
+                  title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Bấm để kiểm tra đề mới`}
+                  className="p-1 rounded-lg hover:bg-black/5 disabled:opacity-50 cursor-pointer"
+                  style={{ color: 'var(--text3)' }}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
+                </button>
+              )}
             </div>
-            <h1 className="font-serif-display text-xl sm:text-2xl font-bold">
-              Luyện Đề IELTS &amp; TOEIC kèm Gia sư AI 1-1
-            </h1>
-            <p className="text-xs sm:text-sm max-w-xl leading-relaxed" style={{ color: 'var(--text2)' }}>
-              {persona.name} trực tiếp đồng hành trên đề thi: gạch chân từ bẫy, tô sáng dẫn chứng, nói song ngữ Việt–Anh tự nhiên và giải thích lý thuyết ngay khi bạn cần.
-            </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveSwSkill('speaking')}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             style={{ backgroundColor: '#1E5648' }}
           >
             <Mic className="w-3.5 h-3.5" />
-            Luyện Speaking 1-1
+            Speaking
           </button>
           <button
             type="button"
             onClick={() => setActiveSwSkill('writing')}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
@@ -320,111 +338,43 @@ export function ExamView() {
             }}
           >
             <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
-            Chấm Writing 1-1
+            Writing
           </button>
           <button
             type="button"
             onClick={() => setShowConnectModal(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             style={{
-              backgroundColor: connStatus?.antigravityBridgeReachable
-                ? 'var(--green-soft)'
-                : 'var(--bg)',
-              borderColor: connStatus?.antigravityBridgeReachable
-                ? 'var(--green)'
-                : 'var(--border)',
-              color: connStatus?.antigravityBridgeReachable ? 'var(--green)' : 'var(--text)',
+              backgroundColor: isAiReady ? 'var(--green-soft)' : 'var(--accent-soft)',
+              borderColor: isAiReady ? 'var(--green)' : 'var(--accent)',
+              color: isAiReady ? 'var(--green-text)' : 'var(--accent-text)',
             }}
           >
-            <Cpu className="w-4 h-4" />
-            {connStatus?.antigravityBridgeReachable
-              ? 'Antigravity Local ✓'
-              : 'Kết nối Antigravity'}
+            <Sparkles className="w-3.5 h-3.5" />
+            {isAiReady ? 'Gemini AI ✓' : 'Cài đặt AI'}
           </button>
-
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            title="Cài đặt Giáo viên"
+            aria-label="Cài đặt Giáo viên"
+            className="p-2 rounded-xl border cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
-            <Settings2 className="w-4 h-4" />
-            Cài đặt Giáo viên
+            <Settings2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* ═══ SEPARATE EXAM CATALOG UPDATE BANNER (ADMIN-ONLY UPDATES, INDEPENDENT FROM APP UPDATES) ═══ */}
-      <div
-        data-exam-update-bar="true"
-        className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-        style={{
-          borderColor: examUpdateInfo?.hasExamUpdate
-            ? 'rgba(22, 163, 74, 0.45)'
-            : 'var(--border)',
-          backgroundColor: examUpdateInfo?.hasExamUpdate
-            ? 'rgba(22, 163, 74, 0.08)'
-            : 'var(--card)',
-        }}
-      >
-        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-          <span
-            className="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-            style={{
-              backgroundColor: examUpdateInfo?.hasExamUpdate
-                ? '#16A34A'
-                : 'var(--accent-soft)',
-              color: examUpdateInfo?.hasExamUpdate ? '#fff' : 'var(--accent)',
-            }}
-          >
-            {examUpdateInfo?.hasExamUpdate
-              ? `Có Bộ Đề Mới v${examUpdateInfo.latestVersion}`
-              : `Kho Đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion}`}
-          </span>
-          <span className="text-xs" style={{ color: 'var(--text2)' }}>
-            {examUpdateInfo?.hasExamUpdate
-              ? `Admin vừa cập nhật ${examUpdateInfo.latestTotalExams} bộ đề mới (${examUpdateInfo.updatedAt}) — bấm Đồng bộ để nhận ngay!`
-              : `${LOCAL_EXAM_CATALOG_MANIFEST.totalExams} bộ đề chuẩn ETS / YBM / Hackers / Sinagong / IELTS · Cập nhật độc lập với phiên bản App`}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {examUpdateInfo?.hasExamUpdate && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: '#16A34A' }}
-            >
-              Đồng bộ đề mới
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={checkingExamUpdates}
-            onClick={() => void handleCheckExamUpdates()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 disabled:opacity-50 cursor-pointer"
-            style={{
-              borderColor: 'var(--border)',
-              backgroundColor: 'var(--bg)',
-              color: 'var(--text2)',
-            }}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
-            {checkingExamUpdates ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật đề'}
-          </button>
-        </div>
-      </div>
-
-      {/* ═══ TRACK + SKILL + BOOK GROUP FILTER BAR ═══ */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* ═══ CLEAN FILTER BAR ═══ */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             {(
               [
-                { id: 'all', label: `Tất cả (${allExams.length})` },
-                { id: 'toeic_lr', label: 'TOEIC LR' },
-                { id: 'ielts_academic', label: 'IELTS Academic' },
+                { id: 'all', label: 'Tất cả' },
+                { id: 'toeic_lr', label: 'TOEIC' },
+                { id: 'ielts_academic', label: 'IELTS' },
               ] as const
             ).map((tab) => {
               const active = trackFilter === tab.id;
@@ -433,7 +383,7 @@ export function ExamView() {
                   key={tab.id}
                   type="button"
                   onClick={() => setTrackFilter(tab.id)}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'var(--card)',
                     borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -445,13 +395,13 @@ export function ExamView() {
               );
             })}
 
-            <span className="h-4 w-px mx-1" style={{ backgroundColor: 'var(--border)' }} />
+            <span className="h-4 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
 
             {(
               [
-                { id: 'all', label: 'Mọi kỹ năng' },
-                { id: 'listening', label: '🎧 Listening (Audio)' },
-                { id: 'reading', label: '📖 Reading' },
+                { id: 'all', label: 'Tất cả kỹ năng' },
+                { id: 'listening', label: '🎧 Nghe' },
+                { id: 'reading', label: '📖 Đọc' },
               ] as const
             ).map((s) => {
               const active = skillFilter === s.id;
@@ -477,8 +427,8 @@ export function ExamView() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm nhanh ETS 2026, YBM, Hackers, Mindset..."
-            className="h-9 w-full sm:w-64 px-3 rounded-xl border text-xs outline-none"
+            placeholder="Tìm đề (ETS, YBM, IELTS...)"
+            className="h-8 w-full sm:w-56 px-3 rounded-xl border text-xs outline-none"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -487,19 +437,19 @@ export function ExamView() {
           />
         </div>
 
-        {/* Book Publisher Group Chips */}
+        {/* Publisher Chips */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setGroupFilter('all')}
             className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
             style={{
-              backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg)',
+              backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
               borderColor: groupFilter === 'all' ? 'var(--accent)' : 'var(--border)',
               color: groupFilter === 'all' ? 'var(--accent)' : 'var(--text3)',
             }}
           >
-            Tất cả bộ sách ({filteredExams.length})
+            Tất cả ({filteredExams.length})
           </button>
           {sourceGroups.map((grp) => {
             const active = groupFilter === grp;
@@ -510,7 +460,7 @@ export function ExamView() {
                 onClick={() => setGroupFilter(grp)}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
                 style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                  backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
                   color: active ? 'var(--accent)' : 'var(--text2)',
                 }}
@@ -522,8 +472,8 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ LIBRARY BOOK CARDS WITH REAL PDF COVERS & SPLIT TEST PICKER (Windowed 12 at a time) ═══ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* ═══ PROFESSIONAL BOOK-LIST LAYOUT (LARGE COVERS, ZERO UNEVEN GAPS) ═══ */}
+      <div className="flex flex-col gap-3">
         {bookCards.slice(0, visibleCount).map(({ key, groupName, tests }) => {
           const selectedId = selectedTestByGroup[key];
           const paper = tests.find((t) => t.id === selectedId) || tests[0];
@@ -543,14 +493,14 @@ export function ExamView() {
             <article
               key={key}
               data-testid="exam-card"
-              className="rounded-3xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-shadow hover:shadow-md"
+              className="rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-all hover:shadow-md"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <div className="flex items-start gap-3.5">
-                {/* Real PDF Book Cover (with styled academic fallback) */}
+              {/* Crisp, Uncropped Book Cover */}
+              <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
                 {paper.coverImageUrl ? (
                   <div
-                    className="w-18 h-24 rounded-xl shrink-0 border shadow-sm overflow-hidden bg-white"
+                    className="w-[82px] h-[112px] sm:w-[92px] sm:h-[126px] rounded-xl shrink-0 border shadow-sm overflow-hidden bg-white p-1 flex items-center justify-center"
                     style={{ borderColor: 'var(--border)' }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -559,193 +509,140 @@ export function ExamView() {
                       alt={groupName || paper.title}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                 ) : (
                   <div
-                    className="w-18 h-24 rounded-xl shrink-0 p-2 flex flex-col justify-between text-white shadow-sm select-none relative overflow-hidden"
+                    className="w-[82px] h-[112px] sm:w-[92px] sm:h-[126px] rounded-xl shrink-0 p-2.5 flex flex-col justify-between text-white shadow-sm select-none"
                     style={{
                       background: `linear-gradient(145deg, ${coverPalette.from}, ${coverPalette.to})`,
                     }}
                   >
-                    <span className="text-[9px] font-black tracking-wider opacity-90 uppercase">
+                    <span className="text-[10px] font-black tracking-wider opacity-90 uppercase">
                       {coverPalette.tag}
                     </span>
                     <div className="space-y-0.5">
-                      <div className="text-[10px] font-bold leading-tight line-clamp-2">
-                        {paper.skill === 'listening' ? 'LC Audio' : 'RC Exam'}
+                      <div className="text-xs font-bold leading-tight">
+                        {paper.skill === 'listening' ? 'Listening' : 'Reading'}
                       </div>
-                      <div className="text-[8px] font-mono opacity-80">
-                        {paper.latexUrl ? 'LaTeX' : 'PDF'}
+                      <div className="text-[10px] opacity-80">
+                        {paper.questions.length} câu
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-1.5 min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor:
-                            paper.track === 'ielts_academic'
-                              ? 'var(--accent-soft)'
-                              : 'var(--green-soft)',
-                          color:
-                            paper.track === 'ielts_academic'
-                              ? 'var(--accent)'
-                              : 'var(--green)',
-                        }}
-                      >
-                        {paper.badge}
-                      </span>
-                      {paper.latexUrl && (
-                        <span
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
-                        >
-                          LaTeX Chuẩn
-                        </span>
-                      )}
-                      {paper.audioUrl && (
-                        <span
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: 'rgba(37,99,235,0.12)', color: '#1D4ED8' }}
-                        >
-                          🎧 Audio
-                        </span>
-                      )}
-                      {paper.transcriptSegmentsUrl && (
-                        <span
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: 'rgba(147,51,234,0.12)', color: '#7E22CE' }}
-                        >
-                          Transcript AI
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
-                      {paper.levelLabel}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2">
-                      {groupName || paper.title}
-                    </h3>
-                    <p className="text-[11px] mt-0.5 line-clamp-1" style={{ color: 'var(--text3)' }}>
-                      {isMultiTestBook
-                        ? `Gồm ${tests.length} đề tách riêng · Đang chọn Test ${paper.testNumber || 1}`
-                        : paper.subtitle}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {isMultiTestBook && (
-                <div
-                  className="rounded-2xl border p-2.5 space-y-1.5"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-                    Chọn đề trong sách ({tests.length} đề LaTeX tách riêng):
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {tests.map((t, idx) => {
-                      const active = t.id === paper.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
-                          }
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer"
-                          style={{
-                            backgroundColor: active ? 'var(--accent)' : 'var(--card)',
-                            borderColor: active ? 'var(--accent)' : 'var(--border)',
-                            color: active ? '#fff' : 'var(--text2)',
-                          }}
-                        >
-                          Test {t.testNumber || idx + 1}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span
-                    className="text-xs inline-flex items-center gap-1"
-                    style={{ color: 'var(--text3)' }}
-                  >
-                    <Clock className="w-3.5 h-3.5" />
-                    {paper.durationMin} phút · {paper.questions.length} câu
-                  </span>
-                  {paper.isCustomPdf && !paper.isLibraryDriveExam && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteCustomExam(paper)}
-                      className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
-                      style={{ color: 'var(--text3)' }}
-                      title="Xóa đề PDF này"
-                      aria-label={`Xóa đề ${paper.title}`}
+                {/* Structured Center Info */}
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor:
+                          paper.track === 'ielts_academic'
+                            ? 'var(--accent-soft)'
+                            : 'var(--green-soft)',
+                        color:
+                          paper.track === 'ielts_academic'
+                            ? 'var(--accent)'
+                            : 'var(--green)',
+                      }}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      {paper.badge}
+                    </span>
+                    {paper.audioUrl && (
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'rgba(37,99,235,0.1)', color: '#1D4ED8' }}
+                      >
+                        🎧 Audio
+                      </span>
+                    )}
+                    <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
+                      <Clock className="w-3 h-3" />
+                      {paper.durationMin} phút · {paper.questions.length} câu
+                    </span>
+                    {lastAttempt && (
+                      <span
+                        className="text-[11px] inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                      >
+                        <Award className="w-3 h-3" />
+                        {lastAttempt.scoreLabel}
+                      </span>
+                    )}
+                    {paper.isCustomPdf && !paper.isLibraryDriveExam && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteCustomExam(paper)}
+                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer ml-auto"
+                        style={{ color: 'var(--text3)' }}
+                        title="Xóa đề PDF này"
+                        aria-label={`Xóa đề ${paper.title}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <h3 className="font-semibold text-[15px] sm:text-base leading-snug line-clamp-2">
+                    {groupName || paper.title}
+                  </h3>
+
+                  {isMultiTestBook && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {tests.map((t, idx) => {
+                        const active = t.id === paper.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
+                            }
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
+                            style={{
+                              backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                              borderColor: active ? 'var(--accent)' : 'var(--border)',
+                              color: active ? '#fff' : 'var(--text2)',
+                            }}
+                          >
+                            Test {t.testNumber || idx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-
-                <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--text2)' }}>
-                  {paper.description}
-                </p>
-
-                {lastAttempt && (
-                  <div
-                    className="rounded-xl px-3 py-2 border flex items-center justify-between text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Award className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-                      Lần gần nhất: <strong>{lastAttempt.scoreLabel}</strong>
-                    </span>
-                    <span style={{ color: 'var(--text3)' }}>
-                      {lastAttempt.unkeyed ||
-                      (lastAttempt.numericScore === 0 &&
-                        lastAttempt.scoreLabel.startsWith('Đã hoàn thành'))
-                        ? 'Chưa có key tự chấm'
-                        : `${lastAttempt.correctCount}/${lastAttempt.totalCount} đúng`}
-                    </span>
-                  </div>
-                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+              {/* Right-Aligned Action Column */}
+              <div
+                className="grid grid-cols-2 sm:flex sm:flex-col gap-2 sm:w-36 sm:shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l sm:pl-4"
+                style={{ borderColor: 'var(--border)' }}
+              >
                 <button
                   type="button"
                   onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
-                  className="py-2.5 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
-                  <GraduationCap className="w-4 h-4" />
+                  <GraduationCap className="w-3.5 h-3.5" />
                   Học kèm AI
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
-                  className="py-2.5 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: 'var(--border)',
                     color: 'var(--text)',
                   }}
                 >
-                  <Timer className="w-4 h-4" />
-                  Thi thử chuẩn
+                  <Timer className="w-3.5 h-3.5" />
+                  Thi thử
                 </button>
               </div>
             </article>

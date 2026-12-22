@@ -166,7 +166,7 @@ Return STRICT JSON with keys:
   for (const model of GEMINI_FAST_MODELS) {
     if (reqSignal?.aborted) return null;
     try {
-      const res = await fetch(buildGeminiGenerateUrl(model), {
+      const res = await fetch(buildGeminiGenerateUrl(model, apiKey), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

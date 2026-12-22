@@ -5,6 +5,7 @@ import {
   GEMINI_DEEP_MODELS,
   GEMINI_FAST_MODELS,
   isNonRetryableGeminiStatus,
+  shouldRouteToProModel,
 } from '@/lib/ai-models';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import {
@@ -1023,16 +1024,20 @@ export async function POST(request: NextRequest) {
     const geminiKeyRes = resolveGeminiApiKey(request.headers);
     if (geminiKeyRes.invalidHeaderKey) {
       return NextResponse.json(
-        { error: 'Gemini API Key không đúng định dạng (AIza...).' },
+        { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
         { status: 400 }
       );
     }
     if (geminiKeyRes.apiKey) {
-      const models =
-        speedProfile === 'deep' || Boolean(pdfImageRawBase64)
-          ? GEMINI_DEEP_MODELS
-          : GEMINI_FAST_MODELS;
-      const temp = isCustomPdf && question.hasAnswerKey === false ? 0.25 : 0.55;
+      const useProRoute = shouldRouteToProModel({
+        speedProfile,
+        studentMessage,
+        partLabel: question.partLabel,
+        track: exam.track,
+        hasPdfImage: Boolean(pdfImageRawBase64),
+      });
+      const models = useProRoute ? GEMINI_DEEP_MODELS : GEMINI_FAST_MODELS;
+      const temp = isCustomPdf && question.hasAnswerKey === false ? 0.25 : 0.45;
 
       // TRUE SPEECH-FIRST STREAMING PATH (NDJSON: delta -> clause -> done)
       if (wantsStream) {
@@ -1043,8 +1048,10 @@ export async function POST(request: NextRequest) {
           .trim();
         const streamSystemPrompt = `${basePromptClean}
 
-ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc markdown, xuất ĐÚNG 3 thẻ theo thứ tự):
-<reply>Lời Thầy Tấn Tài trả lời trực diện, rõ ý, bám sát câu hỏi trên đề (2–5 câu ngắn gọn, không văn mẫu).</reply>
+ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc code fence, xuất ĐÚNG 3 thẻ theo thứ tự):
+<reply>Trả lời trực diện, tự nhiên và thông minh như gia sư kèm 1-1 chuyên nghiệp (phong cách Gemini Pro):
+- Câu hỏi ngắn/tra từ/chào hỏi: gọn gàng 2–4 dòng, đi thẳng vào trọng tâm.
+- Câu phân tích sâu, giải đề, giải thích ngữ pháp/bẫy, chiến thuật làm bài hoặc tổng quan đề thi: trình bày mạch lạc bằng gạch đầu dòng, **in đậm từ khóa**, trích dẫn chứng cụ thể, chỉ rõ bẫy từng phương án sai và mẹo nhớ nhanh (đầy đủ chiều sâu, không cắt cụt ý).</reply>
 <actions>[{"type":"highlight","anchorId":"...","quote":"...","color":"gold","label":"..."}]</actions>
 <chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
 
@@ -1078,7 +1085,7 @@ export async function POST(request: NextRequest) {
               let emittedAnyDelta = false;
 
               try {
-                const res = await fetch(buildGeminiStreamUrl(model), {
+                const res = await fetch(buildGeminiStreamUrl(model, apiKey), {
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
@@ -1104,9 +1111,9 @@ export async function POST(request: NextRequest) {
                     ],
                     generationConfig: {
                       temperature: temp,
-                      maxOutputTokens: speedProfile === 'deep' || isCustomPdf ? 1600 : 950,
-                      ...(speedProfile === 'fast' && model.includes('2.5')
-                        ? { thinkingConfig: { thinkingBudget: 0 } }
+                      maxOutputTokens: model.includes('pro') ? 4096 : 2048,
+                      ...(model.includes('2.5-flash') && !model.includes('pro')
+                        ? { thinkingConfig: { thinkingBudget: 256 } }
                         : {}),
                     },
                   }),
@@ -1251,7 +1258,7 @@ export async function POST(request: NextRequest) {
         const budget = remainingBudgetMs();
         if (budget < 1500) break;
         try {
-          const res = await fetch(buildGeminiGenerateUrl(model), {
+          const res = await fetch(buildGeminiGenerateUrl(model, geminiKeyRes.apiKey), {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1277,7 +1284,7 @@ export async function POST(request: NextRequest) {
               ],
               generationConfig: {
                 temperature: temp,
-                maxOutputTokens: speedProfile === 'deep' || isCustomPdf ? 1600 : 950,
+                maxOutputTokens: model.includes('pro') ? 4096 : 2048,
                 responseMimeType: 'application/json',
               },
             }),

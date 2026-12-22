@@ -3,44 +3,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Copy,
-  Cpu,
-  Gauge,
+  ChevronDown,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
-  Play,
   RefreshCw,
-  Terminal,
+  Sparkles,
   WifiOff,
   X,
-  Zap,
 } from 'lucide-react';
 import { useDialogA11y } from '@/lib/use-focus-trap';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   TeacherSettings,
   TutorBackendMode,
   TutorConnectionStatus,
-  TutorSpeedProfile,
 } from '@/types/exam';
-
-interface DesktopTutorBridgeApi {
-  detect: () => Promise<{
-    antigravityCliInstalled: boolean;
-    antigravitySdkInstalled: boolean;
-    antigravityBridgeReachable: boolean;
-    localOpenAiReachable: boolean;
-    latencyMs: number | null;
-  } | null>;
-  startBridge: () => Promise<{ ok: boolean; error?: string; latencyMs?: number }>;
-  stopBridge: () => Promise<{ ok: boolean }>;
-}
-
-function getDesktopTutorApi(): DesktopTutorBridgeApi | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    wordnestDesktop?: { tutor?: DesktopTutorBridgeApi };
-  };
-  return w.wordnestDesktop?.tutor || null;
-}
 
 interface AntigravityConnectionModalProps {
   open: boolean;
@@ -61,14 +41,15 @@ export function AntigravityConnectionModal({
   onChangeSettings,
   onClose,
 }: AntigravityConnectionModalProps) {
+  const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [keyDraft, setKeyDraft] = useState<string | null>(null);
+  const [showKey, setShowKey] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [startingBridge, setStartingBridge] = useState(false);
-  const [bridgeMsg, setBridgeMsg] = useState('');
-  const [copiedCmd, setCopiedCmd] = useState('');
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const mountedRef = useRef(true);
   const checkAbortRef = useRef<AbortController | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onStatusUpdateRef = useRef(onStatusUpdate);
   const onCloseRef = useRef(onClose);
 
@@ -77,6 +58,8 @@ export function AntigravityConnectionModal({
     onCloseRef.current = onClose;
   });
 
+  const effectiveKeyDraft = keyDraft !== null ? keyDraft : geminiApiKey || '';
+
   useDialogA11y(open, dialogRef);
 
   useEffect(() => {
@@ -84,111 +67,97 @@ export function AntigravityConnectionModal({
     return () => {
       mountedRef.current = false;
       checkAbortRef.current?.abort();
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
-  const runCheck = useCallback(async () => {
-    checkAbortRef.current?.abort();
-    const controller = new AbortController();
-    checkAbortRef.current = controller;
-    setChecking(true);
-    setBridgeMsg('');
-    try {
-      const headers: Record<string, string> = {};
-      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
-      if (cleanKey) headers['x-gemini-key'] = cleanKey;
+  const runCheck = useCallback(
+    async (overrideKey?: string) => {
+      checkAbortRef.current?.abort();
+      const controller = new AbortController();
+      checkAbortRef.current = controller;
+      setChecking(true);
+      try {
+        const headers: Record<string, string> = {};
+        const rawKey = overrideKey !== undefined ? overrideKey : geminiApiKey || '';
+        const cleanKey = rawKey.replace(/[^\x21-\x7E]/g, '').trim();
+        if (cleanKey) headers['x-gemini-key'] = cleanKey;
 
-      const qs = new URLSearchParams({
-        action: 'status',
-        localEndpoint: settings.localEndpoint || '',
-      });
-
-      const [apiRes, desktopDetect] = await Promise.all([
-        fetch(`/api/exam-tutor?${qs.toString()}`, {
-          headers,
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-        })
+        const apiRes = await fetch(
+          `/api/exam-tutor?endpoint=${encodeURIComponent(settings.localEndpoint)}`,
+          {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]),
+          }
+        )
           .then((r) => (r.ok ? (r.json() as Promise<TutorConnectionStatus>) : null))
-          .catch(() => null),
-        getDesktopTutorApi()?.detect().catch(() => null) ?? Promise.resolve(null),
-      ]);
+          .catch(() => null);
 
-      if (!mountedRef.current || controller.signal.aborted) return;
-      if (apiRes) {
-        onStatusUpdateRef.current({
-          ...apiRes,
-          antigravityCliInstalled:
-            desktopDetect?.antigravityCliInstalled ?? apiRes.antigravityCliInstalled,
-          antigravitySdkInstalled:
-            desktopDetect?.antigravitySdkInstalled ?? apiRes.antigravitySdkInstalled,
-          antigravityBridgeReachable:
-            apiRes.antigravityBridgeReachable || Boolean(desktopDetect?.antigravityBridgeReachable),
-          localOpenAiReachable:
-            apiRes.localOpenAiReachable || Boolean(desktopDetect?.localOpenAiReachable),
-        });
+        if (!mountedRef.current || controller.signal.aborted) return null;
+        if (apiRes) {
+          onStatusUpdateRef.current(apiRes);
+          return apiRes;
+        }
+        return null;
+      } finally {
+        if (mountedRef.current) setChecking(false);
       }
-    } finally {
-      if (mountedRef.current && checkAbortRef.current === controller) {
-        checkAbortRef.current = null;
-        setChecking(false);
-      }
-    }
-  }, [geminiApiKey, settings.localEndpoint]);
+    },
+    [geminiApiKey, settings.localEndpoint]
+  );
 
   useEffect(() => {
     if (!open) return;
-    const timer = window.setTimeout(() => {
+    const timer = setTimeout(() => {
       void runCheck();
     }, 0);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => clearTimeout(timer);
   }, [open, runCheck]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   if (!open) return null;
 
-  const desktopApi = getDesktopTutorApi();
+  const isGeminiReady = Boolean(status?.geminiConfigured || status?.activeProvider === 'gemini');
 
-  const handleCopy = (cmd: string) => {
-    void navigator.clipboard
-      ?.writeText(cmd)
-      .then(() => {
-        if (!mountedRef.current) return;
-        setCopiedCmd(cmd);
-        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-        copyTimerRef.current = setTimeout(() => {
-          if (mountedRef.current) setCopiedCmd('');
-        }, 1800);
-      })
-      .catch(() => {});
-  };
+  const handleSaveAndTest = async () => {
+    const clean = effectiveKeyDraft.replace(/[^\x21-\x7E]/g, '').trim();
+    if (clean && (clean.length < 20 || (!clean.startsWith('AIza') && !clean.startsWith('AQ.')))) {
+      setFeedback({
+        tone: 'err',
+        text: 'Mã API Key của Google Gemini phải bắt đầu bằng "AIza..." hoặc "AQ...." (từ 20 ký tự trở lên).',
+      });
+      return;
+    }
 
-  const handleStartBridge = async () => {
-    if (!desktopApi) return;
-    setStartingBridge(true);
-    setBridgeMsg('');
-    try {
-      const res = await desktopApi.startBridge();
-      if (!mountedRef.current) return;
-      if (res.ok) {
-        setBridgeMsg('Đã khởi động cầu nối Antigravity Local thành công!');
-        await runCheck();
-      } else {
-        setBridgeMsg(res.error || 'Chưa khởi động được cầu nối Antigravity.');
-      }
-    } catch {
-      if (mountedRef.current) setBridgeMsg('Lỗi khi khởi động cầu nối Antigravity.');
-    } finally {
-      if (mountedRef.current) setStartingBridge(false);
+    updateCloudSync({ geminiApiKey: clean });
+    if (clean && settings.backendMode === 'offline') {
+      onChangeSettings({ backendMode: 'auto' });
+    }
+    setFeedback(null);
+
+    const res = await runCheck(clean);
+    if (!mountedRef.current) return;
+
+    if (!clean) {
+      setFeedback({ tone: 'ok', text: 'Đã xóa API Key. App chuyển về chế độ Offline.' });
+    } else if (res?.geminiConfigured) {
+      setFeedback({
+        tone: 'ok',
+        text: 'Kết nối thành công! Thầy Tấn Tài đã sẵn sàng tự động chạy Flash ↔ Pro.',
+      });
+    } else {
+      setFeedback({
+        tone: 'ok',
+        text: 'Đã lưu API Key. Bạn có thể chat trực tiếp với Thầy Tấn Tài ngay bây giờ.',
+      });
     }
   };
 
@@ -197,27 +166,33 @@ export function AntigravityConnectionModal({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Kết nối Antigravity Local & Cấu hình AI Giáo viên"
+      aria-label="Kết nối Gemini AI"
       onClick={onClose}
       className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
+        {/* Header */}
         <div
-          className="px-6 py-4 border-b flex items-center justify-between sticky top-0 z-10"
+          className="px-5 py-4 border-b flex items-center justify-between sticky top-0 z-10"
           style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2.5">
-            <Cpu className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
+            <div
+              className="w-8 h-8 rounded-xl flex items-center justify-center"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              <Sparkles className="w-4 h-4" />
+            </div>
             <div>
-              <h2 className="font-serif-display text-lg font-semibold">
-                Kết nối Antigravity Local &amp; Bộ não Giáo viên AI
+              <h2 className="font-serif-display text-base font-bold leading-tight">
+                Kết nối Gemini AI
               </h2>
-              <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                Kiểm tra trạng thái Antigravity trên máy và chọn hồ sơ tốc độ tối ưu
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Tự động chọn ⚡ Flash (nhanh) hoặc 🧠 Pro (chuyên sâu)
               </p>
             </div>
           </div>
@@ -231,237 +206,227 @@ export function AntigravityConnectionModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
-          {/* Live Status Banner */}
+        <div className="p-5 space-y-4">
+          {/* Live Status Pill */}
           <div
-            className="rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3"
+            className="rounded-2xl px-4 py-3 border flex items-center justify-between gap-3"
             style={{
-              backgroundColor: status?.antigravityBridgeReachable
-                ? 'var(--green-soft)'
-                : 'var(--bg)',
-              borderColor: status?.antigravityBridgeReachable
-                ? 'var(--green)'
-                : 'var(--border)',
+              backgroundColor: isGeminiReady ? 'var(--green-soft)' : 'var(--bg)',
+              borderColor: isGeminiReady ? 'var(--green)' : 'var(--border)',
             }}
           >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                {status?.antigravityBridgeReachable ? (
-                  <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
-                ) : (
-                  <WifiOff className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-                )}
-                <span>
-                  {status?.antigravityBridgeReachable
-                    ? `Antigravity Local đã kết nối (${status.latencyMs ?? 1}ms)`
-                    : status?.localOpenAiReachable
-                      ? `Local LLM (Ollama/LM Studio) đã sẵn sàng (${status.latencyMs ?? 1}ms)`
-                      : status?.geminiConfigured
-                        ? 'Antigravity Local chưa bật · Đang sẵn sàng dùng Gemini Fast'
-                        : 'Antigravity Local chưa bật · Đang chạy Offline Smart Coach (0ms)'}
-                </span>
-              </div>
-              <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                {status?.detailMessage || 'Bấm "Kiểm tra kết nối" để quét môi trường trên máy.'}
-              </p>
+            <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
+              {isGeminiReady ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
+              ) : (
+                <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--gold)' }} />
+              )}
+              <span className="truncate">
+                {isGeminiReady
+                  ? 'AI đã sẵn sàng (Tự động Flash ↔ Pro)'
+                  : 'Chưa gắn Gemini API Key (đang Offline)'}
+              </span>
             </div>
 
             <button
               type="button"
               disabled={checking}
               onClick={() => void runCheck()}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
-                color: 'var(--accent-text)',
+                color: 'var(--text2)',
               }}
             >
               {checking ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-3 h-3 animate-spin" />
               ) : (
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3 h-3" />
               )}
-              Kiểm tra kết nối
+              Kiểm tra
             </button>
           </div>
 
-          {/* 3-Step Antigravity Local Checklist & Guide */}
+          {/* Gemini API Key Input */}
+          <div className="space-y-2">
+            <label
+              htmlFor="gemini-api-key-input"
+              className="text-xs font-semibold flex items-center gap-1.5"
+            >
+              <KeyRound className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              Gemini API Key
+            </label>
+
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  id="gemini-api-key-input"
+                  type={showKey ? 'text' : 'password'}
+                  value={effectiveKeyDraft}
+                  onChange={(e) => setKeyDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleSaveAndTest();
+                  }}
+                  placeholder="Dán mã AIza... hoặc AQ.... vào đây"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full h-10 rounded-xl pl-3 pr-9 text-xs font-mono border outline-none"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  aria-label={showKey ? 'Ẩn API Key' : 'Hiện API Key'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md opacity-70 hover:opacity-100 cursor-pointer"
+                  style={{ color: 'var(--text2)' }}
+                >
+                  {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={checking}
+                onClick={() => void handleSaveAndTest()}
+                className="h-10 px-4 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Lưu &amp; Bật AI
+              </button>
+            </div>
+
+            {feedback && (
+              <p
+                className="text-xs font-medium"
+                style={{ color: feedback.tone === 'ok' ? 'var(--green-text)' : '#DC2626' }}
+              >
+                {feedback.text}
+              </p>
+            )}
+          </div>
+
+          {/* 3-Step Visual Setup Guide */}
           <div
             className="rounded-2xl p-4 border space-y-3"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                Hướng dẫn kết nối Antigravity Local (2 bước)
-              </h3>
-              {desktopApi && !status?.antigravityBridgeReachable && (
-                <button
-                  type="button"
-                  disabled={startingBridge}
-                  onClick={() => void handleStartBridge()}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {startingBridge ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Play className="w-3 h-3 fill-current" />
-                  )}
-                  Tự khởi động Bridge
-                </button>
-              )}
+              <h3 className="text-xs font-bold">Hướng dẫn lấy API Key miễn phí (30 giây)</h3>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90 shrink-0"
+                style={{ backgroundColor: '#1E5648' }}
+              >
+                Mở Google AI Studio
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-                <div className="min-w-0">
-                  <div className="font-semibold">
-                    Bước 1: Cài Antigravity Python SDK trên máy{' '}
-                    {status?.antigravitySdkInstalled && (
-                      <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
-                        (Đã cài ✓)
-                      </span>
-                    )}
-                  </div>
-                  <code className="text-[11px] font-mono block mt-0.5 truncate" style={{ color: 'var(--text2)' }}>
-                    pip install google-antigravity
-                  </code>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy('pip install google-antigravity')}
-                  className="px-2.5 py-1 rounded-lg border text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                  style={{ borderColor: 'var(--border)' }}
+            <ol className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                 >
-                  <Copy className="w-3 h-3" />
-                  {copiedCmd === 'pip install google-antigravity' ? 'Đã chép' : 'Chép'}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-                <div className="min-w-0">
-                  <div className="font-semibold">
-                    Bước 2: Mở cầu nối cục bộ (chỉ chạy read-only an toàn trên 127.0.0.1)
-                  </div>
-                  <code className="text-[11px] font-mono block mt-0.5 truncate" style={{ color: 'var(--text2)' }}>
-                    python3 scripts/antigravity-tutor-bridge.py --port 41938
-                  </code>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy('python3 scripts/antigravity-tutor-bridge.py --port 41938')}
-                  className="px-2.5 py-1 rounded-lg border text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                  style={{ borderColor: 'var(--border)' }}
+                  1
+                </span>
+                <span>
+                  Bấm <strong>Mở Google AI Studio</strong> ở trên và đăng nhập bằng tài khoản Gmail
+                  của bạn.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                 >
-                  <Copy className="w-3 h-3" />
-                  {copiedCmd.includes('antigravity-tutor-bridge') ? 'Đã chép' : 'Chép'}
-                </button>
-              </div>
-            </div>
+                  2
+                </span>
+                <span>
+                  Bấm nút <strong>Create API Key</strong> (Tạo khóa API) rồi sao chép khóa bắt đầu
+                  bằng <code className="px-1 py-0.5 rounded bg-black/5 font-mono text-[11px]">AIza...</code> hoặc{' '}
+                  <code className="px-1 py-0.5 rounded bg-black/5 font-mono text-[11px]">AQ....</code>.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  3
+                </span>
+                <span>
+                  Dán vào ô <strong>Gemini API Key</strong> phía trên → bấm{' '}
+                  <strong>Lưu &amp; Bật AI</strong> là dùng ngay!
+                </span>
+              </li>
+            </ol>
 
-            {bridgeMsg && (
-              <p className="text-xs font-medium" style={{ color: 'var(--accent-text)' }}>
-                {bridgeMsg}
-              </p>
+            <p className="text-[11px] pt-1 border-t" style={{ color: 'var(--text3)', borderColor: 'var(--border)' }}>
+              Key được lưu an toàn ngay trên máy của bạn. Không cần chọn model thủ công — app tự
+              dùng <strong>Flash</strong> cho câu nhanh và nâng lên <strong>Pro</strong> cho câu
+              phân tích sâu.
+            </p>
+          </div>
+
+          {/* Collapsible Advanced Options (hidden by default to keep UI clean) */}
+          <div className="border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="w-full flex items-center justify-between text-[11px] font-semibold cursor-pointer"
+              style={{ color: 'var(--text3)' }}
+            >
+              <span>Tùy chọn nâng cao (Ollama / Local LLM / Offline)</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {showAdvanced && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text2)' }}>
+                    Chế độ kết nối
+                  </label>
+                  <select
+                    aria-label="Chế độ kết nối AI"
+                    value={settings.backendMode}
+                    onChange={(e) =>
+                      onChangeSettings({ backendMode: e.target.value as TutorBackendMode })
+                    }
+                    className="w-full rounded-xl px-2.5 py-2 text-xs border outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <option value="auto">Tự động (Khuyên dùng)</option>
+                    <option value="gemini">Chỉ dùng Gemini AI</option>
+                    <option value="local_openai">Ollama / LM Studio Local</option>
+                    <option value="offline">Chỉ dùng Offline (0ms)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text2)' }}>
+                    Local Endpoint (tùy chọn)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.localEndpoint}
+                    onChange={(e) => onChangeSettings({ localEndpoint: e.target.value })}
+                    placeholder="http://127.0.0.1:11434/v1"
+                    className="w-full rounded-xl px-2.5 py-2 text-xs font-mono border outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  />
+                </div>
+              </div>
             )}
           </div>
-
-          {/* Speed vs Deep Profile */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
-              <Gauge className="w-3.5 h-3.5" />
-              Hồ sơ tốc độ &amp; độ sâu phân tích
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(
-                [
-                  {
-                    id: 'fast',
-                    title: '⚡ Tốc độ mượt trong lúc làm bài',
-                    desc: 'Nhắc chủ động 0ms + ưu tiên model nhẹ (~1s), giảng súc tích 1–2 câu không làm gián đoạn sinh viên.',
-                  },
-                  {
-                    id: 'deep',
-                    title: '🧠 Phân tích chuyên sâu',
-                    desc: 'Ưu tiên Antigravity Local / Reasoning phân tích sâu bẫy ngữ pháp, paraphrase & mở thẻ công thức.',
-                  },
-                ] as Array<{ id: TutorSpeedProfile; title: string; desc: string }>
-              ).map((p) => {
-                const active = settings.speedProfile === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onChangeSettings({ speedProfile: p.id })}
-                    className="p-3.5 rounded-2xl border text-left cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    }}
-                  >
-                    <div className="text-xs font-semibold">{p.title}</div>
-                    <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text3)' }}>
-                      {p.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Backend Priority & Local Endpoint */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">
-                <Zap className="w-3.5 h-3.5 inline mr-1" style={{ color: 'var(--accent-text)' }} />
-                Chế độ chọn bộ não AI
-              </label>
-              <select
-                aria-label="Chế độ chọn bộ não AI"
-                value={settings.backendMode}
-                onChange={(e) =>
-                  onChangeSettings({ backendMode: e.target.value as TutorBackendMode })
-                }
-                className="w-full rounded-xl px-3 py-2 text-xs border outline-none"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-              >
-                <option value="auto">Tự động (Antigravity Local → Gemini → Offline)</option>
-                <option value="antigravity_local">Ưu tiên Antigravity Local (127.0.0.1:41938)</option>
-                <option value="local_openai">Ollama / LM Studio Local (/v1)</option>
-                <option value="gemini">Gemini Flash (nhanh trên Web/Desktop)</option>
-                <option value="offline">Chỉ dùng Offline Smart Coach (0ms)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">
-                Địa chỉ Local Bridge (chỉ chấp nhận 127.0.0.1 / localhost)
-              </label>
-              <input
-                type="text"
-                value={settings.localEndpoint}
-                onChange={(e) => onChangeSettings({ localEndpoint: e.target.value })}
-                placeholder="http://127.0.0.1:41938"
-                className="w-full rounded-xl px-3 py-2 text-xs font-mono border outline-none"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="px-6 py-3.5 border-t flex justify-end"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg2)' }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Xong
-          </button>
         </div>
       </div>
     </div>

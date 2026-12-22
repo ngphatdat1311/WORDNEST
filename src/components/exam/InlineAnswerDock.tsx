@@ -433,17 +433,11 @@ export function ListeningAudioBar({
                 setTrackIdx((i) => Math.min(tracks.length - 1, i + 1));
               }}
               aria-label="Track tiếp theo"
-              title="Track tiếp theo"
+              title="Track tiếp theo (tự phát nối tiếp)"
               className="w-6 h-7 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-800 disabled:opacity-40 cursor-pointer"
             >
               ›
             </button>
-            <span
-              className="hidden sm:inline-flex items-center px-1.5 h-6 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold shrink-0"
-              title="Bộ đề tách thành nhiều track ngắn — hết track sẽ tự động phát nối tiếp"
-            >
-              {trackIdx + 1}/{tracks.length} · Nối tiếp
-            </span>
           </div>
         )}
 
@@ -489,7 +483,7 @@ export function ListeningAudioBar({
 
       {controls.mode !== 'mock' && (
         <div className="flex items-center gap-1 shrink-0">
-          {controls.transcriptPdfUrl && (
+          {!onToggleTranscript && controls.transcriptPdfUrl && (
             <a
               href={controls.transcriptPdfUrl}
               target="_blank"

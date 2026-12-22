@@ -1665,7 +1665,7 @@ export function buildOfflineTeachingActions(params: {
 
       if (alreadySpokeFull) {
         actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
-        const followUp = `Câu ${question.number} mình đã chốt đáp án ${question.correctAnswer} rồi đó bạn! Nếu muốn hỏi sâu thêm câu hỏi mở ngoài đáp án có sẵn, bạn bấm "Kết nối Antigravity / Gemini API Key" trên góc phải để mình bật chế độ AI giải đáp tự do 100% nhé!`;
+        const followUp = `Câu ${question.number} mình đã chốt đáp án ${question.correctAnswer} rồi đó bạn! Nếu muốn hỏi sâu thêm câu hỏi mở, bạn bấm nút "Cài đặt AI" ở góc trên phải để dán Gemini API Key miễn phí nhé!`;
         actions.push({ type: 'speak', text: followUp });
         return {
           actions,

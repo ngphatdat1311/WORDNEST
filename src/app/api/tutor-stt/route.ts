@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   const keyInfo = resolveGeminiApiKey(request.headers);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
-      { error: 'Gemini API Key không đúng định dạng (AIza...).' },
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
       { status: 400 }
     );
   }
@@ -99,7 +99,7 @@ Rules:
     if (remainingMs < 1500) break;
 
     try {
-      const res = await fetch(buildGeminiGenerateUrl(model), {
+      const res = await fetch(buildGeminiGenerateUrl(model, keyInfo.apiKey), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
