@@ -22,21 +22,15 @@ import {
   Minimize2,
   PanelLeft,
   PanelLeftClose,
+  PenTool,
   Send,
   Settings2,
   Sparkles,
-  Square,
   Strikethrough,
-  Volume2,
-  VolumeX,
   X,
   XCircle,
 } from 'lucide-react';
-import {
-  BilingualVoicePlayer,
-  stripSpeechMarkup,
-  warmupTutorVoice,
-} from '@/lib/bilingual-speech';
+import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
@@ -77,7 +71,7 @@ import {
   type PdfExtractedInfo,
   type PdfTeacherFocus,
 } from './PdfExamViewer';
-import { EducatorPortraitSvg, TeacherAvatar } from './TeacherAvatar';
+import { EducatorPortraitSvg } from './TeacherAvatar';
 import { TeacherControlPanel } from './TeacherControlPanel';
 import { WordPaperEditor } from './WordPaperEditor';
 
@@ -89,10 +83,31 @@ interface ExamStudioProps {
 }
 
 const DEFAULT_STARTER_CHIPS = [
-  'Thầy ơi câu này nên bắt đầu soi từ đâu?',
-  'Câu này có bẫy gì không thầy?',
-  'Chốt đáp án & giải thích ngắn giúp mình',
+  'Chỉ vùng dẫn chứng & từ bẫy trên đề',
+  'Chốt đáp án & giải thích chi tiết',
+  'Mở rộng từ vựng & công thức câu này',
 ];
+
+function renderRichChatText(text: string): React.ReactNode {
+  const lines = text.split('\n');
+  return lines.map((line, lineIdx) => {
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <React.Fragment key={lineIdx}>
+        {parts.map((part, pIdx) =>
+          part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+            <strong key={pIdx} className="font-bold">
+              {part.slice(2, -2)}
+            </strong>
+          ) : (
+            <React.Fragment key={pIdx}>{part}</React.Fragment>
+          )
+        )}
+        {lineIdx < lines.length - 1 && <br />}
+      </React.Fragment>
+    );
+  });
+}
 
 function formatClock(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -265,12 +280,12 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     };
   }, [learnerLevel, words, examMistakes]);
 
-  // Expanded / Fullscreen workspace (hide sidebar automatically)
-  const [expandedWorkspace, setExpandedWorkspace] = useState(true);
+  // Sidebar visibility: keep left sidebar visible by default so navigation stays crisp & standard
+  const [expandedWorkspace, setExpandedWorkspace] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Resizable desktop split divider (Left Paper width %, default 58%)
-  const [paperWidthPct, setPaperWidthPct] = useState(58);
+  // Resizable desktop split divider (Left Paper width %, default 66% since Chat is now a floating bubble!)
+  const [paperWidthPct, setPaperWidthPct] = useState(66);
   const [isResizingSplit, setIsResizingSplit] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -294,7 +309,13 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     return found >= 0 ? found : 0;
   });
   const [mobilePane, setMobilePane] = useState<'paper' | 'sheet'>('paper');
-  const [rightFocus, setRightFocus] = useState<'balanced' | 'chat'>('balanced');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const chatOpenRef = useRef(chatOpen);
+  useEffect(() => {
+    chatOpenRef.current = chatOpen;
+  }, [chatOpen]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [userStruckOpts, setUserStruckOpts] = useState<Record<string, boolean>>({});
@@ -334,17 +355,13 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   } | null>(null);
   const [vocabImported, setVocabImported] = useState(false);
 
-  // Live AI Teacher state (Thầy Huy 1-1)
+  // Live AI Teacher state (Thầy Huy 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
   const persona = TEACHER_PERSONAS.minh;
   const [annotations, setAnnotations] = useState<PaperAnnotation[]>([]);
   const [theoryCard, setTheoryCard] = useState<ActiveTheoryCard | null>(null);
-  const [activeAnchorId, setActiveAnchorId] = useState<string | null>(null);
   const [avatarEmotion, setAvatarEmotion] = useState<AvatarEmotion>('encouraging');
-  const [mouthLevel, setMouthLevel] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [blinking, setBlinking] = useState(false);
-  const [captionText, setCaptionText] = useState(() => stripSpeechMarkup(persona.greetingVi));
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<TutorChatMessage[]>(() =>
     initialMode === 'tutor'
@@ -352,8 +369,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           {
             id: 'greet',
             role: 'teacher',
-            text: stripSpeechMarkup(persona.greetingVi),
-            spokenText: persona.greetingVi,
+            text: 'Chào bạn! Mình là Thầy Huy — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Thầy"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
             replyChips: DEFAULT_STARTER_CHIPS,
             proactive: true,
             createdAt: new Date().toISOString(),
@@ -368,7 +384,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
   const [listeningMic, setListeningMic] = useState(false);
 
-  const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
   const tutorAbortRef = useRef<AbortController | null>(null);
   const typesetAbortRef = useRef<AbortController | null>(null);
   const scanAbortRef = useRef<AbortController | null>(null);
@@ -432,15 +447,12 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     }
   };
 
-  // Cleanup voice (including AudioContext!), STT/MediaRecorder, fetches, and fullscreen on unmount
+  // Cleanup STT/MediaRecorder, fetches, and fullscreen on unmount
   useEffect(() => {
     mountedRef.current = true;
     startedAtRef.current = Date.now();
-    const player = new BilingualVoicePlayer();
-    voicePlayerRef.current = player;
     return () => {
       mountedRef.current = false;
-      player.dispose();
       tutorAbortRef.current?.abort();
       typesetAbortRef.current?.abort();
       scanAbortRef.current?.abort();
@@ -488,11 +500,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     };
   }, []);
 
-  // Silent initial connection check + Edge Neural TTS WebSocket warm-up for instant first speech
+  // Silent initial connection check (no TTS warmup needed)
   useEffect(() => {
-    if (teacherSettings.voiceEnabled) {
-      warmupTutorVoice();
-    }
     const controller = new AbortController();
     const headers: Record<string, string> = {};
     const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -509,38 +518,14 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       .catch(() => {});
 
     return () => controller.abort();
-  }, [geminiApiKey, teacherSettings.localEndpoint, teacherSettings.voiceEnabled]);
+  }, [geminiApiKey, teacherSettings.localEndpoint]);
 
-  const stopSpeaking = useCallback(() => {
-    voicePlayerRef.current?.stop();
-    setSpeaking(false);
-    setMouthLevel(0);
+  const appendTeacherMessage = useCallback((msg: TutorChatMessage) => {
+    setChatMessages((prev) => [...prev, msg]);
+    if (!chatOpenRef.current) {
+      setUnreadCount((c) => Math.min(9, c + 1));
+    }
   }, []);
-
-  const speakUtterance = useCallback(
-    (rawMarkup: string, forceVoice = false) => {
-      if (!rawMarkup.trim()) return;
-      if (!forceVoice && !teacherSettings.voiceEnabled) return;
-      void voicePlayerRef.current?.speak(rawMarkup, {
-        persona: 'minh',
-        voiceId: teacherSettings.voiceId || 'namminh_vi',
-        vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
-        rate: teacherSettings.voiceRate,
-        onMouthLevel: (lvl) => {
-          if (mountedRef.current) setMouthLevel(lvl);
-        },
-        onSpeakingChange: (isSpk) => {
-          if (mountedRef.current) setSpeaking(isSpk);
-        },
-      });
-    },
-    [
-      teacherSettings.voiceEnabled,
-      teacherSettings.voiceId,
-      teacherSettings.vieneuVoice,
-      teacherSettings.voiceRate,
-    ]
-  );
 
   // Build live desk snapshot combining Word marks, PDF highlights, eliminations & flags
   const buildStudentWorkspaceSnapshot = useCallback(
@@ -581,12 +566,12 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     [userStruckOpts, flagged, exam.questions, wordAnnotations, studentHighlights]
   );
 
-  // Execute TeachingActions onto Paper (Word/PDF) + Answer Sheet + Single-Voice Speech
+  // Execute TeachingActions onto Paper (Word/PDF) + Answer Sheet (instant, zero TTS overhead!)
   const autoAnnotate = teacherSettings.autoAnnotate;
   const applyTeachingActions = useCallback(
     (
       actions: TeachingAction[],
-      opts: { allowVoice: boolean; replaceAnnotations?: boolean; question?: ExamQuestion }
+      opts: { replaceAnnotations?: boolean; question?: ExamQuestion }
     ) => {
       if (!actions.length) return;
       const parsed = extractTeachingStateUpdate(actions, autoAnnotate, opts.question);
@@ -600,27 +585,18 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         setPdfTeacherMarks(parsed.focusMarks);
       }
       if (parsed.nextTheory) setTheoryCard(parsed.nextTheory);
-      if (parsed.movedAnchor) setActiveAnchorId(parsed.movedAnchor);
       if (parsed.nextEmotion) setAvatarEmotion(parsed.nextEmotion);
-
-      if (parsed.fullSpeech) {
-        setCaptionText(stripSpeechMarkup(parsed.fullSpeech));
-        if (opts.allowVoice) {
-          speakUtterance(parsed.fullSpeech);
-        }
-      }
     },
-    [autoAnnotate, speakUtterance, setTheoryCard]
+    [autoAnnotate, setTheoryCard]
   );
 
-  // Genuine 1-on-1 AI Teacher conversation (hits real AI whenever available!)
+  // Genuine 1-on-1 AI Teacher conversation (text-first streaming + direct on-paper marks, zero TTS overhead!)
   const requestTeacherTurn = useCallback(
     async (params: {
       trigger: 'proactive_enter' | 'proactive_stuck' | 'after_answer' | 'student_ask' | 'review';
       question: ExamQuestion;
       userAnswer?: string;
       studentMessage?: string;
-      allowVoice: boolean;
       replaceAnnotations?: boolean;
       recordInChat?: boolean;
     }) => {
@@ -643,26 +619,21 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         if (instant.actions.length === 0) return;
 
         applyTeachingActions(instant.actions, {
-          allowVoice: params.allowVoice,
           replaceAnnotations: params.replaceAnnotations,
           question: params.question,
         });
         const display = stripSpeechMarkup(instant.summaryText);
         if (params.recordInChat && display) {
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: `t_${Date.now()}`,
-              role: 'teacher',
-              text: display,
-              spokenText: instant.summaryText,
-              replyChips: instant.replyChips,
-              provider: 'instant-coach',
-              latencyMs: 1,
-              proactive: params.trigger.startsWith('proactive'),
-              createdAt: new Date().toISOString(),
-            },
-          ]);
+          appendTeacherMessage({
+            id: `t_${Date.now()}`,
+            role: 'teacher',
+            text: display,
+            replyChips: instant.replyChips,
+            provider: 'instant-coach',
+            latencyMs: 1,
+            proactive: params.trigger.startsWith('proactive'),
+            createdAt: new Date().toISOString(),
+          });
         }
         return;
       }
@@ -734,14 +705,13 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
 
-        // Real-time NDJSON streaming path: live text deltas + clause-by-clause TTS!
+        // Real-time NDJSON text streaming path (pure fast text + direct on-paper marks, zero TTS latency!)
         if (res.ok && contentType.includes('application/x-ndjson') && res.body) {
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let ndBuf = '';
           let streamMsgId: string | null = null;
           let streamedText = '';
-          let voiceStreamToken: number | null = null;
           let finalData: {
             actions?: TeachingAction[];
             summaryText?: string;
@@ -749,25 +719,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             provider?: string;
             latencyMs?: number;
           } | null = null;
-
-          const ensureVoiceStream = () => {
-            if (!params.allowVoice || !teacherSettings.voiceEnabled) return null;
-            if (voiceStreamToken === null && voicePlayerRef.current) {
-              voiceStreamToken = voicePlayerRef.current.beginStream({
-                persona: 'minh',
-                voiceId: teacherSettings.voiceId || 'namminh_vi',
-                vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
-                rate: teacherSettings.voiceRate,
-                onMouthLevel: (lvl) => {
-                  if (mountedRef.current) setMouthLevel(lvl);
-                },
-                onSpeakingChange: (isSpk) => {
-                  if (mountedRef.current) setSpeaking(isSpk);
-                },
-              });
-            }
-            return voiceStreamToken;
-          };
 
           const processNdLine = (line: string) => {
             const trimmed = line.trim();
@@ -784,38 +735,26 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               streamedText += ev.text;
               setThinking(false);
               setAvatarEmotion('explaining');
-              setCaptionText(streamedText);
               if (params.recordInChat) {
                 if (!streamMsgId) {
                   streamMsgId = `t_${Date.now()}`;
                   const createdId = streamMsgId;
                   const snapshot = streamedText;
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      id: createdId,
-                      role: 'teacher',
-                      text: snapshot,
-                      spokenText: snapshot,
-                      replyChips: DEFAULT_STARTER_CHIPS,
-                      proactive: params.trigger.startsWith('proactive'),
-                      createdAt: new Date().toISOString(),
-                    },
-                  ]);
+                  appendTeacherMessage({
+                    id: createdId,
+                    role: 'teacher',
+                    text: snapshot,
+                    replyChips: DEFAULT_STARTER_CHIPS,
+                    proactive: params.trigger.startsWith('proactive'),
+                    createdAt: new Date().toISOString(),
+                  });
                 } else {
                   const targetId = streamMsgId;
                   const snapshot = streamedText;
                   setChatMessages((prev) =>
-                    prev.map((m) =>
-                      m.id === targetId ? { ...m, text: snapshot, spokenText: snapshot } : m
-                    )
+                    prev.map((m) => (m.id === targetId ? { ...m, text: snapshot } : m))
                   );
                 }
-              }
-            } else if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
-              const tok = ensureVoiceStream();
-              if (tok !== null) {
-                voicePlayerRef.current?.enqueueClause(ev.text, tok);
               }
             } else if (ev.type === 'done') {
               finalData = {
@@ -828,21 +767,15 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             }
           };
 
-          try {
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              ndBuf += decoder.decode(value, { stream: true });
-              const lines = ndBuf.split(/\r?\n/);
-              ndBuf = lines.pop() || '';
-              for (const line of lines) processNdLine(line);
-            }
-            if (ndBuf.trim()) processNdLine(ndBuf);
-          } finally {
-            if (voiceStreamToken !== null) {
-              voicePlayerRef.current?.endStream(voiceStreamToken);
-            }
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            ndBuf += decoder.decode(value, { stream: true });
+            const lines = ndBuf.split(/\r?\n/);
+            ndBuf = lines.pop() || '';
+            for (const line of lines) processNdLine(line);
           }
+          if (ndBuf.trim()) processNdLine(ndBuf);
 
           if (!mountedRef.current || controller.signal.aborted) return;
 
@@ -856,7 +789,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           const finalActions = donePayload?.actions || [];
           if (finalActions.length > 0) {
             applyTeachingActions(finalActions, {
-              allowVoice: params.allowVoice && voiceStreamToken === null,
               replaceAnnotations: params.replaceAnnotations,
               question: params.question,
             });
@@ -868,7 +800,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           const spokenJoin = finalActions
             .filter((a): a is Extract<TeachingAction, { type: 'speak' }> => a.type === 'speak')
             .map((a) => a.text)
-            .join(' ');
+            .join('\n\n');
           const display = stripSpeechMarkup(spokenJoin || donePayload?.summaryText || streamedText);
           const finalChips =
             Array.isArray(donePayload?.replyChips) && donePayload.replyChips.length > 0
@@ -884,7 +816,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                     ? {
                         ...m,
                         text: display,
-                        spokenText: spokenJoin || display,
                         replyChips: finalChips,
                         provider: donePayload?.provider,
                         latencyMs: donePayload?.latencyMs,
@@ -893,20 +824,16 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                 )
               );
             } else {
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  id: `t_${Date.now()}`,
-                  role: 'teacher',
-                  text: display,
-                  spokenText: spokenJoin || display,
-                  replyChips: finalChips,
-                  provider: donePayload?.provider,
-                  latencyMs: donePayload?.latencyMs,
-                  proactive: params.trigger.startsWith('proactive'),
-                  createdAt: new Date().toISOString(),
-                },
-              ]);
+              appendTeacherMessage({
+                id: `t_${Date.now()}`,
+                role: 'teacher',
+                text: display,
+                replyChips: finalChips,
+                provider: donePayload?.provider,
+                latencyMs: donePayload?.latencyMs,
+                proactive: params.trigger.startsWith('proactive'),
+                createdAt: new Date().toISOString(),
+              });
             }
           }
           return;
@@ -934,7 +861,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         }
 
         applyTeachingActions(data.actions, {
-          allowVoice: params.allowVoice,
           replaceAnnotations: params.replaceAnnotations,
           question: params.question,
         });
@@ -942,27 +868,23 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         const spokenJoin = data.actions
           .filter((a): a is Extract<TeachingAction, { type: 'speak' }> => a.type === 'speak')
           .map((a) => a.text)
-          .join(' ');
+          .join('\n\n');
         const display = stripSpeechMarkup(spokenJoin || data.summaryText || '');
 
         if (params.recordInChat && display) {
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: `t_${Date.now()}`,
-              role: 'teacher',
-              text: display,
-              spokenText: spokenJoin || display,
-              replyChips:
-                Array.isArray(data.replyChips) && data.replyChips.length > 0
-                  ? data.replyChips
-                  : DEFAULT_STARTER_CHIPS,
-              provider: data.provider,
-              latencyMs: data.latencyMs,
-              proactive: params.trigger.startsWith('proactive'),
-              createdAt: new Date().toISOString(),
-            },
-          ]);
+          appendTeacherMessage({
+            id: `t_${Date.now()}`,
+            role: 'teacher',
+            text: display,
+            replyChips:
+              Array.isArray(data.replyChips) && data.replyChips.length > 0
+                ? data.replyChips
+                : DEFAULT_STARTER_CHIPS,
+            provider: data.provider,
+            latencyMs: data.latencyMs,
+            proactive: params.trigger.startsWith('proactive'),
+            createdAt: new Date().toISOString(),
+          });
         }
       } catch (err) {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
@@ -988,10 +910,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       teacherSettings.speedProfile,
       teacherSettings.localEndpoint,
       teacherSettings.localModel,
-      teacherSettings.voiceEnabled,
-      teacherSettings.voiceId,
-      teacherSettings.vieneuVoice,
-      teacherSettings.voiceRate,
       learnerProfile,
       activePdfPage,
       ocrPagesText,
@@ -1000,6 +918,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       paperMode,
       buildStudentWorkspaceSnapshot,
       applyTeachingActions,
+      appendTeacherMessage,
       showToast,
     ]
   );
@@ -1024,33 +943,37 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       if (mode === 'mock' || teacherSettings.companionLevel === 'silent') return;
 
       if (currentQuestion && phrasesOverlap(ann.text, currentQuestion.evidenceQuote)) {
-        const msg = `Ê chuẩn bài luôn! Đoạn "${ann.text.slice(0, 55)}" bạn vừa đánh dấu chính là chìa khóa chốt câu ${currentQuestion.number} đó — bạn chốt đáp án luôn được rồi nha!`;
-        setCaptionText(msg);
+        const msg = `🎯 Chuẩn bài luôn! Đoạn **"${ann.text.slice(0, 65)}"** bạn vừa đánh dấu chính là chìa khóa chốt **Câu ${currentQuestion.number}** đó — bạn đối chiếu lại là chọn được ngay!`;
         setAvatarEmotion('celebrating');
-        if (teacherSettings.companionLevel === 'active') speakUtterance(msg);
+        appendTeacherMessage({
+          id: `t_ann_${Date.now()}`,
+          role: 'teacher',
+          text: msg,
+          proactive: true,
+          createdAt: new Date().toISOString(),
+        });
         return;
       }
       if (currentQuestion && phrasesOverlap(ann.text, currentQuestion.trapQuote)) {
-        const msg = `Khoan đã nha! Cụm "${ann.text.slice(0, 55)}" bạn vừa đánh dấu là chỗ đề hay gài bẫy ở câu ${currentQuestion.number} đó — nhìn kỹ vế sau đi!`;
-        setCaptionText(msg);
+        const msg = `⚠️ Khoan đã nha! Cụm **"${ann.text.slice(0, 65)}"** bạn vừa đánh dấu là chỗ đề hay gài bẫy ở **Câu ${currentQuestion.number}** — đọc kỹ vế đối chiếu trong bài trước khi chốt nhé!`;
         setAvatarEmotion('thinking');
-        if (teacherSettings.companionLevel === 'active') speakUtterance(msg);
+        appendTeacherMessage({
+          id: `t_trap_${Date.now()}`,
+          role: 'teacher',
+          text: msg,
+          proactive: true,
+          createdAt: new Date().toISOString(),
+        });
         return;
       }
 
       if (ann.note) {
-        setCaptionText(
-          `Mình thấy ghi chú "${ann.note.slice(0, 65)}" của bạn rồi nha! Muốn mình kiểm tra xem hướng suy luận đó đúng không thì hỏi thẳng mình nhé.`
-        );
         setAvatarEmotion('encouraging');
       } else if (teacherSettings.companionLevel === 'active') {
-        setCaptionText(
-          `Mình thấy bạn vừa ${verb.toLowerCase()} "${ann.text.slice(0, 50)}" rồi đó — cần bàn thêm về đoạn này cứ nói mình nghe!`
-        );
         setAvatarEmotion('listening');
       }
     },
-    [mode, teacherSettings.companionLevel, currentQuestion, pushStudentAction, speakUtterance]
+    [mode, teacherSettings.companionLevel, currentQuestion, pushStudentAction, appendTeacherMessage]
   );
 
   // Live Teacher reaction when user highlights on PDF original view
@@ -1060,13 +983,18 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       pushStudentAction(`Tô sáng ${snippet} ở Tr.${hl.page}`);
       if (mode === 'mock' || teacherSettings.companionLevel === 'silent') return;
       if (hl.text && currentQuestion && phrasesOverlap(hl.text, currentQuestion.evidenceQuote)) {
-        const msg = `Chuẩn bài luôn! Cụm "${hl.text.slice(0, 55)}" bạn vừa tô đúng là dẫn chứng chốt câu ${currentQuestion.number} rồi!`;
-        setCaptionText(msg);
+        const msg = `🎯 Chuẩn bài luôn! Cụm **"${hl.text.slice(0, 65)}"** bạn vừa tô trên PDF đúng là dẫn chứng chốt **Câu ${currentQuestion.number}** rồi!`;
         setAvatarEmotion('celebrating');
-        if (teacherSettings.companionLevel === 'active') speakUtterance(msg);
+        appendTeacherMessage({
+          id: `t_pdfhl_${Date.now()}`,
+          role: 'teacher',
+          text: msg,
+          proactive: true,
+          createdAt: new Date().toISOString(),
+        });
       }
     },
-    [mode, teacherSettings.companionLevel, currentQuestion, pushStudentAction, speakUtterance]
+    [mode, teacherSettings.companionLevel, currentQuestion, pushStudentAction, appendTeacherMessage]
   );
 
   const handleAskTeacherSelection = useCallback(
@@ -1075,14 +1003,13 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Huy nhé!', 'default');
         return;
       }
-      stopSpeaking();
       const userPrompt = payload.note
         ? `Thầy ơi mình vừa đánh dấu đoạn "${payload.quote}" và ghi chú "${payload.note}". Theo thầy suy luận này ổn cho câu ${currentQuestion.number} không?`
         : `Thầy ơi mình vừa bôi đen đoạn "${payload.quote}" trên đề. Chỗ này liên quan sao tới câu ${currentQuestion.number} vậy thầy?`;
 
       pushStudentAction(`Hỏi thầy về "${payload.quote.slice(0, 45)}"`);
-      // On mobile/tablet where Paper & Answer/Chat panes are tabbed, switch to chat pane so user sees Thầy Huy reply immediately
-      setMobilePane('sheet');
+      setChatOpen(true);
+      setUnreadCount(0);
       setChatMessages((prev) => [
         ...prev,
         {
@@ -1098,21 +1025,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         question: currentQuestion,
         userAnswer: answers[currentQuestion.id],
         studentMessage: userPrompt,
-        allowVoice: teacherSettings.voiceEnabled,
         replaceAnnotations: true,
         recordInChat: true,
       });
     },
-    [
-      mode,
-      currentQuestion,
-      answers,
-      teacherSettings.voiceEnabled,
-      stopSpeaking,
-      pushStudentAction,
-      requestTeacherTurn,
-      showToast,
-    ]
+    [mode, currentQuestion, answers, pushStudentAction, requestTeacherTurn, showToast]
   );
 
   // Convert an uploaded custom PDF into crisp LaTeX right from the studio!
@@ -1265,7 +1182,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     (autoSubmitted = false) => {
       if (submittedRef.current) return;
       submittedRef.current = true;
-      stopSpeaking();
 
       const elapsedSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
       const { summary, mistakes, perQuestionCorrect } = gradeExamAttempt({
@@ -1294,37 +1210,21 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
       const wrapMsg = hasKeyed
         ? autoSubmitted
-          ? `Rồi hết giờ nha bạn! Bạn đạt ${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel}). Bấm vào câu nào bị sai để mình chỉ thẳng chỗ bẫy trên đề nha!`
-          : `Xong bài rồi đó bạn! Bạn đúng ${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel}). Muốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó ha!`
-        : `Xong phiếu trả lời rồi nè (${summary.scoreLabel})! Bấm vào câu nào bạn muốn chữa để mình cùng phân tích trực tiếp trên đề nhé!`;
+          ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Thầy"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
+          : `🎉 **Hoàn thành bài làm!** Bạn đúng **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nMuốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó để xem dẫn chứng tô vàng & bẫy gạch đỏ ngay trên đề nhé!`
+        : `✅ **Đã lưu phiếu trả lời (${summary.scoreLabel})!** Bấm vào câu nào bạn muốn chữa để mình phân tích trực tiếp trên đề nhé!`;
 
-      setCaptionText(wrapMsg);
       setAvatarEmotion(hasKeyed && ratio >= 0.7 ? 'celebrating' : 'encouraging');
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: `sum_${Date.now()}`,
-          role: 'teacher',
-          text: wrapMsg,
-          spokenText: wrapMsg,
-          replyChips: ['Chữa giúp mình các câu sai đi thầy', 'Mình hay dính bẫy dạng nào nhất?'],
-          proactive: true,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      if (teacherSettings.companionLevel !== 'silent') {
-        speakUtterance(wrapMsg);
-      }
+      appendTeacherMessage({
+        id: `sum_${Date.now()}`,
+        role: 'teacher',
+        text: wrapMsg,
+        replyChips: ['Chữa giúp mình câu đang chọn chi tiết', 'Mình hay dính bẫy dạng nào nhất?'],
+        proactive: true,
+        createdAt: new Date().toISOString(),
+      });
     },
-    [
-      exam,
-      answers,
-      initialMode,
-      recordExamAttempt,
-      stopSpeaking,
-      teacherSettings.companionLevel,
-      speakUtterance,
-    ]
+    [exam, answers, initialMode, recordExamAttempt, appendTeacherMessage]
   );
 
   const handleSubmitExamRef = useRef(handleSubmitExam);
@@ -1371,7 +1271,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         trigger: 'proactive_enter',
         question: currentQuestion,
         userAnswer: answers[currentQuestion.id],
-        allowVoice: teacherSettings.companionLevel === 'active',
         replaceAnnotations: true,
         recordInChat: true,
       });
@@ -1413,7 +1312,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             trigger: 'after_answer',
             question: q,
             userAnswer: val,
-            allowVoice: true,
             replaceAnnotations: true,
             recordInChat: true,
           });
@@ -1422,7 +1320,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             trigger: 'proactive_stuck',
             question: q,
             userAnswer: val,
-            allowVoice: false,
             replaceAnnotations: false,
             recordInChat: true,
           });
@@ -1475,7 +1372,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     const rect = container.getBoundingClientRect();
     if (rect.width <= 0) return;
     const pct = ((e.clientX - rect.left) / rect.width) * 100;
-    setPaperWidthPct(Math.max(42, Math.min(72, Math.round(pct * 10) / 10)));
+    setPaperWidthPct(Math.max(48, Math.min(78, Math.round(pct * 10) / 10)));
   };
 
   const handleSplitPointerUp = () => {
@@ -1505,7 +1402,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         trigger: 'review',
         question: q,
         userAnswer: answers[q.id],
-        allowVoice: teacherSettings.voiceEnabled,
         replaceAnnotations: true,
         recordInChat: true,
       });
@@ -1524,7 +1420,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     );
   };
 
-  const handleSendStudentChat = (overrideText?: string) => {
+  const handleSendStudentChat = (overrideText?: string, targetQuestion?: ExamQuestion) => {
     const text = (overrideText ?? chatInput).trim();
     if (!text) return;
     if (mode === 'mock') {
@@ -1532,7 +1428,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       return;
     }
 
-    stopSpeaking();
+    const q = targetQuestion || currentQuestion;
+    setChatOpen(true);
+    setUnreadCount(0);
     setChatInput('');
     setChatMessages((prev) => [
       ...prev,
@@ -1546,10 +1444,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
     void requestTeacherTurn({
       trigger: mode === 'review' ? 'review' : 'student_ask',
-      question: currentQuestion,
-      userAnswer: answers[currentQuestion.id],
+      question: q,
+      userAnswer: answers[q.id],
       studentMessage: text,
-      allowVoice: teacherSettings.voiceEnabled,
       replaceAnnotations: true,
       recordInChat: true,
     });
@@ -1582,8 +1479,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       setListeningMic(false);
       return;
     }
-
-    stopSpeaking();
 
     const isElectronDesktop =
       typeof window !== 'undefined' &&
@@ -1810,7 +1705,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   );
 
   const isLowTime = mode !== 'review' && remainingSec <= 180;
-  const teacherActive = mode !== 'mock' && teacherSettings.companionLevel !== 'silent';
 
   const statusDotColor =
     connStatus?.activeProvider === 'antigravity_local'
@@ -1853,9 +1747,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       className={
         expandedWorkspace
           ? 'fixed inset-0 z-40 flex flex-col gap-2.5 p-2.5 sm:p-3 overflow-hidden'
-          : 'space-y-3'
+          : 'fixed top-14 bottom-16 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex flex-col gap-2.5 p-2.5 sm:p-3 overflow-hidden'
       }
-      style={expandedWorkspace ? { backgroundColor: 'var(--bg)' } : undefined}
+      style={{ backgroundColor: 'var(--bg)' }}
     >
       {/* ═══ MINIMAL 1-LINE HEADER ═══ */}
       <div
@@ -1866,7 +1760,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           <button
             type="button"
             onClick={() => {
-              stopSpeaking();
               if (document.fullscreenElement) {
                 document.exitFullscreen().catch(() => {});
               }
@@ -1945,7 +1838,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             onClick={() => setShowSettingsModal(true)}
             className="p-1.5 rounded-xl border hover:opacity-80 transition-opacity cursor-pointer"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            title="Cài đặt Thầy Huy & giọng nói"
+            title="Cài đặt Giáo viên AI"
             aria-label="Cài đặt Giáo viên AI"
           >
             <Settings2 className="w-4 h-4" />
@@ -2060,9 +1953,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       {/* ═══ MAIN RESIZABLE 2-PANE WORKSPACE ═══ */}
       <div
         ref={splitContainerRef}
-        className={`flex flex-col lg:flex-row items-stretch min-h-0 ${
-          expandedWorkspace ? 'flex-1' : 'lg:h-[calc(100vh-11rem)] lg:min-h-[600px]'
-        } ${isResizingSplit ? 'select-none' : ''}`}
+        className={`flex flex-col lg:flex-row items-stretch flex-1 min-h-0 ${
+          isResizingSplit ? 'select-none' : ''
+        }`}
       >
         {/* LEFT PANE: WORD-STYLE LATEX EXAM PAPER (WITH 1-CLICK ORIGINAL PDF TOGGLE) */}
         <section
@@ -2168,7 +2061,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           onPointerMove={handleSplitPointerMove}
           onPointerUp={handleSplitPointerUp}
           onPointerCancel={handleSplitPointerUp}
-          onDoubleClick={() => setPaperWidthPct(58)}
+          onDoubleClick={() => setPaperWidthPct(66)}
           className="hidden lg:flex w-3 shrink-0 items-center justify-center cursor-col-resize group"
         >
           <div
@@ -2177,17 +2070,14 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           />
         </div>
 
-        {/* RIGHT PANE: ULTRA-CLEAN ANSWER SHEET + LIVE 1-ON-1 CONVERSATION WITH THẦY HUY */}
+        {/* RIGHT PANE: FULL-HEIGHT SPACIOUS ANSWER SHEET (100% focused on ticking answers) */}
         <section
-          className={`flex-1 flex flex-col gap-2.5 min-h-[520px] lg:min-h-0 lg:h-full min-w-0 ${
+          className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
             mobilePane === 'sheet' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {/* 1. REDESIGNED SPACIOUS, EFFORTLESS-TO-TICK ANSWER SHEET */}
           <div
-            className={`rounded-2xl border flex flex-col min-h-0 overflow-hidden transition-all ${
-              rightFocus === 'chat' ? 'flex-[0.38]' : 'flex-[0.58]'
-            }`}
+            className="flex-1 rounded-2xl border flex flex-col min-h-0 overflow-hidden"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {/* Answer Sheet Header + Mini Question Jump Bar */}
@@ -2372,6 +2262,28 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                             </div>
 
                             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                              {mode !== 'mock' && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    selectQuestionRow(idx);
+                                    handleSendStudentChat(
+                                      `Hướng dẫn chi tiết & gạch dẫn chứng, từ bẫy câu ${q.number} giúp mình nhé thầy`,
+                                      q
+                                    );
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border hover:opacity-85 cursor-pointer"
+                                  style={{
+                                    borderColor: 'var(--border)',
+                                    backgroundColor: 'var(--card)',
+                                    color: persona.accentColor,
+                                  }}
+                                  title={`Mở ô chat hỏi Thầy Huy giải thích chi tiết & gạch trực tiếp Câu ${q.number}`}
+                                >
+                                  <Sparkles className="w-2.5 h-2.5" />
+                                  Hỏi Thầy
+                                </button>
+                              )}
                               {mode !== 'review' && (
                                 <button
                                   type="button"
@@ -2595,276 +2507,328 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               )}
             </div>
           </div>
-
-          {/* 2. LIVE 1-ON-1 CONVERSATION PANEL WITH THẦY HUY */}
-          <div
-            className={`rounded-2xl border flex flex-col min-h-0 overflow-hidden transition-all ${
-              rightFocus === 'chat' ? 'flex-[0.62]' : 'flex-[0.42]'
-            }`}
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {/* Teacher Status Top Bar */}
-            <div
-              className="px-3 py-2 border-b flex items-center justify-between gap-2 shrink-0"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="relative shrink-0">
-                  <EducatorPortraitSvg
-                    persona="minh"
-                    emotion={avatarEmotion}
-                    mouthLevel={mouthLevel}
-                    blinking={blinking}
-                    size={38}
-                  />
-                  {speaking && (
-                    <span
-                      className="absolute -inset-0.5 rounded-full animate-ping pointer-events-none"
-                      style={{ border: `2px solid ${persona.accentColor}`, opacity: 0.4 }}
-                    />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-bold" style={{ color: persona.accentColor }}>
-                      {persona.name}
-                    </span>
-                    <span
-                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
-                      style={{ backgroundColor: 'var(--card)', color: 'var(--text3)' }}
-                    >
-                      Câu {currentQuestion.number}
-                    </span>
-                    {mode !== 'mock' && (
-                      <span
-                        className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
-                        style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
-                        title="Thầy Huy nhìn thấy mọi nét tô, in đậm, gạch chân, ghi chú và đáp án bạn chọn"
-                      >
-                        <Eye className="w-2.5 h-2.5" />
-                        {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Đang kèm 1-1'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowConnectModal(true)}
-                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title="Kiểm tra kết nối Antigravity Local / Gemini"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
-                  <Cpu className="w-2.5 h-2.5" />
-                  {statusShortLabel}
-                </button>
-
-                {mode !== 'mock' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (speaking) stopSpeaking();
-                        else updateTeacherSettings({ voiceEnabled: !teacherSettings.voiceEnabled });
-                      }}
-                      className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
-                      style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                      title={speaking ? 'Dừng nói' : teacherSettings.voiceEnabled ? 'Tắt giọng' : 'Bật giọng'}
-                      aria-label={speaking ? 'Dừng giọng nói Thầy Huy' : 'Bật tắt giọng đọc'}
-                    >
-                      {speaking ? (
-                        <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
-                      ) : teacherSettings.voiceEnabled ? (
-                        <Volume2 className="w-3.5 h-3.5" style={{ color: persona.accentColor }} />
-                      ) : (
-                        <VolumeX className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setRightFocus((v) => (v === 'chat' ? 'balanced' : 'chat'))}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border hover:opacity-85 cursor-pointer"
-                      style={{
-                        borderColor: rightFocus === 'chat' ? 'var(--accent)' : 'var(--border)',
-                        backgroundColor: rightFocus === 'chat' ? 'var(--accent-soft)' : 'var(--card)',
-                        color: rightFocus === 'chat' ? 'var(--accent)' : 'var(--text2)',
-                      }}
-                      title={rightFocus === 'chat' ? 'Thu gọn khung trò chuyện' : 'Mở rộng khung trò chuyện 1-1'}
-                    >
-                      <MessageCircle className="w-3 h-3" />
-                      {rightFocus === 'chat' ? 'Thu gọn' : 'Mở rộng'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Live Back-and-Forth Dialogue Feed */}
-            {mode === 'mock' ? (
-              <div className="flex-1 flex items-center justify-center p-4 text-center text-xs" style={{ color: 'var(--text3)' }}>
-                Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện trực tiếp &amp; chữa đề cùng Thầy Huy.
-              </div>
-            ) : (
-              <>
-                <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2">
-                  {chatMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className="max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed"
-                        style={{
-                          backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
-                          color: msg.role === 'student' ? '#fff' : 'var(--text)',
-                          border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
-                        }}
-                      >
-                        <div>{msg.text}</div>
-                        {msg.role === 'teacher' && (msg.spokenText || msg.text) && (
-                          <div className="mt-1.5 flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => speakUtterance(msg.spokenText || msg.text, true)}
-                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md hover:opacity-80 cursor-pointer"
-                              style={{ color: persona.accentColor, backgroundColor: 'var(--card)' }}
-                              title="Nghe lại lời Thầy Huy giảng"
-                            >
-                              <Volume2 className="w-2.5 h-2.5" />
-                              Nghe lại
-                            </button>
-                            {msg.latencyMs ? (
-                              <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
-                                {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  {thinking && (
-                    <div className="flex justify-start">
-                      <div
-                        className="rounded-2xl px-3 py-2 text-xs italic border"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
-                      >
-                        Thầy Huy đang xem bài của bạn và trả lời...
-                      </div>
-                    </div>
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-
-                {/* Natural Interactive Reply Chips + Voice/Text Input */}
-                <div
-                  className="px-3 pb-2.5 pt-2 border-t space-y-2 shrink-0"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-                >
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {activeReplyChips.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        disabled={thinking}
-                        onClick={() => handleSendStudentChat(chip)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer"
-                        style={{
-                          borderColor: 'var(--border)',
-                          backgroundColor: 'var(--card)',
-                          color: 'var(--text2)',
-                        }}
-                      >
-                        <Sparkles className="w-2.5 h-2.5 shrink-0" style={{ color: persona.accentColor }} />
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSendStudentChat();
-                    }}
-                    className="flex items-center gap-1.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={handleVoiceMicInput}
-                      className="inline-flex items-center gap-1 px-2.5 h-9 rounded-xl border text-xs font-semibold transition-colors shrink-0 cursor-pointer"
-                      style={{
-                        borderColor: listeningMic ? '#DC2626' : 'var(--border)',
-                        backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
-                        color: listeningMic ? '#DC2626' : persona.accentColor,
-                      }}
-                      title="Bấm nói chuyện trực tiếp với Thầy Huy"
-                      aria-label="Bấm để nói"
-                    >
-                      {listeningMic ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                      <span className="hidden sm:inline">{listeningMic ? 'Đang nghe...' : 'Nói'}</span>
-                    </button>
-                    <input
-                      ref={chatInputRef}
-                      type="text"
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      placeholder={`Trò chuyện với Thầy Huy về câu ${currentQuestion.number}...`}
-                      className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
-                      style={{
-                        borderColor: 'var(--border)',
-                        backgroundColor: 'var(--card)',
-                        color: 'var(--text)',
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      disabled={thinking || !chatInput.trim()}
-                      className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
-                      style={{ backgroundColor: persona.accentColor }}
-                      aria-label="Gửi tin nhắn"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                    </button>
-                  </form>
-                </div>
-              </>
-            )}
-          </div>
         </section>
       </div>
 
-      {/* Optional Floating Avatar if user picks "follow" or compact "badge" mode */}
-      {teacherActive &&
-        (teacherSettings.avatarPlacement === 'follow' || teacherSettings.avatarPlacement === 'badge') && (
-          <TeacherAvatar
-            persona="minh"
-            emotion={avatarEmotion}
-            mouthLevel={mouthLevel}
-            speaking={speaking}
-            thinking={thinking}
-            captionText={captionText}
-            placement={teacherSettings.avatarPlacement}
-            activeAnchorId={activeAnchorId}
-            voiceEnabled={teacherSettings.voiceEnabled}
-            onToggleVoice={() => {
-              if (speaking) stopSpeaking();
-              else updateTeacherSettings({ voiceEnabled: !teacherSettings.voiceEnabled });
+      {/* ═══ FLOATING CIRCULAR AI TEACHER CHAT BOX (BOTTOM-RIGHT) ═══ */}
+      {mode !== 'mock' && (
+        <div
+          data-floating-teacher-chat="true"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end gap-2.5"
+        >
+          {chatOpen && (
+            <div
+              className={`rounded-3xl border shadow-2xl flex flex-col overflow-hidden transition-all ${
+                chatExpanded
+                  ? 'w-[min(560px,calc(100vw-24px))] h-[min(660px,82dvh)]'
+                  : 'w-[min(430px,calc(100vw-24px))] h-[min(540px,76dvh)]'
+              }`}
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              {/* Floating Chat Box Header */}
+              <div
+                className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="relative shrink-0">
+                    <EducatorPortraitSvg
+                      persona="minh"
+                      emotion={avatarEmotion}
+                      mouthLevel={0}
+                      blinking={blinking}
+                      size={36}
+                    />
+                    <span
+                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2"
+                      style={{ backgroundColor: '#16A34A', borderColor: 'var(--bg)' }}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold" style={{ color: persona.accentColor }}>
+                        {persona.name}
+                      </span>
+                      <span
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                        style={{ backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                      >
+                        Câu {currentQuestion.number}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md"
+                        style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+                        title="Thầy Huy nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trên đề"
+                      >
+                        <Eye className="w-2.5 h-2.5" />
+                        {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Kèm 1-1'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowConnectModal(true)}
+                    className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                    title="Kiểm tra kết nối Antigravity Local / Gemini"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
+                    <Cpu className="w-2.5 h-2.5" />
+                    {statusShortLabel}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setChatExpanded((v) => !v)}
+                    className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                    title={chatExpanded ? 'Thu vừa khung chat' : 'Mở rộng khung chat để xem chi tiết'}
+                    aria-label={chatExpanded ? 'Thu vừa khung chat' : 'Mở rộng khung chat'}
+                  >
+                    {chatExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setChatOpen(false)}
+                    className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                    title="Thu gọn về ô tròn"
+                    aria-label="Thu gọn khung chat"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Active On-Paper Teacher Marks Sync Banner inside Chat */}
+              {pdfTeacherMarks.length > 0 && (
+                <div
+                  className="px-3 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 text-[11px]"
+                  style={{
+                    borderColor: 'rgba(202, 138, 4, 0.3)',
+                    backgroundColor: 'rgba(254, 249, 195, 0.5)',
+                    color: '#92400E',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-1 font-semibold truncate">
+                    <PenTool className="w-3 h-3 shrink-0" />
+                    Đã gạch {pdfTeacherMarks.length} vị trí trực tiếp trên đề ({paperMode === 'pdf' ? 'PDF' : 'Word'})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('paper')}
+                    className="font-bold underline shrink-0 cursor-pointer lg:hidden"
+                  >
+                    Xem đề
+                  </button>
+                </div>
+              )}
+
+              {/* Rich Detailed Dialogue Feed */}
+              <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
+                {chatMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed"
+                      style={{
+                        backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
+                        color: msg.role === 'student' ? '#fff' : 'var(--text)',
+                        border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                      }}
+                    >
+                      <div className="break-words">{renderRichChatText(msg.text)}</div>
+                      {msg.role === 'teacher' && msg.latencyMs ? (
+                        <div className="mt-1.5 flex items-center justify-end">
+                          <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
+                            {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Theory Formula Card right inside Chat for easy reading */}
+                {theoryCard && (
+                  <div
+                    className="rounded-2xl border p-3 space-y-1"
+                    style={{
+                      borderColor: 'rgba(59,130,246,0.35)',
+                      backgroundColor: 'rgba(59,130,246,0.06)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: '#2563EB' }}>
+                        <Lightbulb className="w-3.5 h-3.5" />
+                        {theoryCard.title}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTheoryCard(null)}
+                        className="p-0.5 rounded hover:opacity-75 cursor-pointer"
+                        aria-label="Đóng thẻ lý thuyết"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-xs font-mono font-semibold whitespace-pre-line">
+                      {theoryCard.formula}
+                    </p>
+                    {theoryCard.example && (
+                      <p className="text-[11px] italic" style={{ color: 'var(--text3)' }}>
+                        VD: {theoryCard.example}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {thinking && (
+                  <div className="flex justify-start">
+                    <div
+                      className="rounded-2xl px-3.5 py-2 text-xs italic border"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+                    >
+                      Thầy Huy đang phân tích đề &amp; soạn lời giải chi tiết...
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Quick Chips + Text/Mic Input */}
+              <div
+                className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {activeReplyChips.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      disabled={thinking}
+                      onClick={() => handleSendStudentChat(chip)}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer"
+                      style={{
+                        borderColor: 'var(--border)',
+                        backgroundColor: 'var(--card)',
+                        color: 'var(--text2)',
+                      }}
+                    >
+                      <Sparkles className="w-2.5 h-2.5 shrink-0" style={{ color: persona.accentColor }} />
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendStudentChat();
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={handleVoiceMicInput}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
+                    style={{
+                      borderColor: listeningMic ? '#DC2626' : 'var(--border)',
+                      backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
+                      color: listeningMic ? '#DC2626' : persona.accentColor,
+                    }}
+                    title="Nhập câu hỏi bằng Micro"
+                    aria-label="Nhập câu hỏi bằng Micro"
+                  >
+                    {listeningMic ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  </button>
+                  <input
+                    ref={chatInputRef}
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={`Hỏi Thầy Huy về câu ${currentQuestion.number}...`}
+                    className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
+                    style={{
+                      borderColor: 'var(--border)',
+                      backgroundColor: 'var(--card)',
+                      color: 'var(--text)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={thinking || !chatInput.trim()}
+                    className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
+                    style={{ backgroundColor: persona.accentColor }}
+                    aria-label="Gửi tin nhắn"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Circular Floating Toggle Button */}
+          <button
+            type="button"
+            data-floating-teacher-btn="true"
+            onClick={() => {
+              setChatOpen((prev) => {
+                const next = !prev;
+                if (next) {
+                  setUnreadCount(0);
+                  setTimeout(() => chatInputRef.current?.focus(), 60);
+                }
+                return next;
+              });
             }}
-            onStopSpeaking={stopSpeaking}
-            onFocusChat={() => chatInputRef.current?.focus()}
-            onOpenSettings={() => setShowSettingsModal(true)}
-            onCyclePlacement={() =>
-              updateTeacherSettings({
-                avatarPlacement:
-                  teacherSettings.avatarPlacement === 'follow' ? 'badge' : 'pinned',
-              })
-            }
-          />
-        )}
+            className="relative w-14 h-14 rounded-full shadow-2xl border-2 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            style={{
+              backgroundColor: chatOpen ? 'var(--card)' : persona.accentColor,
+              borderColor: chatOpen ? 'var(--border)' : '#ffffff',
+              color: chatOpen ? 'var(--text)' : '#ffffff',
+            }}
+            title={chatOpen ? 'Thu gọn khung chat Thầy Huy' : 'Mở ô chat hỏi Thầy Huy 1-1'}
+            aria-label={chatOpen ? 'Thu gọn khung chat Thầy Huy' : 'Mở ô chat hỏi Thầy Huy 1-1'}
+          >
+            {chatOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <div className="relative flex items-center justify-center">
+                <EducatorPortraitSvg
+                  persona="minh"
+                  emotion={avatarEmotion}
+                  mouthLevel={0}
+                  blinking={blinking}
+                  size={44}
+                />
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: '#16A34A', color: '#fff' }}
+                >
+                  <MessageCircle className="w-2.5 h-2.5" />
+                </span>
+              </div>
+            )}
+
+            {!chatOpen && unreadCount > 0 && (
+              <span
+                className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-md"
+                style={{ backgroundColor: '#DC2626', color: '#fff' }}
+              >
+                {unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Word Lookup Popover on Double-Click */}
       {lookupCtx && (

@@ -11,8 +11,8 @@ import { LookupResult, WordType } from '@/types/wordnest';
 
 export const maxDuration = 20;
 
-const lookupCache = new TtlLruCache<LookupResult>(1000, 24 * 60 * 60 * 1000);
-const lookupLimiter = new SlidingWindowRateLimiter(120, 60_000);
+const lookupCache = new TtlLruCache<LookupResult>(2500, 24 * 60 * 60 * 1000);
+const lookupLimiter = new SlidingWindowRateLimiter(180, 60_000);
 const MAX_WORD_LENGTH = 80;
 
 function decodeBasicEntities(str: string): string {
@@ -172,8 +172,8 @@ async function fetchDictionarySingle(
       `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
       {
         signal: reqSignal
-          ? AbortSignal.any([reqSignal, AbortSignal.timeout(1200)])
-          : AbortSignal.timeout(1200),
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(480)])
+          : AbortSignal.timeout(480),
       }
     );
     if (!res.ok) {
@@ -235,8 +235,8 @@ async function fetchDictionaryApi(
     return { found: false, phonetic: '', type: 'phrase', examples: [] };
   }
 
-  // Probe exact word + top 2 lemma candidates in PARALLEL so inflected words never pay 2 sequential round-trips
-  const candidates = [word, ...getLemmaCandidates(word).slice(0, 2)];
+  // Probe exact word + top 1 lemma in parallel with a tight 480ms cap so Google Translate stays blazing fast
+  const candidates = [word, ...getLemmaCandidates(word).slice(0, 1)];
   const uniqueCandidates = Array.from(new Set(candidates.map((c) => c.toLowerCase())));
   const results = await Promise.all(
     uniqueCandidates.map((cand) => fetchDictionarySingle(cand, reqSignal))
@@ -294,8 +294,8 @@ export async function GET(request: NextRequest) {
 
   let exampleVi: string | undefined;
   if (dict.examples[0] && !request.signal.aborted) {
-    // Fast Google-only example translation (~150ms, strict 1100ms cap) so lookup stays snappy
-    const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 1100, request.signal);
+    // Ultra-tight 420ms cap for optional example translation so lookup stays snappy (~200-450ms total)
+    const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 420, request.signal);
     if (exTrans.main) exampleVi = exTrans.main;
   }
 

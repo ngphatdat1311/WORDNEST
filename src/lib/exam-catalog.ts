@@ -1434,16 +1434,23 @@ export function buildOfflineTeachingActions(params: {
           label: `Đối chiếu bẫy câu ${question.number}`,
         });
       }
-      const trapReply = `Bẫy của câu ${question.number} nằm đúng ngay cụm <en>${question.trapQuote}</en> mình vừa gạch đỏ đó! ${
+      const trapReply = [
+        `📍 **Vị trí bẫy Câu ${question.number} (đã gạch sóng đỏ trên đề):** "${question.trapQuote}"`,
         question.evidenceQuote
-          ? `Trong bài đọc người ta lại viết là <en>${question.evidenceQuote}</en>.`
-          : question.socraticHintVi
-      } Bạn so hai cụm đó xem nghĩa khớp hoàn toàn, trái ngược, hay không hề nhắc tới ha?`;
+          ? `🟡 **Đối chiếu dẫn chứng trong bài (đã tô vàng):** "${question.evidenceQuote}"`
+          : `🔍 **Gợi ý soi bài:** ${question.socraticHintVi}`,
+        question.theoryTitle && question.theoryFormula
+          ? `💡 **Mở rộng quy tắc (${question.theoryTitle}):** ${question.theoryFormula}${question.theoryExample ? `\n• Ví dụ nhớ nhanh: ${question.theoryExample}` : ''}`
+          : '',
+        `👉 Bạn so hai cụm mình vừa đánh dấu trên đề xem nghĩa khớp hoàn toàn, trái ngược, hay không hề nhắc tới nhé?`,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
       actions.push({ type: 'speak', text: trapReply });
       return {
         actions,
         summaryText: trapReply,
-        replyChips: ['À mình nhận ra bẫy rồi!', 'Chốt đáp án luôn đi thầy'],
+        replyChips: ['Chốt đáp án & giải thích chi tiết', 'Dịch câu dẫn chứng giúp mình', 'Công thức mở rộng câu này'],
       };
     }
 
@@ -1474,12 +1481,20 @@ export function buildOfflineTeachingActions(params: {
             color: 'red',
           });
         }
-        const hint = `Rồi nè, mình khoanh vùng trên đề cho bạn rồi đó — ${question.socraticHintVi} Bạn đoán ra đáp án nào chưa?`;
+        const hint = [
+          `📍 **Hướng dẫn soi Câu ${question.number} (đã đánh dấu trực tiếp trên đề):**`,
+          `🔍 ${question.socraticHintVi}`,
+          question.evidenceQuote ? `🟡 **Vùng dẫn chứng tô vàng:** "${question.evidenceQuote}"` : '',
+          question.trapQuote ? `🔴 **Cụm dễ dính bẫy gạch đỏ:** "${question.trapQuote}"` : '',
+          `👉 Bạn đọc kỹ 2 vị trí thầy vừa gạch trên đề rồi thử chọn đáp án xem nhé!`,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
         actions.push({ type: 'speak', text: hint });
         return {
           actions,
           summaryText: hint,
-          replyChips: ['À mình đoán ra rồi!', 'Chỉ rõ công thức & bẫy đi thầy', 'Chốt đáp án luôn cho mình'],
+          replyChips: ['Giải thích bẫy chi tiết hơn', 'Công thức & mẹo mở rộng', 'Chốt đáp án & giải thích đầy đủ'],
         };
       }
 
@@ -1564,12 +1579,35 @@ export function buildOfflineTeachingActions(params: {
     });
   }
 
-  const finalSpeak = `Rồi mình chốt thẳng câu ${question.number} cho bạn dễ nhớ nè! ${question.explanationVi} Thấy rõ mạch chưa bạn?`;
+  const wrongOptionsNote =
+    question.options && question.options.length > 2 && question.type === 'mcq'
+      ? `❌ **Loại phương án nhiễu:** Các lựa chọn còn lại (${question.options
+          .filter((o) => o.id !== question.correctAnswer)
+          .map((o) => o.label)
+          .join(', ')}) đều sai lệch chi tiết hoặc không khớp trực tiếp với đoạn dẫn chứng vừa tô vàng.`
+      : '';
+
+  const finalSpeak = [
+    `✅ **Chốt đáp án Câu ${question.number}: ${question.correctAnswer}**`,
+    `🔍 **Phân tích chi tiết:** ${question.explanationVi}`,
+    question.evidenceQuote ? `🟡 **Dẫn chứng đã tô vàng trên đề:** "${question.evidenceQuote}"` : '',
+    question.trapQuote ? `🔴 **Điểm bẫy đã gạch sóng đỏ:** "${question.trapQuote}"` : '',
+    wrongOptionsNote,
+    question.theoryTitle && question.theoryFormula
+      ? `💡 **Mở rộng & Mẹo áp dụng (${question.theoryTitle}):**\n• Công thức: ${question.theoryFormula}${
+          question.theoryExample ? `\n• Ghi nhớ: ${question.theoryExample}` : ''
+        }`
+      : question.partTipVi
+        ? `💡 **Mẹo làm bài mở rộng:** ${question.partTipVi}`
+        : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   actions.push({ type: 'speak', text: finalSpeak });
   return {
     actions,
     summaryText: finalSpeak,
-    replyChips: ['Hiểu rồi thầy, sang câu sau!', 'Giải thích lại từ vựng chỗ này giúp mình'],
+    replyChips: ['Dịch câu dẫn chứng giúp mình', 'Hỏi thêm từ vựng trong câu này', 'Giải thích công thức mở rộng'],
   };
 }
 

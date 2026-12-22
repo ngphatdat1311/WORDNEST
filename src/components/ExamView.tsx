@@ -30,7 +30,6 @@ import {
   deleteCustomPdfExam,
   listCustomPdfExams,
 } from '@/lib/pdf-exam-storage';
-import { warmupTutorVoice } from '@/lib/bilingual-speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
 import { ResourceLibrarySection } from './exam/ResourceLibrarySection';
@@ -104,11 +103,8 @@ export function ExamView() {
     };
   }, []);
 
-  // Check Antigravity / Local AI readiness, pre-warm TTS socket, and idle-prefetch studio chunks
+  // Check Antigravity / Local AI readiness and idle-prefetch studio chunks
   useEffect(() => {
-    if (teacherSettings.voiceEnabled) {
-      warmupTutorVoice();
-    }
     const prefetchStudios = () => {
       void import('./exam/ExamStudio');
       void import('./exam/SpeakingWritingStudio');
@@ -134,7 +130,7 @@ export function ExamView() {
       window.clearTimeout(idleTimer);
       controller.abort();
     };
-  }, [geminiApiKey, teacherSettings.localEndpoint, teacherSettings.voiceEnabled]);
+  }, [geminiApiKey, teacherSettings.localEndpoint]);
 
   const allExams = useMemo(() => [...customExams, ...EXAM_CATALOG], [customExams]);
 

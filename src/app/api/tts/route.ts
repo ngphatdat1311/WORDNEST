@@ -5,8 +5,8 @@ import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server
 export const runtime = 'nodejs';
 export const maxDuration = 20;
 
-const ttsCache = new TtlLruCache<Uint8Array>(180, 24 * 60 * 60 * 1000);
-const ttsLimiter = new SlidingWindowRateLimiter(180, 60_000);
+const ttsCache = new TtlLruCache<Uint8Array>(500, 24 * 60 * 60 * 1000);
+const ttsLimiter = new SlidingWindowRateLimiter(240, 60_000);
 const MAX_AUDIO_BYTES = 256 * 1024; // 256 KB upper bound prevents memory exhaustion
 
 function looksLikeAudioBinary(bytes: Uint8Array): boolean {
@@ -168,59 +168,79 @@ export async function GET(req: NextRequest) {
 
   let audioBytes: Uint8Array | null = null;
   let ttsProvider = 'google-tts';
-
-  // Priority #1: Natural Edge Neural voice (replaces robotic Google Translate TTS for vocabulary & examples!)
   const langLower = lang.toLowerCase();
-  const neuralSpec = langLower.startsWith('en-gb')
-    ? { voice: 'en-GB-SoniaNeural', xmlLang: 'en-GB' }
+  const encoded = encodeURIComponent(text);
+  // Google Translate expects short language code (en, en-GB, vi) for its exact authentic voice
+  const googleTl = langLower.startsWith('en-gb')
+    ? 'en-GB'
     : langLower.startsWith('en')
-      ? { voice: 'en-US-AndrewMultilingualNeural', xmlLang: 'en-US' }
+      ? 'en'
       : langLower.startsWith('vi')
-        ? { voice: 'vi-VN-NamMinhNeural', xmlLang: 'vi-VN' }
-        : null;
+        ? 'vi'
+        : lang;
 
-  if (neuralSpec) {
-    try {
-      const buf = await synthesizeEdgeNeuralSpeech({
-        text,
-        voice: neuralSpec.voice,
-        xmlLang: neuralSpec.xmlLang,
-        rate: 1.0,
-        timeoutMs: 4500,
-        signal: req.signal,
-      });
-      if (buf.byteLength >= 512 && buf.byteLength <= MAX_AUDIO_BYTES) {
-        audioBytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-        ttsProvider = 'edge-neural';
-      }
-    } catch {
-      // Fall through cleanly to Google / Youdao fallbacks
+  // Priority #1: Authentic Google Translate TTS (exact Google Translate voice & ultra-fast ~100-150ms!)
+  const googleProviders: Array<{ url: string; referer?: string; name: string }> = [
+    {
+      url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(googleTl)}&q=${encoded}`,
+      referer: 'https://translate.google.com/',
+      name: 'google-translate-tts',
+    },
+    {
+      url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(googleTl)}&q=${encoded}`,
+      referer: 'https://translate.google.com/',
+      name: 'google-translate-gtx',
+    },
+  ];
+
+  for (const provider of googleProviders) {
+    if (req.signal.aborted) break;
+    audioBytes = await fetchAudioBuffer(provider.url, req.signal, provider.referer, 3200);
+    if (audioBytes) {
+      ttsProvider = provider.name;
+      break;
     }
   }
 
-  if (!audioBytes) {
-    const encoded = encodeURIComponent(text);
-    const providers: Array<{ url: string; referer?: string }> = [
-      {
-        url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encoded}`,
-        referer: 'https://translate.google.com/',
-      },
-      {
-        url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encoded}`,
-        referer: 'https://translate.google.com/',
-      },
-    ];
+  // Fallback #2: Edge Neural (only if Google Translate TTS is temporarily unreachable)
+  if (!audioBytes && !req.signal.aborted) {
+    const neuralSpec = langLower.startsWith('en-gb')
+      ? { voice: 'en-GB-SoniaNeural', xmlLang: 'en-GB' }
+      : langLower.startsWith('en')
+        ? { voice: 'en-US-AndrewMultilingualNeural', xmlLang: 'en-US' }
+        : langLower.startsWith('vi')
+          ? { voice: 'vi-VN-NamMinhNeural', xmlLang: 'vi-VN' }
+          : null;
 
-    // For single words & short phrases, also include US English human dictionary pronunciation fallback
-    if (langLower.startsWith('en') && text.length <= 45) {
-      providers.push({ url: `https://dict.youdao.com/dictvoice?audio=${encoded}&type=2` });
+    if (neuralSpec) {
+      try {
+        const buf = await synthesizeEdgeNeuralSpeech({
+          text,
+          voice: neuralSpec.voice,
+          xmlLang: neuralSpec.xmlLang,
+          rate: 1.0,
+          timeoutMs: 3500,
+          signal: req.signal,
+        });
+        if (buf.byteLength >= 512 && buf.byteLength <= MAX_AUDIO_BYTES) {
+          audioBytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+          ttsProvider = 'edge-neural-fallback';
+        }
+      } catch {
+        // Fall through to dictionary voice fallback
+      }
     }
+  }
 
-    for (const provider of providers) {
-      if (req.signal.aborted) break;
-      audioBytes = await fetchAudioBuffer(provider.url, req.signal, provider.referer);
-      if (audioBytes) break;
-    }
+  // Fallback #3: Youdao US English dictionary pronunciation for single words
+  if (!audioBytes && !req.signal.aborted && langLower.startsWith('en') && text.length <= 45) {
+    audioBytes = await fetchAudioBuffer(
+      `https://dict.youdao.com/dictvoice?audio=${encoded}&type=2`,
+      req.signal,
+      undefined,
+      3000
+    );
+    if (audioBytes) ttsProvider = 'youdao-fallback';
   }
 
   if (!audioBytes) {

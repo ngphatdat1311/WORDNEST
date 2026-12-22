@@ -119,9 +119,6 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
         return;
       }
       setData(json);
-      if (teacherSettings.voiceEnabled) {
-        speakReply(json.mentorReplyVi);
-      }
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) setError('Không kết nối được với Thầy Huy lúc này.');
