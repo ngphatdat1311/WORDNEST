@@ -1047,6 +1047,25 @@ function createWindow(appUrl) {
     }
   });
 
+  // Keyboard zoom shortcuts (Ctrl/Cmd + / - / 0) for Windows & Linux where native menu bar is hidden
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const mod = process.platform === 'darwin' ? input.meta : input.control;
+    if (!mod || input.alt) return;
+    if (input.key === '=' || input.key === '+') {
+      const cur = mainWindow.webContents.getZoomFactor();
+      mainWindow.webContents.setZoomFactor(Math.min(1.5, Math.round((cur + 0.1) * 10) / 10));
+      event.preventDefault();
+    } else if (input.key === '-') {
+      const cur = mainWindow.webContents.getZoomFactor();
+      mainWindow.webContents.setZoomFactor(Math.max(0.75, Math.round((cur - 0.1) * 10) / 10));
+      event.preventDefault();
+    } else if (input.key === '0') {
+      mainWindow.webContents.setZoomFactor(1.0);
+      event.preventDefault();
+    }
+  });
+
   // Native mouse Back/Forward buttons on Windows & Linux
   mainWindow.on('app-command', (_e, cmd) => {
     if (cmd === 'browser-backward' && mainWindow?.webContents.navigationHistory.canGoBack()) {

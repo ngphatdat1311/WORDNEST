@@ -10,6 +10,20 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.2] - 2026-12-23
+
+- **Hoàn Thiện Đủ 100% (26/26) Đề TOEIC Listening Có Đủ 6/6 Ảnh Tranh Part 1 Thật**:
+  - Trích xuất trực tiếp từ PDF gốc trên Google Drive và nhúng đủ **58 ảnh tranh Part 1** còn thiếu vào 11 bộ đề (`toeic-ybm-650-lc`, `toeic-ybm-vol2-lc`, `toeic-ets-2020-p2` → `p10`), kèm kiểm định tự động trong `exam-catalog-integrity.test.ts` (100% ảnh tồn tại trên đĩa).
+- **Gộp Thẻ Đáp Án `(A)–(D)` Bấm Trực Tiếp & Dọn Sạch Placeholder Part 1–2**:
+  - Ẩn hoàn toàn dòng chữ thừa `(A) Statement A ...` / `(A) Response A ...` trên Part 1–2 (`WordPaperEditor`).
+  - Ở Part 3–7 và TOEIC/IELTS Reading, tự động trích xuất văn bản `(A)–(D)` từ LaTeX đưa thẳng vào **4 thẻ chọn 2 cột bấm trực tiếp vào chữ** (hỗ trợ chuột phải / `Shift+Click` gạch loại thẳng lên chữ đáp án, không còn lặp 2 tầng).
+- **Nâng Cấp Trình Phát Audio Nối Tiếp & Chat Offline Thầy Tấn Tài**:
+  - Lọc gọn `ETS TOEIC 2026 LC` thành đúng **54 track nối tiếp của Test 1** (`T01 · 1/54` → `54/54`), bổ sung nút **`‹` / `›`**, nhãn **`1/54 · Nối tiếp`** và cơ chế tự động phát track kế tiếp (`autoPlayNextRef`) mượt 100%.
+  - Nâng cấp Thầy Tấn Tài ở chế độ Offline: trả lời đầy đủ cấu trúc đề thi & chiến thuật phân bổ thời gian cho TOEIC LC / TOEIC RC / IELTS Academic, bỏ câu nói sai *"2 vị trí thầy vừa gạch"*, và hướng dẫn rõ cách bấm nút `🟠 Offline` gắn Gemini API Key để bật AI hội thoại tự do.
+- **Tối Ưu Tỷ Lệ Khung Hình Chuẩn Công Thái Học Phòng Thi & Phím Tắt Zoom Desktop**:
+  - Nới rộng trang đề LaTeX `760px → 940px`, ảnh Part 1 `460px → 580px`, cỡ chữ đề mặc định `16px → 17px`, chữ khung chat Thầy Tấn Tài `12px → 14px`, nút chọn đáp án to rõ hơn.
+  - Bật phím tắt **`Ctrl +` / `Ctrl -` / `Ctrl 0`** phóng to/thu nhỏ toàn ứng dụng Electron Desktop trên Windows & Linux.
+
 ## [2.8.1] - 2026-12-22
 
 - **Khôi Phục Toàn Diện Phòng Luyện Đề, Kho 59 Bộ Đề LaTeX & `PdfExamViewer`**:

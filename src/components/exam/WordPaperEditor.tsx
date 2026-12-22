@@ -126,7 +126,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
         <figure
           key={key}
           data-wn-ui="true"
-          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[460px]"
+          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[580px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -206,7 +206,7 @@ function renderBlockNodes(
         <figure
           key={block.id}
           data-wn-ui="true"
-          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[520px]"
+          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[620px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -307,18 +307,55 @@ function renderBlockNodes(
                   !/^\([A-D]\)\s*Listen/i.test(o.text)
               )
             );
-            const stemInlines =
-              matchedQ && matchedQHasFullText
+            const optIdx = item.inlines.findIndex(
+              (n) =>
+                n.kind === 'bold' &&
+                n.children.some((c) => c.kind === 'text' && /^\(?A\)?$/.test(c.value.trim()))
+            );
+            const rawOptTail =
+              optIdx > 0
+                ? item.inlines
+                    .slice(optIdx)
+                    .map((n) =>
+                      n.kind === 'text'
+                        ? n.value
+                        : n.kind === 'bold' || n.kind === 'italic' || n.kind === 'underline'
+                          ? n.children.map((c) => (c.kind === 'text' ? c.value : '')).join('')
+                          : ''
+                    )
+                    .join('')
+                : '';
+            const isDummyStatementOptions =
+              optIdx > 0 &&
+              /^\s*\(?A\)?\s*(?:Statement|Response|Option)\s*A\b/i.test(rawOptTail);
+
+            // Extract real (A)-(D) option texts from LaTeX so Part 3-7 & Reading render as crisp clickable full-text cards!
+            const parsedLatexOptions: Array<{ id: string; label: string; text: string }> | null =
+              matchedQ && !matchedQHasFullText && !isDummyStatementOptions && optIdx > 0
                 ? (() => {
-                    const optIdx = item.inlines.findIndex(
-                      (n) =>
-                        n.kind === 'bold' &&
-                        n.children.some(
-                          (c) => c.kind === 'text' && /^\(?A\)?$/.test(c.value.trim())
-                        )
+                    const matches = Array.from(
+                      rawOptTail.matchAll(/\(([A-D])\)\s*([\s\S]*?)(?=\([A-D]\)|$)/g)
                     );
-                    return optIdx > 0 ? item.inlines.slice(0, optIdx) : item.inlines;
+                    if (matches.length >= 3) {
+                      const opts = matches.map((m) => ({
+                        id: m[1].toUpperCase(),
+                        label: m[1].toUpperCase(),
+                        text: m[2].replace(/\s+/g, ' ').trim(),
+                      }));
+                      if (opts.every((o) => o.text.length > 0)) return opts;
+                    }
+                    return null;
                   })()
+                : null;
+
+            const effectiveMatchedQ =
+              matchedQ && parsedLatexOptions
+                ? { ...matchedQ, options: parsedLatexOptions }
+                : matchedQ;
+
+            const stemInlines =
+              matchedQ && (matchedQHasFullText || isDummyStatementOptions || parsedLatexOptions) && optIdx > 0
+                ? item.inlines.slice(0, optIdx)
                 : item.inlines;
 
             return (
@@ -332,9 +369,9 @@ function renderBlockNodes(
                 </span>
                 <div className="flex-1 leading-relaxed">
                   <div>{renderInlineNodes(stemInlines, `${block.id}_i_${idx}`)}</div>
-                  {matchedQ && interactiveExam && (
+                  {effectiveMatchedQ && interactiveExam && (
                     <InlineQuestionAnswerControls
-                      question={matchedQ}
+                      question={effectiveMatchedQ}
                       qIndex={matchedQIdx}
                       controls={interactiveExam}
                     />
@@ -721,7 +758,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const latexModalRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
-  const [fontSize, setFontSize] = useState(16);
+  const [fontSize, setFontSize] = useState(17);
   const [activeHlColor, setActiveHlColor] = useState<HighlightColor>('gold');
   const [instantHighlight, setInstantHighlight] = useState(false);
   const [showLatexModal, setShowLatexModal] = useState(false);
@@ -1457,7 +1494,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           ref={paperRef}
           onMouseUp={handlePaperMouseUp}
           onDoubleClick={handlePaperDoubleClick}
-          className="mx-auto max-w-[760px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-11 py-8 sm:py-10 font-serif select-text"
+          className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text"
           style={{
             fontSize: `${fontSize}px`,
             lineHeight: 1.72,

@@ -102,8 +102,18 @@ async function buildSmartOfflineReply(params: {
     }
   }
 
+  const asksOverview =
+    /giới thiệu|cấu trúc|các phần|phân bổ|thời gian|chiến thuật|mẹo làm bài|cách làm đề|bao nhiêu câu|bao nhiêu phút|trước khi làm/i.test(
+      params.studentMessage || ''
+    );
+
   // Rich, professional structured coaching for real Library PDF / Listening exams when offline
-  if (params.exam.isCustomPdf && params.question.hasAnswerKey === false && !translatedTerm) {
+  if (
+    !asksOverview &&
+    (params.exam.isCustomPdf || params.exam.isLibraryDriveExam) &&
+    params.question.hasAnswerKey === false &&
+    !translatedTerm
+  ) {
     const qNum = params.question.number;
     const part = params.question.partLabel || (params.exam.track === 'toeic_lr' ? 'TOEIC' : 'IELTS');
     const audioMatch = (params.studentMessage || '').match(/\[Đang nghe Audio:\s*"([^"]+)"\s*tại mốc\s*(\d{2}:\d{2})\]/);
@@ -175,6 +185,13 @@ async function buildSmartOfflineReply(params: {
     translatedTerm,
     translatedPromptVi,
     translatedEvidenceVi,
+    examMeta: {
+      title: params.exam.title,
+      track: params.exam.track,
+      skill: params.exam.skill,
+      durationMin: params.exam.durationMin,
+      totalQuestions: params.exam.questions.length,
+    },
   });
 }
 const ALLOWED_EMOTIONS = new Set<AvatarEmotion>([

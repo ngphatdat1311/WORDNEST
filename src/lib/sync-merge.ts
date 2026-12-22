@@ -573,7 +573,7 @@ export function mergeWordNestBackups(
   });
 
   return {
-    version: '2.8.1',
+    version: '2.8.2',
     exportedAt: new Date().toISOString(),
     words: mergedWords,
     folders,

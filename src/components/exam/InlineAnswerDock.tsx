@@ -231,8 +231,8 @@ export function InlineQuestionAnswerControls({
                     title="Bấm chọn đáp án · Chuột phải hoặc Shift+Click để gạch loại"
                     className={`${
                       hasFullText
-                        ? 'px-2.5 py-1.5 text-left flex items-center gap-2 text-xs'
-                        : 'min-w-[36px] h-7 px-2.5 text-xs justify-center inline-flex items-center'
+                        ? 'px-3 py-2 text-left flex items-center gap-2 text-[13px]'
+                        : 'min-w-[40px] h-8 px-3 text-[13px] justify-center inline-flex items-center'
                     } rounded-lg font-medium border transition-all cursor-pointer active:scale-[0.98] ${
                       isStruck ? 'line-through opacity-40' : ''
                     }`}
@@ -335,6 +335,7 @@ export function ListeningAudioBar({
   onToggleTranscript?: () => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const autoPlayNextRef = useRef(false);
   const [rate, setRate] = useState(1.0);
   const [trackIdx, setTrackIdx] = useState(0);
 
@@ -351,6 +352,15 @@ export function ListeningAudioBar({
       audioRef.current.playbackRate = rate;
     }
   }, [rate, trackIdx]);
+
+  // Seamlessly auto-play the next split track when onEnded or Prev/Next advances trackIdx
+  useEffect(() => {
+    if (autoPlayNextRef.current && audioRef.current) {
+      autoPlayNextRef.current = false;
+      audioRef.current.playbackRate = rate;
+      audioRef.current.play().catch(() => {});
+    }
+  }, [activeTrack?.url, rate]);
 
   // Release decoded audio buffer cleanly on track change & unmount so switching tracks/exams never leaks MP3 audio
   useEffect(() => {
@@ -389,18 +399,52 @@ export function ListeningAudioBar({
         </span>
 
         {tracks.length > 1 && (
-          <select
-            value={trackIdx}
-            onChange={(e) => setTrackIdx(Number(e.target.value))}
-            aria-label="Chọn file Audio Test"
-            className="h-7 max-w-[130px] px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-semibold text-neutral-800 outline-none cursor-pointer shrink-0"
-          >
-            {tracks.map((t, i) => (
-              <option key={t.id} value={i}>
-                {t.title}
-              </option>
-            ))}
-          </select>
+          <div className="inline-flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={trackIdx <= 0}
+              onClick={() => {
+                autoPlayNextRef.current = true;
+                setTrackIdx((i) => Math.max(0, i - 1));
+              }}
+              aria-label="Track trước"
+              title="Track trước"
+              className="w-6 h-7 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-800 disabled:opacity-40 cursor-pointer"
+            >
+              ‹
+            </button>
+            <select
+              value={trackIdx}
+              onChange={(e) => setTrackIdx(Number(e.target.value))}
+              aria-label="Chọn file Audio Test"
+              className="h-7 max-w-[165px] px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-semibold text-neutral-800 outline-none cursor-pointer shrink-0"
+            >
+              {tracks.map((t, i) => (
+                <option key={t.id} value={i}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={trackIdx >= tracks.length - 1}
+              onClick={() => {
+                autoPlayNextRef.current = true;
+                setTrackIdx((i) => Math.min(tracks.length - 1, i + 1));
+              }}
+              aria-label="Track tiếp theo"
+              title="Track tiếp theo"
+              className="w-6 h-7 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-800 disabled:opacity-40 cursor-pointer"
+            >
+              ›
+            </button>
+            <span
+              className="hidden sm:inline-flex items-center px-1.5 h-6 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold shrink-0"
+              title="Bộ đề tách thành nhiều track ngắn — hết track sẽ tự động phát nối tiếp"
+            >
+              {trackIdx + 1}/{tracks.length} · Nối tiếp
+            </span>
+          </div>
         )}
 
         <audio
@@ -421,10 +465,8 @@ export function ListeningAudioBar({
           }}
           onEnded={() => {
             if (trackIdx + 1 < tracks.length) {
+              autoPlayNextRef.current = true;
               setTrackIdx((i) => i + 1);
-              setTimeout(() => {
-                audioRef.current?.play().catch(() => {});
-              }, 120);
             }
           }}
           className="h-7 flex-1 min-w-[180px] max-w-[320px]"

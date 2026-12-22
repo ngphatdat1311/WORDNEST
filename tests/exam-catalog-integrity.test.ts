@@ -47,6 +47,21 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
             `${exam.id} LaTeX question ${n} is missing from qSpec questions`
           );
         }
+
+        // Every TOEIC Listening exam must have all 6 valid Part 1 photographs on disk
+        if (exam.track === 'toeic_lr' && exam.skill === 'listening') {
+          const imgs = [...tex.matchAll(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g)].map(
+            (m) => m[1]
+          );
+          assert.ok(
+            imgs.length >= 6,
+            `${exam.id} expected >= 6 Part 1 photographs, found ${imgs.length}`
+          );
+          for (const imgUrl of imgs) {
+            const imgPath = path.join(ROOT, 'public', imgUrl.replace(/^\//, ''));
+            assert.ok(fs.existsSync(imgPath), `${exam.id} broken image ref: ${imgUrl}`);
+          }
+        }
       }
     }
   });

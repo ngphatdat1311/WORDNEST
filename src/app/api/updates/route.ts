@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 
   const force = request.nextUrl.searchParams.get('force') === '1';
-  const currentVersion = String(packageJson.version || '2.8.1');
+  const currentVersion = String(packageJson.version || '2.8.2');
 
   // Enforce a 60s server-side cooldown even on `?force=1` to protect GitHub's 60 req/hr quota
   const withinCooldown = Date.now() - lastGithubFetchAt < FORCE_REFRESH_COOLDOWN_MS;

@@ -775,6 +775,13 @@ export function ExamStudio({
           userAnswer: params.userAnswer,
           studentMessage: params.studentMessage,
           personaId: 'minh',
+          examMeta: {
+            title: exam.title,
+            track: exam.track,
+            skill: exam.skill,
+            durationMin: exam.durationMin,
+            totalQuestions: exam.questions.length,
+          },
         });
         if (instant.actions.length === 0) return;
 
@@ -2473,7 +2480,7 @@ export function ExamStudio({
                       className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed"
+                        className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed"
                         style={{
                           backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
                           color: msg.role === 'student' ? '#fff' : 'var(--text)',

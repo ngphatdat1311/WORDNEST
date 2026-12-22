@@ -218,8 +218,8 @@ async function run() {
     // Library exams must NOT expose forbidden Gemini LaTeX typesetting button (C3)
     const aiTypesetCount = await page.getByRole('button', { name: /AI dàn trang LaTeX/i }).count();
     assert.equal(aiTypesetCount, 0, 'Library Drive exam must not render AI dàn trang LaTeX button');
-    // Tick answer A on Question 101 and verify counter updates cleanly
-    await q101Block.getByRole('button', { name: 'A', exact: true }).first().click();
+    // Tick answer A on Question 101 (clickable full-text card "A he") and verify counter updates cleanly
+    await q101Block.getByRole('button', { name: /^A\b/ }).first().click();
     await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).waitFor({ timeout: 5000 });
     // Submit and verify honest unkeyed status banner (never false "Đúng 0/100") (C2)
     await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).click();

@@ -1182,6 +1182,13 @@ export function buildOfflineTeachingActions(params: {
   translatedTerm?: { term: string; vi: string };
   translatedPromptVi?: string;
   translatedEvidenceVi?: string;
+  examMeta?: {
+    title?: string;
+    track?: ExamPaper['track'];
+    skill?: 'listening' | 'reading' | 'full';
+    durationMin?: number;
+    totalQuestions?: number;
+  };
 }): { actions: TeachingAction[]; summaryText: string; replyChips: string[] } {
   const {
     question,
@@ -1194,6 +1201,7 @@ export function buildOfflineTeachingActions(params: {
     translatedTerm,
     translatedPromptVi,
     translatedEvidenceVi,
+    examMeta,
   } = params;
   const actions: TeachingAction[] = [];
 
@@ -1370,6 +1378,57 @@ export function buildOfflineTeachingActions(params: {
           'Dịch câu này giúp mình',
           'Chỉ mình vùng dẫn chứng đi',
           'Cho mình công thức câu này',
+        ],
+      };
+    }
+
+    // 1.5. Exam overview / structure / time allocation / strategy ("giới thiệu đề thi, các phần và phân bổ thời gian")
+    const asksExamOverview =
+      /giới thiệu|cấu trúc|các phần|phân bổ|thời gian|chiến thuật|mẹo làm bài|cách làm đề|bao nhiêu câu|bao nhiêu phút|trước khi làm/i.test(
+        msgLower
+      );
+    if (asksExamOverview) {
+      actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
+      const title = examMeta?.title || 'bộ đề luyện thi này';
+      const totalQ = examMeta?.totalQuestions || 100;
+      const dur = examMeta?.durationMin || (examMeta?.skill === 'listening' ? 45 : 75);
+      const isListening =
+        examMeta?.skill === 'listening' || /part\s*[1-4]\b|listening/i.test(question.partLabel || '');
+      const isIelts = examMeta?.track === 'ielts_academic';
+
+      const overviewReply = isIelts
+        ? [
+            `📋 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút):`,
+            `• **Passage 1 (Câu 1–13 · ~15 phút):** Dễ nhất, tập trung ăn trọn điểm bằng Scanning từ khóa (tên riêng, năm, con số).`,
+            `• **Passage 2 (Câu 14–26 · ~20 phút):** Độ khó trung bình — ưu tiên làm Gap Fill / MCQ trước, Matching Headings làm sau khi đã đọc lướt.`,
+            `• **Passage 3 (Câu 27–40 · ~25 phút):** Học thuật sâu nhất — chú ý bẫy cực đoan (\`all\`, \`only\`, \`never\`) ở câu TFNG / YNNG.`,
+            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Đang ở chế độ Offline — bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy trả lời tự do mọi câu hỏi nhé!)*`,
+          ].join('\n\n')
+        : isListening
+          ? [
+              `🎧 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút — Audio chạy liên tục):`,
+              `• **Part 1 (Câu 1–6 · ~3 phút):** Mô tả tranh — nghe kỹ động từ chính (\`V-ing\` / \`be + V3\`), loại bẫy tranh không người.`,
+              `• **Part 2 (Câu 7–31 · ~9 phút):** Hỏi–Đáp 3 lựa chọn (A/B/C) — bắt ngay từ để hỏi đầu câu (\`Who/Where/When/Why/How\`), cẩn thận bẫy lặp từ đồng âm.`,
+              `• **Part 3 (Câu 32–70 · ~17 phút):** 13 đoạn hội thoại (3 câu/đoạn) — **tận dụng thời gian đọc Directions & khoảng nghỉ 8 giây để đọc trước 3 câu hỏi tiếp theo!**`,
+              `• **Part 4 (Câu 71–100 · ~16 phút):** 10 bài nói ngắn (3 câu/bài) — áp dụng y hệt kỹ thuật đọc trước câu hỏi và bắt từ paraphrase.`,
+              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy trò chuyện AI đầy đủ nhé!)*`,
+            ].join('\n\n')
+          : [
+              `📖 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút):`,
+              `• **Part 5 (Câu 101–130 · 10–12 phút):** 30 câu Ngữ pháp & Từ vựng — trung bình ~20 giây/câu; câu từ loại nhìn 4 đáp án chốt trong 5 giây.`,
+              `• **Part 6 (Câu 131–146 · 8–10 phút):** 4 bài điền đoạn văn — đọc cả câu trước & sau chỗ trống, đặc biệt là 4 câu điền cả câu.`,
+              `• **Part 7 (Câu 147–200 · 53–55 phút):** 54 câu Đọc hiểu (đoạn đơn → đoạn đôi → đoạn ba) — trung bình ~1 phút/câu; đọc câu hỏi trước rồi Scan từ khóa trong bài.`,
+              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy phân tích sâu từng câu nhé!)*`,
+            ].join('\n\n');
+
+      actions.push({ type: 'speak', text: overviewReply });
+      return {
+        actions,
+        summaryText: overviewReply,
+        replyChips: [
+          'Mẹo ăn điểm nhanh Part 1–2',
+          'Bắt đầu làm câu 1 luôn thầy!',
+          'Dịch câu hỏi giúp mình',
         ],
       };
     }
@@ -1560,20 +1619,29 @@ export function buildOfflineTeachingActions(params: {
             color: 'red',
           });
         }
-        const hint = [
-          `📍 **Hướng dẫn soi Câu ${question.number} (đã đánh dấu trực tiếp trên đề):**`,
-          `🔍 ${question.socraticHintVi}`,
-          question.evidenceQuote ? `🟡 **Vùng dẫn chứng tô vàng:** "${question.evidenceQuote}"` : '',
-          question.trapQuote ? `🔴 **Cụm dễ dính bẫy gạch đỏ:** "${question.trapQuote}"` : '',
-          `👉 Bạn đọc kỹ 2 vị trí thầy vừa gạch trên đề rồi thử chọn đáp án xem nhé!`,
-        ]
-          .filter(Boolean)
-          .join('\n\n');
+        const hasRealMarks = Boolean(question.evidenceQuote || question.trapQuote);
+        const hint = hasRealMarks
+          ? [
+              `📍 **Hướng dẫn soi Câu ${question.number} (đã đánh dấu trực tiếp trên đề):**`,
+              `🔍 ${question.socraticHintVi}`,
+              question.evidenceQuote ? `🟡 **Vùng dẫn chứng tô vàng:** "${question.evidenceQuote}"` : '',
+              question.trapQuote ? `🔴 **Cụm dễ dính bẫy gạch đỏ:** "${question.trapQuote}"` : '',
+              `👉 Bạn đọc kỹ vị trí thầy vừa gạch trên đề rồi thử chọn đáp án xem nhé!`,
+            ]
+              .filter(Boolean)
+              .join('\n\n')
+          : [
+              `📍 **Gợi ý nhanh Câu ${question.number}** *(đang ở chế độ Offline)*:`,
+              `🔍 ${question.socraticHintVi}`,
+              `💡 Hiện Thầy đang chạy chế độ **Offline** (chưa kết nối AI) nên chỉ hỗ trợ giới thiệu cấu trúc đề, phân bổ thời gian, tra từ & dịch câu cơ bản. Bạn bấm nút **🟠 Offline** ở góc trên phải để gắn **Gemini API Key miễn phí** (hoặc bật Antigravity Local) — lúc đó Thầy sẽ đọc toàn bộ đề và trò chuyện tự do 100% nhé!`,
+            ].join('\n\n');
         actions.push({ type: 'speak', text: hint });
         return {
           actions,
           summaryText: hint,
-          replyChips: ['Giải thích bẫy chi tiết hơn', 'Công thức & mẹo mở rộng', 'Chốt đáp án & giải thích đầy đủ'],
+          replyChips: hasRealMarks
+            ? ['Giải thích bẫy chi tiết hơn', 'Công thức & mẹo mở rộng', 'Chốt đáp án & giải thích đầy đủ']
+            : ['Giới thiệu đề & phân bổ thời gian', 'Dịch câu này giúp mình', 'Mẹo làm phần này'],
         };
       }
 
@@ -1606,6 +1674,23 @@ export function buildOfflineTeachingActions(params: {
         };
       }
     }
+  }
+
+  // Guard: never emit an empty "✅ Chốt đáp án" or strike all options when offline on an unkeyed library exam!
+  if (question.hasAnswerKey === false || !question.correctAnswer.trim()) {
+    actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'thinking' });
+    const unkeyedOffline = [
+      `⚠️ **Thầy đang ở chế độ Offline (chưa kết nối AI)** và bộ đề này chưa có đáp án tĩnh cho Câu ${question.number}.`,
+      `🔑 Để Thầy đọc trực tiếp đề thi / đoạn bạn vừa bôi đen rồi giải thích, dịch nghĩa và phân tích đáp án chính xác:`,
+      `• **Bước 1:** Bấm vào nút **🟠 Offline** ở góc trên bên phải khung chat này.`,
+      `• **Bước 2:** Dán **Gemini API Key** (miễn phí tại Google AI Studio) hoặc kết nối Antigravity Local → đèn chuyển sang xanh/dương là chat AI tự do 100% nhé!`,
+    ].join('\n\n');
+    actions.push({ type: 'speak', text: unkeyedOffline });
+    return {
+      actions,
+      summaryText: unkeyedOffline,
+      replyChips: ['Giới thiệu đề & phân bổ thời gian', 'Mẹo làm phần này'],
+    };
   }
 
   // Full conversational walkthrough (still natural spoken mentor style, never dry Google definition)

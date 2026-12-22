@@ -474,4 +474,18 @@ Please bring:
     );
     assert.equal(extractQueriedEnglishTerm('Từ "resilience" nghĩa là gì vậy thầy?'), 'resilience');
   });
+
+  it('answers exam overview & time-allocation questions accurately in offline mode without false highlight claims', () => {
+    const toeic = EXAM_CATALOG.find((e) => e.track === 'toeic_lr')!;
+    const res = buildOfflineTeachingActions({
+      question: { ...toeic.questions[0], evidenceQuote: undefined, trapQuote: undefined, partLabel: 'Part 1 · Listening' },
+      pedagogy: 'socratic',
+      trigger: 'student_ask',
+      studentMessage: 'trước khi làm bài thầy giới thiệu với em về đề thi đi, các phần và cách phân bổ thời gian đi thầy',
+      examMeta: { title: 'ETS TOEIC 2026 — Listening (LC)', track: 'toeic_lr', skill: 'listening', durationMin: 45, totalQuestions: 100 },
+    });
+    assert.ok(res.summaryText.includes('Part 1') && res.summaryText.includes('Part 4'), 'Must explain Part 1–4 structure');
+    assert.ok(res.summaryText.includes('45 phút'), 'Must include 45-minute pacing');
+    assert.equal(res.summaryText.includes('2 vị trí thầy vừa gạch'), false, 'Must not claim nonexistent marks');
+  });
 });

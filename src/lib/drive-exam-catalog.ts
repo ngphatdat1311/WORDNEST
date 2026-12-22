@@ -6698,12 +6698,15 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
     ];
   }
 
-  // Filter out non-listening RC/vocab MP3s from massive mixed track dumps (e.g. ETS 2026 LC)
+  // Filter ETS 2026 LC to clean Test 1 Listening playlist (54 sequential tracks covering all 100 Qs)
   const cleanedTracks =
     spec.id === 'toeic-ets-2026-lc' && Array.isArray(spec.audioTracks)
       ? spec.audioTracks
-          .filter((t) => !/\b(rc|vocab|voca|reading|part\s*[5-7])\b/i.test(t.title))
-          .slice(0, 100)
+          .filter((t) => /^E26-T01-\d+/i.test(t.title))
+          .map((t, idx, arr) => ({
+            ...t,
+            title: `T01 · ${idx + 1}/${arr.length} (${t.title})`,
+          }))
       : spec.audioTracks;
 
   return [
@@ -6715,7 +6718,10 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
       isLibraryDriveExam: true,
       isCustomPdf: false,
       title: spec.title,
-      subtitle: spec.subtitle,
+      subtitle:
+        spec.id === 'toeic-ets-2026-lc' && cleanedTracks?.length
+          ? `Bộ đề thật từ Thư viện · ${cleanedTracks.length} track nghe tách câu/đoạn (tự phát nối tiếp liền mạch 100 câu)`
+          : spec.subtitle,
       badge: spec.badge,
       durationMin: spec.durationMin,
       levelLabel: spec.levelLabel,
