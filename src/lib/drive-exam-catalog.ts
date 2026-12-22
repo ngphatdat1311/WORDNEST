@@ -11276,7 +11276,7 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
       coverImageUrl: REAL_BOOK_COVERS[spec.id],
       audioUrl: spec.audioUrl,
       audioTracks: spec.audioTracks,
-      latexUrl: CLEAN_SINGLE_LATEX[spec.id],
+      latexUrl: CLEAN_SINGLE_LATEX[spec.id] || `/exams-latex/${spec.id}.tex`,
       transcriptPdfUrl: spec.transcriptPdfUrl,
       transcriptTextUrl: spec.transcriptTextUrl,
       transcriptSegmentsUrl: TIMECODED_TRANSCRIPTS[spec.id],

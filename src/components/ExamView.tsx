@@ -31,7 +31,6 @@ import {
 } from '@/lib/pdf-exam-storage';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
-import { ResourceLibrarySection } from './exam/ResourceLibrarySection';
 import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 
 function StudioLoadingFallback() {
@@ -50,10 +49,6 @@ const ExamStudio = dynamic(
 const SpeakingWritingStudio = dynamic(
   () => import('./exam/SpeakingWritingStudio').then((m) => ({ default: m.SpeakingWritingStudio })),
   { ssr: false, loading: () => <StudioLoadingFallback /> }
-);
-const PdfExamImportModal = dynamic(
-  () => import('./exam/PdfExamImportModal').then((m) => ({ default: m.PdfExamImportModal })),
-  { ssr: false }
 );
 const AntigravityConnectionModal = dynamic(
   () => import('./exam/AntigravityConnectionModal').then((m) => ({ default: m.AntigravityConnectionModal })),
@@ -78,10 +73,6 @@ export function ExamView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(12);
   const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [importPreset, setImportPreset] = useState<{ title?: string; track?: ExamTrack } | null>(
-    null
-  );
   const [activeSession, setActiveSession] = useState<{
     exam: ExamPaper;
     mode: 'tutor' | 'mock';
@@ -761,14 +752,6 @@ export function ExamView() {
         </div>
       )}
 
-      {/* ═══ CURATED TOEIC & IELTS RESOURCE LIBRARY (TEACHER SHEET) ═══ */}
-      <ResourceLibrarySection
-        onImportForResource={(preset) => {
-          setImportPreset(preset);
-          setShowImportModal(true);
-        }}
-      />
-
       {/* ═══ MISTAKE NOTEBOOK & RECENT HISTORY ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Mistake Notebook */}
@@ -904,23 +887,6 @@ export function ExamView() {
       </div>
 
       {/* Modals */}
-      {showImportModal && (
-        <PdfExamImportModal
-          initialTitle={importPreset?.title}
-          initialTrack={importPreset?.track}
-          onClose={() => {
-            setShowImportModal(false);
-            setImportPreset(null);
-          }}
-          onImported={(paper, openMode) => {
-            setCustomExams((prev) => [paper, ...prev]);
-            setShowImportModal(false);
-            setImportPreset(null);
-            setActiveSession({ exam: paper, mode: openMode });
-          }}
-        />
-      )}
-
       <TeacherControlPanel
         open={showSettingsModal}
         settings={teacherSettings}
