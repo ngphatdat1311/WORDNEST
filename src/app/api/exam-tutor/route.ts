@@ -101,6 +101,67 @@ async function buildSmartOfflineReply(params: {
     }
   }
 
+  // Rich, professional structured coaching for real Library PDF / Listening exams when offline
+  if (params.exam.isCustomPdf && params.question.hasAnswerKey === false && !translatedTerm) {
+    const qNum = params.question.number;
+    const part = params.question.partLabel || (params.exam.track === 'toeic_lr' ? 'TOEIC' : 'IELTS');
+    const audioMatch = (params.studentMessage || '').match(/\[Đang nghe Audio:\s*"([^"]+)"\s*tại mốc\s*(\d{2}:\d{2})\]/);
+    const quotedMatch = (params.studentMessage || '').match(/"([^"]{4,140})"/);
+    let quotedVi: string | undefined;
+    if (quotedMatch && /[a-zA-Z]{3,}/.test(quotedMatch[1]) && !audioMatch) {
+      quotedVi = await quickTranslateEnToViFree(quotedMatch[1], params.signal);
+    }
+
+    const partStrategy =
+      /Part 1/i.test(part)
+        ? [
+            '• **Nghe động từ chính (`V-ing` / `be + V3`):** Tập trung vào hành động đang diễn ra hoặc trạng thái sắp xếp đồ vật.',
+            '• **Loại bẫy tranh không có người:** Nếu tranh chỉ có đồ vật/cảnh vật, loại ngay các câu có `is/are being + V3`.',
+          ]
+        : /Part 2/i.test(part)
+          ? [
+              '• **Bắt từ để hỏi đầu câu (`Who / Where / When / Why / How`):** Loại ngay đáp án mở đầu bằng `Yes / No`.',
+              '• **Cảnh giác bẫy đồng âm (ETS 2024–2026):** Đáp án lặp y hệt từ khóa câu hỏi thường là bẫy; ưu tiên câu trả lời gián tiếp hợp ngữ cảnh.',
+            ]
+          : /Part 3|Part 4/i.test(part)
+            ? [
+                '• **Đọc trước 3 câu hỏi & gạch từ khóa trước khi băng chạy:** Xác định câu hỏi về *ai*, *lý do (Why)* hay *hành động tiếp theo (What will X do next?)*.',
+                '• **Quy tắc Paraphrase:** Đáp án đúng hiếm khi dùng y hệt từ trong băng — hãy nghe ý chính rồi đổi sang cụm đồng nghĩa.',
+              ]
+            : /Part 5|Part 6/i.test(part)
+              ? [
+                  '• **Xác định nhanh dạng câu hỏi:** Nhìn 4 đáp án A/B/C/D trước — cùng gốc từ là câu **Từ loại** (giải trong 5 giây bằng cấu trúc trước/sau chỗ trống); khác gốc từ là câu **Từ vựng / Liên từ**.',
+                  '• **Công thức vàng hay ra ETS:** `mạo từ (a/an/the) + [Adj] + Noun`, `be + [Adv] + V3/ed`, `Although + S + V` ≠ `Despite + Noun/V-ing`.',
+                ]
+              : [
+                  '• **Định vị từ khóa (Scanning):** Quét tên riêng, ngày tháng, con số hoặc tiêu đề đoạn để khoanh vùng đúng 2–3 câu chứa đáp án.',
+                  '• **Đối chiếu Paraphrase & Từ cực đoan:** Cẩn thận các từ tuyệt đối (`all`, `only`, `never`, `fully`) vì rất hay tạo bẫy sai chi tiết.',
+                ];
+
+    const sections = [
+      `📍 **Phân tích Câu ${qNum} — ${part}** (${params.exam.title})`,
+      audioMatch
+        ? `🎧 **Mốc băng nghe bạn đang dừng:** \`${audioMatch[1]}\` tại giây \`${audioMatch[2]}\` — bạn có thể bấm nút **Transcript PDF** trên thanh Audio để đối chiếu nguyên văn lời thoại ngay tại câu ${qNum}.`
+        : '',
+      quotedMatch && quotedVi
+        ? `📖 **Dịch sát cụm bạn vừa chọn trên đề:**\n• Nguyên văn: \`${quotedMatch[1]}\`\n• Nghĩa tiếng Việt: **${quotedVi}**`
+        : '',
+      `🔍 **Chiến thuật xử lý chuẩn ${part}:**\n${partStrategy.join('\n')}`,
+      `💡 **Mẹo mở khóa phân tích sâu từng phương án A/B/C/D:**\n• Gắn **Gemini API Key** (miễn phí trong mục *Kết nối AI* góc phải) hoặc bôi đen nguyên câu hỏi trên PDF rồi bấm **Hỏi AI** để Thầy Tấn Tài đọc trực tiếp toàn bộ trang đề, dịch từng lựa chọn và chốt đáp án chi tiết 100%!`,
+    ].filter(Boolean);
+
+    const richText = sections.join('\n\n');
+    return {
+      actions: [{ type: 'speak' as const, text: richText }],
+      summaryText: richText,
+      replyChips: [
+        'Mở rộng mẹo tránh bẫy Part này',
+        'Cách nhận diện Paraphrase nhanh',
+        'Hướng dẫn phân bổ thời gian làm bài',
+      ],
+    };
+  }
+
   return buildOfflineTeachingActions({
     question: params.question,
     pedagogy: params.pedagogy,

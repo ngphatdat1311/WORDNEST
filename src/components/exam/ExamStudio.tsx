@@ -84,25 +84,60 @@ const DEFAULT_STARTER_CHIPS = [
   'Mở rộng từ vựng & công thức câu này',
 ];
 
-function renderRichChatText(text: string): React.ReactNode {
-  const lines = text.split('\n');
-  return lines.map((line, lineIdx) => {
-    const parts = line.split(/(\*\*[^*]+\*\*)/g);
-    return (
-      <React.Fragment key={lineIdx}>
-        {parts.map((part, pIdx) =>
-          part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-            <strong key={pIdx} className="font-bold">
-              {part.slice(2, -2)}
-            </strong>
-          ) : (
-            <React.Fragment key={pIdx}>{part}</React.Fragment>
-          )
-        )}
-        {lineIdx < lines.length - 1 && <br />}
-      </React.Fragment>
-    );
+function renderInlineChatFormatting(line: string): React.ReactNode {
+  const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, pIdx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={pIdx} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={pIdx}
+          className="px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold"
+          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={pIdx}>{part}</React.Fragment>;
   });
+}
+
+function renderRichChatText(text: string): React.ReactNode {
+  const blocks = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-2">
+      {blocks.map((block, bIdx) => {
+        const lines = block.split('\n').filter((l) => l.trim().length > 0);
+        return (
+          <div key={bIdx} className="space-y-1">
+            {lines.map((rawLine, lIdx) => {
+              const line = rawLine.trim();
+              if (/^[•\-]\s+/.test(line)) {
+                return (
+                  <div key={lIdx} className="flex items-start gap-2 pl-1">
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--accent)' }} />
+                    <span className="flex-1 leading-relaxed">{renderInlineChatFormatting(line.replace(/^[•\-]\s+/, ''))}</span>
+                  </div>
+                );
+              }
+              return (
+                <p key={lIdx} className="leading-relaxed m-0">
+                  {renderInlineChatFormatting(line)}
+                </p>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function formatClock(sec: number): string {
@@ -2184,8 +2219,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                 </button>
               </div>
 
-              {/* Compact Clickable Question Progress Strip (jump straight to question on Word/PDF!) */}
-              <div className="flex items-center gap-1 flex-wrap">
+              {/* Clean Single-Row Scrollable Question Progress Strip (never overflows on 100-question tests!) */}
+              <div className="flex items-center gap-1 overflow-x-auto flex-nowrap py-0.5">
                 {exam.questions.map((q, idx) => {
                   const isActive = idx === qIndex;
                   const answered = Boolean((answers[q.id] || '').trim());
@@ -2201,7 +2236,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                       key={q.id}
                       type="button"
                       onClick={() => selectQuestionRow(idx)}
-                      className="relative w-7 h-7 rounded-lg text-[11px] font-bold border transition-all cursor-pointer tabular-nums"
+                      className="relative min-w-[28px] h-7 px-1.5 rounded-lg text-[11px] font-bold border shrink-0 transition-all cursor-pointer tabular-nums"
                       style={{
                         borderColor: isActive
                           ? 'var(--accent)'

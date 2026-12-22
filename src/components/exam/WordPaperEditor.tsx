@@ -249,6 +249,15 @@ function renderBlockNodes(
                 : -1;
             const matchedQ = matchedQIdx >= 0 && interactiveExam ? interactiveExam.questions[matchedQIdx] : null;
 
+            // Avoid rendering duplicate static (A)...(B)... options line when interactive answer cards are mounted right below
+            const stemInlines =
+              matchedQ && matchedQ.options && matchedQ.options.length > 0
+                ? (() => {
+                    const brIdx = item.inlines.findIndex((n) => n.kind === 'text' && n.value === '\n');
+                    return brIdx > 0 ? item.inlines.slice(0, brIdx) : item.inlines;
+                  })()
+                : item.inlines;
+
             return (
               <div
                 key={`${block.id}_i_${idx}`}
@@ -259,7 +268,7 @@ function renderBlockNodes(
                   {item.label || (block.ordered ? `${idx + 1}.` : '•')}
                 </span>
                 <div className="flex-1 leading-relaxed">
-                  <div>{renderInlineNodes(item.inlines, `${block.id}_i_${idx}`)}</div>
+                  <div>{renderInlineNodes(stemInlines, `${block.id}_i_${idx}`)}</div>
                   {matchedQ && interactiveExam && (
                     <InlineQuestionAnswerControls
                       question={matchedQ}

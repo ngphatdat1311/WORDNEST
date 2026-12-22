@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Eye,
   EyeOff,
@@ -180,75 +182,87 @@ export function InlineQuestionAnswerControls({
               </button>
             );
           })
-        ) : (
-          (
+        ) : (() => {
+          const opts =
             question.options || [
               { id: 'A', label: 'A', text: 'A' },
               { id: 'B', label: 'B', text: 'B' },
               { id: 'C', label: 'C', text: 'C' },
               { id: 'D', label: 'D', text: 'D' },
-            ]
-          ).map((opt) => {
-            const selected = userVal === opt.id;
-            const strikeKey = `${question.id}_${opt.id}`;
-            const optAnchor = `q_${question.id}_opt_${opt.id}`;
-            const aiStruck = annotations.some(
-              (a) => a.kind === 'strikethrough' && a.anchorId === optAnchor
-            );
-            const aiCircled = annotations.some(
-              (a) => a.kind === 'circle' && a.anchorId === optAnchor
-            );
-            const isStruck = Boolean(userStruckOpts[strikeKey]) || aiStruck;
-            const isRightOpt = mode === 'review' && hasKey && question.correctAnswer === opt.id;
-            const isWrongPick =
-              mode === 'review' && hasKey && selected && question.correctAnswer !== opt.id;
+            ];
+          const hasFullText = opts.some(
+            (o) => o.text && o.text.trim() !== o.label && !/^\([A-D]\)\s*Listen/i.test(o.text)
+          );
+          return (
+            <div className={hasFullText ? 'grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full' : 'flex items-center gap-1.5 flex-wrap'}>
+              {opts.map((opt) => {
+                const selected = userVal === opt.id;
+                const strikeKey = `${question.id}_${opt.id}`;
+                const optAnchor = `q_${question.id}_opt_${opt.id}`;
+                const aiStruck = annotations.some(
+                  (a) => a.kind === 'strikethrough' && a.anchorId === optAnchor
+                );
+                const aiCircled = annotations.some(
+                  (a) => a.kind === 'circle' && a.anchorId === optAnchor
+                );
+                const isStruck = Boolean(userStruckOpts[strikeKey]) || aiStruck;
+                const isRightOpt = mode === 'review' && hasKey && question.correctAnswer === opt.id;
+                const isWrongPick =
+                  mode === 'review' && hasKey && selected && question.correctAnswer !== opt.id;
 
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={mode === 'review'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (e.shiftKey) {
-                    onToggleStrike(question, opt.id, opt.label);
-                  } else {
-                    onSelectAnswer(qIndex, question, opt.id);
-                  }
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onToggleStrike(question, opt.id, opt.label);
-                }}
-                title="Bấm chọn đáp án · Chuột phải hoặc Shift+Click để gạch loại"
-                className={`min-w-[34px] h-7 px-2.5 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-[0.97] ${
-                  isStruck ? 'line-through opacity-40' : ''
-                }`}
-                style={{
-                  borderColor:
-                    isRightOpt || aiCircled
-                      ? '#16A34A'
-                      : isWrongPick
-                        ? '#DC2626'
-                        : selected
-                          ? '#1E5648'
-                          : '#D1D5DB',
-                  backgroundColor: isRightOpt
-                    ? '#16A34A'
-                    : isWrongPick
-                      ? '#DC2626'
-                      : selected
-                        ? '#1E5648'
-                        : '#FFFFFF',
-                  color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
-                }}
-              >
-                {opt.label}
-              </button>
-            );
-          })
-        )}
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={mode === 'review'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.shiftKey) {
+                        onToggleStrike(question, opt.id, opt.label);
+                      } else {
+                        onSelectAnswer(qIndex, question, opt.id);
+                      }
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onToggleStrike(question, opt.id, opt.label);
+                    }}
+                    title="Bấm chọn đáp án · Chuột phải hoặc Shift+Click để gạch loại"
+                    className={`${
+                      hasFullText
+                        ? 'px-2.5 py-1.5 text-left flex items-center gap-2 text-xs'
+                        : 'min-w-[36px] h-7 px-2.5 text-xs justify-center inline-flex items-center'
+                    } rounded-lg font-medium border transition-all cursor-pointer active:scale-[0.98] ${
+                      isStruck ? 'line-through opacity-40' : ''
+                    }`}
+                    style={{
+                      borderColor:
+                        isRightOpt || aiCircled
+                          ? '#16A34A'
+                          : isWrongPick
+                            ? '#DC2626'
+                            : selected
+                              ? '#1E5648'
+                              : '#D1D5DB',
+                      backgroundColor: isRightOpt
+                        ? '#16A34A'
+                        : isWrongPick
+                          ? '#DC2626'
+                          : selected
+                            ? '#1E5648'
+                            : '#FFFFFF',
+                      color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
+                    }}
+                  >
+                    <span className="font-bold shrink-0">{opt.label}</span>
+                    {hasFullText && <span className="leading-snug">{opt.text}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {mode === 'review' && hasKey && (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold ml-1">
@@ -476,49 +490,77 @@ export function PdfInlineAnswerDock({
       className="border-t px-3 py-2 space-y-2 shrink-0"
       style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
     >
-      {/* Question number strip */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-        {controls.questions.map((item, idx) => {
-          const isActive = idx === controls.activeQIndex;
-          const answered = Boolean((controls.answers[item.id] || '').trim());
-          const itemHasKey = item.hasAnswerKey !== false && Boolean(item.correctAnswer.trim());
-          const ok =
-            controls.mode === 'review' && itemHasKey
-              ? isQuestionAnswerCorrect(item, controls.answers[item.id] || '')
-              : null;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => controls.onSelectQuestion(idx)}
-              className="w-7 h-7 rounded-lg text-[11px] font-bold border shrink-0 transition-all cursor-pointer tabular-nums"
-              style={{
-                borderColor: isActive
-                  ? 'var(--accent)'
-                  : ok === true
-                    ? '#16A34A'
-                    : ok === false
-                      ? '#DC2626'
-                      : answered
-                        ? 'var(--accent)'
-                        : 'var(--border)',
-                backgroundColor:
-                  ok === true
-                    ? '#16A34A'
-                    : ok === false
-                      ? '#DC2626'
-                      : isActive
-                        ? 'var(--accent)'
+      {/* Clean Single-Row Question Navigator (Prev/Next + scrollable strip for 100-question tests) */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={controls.activeQIndex <= 0}
+          onClick={() => controls.onSelectQuestion(Math.max(0, controls.activeQIndex - 1))}
+          className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+          aria-label="Câu trước"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+
+        <div className="flex items-center gap-1 overflow-x-auto flex-1 py-0.5">
+          {controls.questions.map((item, idx) => {
+            const isActive = idx === controls.activeQIndex;
+            const answered = Boolean((controls.answers[item.id] || '').trim());
+            const itemHasKey = item.hasAnswerKey !== false && Boolean(item.correctAnswer.trim());
+            const ok =
+              controls.mode === 'review' && itemHasKey
+                ? isQuestionAnswerCorrect(item, controls.answers[item.id] || '')
+                : null;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => controls.onSelectQuestion(idx)}
+                className="min-w-[28px] h-7 px-1.5 rounded-lg text-[11px] font-bold border shrink-0 transition-all cursor-pointer tabular-nums"
+                style={{
+                  borderColor: isActive
+                    ? 'var(--accent)'
+                    : ok === true
+                      ? '#16A34A'
+                      : ok === false
+                        ? '#DC2626'
                         : answered
-                          ? 'var(--accent-soft)'
-                          : 'var(--bg)',
-                color: ok !== null || isActive ? '#fff' : answered ? 'var(--accent)' : 'var(--text2)',
-              }}
-            >
-              {item.number}
-            </button>
-          );
-        })}
+                          ? 'var(--accent)'
+                          : 'var(--border)',
+                  backgroundColor:
+                    ok === true
+                      ? '#16A34A'
+                      : ok === false
+                        ? '#DC2626'
+                        : isActive
+                          ? 'var(--accent)'
+                          : answered
+                            ? 'var(--accent-soft)'
+                            : 'var(--bg)',
+                  color: ok !== null || isActive ? '#fff' : answered ? 'var(--accent)' : 'var(--text2)',
+                }}
+              >
+                {item.number}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          disabled={controls.activeQIndex >= controls.questions.length - 1}
+          onClick={() =>
+            controls.onSelectQuestion(
+              Math.min(controls.questions.length - 1, controls.activeQIndex + 1)
+            )
+          }
+          className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+          aria-label="Câu tiếp theo"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {/* Active question quick-tick row */}
