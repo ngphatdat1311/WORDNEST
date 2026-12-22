@@ -322,6 +322,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [wordAnnotations, setWordAnnotations] = useState<WordPaperAnnotation[]>([]);
   const [lookupCtx, setLookupCtx] = useState<{ word: string; sentence: string } | null>(null);
   const recentActionsRef = useRef<string[]>([]);
+  const listeningStateRef = useRef<{ trackTitle: string; currentSec: number; durationSec: number } | null>(null);
 
   const pushStudentAction = useCallback((desc: string) => {
     const clean = desc.trim();
@@ -1420,16 +1421,23 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         },
       ]);
 
+      const audioCtx =
+        listeningStateRef.current && exam.skill === 'listening'
+          ? ` [Đang nghe Audio: "${listeningStateRef.current.trackTitle}" tại mốc ${formatClock(
+              listeningStateRef.current.currentSec
+            )}]`
+          : '';
+
       void requestTeacherTurn({
         trigger: mode === 'review' ? 'review' : 'student_ask',
         question: q,
         userAnswer: answers[q.id],
-        studentMessage: text,
+        studentMessage: text + audioCtx,
         replaceAnnotations: true,
         recordInChat: true,
       });
     },
-    [chatInput, mode, currentQuestion, answers, requestTeacherTurn, showToast]
+    [chatInput, mode, currentQuestion, answers, exam.skill, requestTeacherTurn, showToast]
   );
 
   const interactiveExamControls = useMemo<InteractiveExamControls>(
@@ -1443,6 +1451,12 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       annotations,
       isListening: exam.skill === 'listening',
       audioUrl: exam.audioUrl,
+      audioTracks: exam.audioTracks,
+      transcriptPdfUrl: exam.transcriptPdfUrl,
+      answerKeyPdfUrl: exam.answerKeyPdfUrl,
+      onAudioTimeUpdate: (info) => {
+        listeningStateRef.current = info;
+      },
       onSelectQuestion: (idx) => selectQuestionRow(idx),
       onSelectAnswer: handleSelectAnswer,
       onGapDraftChange: handleGapDraftChange,
@@ -1450,8 +1464,11 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       onToggleFlag: handleToggleFlag,
       onAskTeacherQuestion: (idx, q) => {
         selectQuestionRow(idx);
+        const audioNote = listeningStateRef.current
+          ? ` (đang nghe ${listeningStateRef.current.trackTitle} ở mốc ${formatClock(listeningStateRef.current.currentSec)})`
+          : '';
         handleSendStudentChat(
-          `Hướng dẫn chi tiết & gạch dẫn chứng, từ bẫy câu ${q.number} giúp mình nhé thầy`,
+          `Hướng dẫn chi tiết câu ${q.number}${audioNote}: khúc này trong đề/băng nghe nói gì và chọn đáp án nào vậy thầy?`,
           q
         );
       },
@@ -1460,6 +1477,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
       exam.questions,
       exam.skill,
       exam.audioUrl,
+      exam.audioTracks,
+      exam.transcriptPdfUrl,
+      exam.answerKeyPdfUrl,
       answers,
       mode,
       qIndex,

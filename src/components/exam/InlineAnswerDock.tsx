@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
   Flag,
@@ -25,6 +26,10 @@ export interface InteractiveExamControls {
   annotations: PaperAnnotation[];
   isListening?: boolean;
   audioUrl?: string;
+  audioTracks?: Array<{ id: string; title: string; url: string }>;
+  transcriptPdfUrl?: string;
+  answerKeyPdfUrl?: string;
+  onAudioTimeUpdate?: (info: { trackTitle: string; currentSec: number; durationSec: number }) => void;
   onSelectQuestion: (idx: number) => void;
   onSelectAnswer: (idx: number, q: ExamQuestion, val: string) => void;
   onGapDraftChange: (idx: number, q: ExamQuestion, val: string) => void;
@@ -303,7 +308,8 @@ export function InlineQuestionAnswerControls({
 }
 
 /**
- * Compact Listening Audio Control Bar for TOEIC / IELTS Listening papers.
+ * Continuous Listening Audio Bar — streams full authentic MP3 tracks back-to-back without interrupting,
+ * supports playback speed, track switching, and reports live timestamp to Thầy Tấn Tài!
  */
 export function ListeningAudioBar({
   controls,
@@ -311,48 +317,88 @@ export function ListeningAudioBar({
   onToggleTranscript,
 }: {
   controls: InteractiveExamControls;
-  showTranscript: boolean;
-  onToggleTranscript: () => void;
+  showTranscript?: boolean;
+  onToggleTranscript?: () => void;
 }) {
-  const [rate, setRate] = useState(0.95);
-  const currentQ = controls.questions[controls.activeQIndex] || controls.questions[0];
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [rate, setRate] = useState(1.0);
+  const [trackIdx, setTrackIdx] = useState(0);
+
+  const tracks = controls.audioTracks && controls.audioTracks.length > 0
+    ? controls.audioTracks
+    : controls.audioUrl
+      ? [{ id: 'main', title: 'Full Audio', url: controls.audioUrl }]
+      : [];
+
+  const activeTrack = tracks[trackIdx] || tracks[0];
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
+    }
+  }, [rate, trackIdx]);
+
+  if (tracks.length === 0) return null;
 
   return (
     <div
       data-listening-bar="true"
       className="border-b px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0"
       style={{
-        borderColor: 'rgba(37, 99, 235, 0.25)',
-        backgroundColor: 'rgba(239, 246, 255, 0.85)',
+        borderColor: 'rgba(37, 99, 235, 0.28)',
+        backgroundColor: 'rgba(239, 246, 255, 0.92)',
       }}
     >
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-800">
+      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-800 shrink-0">
           <Headphones className="w-4 h-4" />
-          Audio TOEIC Listening
+          Audio liên tục
         </span>
 
-        {controls.audioUrl ? (
-          <audio controls src={controls.audioUrl} className="h-8 max-w-[280px]" />
-        ) : (
-          <button
-            type="button"
-            disabled={!currentQ?.audioScript}
-            onClick={() => {
-              if (currentQ?.audioScript) {
-                speakEnglish(currentQ.audioScript, rate);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-40"
-            style={{ backgroundColor: '#2563EB' }}
+        {tracks.length > 1 && (
+          <select
+            value={trackIdx}
+            onChange={(e) => setTrackIdx(Number(e.target.value))}
+            aria-label="Chọn file Audio Test"
+            className="h-8 max-w-[180px] px-2 rounded-lg border border-blue-200 bg-white text-xs font-semibold text-neutral-800 outline-none cursor-pointer"
           >
-            <Volume2 className="w-3.5 h-3.5" />
-            Nghe Câu {currentQ?.number || 1}
-          </button>
+            {tracks.map((t, i) => (
+              <option key={t.id} value={i}>
+                {t.title}
+              </option>
+            ))}
+          </select>
         )}
 
-        <div className="inline-flex items-center rounded-lg border bg-white p-0.5 text-[11px] font-mono">
-          {[0.85, 0.95, 1.15].map((r) => (
+        <audio
+          ref={audioRef}
+          key={activeTrack.url}
+          controls
+          preload="metadata"
+          src={activeTrack.url}
+          onLoadedMetadata={(e) => {
+            e.currentTarget.playbackRate = rate;
+          }}
+          onTimeUpdate={(e) => {
+            controls.onAudioTimeUpdate?.({
+              trackTitle: activeTrack.title,
+              currentSec: Math.floor(e.currentTarget.currentTime || 0),
+              durationSec: Math.floor(e.currentTarget.duration || 0),
+            });
+          }}
+          onEnded={() => {
+            if (trackIdx + 1 < tracks.length) {
+              setTrackIdx((i) => i + 1);
+              setTimeout(() => {
+                audioRef.current?.play().catch(() => {});
+              }, 120);
+            }
+          }}
+          className="h-8 flex-1 min-w-[210px] max-w-[360px]"
+        />
+
+        <div className="inline-flex items-center rounded-lg border border-blue-200 bg-white p-0.5 text-[11px] font-mono shrink-0">
+          {[0.85, 1.0, 1.15, 1.25].map((r) => (
             <button
               key={r}
               type="button"
@@ -363,20 +409,46 @@ export function ListeningAudioBar({
                 color: rate === r ? '#fff' : '#374151',
               }}
             >
-              {r === 0.95 ? '1.0x' : `${r}x`}
+              {r}x
             </button>
           ))}
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onToggleTranscript}
-        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
-      >
-        {showTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-        {showTranscript ? 'Ẩn Script' : 'Hiện Script đối chiếu'}
-      </button>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {controls.transcriptPdfUrl && (
+          <a
+            href={controls.transcriptPdfUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
+          >
+            <ExternalLink className="w-3 h-3" />
+            Transcript PDF
+          </a>
+        )}
+        {controls.answerKeyPdfUrl && (
+          <a
+            href={controls.answerKeyPdfUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
+          >
+            <ExternalLink className="w-3 h-3" />
+            Đáp án PDF
+          </a>
+        )}
+        {onToggleTranscript && (
+          <button
+            type="button"
+            onClick={onToggleTranscript}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
+          >
+            {showTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            {showTranscript ? 'Ẩn Script' : 'Hiện Script'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

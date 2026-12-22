@@ -98,6 +98,11 @@ export interface ExamPaper {
   track: ExamTrack;
   skill?: ExamSkill;
   audioUrl?: string;
+  audioTracks?: Array<{ id: string; title: string; url: string }>;
+  transcriptPdfUrl?: string;
+  answerKeyPdfUrl?: string;
+  sourceGroup?: string;
+  isLibraryDriveExam?: boolean;
   title: string;
   subtitle: string;
   badge: string;

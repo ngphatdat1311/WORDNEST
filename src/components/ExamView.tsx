@@ -20,8 +20,8 @@ import {
   Timer,
   Trash2,
 } from 'lucide-react';
+import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import {
-  EXAM_CATALOG,
   SKILL_TAG_LABELS_VI,
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
@@ -73,6 +73,9 @@ export function ExamView() {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
+  const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importPreset, setImportPreset] = useState<{ title?: string; track?: ExamTrack } | null>(
@@ -131,15 +134,29 @@ export function ExamView() {
     };
   }, [geminiApiKey, teacherSettings.localEndpoint]);
 
-  const allExams = useMemo(() => [...customExams, ...EXAM_CATALOG], [customExams]);
+  const allExams = useMemo(() => [...DRIVE_LIBRARY_EXAMS, ...customExams], [customExams]);
 
-  const filteredExams = useMemo(
-    () =>
-      trackFilter === 'all'
-        ? allExams
-        : allExams.filter((e) => e.track === trackFilter),
-    [trackFilter, allExams]
-  );
+  const sourceGroups = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of allExams) {
+      if (e.sourceGroup) set.add(e.sourceGroup);
+    }
+    return Array.from(set);
+  }, [allExams]);
+
+  const filteredExams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allExams.filter((e) => {
+      if (trackFilter !== 'all' && e.track !== trackFilter) return false;
+      if (skillFilter !== 'all' && (e.skill || 'reading') !== skillFilter) return false;
+      if (groupFilter !== 'all' && e.sourceGroup !== groupFilter) return false;
+      if (q) {
+        const hay = `${e.title} ${e.subtitle} ${e.badge} ${e.sourceGroup || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [trackFilter, skillFilter, groupFilter, searchQuery, allExams]);
 
   const handleDeleteCustomExam = async (paper: ExamPaper) => {
     try {
@@ -270,46 +287,110 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ TRACK SWITCHER + IMPORT PDF / SCAN BUTTON ═══ */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          {(
-            [
-              { id: 'all', label: `Tất cả (${allExams.length})` },
-              { id: 'ielts_academic', label: 'IELTS Academic' },
-              { id: 'toeic_lr', label: 'TOEIC LR' },
-            ] as const
-          ).map((tab) => {
-            const active = trackFilter === tab.id;
+      {/* ═══ TRACK + SKILL + BOOK GROUP FILTER BAR ═══ */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { id: 'all', label: `Tất cả (${allExams.length})` },
+                { id: 'toeic_lr', label: 'TOEIC LR' },
+                { id: 'ielts_academic', label: 'IELTS Academic' },
+              ] as const
+            ).map((tab) => {
+              const active = trackFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTrackFilter(tab.id)}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+
+            <span className="h-4 w-px mx-1" style={{ backgroundColor: 'var(--border)' }} />
+
+            {(
+              [
+                { id: 'all', label: 'Mọi kỹ năng' },
+                { id: 'listening', label: '🎧 Listening (Audio)' },
+                { id: 'reading', label: '📖 Reading' },
+              ] as const
+            ).map((s) => {
+              const active = skillFilter === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSkillFilter(s.id)}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent)' : 'var(--text2)',
+                  }}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm nhanh ETS 2026, YBM, Hackers, Mindset..."
+            className="h-9 w-full sm:w-64 px-3 rounded-xl border text-xs outline-none"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          />
+        </div>
+
+        {/* Book Publisher Group Chips */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setGroupFilter('all')}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
+            style={{
+              backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg)',
+              borderColor: groupFilter === 'all' ? 'var(--accent)' : 'var(--border)',
+              color: groupFilter === 'all' ? 'var(--accent)' : 'var(--text3)',
+            }}
+          >
+            Tất cả bộ sách ({filteredExams.length})
+          </button>
+          {sourceGroups.map((grp) => {
+            const active = groupFilter === grp;
             return (
               <button
-                key={tab.id}
+                key={grp}
                 type="button"
-                onClick={() => setTrackFilter(tab.id)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                onClick={() => setGroupFilter(grp)}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
                 style={{
-                  backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#fff' : 'var(--text2)',
+                  color: active ? 'var(--accent)' : 'var(--text2)',
                 }}
               >
-                {tab.label}
+                {grp}
               </button>
             );
           })}
         </div>
-
-        <span
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border"
-          style={{
-            backgroundColor: 'var(--bg)',
-            borderColor: 'var(--border)',
-            color: 'var(--text3)',
-          }}
-        >
-          <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-          Kho đề chuẩn LaTeX &amp; Audio · Đồng bộ hệ thống
-        </span>
       </div>
 
       {/* ═══ SAMPLE EXAM CARDS (IELTS + TOEIC PARALLEL) ═══ */}
@@ -539,7 +620,7 @@ export function ExamView() {
               </p>
               <button
                 type="button"
-                onClick={() => setActiveSession({ exam: EXAM_CATALOG[0], mode: 'tutor' })}
+                onClick={() => setActiveSession({ exam: DRIVE_LIBRARY_EXAMS[0], mode: 'tutor' })}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)' }}
               >

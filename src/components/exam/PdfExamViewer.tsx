@@ -30,7 +30,11 @@ import {
 } from 'lucide-react';
 import { loadCustomPdfBytes } from '@/lib/pdf-exam-storage';
 import type { PdfOverlayHighlight, StudentPdfHighlight } from '@/types/exam';
-import { PdfInlineAnswerDock, type InteractiveExamControls } from './InlineAnswerDock';
+import {
+  ListeningAudioBar,
+  PdfInlineAnswerDock,
+  type InteractiveExamControls,
+} from './InlineAnswerDock';
 
 export interface PdfExtractedInfo {
   pageCount: number;
@@ -449,34 +453,45 @@ export const PdfExamViewer = React.memo(
         setActiveHighlightId(null);
 
         try {
-          let bytes: Uint8Array | null = null;
+          const pdfjs = await import('pdfjs-dist');
+          if (pdfjs.GlobalWorkerOptions.workerSrc !== '/pdf.worker.min.mjs') {
+            pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+          }
+
+          let loadingTask: import('pdfjs-dist').PDFDocumentLoadingTask;
           if (pdfStorageId) {
-            bytes = await loadCustomPdfBytes(pdfStorageId);
+            const bytes = await loadCustomPdfBytes(pdfStorageId);
             if (!bytes) {
               throw new Error('Không tìm thấy dữ liệu tệp PDF đã lưu trong trình duyệt.');
             }
+            if (cancelled) return;
+            loadingTask = pdfjs.getDocument({
+              data: bytes,
+              useSystemFonts: true,
+            });
+          } else if (pdfUrl && pdfUrl.startsWith('/api/drive-media')) {
+            // Stream large library PDFs (e.g. 100-350MB ETS/YBM books) via HTTP Range requests!
+            loadingTask = pdfjs.getDocument({
+              url: pdfUrl,
+              rangeChunkSize: 262144,
+              disableAutoFetch: true,
+              disableStream: false,
+              useSystemFonts: true,
+            });
           } else if (pdfUrl) {
             const res = await fetch(pdfUrl, { signal: fetchController.signal });
             if (!res.ok) {
               throw new Error(`Không thể tải tệp PDF (${res.status}).`);
             }
             const buf = await res.arrayBuffer();
-            bytes = new Uint8Array(buf);
+            if (cancelled) return;
+            loadingTask = pdfjs.getDocument({
+              data: new Uint8Array(buf),
+              useSystemFonts: true,
+            });
           } else {
             throw new Error('Không có nguồn tệp PDF để hiển thị.');
           }
-
-          if (cancelled) return;
-
-          const pdfjs = await import('pdfjs-dist');
-          if (pdfjs.GlobalWorkerOptions.workerSrc !== '/pdf.worker.min.mjs') {
-            pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-          }
-
-          const loadingTask = pdfjs.getDocument({
-            data: bytes,
-            useSystemFonts: true,
-          });
           const doc = await loadingTask.promise;
 
           if (cancelled) {
@@ -493,10 +508,28 @@ export const PdfExamViewer = React.memo(
           const metaList: PageMeta[] = [];
           const pagesText: Record<number, string> = {};
           let totalChars = 0;
+          // For huge multi-hundred-page books, index first 8 pages upfront & use page 1 aspect ratio for rest so it opens in ~1s!
+          const initialIndexLimit = doc.numPages > 16 ? 8 : doc.numPages;
+          let fallbackWidth = 595;
+          let fallbackHeight = 842;
 
           for (let p = 1; p <= doc.numPages; p++) {
+            if (p > initialIndexLimit) {
+              metaList.push({
+                pageNumber: p,
+                width: fallbackWidth,
+                height: fallbackHeight,
+                tokens: [],
+                fullText: '',
+              });
+              continue;
+            }
             const page = await doc.getPage(p);
             const vp = page.getViewport({ scale: 1 });
+            if (p === 1) {
+              fallbackWidth = vp.width;
+              fallbackHeight = vp.height;
+            }
             const tc = await page.getTextContent();
             const tokens: IndexedTextToken[] = [];
             const lineParts: string[] = [];
@@ -1321,6 +1354,11 @@ export const PdfExamViewer = React.memo(
             )}
           </div>
         </div>
+
+        {/* Continuous Listening Audio Bar (for TOEIC / IELTS Listening PDFs with Drive MP3s) */}
+        {interactiveExam && (interactiveExam.audioUrl || (interactiveExam.audioTracks && interactiveExam.audioTracks.length > 0)) && (
+          <ListeningAudioBar controls={interactiveExam} />
+        )}
 
         {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Tấn Tài just marked! */}
         {teacherResolved.summary.length > 0 && (

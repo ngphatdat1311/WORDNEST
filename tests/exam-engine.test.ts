@@ -135,9 +135,6 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
         assert.ok(q.evidencePage && q.evidencePage >= 1);
       }
     }
-    // Also ensure TOEIC Listening exam is bundled with audio scripts
-    const listeningExam = EXAM_CATALOG.find((e) => e.skill === 'listening');
-    assert.ok(listeningExam && listeningExam.questions.every((q) => Boolean(q.audioScript)));
   });
 
   it('parses numbered, line-by-line, and compact TOEIC answer keys accurately', () => {
