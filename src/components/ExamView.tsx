@@ -14,6 +14,7 @@ import {
   Mic,
   PenTool,
   Play,
+  RefreshCw,
   ScanSearch,
   Settings2,
   Sparkles,
@@ -21,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
+import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import {
   SKILL_TAG_LABELS_VI,
   TEACHER_PERSONAS,
@@ -91,6 +93,15 @@ export function ExamView() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
+  const [examUpdateInfo, setExamUpdateInfo] = useState<{
+    localVersion: string;
+    latestVersion: string;
+    hasExamUpdate: boolean;
+    latestTotalExams: number;
+    updatedAt: string;
+    highlights: string[];
+  } | null>(null);
+  const [checkingExamUpdates, setCheckingExamUpdates] = useState(false);
   const showToast = useWordNestStore((s) => s.showToast);
 
   // Load saved custom PDF / scanned PDF exams from IndexedDB
@@ -129,11 +140,43 @@ export function ExamView() {
       })
       .catch(() => {});
 
+    fetch('/api/exam-updates', { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && typeof data.localVersion === 'string') setExamUpdateInfo(data);
+      })
+      .catch(() => {});
+
     return () => {
       window.clearTimeout(idleTimer);
       controller.abort();
     };
   }, [geminiApiKey, teacherSettings.localEndpoint]);
+
+  const handleCheckExamUpdates = async () => {
+    setCheckingExamUpdates(true);
+    try {
+      const res = await fetch('/api/exam-updates?force=1');
+      if (!res.ok) throw new Error('failed');
+      const data = await res.json();
+      setExamUpdateInfo(data);
+      if (data.hasExamUpdate) {
+        showToast(
+          `Admin vừa cập nhật bộ đề mới v${data.latestVersion} (${data.latestTotalExams} bộ đề)!`,
+          'success'
+        );
+      } else {
+        showToast(
+          `Kho đề đã ở phiên bản mới nhất (v${data.localVersion} · ${data.localTotalExams} bộ đề)!`,
+          'default'
+        );
+      }
+    } catch {
+      showToast('Không kiểm tra được cập nhật bộ đề lúc này.', 'error');
+    } finally {
+      setCheckingExamUpdates(false);
+    }
+  };
 
   const allExams = useMemo(() => [...DRIVE_LIBRARY_EXAMS, ...customExams], [customExams]);
 
@@ -284,6 +327,68 @@ export function ExamView() {
           >
             <Settings2 className="w-4 h-4" />
             Cài đặt Giáo viên
+          </button>
+        </div>
+      </div>
+
+      {/* ═══ SEPARATE EXAM CATALOG UPDATE BANNER (ADMIN-ONLY UPDATES, INDEPENDENT FROM APP UPDATES) ═══ */}
+      <div
+        data-exam-update-bar="true"
+        className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+        style={{
+          borderColor: examUpdateInfo?.hasExamUpdate
+            ? 'rgba(22, 163, 74, 0.45)'
+            : 'var(--border)',
+          backgroundColor: examUpdateInfo?.hasExamUpdate
+            ? 'rgba(22, 163, 74, 0.08)'
+            : 'var(--card)',
+        }}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+          <span
+            className="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
+            style={{
+              backgroundColor: examUpdateInfo?.hasExamUpdate
+                ? '#16A34A'
+                : 'var(--accent-soft)',
+              color: examUpdateInfo?.hasExamUpdate ? '#fff' : 'var(--accent)',
+            }}
+          >
+            {examUpdateInfo?.hasExamUpdate
+              ? `Có Bộ Đề Mới v${examUpdateInfo.latestVersion}`
+              : `Kho Đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion}`}
+          </span>
+          <span className="text-xs" style={{ color: 'var(--text2)' }}>
+            {examUpdateInfo?.hasExamUpdate
+              ? `Admin vừa cập nhật ${examUpdateInfo.latestTotalExams} bộ đề mới (${examUpdateInfo.updatedAt}) — bấm Đồng bộ để nhận ngay!`
+              : `${LOCAL_EXAM_CATALOG_MANIFEST.totalExams} bộ đề chuẩn ETS / YBM / Hackers / Sinagong / IELTS · Cập nhật độc lập với phiên bản App`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {examUpdateInfo?.hasExamUpdate && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: '#16A34A' }}
+            >
+              Đồng bộ đề mới
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={checkingExamUpdates}
+            onClick={() => void handleCheckExamUpdates()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 disabled:opacity-50 cursor-pointer"
+            style={{
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--bg)',
+              color: 'var(--text2)',
+            }}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
+            {checkingExamUpdates ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật đề'}
           </button>
         </div>
       </div>

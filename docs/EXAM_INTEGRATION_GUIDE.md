@@ -33,11 +33,16 @@ AI sẽ tự động thực hiện đúng 5 bước sau:
      - Đề Listening: `skill: 'listening'`, gắn `pdfUrl`, `audioUrl` (track đầu tiên), `audioTracks` (toàn bộ danh sách MP3 để phát liên tục 1 lèo), `transcriptPdfUrl`, `answerKeyPdfUrl`.
      - Đề Reading: `skill: 'reading'`, gắn `pdfUrl`, `answerKeyPdfUrl`.
    - Tuyệt đối **không** tạo đề mẫu giả lập nếu đã có đề thật từ thư viện.
-4. **Kiểm tra chất lượng & tương thích:**
+4. **Tăng phiên bản Kho Đề (tách riêng khỏi phiên bản App):**
+   - Cập nhật `catalogVersion` (VD: `"2026.12.22-2"`), `updatedAt`, `totalExams`, và `highlights` ở cả 2 file:
+     - `public/exams-manifest.json`
+     - `src/lib/exam-catalog-version.ts`
+   - Hệ thống `/api/exam-updates` sẽ tự động phát hiện bộ đề mới và hiện banner **"Có Bộ Đề Mới"** tách biệt hoàn toàn với thông báo cập nhật App!
+5. **Kiểm tra chất lượng & tương thích:**
    - Chạy `npx tsc --noEmit && npm run lint && npm test`.
    - Test `HEAD /api/drive-media?id=<PDF_ID>` và `<AUDIO_ID>` xác nhận trả về `HTTP 200` + `Accept-Ranges: bytes`.
    - Build lại `npm run build:electron` và chạy `npm run test:e2e`.
-5. **Commit sạch trên nhánh `main` và khởi động lại server.**
+6. **Commit sạch trên nhánh `main` và khởi động lại server.**
 
 ---
 
