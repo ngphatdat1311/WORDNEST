@@ -125,7 +125,9 @@ describe('WordNest Exam Studio Engine (IELTS & TOEIC)', () => {
 
 describe('PDF exam booklet & custom PDF import helpers', () => {
   it('attaches authentic PDF URLs and page mappings to bundled sample exams', () => {
-    for (const exam of EXAM_CATALOG) {
+    const pdfExams = EXAM_CATALOG.filter((e) => Boolean(e.pdfUrl));
+    assert.ok(pdfExams.length >= 2);
+    for (const exam of pdfExams) {
       assert.ok(exam.pdfUrl?.startsWith('/exams/') && exam.pdfUrl.endsWith('.pdf'));
       assert.equal(exam.pdfPageCount, 2);
       for (const q of exam.questions) {
@@ -133,6 +135,9 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
         assert.ok(q.evidencePage && q.evidencePage >= 1);
       }
     }
+    // Also ensure TOEIC Listening exam is bundled with audio scripts
+    const listeningExam = EXAM_CATALOG.find((e) => e.skill === 'listening');
+    assert.ok(listeningExam && listeningExam.questions.every((q) => Boolean(q.audioScript)));
   });
 
   it('parses numbered, line-by-line, and compact TOEIC answer keys accurately', () => {

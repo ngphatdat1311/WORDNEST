@@ -217,7 +217,7 @@ async function run() {
 
     // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
     await page.getByRole('button', { name: /Luyện Speaking 1-1/i }).click();
-    await page.getByText(/Kèm 1-1 IELTS Speaking & Writing cùng Thầy Huy/i).waitFor({ timeout: 8000 });
+    await page.getByText(/Kèm 1-1 IELTS Speaking & Writing cùng Thầy Tấn Tài/i).waitFor({ timeout: 8000 });
     await page.getByText(/IELTS Speaking Part 1/i).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Writing 1-1/i }).click();
     await page.getByText(/IELTS Writing Task 2/i).first().waitFor({ timeout: 5000 });

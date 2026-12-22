@@ -8,6 +8,7 @@ import type {
   TeacherSettings,
   TeachingAction,
 } from '../types/exam.ts';
+import { EXTENDED_EXAM_CATALOG } from './exam-catalog-extended.ts';
 
 export interface TeacherPersonaMeta {
   id: TeacherPersonaId;
@@ -888,6 +889,7 @@ export const EXAM_CATALOG: ExamPaper[] = [
       },
     ],
   },
+  ...EXTENDED_EXAM_CATALOG,
 ];
 
 // Populate default PDF page coordinates for bundled sample exams so the PDF viewer

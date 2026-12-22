@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { loadCustomPdfBytes } from '@/lib/pdf-exam-storage';
 import type { PdfOverlayHighlight, StudentPdfHighlight } from '@/types/exam';
+import { PdfInlineAnswerDock, type InteractiveExamControls } from './InlineAnswerDock';
 
 export interface PdfExtractedInfo {
   pageCount: number;
@@ -59,6 +60,7 @@ interface PdfExamViewerProps {
   teacherFocus?: PdfTeacherFocus | null;
   teacherMarks?: PdfTeacherFocus[];
   onClearTeacherMarks?: () => void;
+  interactiveExam?: InteractiveExamControls;
   studentHighlights: StudentPdfHighlight[];
   ocrPagesText?: Record<number, string>;
   scanningPage?: number | null;
@@ -277,6 +279,7 @@ export const PdfExamViewer = React.memo(
       teacherFocus,
       teacherMarks,
       onClearTeacherMarks,
+      interactiveExam,
       studentHighlights,
       ocrPagesText,
       scanningPage,
@@ -1981,6 +1984,9 @@ export const PdfExamViewer = React.memo(
               );
             })}
           </div>
+
+        {/* Direct On-PDF Interactive Answer Selection Dock */}
+        {interactiveExam && <PdfInlineAnswerDock controls={interactiveExam} />}
       </div>
     );
   })

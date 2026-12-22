@@ -9,7 +9,6 @@ import {
   Clock,
   Cpu,
   FileText,
-  FileUp,
   GraduationCap,
   Loader2,
   Mic,
@@ -300,19 +299,17 @@ export function ExamView() {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowImportModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer hover:opacity-90"
+        <span
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border"
           style={{
-            backgroundColor: 'var(--accent-soft)',
-            borderColor: 'var(--accent)',
-            color: 'var(--accent)',
+            backgroundColor: 'var(--bg)',
+            borderColor: 'var(--border)',
+            color: 'var(--text3)',
           }}
         >
-          <FileUp className="w-4 h-4" />
-          Thêm đề PDF / Bản Scan
-        </button>
+          <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+          Kho đề chuẩn LaTeX &amp; Audio · Đồng bộ hệ thống
+        </span>
       </div>
 
       {/* ═══ SAMPLE EXAM CARDS (IELTS + TOEIC PARALLEL) ═══ */}

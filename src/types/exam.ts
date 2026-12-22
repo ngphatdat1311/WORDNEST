@@ -47,6 +47,7 @@ export interface ExamQuestion {
   evidenceAnchorId?: string;
   evidenceQuote?: string;
   trapQuote?: string;
+  audioScript?: string;
   skillTags: string[];
   partTipVi?: string;
   socraticHintVi: string;
@@ -95,6 +96,8 @@ export interface StudentActivitySnapshot {
 export interface ExamPaper {
   id: string;
   track: ExamTrack;
+  skill?: ExamSkill;
+  audioUrl?: string;
   title: string;
   subtitle: string;
   badge: string;

@@ -55,25 +55,54 @@ function buildDeterministicLatexFromText(params: {
       continue;
     }
 
-    // Split intelligently into paragraph blocks
-    const blocks = raw
+    // Split intelligently into paragraph blocks & numbered questions
+    const normalized = raw
       .replace(/(\bQuestions\s+\d+[\s–-]+\d+[^\n]*)/gi, '\n\n$1\n\n')
-      .replace(/(\bPART\s+[1-7]\b)/gi, '\n\n$1\n\n')
+      .replace(/(\bPART\s+[1-7]\b[^\n]*)/gi, '\n\n$1\n\n')
+      .replace(/(?:^|\n)(\d{1,3}\.\s+)/g, '\n\n$1');
+
+    const blocks = normalized
       .split(/\n{2,}/)
       .map((b) => b.trim())
       .filter(Boolean);
 
+    let inEnum = false;
+    const closeEnum = () => {
+      if (inEnum) {
+        lines.push('\\end{enumerate}');
+        lines.push('');
+        inEnum = false;
+      }
+    };
+
     for (const block of blocks) {
+      const qMatch = block.match(/^(\d{1,3})\.\s+([\s\S]+)$/);
+      if (qMatch) {
+        if (!inEnum) {
+          lines.push('\\begin{enumerate}');
+          inEnum = true;
+        }
+        const qNum = qMatch[1];
+        // Format inline (A) (B) (C) (D) cleanly onto a new line with bold option labels
+        const bodyFormatted = escTex(qMatch[2])
+          .replace(/\s*\(([A-D])\)\s*/g, (_, l) => ` \\textbf{(${l})} `)
+          .replace(/_{3,}/g, `\\blank[${qNum}]`);
+        lines.push(`  \\item[${qNum}.] ${bodyFormatted}`);
+        continue;
+      }
+
+      closeEnum();
       const paraLetter = block.match(/^([A-H])\s+([A-Z][\s\S]{25,})$/);
       if (paraLetter) {
         lines.push(`\\paragraph{${paraLetter[1]}} ${escTex(paraLetter[2])}`);
-      } else if (/^(Questions\s+\d+|PART\s+[1-7]|READING PASSAGE)/i.test(block) && block.length < 120) {
+      } else if (/^(Questions\s+\d+|PART\s+[1-7]|READING PASSAGE|LISTENING)/i.test(block) && block.length < 130) {
         lines.push(`\\subsection*{${escTex(block)}}`);
       } else {
         lines.push(escTex(block));
       }
       lines.push('');
     }
+    closeEnum();
   }
 
   return lines.join('\n').trim();

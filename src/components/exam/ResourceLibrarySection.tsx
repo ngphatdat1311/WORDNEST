@@ -8,7 +8,6 @@ import {
   Compass,
   ExternalLink,
   FileText,
-  FileUp,
   FolderOpen,
   Search,
   Sparkles,
@@ -27,12 +26,10 @@ import {
 import type { ExamTrack } from '@/types/exam';
 
 interface ResourceLibrarySectionProps {
-  onImportForResource: (preset: { title: string; track: ExamTrack }) => void;
+  onImportForResource?: (preset: { title: string; track: ExamTrack }) => void;
 }
 
-export function ResourceLibrarySection({
-  onImportForResource,
-}: ResourceLibrarySectionProps) {
+export function ResourceLibrarySection({}: ResourceLibrarySectionProps) {
   const [category, setCategory] = useState<'all' | ResourceCategory>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | ResourceLevel>('all');
   const [query, setQuery] = useState('');
@@ -89,7 +86,7 @@ export function ResourceLibrarySection({
             Thư viện Bộ Đề TOEIC, Tài Liệu Tự Học &amp; IELTS
           </h2>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Mở tải đề PDF trực tiếp từ Google Drive rồi bấm <strong>Nạp vào Studio</strong> để AI dàn trang chuẩn LaTeX và luyện kèm 1-1 với Thầy Tấn Tài.
+            Tài liệu tham khảo &amp; lộ trình tự học chuẩn ETS / Cambridge. Các bộ đề luyện trực tiếp trong Studio được biên soạn đồng bộ chuẩn LaTeX, Audio và giải thích chi tiết bởi Thầy Tấn Tài.
           </p>
         </div>
 
@@ -304,24 +301,6 @@ export function ResourceLibrarySection({
                       ? 'Mở Bảng'
                       : 'Mở Drive'}
                 </a>
-
-                {(item.category === 'toeic_tests' || item.category === 'ielts') && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onImportForResource({
-                        title: item.title,
-                        track: item.track,
-                      })
-                    }
-                    className="py-1.5 px-2.5 rounded-xl text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer hover:opacity-95 shrink-0"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                    title="Đã tải file PDF từ Drive? Bấm để nạp vào phòng thi Word · LaTeX + Thầy Tấn Tài"
-                  >
-                    <FileUp className="w-3 h-3" />
-                    Nạp PDF
-                  </button>
-                )}
               </div>
             </article>
           ))}

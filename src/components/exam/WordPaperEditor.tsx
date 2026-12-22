@@ -29,6 +29,11 @@ import {
 } from '@/lib/latex-exam';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import type { WordPaperAnnotation } from '@/types/exam';
+import {
+  InlineQuestionAnswerControls,
+  ListeningAudioBar,
+  type InteractiveExamControls,
+} from './InlineAnswerDock';
 import type { PdfTeacherFocus } from './PdfExamViewer';
 
 interface WordPaperEditorProps {
@@ -40,6 +45,7 @@ interface WordPaperEditorProps {
   teacherFocus?: PdfTeacherFocus | null;
   teacherMarks?: PdfTeacherFocus[];
   onClearTeacherMarks?: () => void;
+  interactiveExam?: InteractiveExamControls;
   annotations: WordPaperAnnotation[];
   onAnnotationsChange: (next: WordPaperAnnotation[]) => void;
   onAnnotationCreated?: (ann: WordPaperAnnotation) => void;
@@ -119,7 +125,11 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
   });
 }
 
-function renderBlockNodes(blocks: LatexBlockNode[]): React.ReactNode {
+function renderBlockNodes(
+  blocks: LatexBlockNode[],
+  interactiveExam?: InteractiveExamControls,
+  hideListeningScript = false
+): React.ReactNode {
   return blocks.map((block) => {
     if (block.kind === 'title') {
       return (
@@ -169,6 +179,17 @@ function renderBlockNodes(blocks: LatexBlockNode[]): React.ReactNode {
     }
 
     if (block.kind === 'box') {
+      if (hideListeningScript && block.title && /^script$/i.test(block.title.trim())) {
+        return (
+          <div
+            key={block.id}
+            data-wn-ui="true"
+            className="my-4 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 px-4 py-3 text-xs font-sans text-blue-800 italic"
+          >
+            🎧 Đang ẩn Transcript để luyện nghe chuẩn phòng thi — bấm &ldquo;Hiện Script đối chiếu&rdquo; ở thanh Audio bên trên sau khi nghe xong.
+          </div>
+        );
+      }
       return (
         <div
           key={block.id}
@@ -179,12 +200,25 @@ function renderBlockNodes(blocks: LatexBlockNode[]): React.ReactNode {
               {block.title}
             </div>
           )}
-          <div className="space-y-2">{renderBlockNodes(block.body)}</div>
+          <div className="space-y-2">
+            {renderBlockNodes(block.body, interactiveExam, hideListeningScript)}
+          </div>
         </div>
       );
     }
 
     if (block.kind === 'paragraph') {
+      if (hideListeningScript && block.label && /^script$/i.test(block.label.trim())) {
+        return (
+          <div
+            key={block.id}
+            data-wn-ui="true"
+            className="mb-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 px-3.5 py-2.5 text-xs font-sans text-blue-800 italic"
+          >
+            🎧 Đang ẩn Transcript để luyện nghe chuẩn phòng thi — bấm &ldquo;Hiện Script đối chiếu&rdquo; ở thanh Audio bên trên sau khi nghe xong.
+          </div>
+        );
+      }
       if (block.label) {
         return (
           <div key={block.id} className="flex items-start gap-3 mb-3.5 text-justify">
@@ -204,17 +238,39 @@ function renderBlockNodes(blocks: LatexBlockNode[]): React.ReactNode {
 
     if (block.kind === 'list') {
       return (
-        <div key={block.id} className="my-3 space-y-2.5">
-          {block.items.map((item, idx) => (
-            <div key={`${block.id}_i_${idx}`} className="flex items-start gap-2.5">
-              <span className="font-sans font-bold text-[0.92em] text-neutral-900 min-w-[26px] shrink-0">
-                {item.label || (block.ordered ? `${idx + 1}.` : '•')}
-              </span>
-              <div className="flex-1 leading-relaxed">
-                {renderInlineNodes(item.inlines, `${block.id}_i_${idx}`)}
+        <div key={block.id} className="my-3 space-y-3">
+          {block.items.map((item, idx) => {
+            const rawLabel = item.label || (block.ordered ? `${idx + 1}.` : '');
+            const numMatch = rawLabel.match(/^(\d{1,3})\.?$/);
+            const qNum = numMatch ? Number(numMatch[1]) : null;
+            const matchedQIdx =
+              qNum !== null && interactiveExam
+                ? interactiveExam.questions.findIndex((q) => q.number === qNum)
+                : -1;
+            const matchedQ = matchedQIdx >= 0 && interactiveExam ? interactiveExam.questions[matchedQIdx] : null;
+
+            return (
+              <div
+                key={`${block.id}_i_${idx}`}
+                data-question-number={qNum ?? undefined}
+                className="flex items-start gap-2.5"
+              >
+                <span className="font-sans font-bold text-[0.92em] text-neutral-900 min-w-[26px] shrink-0 pt-0.5">
+                  {item.label || (block.ordered ? `${idx + 1}.` : '•')}
+                </span>
+                <div className="flex-1 leading-relaxed">
+                  <div>{renderInlineNodes(item.inlines, `${block.id}_i_${idx}`)}</div>
+                  {matchedQ && interactiveExam && (
+                    <InlineQuestionAnswerControls
+                      question={matchedQ}
+                      qIndex={matchedQIdx}
+                      controls={interactiveExam}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       );
     }
@@ -343,7 +399,8 @@ function replayMissingAnnotations(
       const parentEl = cur.parentElement;
       if (
         !parentEl?.closest('[data-wn-fmt-id]') &&
-        !parentEl?.closest('[data-wn-teacher-mark]')
+        !parentEl?.closest('[data-wn-teacher-mark]') &&
+        !parentEl?.closest('[data-wn-ui="true"]')
       ) {
         const val = cur.nodeValue || '';
         if (val.length > 0) {
@@ -408,7 +465,8 @@ function highlightTeacherQuotesInPaper(
       const parentEl = cur.parentElement;
       if (
         !parentEl?.closest('[data-wn-teacher-mark="true"]') &&
-        !parentEl?.closest('[data-wn-teacher-badge="true"]')
+        !parentEl?.closest('[data-wn-teacher-badge="true"]') &&
+        !parentEl?.closest('[data-wn-ui="true"]')
       ) {
         const val = cur.nodeValue || '';
         if (val.length > 0) {
@@ -576,6 +634,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   teacherFocus,
   teacherMarks,
   onClearTeacherMarks,
+  interactiveExam,
   annotations,
   onAnnotationsChange,
   onAnnotationCreated,
@@ -596,6 +655,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const [showLatexModal, setShowLatexModal] = useState(false);
   const [latexDraft, setLatexDraft] = useState(latexSource);
   const [showCommentsPanel, setShowCommentsPanel] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
   useDialogA11y(showLatexModal, latexModalRef);
 
   // Floating Word mini-toolbar anchored above current text selection
@@ -608,8 +668,12 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const [noteInput, setNoteInput] = useState('');
 
   const blocks = useMemo(() => parseLatexExamDocument(latexSource), [latexSource]);
-  // Memoize rendered paper body so React doesn't clobber live Word-format spans when toolbar state changes
-  const renderedPaperTree = useMemo(() => renderBlockNodes(blocks), [blocks]);
+  const hideListeningScript = Boolean(interactiveExam?.isListening && !showTranscript);
+  // Render paper body with live interactive inline answer buttons
+  const renderedPaperTree = useMemo(
+    () => renderBlockNodes(blocks, interactiveExam, hideListeningScript),
+    [blocks, interactiveExam, hideListeningScript]
+  );
 
   // Replay persisted Word annotations onto fresh DOM after Word <-> PDF view switches
   useEffect(() => {
@@ -1026,6 +1090,15 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           </button>
         </div>
       </div>
+
+      {/* TOEIC / IELTS Listening Audio Player Bar */}
+      {interactiveExam?.isListening && (
+        <ListeningAudioBar
+          controls={interactiveExam}
+          showTranscript={showTranscript}
+          onToggleTranscript={() => setShowTranscript((v) => !v)}
+        />
+      )}
 
       {/* Live AI Teacher Marks Navigator Strip */}
       {activeTeacherMarks.length > 0 && (

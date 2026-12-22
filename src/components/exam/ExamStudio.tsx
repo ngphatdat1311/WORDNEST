@@ -6,15 +6,12 @@ import {
   ArrowLeft,
   BookmarkPlus,
   BookOpen,
-  CheckCircle2,
   Clock,
   Cpu,
   Eye,
   FileText,
-  Flag,
   GraduationCap,
   Lightbulb,
-  ListChecks,
   Maximize2,
   MessageCircle,
   Mic,
@@ -26,9 +23,7 @@ import {
   Send,
   Settings2,
   Sparkles,
-  Strikethrough,
   X,
-  XCircle,
 } from 'lucide-react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { isLeechWord } from '@/lib/srs';
@@ -65,6 +60,7 @@ import type {
 } from '@/types/exam';
 import { WordLookupPopover } from '../WordLookupPopover';
 import { AntigravityConnectionModal } from './AntigravityConnectionModal';
+import type { InteractiveExamControls } from './InlineAnswerDock';
 import {
   PdfExamViewer,
   type PdfExamViewerHandle,
@@ -284,8 +280,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Resizable desktop split divider (Left Paper width %, default 66% since Chat is now a floating bubble!)
-  const [paperWidthPct, setPaperWidthPct] = useState(66);
+  // Resizable desktop split divider (Left Paper width %, default 64%)
+  const [paperWidthPct, setPaperWidthPct] = useState(64);
   const [isResizingSplit, setIsResizingSplit] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -309,17 +305,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     return found >= 0 ? found : 0;
   });
   const [mobilePane, setMobilePane] = useState<'paper' | 'sheet'>('paper');
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatExpanded, setChatExpanded] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const chatOpenRef = useRef(chatOpen);
-  useEffect(() => {
-    chatOpenRef.current = chatOpen;
-  }, [chatOpen]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [userStruckOpts, setUserStruckOpts] = useState<Record<string, boolean>>({});
-  const [strikeToolActive, setStrikeToolActive] = useState(false);
 
   // Word & PDF annotations (both fed live into Thầy Tấn Tài's desk awareness!)
   const pdfViewerRef = useRef<PdfExamViewerHandle | null>(null);
@@ -334,8 +322,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [wordAnnotations, setWordAnnotations] = useState<WordPaperAnnotation[]>([]);
   const [lookupCtx, setLookupCtx] = useState<{ word: string; sentence: string } | null>(null);
   const recentActionsRef = useRef<string[]>([]);
-  const questionCardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const gapInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
   const pushStudentAction = useCallback((desc: string) => {
     const clean = desc.trim();
@@ -404,24 +390,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
   const currentQuestion: ExamQuestion = exam.questions[qIndex] || exam.questions[0];
   const hasPdfSource = Boolean(exam.pdfUrl || exam.pdfStorageId);
-
-  // Group questions neatly by Part for crystal-clear Answer Sheet scanning
-  const groupedQuestions = useMemo(() => {
-    const groups: Array<{ partLabel: string; items: Array<{ q: ExamQuestion; idx: number }> }> = [];
-    for (let idx = 0; idx < exam.questions.length; idx++) {
-      const q = exam.questions[idx];
-      const label = exam.isCustomPdf
-        ? `Phiếu trả lời (${exam.questions[0]?.number}–${exam.questions[exam.questions.length - 1]?.number})`
-        : q.partLabel;
-      const last = groups[groups.length - 1];
-      if (last && last.partLabel === label) {
-        last.items.push({ q, idx });
-      } else {
-        groups.push({ partLabel: label, items: [{ q, idx }] });
-      }
-    }
-    return groups;
-  }, [exam.questions, exam.isCustomPdf]);
 
   // Sync browser/OS Fullscreen state
   useEffect(() => {
@@ -522,9 +490,6 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
   const appendTeacherMessage = useCallback((msg: TutorChatMessage) => {
     setChatMessages((prev) => [...prev, msg]);
-    if (!chatOpenRef.current) {
-      setUnreadCount((c) => Math.min(9, c + 1));
-    }
   }, []);
 
   // Build live desk snapshot combining Word marks, PDF highlights, eliminations & flags
@@ -1008,8 +973,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         : `Thầy ơi mình vừa bôi đen đoạn "${payload.quote}" trên đề. Chỗ này liên quan sao tới câu ${currentQuestion.number} vậy thầy?`;
 
       pushStudentAction(`Hỏi thầy về "${payload.quote.slice(0, 45)}"`);
-      setChatOpen(true);
-      setUnreadCount(0);
+      setMobilePane('sheet');
       setChatMessages((prev) => [
         ...prev,
         {
@@ -1379,78 +1343,137 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     if (isResizingSplit) setIsResizingSplit(false);
   };
 
-  const selectQuestionRow = (idx: number, opts?: { scrollSheet?: boolean }) => {
-    const q = exam.questions[idx];
-    if (!q) return;
-    setQIndex(idx);
-    setTheoryCard(null);
-    setAnnotations([]);
+  const selectQuestionRow = useCallback(
+    (idx: number) => {
+      const q = exam.questions[idx];
+      if (!q) return;
+      setQIndex(idx);
+      setTheoryCard(null);
+      setAnnotations([]);
 
-    if (opts?.scrollSheet) {
-      const card = questionCardRefs.current.get(q.id);
-      card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+      if (paperMode === 'word') {
+        const el = document.querySelector(`[data-question-number="${q.number}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (paperMode === 'pdf' && q.questionPage) {
+        pdfViewerRef.current?.scrollToPage(
+          mode === 'review' ? q.evidencePage || q.questionPage : q.questionPage
+        );
+      }
 
-    if (paperMode === 'pdf' && q.questionPage) {
-      pdfViewerRef.current?.scrollToPage(
-        mode === 'review' ? q.evidencePage || q.questionPage : q.questionPage
+      if (mode === 'review' && !exam.isCustomPdf) {
+        void requestTeacherTurn({
+          trigger: 'review',
+          question: q,
+          userAnswer: answers[q.id],
+          replaceAnnotations: true,
+          recordInChat: true,
+        });
+      }
+    },
+    [exam.questions, exam.isCustomPdf, paperMode, mode, answers, requestTeacherTurn]
+  );
+
+  const toggleOptionElimination = useCallback(
+    (q: ExamQuestion, optId: string, optLabel: string) => {
+      if (mode === 'review') return;
+      const key = `${q.id}_${optId}`;
+      const nextVal = !userStruckOpts[key];
+      setUserStruckOpts((prev) => ({ ...prev, [key]: nextVal }));
+      pushStudentAction(
+        nextVal
+          ? `Gạch loại đáp án ${optLabel} ở Câu ${q.number}`
+          : `Bỏ gạch loại đáp án ${optLabel} ở Câu ${q.number}`
       );
-    }
+    },
+    [mode, userStruckOpts, pushStudentAction]
+  );
 
-    if (mode === 'review' && !exam.isCustomPdf) {
+  const handleToggleFlag = useCallback(
+    (q: ExamQuestion) => {
+      if (mode === 'review') return;
+      const next = !flagged[q.id];
+      setFlagged((prev) => ({ ...prev, [q.id]: next }));
+      pushStudentAction(next ? `Cắm cờ phân vân Câu ${q.number}` : `Bỏ cờ Câu ${q.number}`);
+    },
+    [mode, flagged, pushStudentAction]
+  );
+
+  const handleSendStudentChat = useCallback(
+    (overrideText?: string, targetQuestion?: ExamQuestion) => {
+      const text = (overrideText ?? chatInput).trim();
+      if (!text) return;
+      if (mode === 'mock') {
+        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
+        return;
+      }
+
+      const q = targetQuestion || currentQuestion;
+      setMobilePane('sheet');
+      setChatInput('');
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `s_${Date.now()}`,
+          role: 'student',
+          text,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+
       void requestTeacherTurn({
-        trigger: 'review',
+        trigger: mode === 'review' ? 'review' : 'student_ask',
         question: q,
         userAnswer: answers[q.id],
+        studentMessage: text,
         replaceAnnotations: true,
         recordInChat: true,
       });
-    }
-  };
+    },
+    [chatInput, mode, currentQuestion, answers, requestTeacherTurn, showToast]
+  );
 
-  const toggleOptionElimination = (q: ExamQuestion, optId: string, optLabel: string) => {
-    if (mode === 'review') return;
-    const key = `${q.id}_${optId}`;
-    const nextVal = !userStruckOpts[key];
-    setUserStruckOpts((prev) => ({ ...prev, [key]: nextVal }));
-    pushStudentAction(
-      nextVal
-        ? `Gạch loại đáp án ${optLabel} ở Câu ${q.number}`
-        : `Bỏ gạch loại đáp án ${optLabel} ở Câu ${q.number}`
-    );
-  };
-
-  const handleSendStudentChat = (overrideText?: string, targetQuestion?: ExamQuestion) => {
-    const text = (overrideText ?? chatInput).trim();
-    if (!text) return;
-    if (mode === 'mock') {
-      showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
-      return;
-    }
-
-    const q = targetQuestion || currentQuestion;
-    setChatOpen(true);
-    setUnreadCount(0);
-    setChatInput('');
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `s_${Date.now()}`,
-        role: 'student',
-        text,
-        createdAt: new Date().toISOString(),
+  const interactiveExamControls = useMemo<InteractiveExamControls>(
+    () => ({
+      questions: exam.questions,
+      answers,
+      mode,
+      activeQIndex: qIndex,
+      userStruckOpts,
+      flagged,
+      annotations,
+      isListening: exam.skill === 'listening',
+      audioUrl: exam.audioUrl,
+      onSelectQuestion: (idx) => selectQuestionRow(idx),
+      onSelectAnswer: handleSelectAnswer,
+      onGapDraftChange: handleGapDraftChange,
+      onToggleStrike: toggleOptionElimination,
+      onToggleFlag: handleToggleFlag,
+      onAskTeacherQuestion: (idx, q) => {
+        selectQuestionRow(idx);
+        handleSendStudentChat(
+          `Hướng dẫn chi tiết & gạch dẫn chứng, từ bẫy câu ${q.number} giúp mình nhé thầy`,
+          q
+        );
       },
-    ]);
-
-    void requestTeacherTurn({
-      trigger: mode === 'review' ? 'review' : 'student_ask',
-      question: q,
-      userAnswer: answers[q.id],
-      studentMessage: text,
-      replaceAnnotations: true,
-      recordInChat: true,
-    });
-  };
+    }),
+    [
+      exam.questions,
+      exam.skill,
+      exam.audioUrl,
+      answers,
+      mode,
+      qIndex,
+      userStruckOpts,
+      flagged,
+      annotations,
+      selectQuestionRow,
+      handleSelectAnswer,
+      handleGapDraftChange,
+      toggleOptionElimination,
+      handleToggleFlag,
+      handleSendStudentChat,
+    ]
+  );
 
   const handleVoiceMicInput = async () => {
     if (mode === 'mock') return;
@@ -1945,8 +1968,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             color: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--text2)',
           }}
         >
-          <ListChecks className="w-3.5 h-3.5" />
-          Phiếu Đáp Án ({answeredCount}/{exam.questions.length})
+          <MessageCircle className="w-3.5 h-3.5" />
+          Chat Thầy Tấn Tài ({answeredCount}/{exam.questions.length})
         </button>
       </div>
 
@@ -1977,6 +2000,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               typesetting={typesettingLatex}
               teacherMarks={pdfTeacherMarks}
               onClearTeacherMarks={() => setPdfTeacherMarks([])}
+              interactiveExam={interactiveExamControls}
               annotations={wordAnnotations}
               onAnnotationsChange={setWordAnnotations}
               onAnnotationCreated={handleWordAnnotationCreated}
@@ -2031,6 +2055,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                   pdfTitle={exam.title}
                   teacherMarks={pdfTeacherMarks}
                   onClearTeacherMarks={() => setPdfTeacherMarks([])}
+                  interactiveExam={interactiveExamControls}
                   studentHighlights={studentHighlights}
                   ocrPagesText={ocrPagesText}
                   scanningPage={scanningPage}
@@ -2070,8 +2095,9 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           />
         </div>
 
-        {/* RIGHT PANE: FULL-HEIGHT SPACIOUS ANSWER SHEET (100% focused on ticking answers) */}
+        {/* RIGHT PANE: FULL-HEIGHT 1-ON-1 CHAT WITH THẦY TẤN TÀI (Answers ticked directly on Paper/PDF!) */}
         <section
+          data-teacher-chat-pane="true"
           className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
             mobilePane === 'sheet' ? 'flex' : 'hidden lg:flex'
           }`}
@@ -2080,42 +2106,65 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             className="flex-1 rounded-2xl border flex flex-col min-h-0 overflow-hidden"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            {/* Answer Sheet Header + Mini Question Jump Bar */}
+            {/* Teacher Header + Compact Question Jump Progress Bar */}
             <div
-              className="px-3.5 py-2 border-b space-y-2 shrink-0"
+              className="px-3.5 py-2.5 border-b space-y-2 shrink-0"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  <span className="text-xs font-bold">Phiếu trả lời</span>
-                  <span
-                    className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                  >
-                    {answeredCount}/{exam.questions.length}
-                  </span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="relative shrink-0">
+                    <EducatorPortraitSvg
+                      persona="minh"
+                      emotion={avatarEmotion}
+                      mouthLevel={0}
+                      blinking={blinking}
+                      size={38}
+                    />
+                    <span
+                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2"
+                      style={{ backgroundColor: '#16A34A', borderColor: 'var(--bg)' }}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold" style={{ color: persona.accentColor }}>
+                        {persona.name}
+                      </span>
+                      <span
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      >
+                        Câu {currentQuestion.number}
+                      </span>
+                      {mode !== 'mock' && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md"
+                          style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+                          title="Thầy Tấn Tài nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trực tiếp trên đề"
+                        >
+                          <Eye className="w-2.5 h-2.5" />
+                          {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Kèm 1-1'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {mode !== 'review' && (
-                  <button
-                    type="button"
-                    onClick={() => setStrikeToolActive((v) => !v)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
-                    style={{
-                      borderColor: strikeToolActive ? '#DC2626' : 'var(--border)',
-                      backgroundColor: strikeToolActive ? 'rgba(220,38,38,0.1)' : 'var(--card)',
-                      color: strikeToolActive ? '#DC2626' : 'var(--text2)',
-                    }}
-                    title="Bật để bấm gạch bỏ đáp án nhiễu (hoặc chuột phải / Shift+Click)"
-                  >
-                    <Strikethrough className="w-3.5 h-3.5" />
-                    {strikeToolActive ? 'Đang gạch loại' : 'Gạch loại'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setShowConnectModal(true)}
+                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border hover:opacity-80 cursor-pointer shrink-0"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                  title="Kiểm tra kết nối Antigravity Local / Gemini"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
+                  <Cpu className="w-2.5 h-2.5" />
+                  {statusShortLabel}
+                </button>
               </div>
 
-              {/* Compact Clickable Question Navigator */}
+              {/* Compact Clickable Question Progress Strip (jump straight to question on Word/PDF!) */}
               <div className="flex items-center gap-1 flex-wrap">
                 {exam.questions.map((q, idx) => {
                   const isActive = idx === qIndex;
@@ -2131,7 +2180,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                     <button
                       key={q.id}
                       type="button"
-                      onClick={() => selectQuestionRow(idx, { scrollSheet: true })}
+                      onClick={() => selectQuestionRow(idx)}
                       className="relative w-7 h-7 rounded-lg text-[11px] font-bold border transition-all cursor-pointer tabular-nums"
                       style={{
                         borderColor: isActive
@@ -2160,6 +2209,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                               ? 'var(--accent)'
                               : 'var(--text2)',
                       }}
+                      title={`Nhảy tới Câu ${q.number} trên đề`}
                     >
                       {q.number}
                       {isFlagged && (
@@ -2171,664 +2221,189 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               </div>
             </div>
 
-            {/* Grouped Spacious Answer Cards */}
-            <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-4">
-              {groupedQuestions.map((group, groupIdx) => (
-                <div key={`${group.partLabel}-${groupIdx}`} className="space-y-2">
-                  <div
-                    className="text-[11px] font-bold uppercase tracking-wider px-1 flex items-center justify-between"
-                    style={{ color: 'var(--text3)' }}
-                  >
-                    <span>{group.partLabel}</span>
-                    <span>{group.items.length} câu</span>
-                  </div>
-
-                  <div className="space-y-2">
-                    {group.items.map(({ q, idx }) => {
-                      const isActive = idx === qIndex;
-                      const userVal = answers[q.id] || '';
-                      const hasKey = q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim());
-                      const isCorrect =
-                        mode === 'review' && hasKey
-                          ? isQuestionAnswerCorrect(q, userVal)
-                          : null;
-                      const isFlagged = Boolean(flagged[q.id]);
-
-                      return (
-                        <div
-                          key={q.id}
-                          ref={(el) => {
-                            if (el) questionCardRefs.current.set(q.id, el);
-                            else questionCardRefs.current.delete(q.id);
-                          }}
-                          data-anchor-id={`q_${q.id}`}
-                          onClick={() => selectQuestionRow(idx)}
-                          className="rounded-xl border p-2.5 space-y-2 transition-all cursor-pointer"
-                          style={{
-                            borderColor: isActive
-                              ? 'var(--accent)'
-                              : isCorrect === true
-                                ? 'rgba(22,163,74,0.4)'
-                                : isCorrect === false
-                                  ? 'rgba(220,38,38,0.4)'
-                                  : 'var(--border)',
-                            backgroundColor: isActive
-                              ? 'var(--accent-soft)'
-                              : isCorrect === true
-                                ? 'rgba(22,163,74,0.04)'
-                                : isCorrect === false
-                                  ? 'rgba(220,38,38,0.04)'
-                                  : 'var(--bg)',
-                          }}
-                        >
-                          {/* Row Header: Question Badge + Status + Flag */}
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="px-2 py-0.5 rounded-md text-xs font-bold tabular-nums"
-                                style={{
-                                  backgroundColor: isActive ? 'var(--accent)' : 'var(--card)',
-                                  color: isActive ? '#fff' : 'var(--text)',
-                                  border: isActive ? 'none' : '1px solid var(--border)',
-                                }}
-                              >
-                                Câu {q.number}
-                              </span>
-                              {userVal.trim() && mode !== 'review' && (
-                                <span
-                                  className="text-[11px] font-bold"
-                                  style={{ color: 'var(--accent)' }}
-                                >
-                                  Đã chọn: {userVal}
-                                </span>
-                              )}
-                              {mode === 'review' && hasKey && (
-                                <span className="inline-flex items-center gap-1 text-xs font-bold">
-                                  {isCorrect ? (
-                                    <>
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span className="text-emerald-700">Đúng</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                                      <span className="text-rose-600">
-                                        Đáp án: <strong className="text-emerald-700">{q.correctAnswer}</strong>
-                                      </span>
-                                    </>
-                                  )}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                              {mode !== 'mock' && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    selectQuestionRow(idx);
-                                    handleSendStudentChat(
-                                      `Hướng dẫn chi tiết & gạch dẫn chứng, từ bẫy câu ${q.number} giúp mình nhé thầy`,
-                                      q
-                                    );
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border hover:opacity-85 cursor-pointer"
-                                  style={{
-                                    borderColor: 'var(--border)',
-                                    backgroundColor: 'var(--card)',
-                                    color: persona.accentColor,
-                                  }}
-                                  title={`Mở ô chat hỏi Thầy Tấn Tài giải thích chi tiết & gạch trực tiếp Câu ${q.number}`}
-                                >
-                                  <Sparkles className="w-2.5 h-2.5" />
-                                  Hỏi Thầy
-                                </button>
-                              )}
-                              {mode !== 'review' && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const next = !flagged[q.id];
-                                    setFlagged((prev) => ({ ...prev, [q.id]: next }));
-                                    pushStudentAction(
-                                      next ? `Cắm cờ phân vân Câu ${q.number}` : `Bỏ cờ Câu ${q.number}`
-                                    );
-                                  }}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium hover:opacity-80 cursor-pointer"
-                                  style={{
-                                    color: isFlagged ? '#D97706' : 'var(--text3)',
-                                    backgroundColor: isFlagged ? 'rgba(245,158,11,0.12)' : 'transparent',
-                                  }}
-                                  title="Đánh dấu câu phân vân"
-                                >
-                                  <Flag className="w-3 h-3" />
-                                  {isFlagged ? 'Xem lại' : ''}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Large, Comfortable, Effortless Answer Controls */}
-                          <div onClick={(e) => e.stopPropagation()}>
-                            {q.type === 'gap_fill' ? (
-                              <input
-                                ref={(el) => {
-                                  if (el) gapInputRefs.current.set(q.id, el);
-                                  else gapInputRefs.current.delete(q.id);
-                                }}
-                                type="text"
-                                value={userVal}
-                                disabled={mode === 'review'}
-                                onFocus={() => setQIndex(idx)}
-                                onChange={(e) => handleGapDraftChange(idx, q, e.target.value)}
-                                onBlur={(e) => {
-                                  const committed = e.target.value.trim();
-                                  if (committed) handleSelectAnswer(idx, q, committed);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    const committed = e.currentTarget.value.trim();
-                                    if (committed) handleSelectAnswer(idx, q, committed);
-                                    const nextQ = exam.questions[idx + 1];
-                                    if (nextQ) {
-                                      setQIndex(idx + 1);
-                                      gapInputRefs.current.get(nextQ.id)?.focus();
-                                    }
-                                  }
-                                }}
-                                placeholder={`Điền đáp án câu ${q.number} (nhấn Enter qua câu tiếp)...`}
-                                className="w-full h-9 px-3 rounded-xl border text-xs font-semibold outline-none transition-colors"
-                                style={{
-                                  borderColor: isActive ? 'var(--accent)' : 'var(--border)',
-                                  backgroundColor: 'var(--card)',
-                                  color: 'var(--text)',
-                                }}
-                              />
-                            ) : q.type === 'tfng' ? (
-                              <div className="grid grid-cols-3 gap-2">
-                                {(['TRUE', 'FALSE', 'NOT GIVEN'] as const).map((optId) => {
-                                  const selected = userVal === optId;
-                                  const optAnchor = `q_${q.id}_opt_${optId}`;
-                                  const aiCircled = annotations.some(
-                                    (a) => a.kind === 'circle' && a.anchorId === optAnchor
-                                  );
-                                  const isRightOpt =
-                                    mode === 'review' && hasKey && q.correctAnswer === optId;
-                                  const isWrongPick =
-                                    mode === 'review' && hasKey && selected && q.correctAnswer !== optId;
-
-                                  return (
-                                    <button
-                                      key={optId}
-                                      type="button"
-                                      disabled={mode === 'review'}
-                                      onClick={() => handleSelectAnswer(idx, q, optId)}
-                                      className="h-9 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-[0.98]"
-                                      style={{
-                                        borderColor:
-                                          isRightOpt || aiCircled
-                                            ? '#16A34A'
-                                            : isWrongPick
-                                              ? '#DC2626'
-                                              : selected
-                                                ? 'var(--accent)'
-                                                : 'var(--border)',
-                                        backgroundColor: isRightOpt
-                                          ? '#16A34A'
-                                          : isWrongPick
-                                            ? '#DC2626'
-                                            : selected
-                                              ? 'var(--accent)'
-                                              : 'var(--card)',
-                                        color:
-                                          isRightOpt || isWrongPick || selected
-                                            ? '#fff'
-                                            : 'var(--text)',
-                                      }}
-                                    >
-                                      {optId}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-4 gap-2">
-                                {(
-                                  q.options || [
-                                    { id: 'A', label: 'A', text: 'A' },
-                                    { id: 'B', label: 'B', text: 'B' },
-                                    { id: 'C', label: 'C', text: 'C' },
-                                    { id: 'D', label: 'D', text: 'D' },
-                                  ]
-                                ).map((opt) => {
-                                  const selected = userVal === opt.id;
-                                  const strikeKey = `${q.id}_${opt.id}`;
-                                  const optAnchor = `q_${q.id}_opt_${opt.id}`;
-                                  const aiStruck = annotations.some(
-                                    (a) => a.kind === 'strikethrough' && a.anchorId === optAnchor
-                                  );
-                                  const aiCircled = annotations.some(
-                                    (a) => a.kind === 'circle' && a.anchorId === optAnchor
-                                  );
-                                  const isStruck = Boolean(userStruckOpts[strikeKey]) || aiStruck;
-                                  const isRightOpt =
-                                    mode === 'review' && hasKey && q.correctAnswer === opt.id;
-                                  const isWrongPick =
-                                    mode === 'review' && hasKey && selected && q.correctAnswer !== opt.id;
-
-                                  return (
-                                    <button
-                                      key={opt.id}
-                                      type="button"
-                                      disabled={mode === 'review'}
-                                      onClick={(e) => {
-                                        if (strikeToolActive || e.shiftKey) {
-                                          toggleOptionElimination(q, opt.id, opt.label);
-                                        } else {
-                                          handleSelectAnswer(idx, q, opt.id);
-                                        }
-                                      }}
-                                      onContextMenu={(e) => {
-                                        e.preventDefault();
-                                        toggleOptionElimination(q, opt.id, opt.label);
-                                      }}
-                                      title="Bấm chọn · Chuột phải hoặc Shift+Click để gạch bỏ"
-                                      className={`h-9 rounded-xl text-sm font-bold border transition-all cursor-pointer active:scale-[0.98] ${
-                                        isStruck ? 'line-through opacity-40' : ''
-                                      }`}
-                                      style={{
-                                        borderColor:
-                                          isRightOpt || aiCircled
-                                            ? '#16A34A'
-                                            : isWrongPick
-                                              ? '#DC2626'
-                                              : selected
-                                                ? 'var(--accent)'
-                                                : 'var(--border)',
-                                        backgroundColor: isRightOpt
-                                          ? '#16A34A'
-                                          : isWrongPick
-                                            ? '#DC2626'
-                                            : selected
-                                              ? 'var(--accent)'
-                                              : 'var(--card)',
-                                        color:
-                                          isRightOpt || isWrongPick || selected
-                                            ? '#fff'
-                                            : 'var(--text)',
-                                      }}
-                                    >
-                                      {opt.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-
-              {/* Theory Formula Card when Thầy Tấn Tài explains a rule */}
-              {theoryCard && (
-                <div
-                  className="rounded-xl border p-3 space-y-1"
-                  style={{
-                    borderColor: 'rgba(59,130,246,0.35)',
-                    backgroundColor: 'rgba(59,130,246,0.06)',
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: '#2563EB' }}>
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      {theoryCard.title}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setTheoryCard(null)}
-                      className="p-0.5 rounded hover:opacity-75 cursor-pointer"
-                      aria-label="Đóng thẻ lý thuyết"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <p className="text-xs font-mono font-semibold whitespace-pre-line">
-                    {theoryCard.formula}
-                  </p>
-                  {theoryCard.example && (
-                    <p className="text-[11px] italic" style={{ color: 'var(--text3)' }}>
-                      VD: {theoryCard.example}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* ═══ FLOATING CIRCULAR AI TEACHER CHAT BOX (BOTTOM-RIGHT) ═══ */}
-      {mode !== 'mock' && (
-        <div
-          data-floating-teacher-chat="true"
-          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end gap-2.5"
-        >
-          {chatOpen && (
-            <div
-              className={`rounded-3xl border shadow-2xl flex flex-col overflow-hidden transition-all ${
-                chatExpanded
-                  ? 'w-[min(560px,calc(100vw-24px))] h-[min(660px,82dvh)]'
-                  : 'w-[min(430px,calc(100vw-24px))] h-[min(540px,76dvh)]'
-              }`}
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              {/* Floating Chat Box Header */}
+            {/* Active On-Paper Teacher Marks Sync Banner */}
+            {pdfTeacherMarks.length > 0 && (
               <div
-                className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                className="px-3.5 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 text-[11px]"
+                style={{
+                  borderColor: 'rgba(202, 138, 4, 0.3)',
+                  backgroundColor: 'rgba(254, 249, 195, 0.5)',
+                  color: '#92400E',
+                }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="relative shrink-0">
-                    <EducatorPortraitSvg
-                      persona="minh"
-                      emotion={avatarEmotion}
-                      mouthLevel={0}
-                      blinking={blinking}
-                      size={36}
-                    />
-                    <span
-                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2"
-                      style={{ backgroundColor: '#16A34A', borderColor: 'var(--bg)' }}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold" style={{ color: persona.accentColor }}>
-                        {persona.name}
-                      </span>
-                      <span
-                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-                        style={{ backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                      >
-                        Câu {currentQuestion.number}
-                      </span>
-                      <span
-                        className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md"
-                        style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
-                        title="Thầy Tấn Tài nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trên đề"
-                      >
-                        <Eye className="w-2.5 h-2.5" />
-                        {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Kèm 1-1'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowConnectModal(true)}
-                    className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                    title="Kiểm tra kết nối Antigravity Local / Gemini"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
-                    <Cpu className="w-2.5 h-2.5" />
-                    {statusShortLabel}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setChatExpanded((v) => !v)}
-                    className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                    title={chatExpanded ? 'Thu vừa khung chat' : 'Mở rộng khung chat để xem chi tiết'}
-                    aria-label={chatExpanded ? 'Thu vừa khung chat' : 'Mở rộng khung chat'}
-                  >
-                    {chatExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setChatOpen(false)}
-                    className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                    title="Thu gọn về ô tròn"
-                    aria-label="Thu gọn khung chat"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Active On-Paper Teacher Marks Sync Banner inside Chat */}
-              {pdfTeacherMarks.length > 0 && (
-                <div
-                  className="px-3 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 text-[11px]"
-                  style={{
-                    borderColor: 'rgba(202, 138, 4, 0.3)',
-                    backgroundColor: 'rgba(254, 249, 195, 0.5)',
-                    color: '#92400E',
-                  }}
+                <span className="inline-flex items-center gap-1 font-semibold truncate">
+                  <PenTool className="w-3 h-3 shrink-0" />
+                  Đã gạch {pdfTeacherMarks.length} vị trí trực tiếp trên đề ({paperMode === 'pdf' ? 'PDF' : 'Word'})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobilePane('paper')}
+                  className="font-bold underline shrink-0 cursor-pointer lg:hidden"
                 >
-                  <span className="inline-flex items-center gap-1 font-semibold truncate">
-                    <PenTool className="w-3 h-3 shrink-0" />
-                    Đã gạch {pdfTeacherMarks.length} vị trí trực tiếp trên đề ({paperMode === 'pdf' ? 'PDF' : 'Word'})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobilePane('paper')}
-                    className="font-bold underline shrink-0 cursor-pointer lg:hidden"
-                  >
-                    Xem đề
-                  </button>
-                </div>
-              )}
+                  Xem đề
+                </button>
+              </div>
+            )}
 
-              {/* Rich Detailed Dialogue Feed */}
-              <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
-                {chatMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
-                  >
+            {/* Main 1-on-1 Dialogue Feed */}
+            {mode === 'mock' ? (
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                <GraduationCap className="w-8 h-8 opacity-50" />
+                <p className="font-semibold" style={{ color: 'var(--text2)' }}>
+                  Đang ở chế độ Thi Thử chuẩn phòng thi
+                </p>
+                <p>Chọn đáp án trực tiếp trên đề bên trái. Nộp bài xong để chữa từng câu cùng Thầy Tấn Tài nhé!</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
+                  {chatMessages.map((msg) => (
                     <div
-                      className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed"
+                      key={msg.id}
+                      className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed"
+                        style={{
+                          backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
+                          color: msg.role === 'student' ? '#fff' : 'var(--text)',
+                          border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                        }}
+                      >
+                        <div className="break-words">{renderRichChatText(msg.text)}</div>
+                        {msg.role === 'teacher' && msg.latencyMs ? (
+                          <div className="mt-1.5 flex items-center justify-end">
+                            <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
+                              {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Theory Formula Card right inside Chat */}
+                  {theoryCard && (
+                    <div
+                      className="rounded-2xl border p-3 space-y-1"
                       style={{
-                        backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
-                        color: msg.role === 'student' ? '#fff' : 'var(--text)',
-                        border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                        borderColor: 'rgba(59,130,246,0.35)',
+                        backgroundColor: 'rgba(59,130,246,0.06)',
                       }}
                     >
-                      <div className="break-words">{renderRichChatText(msg.text)}</div>
-                      {msg.role === 'teacher' && msg.latencyMs ? (
-                        <div className="mt-1.5 flex items-center justify-end">
-                          <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
-                            {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
-                          </span>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-
-                {/* Theory Formula Card right inside Chat for easy reading */}
-                {theoryCard && (
-                  <div
-                    className="rounded-2xl border p-3 space-y-1"
-                    style={{
-                      borderColor: 'rgba(59,130,246,0.35)',
-                      backgroundColor: 'rgba(59,130,246,0.06)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: '#2563EB' }}>
-                        <Lightbulb className="w-3.5 h-3.5" />
-                        {theoryCard.title}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTheoryCard(null)}
-                        className="p-0.5 rounded hover:opacity-75 cursor-pointer"
-                        aria-label="Đóng thẻ lý thuyết"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <p className="text-xs font-mono font-semibold whitespace-pre-line">
-                      {theoryCard.formula}
-                    </p>
-                    {theoryCard.example && (
-                      <p className="text-[11px] italic" style={{ color: 'var(--text3)' }}>
-                        VD: {theoryCard.example}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: '#2563EB' }}>
+                          <Lightbulb className="w-3.5 h-3.5" />
+                          {theoryCard.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setTheoryCard(null)}
+                          className="p-0.5 rounded hover:opacity-75 cursor-pointer"
+                          aria-label="Đóng thẻ lý thuyết"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-xs font-mono font-semibold whitespace-pre-line">
+                        {theoryCard.formula}
                       </p>
-                    )}
-                  </div>
-                )}
-
-                {thinking && (
-                  <div className="flex justify-start">
-                    <div
-                      className="rounded-2xl px-3.5 py-2 text-xs italic border"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
-                    >
-                      Thầy Tấn Tài đang phân tích đề &amp; soạn lời giải chi tiết...
+                      {theoryCard.example && (
+                        <p className="text-[11px] italic" style={{ color: 'var(--text3)' }}>
+                          VD: {theoryCard.example}
+                        </p>
+                      )}
                     </div>
-                  </div>
-                )}
-                <div ref={chatEndRef} />
-              </div>
+                  )}
 
-              {/* Quick Chips + Text/Mic Input */}
-              <div
-                className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-              >
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {activeReplyChips.map((chip) => (
+                  {thinking && (
+                    <div className="flex justify-start">
+                      <div
+                        className="rounded-2xl px-3.5 py-2 text-xs italic border"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+                      >
+                        Thầy Tấn Tài đang phân tích đề &amp; soạn lời giải chi tiết...
+                      </div>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* Quick Chips + Text/Mic Input */}
+                <div
+                  className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {activeReplyChips.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        disabled={thinking}
+                        onClick={() => handleSendStudentChat(chip)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer"
+                        style={{
+                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--card)',
+                          color: 'var(--text2)',
+                        }}
+                      >
+                        <Sparkles className="w-2.5 h-2.5 shrink-0" style={{ color: persona.accentColor }} />
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendStudentChat();
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
                     <button
-                      key={chip}
                       type="button"
-                      disabled={thinking}
-                      onClick={() => handleSendStudentChat(chip)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer"
+                      onClick={handleVoiceMicInput}
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
+                      style={{
+                        borderColor: listeningMic ? '#DC2626' : 'var(--border)',
+                        backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
+                        color: listeningMic ? '#DC2626' : persona.accentColor,
+                      }}
+                      title="Nhập câu hỏi bằng Micro"
+                      aria-label="Nhập câu hỏi bằng Micro"
+                    >
+                      {listeningMic ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </button>
+                    <input
+                      ref={chatInputRef}
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder={`Hỏi Thầy Tấn Tài về câu ${currentQuestion.number}...`}
+                      className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
                       style={{
                         borderColor: 'var(--border)',
                         backgroundColor: 'var(--card)',
-                        color: 'var(--text2)',
+                        color: 'var(--text)',
                       }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={thinking || !chatInput.trim()}
+                      className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
+                      style={{ backgroundColor: persona.accentColor }}
+                      aria-label="Gửi tin nhắn"
                     >
-                      <Sparkles className="w-2.5 h-2.5 shrink-0" style={{ color: persona.accentColor }} />
-                      {chip}
+                      <Send className="w-3.5 h-3.5" />
                     </button>
-                  ))}
+                  </form>
                 </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendStudentChat();
-                  }}
-                  className="flex items-center gap-1.5"
-                >
-                  <button
-                    type="button"
-                    onClick={handleVoiceMicInput}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
-                    style={{
-                      borderColor: listeningMic ? '#DC2626' : 'var(--border)',
-                      backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
-                      color: listeningMic ? '#DC2626' : persona.accentColor,
-                    }}
-                    title="Nhập câu hỏi bằng Micro"
-                    aria-label="Nhập câu hỏi bằng Micro"
-                  >
-                    {listeningMic ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  </button>
-                  <input
-                    ref={chatInputRef}
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder={`Hỏi Thầy Tấn Tài về câu ${currentQuestion.number}...`}
-                    className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
-                    style={{
-                      borderColor: 'var(--border)',
-                      backgroundColor: 'var(--card)',
-                      color: 'var(--text)',
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={thinking || !chatInput.trim()}
-                    className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
-                    style={{ backgroundColor: persona.accentColor }}
-                    aria-label="Gửi tin nhắn"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Circular Floating Toggle Button */}
-          <button
-            type="button"
-            data-floating-teacher-btn="true"
-            onClick={() => {
-              setChatOpen((prev) => {
-                const next = !prev;
-                if (next) {
-                  setUnreadCount(0);
-                  setTimeout(() => chatInputRef.current?.focus(), 60);
-                }
-                return next;
-              });
-            }}
-            className="relative w-14 h-14 rounded-full shadow-2xl border-2 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-            style={{
-              backgroundColor: chatOpen ? 'var(--card)' : persona.accentColor,
-              borderColor: chatOpen ? 'var(--border)' : '#ffffff',
-              color: chatOpen ? 'var(--text)' : '#ffffff',
-            }}
-            title={chatOpen ? 'Thu gọn khung chat Thầy Tấn Tài' : 'Mở ô chat hỏi Thầy Tấn Tài 1-1'}
-            aria-label={chatOpen ? 'Thu gọn khung chat Thầy Tấn Tài' : 'Mở ô chat hỏi Thầy Tấn Tài 1-1'}
-          >
-            {chatOpen ? (
-              <X className="w-6 h-6" />
-            ) : (
-              <div className="relative flex items-center justify-center">
-                <EducatorPortraitSvg
-                  persona="minh"
-                  emotion={avatarEmotion}
-                  mouthLevel={0}
-                  blinking={blinking}
-                  size={44}
-                />
-                <span
-                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: '#16A34A', color: '#fff' }}
-                >
-                  <MessageCircle className="w-2.5 h-2.5" />
-                </span>
-              </div>
+              </>
             )}
-
-            {!chatOpen && unreadCount > 0 && (
-              <span
-                className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-md"
-                style={{ backgroundColor: '#DC2626', color: '#fff' }}
-              >
-                {unreadCount}
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+          </div>
+        </section>
+      </div>
 
       {/* Word Lookup Popover on Double-Click */}
       {lookupCtx && (
