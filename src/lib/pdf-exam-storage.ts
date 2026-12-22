@@ -31,14 +31,15 @@ export function parseAnswerKeyText(raw: string, totalQuestions: number): Record<
   const cleaned = String(raw || '').trim();
   if (!cleaned || totalQuestions <= 0) return result;
 
-  // Pattern 1: Explicit numbered format (e.g., "1. B", "2: NOT GIVEN", "Q3) particulate")
-  const numberedRegex = /(?:^|[\s,;|])(?:Q)?(\d{1,3})\s*[:.)\-]\s*(NOT\s+GIVEN|TRUE|FALSE|NG|[A-Da-d](?=\s|$|[,;|])|[^\s,;|]+(?:\s+[^\s,;|]+)?)/gi;
+  // Pattern 1: Explicit numbered format (e.g., "1. B", "2: NOT GIVEN", "Q3) solar power plants")
+  const numberedRegex =
+    /(?:^|[\s,;|])(?:Q)?(\d{1,3})\s*[:.)\-]\s*(NOT\s+GIVEN|TRUE|FALSE|NG|[A-Da-d](?=\s|$|[,;|])|[^\s,;|]+(?:\s+(?!(?:Q)?\d{1,3}\s*[:.)\-])[^\s,;|]+){0,3})/gi;
   const numberedMatches = Array.from(cleaned.matchAll(numberedRegex));
   if (numberedMatches.length > 0) {
     for (const m of numberedMatches) {
       const qNum = Number(m[1]);
       if (!Number.isFinite(qNum) || qNum < 1 || qNum > totalQuestions) continue;
-      // Avoid swallowing the next "2:" if two tokens were matched
+      // Avoid swallowing the next "2:" if multiple tokens were matched
       const rawAns = String(m[2] || '').replace(/\s+(?:Q)?\d{1,3}\s*[:.)\-].*$/i, '');
       const norm = normalizeParsedToken(rawAns);
       if (norm) result[qNum] = norm;
@@ -85,7 +86,7 @@ export function parseAnswerKeyText(raw: string, totalQuestions: number): Record<
   return result;
 }
 
-function inferQuestionType(preset: CustomSheetPreset, answer: string, track: ExamTrack): ExamQuestionType {
+function inferQuestionType(preset: CustomSheetPreset, answer: string): ExamQuestionType {
   if (preset === 'mcq_abcd') return 'mcq';
   if (preset === 'tfng') return 'tfng';
   if (preset === 'gap_fill') return 'gap_fill';
@@ -95,7 +96,7 @@ function inferQuestionType(preset: CustomSheetPreset, answer: string, track: Exa
   if (norm === 'TRUE' || norm === 'FALSE' || norm === 'NOT GIVEN') return 'tfng';
   if (/^[A-D]$/.test(norm)) return 'mcq';
   if (norm.length > 1) return 'gap_fill';
-  return track === 'toeic_lr' ? 'mcq' : 'mcq';
+  return 'mcq';
 }
 
 export function buildCustomPdfExamPaper(params: {
@@ -117,12 +118,20 @@ export function buildCustomPdfExamPaper(params: {
   const parsedKeys = parseAnswerKeyText(params.answerKeyRaw || '', startNum + safeTotal - 1);
   const examId = params.id || `pdf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
+  // Decide globally whether keys are numbered starting at startNum or 1-indexed
+  const hasExplicitRangeKeys =
+    startNum > 1 &&
+    Object.keys(parsedKeys).some((k) => {
+      const n = Number(k);
+      return n >= startNum && n <= startNum + safeTotal - 1;
+    });
+
   const questions: ExamQuestion[] = [];
   for (let i = 0; i < safeTotal; i++) {
     const num = startNum + i;
-    // Allow answer keys written either as 1..N OR startNum..(startNum+N-1)
-    const keyedAns = parsedKeys[num] || (startNum > 1 ? parsedKeys[i + 1] : '') || '';
-    const qType = inferQuestionType(params.preset, keyedAns, params.track);
+    const keyedAns =
+      (startNum === 1 || hasExplicitRangeKeys ? parsedKeys[num] : parsedKeys[i + 1]) || '';
+    const qType = inferQuestionType(params.preset, keyedAns);
     const hasKey = Boolean(keyedAns);
 
     const options =
@@ -156,10 +165,10 @@ export function buildCustomPdfExamPaper(params: {
       hasAnswerKey: hasKey,
       skillTags: [params.track === 'ielts_academic' ? 'ielts_pdf' : 'toeic_pdf'],
       socraticHintVi:
-        'Em nhìn kỹ từ khóa trong câu hỏi trên đề PDF bên trái, sau đó dò sang đoạn tương ứng và gạch chân dẫn chứng nhé. Cần cô phân tích trực tiếp câu này, cứ nhắn hoặc bấm Micro hỏi cô!',
+        'Bạn nhìn kỹ từ khóa trong câu hỏi trên đề PDF bên trái, rồi dò sang đoạn tương ứng và gạch chân dẫn chứng nha. Cần mình phân tích trực tiếp câu này, cứ nhắn hoặc bấm Micro nói thẳng với mình!',
       explanationVi: hasKey
-        ? `Đáp án chuẩn của câu ${num} là <en>${keyedAns}</en>. Nếu em muốn cô phân tích chi tiết tại sao chọn đáp án này từ trang PDF đang mở, hãy nhắn hỏi cô ngay bên dưới!`
-        : `Đề PDF này chưa nhập sẵn đáp án chuẩn cho câu ${num}. Em có thể nhắn trực tiếp để cô đọc trang PDF bên trái và giải chi tiết giúp em!`,
+        ? `Đáp án chuẩn của câu ${num} là <en>${keyedAns}</en>. Nếu bạn muốn mình phân tích chi tiết tại sao chọn đáp án này từ trang PDF đang mở, cứ nhắn hỏi mình ngay bên dưới nha!`
+        : `Đề PDF này chưa nhập sẵn đáp án chuẩn cho câu ${num}. Bạn cứ nhắn trực tiếp để mình đọc trang PDF bên trái và phân tích cùng bạn!`,
     });
   }
 
@@ -187,7 +196,26 @@ export function buildCustomPdfExamPaper(params: {
   };
 }
 
-// ── IndexedDB Persistence (Browser Only) ────────────────────────────────────
+// ── Origin-Independent Desktop Disk Bridge + IndexedDB Fallback ──────────────
+
+interface DesktopPdfExamsBridge {
+  list: () => Promise<ExamPaper[]>;
+  save: (paper: ExamPaper, bytes: Uint8Array) => Promise<{ ok: boolean; error?: string }>;
+  loadBytes: (storageId: string) => Promise<Uint8Array | null>;
+  remove: (examId: string, storageId?: string) => Promise<{ ok: boolean }>;
+  updateMeta: (
+    examId: string,
+    patch: { latexSource?: string; ocrPageNumber?: number; ocrText?: string }
+  ) => Promise<{ ok: boolean }>;
+}
+
+function getDesktopPdfBridge(): DesktopPdfExamsBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { wordnestDesktop?: { pdfExams?: DesktopPdfExamsBridge } })
+    .wordnestDesktop?.pdfExams;
+}
+
+// ── IndexedDB Persistence (Browser / PWA) ───────────────────────────────────
 
 function openPdfExamDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -205,12 +233,34 @@ function openPdfExamDb(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_BLOBS);
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onblocked = () => {
+      reject(new Error('Kho lưu trữ PDF đang bị tab khác khóa. Hãy đóng bớt tab trùng rồi thử lại.'));
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        try {
+          db.close();
+        } catch {
+          // Ignore close error
+        }
+      };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error || new Error('Không thể mở kho lưu trữ PDF.'));
   });
 }
 
 export async function saveCustomPdfExam(paper: ExamPaper, pdfBytes: ArrayBuffer): Promise<void> {
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    const res = await desktopBridge.save(paper, new Uint8Array(pdfBytes));
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Lỗi lưu tệp PDF vào thư mục dữ liệu ứng dụng.');
+    }
+    return;
+  }
+
   const db = await openPdfExamDb();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -221,6 +271,7 @@ export async function saveCustomPdfExam(paper: ExamPaper, pdfBytes: ArrayBuffer)
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('Lỗi lưu tệp PDF vào máy.'));
+      tx.onabort = () => reject(tx.error || new Error('Giao dịch lưu tệp PDF bị hủy (có thể do đầy bộ nhớ).'));
     });
   } finally {
     db.close();
@@ -228,6 +279,16 @@ export async function saveCustomPdfExam(paper: ExamPaper, pdfBytes: ArrayBuffer)
 }
 
 export async function listCustomPdfExams(): Promise<ExamPaper[]> {
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    try {
+      const diskItems = await desktopBridge.list();
+      return Array.isArray(diskItems) ? diskItems : [];
+    } catch {
+      return [];
+    }
+  }
+
   if (typeof window === 'undefined' || !('indexedDB' in window)) return [];
   try {
     const db = await openPdfExamDb();
@@ -241,6 +302,7 @@ export async function listCustomPdfExams(): Promise<ExamPaper[]> {
           resolve(items);
         };
         req.onerror = () => reject(req.error);
+        tx.onabort = () => reject(tx.error || new Error('Đọc danh sách PDF bị hủy.'));
       });
     } finally {
       db.close();
@@ -251,6 +313,18 @@ export async function listCustomPdfExams(): Promise<ExamPaper[]> {
 }
 
 export async function loadCustomPdfBytes(storageId: string): Promise<Uint8Array | null> {
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    try {
+      const diskBytes = await desktopBridge.loadBytes(storageId);
+      if (diskBytes instanceof Uint8Array && diskBytes.byteLength > 0) {
+        return new Uint8Array(diskBytes);
+      }
+    } catch {
+      // Fallback to IndexedDB below for legacy desktop imports
+    }
+  }
+
   if (typeof window === 'undefined' || !('indexedDB' in window)) return null;
   try {
     const db = await openPdfExamDb();
@@ -275,6 +349,7 @@ export async function loadCustomPdfBytes(storageId: string): Promise<Uint8Array 
           resolve(null);
         };
         req.onerror = () => reject(req.error);
+        tx.onabort = () => reject(tx.error || new Error('Đọc dữ liệu PDF bị hủy.'));
       });
     } finally {
       db.close();
@@ -285,6 +360,12 @@ export async function loadCustomPdfBytes(storageId: string): Promise<Uint8Array 
 }
 
 export async function deleteCustomPdfExam(examId: string, storageId?: string): Promise<void> {
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    await desktopBridge.remove(examId, storageId).catch(() => {});
+    return;
+  }
+
   if (typeof window === 'undefined' || !('indexedDB' in window)) return;
   const db = await openPdfExamDb();
   try {
@@ -296,6 +377,7 @@ export async function deleteCustomPdfExam(examId: string, storageId?: string): P
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Xóa PDF bị hủy.'));
     });
   } finally {
     db.close();
@@ -307,8 +389,14 @@ export async function updateCustomPdfOcrText(
   pageNumber: number,
   text: string
 ): Promise<void> {
-  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
   if (!examId || !text.trim()) return;
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    await desktopBridge.updateMeta(examId, { ocrPageNumber: pageNumber, ocrText: text }).catch(() => {});
+    return;
+  }
+
+  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
   try {
     const db = await openPdfExamDb();
     try {
@@ -333,6 +421,7 @@ export async function updateCustomPdfOcrText(
         };
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Lưu OCR PDF bị hủy.'));
       });
     } finally {
       db.close();
@@ -346,8 +435,14 @@ export async function updateCustomPdfLatex(
   examId: string,
   latexSource: string
 ): Promise<void> {
-  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
   if (!examId || !latexSource.trim()) return;
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    await desktopBridge.updateMeta(examId, { latexSource }).catch(() => {});
+    return;
+  }
+
+  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
   try {
     const db = await openPdfExamDb();
     try {
@@ -368,6 +463,7 @@ export async function updateCustomPdfLatex(
         };
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Lưu LaTeX PDF bị hủy.'));
       });
     } finally {
       db.close();

@@ -345,7 +345,7 @@ export const EXAM_CATALOG: ExamPaper[] = [
         prompt:
           'Thermal imaging shows that vegetated exteriors can cut indoor summer cooling needs by up to 30 percent and capture fine ______ near heavy traffic.',
         correctAnswer: 'particulate',
-        acceptedAnswers: ['particulate', 'particulates', 'dust'],
+        acceptedAnswers: ['particulate', 'particulates'],
         evidenceAnchorId: 'p3_s1',
         evidenceQuote: 'trapping fine particulate matter along busy arterial roads',
         skillTags: ['ielts_gap_fill', 'word_limit'],
@@ -950,6 +950,13 @@ export function convertRatioToIeltsBand(ratio: number): number {
   return eq40 > 0 ? 2.5 : 0;
 }
 
+export function convertRatioToToeicReadingScaled(ratio: number): number {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  // Single-section TOEIC Reading scaled score (5..495 in steps of 5)
+  const raw = 5 + clamped * 490;
+  return Math.max(5, Math.min(495, Math.round(raw / 5) * 5));
+}
+
 export function convertRatioToToeicScaled(ratio: number): number {
   const clamped = Math.max(0, Math.min(1, ratio));
   // Projected full LR score (10..990 in steps of 5)
@@ -1014,18 +1021,25 @@ export function gradeExamAttempt(params: {
 
   const totalCount = keyedCount > 0 ? keyedCount : exam.questions.length;
   const ratio = keyedCount > 0 ? correctCount / keyedCount : 0;
+  const isToeicReadingOnly =
+    exam.track === 'toeic_lr' &&
+    exam.questions.every((q) => !/part\s*[1-4]\b|listening/i.test(q.partLabel));
   const numericScore =
     keyedCount === 0
       ? 0
       : exam.track === 'ielts_academic'
         ? convertRatioToIeltsBand(ratio)
-        : convertRatioToToeicScaled(ratio);
+        : isToeicReadingOnly
+          ? convertRatioToToeicReadingScaled(ratio)
+          : convertRatioToToeicScaled(ratio);
   const scoreLabel =
     keyedCount === 0
       ? `Đã hoàn thành (${Object.values(answers).filter((v) => v.trim()).length}/${exam.questions.length} câu)`
       : exam.track === 'ielts_academic'
         ? `Band ${numericScore.toFixed(1)}`
-        : `TOEIC ~${numericScore}/990`;
+        : isToeicReadingOnly
+          ? `TOEIC Reading ~${numericScore}/495`
+          : `TOEIC ~${numericScore}/990`;
 
   const summary: ExamAttemptSummary = {
     id: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1131,6 +1145,18 @@ export function buildOfflineTeachingActions(params: {
   }
 
   if (trigger === 'after_answer' && userAnswer) {
+    // Custom PDF questions without an answer key must NEVER be falsely marked wrong!
+    if (question.hasAnswerKey === false || !question.correctAnswer.trim()) {
+      actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'thinking' });
+      const discuss = `Ok mình thấy bạn chọn ${userAnswer} ở câu ${question.number} rồi nè! Đề PDF này chưa nhập đáp án chuẩn — bạn muốn mình đọc trang đề bên trái rồi phân tích xem chọn ${userAnswer} có chắc kèo không?`;
+      actions.push({ type: 'speak', text: discuss });
+      return {
+        actions,
+        summaryText: discuss,
+        replyChips: ['Thầy đọc đề phân tích giúp mình!', 'Mình chỉ đang phân vân thôi'],
+      };
+    }
+
     const ok = isQuestionAnswerCorrect(question, userAnswer);
     if (ok) {
       actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'celebrating' });

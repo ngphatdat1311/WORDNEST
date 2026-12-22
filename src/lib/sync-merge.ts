@@ -1,4 +1,9 @@
 import type {
+  ExamAttemptSummary,
+  ExamMistakeRecord,
+  TeacherSettings,
+} from '../types/exam.ts';
+import type {
   AirCombatStats,
   DeletedTombstone,
   DictationLesson,
@@ -214,13 +219,19 @@ function mergeStreak(local?: StreakData, remote?: StreakData): StreakData | unde
     count = gapDays <= 1 ? Math.max(safeNum(a.count), safeNum(b.count)) : safeNum(b.count);
   }
 
-  // Prefer freezes count from whichever side has the more recent activity (prevents shield duplication)
+  // Prefer freezes count from whichever side has the more recent activity.
+  // When both sides have the same lastDate, prefer the side with MORE frozenDates (consumed a freeze)
+  // or otherwise the higher count (so a newly earned 7-day Streak Freeze shield isn't erased).
+  const aFrozenCount = asArray<string>(a.frozenDates).length;
+  const bFrozenCount = asArray<string>(b.frozenDates).length;
   const freezes =
     !a.lastDate || (b.lastDate && b.lastDate > a.lastDate)
       ? safeNum(b.freezes, 1)
       : a.lastDate && (!b.lastDate || a.lastDate > b.lastDate)
         ? safeNum(a.freezes, 1)
-        : Math.min(safeNum(a.freezes, 1), safeNum(b.freezes, 1));
+        : aFrozenCount !== bFrozenCount
+          ? Math.min(safeNum(a.freezes, 1), safeNum(b.freezes, 1))
+          : Math.min(3, Math.max(safeNum(a.freezes, 1), safeNum(b.freezes, 1)));
 
   return {
     count,
@@ -335,6 +346,55 @@ function mergeAirCombatStats(
   };
 }
 
+function mergeExamHistory(
+  local?: ExamAttemptSummary[],
+  remote?: ExamAttemptSummary[]
+): ExamAttemptSummary[] | undefined {
+  const all = [...asArray<ExamAttemptSummary>(local), ...asArray<ExamAttemptSummary>(remote)];
+  if (all.length === 0) return local || remote ? [] : undefined;
+  const byId = new Map<string, ExamAttemptSummary>();
+  for (const item of all) {
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim()) continue;
+    const prev = byId.get(item.id);
+    if (!prev || parseIsoMs(item.completedAt) >= parseIsoMs(prev.completedAt)) {
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => parseIsoMs(b.completedAt) - parseIsoMs(a.completedAt))
+    .slice(0, 60);
+}
+
+function mergeExamMistakes(
+  local?: ExamMistakeRecord[],
+  remote?: ExamMistakeRecord[]
+): ExamMistakeRecord[] | undefined {
+  const all = [...asArray<ExamMistakeRecord>(local), ...asArray<ExamMistakeRecord>(remote)];
+  if (all.length === 0) return local || remote ? [] : undefined;
+  const byKey = new Map<string, ExamMistakeRecord>();
+  for (const m of all) {
+    if (!m || typeof m !== 'object' || typeof m.examId !== 'string' || typeof m.questionId !== 'string') {
+      continue;
+    }
+    const key = `${m.examId}:${m.questionId}`;
+    const prev = byKey.get(key);
+    if (!prev || parseIsoMs(m.createdAt) >= parseIsoMs(prev.createdAt)) {
+      byKey.set(key, m);
+    }
+  }
+  return Array.from(byKey.values())
+    .sort((a, b) => parseIsoMs(b.createdAt) - parseIsoMs(a.createdAt))
+    .slice(0, 120);
+}
+
+function mergeTeacherSettings(
+  local?: Partial<TeacherSettings>,
+  remote?: Partial<TeacherSettings>
+): Partial<TeacherSettings> | undefined {
+  if (!local && !remote) return undefined;
+  return { ...(remote || {}), ...(local || {}) };
+}
+
 /**
  * Conflict-free two-way merge between local and remote WordNest backups.
  * Supports deletion tombstones & folder ID remapping so deleting items stays deleted
@@ -430,7 +490,7 @@ export function mergeWordNestBackups(
   }
   const liveLessonMsById = new Map<string, number>();
   for (const l of mergedCustomLessons) {
-    const ms = parseIsoMs(l.addedAt);
+    const ms = Math.max(parseIsoMs(l.updatedAt), parseIsoMs(l.addedAt));
     liveLessonMsById.set(l.id, ms);
     if (l.youtubeId) liveLessonMsById.set(`yt:${l.youtubeId}`, ms);
   }
@@ -476,7 +536,7 @@ export function mergeWordNestBackups(
   });
 
   return {
-    version: '2.7.2',
+    version: '2.8.0',
     exportedAt: new Date().toISOString(),
     words: mergedWords,
     folders,
@@ -488,5 +548,8 @@ export function mergeWordNestBackups(
     dailyGoal: local.dailyGoal ?? remote.dailyGoal ?? 15,
     customLessons: mergedCustomLessons,
     dictationProgress: mergeDictationProgress(local.dictationProgress, remote.dictationProgress),
+    examHistory: mergeExamHistory(local.examHistory, remote.examHistory),
+    examMistakes: mergeExamMistakes(local.examMistakes, remote.examMistakes),
+    teacherSettings: mergeTeacherSettings(local.teacherSettings, remote.teacherSettings),
   };
 }

@@ -10,6 +10,8 @@ import {
   FileText,
   FileUp,
   GraduationCap,
+  Mic,
+  PenTool,
   Play,
   ScanSearch,
   Settings2,
@@ -32,6 +34,7 @@ import { AntigravityConnectionModal } from './exam/AntigravityConnectionModal';
 import { ExamStudio } from './exam/ExamStudio';
 import { PdfExamImportModal } from './exam/PdfExamImportModal';
 import { ResourceLibrarySection } from './exam/ResourceLibrarySection';
+import { SpeakingWritingStudio } from './exam/SpeakingWritingStudio';
 import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 import { TeacherControlPanel } from './exam/TeacherControlPanel';
 
@@ -52,7 +55,9 @@ export function ExamView() {
   const [activeSession, setActiveSession] = useState<{
     exam: ExamPaper;
     mode: 'tutor' | 'mock';
+    questionId?: string;
   } | null>(null);
+  const [activeSwSkill, setActiveSwSkill] = useState<'speaking' | 'writing' | null>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
@@ -118,7 +123,17 @@ export function ExamView() {
       <ExamStudio
         exam={activeSession.exam}
         initialMode={activeSession.mode}
+        initialQuestionId={activeSession.questionId}
         onBack={() => setActiveSession(null)}
+      />
+    );
+  }
+
+  if (activeSwSkill) {
+    return (
+      <SpeakingWritingStudio
+        initialSkill={activeSwSkill}
+        onBack={() => setActiveSwSkill(null)}
       />
     );
   }
@@ -166,6 +181,28 @@ export function ExamView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveSwSkill('speaking')}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: '#1E5648' }}
+          >
+            <Mic className="w-3.5 h-3.5" />
+            Luyện Speaking 1-1
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSwSkill('writing')}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            <PenTool className="w-3.5 h-3.5" style={{ color: '#1E5648' }} />
+            Chấm Writing 1-1
+          </button>
           <button
             type="button"
             onClick={() => setShowConnectModal(true)}
@@ -413,16 +450,39 @@ export function ExamView() {
                   <p style={{ color: 'var(--text2)' }} className="line-clamp-2">
                     {m.explanationVi}
                   </p>
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {m.skillTags.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                      >
-                        {SKILL_TAG_LABELS_VI[t] || t}
-                      </span>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap gap-1">
+                      {m.skillTags.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[10px] px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                        >
+                          {SKILL_TAG_LABELS_VI[t] || t}
+                        </span>
+                      ))}
+                    </div>
+                    {(() => {
+                      const targetExam = allExams.find((e) => e.id === m.examId);
+                      if (!targetExam) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveSession({
+                              exam: targetExam,
+                              mode: 'tutor',
+                              questionId: m.questionId,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white hover:opacity-90 cursor-pointer shrink-0"
+                          style={{ backgroundColor: persona.accentColor }}
+                        >
+                          <Sparkles className="w-2.5 h-2.5" />
+                          Ôn lại cùng Thầy Huy
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}

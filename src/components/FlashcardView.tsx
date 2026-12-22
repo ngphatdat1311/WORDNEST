@@ -28,6 +28,7 @@ import {
 } from '@/lib/srs';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { InlineTeacherCoachButton } from './exam/InlineTeacherCoachButton';
 import { SrsRating, WordItem } from '@/types/wordnest';
 
 const TYPE_VI: Record<string, string> = {
@@ -497,17 +498,25 @@ export function FlashcardView() {
               }}
             >
               {isLeechWord(current) && (
-                <span
-                  className="mb-3 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
-                  style={{
-                    backgroundColor: 'var(--gold-soft)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--gold)',
-                  }}
-                >
-                  <AlertTriangle className="w-3 h-3" />
-                  Từ hay quên · Hãy đặt câu gần gũi với bạn
-                </span>
+                <div className="mb-3 w-full max-w-md flex flex-col items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--gold-soft)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--gold)',
+                    }}
+                  >
+                    <AlertTriangle className="w-3 h-3" />
+                    Từ hay quên (Leech) · Bấm bên dưới để Thầy Huy gỡ cùng bạn
+                  </span>
+                  <InlineTeacherCoachButton
+                    key={`leech_${current.id}`}
+                    mode="leech_coach"
+                    word={current.word}
+                    meaning={current.meaning}
+                  />
+                </div>
               )}
 
               <span

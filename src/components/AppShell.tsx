@@ -156,7 +156,7 @@ function useStoreHydrated(): boolean {
   );
 }
 
-const PRACTICE_TABS: NavTab[] = ['exam', 'flashcard', 'quiz', 'spelling', 'game'];
+const PRACTICE_TABS: NavTab[] = ['flashcard', 'quiz', 'spelling', 'game'];
 const VALID_TABS: NavTab[] = [
   'home',
   'dictation',
@@ -540,8 +540,15 @@ export function AppShell() {
             latestState.updateCloudSync(res.refreshedAuth);
           }
           if (res.ok) {
+            const postState = useWordNestStore.getState();
+            const stillSameTarget =
+              postState.cloudSync.enabled &&
+              postState.cloudSync.autoSync &&
+              postState.cloudSync.userId === latestSync.userId &&
+              postState.cloudSync.syncCode === latestSync.syncCode;
+            if (!stillSameTarget) return;
+
             if (res.mergedPayload) {
-              const postState = useWordNestStore.getState();
               const payloadToApply =
                 activeRunCancelled || stateRevisionRef.current !== syncStartRev
                   ? mergeWordNestBackups(postState.exportBackup(), res.mergedPayload)
@@ -1119,6 +1126,12 @@ export function AppShell() {
           {[
             { id: 'home' as NavTab, label: 'Trang chủ', icon: Home, match: activeTab === 'home' },
             {
+              id: 'exam' as NavTab,
+              label: 'Thầy AI',
+              icon: GraduationCap,
+              match: activeTab === 'exam',
+            },
+            {
               id: 'dictation' as NavTab,
               label: 'Nghe YT',
               icon: Headphones,
@@ -1135,12 +1148,6 @@ export function AppShell() {
               label: 'Từ điển',
               icon: BookOpen,
               match: activeTab === 'wordlist',
-            },
-            {
-              id: 'add' as NavTab,
-              label: 'Thêm từ',
-              icon: PlusCircle,
-              match: activeTab === 'add',
             },
           ].map((tab) => {
             const Icon = tab.icon;

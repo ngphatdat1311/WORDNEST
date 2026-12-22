@@ -149,7 +149,13 @@ export function cleanCaptionText(str: string): string {
 
 export function isNoiseCaption(text: string): boolean {
   if (!text) return true;
-  if (/^(Transcriber|Reviewer|Translator|Subtitles|Caption):/i.test(text)) return true;
+  if (
+    /^(Transcriber|Reviewer|Translator|Subtitles|Caption|Người dịch|Biên dịch|Phụ đề|Hiệu đính|Dịch giả)\s*:/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
   // Non-greedy single bracketed tag only — never drops "(Laughing) Hello there (smiles)"
   if (/^\[[^\]]+\]$|^\([^)]+\)$/.test(text)) return true;
   if (/^[\s♪♫\-–—.,!?;:'"()[\]]+$/.test(text)) return true;

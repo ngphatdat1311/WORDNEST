@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
@@ -16,6 +16,7 @@ import {
   saveCustomPdfExam,
   type CustomSheetPreset,
 } from '@/lib/pdf-exam-storage';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamTrack } from '@/types/exam';
 
@@ -32,8 +33,28 @@ export function PdfExamImportModal({
   onClose,
   onImported,
 }: PdfExamImportModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const typesetAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  useDialogA11y(true, dialogRef);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      mountedRef.current = false;
+      typesetAbortRef.current?.abort();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
 
   const [file, setFile] = useState<File | null>(null);
   const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
@@ -179,6 +200,9 @@ export function PdfExamImportModal({
       if (autoTypesetLatex) {
         setSavingStage('AI đang biên tập đề PDF sang trang Word chuẩn LaTeX sắc nét...');
         try {
+          typesetAbortRef.current?.abort();
+          const controller = new AbortController();
+          typesetAbortRef.current = controller;
           const headers: Record<string, string> = { 'Content-Type': 'application/json' };
           const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
           if (cleanKey) headers['x-gemini-key'] = cleanKey;
@@ -186,6 +210,7 @@ export function PdfExamImportModal({
           const res = await fetch('/api/exam-latex-typeset', {
             method: 'POST',
             headers,
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
             body: JSON.stringify({
               title: finalTitle,
               track,
@@ -193,6 +218,7 @@ export function PdfExamImportModal({
               pageImages: scannedImages,
             }),
           });
+          if (!mountedRef.current || controller.signal.aborted) return;
           if (res.ok) {
             const data = (await res.json()) as { latexSource?: string };
             if (data.latexSource && data.latexSource.trim().length > 20) {
@@ -204,6 +230,7 @@ export function PdfExamImportModal({
         }
       }
 
+      if (!mountedRef.current) return;
       setSavingStage('Đang lưu đề vào máy...');
       const paper = buildCustomPdfExamPaper({
         storageId,
@@ -222,12 +249,16 @@ export function PdfExamImportModal({
         paper.latexSource = generatedLatex;
       }
       await saveCustomPdfExam(paper, pdfBytes);
-      onImported(paper, openMode);
+      if (mountedRef.current) onImported(paper, openMode);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Lỗi lưu đề PDF vào trình duyệt.');
+      if (mountedRef.current) {
+        setError(err instanceof Error ? err.message : 'Lỗi lưu đề PDF vào trình duyệt.');
+      }
     } finally {
-      setSaving(false);
-      setSavingStage('');
+      if (mountedRef.current) {
+        setSaving(false);
+        setSavingStage('');
+      }
     }
   };
 
@@ -238,6 +269,10 @@ export function PdfExamImportModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thêm đề thi PDF hoặc Bản Scan"
         className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl p-5 sm:p-6 space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}

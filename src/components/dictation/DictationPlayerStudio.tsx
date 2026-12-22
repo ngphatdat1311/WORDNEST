@@ -65,6 +65,7 @@ import {
 } from '@/types/wordnest';
 import { ShadowingPanel } from '../ShadowingPanel';
 import { WordLookupPopover } from '../WordLookupPopover';
+import { InlineTeacherCoachButton } from '../exam/InlineTeacherCoachButton';
 
 // Minimal YouTube IFrame API types
 interface YTPlayer {
@@ -1732,7 +1733,12 @@ export function DictationPlayerStudio({
                     controls
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
-                    onEnded={() => setIsPlaying(false)}
+                    onEnded={() => {
+                      setIsPlaying(false);
+                      if (autoLoop && !completedNow && !revealed) {
+                        setTimeout(() => playSegment(), 850);
+                      }
+                    }}
                     className="w-full h-10"
                   />
                 ) : loadingAudio ? (
@@ -2149,7 +2155,7 @@ export function DictationPlayerStudio({
                           }
                           onKeyDown={(e) => {
                             const pos = blankIndices.indexOf(idx);
-                            if (e.key === 'Tab') {
+                            if (e.key === 'Tab' && !e.shiftKey) {
                               e.preventDefault();
                               e.stopPropagation();
                               playSegment();
@@ -2313,7 +2319,7 @@ export function DictationPlayerStudio({
                             const selStart = inputEl.selectionStart ?? 0;
                             const selEnd = inputEl.selectionEnd ?? 0;
 
-                            if (e.key === 'Tab') {
+                            if (e.key === 'Tab' && !e.shiftKey) {
                               e.preventDefault();
                               e.stopPropagation();
                               playSegment();
@@ -2482,7 +2488,24 @@ export function DictationPlayerStudio({
                 <ShadowingPanel
                   key={currentSeg.id}
                   targetText={currentSeg.text}
+                  segmentDurationMs={Math.max(
+                    1200,
+                    Math.round(((currentSeg.end - currentSeg.start) / Math.max(0.5, playbackRate)) * 1000)
+                  )}
                   onReplayAudio={() => playSegment()}
+                />
+              )}
+
+              {/* THẦY HUY CONNECTED-SPEECH COACH (Explains linking / weak forms / misheard words) */}
+              {(revealed || completedNow) && (
+                <InlineTeacherCoachButton
+                  key={`dc_${currentSeg.id}`}
+                  mode="dictation_coach"
+                  targetSentence={currentSeg.text}
+                  studentTyped={
+                    mode === 'full' ? fullWords.filter(Boolean).join(' ') : undefined
+                  }
+                  viTranslation={currentVi || undefined}
                 />
               )}
 

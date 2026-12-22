@@ -45,4 +45,11 @@ contextBridge.exposeInMainWorld('wordnestDesktop', {
     startBridge: () => ipcRenderer.invoke('wordnest:tutor-start-bridge'),
     stopBridge: () => ipcRenderer.invoke('wordnest:tutor-stop-bridge'),
   },
+  pdfExams: {
+    list: () => ipcRenderer.invoke('wordnest:pdf-exams-list'),
+    save: (paper, bytes) => ipcRenderer.invoke('wordnest:pdf-exams-save', paper, bytes),
+    loadBytes: (storageId) => ipcRenderer.invoke('wordnest:pdf-exams-load-bytes', storageId),
+    remove: (examId, storageId) => ipcRenderer.invoke('wordnest:pdf-exams-remove', examId, storageId),
+    updateMeta: (examId, patch) => ipcRenderer.invoke('wordnest:pdf-exams-update-meta', examId, patch),
+  },
 });

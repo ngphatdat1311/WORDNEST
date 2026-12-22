@@ -25,6 +25,7 @@ import {
   Send,
   Settings2,
   Sparkles,
+  Square,
   Strikethrough,
   Volume2,
   VolumeX,
@@ -35,6 +36,7 @@ import {
   BilingualVoicePlayer,
   stripSpeechMarkup,
 } from '@/lib/bilingual-speech';
+import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
   gradeExamAttempt,
@@ -81,6 +83,7 @@ import { WordPaperEditor } from './WordPaperEditor';
 interface ExamStudioProps {
   exam: ExamPaper;
   initialMode: 'tutor' | 'mock';
+  initialQuestionId?: string;
   onBack: () => void;
 }
 
@@ -215,7 +218,7 @@ function extractTeachingStateUpdate(
   };
 }
 
-export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
+export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: ExamStudioProps) {
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
@@ -223,6 +226,33 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
   const showToast = useWordNestStore((s) => s.showToast);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const learnerLevel = useWordNestStore((s) => s.learnerLevel);
+  const words = useWordNestStore((s) => s.words);
+  const examMistakes = useWordNestStore((s) => s.examMistakes);
+
+  // Compact persistent Learner Profile fed to Thầy Huy so he remembers student weaknesses & FSRS leeches
+  const learnerProfile = useMemo(() => {
+    const leechWords = words
+      .filter((w) => isLeechWord(w))
+      .slice(0, 6)
+      .map((w) => w.word);
+    const skillCounts = new Map<string, number>();
+    for (const m of examMistakes.slice(0, 40)) {
+      for (const tag of m.skillTags || []) {
+        skillCounts.set(tag, (skillCounts.get(tag) || 0) + 1);
+      }
+    }
+    const weakSkills = Array.from(skillCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([tag]) => SKILL_TAG_LABELS_VI[tag] || tag);
+    return {
+      level: learnerLevel,
+      weakSkills,
+      leechWords,
+      recentMistakeCount: examMistakes.length,
+    };
+  }, [learnerLevel, words, examMistakes]);
 
   // Expanded / Fullscreen workspace (hide sidebar automatically)
   const [expandedWorkspace, setExpandedWorkspace] = useState(true);
@@ -247,7 +277,11 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
   const [typesettingLatex, setTypesettingLatex] = useState(false);
 
   const [mode, setMode] = useState<ExamMode>(initialMode);
-  const [qIndex, setQIndex] = useState(0);
+  const [qIndex, setQIndex] = useState(() => {
+    if (!initialQuestionId) return 0;
+    const found = exam.questions.findIndex((q) => q.id === initialQuestionId);
+    return found >= 0 ? found : 0;
+  });
   const [mobilePane, setMobilePane] = useState<'paper' | 'sheet'>('paper');
   const [rightFocus, setRightFocus] = useState<'balanced' | 'chat'>('balanced');
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -325,11 +359,22 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
 
   const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
   const tutorAbortRef = useRef<AbortController | null>(null);
+  const typesetAbortRef = useRef<AbortController | null>(null);
+  const scanAbortRef = useRef<AbortController | null>(null);
+  const sttAbortRef = useRef<AbortController | null>(null);
+  const speechRecRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const chatMessagesRef = useRef<TutorChatMessage[]>(chatMessages);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const seenPartsRef = useRef<Set<string>>(new Set());
   const answerChangeCountRef = useRef<Record<string, number>>({});
   const mountedRef = useRef(true);
+
+  useEffect(() => {
+    chatMessagesRef.current = chatMessages;
+  }, [chatMessages]);
 
   const currentQuestion: ExamQuestion = exam.questions[qIndex] || exam.questions[0];
   const hasPdfSource = Boolean(exam.pdfUrl || exam.pdfStorageId);
@@ -376,7 +421,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     }
   };
 
-  // Cleanup voice, abort, and fullscreen on unmount
+  // Cleanup voice (including AudioContext!), STT/MediaRecorder, fetches, and fullscreen on unmount
   useEffect(() => {
     mountedRef.current = true;
     startedAtRef.current = Date.now();
@@ -384,8 +429,28 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     voicePlayerRef.current = player;
     return () => {
       mountedRef.current = false;
-      player.stop();
+      player.dispose();
       tutorAbortRef.current?.abort();
+      typesetAbortRef.current?.abort();
+      scanAbortRef.current?.abort();
+      sttAbortRef.current?.abort();
+      try {
+        speechRecRef.current?.abort?.();
+        speechRecRef.current?.stop();
+      } catch {
+        // Ignore
+      }
+      speechRecRef.current = null;
+      try {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {
+        // Ignore
+      }
+      mediaRecorderRef.current = null;
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -618,6 +683,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
           headers,
           signal: controller.signal,
           body: JSON.stringify({
+            stream: true,
             examId: exam.id,
             questionId: params.question.id,
             persona: 'minh',
@@ -629,11 +695,12 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
             trigger: params.trigger,
             userAnswer: params.userAnswer,
             studentMessage: params.studentMessage,
-            chatHistory: chatMessages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+            chatHistory: chatMessagesRef.current.slice(-8).map((m) => ({ role: m.role, text: m.text })),
             pdfPageNumber: currentPageNum,
             pdfPageText: pageText || undefined,
             pdfPageImageBase64: pageImageBase64,
             studentWorkspace,
+            learnerProfile,
             customExamContext: exam.isCustomPdf
               ? {
                   title: exam.title,
@@ -646,6 +713,188 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
               : undefined,
           }),
         });
+
+        if (!mountedRef.current || controller.signal.aborted) return;
+
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+        // Real-time NDJSON streaming path: live text deltas + clause-by-clause TTS!
+        if (res.ok && contentType.includes('application/x-ndjson') && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let ndBuf = '';
+          let streamMsgId: string | null = null;
+          let streamedText = '';
+          let voiceStreamToken: number | null = null;
+          let finalData: {
+            actions?: TeachingAction[];
+            summaryText?: string;
+            replyChips?: string[];
+            provider?: string;
+            latencyMs?: number;
+          } | null = null;
+
+          const ensureVoiceStream = () => {
+            if (!params.allowVoice || !teacherSettings.voiceEnabled) return null;
+            if (voiceStreamToken === null && voicePlayerRef.current) {
+              voiceStreamToken = voicePlayerRef.current.beginStream({
+                persona: 'minh',
+                voiceId: teacherSettings.voiceId || 'andrew_multi',
+                vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
+                rate: teacherSettings.voiceRate,
+                onMouthLevel: (lvl) => {
+                  if (mountedRef.current) setMouthLevel(lvl);
+                },
+                onSpeakingChange: (isSpk) => {
+                  if (mountedRef.current) setSpeaking(isSpk);
+                },
+              });
+            }
+            return voiceStreamToken;
+          };
+
+          const processNdLine = (line: string) => {
+            const trimmed = line.trim();
+            if (!trimmed) return;
+            let ev: Record<string, unknown>;
+            try {
+              ev = JSON.parse(trimmed) as Record<string, unknown>;
+            } catch {
+              return;
+            }
+            if (!mountedRef.current || controller.signal.aborted) return;
+
+            if (ev.type === 'delta' && typeof ev.text === 'string' && ev.text) {
+              streamedText += ev.text;
+              setThinking(false);
+              setAvatarEmotion('explaining');
+              setCaptionText(streamedText);
+              if (params.recordInChat) {
+                if (!streamMsgId) {
+                  streamMsgId = `t_${Date.now()}`;
+                  const createdId = streamMsgId;
+                  const snapshot = streamedText;
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      id: createdId,
+                      role: 'teacher',
+                      text: snapshot,
+                      spokenText: snapshot,
+                      replyChips: DEFAULT_STARTER_CHIPS,
+                      proactive: params.trigger.startsWith('proactive'),
+                      createdAt: new Date().toISOString(),
+                    },
+                  ]);
+                } else {
+                  const targetId = streamMsgId;
+                  const snapshot = streamedText;
+                  setChatMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === targetId ? { ...m, text: snapshot, spokenText: snapshot } : m
+                    )
+                  );
+                }
+              }
+            } else if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
+              const tok = ensureVoiceStream();
+              if (tok !== null) {
+                voicePlayerRef.current?.enqueueClause(ev.text, tok);
+              }
+            } else if (ev.type === 'done') {
+              finalData = {
+                actions: Array.isArray(ev.actions) ? (ev.actions as TeachingAction[]) : [],
+                summaryText: typeof ev.summaryText === 'string' ? ev.summaryText : '',
+                replyChips: Array.isArray(ev.replyChips) ? (ev.replyChips as string[]) : [],
+                provider: typeof ev.provider === 'string' ? ev.provider : undefined,
+                latencyMs: typeof ev.latencyMs === 'number' ? ev.latencyMs : undefined,
+              };
+            }
+          };
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              ndBuf += decoder.decode(value, { stream: true });
+              const lines = ndBuf.split(/\r?\n/);
+              ndBuf = lines.pop() || '';
+              for (const line of lines) processNdLine(line);
+            }
+            if (ndBuf.trim()) processNdLine(ndBuf);
+          } finally {
+            if (voiceStreamToken !== null) {
+              voicePlayerRef.current?.endStream(voiceStreamToken);
+            }
+          }
+
+          if (!mountedRef.current || controller.signal.aborted) return;
+
+          const donePayload = finalData as {
+            actions?: TeachingAction[];
+            summaryText?: string;
+            replyChips?: string[];
+            provider?: string;
+            latencyMs?: number;
+          } | null;
+          const finalActions = donePayload?.actions || [];
+          if (finalActions.length > 0) {
+            applyTeachingActions(finalActions, {
+              allowVoice: params.allowVoice && voiceStreamToken === null,
+              replaceAnnotations: params.replaceAnnotations,
+              question: params.question,
+            });
+          } else if (!streamedText) {
+            setAvatarEmotion('idle');
+            return;
+          }
+
+          const spokenJoin = finalActions
+            .filter((a): a is Extract<TeachingAction, { type: 'speak' }> => a.type === 'speak')
+            .map((a) => a.text)
+            .join(' ');
+          const display = stripSpeechMarkup(spokenJoin || donePayload?.summaryText || streamedText);
+          const finalChips =
+            Array.isArray(donePayload?.replyChips) && donePayload.replyChips.length > 0
+              ? donePayload.replyChips
+              : DEFAULT_STARTER_CHIPS;
+
+          if (params.recordInChat && display) {
+            if (streamMsgId) {
+              const targetId = streamMsgId;
+              setChatMessages((prev) =>
+                prev.map((m) =>
+                  m.id === targetId
+                    ? {
+                        ...m,
+                        text: display,
+                        spokenText: spokenJoin || display,
+                        replyChips: finalChips,
+                        provider: donePayload?.provider,
+                        latencyMs: donePayload?.latencyMs,
+                      }
+                    : m
+                )
+              );
+            } else {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  id: `t_${Date.now()}`,
+                  role: 'teacher',
+                  text: display,
+                  spokenText: spokenJoin || display,
+                  replyChips: finalChips,
+                  provider: donePayload?.provider,
+                  latencyMs: donePayload?.latencyMs,
+                  proactive: params.trigger.startsWith('proactive'),
+                  createdAt: new Date().toISOString(),
+                },
+              ]);
+            }
+          }
+          return;
+        }
 
         const data = (await res.json().catch(() => null)) as {
           actions?: TeachingAction[];
@@ -723,7 +972,11 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
       teacherSettings.speedProfile,
       teacherSettings.localEndpoint,
       teacherSettings.localModel,
-      chatMessages,
+      teacherSettings.voiceEnabled,
+      teacherSettings.voiceId,
+      teacherSettings.vieneuVoice,
+      teacherSettings.voiceRate,
+      learnerProfile,
       activePdfPage,
       ocrPagesText,
       pdfInfo,
@@ -812,6 +1065,8 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
         : `Thầy ơi mình vừa bôi đen đoạn "${payload.quote}" trên đề. Chỗ này liên quan sao tới câu ${currentQuestion.number} vậy thầy?`;
 
       pushStudentAction(`Hỏi thầy về "${payload.quote.slice(0, 45)}"`);
+      // On mobile/tablet where Paper & Answer/Chat panes are tabbed, switch to chat pane so user sees Thầy Huy reply immediately
+      setMobilePane('sheet');
       setChatMessages((prev) => [
         ...prev,
         {
@@ -846,6 +1101,9 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
 
   // Convert an uploaded custom PDF into crisp LaTeX right from the studio!
   const handleAiTypesetCustomPdf = useCallback(async () => {
+    typesetAbortRef.current?.abort();
+    const controller = new AbortController();
+    typesetAbortRef.current = controller;
     setTypesettingLatex(true);
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -854,7 +1112,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
 
       const pagesText: Array<{ page: number; text: string }> = [];
       const pageCount = pdfInfo?.pageCount || exam.pdfPageCount || 1;
-      for (let p = 1; p <= Math.min(6, pageCount); p++) {
+      for (let p = 1; p <= Math.min(8, pageCount); p++) {
         pagesText.push({
           page: p,
           text: ocrPagesText[p] || pdfInfo?.pagesText?.[p] || '',
@@ -870,6 +1128,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
       const res = await fetch('/api/exam-latex-typeset', {
         method: 'POST',
         headers,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
         body: JSON.stringify({
           title: exam.title,
           track: exam.track,
@@ -880,9 +1139,13 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
       const data = (await res.json().catch(() => null)) as {
         latexSource?: string;
         note?: string;
+        truncated?: boolean;
+        processedPages?: number;
+        totalPages?: number;
         error?: string;
       } | null;
 
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (!res.ok || !data?.latexSource) {
         showToast(data?.error || 'Không thể biên tập LaTeX lúc này.', 'error');
         return;
@@ -893,14 +1156,23 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
       if (exam.isCustomPdf) {
         await updateCustomPdfLatex(exam.id, data.latexSource);
       }
+      if (!mountedRef.current) return;
+      const truncNote =
+        data.truncated || pageCount > 8
+          ? ` (hiển thị ${data.processedPages || Math.min(8, pageCount)}/${pageCount} trang đầu — mở Bản gốc PDF để xem toàn bộ)`
+          : '';
       showToast(
-        data.note || 'Đã biên tập xong đề thi chuẩn LaTeX — bạn thao tác như Word luôn nhé!',
+        (data.note || 'Đã biên tập xong đề thi chuẩn LaTeX — bạn thao tác như Word luôn nhé!') + truncNote,
         'success'
       );
-    } catch {
-      showToast('Lỗi kết nối khi biên tập LaTeX.', 'error');
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+      if (mountedRef.current) showToast('Lỗi kết nối khi biên tập LaTeX.', 'error');
     } finally {
-      if (mountedRef.current) setTypesettingLatex(false);
+      if (mountedRef.current && typesetAbortRef.current === controller) {
+        typesetAbortRef.current = null;
+        setTypesettingLatex(false);
+      }
     }
   }, [
     exam.id,
@@ -929,6 +1201,9 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
   // AI OCR Scan for PDF original view
   const handleScanPdfPage = useCallback(
     async (pageNumber: number, imageBase64: string) => {
+      scanAbortRef.current?.abort();
+      const controller = new AbortController();
+      scanAbortRef.current = controller;
       setScanningPage(pageNumber);
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -938,6 +1213,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
         const res = await fetch('/api/exam-pdf-scan', {
           method: 'POST',
           headers,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
           body: JSON.stringify({
             pageNumber,
             pageImageBase64: imageBase64,
@@ -945,6 +1221,7 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
           }),
         });
         const data = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+        if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok || !data?.text) {
           showToast(data?.error || 'Không thể quét trang scan lúc này.', 'error');
           return;
@@ -953,11 +1230,15 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
         if (exam.isCustomPdf) {
           await updateCustomPdfOcrText(exam.id, pageNumber, data.text);
         }
-        showToast(`AI đã đọc xong Trang ${pageNumber}!`, 'success');
-      } catch {
-        showToast('Lỗi kết nối khi quét PDF.', 'error');
+        if (mountedRef.current) showToast(`AI đã đọc xong Trang ${pageNumber}!`, 'success');
+      } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+        if (mountedRef.current) showToast('Lỗi kết nối khi quét PDF.', 'error');
       } finally {
-        if (mountedRef.current) setScanningPage(null);
+        if (mountedRef.current && scanAbortRef.current === controller) {
+          scanAbortRef.current = null;
+          setScanningPage(null);
+        }
       }
     },
     [exam.id, exam.isCustomPdf, exam.track, geminiApiKey, showToast]
@@ -1030,20 +1311,26 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     ]
   );
 
-  // Countdown timer
+  const handleSubmitExamRef = useRef(handleSubmitExam);
+  useEffect(() => {
+    handleSubmitExamRef.current = handleSubmitExam;
+  }, [handleSubmitExam]);
+
+  // Drift-free countdown timer (never tears down interval when answers change; no side effects inside state updater)
   useEffect(() => {
     if (mode === 'review') return;
     const timer = setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          if (mode === 'mock') handleSubmitExam(true);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [mode, handleSubmitExam]);
+  }, [mode]);
+
+  // Auto-submit cleanly in an effect once mock exam reaches 00:00
+  useEffect(() => {
+    if (mode === 'mock' && remainingSec === 0 && !submittedRef.current) {
+      handleSubmitExamRef.current(true);
+    }
+  }, [mode, remainingSec]);
 
   // Proactive Companion Trigger #1: Entering a new Part
   useEffect(() => {
@@ -1083,6 +1370,16 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [chatMessages.length, thinking]);
 
+  // Draft typing handler for gap_fill inputs (updates local state without spamming AI Teacher per keystroke)
+  const handleGapDraftChange = useCallback(
+    (idx: number, q: ExamQuestion, val: string) => {
+      if (mode === 'review') return;
+      setQIndex(idx);
+      setAnswers((prev) => ({ ...prev, [q.id]: val }));
+    },
+    [mode]
+  );
+
   const handleSelectAnswer = useCallback(
     (idx: number, q: ExamQuestion, val: string) => {
       if (mode === 'review') return;
@@ -1119,11 +1416,12 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     [mode, exam.isCustomPdf, teacherSettings.companionLevel, pushStudentAction, requestTeacherTurn]
   );
 
-  // Fast keyboard ticking (A/B/C/D for MCQ, T/F/N for TFNG) when not typing in an input
+  // Fast keyboard ticking (A/B/C/D for MCQ, T/F/N for TFNG) when not typing in an input or inside an open dialog
   useEffect(() => {
     if (mode === 'review') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -1241,68 +1539,230 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
     });
   };
 
-  const handleVoiceMicInput = () => {
+  const handleVoiceMicInput = async () => {
     if (mode === 'mock') return;
+
+    // Toggle OFF cleanly if already listening (either Web Speech OR MediaRecorder STT)
+    if (listeningMic) {
+      if (speechRecRef.current) {
+        try {
+          speechRecRef.current.stop();
+        } catch {
+          // Ignore
+        }
+        speechRecRef.current = null;
+        setListeningMic(false);
+        setAvatarEmotion('idle');
+        return;
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          setListeningMic(false);
+        }
+        return;
+      }
+      setListeningMic(false);
+      return;
+    }
+
+    stopSpeaking();
+
+    const isElectronDesktop =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { wordnestDesktop?: { isDesktop?: boolean } }).wordnestDesktop?.isDesktop);
+
     const SpeechRec =
-      typeof window !== 'undefined'
+      typeof window !== 'undefined' && !isElectronDesktop
         ? (window as unknown as {
             SpeechRecognition?: new () => {
               lang: string;
               interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-              onerror: (() => void) | null;
+              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
+              onerror: ((e?: { error?: string }) => void) | null;
               onend: (() => void) | null;
               start: () => void;
               stop: () => void;
+              abort?: () => void;
             };
             webkitSpeechRecognition?: new () => {
               lang: string;
               interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-              onerror: (() => void) | null;
+              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
+              onerror: ((e?: { error?: string }) => void) | null;
               onend: (() => void) | null;
               start: () => void;
               stop: () => void;
+              abort?: () => void;
             };
           }).SpeechRecognition ||
           (window as unknown as {
             webkitSpeechRecognition?: new () => {
               lang: string;
               interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-              onerror: (() => void) | null;
+              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
+              onerror: ((e?: { error?: string }) => void) | null;
               onend: (() => void) | null;
               start: () => void;
               stop: () => void;
+              abort?: () => void;
             };
           }).webkitSpeechRecognition
         : undefined;
 
+    // On Electron Desktop (where Chromium lacks Google Speech API keys) or browsers without Web Speech,
+    // use MediaRecorder -> /api/tutor-stt (Gemini Bilingual VI+EN audio transcription)!
     if (!SpeechRec) {
-      showToast('Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói — bạn gõ chat nhé!', 'default');
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Thầy Huy nhé!', 'default');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!mountedRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        mediaStreamRef.current = stream;
+        const chunks: BlobPart[] = [];
+        const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : MediaRecorder.isTypeSupported('audio/webm')
+            ? 'audio/webm'
+            : '';
+        const recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+        mediaRecorderRef.current = recorder;
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          mediaStreamRef.current = null;
+          mediaRecorderRef.current = null;
+          if (!mountedRef.current) return;
+          setListeningMic(false);
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (blob.size < 400) {
+            setAvatarEmotion('idle');
+            return;
+          }
+
+          sttAbortRef.current?.abort();
+          const controller = new AbortController();
+          sttAbortRef.current = controller;
+          setThinking(true);
+          setAvatarEmotion('thinking');
+          try {
+            const form = new FormData();
+            form.append('audio', blob, 'question.webm');
+            const headers: Record<string, string> = {};
+            const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+            if (cleanKey) headers['x-gemini-key'] = cleanKey;
+
+            const res = await fetch('/api/tutor-stt', {
+              method: 'POST',
+              headers,
+              body: form,
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18_000)]),
+            });
+            const data = (await res.json().catch(() => null)) as {
+              transcript?: string;
+              error?: string;
+            } | null;
+            if (!mountedRef.current || controller.signal.aborted) return;
+            if (!res.ok) {
+              setThinking(false);
+              setAvatarEmotion('idle');
+              showToast(data?.error || 'Không thể nhận diện giọng nói lúc này.', 'error');
+              return;
+            }
+            const spoken = (data?.transcript || '').trim();
+            setThinking(false);
+            if (spoken) {
+              handleSendStudentChat(spoken);
+            } else {
+              setAvatarEmotion('idle');
+              showToast('Chưa nghe rõ giọng nói — bạn nói gần mic hơn một chút nhé!', 'default');
+            }
+          } catch (err) {
+            if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+            if (mountedRef.current) {
+              setThinking(false);
+              setAvatarEmotion('idle');
+              showToast('Lỗi kết nối nhận diện giọng nói.', 'error');
+            }
+          } finally {
+            if (sttAbortRef.current === controller) sttAbortRef.current = null;
+          }
+        };
+
+        setListeningMic(true);
+        setAvatarEmotion('listening');
+        showToast('Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Thầy Huy!', 'default');
+        recorder.start();
+      } catch {
+        setListeningMic(false);
+        setAvatarEmotion('idle');
+        showToast('Không mở được Micro (hãy kiểm tra quyền truy cập Micro của máy).', 'error');
+      }
       return;
     }
 
-    stopSpeaking();
     setListeningMic(true);
     setAvatarEmotion('listening');
     try {
       const rec = new SpeechRec();
+      speechRecRef.current = rec;
       rec.lang = 'vi-VN';
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.onresult = (e) => {
-        const spoken = e.results?.[0]?.[0]?.transcript?.trim();
-        setListeningMic(false);
-        if (spoken) handleSendStudentChat(spoken);
+        if (!mountedRef.current) return;
+        let interim = '';
+        let finalText = '';
+        for (let i = 0; i < e.results.length; i++) {
+          const item = e.results[i];
+          const text = item?.[0]?.transcript || '';
+          if (item?.isFinal) finalText += text;
+          else interim += text;
+        }
+        if (interim.trim()) {
+          setChatInput(interim.trim());
+        }
+        if (finalText.trim()) {
+          speechRecRef.current = null;
+          setListeningMic(false);
+          setChatInput('');
+          handleSendStudentChat(finalText.trim());
+        }
       };
-      rec.onerror = () => {
+      rec.onerror = (ev) => {
+        speechRecRef.current = null;
+        if (!mountedRef.current) return;
         setListeningMic(false);
         setAvatarEmotion('idle');
+        const code = ev?.error || '';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          showToast('Trình duyệt chưa được cấp quyền Micro.', 'error');
+        } else if (code === 'network') {
+          showToast('Dịch vụ nhận diện giọng nói trình duyệt đang gián đoạn — hãy thử gõ chat nhé.', 'error');
+        } else if (code && code !== 'aborted' && code !== 'no-speech') {
+          showToast('Chưa nhận diện được giọng nói, bạn thử lại nhé!', 'default');
+        }
       };
-      rec.onend = () => setListeningMic(false);
+      rec.onend = () => {
+        speechRecRef.current = null;
+        if (mountedRef.current) setListeningMic(false);
+      };
       rec.start();
     } catch {
+      speechRecRef.current = null;
       setListeningMic(false);
+      setAvatarEmotion('idle');
     }
   };
 
@@ -1665,6 +2125,11 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
                   scanningPage={scanningPage}
                   onStudentHighlightsChange={setStudentHighlights}
                   onHighlightCreated={handlePdfHighlightCreated}
+                  onHighlightNoteSaved={(hl) => {
+                    if (hl.note?.trim()) {
+                      pushStudentAction(`Ghi chú PDF Trang ${hl.page}: "${hl.note.trim().slice(0, 60)}"`);
+                    }
+                  }}
                   onAskTeacherSelection={(p) => handleAskTeacherSelection(p)}
                   onScanPageRequest={handleScanPdfPage}
                   onExtractedInfo={handleExtractedInfo}
@@ -1925,9 +2390,15 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
                                 value={userVal}
                                 disabled={mode === 'review'}
                                 onFocus={() => setQIndex(idx)}
-                                onChange={(e) => handleSelectAnswer(idx, q, e.target.value)}
+                                onChange={(e) => handleGapDraftChange(idx, q, e.target.value)}
+                                onBlur={(e) => {
+                                  const committed = e.target.value.trim();
+                                  if (committed) handleSelectAnswer(idx, q, committed);
+                                }}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
+                                    const committed = e.currentTarget.value.trim();
+                                    if (committed) handleSelectAnswer(idx, q, committed);
                                     const nextQ = exam.questions[idx + 1];
                                     if (nextQ) {
                                       setQIndex(idx + 1);
@@ -2184,9 +2655,11 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
                       className="p-1.5 rounded-lg border hover:opacity-80 cursor-pointer"
                       style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                       title={speaking ? 'Dừng nói' : teacherSettings.voiceEnabled ? 'Tắt giọng' : 'Bật giọng'}
-                      aria-label="Bật tắt giọng đọc"
+                      aria-label={speaking ? 'Dừng giọng nói Thầy Huy' : 'Bật tắt giọng đọc'}
                     >
-                      {teacherSettings.voiceEnabled ? (
+                      {speaking ? (
+                        <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
+                      ) : teacherSettings.voiceEnabled ? (
                         <Volume2 className="w-3.5 h-3.5" style={{ color: persona.accentColor }} />
                       ) : (
                         <VolumeX className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
@@ -2233,7 +2706,26 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
                           border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
                         }}
                       >
-                        {msg.text}
+                        <div>{msg.text}</div>
+                        {msg.role === 'teacher' && (msg.spokenText || msg.text) && (
+                          <div className="mt-1.5 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => speakUtterance(msg.spokenText || msg.text, true)}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md hover:opacity-80 cursor-pointer"
+                              style={{ color: persona.accentColor, backgroundColor: 'var(--card)' }}
+                              title="Nghe lại lời Thầy Huy giảng"
+                            >
+                              <Volume2 className="w-2.5 h-2.5" />
+                              Nghe lại
+                            </button>
+                            {msg.latencyMs ? (
+                              <span className="text-[9px]" style={{ color: 'var(--text3)' }}>
+                                {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -2327,28 +2819,34 @@ export function ExamStudio({ exam, initialMode, onBack }: ExamStudioProps) {
         </section>
       </div>
 
-      {/* Optional Floating Avatar ONLY if user explicitly picks "follow" mode */}
-      {teacherActive && teacherSettings.avatarPlacement === 'follow' && (
-        <TeacherAvatar
-          persona="minh"
-          emotion={avatarEmotion}
-          mouthLevel={mouthLevel}
-          speaking={speaking}
-          thinking={thinking}
-          captionText={captionText}
-          placement="follow"
-          activeAnchorId={activeAnchorId}
-          voiceEnabled={teacherSettings.voiceEnabled}
-          onToggleVoice={() => {
-            if (speaking) stopSpeaking();
-            else updateTeacherSettings({ voiceEnabled: !teacherSettings.voiceEnabled });
-          }}
-          onStopSpeaking={stopSpeaking}
-          onFocusChat={() => chatInputRef.current?.focus()}
-          onOpenSettings={() => setShowSettingsModal(true)}
-          onCyclePlacement={() => updateTeacherSettings({ avatarPlacement: 'pinned' })}
-        />
-      )}
+      {/* Optional Floating Avatar if user picks "follow" or compact "badge" mode */}
+      {teacherActive &&
+        (teacherSettings.avatarPlacement === 'follow' || teacherSettings.avatarPlacement === 'badge') && (
+          <TeacherAvatar
+            persona="minh"
+            emotion={avatarEmotion}
+            mouthLevel={mouthLevel}
+            speaking={speaking}
+            thinking={thinking}
+            captionText={captionText}
+            placement={teacherSettings.avatarPlacement}
+            activeAnchorId={activeAnchorId}
+            voiceEnabled={teacherSettings.voiceEnabled}
+            onToggleVoice={() => {
+              if (speaking) stopSpeaking();
+              else updateTeacherSettings({ voiceEnabled: !teacherSettings.voiceEnabled });
+            }}
+            onStopSpeaking={stopSpeaking}
+            onFocusChat={() => chatInputRef.current?.focus()}
+            onOpenSettings={() => setShowSettingsModal(true)}
+            onCyclePlacement={() =>
+              updateTeacherSettings({
+                avatarPlacement:
+                  teacherSettings.avatarPlacement === 'follow' ? 'badge' : 'pinned',
+              })
+            }
+          />
+        )}
 
       {/* Word Lookup Popover on Double-Click */}
       {lookupCtx && (

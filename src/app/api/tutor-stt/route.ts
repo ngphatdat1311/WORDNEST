@@ -1,0 +1,149 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  buildGeminiGenerateUrl,
+  GEMINI_MULTIMODAL_MODELS,
+  isNonRetryableGeminiStatus,
+} from '@/lib/ai-models';
+import {
+  getClientIp,
+  resolveGeminiApiKey,
+  SlidingWindowRateLimiter,
+} from '@/lib/server-cache';
+
+export const runtime = 'nodejs';
+export const maxDuration = 20;
+
+const tutorSttLimiter = new SlidingWindowRateLimiter(30, 60_000);
+const MAX_AUDIO_BYTES = 6 * 1024 * 1024; // 6MB (~2 min opus/webm)
+
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/flac',
+]);
+
+function normalizeAudioMime(raw: string): string {
+  const base = (raw || 'audio/webm').split(';')[0].trim().toLowerCase();
+  if (ALLOWED_AUDIO_MIMES.has(base)) return base;
+  return 'audio/webm';
+}
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const rl = tutorSttLimiter.allow(ip);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Bạn ghi âm hơi nhanh, vui lòng chờ vài giây.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+    );
+  }
+
+  const keyInfo = resolveGeminiApiKey(request.headers);
+  if (keyInfo.invalidHeaderKey) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza...).' },
+      { status: 400 }
+    );
+  }
+  if (!keyInfo.apiKey) {
+    return NextResponse.json(
+      {
+        error:
+          'Cần cấu hình Gemini API Key (trong Tiến Độ & Đồng Bộ) để dùng Micro AI song ngữ Việt–Anh trên Desktop.',
+      },
+      { status: 400 }
+    );
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: 'Dữ liệu âm thanh không hợp lệ.' }, { status: 400 });
+  }
+
+  const file = form.get('audio');
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: 'Không nhận được đoạn ghi âm nào.' }, { status: 400 });
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
+  }
+
+  const mimeType = normalizeAudioMime(file.type);
+  const base64Audio = Buffer.from(await file.arrayBuffer()).toString('base64');
+  const deadlineMs = Date.now() + 17_000;
+
+  const instruction = `Transcribe the learner's short spoken question/reply faithfully.
+The speaker is a Vietnamese student discussing an English IELTS/TOEIC exam with their tutor and naturally code-switches between Vietnamese and English words (e.g. "Thầy ơi câu 3 chọn FALSE hay NOT GIVEN vì từ resilient...").
+Rules:
+1. Preserve exact Vietnamese with proper diacritics AND exact English terms/letters (TRUE, FALSE, NOT GIVEN, A, B, C, D, English vocabulary).
+2. Return ONLY the clean plain-text transcript with zero commentary, quotes, or timestamps.
+3. If the audio is silent or unintelligible noise, return an empty string.`;
+
+  for (const model of GEMINI_MULTIMODAL_MODELS) {
+    if (request.signal.aborted) {
+      return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499 });
+    }
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 1500) break;
+
+    try {
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': keyInfo.apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: instruction },
+                { inlineData: { mimeType, data: base64Audio } },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.0,
+            maxOutputTokens: 256,
+          },
+        }),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
+      });
+
+      if (isNonRetryableGeminiStatus(res.status)) {
+        return NextResponse.json(
+          { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
+          { status: res.status }
+        );
+      }
+      if (!res.ok) continue;
+
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const transcript = (json.candidates?.[0]?.content?.parts?.[0]?.text || '')
+        .replace(/^["'`]+|["'`]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      return NextResponse.json({
+        transcript,
+        provider: `gemini:${model}`,
+      });
+    } catch {
+      continue;
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Không thể nhận diện giọng nói lúc này. Bạn thử nói lại hoặc gõ câu hỏi nhé.' },
+    { status: 502 }
+  );
+}

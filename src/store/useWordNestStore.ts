@@ -852,6 +852,8 @@ export const useWordNestStore = create<WordNestState>()(
           quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
           airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
           dictationProgress: {},
+          examHistory: [],
+          examMistakes: [],
         }));
         get().showToast('Đã đặt lại toàn bộ tiến độ học tập', 'success');
       },
@@ -1043,7 +1045,7 @@ export const useWordNestStore = create<WordNestState>()(
       exportBackup: () => {
         const s = get();
         return {
-          version: '2.7.2',
+          version: '2.8.0',
           exportedAt: new Date().toISOString(),
           words: s.words,
           folders: s.folders,
@@ -1059,6 +1061,7 @@ export const useWordNestStore = create<WordNestState>()(
           dictationProgress: s.dictationProgress,
           examHistory: s.examHistory,
           examMistakes: s.examMistakes,
+          teacherSettings: s.teacherSettings,
         };
       },
 
@@ -1073,6 +1076,9 @@ export const useWordNestStore = create<WordNestState>()(
         let incomingDailyGoal: number | undefined;
         let incomingCustomLessons: DictationLesson[] | undefined;
         let incomingDictationProgress: Record<string, DictationLessonProgress> | undefined;
+        let incomingExamHistory: ExamAttemptSummary[] | undefined;
+        let incomingExamMistakes: ExamMistakeRecord[] | undefined;
+        let incomingTeacherSettings: Partial<TeacherSettings> | undefined;
 
         if (Array.isArray(raw)) {
           rawWords = raw;
@@ -1137,6 +1143,31 @@ export const useWordNestStore = create<WordNestState>()(
           if (obj.dictationProgress && typeof obj.dictationProgress === 'object') {
             incomingDictationProgress = obj.dictationProgress;
           }
+          if (Array.isArray(obj.examHistory)) {
+            incomingExamHistory = obj.examHistory
+              .filter(
+                (h): h is ExamAttemptSummary =>
+                  Boolean(h) &&
+                  typeof h === 'object' &&
+                  typeof h.id === 'string' &&
+                  typeof h.examId === 'string'
+              )
+              .slice(0, 60);
+          }
+          if (Array.isArray(obj.examMistakes)) {
+            incomingExamMistakes = obj.examMistakes
+              .filter(
+                (m): m is ExamMistakeRecord =>
+                  Boolean(m) &&
+                  typeof m === 'object' &&
+                  typeof m.examId === 'string' &&
+                  typeof m.questionId === 'string'
+              )
+              .slice(0, 120);
+          }
+          if (obj.teacherSettings && typeof obj.teacherSettings === 'object') {
+            incomingTeacherSettings = obj.teacherSettings;
+          }
         }
 
         const normalized = rawWords
@@ -1181,6 +1212,11 @@ export const useWordNestStore = create<WordNestState>()(
             dailyGoal: incomingDailyGoal ?? s.dailyGoal,
             customLessons: incomingCustomLessons ?? s.customLessons,
             dictationProgress: incomingDictationProgress ?? s.dictationProgress,
+            examHistory: incomingExamHistory ?? s.examHistory,
+            examMistakes: incomingExamMistakes ?? s.examMistakes,
+            teacherSettings: incomingTeacherSettings
+              ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...incomingTeacherSettings }
+              : s.teacherSettings,
           }));
           return { imported: dedupedWords.length, skipped: rawWords.length - dedupedWords.length };
         }
@@ -1200,6 +1236,9 @@ export const useWordNestStore = create<WordNestState>()(
           dailyGoal: incomingDailyGoal,
           customLessons: incomingCustomLessons,
           dictationProgress: incomingDictationProgress,
+          examHistory: incomingExamHistory,
+          examMistakes: incomingExamMistakes,
+          teacherSettings: incomingTeacherSettings,
         });
 
         const mergedWords = merged.words
@@ -1225,6 +1264,11 @@ export const useWordNestStore = create<WordNestState>()(
               )
             : s.customLessons,
           dictationProgress: merged.dictationProgress ?? s.dictationProgress,
+          examHistory: merged.examHistory ?? s.examHistory,
+          examMistakes: merged.examMistakes ?? s.examMistakes,
+          teacherSettings: merged.teacherSettings
+            ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...merged.teacherSettings }
+            : s.teacherSettings,
         }));
 
         void invalidCount;

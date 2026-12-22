@@ -120,7 +120,7 @@ async function run() {
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: 'Vào Trang chủ' }).click();
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS [1/6] Onboarding Wizard 3-step flow & starter pack import');
+    console.log('PASS [1/8] Onboarding Wizard 3-step flow & starter pack import');
 
     // 2. Navigate across all core tabs on Desktop
     await page.getByRole('button', { name: /Flashcard/i }).first().click();
@@ -132,7 +132,7 @@ async function run() {
     const goodBtn = page.getByRole('button', { name: /^Tốt/ });
     await goodBtn.waitFor({ timeout: 5000 });
     await goodBtn.click();
-    console.log('PASS [2/6] Flashcard FSRS v5 flip, retrievability badge & rating');
+    console.log('PASS [2/8] Flashcard FSRS v5 flip, retrievability badge & rating');
 
     // Check EVERY secondary tab renders cleanly (no silent skips!)
     for (const label of [
@@ -151,7 +151,7 @@ async function run() {
     }
     // Verify Onboarding re-launcher exists in Progress view
     await page.getByRole('button', { name: 'Thiết lập lại lộ trình' }).waitFor({ timeout: 8000 });
-    console.log('PASS [3/6] All secondary code-split tabs render cleanly');
+    console.log('PASS [3/8] All secondary code-split tabs render cleanly');
 
     // 4. Command Palette (Ctrl+K) — also verify typing "1" in Quiz does not leak through modal
     await page.getByRole('button', { name: /Quiz Trắc Nghiệm/i }).first().click();
@@ -166,7 +166,7 @@ async function run() {
       0,
       'Typing "1" in CommandPalette must NOT answer Quiz behind the modal'
     );
-    console.log('PASS [4/6] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
+    console.log('PASS [4/8] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
 
     // 5. Dictation Library -> Lazy-load curated lesson JSON -> Studio + Per-Word Editable Inline Typing + Unikey Guard
     await page.getByRole('button', { name: /Nghe YouTube/i }).first().click();
@@ -187,7 +187,7 @@ async function run() {
     await word0.click();
     await word0.fill('on');
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
-    console.log('PASS [5/6] Dictation per-word inline editing & Unikey Auto-English Guard');
+    console.log('PASS [5/8] Dictation per-word inline editing & Unikey Auto-English Guard');
 
     // 6. Word · LaTeX Exam Studio + Spacious Answer Sheet + 1-click Original PDF toggle
     await page.getByRole('button', { name: /Luyện Đề/i }).first().click();
@@ -213,9 +213,19 @@ async function run() {
     await page.getByRole('button', { name: /Nộp bài \(1\/10\)/ }).click();
     await page.getByText(/Band \d\.\d/).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
-    console.log('PASS [6/7] Word/LaTeX Paper + Spacious Answer Sheet + Original PDF toggle pass cleanly');
+    console.log('PASS [6/8] Word/LaTeX Paper + Spacious Answer Sheet + Original PDF toggle pass cleanly');
 
-    // 7. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
+    // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
+    await page.getByRole('button', { name: /Luyện Speaking 1-1/i }).click();
+    await page.getByText(/Kèm 1-1 IELTS Speaking & Writing cùng Thầy Huy/i).waitFor({ timeout: 8000 });
+    await page.getByText(/IELTS Speaking Part 1/i).first().waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: /Writing 1-1/i }).click();
+    await page.getByText(/IELTS Writing Task 2/i).first().waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: /Quay lại Phòng Đề/i }).click();
+    await page.locator('[data-testid="exam-card"]').first().waitFor({ timeout: 5000 });
+    console.log('PASS [7/8] IELTS Speaking & Writing 1-1 Studio renders & switches cleanly');
+
+    // 8. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /Trang chủ/i }).first().click();
     await page.waitForTimeout(300);
@@ -237,11 +247,11 @@ async function run() {
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [7/7] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [8/8] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);
-    console.log('\nALL 7 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
+    console.log('\nALL 8 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');

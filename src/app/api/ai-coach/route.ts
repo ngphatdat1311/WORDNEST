@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  buildGeminiGenerateUrl,
+  GEMINI_FAST_MODELS,
+  isNonRetryableGeminiStatus,
+} from '@/lib/ai-models';
+import {
   getClientIp,
   getLemmaCandidates,
   readRequestTextWithByteLimit,
@@ -52,7 +57,11 @@ function containsTargetWord(sentence: string, targetWord: string): boolean {
       ? cleanTarget.slice(0, -1)
       : cleanTarget;
   if (stem.length >= 4) {
-    const stemRe = new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(stem)}[\\p{L}]*(?![\\p{L}\\p{N}_])`, 'iu');
+    // Only allow inflectional endings so "create" never falsely matches "creature"
+    const stemRe = new RegExp(
+      `(?<![\\p{L}\\p{N}_])${escapeRe(stem)}(?:s|es|ed|ing|er|est|d)?(?![\\p{L}\\p{N}_])`,
+      'iu'
+    );
     if (stemRe.test(lowerSent)) return true;
   }
 
@@ -116,23 +125,15 @@ function buildLocalFallback(req: AiCoachRequest): AiCoachResponse {
   const polished = `${sent.charAt(0).toUpperCase()}${sent.slice(1)}${endsPunct ? '' : '.'}`;
   return {
     provider: 'local',
-    isCorrect: true,
-    score: tips.length === 0 ? 90 : 80,
     feedbackVi:
       tips.length === 0
-        ? `Rất tốt! Bạn đã đặt câu hoàn chỉnh có chứa "${req.word}" (${wordCount} từ).`
-        : `Tốt lắm! Bạn đã dùng đúng từ "${req.word}". Góp ý nhỏ: nên ${tips.join(' và ')}.`,
+        ? `Câu đã có từ "${req.word}" (${wordCount} từ) và đúng cấu trúc cơ bản. Gắn Gemini API key để AI chấm sâu ngữ pháp & sắc thái tự nhiên.`
+        : `Câu đã có từ "${req.word}". Góp ý hình thức: nên ${tips.join(' và ')}.`,
     naturalRewrite: tips.length > 0 ? polished : undefined,
     memoryTipVi:
-      'Gắn Gemini API key miễn phí trong mục Tiến Độ & Đồng Bộ để AI chấm sâu ngữ pháp & collocation tự nhiên hơn.',
+      'Gắn Gemini API key miễn phí trong mục Tiến Độ & Đồng Bộ để AI chấm ngữ pháp & collocation chuẩn bản xứ.',
   };
 }
-
-const GEMINI_COACH_MODELS = [
-  'gemini-flash-lite-latest',
-  'gemini-flash-latest',
-  'gemini-3.5-flash-lite',
-] as const;
 
 async function callGeminiCoach(
   apiKey: string,
@@ -162,31 +163,28 @@ Return STRICT JSON with keys:
     learnerSentence: req.userSentence || '',
   });
 
-  for (const model of GEMINI_COACH_MODELS) {
+  for (const model of GEMINI_FAST_MODELS) {
     if (reqSignal?.aborted) return null;
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents: [{ role: 'user', parts: [{ text: userPayload }] }],
+          generationConfig: {
+            temperature: 0.3,
+            responseMimeType: 'application/json',
           },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemText }] },
-            contents: [{ role: 'user', parts: [{ text: userPayload }] }],
-            generationConfig: {
-              temperature: 0.3,
-              responseMimeType: 'application/json',
-            },
-          }),
-          signal: reqSignal
-            ? AbortSignal.any([reqSignal, AbortSignal.timeout(8000)])
-            : AbortSignal.timeout(8000),
-        }
-      );
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        }),
+        signal: reqSignal
+          ? AbortSignal.any([reqSignal, AbortSignal.timeout(8000)])
+          : AbortSignal.timeout(8000),
+      });
+      if (isNonRetryableGeminiStatus(res.status)) {
         // Invalid/unauthorized API key or rejected payload — don't waste retries across models
         return null;
       }

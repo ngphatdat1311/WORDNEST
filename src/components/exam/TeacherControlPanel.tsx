@@ -96,6 +96,8 @@ export function TeacherControlPanel({
 }: TeacherControlPanelProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previewPlayerRef = useRef<BilingualVoicePlayer | null>(null);
+  const statusAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const refAudioInputRef = useRef<HTMLInputElement | null>(null);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [previewMouth, setPreviewMouth] = useState(0);
@@ -105,18 +107,39 @@ export function TeacherControlPanel({
   const [refUploadMsg, setRefUploadMsg] = useState<string | null>(null);
   useDialogA11y(open, dialogRef);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      statusAbortRef.current?.abort();
+      previewPlayerRef.current?.dispose();
+      previewPlayerRef.current = null;
+    };
+  }, []);
+
   const checkVieneuStatus = async () => {
+    statusAbortRef.current?.abort();
+    const controller = new AbortController();
+    statusAbortRef.current = controller;
     setCheckingVieneu(true);
     try {
-      const res = await fetch('/api/tutor-tts?action=status');
+      const res = await fetch('/api/tutor-tts?action=status', {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
+      });
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (res.ok) {
         const data = (await res.json()) as VieNeuStatusInfo;
-        setVieneuStatus(data);
+        if (mountedRef.current) setVieneuStatus(data);
       }
     } catch {
-      setVieneuStatus({ vieneuReachable: false });
+      if (mountedRef.current && !controller.signal.aborted) {
+        setVieneuStatus({ vieneuReachable: false });
+      }
     } finally {
-      setCheckingVieneu(false);
+      if (mountedRef.current && statusAbortRef.current === controller) {
+        statusAbortRef.current = null;
+        setCheckingVieneu(false);
+      }
     }
   };
 
@@ -607,7 +630,7 @@ export function TeacherControlPanel({
         >
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="px-5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
             style={{ backgroundColor: 'var(--accent)' }}
           >

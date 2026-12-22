@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { GEMINI_FAST_MODELS } from '@/lib/ai-models';
 import {
   getClientIp,
   readRequestTextWithByteLimit,
@@ -36,11 +37,7 @@ const MAX_MYMEMORY_LENGTH = 480;
 const MAX_BATCH_SEGMENTS = 15;
 const MAX_POST_BYTES = 32 * 1024;
 
-const GEMINI_TRANSLATE_MODELS = [
-  'gemini-flash-lite-latest',
-  'gemini-flash-latest',
-  'gemini-3.5-flash-lite',
-] as const;
+const GEMINI_TRANSLATE_MODELS = GEMINI_FAST_MODELS;
 
 const GOOGLE_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';

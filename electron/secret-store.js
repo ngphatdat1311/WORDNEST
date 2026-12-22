@@ -82,10 +82,11 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
       return true;
     }
 
+    let tmpPath = null;
     try {
       fs.mkdirSync(userDataDir, { recursive: true });
       const encrypted = safeStorage.encryptString(serialized);
-      const tmpPath = `${secretsPath}.tmp.${process.pid}.${Date.now()}`;
+      tmpPath = `${secretsPath}.tmp.${process.pid}.${Date.now()}`;
       fs.writeFileSync(tmpPath, encrypted, { mode: 0o600 });
       try {
         fs.chmodSync(tmpPath, 0o600);
@@ -93,9 +94,17 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
         // Ignore on Windows
       }
       fs.renameSync(tmpPath, secretsPath);
+      tmpPath = null;
       lastSealedJson = serialized;
       return true;
     } catch {
+      if (tmpPath) {
+        try {
+          fs.unlinkSync(tmpPath);
+        } catch {
+          // Ignore tmp cleanup error
+        }
+      }
       return false;
     }
   }

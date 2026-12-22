@@ -59,17 +59,21 @@ exports.default = async function afterPack(context) {
   const requiredFiles = path.join(standaloneDir, '.next', 'required-server-files.json');
   const staticDir = path.join(standaloneDir, '.next', 'static');
   const lessonsDir = path.join(standaloneDir, 'public', 'lessons');
-  if (!fs.existsSync(nextPkg)) {
-    throw new Error(`[afterPack] Verification failed: ${nextPkg} not found!`);
-  }
-  if (!fs.existsSync(requiredFiles)) {
-    throw new Error(`[afterPack] Verification failed: ${requiredFiles} not found!`);
-  }
-  if (!fs.existsSync(staticDir)) {
-    throw new Error(`[afterPack] Verification failed: ${staticDir} not found!`);
-  }
-  if (!fs.existsSync(lessonsDir)) {
-    throw new Error(`[afterPack] Verification failed: ${lessonsDir} not found!`);
+  const pdfWorkerFile = path.join(standaloneDir, 'public', 'pdf.worker.min.mjs');
+  const sampleExamPdf = path.join(standaloneDir, 'public', 'exams', 'ielts-academic-sample-1.pdf');
+  const tutorBridgeScript = path.join(resourcesDir, 'antigravity-tutor-bridge.py');
+  for (const requiredPath of [
+    nextPkg,
+    requiredFiles,
+    staticDir,
+    lessonsDir,
+    pdfWorkerFile,
+    sampleExamPdf,
+    tutorBridgeScript,
+  ]) {
+    if (!fs.existsSync(requiredPath)) {
+      throw new Error(`[afterPack] Verification failed: ${requiredPath} not found!`);
+    }
   }
 
   console.log(

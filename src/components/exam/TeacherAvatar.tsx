@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   MessageCircle,
@@ -61,51 +61,21 @@ export function EducatorPortraitSvg({
 }) {
   // Unified Thầy Huy (Huy Forum style) modern male mentor visual regardless of legacy stored persona key
   void persona;
-  const isMai = false;
-  const isMinh = true;
 
-  // Color palette tailored per educator persona (Warm Academia theme)
-  const palette = isMai
-    ? {
-        bgFrom: '#FDF1E5',
-        bgTo: '#EED3BA',
-        hair: '#3A2319',
-        hairHighlight: '#6B402D',
-        skin: '#FCE1CE',
-        skinShade: '#EEBFA2',
-        blazer: '#9A5434',
-        blazerDark: '#743B21',
-        shirt: '#FFFBF5',
-        glasses: '#C7924A',
-        lip: '#C9665B',
-      }
-    : isMinh
-      ? {
-          bgFrom: '#E7F3EE',
-          bgTo: '#C7E2D6',
-          hair: '#222026',
-          hairHighlight: '#474350',
-          skin: '#F6D7BF',
-          skinShade: '#E2B493',
-          blazer: '#26594B',
-          blazerDark: '#1A3F35',
-          shirt: '#F9FBF9',
-          glasses: '#33413D',
-          lip: '#B86A5B',
-        }
-      : {
-          bgFrom: '#EBF0FA',
-          bgTo: '#CEDBF2',
-          hair: '#5B3E2A',
-          hairHighlight: '#8A6347',
-          skin: '#FDE4D2',
-          skinShade: '#EDC3A8',
-          blazer: '#2F4875',
-          blazerDark: '#1F3254',
-          shirt: '#FFFFFF',
-          glasses: '#94A3B8',
-          lip: '#C56B62',
-        };
+  // Color palette tailored for Thầy Huy (Warm Academia theme)
+  const palette = {
+    bgFrom: '#E7F3EE',
+    bgTo: '#C7E2D6',
+    hair: '#222026',
+    hairHighlight: '#474350',
+    skin: '#F6D7BF',
+    skinShade: '#E2B493',
+    blazer: '#26594B',
+    blazerDark: '#1A3F35',
+    shirt: '#F9FBF9',
+    glasses: '#33413D',
+    lip: '#B86A5B',
+  };
 
   const clampedMouth = Math.max(0, Math.min(1, mouthLevel));
   const mouthOpenH = 1.6 + clampedMouth * 7.8;
@@ -120,6 +90,9 @@ export function EducatorPortraitSvg({
           ? -1.0
           : 0;
 
+  const svgUid = useId().replace(/:/g, '');
+  const bgId = `wn-bg-${persona}-${svgUid}`;
+  const clipId = `wn-clip-${persona}-${svgUid}`;
   const pupilDx = Math.max(-2.4, Math.min(2.4, gazeX * 2.4));
   const pupilDy = Math.max(-1.8, Math.min(1.8, gazeY * 1.8));
 
@@ -134,28 +107,20 @@ export function EducatorPortraitSvg({
       className="select-none shrink-0"
     >
       <defs>
-        <linearGradient id={`bg-${persona}`} x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+        <linearGradient id={bgId} x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor={palette.bgFrom} />
           <stop offset="100%" stopColor={palette.bgTo} />
         </linearGradient>
-        <clipPath id={`clip-${persona}`}>
+        <clipPath id={clipId}>
           <circle cx="60" cy="60" r="56" />
         </clipPath>
       </defs>
 
-      <circle cx="60" cy="60" r="56" fill={`url(#bg-${persona})`} />
+      <circle cx="60" cy="60" r="56" fill={`url(#${bgId})`} />
 
-      <g clipPath={`url(#clip-${persona})`}>
+      <g clipPath={`url(#${clipId})`}>
         {/* Subtle decorative halo rings */}
         <circle cx="60" cy="60" r="46" stroke="white" strokeOpacity="0.45" strokeWidth="1" />
-
-        {/* Back hair (Cô Mai long/bun silhouette) */}
-        {isMai && (
-          <g>
-            <circle cx="60" cy="24" r="15" fill={palette.hair} />
-            <ellipse cx="60" cy="58" rx="31" ry="34" fill={palette.hair} />
-          </g>
-        )}
 
         {/* Shoulders & Academic Blazer */}
         <g>
@@ -167,13 +132,8 @@ export function EducatorPortraitSvg({
           <path d="M44 87 L60 112 L76 87 Z" fill={palette.shirt} />
           <path d="M41 88 L56 112 L48 116 L36 93 Z" fill={palette.blazerDark} />
           <path d="M79 88 L64 112 L72 116 L84 93 Z" fill={palette.blazerDark} />
-          {/* Tie / Ribbon accent */}
-          {!isMai && (
-            <path d="M57 93 L63 93 L62 115 L60 119 L58 115 Z" fill={palette.glasses} opacity="0.85" />
-          )}
-          {isMai && (
-            <circle cx="60" cy="96" r="3.2" fill={palette.glasses} />
-          )}
+          {/* Tie accent */}
+          <path d="M57 93 L63 93 L62 115 L60 119 L58 115 Z" fill={palette.glasses} opacity="0.85" />
         </g>
 
         {/* Neck */}
@@ -203,22 +163,10 @@ export function EducatorPortraitSvg({
           <ellipse cx="76" cy="61" rx="5.5" ry="3" fill="#F29C8E" opacity={emotion === 'celebrating' ? 0.5 : 0.28} />
 
           {/* Front Hair */}
-          {isMai ? (
-            <path
-              d="M32 48 C33 27, 46 20, 60 20 C75 20, 88 28, 88 49 C82 39, 73 35, 62 35 C50 35, 42 40, 32 48 Z"
-              fill={palette.hair}
-            />
-          ) : isMinh ? (
-            <path
-              d="M34 49 C33 28, 45 20, 61 20 C77 20, 88 29, 86 49 C83 37, 74 33, 60 34 C48 34, 40 38, 34 49 Z"
-              fill={palette.hair}
-            />
-          ) : (
-            <path
-              d="M34 48 C34 26, 48 19, 63 20 C78 21, 88 30, 86 48 C80 35, 70 31, 56 33 C45 35, 39 40, 34 48 Z"
-              fill={palette.hair}
-            />
-          )}
+          <path
+            d="M34 49 C33 28, 45 20, 61 20 C77 20, 88 29, 86 49 C83 37, 74 33, 60 34 C48 34, 40 38, 34 49 Z"
+            fill={palette.hair}
+          />
           {/* Hair shine arc */}
           <path
             d="M46 28 Q60 23 73 29"
@@ -257,15 +205,6 @@ export function EducatorPortraitSvg({
               {/* Eye catchlights */}
               <circle cx={50.2 + pupilDx * 0.6} cy={51.6 + pupilDy * 0.6} r="1.15" fill="#FFFFFF" />
               <circle cx={72.2 + pupilDx * 0.6} cy={51.6 + pupilDy * 0.6} r="1.15" fill="#FFFFFF" />
-            </g>
-          )}
-
-          {/* Stylish thin academic glasses for Cô Mai & Giám khảo Alex */}
-          {(isMai || persona === 'alex') && (
-            <g stroke={palette.glasses} strokeWidth="1.65" fill="rgba(255,255,255,0.12)">
-              <rect x="41" y="47" width="16" height="12" rx="5.5" />
-              <rect x="63" y="47" width="16" height="12" rx="5.5" />
-              <line x1="57" y1="53" x2="63" y2="53" />
             </g>
           )}
 

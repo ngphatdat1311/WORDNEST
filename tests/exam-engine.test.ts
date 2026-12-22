@@ -227,4 +227,54 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
     assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.id === 'toeic-ets-2026'));
     assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.category === 'ielts'));
   });
+
+  it('handles 3-word answer keys, unkeyed after_answer discussion, Reading-only TOEIC 495 scale, and backslash LaTeX escaping', () => {
+    const keys = parseAnswerKeyText('1. solar power plants  2. B  3. NOT GIVEN', 5);
+    assert.equal(keys[1], 'solar power plants');
+    assert.equal(keys[2], 'B');
+    assert.equal(keys[3], 'NOT GIVEN');
+
+    const unkeyed = buildCustomPdfExamPaper({
+      storageId: 'blob_test_unkeyed',
+      title: 'Unkeyed PDF',
+      track: 'ielts_academic',
+      durationMin: 20,
+      totalQuestions: 2,
+      preset: 'mcq_abcd',
+      pageCount: 1,
+      isScanned: false,
+      fileName: 'unkeyed.pdf',
+    });
+    const afterUnkeyed = buildOfflineTeachingActions({
+      question: unkeyed.questions[0],
+      pedagogy: 'socratic',
+      trigger: 'after_answer',
+      userAnswer: 'B',
+      personaId: 'minh',
+    });
+    assert.equal(
+      afterUnkeyed.actions.some((a) => a.type === 'strikethrough'),
+      false,
+      'Unkeyed PDF answer must NOT be falsely crossed out as wrong'
+    );
+
+    const toeic = EXAM_CATALOG.find((e) => e.track === 'toeic_lr')!;
+    const toeicAnswers: Record<string, string> = {};
+    for (const q of toeic.questions) toeicAnswers[q.id] = q.correctAnswer;
+    const toeicRes = gradeExamAttempt({
+      exam: toeic,
+      answers: toeicAnswers,
+      mode: 'mock',
+      durationSec: 300,
+    });
+    assert.equal(toeicRes.summary.numericScore, 495);
+    assert.ok(toeicRes.summary.scoreLabel.includes('/495'));
+
+    const texWithBackslash = generateLatexFromExamPaper({
+      ...unkeyed,
+      title: 'Cost \\ 50% & Tax',
+    });
+    assert.ok(texWithBackslash.includes('\\textbackslash{}'));
+    assert.equal(texWithBackslash.includes('\\textbackslash\\{\\}'), false);
+  });
 });

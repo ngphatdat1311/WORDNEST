@@ -1,11 +1,43 @@
 'use strict';
 
 const { execFile, spawn } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
 const DEFAULT_BRIDGE_PORT = 41938;
+
+function buildMinimalPythonEnv(extra = {}) {
+  const allowKeys = [
+    'PATH',
+    'HOME',
+    'USER',
+    'USERPROFILE',
+    'APPDATA',
+    'LOCALAPPDATA',
+    'SYSTEMROOT',
+    'WINDIR',
+    'TEMP',
+    'TMP',
+    'TMPDIR',
+    'LANG',
+    'LC_ALL',
+    'LC_CTYPE',
+    'VIRTUAL_ENV',
+    'CONDA_PREFIX',
+    'PYTHONPATH',
+    'SSL_CERT_FILE',
+    'REQUESTS_CA_BUNDLE',
+  ];
+  const env = { PYTHONUNBUFFERED: '1' };
+  for (const k of allowKeys) {
+    if (typeof process.env[k] === 'string') {
+      env[k] = process.env[k];
+    }
+  }
+  return { ...env, ...extra };
+}
 
 function checkCommandOk(cmd, args, timeoutMs = 2500) {
   return new Promise((resolve) => {
@@ -45,9 +77,11 @@ function pingLocalHttp(url, timeoutMs = 1500) {
  * Manages local Antigravity discovery & optional read-only Python SDK bridge sidecar
  * (`scripts/antigravity-tutor-bridge.py`) running strictly inside an isolated sandbox folder.
  */
-function createAiTutorBridge({ userDataDir, scriptPath }) {
+function createAiTutorBridge({ userDataDir, scriptPath, bridgeToken = '' }) {
   const sandboxDir = path.join(userDataDir, 'tutor-sandbox');
   let bridgeProc = null;
+  let startPromise = null;
+  let sessionToken = bridgeToken || '';
 
   async function detectEnvironment() {
     const pyCmd = process.platform === 'win32' ? 'python' : 'python3';
@@ -70,7 +104,7 @@ function createAiTutorBridge({ userDataDir, scriptPath }) {
     };
   }
 
-  async function startBridge() {
+  async function startBridgeInternal() {
     const existing = await pingLocalHttp(`http://127.0.0.1:${DEFAULT_BRIDGE_PORT}/health`, 800);
     if (existing.ok) {
       return { ok: true, alreadyRunning: true, port: DEFAULT_BRIDGE_PORT };
@@ -90,29 +124,34 @@ function createAiTutorBridge({ userDataDir, scriptPath }) {
     }
 
     fs.mkdirSync(sandboxDir, { recursive: true });
+    if (!sessionToken) {
+      sessionToken = crypto.randomBytes(24).toString('hex');
+    }
 
-    bridgeProc = spawn(pyCmd, [scriptPath, '--port', String(DEFAULT_BRIDGE_PORT)], {
+    const child = spawn(pyCmd, [scriptPath, '--port', String(DEFAULT_BRIDGE_PORT)], {
       cwd: sandboxDir,
       windowsHide: true,
-      env: {
-        ...process.env,
-        PYTHONUNBUFFERED: '1',
-      },
+      env: buildMinimalPythonEnv({
+        WORDNEST_BRIDGE_TOKEN: sessionToken,
+      }),
       stdio: ['ignore', 'ignore', 'pipe'],
     });
+    bridgeProc = child;
 
     let stderrBuf = '';
-    bridgeProc.stderr?.on('data', (chunk) => {
+    child.stderr?.on('data', (chunk) => {
       stderrBuf = (stderrBuf + chunk.toString()).slice(-1500);
     });
-    bridgeProc.on('exit', () => {
-      bridgeProc = null;
+    child.on('exit', () => {
+      if (bridgeProc === child) {
+        bridgeProc = null;
+      }
     });
 
     // Wait up to 6s for bridge /health to respond
     const deadline = Date.now() + 6000;
     while (Date.now() < deadline) {
-      if (!bridgeProc || bridgeProc.exitCode !== null) {
+      if (bridgeProc !== child || child.exitCode !== null) {
         return {
           ok: false,
           error: `Cầu nối Antigravity dừng sớm: ${stderrBuf || 'unknown error'}`,
@@ -129,22 +168,48 @@ function createAiTutorBridge({ userDataDir, scriptPath }) {
     return { ok: false, error: 'Cầu nối Antigravity khởi động quá thời gian chờ.' };
   }
 
+  function startBridge() {
+    if (startPromise) return startPromise;
+    startPromise = startBridgeInternal().finally(() => {
+      startPromise = null;
+    });
+    return startPromise;
+  }
+
   function stopBridge() {
-    if (bridgeProc && !bridgeProc.killed) {
+    const child = bridgeProc;
+    bridgeProc = null;
+    if (child && !child.killed && child.exitCode === null) {
       try {
-        bridgeProc.kill('SIGTERM');
+        child.kill('SIGTERM');
       } catch {
         // Ignore cleanup errors
       }
-      bridgeProc = null;
+      const killTimer = setTimeout(() => {
+        if (child.exitCode === null && !child.killed) {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // Ignore cleanup errors
+          }
+        }
+      }, 2000);
+      if (typeof killTimer.unref === 'function') {
+        killTimer.unref();
+      }
     }
     return { ok: true };
+  }
+
+  function getSessionToken() {
+    return sessionToken;
   }
 
   return {
     detectEnvironment,
     startBridge,
     stopBridge,
+    getSessionToken,
   };
 }
 

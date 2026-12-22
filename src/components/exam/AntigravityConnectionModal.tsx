@@ -66,10 +66,25 @@ export function AntigravityConnectionModal({
   const [startingBridge, setStartingBridge] = useState(false);
   const [bridgeMsg, setBridgeMsg] = useState('');
   const [copiedCmd, setCopiedCmd] = useState('');
+  const mountedRef = useRef(true);
+  const checkAbortRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useDialogA11y(open, dialogRef);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      checkAbortRef.current?.abort();
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const runCheck = useCallback(async () => {
+    checkAbortRef.current?.abort();
+    const controller = new AbortController();
+    checkAbortRef.current = controller;
     setChecking(true);
     setBridgeMsg('');
     try {
@@ -83,12 +98,16 @@ export function AntigravityConnectionModal({
       });
 
       const [apiRes, desktopDetect] = await Promise.all([
-        fetch(`/api/exam-tutor?${qs.toString()}`, { headers })
+        fetch(`/api/exam-tutor?${qs.toString()}`, {
+          headers,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+        })
           .then((r) => (r.ok ? (r.json() as Promise<TutorConnectionStatus>) : null))
           .catch(() => null),
         getDesktopTutorApi()?.detect().catch(() => null) ?? Promise.resolve(null),
       ]);
 
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (apiRes) {
         onStatusUpdate({
           ...apiRes,
@@ -103,7 +122,10 @@ export function AntigravityConnectionModal({
         });
       }
     } finally {
-      setChecking(false);
+      if (mountedRef.current && checkAbortRef.current === controller) {
+        checkAbortRef.current = null;
+        setChecking(false);
+      }
     }
   }, [geminiApiKey, settings.localEndpoint, onStatusUpdate]);
 
@@ -130,10 +152,17 @@ export function AntigravityConnectionModal({
   const desktopApi = getDesktopTutorApi();
 
   const handleCopy = (cmd: string) => {
-    void navigator.clipboard?.writeText(cmd).then(() => {
-      setCopiedCmd(cmd);
-      setTimeout(() => setCopiedCmd(''), 1800);
-    });
+    void navigator.clipboard
+      ?.writeText(cmd)
+      .then(() => {
+        if (!mountedRef.current) return;
+        setCopiedCmd(cmd);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => {
+          if (mountedRef.current) setCopiedCmd('');
+        }, 1800);
+      })
+      .catch(() => {});
   };
 
   const handleStartBridge = async () => {
@@ -142,14 +171,17 @@ export function AntigravityConnectionModal({
     setBridgeMsg('');
     try {
       const res = await desktopApi.startBridge();
+      if (!mountedRef.current) return;
       if (res.ok) {
         setBridgeMsg('Đã khởi động cầu nối Antigravity Local thành công!');
         await runCheck();
       } else {
         setBridgeMsg(res.error || 'Chưa khởi động được cầu nối Antigravity.');
       }
+    } catch {
+      if (mountedRef.current) setBridgeMsg('Lỗi khi khởi động cầu nối Antigravity.');
     } finally {
-      setStartingBridge(false);
+      if (mountedRef.current) setStartingBridge(false);
     }
   };
 

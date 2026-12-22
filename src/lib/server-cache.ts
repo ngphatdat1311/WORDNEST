@@ -140,30 +140,36 @@ export function getClientIp(headers: { get: (name: string) => string | null }): 
     return 'local';
   }
 
-  // Prefer platform-set single-value headers, strictly validating IPv4/IPv6 syntax & length
-  const cfIp = sanitizeIpCandidate(headers.get('cf-connecting-ip'));
-  if (cfIp) return cfIp;
-  const vercelRaw = headers.get('x-vercel-forwarded-for');
-  if (vercelRaw) {
-    const parts = vercelRaw
+  // Prefer platform-set single-value headers, strictly validating IPv4/IPv6 syntax & length.
+  // On Vercel deployments, honor x-vercel-forwarded-for BEFORE cf-connecting-ip so clients
+  // cannot spoof cf-connecting-ip to bypass rate limits. Outside Vercel, require cf-ray
+  // alongside cf-connecting-ip before trusting Cloudflare's header.
+  const isVercel = typeof process !== 'undefined' && Boolean(process.env.VERCEL);
+  const readRightmost = (raw: string | null): string | null => {
+    if (!raw) return null;
+    const parts = raw
       .split(',')
       .map((s) => sanitizeIpCandidate(s))
       .filter((s): s is string => Boolean(s));
-    const last = parts[parts.length - 1];
-    if (last) return last;
+    return parts[parts.length - 1] || null;
+  };
+
+  if (isVercel) {
+    const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));
+    if (vercelIp) return vercelIp;
   }
+
+  if (headers.get('cf-ray')) {
+    const cfIp = sanitizeIpCandidate(headers.get('cf-connecting-ip'));
+    if (cfIp) return cfIp;
+  }
+
+  const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));
+  if (vercelIp) return vercelIp;
   const realIp = sanitizeIpCandidate(headers.get('x-real-ip'));
   if (realIp) return realIp;
-  const xff = headers.get('x-forwarded-for');
-  if (xff) {
-    // Use rightmost valid IP (appended by trusted edge proxy rather than client-spoofed leftmost)
-    const parts = xff
-      .split(',')
-      .map((s) => sanitizeIpCandidate(s))
-      .filter((s): s is string => Boolean(s));
-    const last = parts[parts.length - 1];
-    if (last) return last;
-  }
+  const xffIp = readRightmost(headers.get('x-forwarded-for'));
+  if (xffIp) return xffIp;
   return 'local';
 }
 

@@ -133,7 +133,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
     onClose();
   };
 
-  const handleFinish = (targetTab: 'home' | 'dictation' | 'flashcard') => {
+  const handleFinish = (targetTab: 'home' | 'exam' | 'dictation' | 'flashcard') => {
     const { totalAdded } = completeOnboarding(level, goal, selectedPacks);
     onClose();
     setActiveTab(targetTab);
@@ -379,10 +379,10 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                 <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
                   Bạn muốn bắt đầu trải nghiệm ngay với chế độ nào?
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => handleFinish('dictation')}
+                    onClick={() => handleFinish('exam')}
                     className="p-4 rounded-2xl border text-left transition-transform active:scale-[0.98] cursor-pointer space-y-1.5"
                     style={{
                       backgroundColor: 'var(--accent)',
@@ -391,11 +391,30 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                     }}
                   >
                     <div className="flex items-center gap-2 font-semibold text-sm">
-                      <Headphones className="w-4 h-4" />
-                      Nghe chép YouTube
+                      <GraduationCap className="w-4 h-4 shrink-0" />
+                      Luyện Đề &amp; Thầy AI 1-1
                     </div>
                     <p className="text-xs opacity-90 leading-relaxed">
-                      Luyện nghe từng câu TED/Shorts, bấm tra từ và Shadowing 2.0 ngay.
+                      Thầy Huy kèm trực tiếp IELTS/TOEIC, Speaking &amp; Writing bằng giọng song ngữ.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFinish('dictation')}
+                    className="p-4 rounded-2xl border text-left transition-transform active:scale-[0.98] cursor-pointer space-y-1.5"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--accent)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent)' }}>
+                      <Headphones className="w-4 h-4 shrink-0" />
+                      Nghe chép YouTube
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      Luyện nghe từng câu TED/Shorts, tra từ nhanh và Shadowing 2.0 ngay.
                     </p>
                   </button>
 
@@ -405,16 +424,16 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                     className="p-4 rounded-2xl border text-left transition-transform active:scale-[0.98] cursor-pointer space-y-1.5"
                     style={{
                       backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--accent)',
+                      borderColor: 'var(--border)',
                       color: 'var(--text)',
                     }}
                   >
                     <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--accent)' }}>
-                      <Layers className="w-4 h-4" />
+                      <Layers className="w-4 h-4 shrink-0" />
                       Ôn Flashcard FSRS v5
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      Lật thẻ 2 chiều Anh ↔ Việt & chỉ nghe bằng lịch ôn thông minh FSRS.
+                      Lật thẻ 2 chiều Anh ↔ Việt &amp; chỉ nghe bằng lịch ôn thông minh FSRS.
                     </p>
                   </button>
                 </div>

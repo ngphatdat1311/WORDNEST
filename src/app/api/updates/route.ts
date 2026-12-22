@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 
   const force = request.nextUrl.searchParams.get('force') === '1';
-  const currentVersion = String(packageJson.version || '2.7.2');
+  const currentVersion = String(packageJson.version || '2.8.0');
 
   // Enforce a 60s server-side cooldown even on `?force=1` to protect GitHub's 60 req/hr quota
   const withinCooldown = Date.now() - lastGithubFetchAt < FORCE_REFRESH_COOLDOWN_MS;
@@ -89,7 +89,6 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    lastGithubFetchAt = Date.now();
     const res = await fetch(
       `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
       {
@@ -104,11 +103,28 @@ export async function GET(request: NextRequest) {
           headers: { 'Cache-Control': 'public, max-age=120', 'X-WordNest-Cache': 'STALE' },
         });
       }
+      if (!force) {
+        return NextResponse.json(
+          {
+            currentVersion,
+            latestVersion: currentVersion,
+            hasUpdate: false,
+            releaseName: `WordNest v${currentVersion}`,
+            releaseNotes: '',
+            releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+            assets: [],
+            offline: true,
+          },
+          { status: 200, headers: { 'Cache-Control': 'no-store', 'X-WordNest-Cache': 'DEGRADED' } }
+        );
+      }
       return NextResponse.json(
         { error: `Không thể kiểm tra GitHub Releases (HTTP ${res.status}).` },
         { status: 502, headers: { 'Cache-Control': 'no-store' } }
       );
     }
+
+    lastGithubFetchAt = Date.now();
 
     const release = (await res.json()) as {
       tag_name?: string;
@@ -170,6 +186,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(lastKnownPayload, {
         headers: { 'Cache-Control': 'public, max-age=120', 'X-WordNest-Cache': 'STALE' },
       });
+    }
+    if (!force) {
+      return NextResponse.json(
+        {
+          currentVersion,
+          latestVersion: currentVersion,
+          hasUpdate: false,
+          releaseName: `WordNest v${currentVersion}`,
+          releaseNotes: '',
+          releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+          assets: [],
+          offline: true,
+        },
+        { status: 200, headers: { 'Cache-Control': 'no-store', 'X-WordNest-Cache': 'DEGRADED' } }
+      );
     }
     return NextResponse.json(
       { error: 'Không thể kết nối GitHub Releases lúc này.' },

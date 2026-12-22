@@ -241,12 +241,22 @@ export async function deleteLocalAudioBlob(lessonId: string): Promise<boolean> {
   });
 }
 
+const idbWriteChain = new Map<string, Promise<void>>();
+const pendingIdbWrites = new Map<string, string>();
+
 function mirrorThemeToLocalStorage(rawJson: string): void {
   try {
-    // Fast regex avoids re-parsing multi-MB JSON on every state mutation
-    const m = rawJson.match(/"theme"\s*:\s*"(dark|light)"/);
-    if (m?.[1]) {
-      window.localStorage.setItem(THEME_MIRROR_KEY, m[1]);
+    // Scope to the opening state prefix (theme is the first key in partialize)
+    // so vocabulary examples or transcripts containing "theme":"dark" can never corrupt it.
+    const prefixMatch = rawJson.slice(0, 120).match(/"state"\s*:\s*\{\s*"theme"\s*:\s*"(dark|light)"/);
+    if (prefixMatch?.[1]) {
+      window.localStorage.setItem(THEME_MIRROR_KEY, prefixMatch[1]);
+      return;
+    }
+    const parsed = JSON.parse(rawJson) as { state?: { theme?: unknown } };
+    const t = parsed?.state?.theme;
+    if (t === 'dark' || t === 'light') {
+      window.localStorage.setItem(THEME_MIRROR_KEY, t);
     }
   } catch {
     // Ignore storage errors
@@ -370,33 +380,45 @@ export const wordNestStateStorage: StateStorage = {
       return;
     }
 
-    // 2. Web / PWA IndexedDB
-    const savedIdb = await idbSet(name, value);
-    if (savedIdb) {
-      idbBlockedDuringHydration = false;
-      try {
-        window.localStorage.removeItem(name);
-        window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
-      } catch {
-        // Ignore
-      }
-      return;
-    }
+    // 2. Web / PWA IndexedDB (strictly serialized per key so rapid updates never complete out-of-order)
+    pendingIdbWrites.set(name, value);
+    const prevIdb = idbWriteChain.get(name) || Promise.resolve();
+    const nextIdb = prevIdb
+      .catch(() => {})
+      .then(async () => {
+        if (pendingIdbWrites.get(name) !== value) return;
+        const savedIdb = await idbSet(name, value);
+        if (savedIdb) {
+          if (pendingIdbWrites.get(name) === value) {
+            pendingIdbWrites.delete(name);
+          }
+          idbBlockedDuringHydration = false;
+          try {
+            window.localStorage.removeItem(name);
+            window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
+          } catch {
+            // Ignore
+          }
+          return;
+        }
 
-    // 3. Fallback to localStorage if IndexedDB is unavailable.
-    // IMPORTANT: Never stamp LS_FALLBACK_TS_SUFFIX if IDB was blocked during v1->v2 hydration,
-    // otherwise default empty state would overwrite the real IDB data once the old tab closes!
-    try {
-      window.localStorage.setItem(name, value);
-      if (!idbBlockedDuringHydration) {
-        window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
-      }
-    } catch (err) {
-      console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);
-      if (typeof window.dispatchEvent === 'function') {
-        window.dispatchEvent(new CustomEvent('wordnest:storage-quota-error'));
-      }
-    }
+        // 3. Fallback to localStorage if IndexedDB is unavailable.
+        // IMPORTANT: Never stamp LS_FALLBACK_TS_SUFFIX if IDB was blocked during v1->v2 hydration,
+        // otherwise default empty state would overwrite the real IDB data once the old tab closes!
+        try {
+          window.localStorage.setItem(name, value);
+          if (!idbBlockedDuringHydration) {
+            window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
+          }
+        } catch (err) {
+          console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);
+          if (typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('wordnest:storage-quota-error'));
+          }
+        }
+      });
+    idbWriteChain.set(name, nextIdb);
+    await nextIdb;
   },
 
   removeItem: async (name: string): Promise<void> => {

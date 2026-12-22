@@ -18,9 +18,10 @@ export type LatexBlockNode =
   | { id: string; kind: 'rule' };
 
 function escLatex(text: string): string {
-  return String(text || '')
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([%$#&_{}])/g, '\\$1');
+  // Single-pass escape so backslashes become \textbackslash{} without double-escaping their own braces
+  return String(text || '').replace(/[\\%$#&_{}]/g, (ch) =>
+    ch === '\\' ? '\\textbackslash{}' : `\\${ch}`
+  );
 }
 
 /**

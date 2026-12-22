@@ -42,6 +42,21 @@ export const TranscriptOutlineDrawer = React.memo(function TranscriptOutlineDraw
 
   useDialogA11y(open, drawerRef);
 
+  // Auto-close mobile drawer when viewport widens to desktop (>=1024px) so body scroll-lock never traps user
+  useEffect(() => {
+    if (!open || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = () => {
+      if (mq.matches) onClose();
+    };
+    if (mq.matches) {
+      onClose();
+      return;
+    }
+    mq.addEventListener?.('change', handleChange);
+    return () => mq.removeEventListener?.('change', handleChange);
+  }, [open, onClose]);
+
   const visibleOutlineSegments = useMemo(() => {
     let segs = segments.map((seg, originalIndex) => ({ seg, originalIndex }));
     if (activePart !== 'all') {

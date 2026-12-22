@@ -5,7 +5,7 @@
 (() => {
   if (document.querySelector('meta[name="wordnest-app"]')) return;
 
-  const ENGLISH_PATTERN = /^[A-Za-z][A-Za-z'-]*(?:\s[A-Za-z][A-Za-z'-]*){0,3}$/;
+  const ENGLISH_PATTERN = /^[A-Za-z][A-Za-z'\u2019-]*(?:\s[A-Za-z][A-Za-z'\u2019-]*){0,3}$/;
   let hostEl = null;
 
   function removeBubble() {

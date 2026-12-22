@@ -116,6 +116,18 @@ async function fetchAudioBuffer(
   }
 }
 
+function detectAudioContentType(bytes: Uint8Array): string {
+  if (bytes.byteLength >= 4) {
+    if (bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+      return 'audio/ogg';
+    }
+    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+      return 'audio/wav';
+    }
+  }
+  return 'audio/mpeg';
+}
+
 export async function GET(req: NextRequest) {
   // Enforce rate limiting BEFORE cache hits to prevent bandwidth amplification
   const ip = getClientIp(req.headers);
@@ -143,7 +155,7 @@ export async function GET(req: NextRequest) {
       {
         status: 200,
         headers: {
-          'Content-Type': 'audio/mpeg',
+          'Content-Type': detectAudioContentType(cached),
           'Content-Length': String(cached.byteLength),
           'Cache-Control': 'public, max-age=86400, immutable',
           'X-TTS-Cache': 'HIT',
@@ -155,11 +167,11 @@ export async function GET(req: NextRequest) {
   const encoded = encodeURIComponent(text);
   const providers: Array<{ url: string; referer?: string }> = [
     {
-      url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encoded}`,
+      url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encoded}`,
       referer: 'https://translate.google.com/',
     },
     {
-      url: `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encoded}`,
+      url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encoded}`,
       referer: 'https://translate.google.com/',
     },
   ];
@@ -190,7 +202,7 @@ export async function GET(req: NextRequest) {
     {
       status: 200,
       headers: {
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': detectAudioContentType(audioBytes),
         'Content-Length': String(audioBytes.byteLength),
         'Cache-Control': 'public, max-age=86400, immutable',
         'X-TTS-Cache': 'MISS',

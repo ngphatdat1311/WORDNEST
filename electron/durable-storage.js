@@ -248,9 +248,14 @@ function createDurableStorage(userDataDir) {
     const tmpPath = `${filePath}.${seq}.tmp`;
 
     try {
-      const fh = await fs.promises.open(tmpPath, 'w');
+      const fh = await fs.promises.open(tmpPath, 'w', 0o600);
       try {
         await fh.writeFile(strVal, 'utf8');
+        try {
+          await fh.chmod(0o600);
+        } catch {
+          // Ignore chmod unsupported on Windows
+        }
         try {
           await fh.sync();
         } catch {

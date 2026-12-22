@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const path = require('path');
 const http = require('http');
 const https = require('https');
@@ -191,6 +192,8 @@ function flushPendingVaultBackup() {
   }
 }
 
+const BRIDGE_SESSION_TOKEN = crypto.randomBytes(24).toString('hex');
+
 function setupAiTutorIpc() {
   const scriptPath = app.isPackaged
     ? path.join(process.resourcesPath, 'antigravity-tutor-bridge.py')
@@ -198,6 +201,7 @@ function setupAiTutorIpc() {
   aiTutorBridge = createAiTutorBridge({
     userDataDir: app.getPath('userData'),
     scriptPath,
+    bridgeToken: BRIDGE_SESSION_TOKEN,
   });
 
   ipcMain.handle('wordnest:tutor-detect', (event) => {
@@ -213,6 +217,148 @@ function setupAiTutorIpc() {
   ipcMain.handle('wordnest:tutor-stop-bridge', (event) => {
     if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
     return aiTutorBridge.stopBridge();
+  });
+}
+
+function sanitizeExamFileId(raw) {
+  const s = String(raw || '').trim();
+  if (!/^[a-zA-Z0-9_-]{2,96}$/.test(s)) return null;
+  return s;
+}
+
+function setupPdfExamsIpc() {
+  const examsDir = path.join(app.getPath('userData'), 'exams');
+  const MAX_PDF_BYTES = 50 * 1024 * 1024;
+
+  const ensureDir = () => {
+    if (!fs.existsSync(examsDir)) {
+      fs.mkdirSync(examsDir, { recursive: true, mode: 0o700 });
+    }
+  };
+
+  ipcMain.handle('wordnest:pdf-exams-list', (event) => {
+    if (!isTrustedIpcSender(event)) return [];
+    try {
+      ensureDir();
+      const papers = [];
+      for (const file of fs.readdirSync(examsDir)) {
+        if (!file.endsWith('.meta.json')) continue;
+        try {
+          const raw = fs.readFileSync(path.join(examsDir, file), 'utf8');
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && typeof parsed.id === 'string') {
+            papers.push(parsed);
+          }
+        } catch {
+          // Skip corrupt metadata entry
+        }
+      }
+      papers.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      return papers;
+    } catch {
+      return [];
+    }
+  });
+
+  ipcMain.handle('wordnest:pdf-exams-save', (event, paper, bytes) => {
+    if (!isTrustedIpcSender(event)) return { ok: false, error: 'Unauthorized' };
+    if (!paper || typeof paper !== 'object') return { ok: false, error: 'Invalid paper' };
+    const safeId = sanitizeExamFileId(paper.id);
+    if (!safeId) return { ok: false, error: 'Invalid exam ID' };
+    const safeStorageId = paper.pdfStorageId ? sanitizeExamFileId(paper.pdfStorageId) : null;
+
+    try {
+      ensureDir();
+      if (safeStorageId && bytes) {
+        const buf = Buffer.isBuffer(bytes)
+          ? bytes
+          : bytes instanceof Uint8Array
+            ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+            : bytes instanceof ArrayBuffer
+              ? Buffer.from(bytes)
+              : null;
+        if (!buf || buf.byteLength === 0 || buf.byteLength > MAX_PDF_BYTES) {
+          return { ok: false, error: 'Tệp PDF vượt quá giới hạn 50MB hoặc trống.' };
+        }
+        const pdfPath = path.join(examsDir, `${safeStorageId}.pdf`);
+        const tmpPdf = `${pdfPath}.${Date.now()}.tmp`;
+        fs.writeFileSync(tmpPdf, buf, { mode: 0o600 });
+        fs.renameSync(tmpPdf, pdfPath);
+      }
+
+      const metaPath = path.join(examsDir, `${safeId}.meta.json`);
+      const tmpMeta = `${metaPath}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpMeta, JSON.stringify(paper), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmpMeta, metaPath);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Lỗi lưu PDF.' };
+    }
+  });
+
+  ipcMain.handle('wordnest:pdf-exams-load-bytes', (event, storageId) => {
+    if (!isTrustedIpcSender(event)) return null;
+    const safeStorageId = sanitizeExamFileId(storageId);
+    if (!safeStorageId) return null;
+    try {
+      const pdfPath = path.join(examsDir, `${safeStorageId}.pdf`);
+      if (!fs.existsSync(pdfPath)) return null;
+      const buf = fs.readFileSync(pdfPath);
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    } catch {
+      return null;
+    }
+  });
+
+  ipcMain.handle('wordnest:pdf-exams-remove', (event, examId, storageId) => {
+    if (!isTrustedIpcSender(event)) return { ok: false };
+    const safeId = sanitizeExamFileId(examId);
+    const safeStorageId = storageId ? sanitizeExamFileId(storageId) : null;
+    try {
+      if (safeId) {
+        const metaPath = path.join(examsDir, `${safeId}.meta.json`);
+        if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+      }
+      if (safeStorageId) {
+        const pdfPath = path.join(examsDir, `${safeStorageId}.pdf`);
+        if (fs.existsSync(pdfPath)) fs.unlinkSync(pdfPath);
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('wordnest:pdf-exams-update-meta', (event, examId, patch) => {
+    if (!isTrustedIpcSender(event)) return { ok: false };
+    const safeId = sanitizeExamFileId(examId);
+    if (!safeId || !patch || typeof patch !== 'object') return { ok: false };
+    try {
+      const metaPath = path.join(examsDir, `${safeId}.meta.json`);
+      if (!fs.existsSync(metaPath)) return { ok: false };
+      const existing = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+      const updated = { ...existing };
+      if (typeof patch.latexSource === 'string' && patch.latexSource.trim()) {
+        updated.latexSource = patch.latexSource.trim();
+      }
+      if (
+        typeof patch.ocrPageNumber === 'number' &&
+        Number.isFinite(patch.ocrPageNumber) &&
+        typeof patch.ocrText === 'string' &&
+        patch.ocrText.trim()
+      ) {
+        updated.ocrPagesText = {
+          ...(existing.ocrPagesText || {}),
+          [Math.max(1, Math.round(patch.ocrPageNumber))]: patch.ocrText.trim(),
+        };
+      }
+      const tmpMeta = `${metaPath}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpMeta, JSON.stringify(updated), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmpMeta, metaPath);
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
   });
 }
 
@@ -299,7 +445,8 @@ function setupBackupVaultIpc() {
       try {
         const raw = ensureDurableStorage().readSafe('wordnest-v2-storage');
         if (raw) {
-          backupVault.writeContinuousBackup(raw);
+          const safePayload = ensureSecretStore().stripAndSealFromStorageJson(String(raw));
+          backupVault.writeContinuousBackup(safePayload);
         }
       } catch {
         // Ignore if brand new empty state
@@ -637,6 +784,7 @@ async function startEmbeddedServer() {
         NODE_ENV: 'production',
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
+        WORDNEST_BRIDGE_TOKEN: BRIDGE_SESSION_TOKEN,
       },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -1139,7 +1287,7 @@ async function flushAllBeforeUpdate() {
     store.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
     const latestRaw = store.readSafe('wordnest-v2-storage');
     if (latestRaw) {
-      pendingVaultPayload = latestRaw;
+      pendingVaultPayload = ensureSecretStore().stripAndSealFromStorageJson(String(latestRaw));
     }
     flushPendingVaultBackup();
   } catch (err) {
@@ -1156,6 +1304,7 @@ async function performQuitAndInstall() {
   // Mark flush complete so before-quit doesn't cancel quitAndInstall!
   updateReadyToInstallOnQuit = false;
   isFlushingBeforeQuit = true;
+  aiTutorBridge?.stopBridge();
   stopExtensionCaptureServer();
   stopEmbeddedServer();
   // isSilent=true runs Windows NSIS silently (/S) with zero wizard clicks,
@@ -1305,9 +1454,20 @@ async function runCustomInAppSelfUpdate(strategy) {
         installHint: 'Cài đặt hoàn tất! Đang khởi động lại WordNest...',
       });
       await flushAllBeforeUpdate();
+      // Clean downloaded .deb staging folder explicitly because app.exit(0) skips finally
+      if (sessionDir) {
+        try {
+          fs.rmSync(sessionDir, { recursive: true, force: true });
+        } catch {
+          // Ignore cleanup error
+        }
+        sessionDir = null;
+      }
       isFlushingBeforeQuit = true;
+      aiTutorBridge?.stopBridge();
       stopExtensionCaptureServer();
       stopEmbeddedServer();
+      app.releaseSingleInstanceLock();
       const relaunchExec = fs.existsSync('/opt/WordNest/wordnest')
         ? '/opt/WordNest/wordnest'
         : process.execPath;
@@ -1348,6 +1508,7 @@ async function runCustomInAppSelfUpdate(strategy) {
       }
       if (macRes.shouldExitNow) {
         isFlushingBeforeQuit = true;
+        aiTutorBridge?.stopBridge();
         stopExtensionCaptureServer();
         stopEmbeddedServer();
         app.exit(0);
@@ -1619,18 +1780,43 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    // Deny-by-default Chromium permissions; allow microphone ('media') & fullscreen only for our local app origin
+    // Prune any leftover update staging directories (e.g. from prior forced exit)
+    try {
+      const updatesDir = getPrivateUpdatesDir();
+      if (fs.existsSync(updatesDir)) {
+        for (const entry of fs.readdirSync(updatesDir)) {
+          if (entry.startsWith('dl-') || entry.startsWith('mac-swap-')) {
+            fs.rmSync(path.join(updatesDir, entry), { recursive: true, force: true });
+          }
+        }
+      }
+    } catch {
+      // Non-fatal cleanup
+    }
+
+    // Deny-by-default Chromium permissions; strictly validate details.requestingUrl and allow audio-only media
     if (session?.defaultSession?.setPermissionRequestHandler) {
-      session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+      session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
         const allowedOrigin = getAllowedAppOrigin();
+        const candidateUrl = details?.requestingUrl || webContents?.getURL() || '';
         let reqOrigin = '';
         try {
-          reqOrigin = new URL(webContents?.getURL() || '').origin;
+          reqOrigin = new URL(candidateUrl).origin;
         } catch {
           reqOrigin = '';
         }
         const isLocalApp = Boolean(allowedOrigin && reqOrigin === allowedOrigin);
-        if (isLocalApp && (permission === 'media' || permission === 'fullscreen' || permission === 'clipboard-sanitized-write')) {
+        if (!isLocalApp) {
+          callback(false);
+          return;
+        }
+        if (permission === 'media') {
+          const mediaTypes = Array.isArray(details?.mediaTypes) ? details.mediaTypes : [];
+          // Only allow microphone ('audio'); never grant camera ('video')
+          callback(mediaTypes.length > 0 && mediaTypes.every((t) => t === 'audio'));
+          return;
+        }
+        if (permission === 'fullscreen' || permission === 'clipboard-sanitized-write') {
           callback(true);
           return;
         }
@@ -1641,6 +1827,7 @@ if (!gotLock) {
     setupStorageIpc();
     setupBackupVaultIpc();
     setupAiTutorIpc();
+    setupPdfExamsIpc();
     startExtensionCaptureServer();
     try {
       const appUrl = await startEmbeddedServer();
@@ -1691,7 +1878,9 @@ if (!gotLock) {
             try {
               durableStorage.createPreUpdateSnapshot('wordnest-v2-storage', app.getVersion());
               const latestRaw = durableStorage.readSafe('wordnest-v2-storage');
-              if (latestRaw) pendingVaultPayload = latestRaw;
+              if (latestRaw) {
+                pendingVaultPayload = ensureSecretStore().stripAndSealFromStorageJson(String(latestRaw));
+              }
             } catch {
               // Best-effort pre-update snapshot before autoInstallOnAppQuit
             }

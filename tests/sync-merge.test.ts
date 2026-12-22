@@ -279,4 +279,88 @@ describe('Conflict-Free Two-Way Sync Merge', () => {
     assert.equal(merged.customLessons?.[0]?.segments.length, 1);
     assert.equal(merged.customLessons?.[0]?.segments[0]?.text, 'Clean merged sentence.');
   });
+
+  it('preserves and deduplicates examHistory, examMistakes, and teacherSettings during two-way sync', () => {
+    const local: WordNestBackupV1 = {
+      words: [],
+      examHistory: [
+        {
+          id: 'att-1',
+          examId: 'ielts-1',
+          examTitle: 'IELTS Sample',
+          track: 'ielts_academic',
+          mode: 'mock',
+          correctCount: 8,
+          totalCount: 10,
+          scoreLabel: 'Band 7.5',
+          numericScore: 7.5,
+          durationSec: 600,
+          skillBreakdown: {},
+          completedAt: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+      examMistakes: [
+        {
+          id: 'm1',
+          examId: 'ielts-1',
+          examTitle: 'IELTS Sample',
+          track: 'ielts_academic',
+          questionId: 'q2',
+          questionNumber: 2,
+          prompt: 'Q2',
+          userAnswer: 'TRUE',
+          correctAnswer: 'FALSE',
+          skillTags: ['ielts_tfng'],
+          explanationVi: 'Old explanation',
+          createdAt: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+      teacherSettings: { pedagogy: 'socratic', voiceRate: 1.05 },
+    };
+
+    const remote: WordNestBackupV1 = {
+      words: [],
+      examHistory: [
+        {
+          id: 'att-2',
+          examId: 'toeic-1',
+          examTitle: 'TOEIC Sample',
+          track: 'toeic_lr',
+          mode: 'tutor',
+          correctCount: 11,
+          totalCount: 12,
+          scoreLabel: 'TOEIC Reading ~455/495',
+          numericScore: 455,
+          durationSec: 420,
+          skillBreakdown: {},
+          completedAt: '2026-12-21T10:00:00.000Z',
+        },
+      ],
+      examMistakes: [
+        {
+          id: 'm1-newer',
+          examId: 'ielts-1',
+          examTitle: 'IELTS Sample',
+          track: 'ielts_academic',
+          questionId: 'q2',
+          questionNumber: 2,
+          prompt: 'Q2',
+          userAnswer: 'NOT GIVEN',
+          correctAnswer: 'FALSE',
+          skillTags: ['ielts_tfng'],
+          explanationVi: 'Newer explanation',
+          createdAt: '2026-12-21T12:00:00.000Z',
+        },
+      ],
+      teacherSettings: { companionLevel: 'active', pedagogy: 'direct' },
+    };
+
+    const merged = mergeWordNestBackups(local, remote);
+    assert.equal(merged.examHistory?.length, 2);
+    assert.equal(merged.examHistory?.[0]?.id, 'att-2');
+    assert.equal(merged.examMistakes?.length, 1);
+    assert.equal(merged.examMistakes?.[0]?.explanationVi, 'Newer explanation');
+    assert.equal(merged.teacherSettings?.pedagogy, 'socratic');
+    assert.equal(merged.teacherSettings?.companionLevel, 'active');
+  });
 });

@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  buildGeminiGenerateUrl,
+  GEMINI_MULTIMODAL_MODELS,
+  isNonRetryableGeminiStatus,
+} from '@/lib/ai-models';
+import {
   getClientIp,
   readRequestTextWithByteLimit,
   resolveGeminiApiKey,
@@ -79,35 +84,47 @@ Rules:
 2. Keep original spelling and blanks (e.g. ______). Do NOT translate, summarize, or solve the questions.
 3. Return ONLY the clean plain text transcription without markdown fences or commentary.`;
 
-  const models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+  const deadlineMs = startedAt + 22_000;
   let lastError = 'Không thể quét trang PDF lúc này.';
 
-  for (const model of models) {
+  for (const model of GEMINI_MULTIMODAL_MODELS) {
+    if (request.signal.aborted) break;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 1500) break;
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiCheck.apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  { text: prompt },
-                  { inlineData: { mimeType, data: base64Data } },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.1,
-              maxOutputTokens: 2800,
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': geminiCheck.apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType, data: base64Data } },
+              ],
             },
-          }),
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
-        }
-      );
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 2800,
+          },
+        }),
+        signal: AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(Math.min(14_000, remainingMs)),
+        ]),
+      });
 
+      if (isNonRetryableGeminiStatus(res.status)) {
+        return NextResponse.json(
+          { error: `Gemini API Key bị từ chối hoặc yêu cầu không hợp lệ (HTTP ${res.status}).` },
+          { status: res.status }
+        );
+      }
       if (res.ok) {
         const json = (await res.json()) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;

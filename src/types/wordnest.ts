@@ -1,4 +1,4 @@
-import type { ExamAttemptSummary, ExamMistakeRecord } from './exam';
+import type { ExamAttemptSummary, ExamMistakeRecord, TeacherSettings } from './exam';
 
 export type WordType = 'noun' | 'verb' | 'adj' | 'adv' | 'phrase' | 'other';
 export type WordLevel = 'easy' | 'medium' | 'hard';
@@ -174,4 +174,5 @@ export interface WordNestBackupV1 {
   dictationProgress?: Record<string, DictationLessonProgress>;
   examHistory?: ExamAttemptSummary[];
   examMistakes?: ExamMistakeRecord[];
+  teacherSettings?: Partial<TeacherSettings>;
 }

@@ -26,6 +26,7 @@ import {
   type LatexBlockNode,
   type LatexInlineNode,
 } from '@/lib/latex-exam';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import type { WordPaperAnnotation } from '@/types/exam';
 import type { PdfTeacherFocus } from './PdfExamViewer';
 
@@ -313,6 +314,67 @@ function clearTeacherMarks(container: HTMLElement | null) {
   }
 }
 
+/**
+ * Restores persisted WordPaperAnnotation DOM spans after Word <-> PDF view toggles
+ * or paper re-renders without duplicating spans that are already mounted.
+ */
+function replayMissingAnnotations(
+  container: HTMLElement,
+  annotations: WordPaperAnnotation[]
+) {
+  if (annotations.length === 0) return;
+
+  for (const ann of annotations) {
+    const needle = (ann.text || '').replace(/\s+/g, ' ').trim();
+    if (!needle) continue;
+    if (container.querySelector(`[data-wn-fmt-id="${CSS.escape(ann.id)}"]`)) continue;
+
+    // Build flat text map over unformatted text nodes so nested spans don't collide
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const segments: Array<{ node: Text; startOffset: number; endOffset: number }> = [];
+    let flat = '';
+    let cur = walker.nextNode() as Text | null;
+    while (cur) {
+      const parentEl = cur.parentElement;
+      if (
+        !parentEl?.closest('[data-wn-fmt-id]') &&
+        !parentEl?.closest('[data-wn-teacher-mark]')
+      ) {
+        const val = cur.nodeValue || '';
+        if (val.length > 0) {
+          const startOffset = flat.length;
+          flat += val;
+          segments.push({ node: cur, startOffset, endOffset: flat.length });
+        }
+      }
+      cur = walker.nextNode() as Text | null;
+    }
+    if (segments.length === 0) continue;
+
+    let idx = flat.indexOf(needle);
+    if (idx === -1) {
+      idx = flat.toLowerCase().indexOf(needle.toLowerCase());
+    }
+    if (idx === -1) continue;
+
+    const endIdx = idx + needle.length;
+    const startSeg = segments.find((s) => s.endOffset > idx && s.startOffset <= idx);
+    const endSeg = segments.find((s) => s.endOffset >= endIdx && s.startOffset < endIdx);
+    if (!startSeg || !endSeg) continue;
+
+    try {
+      const range = document.createRange();
+      range.setStart(startSeg.node, Math.max(0, idx - startSeg.startOffset));
+      range.setEnd(endSeg.node, Math.min(endSeg.node.length, endIdx - endSeg.startOffset));
+      if (!range.collapsed) {
+        wrapRangeTextNodes(range, container, ann.id, ann.kind, ann.color);
+      }
+    } catch {
+      // Ignore stale range boundaries
+    }
+  }
+}
+
 function highlightTeacherQuoteInPaper(
   container: HTMLElement,
   focus: PdfTeacherFocus
@@ -395,7 +457,7 @@ function highlightTeacherQuoteInPaper(
   return firstMark;
 }
 
-export function WordPaperEditor({
+export const WordPaperEditor = React.memo(function WordPaperEditor({
   latexSource,
   examTitle,
   hasPdfOriginal,
@@ -413,6 +475,7 @@ export function WordPaperEditor({
 }: WordPaperEditorProps) {
   const paperRef = useRef<HTMLDivElement | null>(null);
   const scrollWrapRef = useRef<HTMLDivElement | null>(null);
+  const latexModalRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const [fontSize, setFontSize] = useState(16);
@@ -421,6 +484,7 @@ export function WordPaperEditor({
   const [showLatexModal, setShowLatexModal] = useState(false);
   const [latexDraft, setLatexDraft] = useState(latexSource);
   const [showCommentsPanel, setShowCommentsPanel] = useState(false);
+  useDialogA11y(showLatexModal, latexModalRef);
 
   // Floating Word mini-toolbar anchored above current text selection
   const [floatMenu, setFloatMenu] = useState<{
@@ -434,6 +498,13 @@ export function WordPaperEditor({
   const blocks = useMemo(() => parseLatexExamDocument(latexSource), [latexSource]);
   // Memoize rendered paper body so React doesn't clobber live Word-format spans when toolbar state changes
   const renderedPaperTree = useMemo(() => renderBlockNodes(blocks), [blocks]);
+
+  // Replay persisted Word annotations onto fresh DOM after Word <-> PDF view switches
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el) return;
+    replayMissingAnnotations(el, annotations);
+  }, [renderedPaperTree, annotations]);
 
   // Apply AI Teacher's live highlight/underline directly onto the Word/LaTeX paper
   useEffect(() => {
@@ -489,6 +560,16 @@ export function WordPaperEditor({
   // Word keyboard shortcuts: Ctrl+B (Bold), Ctrl+U (Underline), Ctrl+Z (Undo last format)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showLatexModal) {
+          setShowLatexModal(false);
+          return;
+        }
+        setFloatMenu(null);
+        savedRangeRef.current = null;
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -511,14 +592,11 @@ export function WordPaperEditor({
           unwrapFormatById(paperRef.current, last.id);
           onAnnotationsChange(annotations.slice(0, -1));
         }
-      } else if (e.key === 'Escape') {
-        setFloatMenu(null);
-        savedRangeRef.current = null;
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [annotations, applyFormatToRange, onAnnotationsChange]);
+  }, [annotations, applyFormatToRange, onAnnotationsChange, showLatexModal]);
 
   const handlePaperMouseUp = () => {
     const container = paperRef.current;
@@ -563,6 +641,8 @@ export function WordPaperEditor({
   };
 
   const handlePaperDoubleClick = () => {
+    setFloatMenu(null);
+    savedRangeRef.current = null;
     if (!onWordLookup) return;
     const sel = window.getSelection();
     const word = sel?.toString().trim().replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '') || '';
@@ -856,7 +936,7 @@ export function WordPaperEditor({
                     className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded"
                     style={{
                       backgroundColor: ann.color ? HL_STYLES[ann.color].bg : 'var(--card)',
-                      color: '#111',
+                      color: ann.color ? '#111' : 'var(--text)',
                     }}
                   >
                     {ann.kind === 'highlight'
@@ -1070,6 +1150,10 @@ export function WordPaperEditor({
           onClick={() => setShowLatexModal(false)}
         >
           <div
+            ref={latexModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mã nguồn LaTeX của đề thi"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -1098,6 +1182,7 @@ export function WordPaperEditor({
                   type="button"
                   onClick={() => setShowLatexModal(false)}
                   className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer"
+                  aria-label="Đóng hộp thoại mã nguồn LaTeX"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1143,4 +1228,4 @@ export function WordPaperEditor({
       )}
     </div>
   );
-}
+});

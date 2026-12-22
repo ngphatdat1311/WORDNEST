@@ -1,10 +1,10 @@
-# 🪺 WordNest 2.0 — Học Từ Vựng SRS & Nghe Chép Chính Tả YouTube
+# 🪺 WordNest 2.0 — Giáo Viên AI 1-1, Luyện Đề IELTS/TOEIC, Nghe Chép YouTube & SRS
 
 [![Release](https://img.shields.io/github/v/release/ngphatdat1311/WORDNEST?color=D4A373&label=Phiên%20bản)](https://github.com/ngphatdat1311/WORDNEST/releases/latest)
 [![Platform](https://img.shields.io/badge/Nền%20tảng-Windows%20|%20macOS%20|%20Linux%20|%20Web%2FPWA-2A9D8F)](https://github.com/ngphatdat1311/WORDNEST/releases/latest)
 [![License](https://img.shields.io/badge/Bản%20quyền-MIT-E76F51)](LICENSE)
 
-**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện, kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp phương pháp luyện nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng FSRS v5, minigame Không Chiến Từ Vựng và tra cứu từ vựng 1-click.
+**WordNest 2.0** là ứng dụng học tiếng Anh toàn diện kết hợp **Desktop App (Windows, macOS, Linux)** và **Web/PWA** trong **cùng 1 kho mã nguồn duy nhất**. Ứng dụng tích hợp **Giáo viên AI 1-1 (Thầy Huy)** đối thoại song ngữ thời gian thực, Phòng luyện đề IELTS/TOEIC (Word · LaTeX + PDF gốc + Speaking & Writing 1-1), Nghe chép chính tả YouTube chuẩn DOL, thuật toán ôn tập ngắt quãng FSRS v5 và Không Chiến Từ Vựng.
 
 ---
 
@@ -12,10 +12,10 @@
 
 | Hệ điều hành | Định dạng | Tải về trực tiếp | Ghi chú |
 | :--- | :---: | :--- | :--- |
-| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.7.2.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
-| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.7.2-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
-| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.7.2_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
-| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.7.2.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
+| **Windows 10 / 11** | `.exe` | [⬇️ **Tải WordNest cho Windows (.exe)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-Setup-2.8.0.exe) | Tự động cập nhật ngầm `/S` + delta `.blockmap`, tạo shortcut Desktop |
+| **macOS** | `.dmg` | [⬇️ **Tải WordNest cho macOS (.dmg)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.0-universal.dmg) | Bản Universal (Apple Silicon M1–M4 & Intel), tự cập nhật 1 chạm trong app |
+| **Linux (Ubuntu / Debian)** | `.deb` | [⬇️ **Tải WordNest cho Linux (.deb)**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/wordnest_2.8.0_amd64.deb) | Cài qua `sudo apt install`, tự cập nhật 1 chạm qua `pkexec` + SHA-256 |
+| **Linux (Mọi bản phân phối)** | `.AppImage` | [⬇️ **Tải WordNest .AppImage**](https://github.com/ngphatdat1311/WORDNEST/releases/latest/download/WordNest-2.8.0.AppImage) | `chmod +x` chạy ngay, hỗ trợ tự cập nhật vi sai `.blockmap` |
 
 👉 **Xem toàn bộ danh sách phiên bản và file đính kèm:** [**Trang GitHub Releases**](https://github.com/ngphatdat1311/WORDNEST/releases)
 
@@ -23,13 +23,19 @@
 > **Hộp thoại Cập nhật & Tự cài 1 chạm không mất dữ liệu trên cả 3 hệ điều hành (chi phí 0đ):**
 > - Khi có bản mới, WordNest tự động bật hộp thoại **liệt kê đầy đủ mọi thay đổi sắp tới**, kèm thanh tiến độ tải `%` và nút **"Cài đặt ngay"** 1 chạm.
 > - **Windows (`.exe`) & Linux (`.AppImage`):** Tự tải phần thay đổi (`.blockmap`), cài ngầm và tự mở lại app.
-> - **Linux (`.deb`) & macOS (Universal):** Tự tải trực tiếp ngay trong app, kiểm định toàn vẹn **SHA-256** (fail-closed), tự cài & tự khởi động lại — giữ nguyên 100% từ vựng, tiến độ nghe, lịch FSRS v5 và két `.wnbak`.
+> - **Linux (`.deb`) & macOS (Universal):** Tự tải trực tiếp ngay trong app, kiểm định toàn vẹn **SHA-256** (fail-closed), tự cài & tự khởi động lại — giữ nguyên 100% từ vựng, tiến độ nghe, lịch sử luyện đề, lịch FSRS v5 và két `.wnbak`.
 
 ---
 
 ## ✨ Tính năng nổi bật
 
-### 1. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL) & Vietsub 4 Tầng
+### 1. Giáo Viên AI 1-1 (Thầy Huy) & Phòng Luyện Đề IELTS / TOEIC Toàn Diện
+- **Đối thoại giọng nói song ngữ Việt–Anh thời gian thực (Speech-First Streaming)**: Phản hồi stream từng mệnh đề và phát âm ngay lập tức (< 1 giây) bằng **VieNeu-TTS v3 Turbo 48kHz** hoặc **Edge Neural Multilingual**, hỗ trợ nói hỏi trực tiếp qua Micro trên cả Web và Electron Desktop.
+- **Luyện đề IELTS Academic & TOEIC LR chuẩn Word · LaTeX + PDF gốc**: Tô sáng 4 màu, in đậm, gạch chân, gắn ghi chú lề, chấm điểm quy đổi Band IELTS (0.0–9.0) / TOEIC Reading (5–495), Thầy Huy tự tay khoanh/gạch chân dẫn chứng ngay trên đề thi và kèm Sổ tay lỗi sai.
+- **Phòng luyện IELTS Speaking & Writing 1-1**: Thu âm gửi **audio thật** cho Thầy Huy nghe chấm phát âm & 4 tiêu chí IELTS Speaking kèm câu mẫu Band 8.0+ và câu hỏi nối tiếp; chấm IELTS Writing 4 tiêu chí kèm sửa chi tiết từng câu.
+- **Đồng hành xuyên suốt mọi kỹ năng**: Hỏi Thầy Huy 1 chạm ngay trong Nghe chép YouTube, chấm phát âm Shadowing bằng âm thanh thật và gỡ từ khó (Leech) trong Flashcard FSRS v5.
+
+### 2. Studio Nghe Chép Chính Tả YouTube (Chuẩn DOL) & Vietsub 4 Tầng
 - **Động cơ dịch Vietsub YouTube 4 tầng có ngữ cảnh**: Tự động ưu tiên phụ đề tiếng Việt gốc từ YouTube (có kiểm định chống lệch intro TED Talks), dịch theo lô bằng **Gemini AI** hoặc **Google Translate NMT đa dòng**, prefetch ngầm 12 câu (`0ms` khi chuyển câu), lưu đệm bền vững bằng IndexedDB và cho phép chỉnh tay bản dịch từng câu.
 - **Thư viện 18 video tiếng Anh chất lượng cao**: Tuyển chọn các bài nói & bài hát kinh điển (TED Talks, Steve Jobs, MrBeast, Queen, Ed Sheeran, Dua Lipa, NHS Daily English...) đã làm sạch 100% câu thoại, chia từng phân đoạn nhỏ 25 câu giúp học tập không bị quá tải.
 - **3 chế độ luyện chép**:
@@ -42,19 +48,19 @@
   - Nút **Che sub video** chống nhìn trộm phụ đề có sẵn trên YouTube.
   - Chấm điểm phát âm **Shadowing AI** với phân tích phần trăm phát âm chuẩn.
 
-### 2. Không Chiến Từ Vựng 2.0 (Air Combat Arena)
+### 3. Không Chiến Từ Vựng 2.0 (Air Combat Arena)
 - Đấu trường không chiến nâng cấp độ phân giải cao (`1100 × 620px`).
 - Phi thuyền và đạn laser mượt mà, từ vựng hiển thị to rõ kèm nghĩa tiếng Việt.
 - Nút **Tạm dừng** tiện lợi (hoặc bấm phím `Esc`).
 - Tùy chỉnh tốc độ bay (Chậm, Chuẩn, Nhanh) và phóng to đấu trường full màn hình.
 - Cho phép chọn nguồn từ linh hoạt: Từ vựng đến hạn ôn SRS, từ chưa thuộc, hoặc chọn theo từng thư mục cá nhân.
 
-### 3. Hệ thống Lặp lại Ngắt quãng (FSRS v5 Spaced Repetition System)
+### 4. Hệ thống Lặp lại Ngắt quãng (FSRS v5 Spaced Repetition System)
 - Thuật toán khoa học FSRS v5 (tương thích ngược dữ liệu SM-2 cũ) tính toán độ bền trí nhớ và ngày đến hạn ôn tập tối ưu.
 - Flashcard lật mặt với phát âm Audio bản ngữ, Quiz trắc nghiệm 4 đáp án, và luyện viết từ vựng.
 - Phân loại trạng thái: Đang học, Thành thạo, Khó nhớ.
 
-### 4. Đồng bộ Đám mây & Đa nền tảng (Supabase Cloud Sync)
+### 5. Đồng bộ Đám mây & Đa nền tảng (Supabase Cloud Sync)
 - Dữ liệu từ vựng, ghi chú và lịch sử học tập được đồng bộ 2 chiều tức thì giữa Desktop App và Điện thoại thông qua Supabase.
 - Hỗ trợ xuất / nhập file dữ liệu sao lưu dự phòng an toàn.
 

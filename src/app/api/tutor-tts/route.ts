@@ -39,19 +39,29 @@ const VOICE_PRESETS: Record<string, { voice: string; xmlLang: string; baseRateOf
 
 const NEURAL_OUTPUT_FORMAT = 'audio-24khz-96kbitrate-mono-mp3';
 
-// In-memory LRU audio cache (160 entries, 24h TTL) -> 0ms on repeat utterances
-const AUDIO_CACHE_MAX = 160;
+// In-memory LRU audio cache (bounded by entry count AND 32MB total bytes) -> 0ms on repeat utterances
+const AUDIO_CACHE_MAX = 120;
+const AUDIO_CACHE_MAX_BYTES = 32 * 1024 * 1024;
 const AUDIO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+let audioCacheTotalBytes = 0;
 const audioCache = new Map<
   string,
   { buf: Buffer; contentType: string; provider: string; voice: string; expiresAt: number }
 >();
 
+function deleteCacheEntry(key: string): void {
+  const existing = audioCache.get(key);
+  if (existing) {
+    audioCacheTotalBytes = Math.max(0, audioCacheTotalBytes - existing.buf.byteLength);
+    audioCache.delete(key);
+  }
+}
+
 function readCache(key: string) {
   const hit = audioCache.get(key);
   if (!hit) return null;
   if (Date.now() > hit.expiresAt) {
-    audioCache.delete(key);
+    deleteCacheEntry(key);
     return null;
   }
   audioCache.delete(key);
@@ -66,11 +76,15 @@ function writeCache(
   provider: string,
   voice: string
 ): void {
-  if (audioCache.has(key)) audioCache.delete(key);
-  while (audioCache.size >= AUDIO_CACHE_MAX) {
+  if (buf.byteLength > 4 * 1024 * 1024) return;
+  deleteCacheEntry(key);
+  while (
+    audioCache.size >= AUDIO_CACHE_MAX ||
+    audioCacheTotalBytes + buf.byteLength > AUDIO_CACHE_MAX_BYTES
+  ) {
     const oldest = audioCache.keys().next().value;
     if (oldest === undefined) break;
-    audioCache.delete(oldest);
+    deleteCacheEntry(oldest);
   }
   audioCache.set(key, {
     buf,
@@ -79,12 +93,13 @@ function writeCache(
     voice,
     expiresAt: Date.now() + AUDIO_CACHE_TTL_MS,
   });
+  audioCacheTotalBytes += buf.byteLength;
 }
 
 function clearCustomVoiceCache(): void {
   for (const key of Array.from(audioCache.keys())) {
     if (key.startsWith('vieneu|__custom__|')) {
-      audioCache.delete(key);
+      deleteCacheEntry(key);
     }
   }
 }
@@ -105,16 +120,22 @@ function formatEdgeRate(rate: number, baseOffset: number): string {
   return pct > 0 ? `+${pct}%` : `${pct}%`;
 }
 
+function getVieneuHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const token = (process.env.WORDNEST_VIENEU_TOKEN || '').trim();
+  return token ? { ...extra, 'X-WordNest-Token': token } : extra;
+}
+
 // ── Local VieNeu-TTS v3 Turbo (48kHz ONNX CPU) Client ───────────────────────
 async function synthesizeVieNeuLocal(
   text: string,
   vieneuVoice: string,
+  rate: number,
   signal?: AbortSignal
 ): Promise<Buffer> {
   const res = await fetch(`${VIENEU_LOCAL_BASE}/synthesize`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice: vieneuVoice }),
+    headers: getVieneuHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ text, voice: vieneuVoice, speed: rate }),
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(22_000)])
       : AbortSignal.timeout(22_000),
@@ -239,10 +260,16 @@ function synthesizeTurnOnSocket(
   xmlLang: string,
   rateStr: string,
   text: string,
-  timeoutMs = 8000
+  timeoutMs = 8000,
+  signal?: AbortSignal
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error('Aborted'));
+      return;
+    }
     const reqId = crypto.randomBytes(16).toString('hex');
+    const reqIdTag = Buffer.from(`X-RequestId:${reqId}`, 'utf8');
     const chunks: Buffer[] = [];
     const sep = Buffer.from('Path:audio\r\n', 'utf8');
 
@@ -251,6 +278,12 @@ function synthesizeTurnOnSocket(
       ws.off('message', onMessage);
       ws.off('close', onClose);
       ws.off('error', onError);
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    const onAbort = () => {
+      cleanup();
+      reject(new Error('Aborted'));
     };
 
     const timer = setTimeout(() => {
@@ -263,7 +296,11 @@ function synthesizeTurnOnSocket(
         const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
         const idx = buf.indexOf(sep);
         if (idx !== -1) {
-          chunks.push(buf.subarray(idx + sep.length));
+          const headerSlice = buf.subarray(0, idx);
+          // Only accept audio frames belonging to this request ID
+          if (headerSlice.includes(reqIdTag)) {
+            chunks.push(buf.subarray(idx + sep.length));
+          }
         }
       } else {
         const msg = data.toString();
@@ -292,6 +329,7 @@ function synthesizeTurnOnSocket(
     ws.on('message', onMessage);
     ws.once('close', onClose);
     ws.once('error', onError);
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     const ssml =
       `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xmlLang}">` +
@@ -308,17 +346,30 @@ function synthesizeTurnOnSocket(
 function synthesizeEdgeNeuralQueued(
   text: string,
   preset: { voice: string; xmlLang: string; baseRateOffset: number },
-  rate: number
+  rate: number,
+  signal?: AbortSignal
 ): Promise<Buffer> {
   const rateStr = formatEdgeRate(rate, preset.baseRateOffset);
 
   const task = turnQueue.then(async () => {
+    if (signal?.aborted) {
+      throw new Error('Aborted');
+    }
     const ws = await getSharedEdgeSocket();
     try {
-      const buf = await synthesizeTurnOnSocket(ws, preset.voice, preset.xmlLang, rateStr, text);
+      const buf = await synthesizeTurnOnSocket(
+        ws,
+        preset.voice,
+        preset.xmlLang,
+        rateStr,
+        text,
+        8000,
+        signal
+      );
       resetIdleTimer();
       return buf;
-    } catch {
+    } catch (err) {
+      if (signal?.aborted) throw err;
       if (sharedWs === ws) {
         try {
           ws.terminate();
@@ -328,7 +379,15 @@ function synthesizeEdgeNeuralQueued(
         sharedWs = null;
       }
       const freshWs = await getSharedEdgeSocket();
-      const buf = await synthesizeTurnOnSocket(freshWs, preset.voice, preset.xmlLang, rateStr, text);
+      const buf = await synthesizeTurnOnSocket(
+        freshWs,
+        preset.voice,
+        preset.xmlLang,
+        rateStr,
+        text,
+        8000,
+        signal
+      );
       resetIdleTimer();
       return buf;
     }
@@ -432,15 +491,18 @@ export async function GET(request: NextRequest) {
   const rawRate = Number(request.nextUrl.searchParams.get('rate') || '1');
   const rate = Number.isFinite(rawRate) ? Math.max(0.85, Math.min(1.25, rawRate)) : 1.0;
 
+  const isCustomVoice = vieneuVoice === '__custom__';
+  const vieneuCacheControl = isCustomVoice ? 'no-store' : 'public, max-age=86400';
+
   // 1. Check VieNeu-TTS cache first (0ms)
-  const vieneuCacheKey = `vieneu|${vieneuVoice}|${text}`;
+  const vieneuCacheKey = `vieneu|${vieneuVoice}|${rate.toFixed(2)}|${text}`;
   const cachedVieneu = readCache(vieneuCacheKey);
   if (cachedVieneu) {
     return new NextResponse(new Uint8Array(cachedVieneu.buf), {
       status: 200,
       headers: {
         'Content-Type': cachedVieneu.contentType,
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': vieneuCacheControl,
         'X-TTS-Provider': `${cachedVieneu.provider}-cache`,
         'X-TTS-Voice': cachedVieneu.voice,
       },
@@ -450,7 +512,7 @@ export async function GET(request: NextRequest) {
   // 2. Priority #1: Local VieNeu-TTS v3 Turbo (48kHz studio Vietnamese+English ONNX CPU)
   if (Date.now() >= vieneuCircuitOpenUntilMs) {
     try {
-      const wavBuf = await synthesizeVieNeuLocal(text, vieneuVoice, request.signal);
+      const wavBuf = await synthesizeVieNeuLocal(text, vieneuVoice, rate, request.signal);
       vieneuCircuitOpenUntilMs = 0;
       const safeVoiceHeader = vieneuVoice.replace(/[^\x20-\x7E]/g, '') || 'vieneu';
       writeCache(vieneuCacheKey, wavBuf, 'audio/wav', 'vieneu-local', safeVoiceHeader);
@@ -458,12 +520,15 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': 'audio/wav',
-          'Cache-Control': 'public, max-age=86400',
+          'Cache-Control': vieneuCacheControl,
           'X-TTS-Provider': 'vieneu-local',
           'X-TTS-Voice': safeVoiceHeader,
         },
       });
     } catch {
+      if (request.signal.aborted) {
+        return new NextResponse(null, { status: 499 });
+      }
       // Brief 8s cooldown if VieNeu local server is stopped so fallback stays instant
       vieneuCircuitOpenUntilMs = Date.now() + 8000;
     }
@@ -485,7 +550,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const neuralBuf = await synthesizeEdgeNeuralQueued(text, preset, rate);
+    const neuralBuf = await synthesizeEdgeNeuralQueued(text, preset, rate, request.signal);
     writeCache(edgeCacheKey, neuralBuf, 'audio/mpeg', 'edge-neural', preset.voice);
     return new NextResponse(new Uint8Array(neuralBuf), {
       status: 200,
@@ -497,14 +562,17 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch {
+    if (request.signal.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
     try {
       const fallbackBuf = await synthesizeGoogleTtsFallback(text, request.signal);
-      writeCache(edgeCacheKey, fallbackBuf, 'audio/mpeg', 'google-fallback', preset.voice);
+      // NEVER cache degraded Google fallback under edgeCacheKey so Edge Neural recovers immediately!
       return new NextResponse(new Uint8Array(fallbackBuf), {
         status: 200,
         headers: {
           'Content-Type': 'audio/mpeg',
-          'Cache-Control': 'public, max-age=86400',
+          'Cache-Control': 'no-store',
           'X-TTS-Provider': 'google-fallback',
           'X-TTS-Voice': preset.voice,
         },
@@ -537,6 +605,7 @@ export async function POST(request: NextRequest) {
 
     const res = await fetch(`${VIENEU_LOCAL_BASE}/custom-voice`, {
       method: 'POST',
+      headers: getVieneuHeaders(),
       body: forward,
       signal: AbortSignal.timeout(15_000),
     });
@@ -568,6 +637,7 @@ export async function DELETE(request: NextRequest) {
   try {
     await fetch(`${VIENEU_LOCAL_BASE}/custom-voice`, {
       method: 'DELETE',
+      headers: getVieneuHeaders(),
       signal: AbortSignal.timeout(3000),
     });
     clearCustomVoiceCache();

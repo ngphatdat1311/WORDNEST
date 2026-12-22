@@ -7,6 +7,7 @@ import {
   Brain,
   CalendarClock,
   Flame,
+  GraduationCap,
   Headphones,
   Layers,
   PenLine,
@@ -308,8 +309,16 @@ export function HomeView() {
         <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--text2)' }}>
           Chế độ luyện tập
         </h2>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           {[
+            {
+              tab: 'exam' as const,
+              title: 'Luyện Đề & Thầy AI 1-1',
+              desc: 'IELTS / TOEIC kèm Thầy Huy trực tiếp',
+              icon: GraduationCap,
+              tint: '#1E5648',
+              bg: 'rgba(30, 86, 72, 0.12)',
+            },
             {
               tab: 'dictation' as const,
               title: 'Nghe YouTube',

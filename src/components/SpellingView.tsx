@@ -196,7 +196,7 @@ export function SpellingView() {
       showToast('Đã hoàn thành hết danh sách từ! Bắt đầu vòng mới!', 'success');
       const nextSeed = seed + 1;
       setSeed(nextSeed);
-      startNewSession(level, folderId, nextSeed);
+      startNewSession(level, effectiveFolderId, nextSeed);
       setTimeout(() => inputRef.current?.focus(), 60);
       return;
     }
@@ -205,7 +205,7 @@ export function SpellingView() {
     setStatus('idle');
     setHintLevel(0);
     setTimeout(() => inputRef.current?.focus(), 60);
-  }, [safeIndex, pool.length, showToast, seed, startNewSession, level, folderId]);
+  }, [safeIndex, pool.length, showToast, seed, startNewSession, level, effectiveFolderId]);
 
   // Allow pressing Enter anywhere after Check/Reveal to advance even if focus left the input
   useEffect(() => {
@@ -261,7 +261,7 @@ export function SpellingView() {
           onClick={() => {
             const nextSeed = seed + 1;
             setSeed(nextSeed);
-            startNewSession(level, folderId, nextSeed);
+            startNewSession(level, effectiveFolderId, nextSeed);
           }}
           className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}

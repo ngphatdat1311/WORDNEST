@@ -219,14 +219,66 @@ async function executeRefreshRequest(
   }
 }
 
+const rotatedSessionByOldToken = new Map<string, { result: AuthSessionResult; expiresAt: number }>();
+
+let refreshBroadcastChannel: BroadcastChannel | null = null;
+function ensureRefreshChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel === 'undefined') return null;
+  if (!refreshBroadcastChannel) {
+    try {
+      refreshBroadcastChannel = new BroadcastChannel('wordnest-auth-refresh-v1');
+      refreshBroadcastChannel.onmessage = (ev) => {
+        const msg = ev?.data as
+          | { type?: string; key?: string; result?: AuthSessionResult }
+          | undefined;
+        if (msg?.type === 'rotated' && typeof msg.key === 'string' && msg.result?.ok) {
+          rotatedSessionByOldToken.set(msg.key, {
+            result: msg.result,
+            expiresAt: Date.now() + 90_000,
+          });
+        }
+      };
+    } catch {
+      refreshBroadcastChannel = null;
+    }
+  }
+  return refreshBroadcastChannel;
+}
+
 async function refreshSession(
   url: string,
   anonKey: string,
   refreshToken: string
 ): Promise<AuthSessionResult> {
   const key = `${url}::${refreshToken}`;
+  const channel = ensureRefreshChannel();
+
+  // If another tab just rotated this exact single-use refresh token, reuse its fresh session
+  const alreadyRotated = rotatedSessionByOldToken.get(key);
+  if (alreadyRotated && Date.now() < alreadyRotated.expiresAt) {
+    return alreadyRotated.result;
+  }
+
   const existing = inflightRefreshByToken.get(key);
   if (existing) return existing;
+
+  const runInsideLock = async (): Promise<AuthSessionResult> => {
+    // Re-check after acquiring cross-tab lock in case Tab A completed while we waited
+    const postLockRotated = rotatedSessionByOldToken.get(key);
+    if (postLockRotated && Date.now() < postLockRotated.expiresAt) {
+      return postLockRotated.result;
+    }
+    const res = await executeRefreshRequest(url, anonKey, refreshToken);
+    if (res.ok && res.accessToken && res.refreshToken) {
+      rotatedSessionByOldToken.set(key, { result: res, expiresAt: Date.now() + 90_000 });
+      try {
+        channel?.postMessage({ type: 'rotated', key, result: res });
+      } catch {
+        // Ignore broadcast error
+      }
+    }
+    return res;
+  };
 
   const run = async (): Promise<AuthSessionResult> => {
     const navLocks =
@@ -236,11 +288,9 @@ async function refreshSession(
         ? navigator.locks
         : null;
     if (navLocks) {
-      return navLocks.request('wordnest-supabase-refresh', () =>
-        executeRefreshRequest(url, anonKey, refreshToken)
-      );
+      return navLocks.request('wordnest-supabase-refresh', runInsideLock);
     }
-    return executeRefreshRequest(url, anonKey, refreshToken);
+    return runInsideLock();
   };
 
   const promise = run().finally(() => {

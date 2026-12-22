@@ -1,5 +1,11 @@
-const CACHE_NAME = 'wordnest-v2-offline-v4';
-const PRECACHE_URLS = ['/', '/manifest.json', '/icon.svg', '/icons/icon-192.png'];
+const CACHE_NAME = 'wordnest-v2-offline-v5';
+const PRECACHE_URLS = [
+  '/',
+  '/manifest.json',
+  '/icon.svg',
+  '/icons/icon-192.png',
+  '/pdf.worker.min.mjs',
+];
 const MAX_RUNTIME_ENTRIES = 160;
 
 async function trimCache(cache) {
@@ -59,7 +65,9 @@ function isCacheableStaticPath(pathname) {
   return (
     pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/lessons/') ||
+    pathname.startsWith('/exams/') ||
     pathname.startsWith('/icons/') ||
+    pathname === '/pdf.worker.min.mjs' ||
     pathname === '/icon.svg' ||
     pathname === '/manifest.json' ||
     pathname === '/favicon.ico'

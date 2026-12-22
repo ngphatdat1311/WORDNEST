@@ -66,6 +66,7 @@ export function QuizView() {
   const [folderId, setFolderId] = useState<string>('all');
 
   const activePool = useMemo(() => words.filter((w) => !w.suspended), [words]);
+  const wordsById = useMemo(() => new Map(words.map((w) => [w.id, w])), [words]);
   const effectiveFolderId =
     folderId === 'all' || folders.some((f) => f.id === folderId) ? folderId : 'all';
 
@@ -92,14 +93,23 @@ export function QuizView() {
     [activePool]
   );
 
-  const current = questions[qIndex];
+  const rawCurrent = questions[qIndex];
+  const current = useMemo(() => {
+    if (!rawCurrent) return undefined;
+    return {
+      target: wordsById.get(rawCurrent.target.id) ?? rawCurrent.target,
+      options: rawCurrent.options.map((opt) => wordsById.get(opt.id) ?? opt),
+    };
+  }, [rawCurrent, wordsById]);
 
   const handleSelect = useCallback(
     (opt: WordItem) => {
       if (!current || selectedId) return;
       setSelectedId(opt.id);
       const isRight = opt.id === current.target.id;
-      recordSpellingResult(current.target.id, isRight);
+      if (wordsById.has(current.target.id)) {
+        recordSpellingResult(current.target.id, isRight);
+      }
 
       if (isRight) {
         setCorrectCount((c) => c + 1);
@@ -111,7 +121,7 @@ export function QuizView() {
         vibrateLight([25, 30, 25]);
       }
     },
-    [current, selectedId, recordSpellingResult]
+    [current, selectedId, recordSpellingResult, wordsById]
   );
 
   const handleNext = useCallback(() => {
@@ -288,7 +298,9 @@ export function QuizView() {
                 Từ cần xem lại ({wrongItems.length})
               </p>
               <div className="space-y-1.5">
-                {wrongItems.map((w) => (
+                {wrongItems.map((item) => {
+                  const w = wordsById.get(item.id) ?? item;
+                  return (
                   <div
                     key={w.id}
                     className="rounded-xl p-3 border flex items-center justify-between gap-3"
@@ -310,7 +322,8 @@ export function QuizView() {
                       <Volume2 className="w-4 h-4" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

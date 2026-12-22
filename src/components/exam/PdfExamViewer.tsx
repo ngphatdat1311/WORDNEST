@@ -203,8 +203,9 @@ const HIGHLIGHT_FILL: Record<PdfOverlayHighlight['color'], { bg: string; border:
 
 const ZOOM_PRESETS = [0.75, 1.0, 1.25, 1.5, 1.75];
 
-export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>(
-  function PdfExamViewer(
+export const PdfExamViewer = React.memo(
+  forwardRef<PdfExamViewerHandle, PdfExamViewerProps>(
+    function PdfExamViewer(
     {
       pdfUrl,
       pdfStorageId,
@@ -336,6 +337,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
     // Spacebar temporary Hand/Pan & Escape to cancel popovers/drag
     useEffect(() => {
       const onKeyDown = (e: KeyboardEvent) => {
+        if (document.querySelector('[role="dialog"]')) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement | null)?.isContentEditable;
         if (e.key === 'Escape') {
@@ -366,6 +368,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
     // Load PDF document & index page metadata/text tokens
     useEffect(() => {
       let cancelled = false;
+      const fetchController = new AbortController();
 
       async function loadDocument() {
         setLoading(true);
@@ -383,7 +386,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
               throw new Error('Không tìm thấy dữ liệu tệp PDF đã lưu trong trình duyệt.');
             }
           } else if (pdfUrl) {
-            const res = await fetch(pdfUrl);
+            const res = await fetch(pdfUrl, { signal: fetchController.signal });
             if (!res.ok) {
               throw new Error(`Không thể tải tệp PDF (${res.status}).`);
             }
@@ -500,6 +503,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
 
       return () => {
         cancelled = true;
+        fetchController.abort();
       };
     }, [pdfUrl, pdfStorageId, onExtractedInfo]);
 
@@ -514,21 +518,32 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
       };
     }, []);
 
-    // Render crisp HiDPI canvases on settledZoom & containerWidth
+    // Render crisp HiDPI canvases (windowed around currentPage for large >8-page PDFs to cap GPU RAM)
     useEffect(() => {
       const doc = pdfDocRef.current;
       if (!doc || pagesMeta.length === 0) return;
 
       let cancelled = false;
       const activeTasks: Array<{ cancel: () => void }> = [];
+      const useWindowing = pagesMeta.length > 8;
+      const minPage = useWindowing ? Math.max(1, currentPage - 2) : 1;
+      const maxPage = useWindowing ? Math.min(pagesMeta.length, currentPage + 3) : pagesMeta.length;
 
-      async function renderAllPages() {
+      async function renderVisiblePages() {
         const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
 
         for (const meta of pagesMeta) {
           if (cancelled) return;
           const canvas = canvasRefs.current.get(meta.pageNumber);
           if (!canvas) continue;
+
+          if (meta.pageNumber < minPage || meta.pageNumber > maxPage) {
+            if (canvas.width > 1 || canvas.height > 1) {
+              canvas.width = 1;
+              canvas.height = 1;
+            }
+            continue;
+          }
 
           try {
             const page = await doc!.getPage(meta.pageNumber);
@@ -557,7 +572,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
         }
       }
 
-      renderAllPages();
+      renderVisiblePages();
 
       return () => {
         cancelled = true;
@@ -569,7 +584,7 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
           }
         }
       };
-    }, [pagesMeta, containerWidth, settledZoom]);
+    }, [pagesMeta, containerWidth, settledZoom, currentPage]);
 
     // Track visible page while scrolling
     useEffect(() => {
@@ -1714,8 +1729,8 @@ export const PdfExamViewer = forwardRef<PdfExamViewerHandle, PdfExamViewerProps>
                 </div>
               );
             })}
-        </div>
+          </div>
       </div>
     );
-  }
+  })
 );

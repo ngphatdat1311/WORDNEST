@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  buildGeminiGenerateUrl,
+  GEMINI_DEEP_MODELS,
+  isNonRetryableGeminiStatus,
+} from '@/lib/ai-models';
+import {
   getClientIp,
   readRequestTextWithByteLimit,
   resolveGeminiApiKey,
@@ -11,9 +16,8 @@ export const maxDuration = 30;
 const typesetLimiter = new SlidingWindowRateLimiter(20, 60_000);
 
 function escTex(s: string): string {
-  return s
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([%$#&_{}])/g, '\\$1');
+  // Single-pass escape so backslashes become \textbackslash{} without double-escaping their own braces
+  return s.replace(/[\\%$#&_{}]/g, (ch) => (ch === '\\' ? '\\textbackslash{}' : `\\${ch}`));
 }
 
 /**
@@ -107,29 +111,33 @@ export async function POST(request: NextRequest) {
       ? body.title.trim().slice(0, 160)
       : 'Đề thi tiếng Anh';
   const track = body.track === 'toeic_lr' ? 'toeic_lr' : 'ielts_academic';
-  const pagesText = Array.isArray(body.pagesText)
+  const rawPagesText = Array.isArray(body.pagesText)
     ? (body.pagesText as Array<{ page?: unknown; text?: unknown }>)
-        .slice(0, 8)
-        .map((p, idx) => ({
-          page: typeof p.page === 'number' ? Math.max(1, Math.round(p.page)) : idx + 1,
-          text: typeof p.text === 'string' ? p.text.slice(0, 8000) : '',
-        }))
     : [];
+  const totalPagesSubmitted = rawPagesText.length;
+  const pagesText = rawPagesText
+    .slice(0, 8)
+    .map((p, idx) => ({
+      page: typeof p.page === 'number' ? Math.max(1, Math.round(p.page)) : idx + 1,
+      text: typeof p.text === 'string' ? p.text.slice(0, 8000) : '',
+    }));
 
+  const rawPageImages = Array.isArray(body.pageImages)
+    ? (body.pageImages as Array<{ page?: unknown; imageBase64?: unknown }>)
+    : [];
   const pageImages: Array<{ page: number; mimeType: string; data: string }> = [];
-  if (Array.isArray(body.pageImages)) {
-    for (const raw of (body.pageImages as Array<{ page?: unknown; imageBase64?: unknown }>).slice(0, 4)) {
-      if (typeof raw?.imageBase64 !== 'string' || raw.imageBase64.length > 650_000) continue;
-      const m = raw.imageBase64.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
-      if (m) {
-        pageImages.push({
-          page: typeof raw.page === 'number' ? Math.max(1, Math.round(raw.page)) : pageImages.length + 1,
-          mimeType: `image/${m[1]}`,
-          data: m[2],
-        });
-      }
+  for (const raw of rawPageImages.slice(0, 4)) {
+    if (typeof raw?.imageBase64 !== 'string' || raw.imageBase64.length > 650_000) continue;
+    const m = raw.imageBase64.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (m) {
+      pageImages.push({
+        page: typeof raw.page === 'number' ? Math.max(1, Math.round(raw.page)) : pageImages.length + 1,
+        mimeType: `image/${m[1]}`,
+        data: m[2],
+      });
     }
   }
+  const truncated = totalPagesSubmitted > 8 || rawPageImages.length > 4;
 
   const geminiCheck = resolveGeminiApiKey(request.headers);
   if (geminiCheck.invalidHeaderKey) {
@@ -185,26 +193,35 @@ STRICT RULES:
     parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
   }
 
-  for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-          geminiCheck.apiKey
-        )}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts }],
-            generationConfig: {
-              temperature: 0.1,
-              maxOutputTokens: 4800,
-            },
-          }),
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(26_000)]),
-        }
-      );
+  const deadlineMs = startedAt + 27_000;
 
+  for (const model of GEMINI_DEEP_MODELS) {
+    if (request.signal.aborted) break;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 2000) break;
+    try {
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': geminiCheck.apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 4800,
+          },
+        }),
+        signal: AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(Math.min(18_000, remainingMs)),
+        ]),
+      });
+
+      if (isNonRetryableGeminiStatus(res.status)) {
+        break;
+      }
       if (res.ok) {
         const json = (await res.json()) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -216,6 +233,9 @@ STRICT RULES:
             latexSource: tex,
             provider: `gemini:${model}`,
             latencyMs: Math.max(1, Date.now() - startedAt),
+            truncated,
+            processedPages: pagesText.length || pageImages.length,
+            totalPages: Math.max(totalPagesSubmitted, rawPageImages.length),
           });
         }
       }
@@ -227,5 +247,8 @@ STRICT RULES:
   return NextResponse.json({
     latexSource: buildDeterministicLatexFromText({ title, track, pagesText }),
     provider: 'local-formatter-fallback',
+    truncated,
+    processedPages: pagesText.length,
+    totalPages: Math.max(totalPagesSubmitted, rawPageImages.length),
   });
 }

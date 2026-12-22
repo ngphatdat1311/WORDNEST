@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, Play, Repeat, Sparkles, Square, Volume2 } from 'lucide-react';
+import { Loader2, Mic, Play, Repeat, Sparkles, Square, Volume2 } from 'lucide-react';
+import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { evaluateShadowing } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
+import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface SpeechRecognitionEventLike {
   results: {
@@ -53,10 +55,21 @@ function isMediaRecorderSupported(): boolean {
 
 interface ShadowingPanelProps {
   targetText: string;
+  segmentDurationMs?: number;
   onReplayAudio: () => void;
 }
 
-export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProps) {
+interface ShadowingAiCoachFeedback {
+  score: number;
+  heardTranscript?: string;
+  mentorReplyVi: string;
+  fixPoints?: string[];
+}
+
+export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }: ShadowingPanelProps) {
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const teacherSettings = useWordNestStore((s) => s.teacherSettings);
+
   const [recording, setRecording] = useState(false);
   const [recordedForText, setRecordedForText] = useState('');
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -65,9 +78,15 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
   const [micLevel, setMicLevel] = useState(0);
   const [spoken, setSpoken] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [aiCoaching, setAiCoaching] = useState(false);
+  const [aiFeedback, setAiFeedback] = useState<ShadowingAiCoachFeedback | null>(null);
+  const [coachSpeaking, setCoachSpeaking] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordedBlobRef = useRef<Blob | null>(null);
+  const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
   const recIdRef = useRef(0);
   const recStartRef = useRef<number>(0);
   const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
@@ -258,6 +277,8 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
           if (!mountedRef.current || recIdRef.current !== myRecId) return;
           const blob = new Blob(localChunks, { type: recorder.mimeType || 'audio/webm' });
           if (blob.size > 0) {
+            recordedBlobRef.current = blob;
+            setAiFeedback(null);
             if (recordedUrlRef.current) {
               URL.revokeObjectURL(recordedUrlRef.current);
             }
@@ -387,6 +408,70 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
     startSelfPlayback();
   }, [activeRecordedUrl, startSelfPlayback]);
 
+  useEffect(() => {
+    const player = new BilingualVoicePlayer();
+    voicePlayerRef.current = player;
+    return () => {
+      player.dispose();
+      aiAbortRef.current?.abort();
+    };
+  }, []);
+
+  const handleAskAiPronunciationCoach = async () => {
+    const blob = recordedBlobRef.current;
+    if (!blob || blob.size < 300) return;
+    aiAbortRef.current?.abort();
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+    setAiCoaching(true);
+    setErrorMsg('');
+    voicePlayerRef.current?.stop();
+
+    try {
+      const headers: Record<string, string> = {};
+      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+      if (cleanKey) headers['x-gemini-key'] = cleanKey;
+
+      const form = new FormData();
+      form.append('mode', 'shadowing_coach');
+      form.append('meta', JSON.stringify({ targetSentence: targetText }));
+      form.append('audio', blob, 'shadowing.webm');
+
+      const res = await fetch('/api/tutor-companion', {
+        method: 'POST',
+        headers,
+        body: form,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(24_000)]),
+      });
+      const data = (await res.json().catch(() => null)) as (ShadowingAiCoachFeedback & { error?: string }) | null;
+      if (!mountedRef.current || controller.signal.aborted) return;
+      if (!res.ok || !data?.mentorReplyVi) {
+        setErrorMsg(data?.error || 'Chưa thể chấm phát âm AI lúc này.');
+        return;
+      }
+      setAiFeedback(data);
+      if (teacherSettings.voiceEnabled) {
+        void voicePlayerRef.current?.speak(data.mentorReplyVi, {
+          persona: 'minh',
+          voiceId: teacherSettings.voiceId || 'andrew_multi',
+          vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
+          rate: teacherSettings.voiceRate,
+          onSpeakingChange: (s) => {
+            if (mountedRef.current) setCoachSpeaking(s);
+          },
+        });
+      }
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+      if (mountedRef.current) setErrorMsg('Lỗi kết nối khi gửi audio cho Thầy Huy.');
+    } finally {
+      if (mountedRef.current && aiAbortRef.current === controller) {
+        aiAbortRef.current = null;
+        setAiCoaching(false);
+      }
+    }
+  };
+
   const handleCompareWithNative = () => {
     if (!activeRecordedUrl) return;
     if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
@@ -394,11 +479,15 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
     playingBackRef.current = false;
     setPlayingBack(false);
     onReplayAudio();
-    const wordEstimateMs = Math.min(7500, Math.max(2200, targetText.split(/\s+/).length * 360));
+    // Use real segmentDurationMs (adjusted for playbackRate) + small buffer instead of blind guess
+    const waitMs =
+      typeof segmentDurationMs === 'number' && Number.isFinite(segmentDurationMs) && segmentDurationMs >= 800
+        ? Math.min(18_000, Math.round(segmentDurationMs + 450))
+        : Math.min(7500, Math.max(2200, targetText.split(/\s+/).length * 360));
     compareTimerRef.current = setTimeout(() => {
       compareTimerRef.current = null;
       if (mountedRef.current) startSelfPlayback();
-    }, wordEstimateMs);
+    }, waitMs);
   };
 
   const meterBars = [0.25, 0.45, 0.7, 0.95, 1, 0.85, 0.65, 0.9, 0.75, 0.5, 0.35, 0.2];
@@ -568,7 +657,70 @@ export function ShadowingPanel({ targetText, onReplayAudio }: ShadowingPanelProp
               <Repeat className="w-3.5 h-3.5" />
               So sánh (Mẫu → Bạn)
             </button>
+            <button
+              type="button"
+              disabled={aiCoaching}
+              onClick={() => void handleAskAiPronunciationCoach()}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              style={{ backgroundColor: '#1E5648' }}
+              title="Gửi file thu âm thật cho Thầy Huy nghe & chấm phát âm, nối âm, âm cuối"
+            >
+              {aiCoaching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {aiCoaching ? 'Thầy đang nghe...' : 'Thầy Huy chấm phát âm'}
+            </button>
           </div>
+        </div>
+      )}
+
+      {aiFeedback && (
+        <div
+          className="rounded-xl px-3.5 py-3 border space-y-2 text-xs"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'rgba(30,86,72,0.35)' }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: '#1E5648' }}>
+              <Sparkles className="w-3.5 h-3.5" />
+              Thầy Huy chấm phát âm: {aiFeedback.score}/100
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (coachSpeaking) {
+                  voicePlayerRef.current?.stop();
+                  setCoachSpeaking(false);
+                } else {
+                  void voicePlayerRef.current?.speak(aiFeedback.mentorReplyVi, {
+                    persona: 'minh',
+                    voiceId: teacherSettings.voiceId || 'andrew_multi',
+                    vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
+                    rate: teacherSettings.voiceRate,
+                    onSpeakingChange: (s) => {
+                      if (mountedRef.current) setCoachSpeaking(s);
+                    },
+                  });
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold cursor-pointer"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+            >
+              {coachSpeaking ? (
+                <Square className="w-3 h-3 fill-current" style={{ color: '#DC2626' }} />
+              ) : (
+                <Volume2 className="w-3 h-3" style={{ color: '#1E5648' }} />
+              )}
+              {coachSpeaking ? 'Dừng' : 'Nghe nhận xét'}
+            </button>
+          </div>
+          <p className="leading-relaxed" style={{ color: 'var(--text)' }}>
+            {stripSpeechMarkup(aiFeedback.mentorReplyVi)}
+          </p>
+          {aiFeedback.fixPoints && aiFeedback.fixPoints.length > 0 && (
+            <ul className="list-disc pl-4 space-y-0.5 text-[11px]" style={{ color: 'var(--text2)' }}>
+              {aiFeedback.fixPoints.map((pt, i) => (
+                <li key={i}>{pt}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
