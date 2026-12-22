@@ -515,7 +515,7 @@ export function ExamView() {
                           style={{ backgroundColor: persona.accentColor }}
                         >
                           <Sparkles className="w-2.5 h-2.5" />
-                          Ôn lại cùng Thầy Huy
+                          Ôn lại cùng Thầy Tấn Tài
                         </button>
                       );
                     })()}

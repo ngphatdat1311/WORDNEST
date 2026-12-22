@@ -508,7 +508,7 @@ export function FlashcardView() {
                     }}
                   >
                     <AlertTriangle className="w-3 h-3" />
-                    Từ hay quên (Leech) · Bấm bên dưới để Thầy Huy gỡ cùng bạn
+                    Từ hay quên (Leech) · Bấm bên dưới để Thầy Tấn Tài gỡ cùng bạn
                   </span>
                   <InlineTeacherCoachButton
                     key={`leech_${current.id}`}

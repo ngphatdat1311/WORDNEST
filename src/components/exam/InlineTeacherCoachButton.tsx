@@ -115,13 +115,13 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
       const json = (await res.json().catch(() => null)) as (CoachData & { error?: string }) | null;
       if (!mountedRef.current || controller.signal.aborted) return;
       if (!res.ok || !json?.mentorReplyVi) {
-        setError(json?.error || 'Thầy Huy tạm thời bận, bạn thử lại nhé.');
+        setError(json?.error || 'Thầy Tấn Tài tạm thời bận, bạn thử lại nhé.');
         return;
       }
       setData(json);
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
-      if (mountedRef.current) setError('Không kết nối được với Thầy Huy lúc này.');
+      if (mountedRef.current) setError('Không kết nối được với Thầy Tấn Tài lúc này.');
     } finally {
       if (mountedRef.current && abortRef.current === controller) {
         abortRef.current = null;
@@ -133,8 +133,8 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
   const label =
     props.buttonLabel ||
     (props.mode === 'dictation_coach'
-      ? 'Hỏi Thầy Huy nối âm / nghe nhầm'
-      : 'Gỡ từ hay quên cùng Thầy Huy');
+      ? 'Hỏi Thầy Tấn Tài nối âm / nghe nhầm'
+      : 'Gỡ từ hay quên cùng Thầy Tấn Tài');
 
   return (
     <div
@@ -168,7 +168,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold inline-flex items-center gap-1.5" style={{ color: '#1E5648' }}>
               <Sparkles className="w-3.5 h-3.5" />
-              Thầy Huy · Gia sư 1-1
+              Thầy Tấn Tài · Gia sư 1-1
             </span>
             <div className="flex items-center gap-1">
               {data?.mentorReplyVi && (
@@ -192,7 +192,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
                   stopVoice();
                   setOpen(false);
                 }}
-                aria-label="Đóng thẻ Thầy Huy"
+                aria-label="Đóng thẻ Thầy Tấn Tài"
                 className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           {loading && (
             <div className="flex items-center gap-2 py-2" style={{ color: 'var(--text3)' }}>
               <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: '#1E5648' }} />
-              <span>Thầy Huy đang phân tích câu này cho bạn...</span>
+              <span>Thầy Tấn Tài đang phân tích câu này cho bạn...</span>
             </div>
           )}
 
@@ -281,7 +281,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
                     type="text"
                     value={sentenceDraft}
                     onChange={(e) => setSentenceDraft(e.target.value)}
-                    placeholder={`Đặt thử 1 câu với "${props.word}" để Thầy Huy sửa...`}
+                    placeholder={`Đặt thử 1 câu với "${props.word}" để Thầy Tấn Tài sửa...`}
                     className="flex-1 h-8 px-2.5 rounded-xl border text-xs outline-none"
                     style={{
                       backgroundColor: 'var(--card)',
@@ -292,7 +292,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
                   <button
                     type="submit"
                     disabled={loading || !sentenceDraft.trim()}
-                    aria-label="Gửi câu nhờ Thầy Huy sửa"
+                    aria-label="Gửi câu nhờ Thầy Tấn Tài sửa"
                     className="h-8 w-8 rounded-xl text-white inline-flex items-center justify-center disabled:opacity-45 cursor-pointer shrink-0"
                     style={{ backgroundColor: '#1E5648' }}
                   >

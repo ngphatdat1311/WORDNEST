@@ -59,10 +59,10 @@ export function EducatorPortraitSvg({
   blinking?: boolean;
   size?: number;
 }) {
-  // Unified Thầy Huy (Huy Forum style) modern male mentor visual regardless of legacy stored persona key
+  // Unified Thầy Tấn Tài (Huy Forum style) modern male mentor visual regardless of legacy stored persona key
   void persona;
 
-  // Color palette tailored for Thầy Huy (Warm Academia theme)
+  // Color palette tailored for Thầy Tấn Tài (Warm Academia theme)
   const palette = {
     bgFrom: '#E7F3EE',
     bgTo: '#C7E2D6',

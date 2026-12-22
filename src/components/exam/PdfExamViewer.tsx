@@ -145,6 +145,7 @@ function findQuoteRectsInTokens(
   tokens: IndexedTextToken[],
   quote: string
 ): Array<{ x: number; y: number; w: number; h: number }> {
+  const rawLower = String(quote || '').toLowerCase();
   const target = normalizeSearchStr(quote);
   if (!target || target.length < 2 || tokens.length === 0) return [];
 
@@ -165,21 +166,52 @@ function findQuoteRectsInTokens(
 
   let matchStart = -1;
   let matchLen = target.length;
+  const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  // For short words (< 4 chars like "not", "all", "but", "yet"), require word boundaries
-  if (target.length < 4) {
-    const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?:^|\\s)(${escaped})(?:\\s|$)`);
-    const m = re.exec(joined);
-    if (m && typeof m.index === 'number') {
-      matchStart = m.index + (m[0].startsWith(' ') ? 1 : 0);
-      matchLen = target.length;
+  // 1. Gap-bridging for fill-in-the-blank quotes (e.g. "a _____ breakdown" -> matches "a 1 breakdown" or "a breakdown")
+  if (/_{2,}|\.{3,}/.test(rawLower)) {
+    const gapParts = rawLower
+      .split(/_{2,}|\.{3,}/)
+      .map((p) => normalizeSearchStr(p))
+      .filter(Boolean);
+    if (gapParts.length >= 2) {
+      const rxStr = gapParts.map((p) => `\\b${escapeRx(p)}\\b`).join('(?:\\s+[a-z0-9\']+){0,3}\\s+');
+      const m = new RegExp(rxStr).exec(joined);
+      if (m && typeof m.index === 'number') {
+        matchStart = m.index;
+        matchLen = m[0].length;
+      }
     }
-  } else {
-    matchStart = joined.indexOf(target);
+    if (matchStart === -1) {
+      const sortedParts = [...gapParts].sort((a, b) => b.length - a.length);
+      for (const p of sortedParts) {
+        if (p.length < 3) continue;
+        const pos = joined.indexOf(p);
+        if (pos !== -1) {
+          matchStart = pos;
+          matchLen = p.length;
+          break;
+        }
+      }
+    }
   }
 
-  // Sliding-window n-gram fallback across ALL positions (not just prefix!)
+  // 2. Short word (< 4 chars like "not", "all", "but", "yet") with strict word boundaries
+  if (matchStart === -1) {
+    if (target.length < 4) {
+      const re = new RegExp(`(?:^|\\s)(${escapeRx(target)})(?:\\s|$)`);
+      const m = re.exec(joined);
+      if (m && typeof m.index === 'number') {
+        matchStart = m.index + (m[0].startsWith(' ') ? 1 : 0);
+        matchLen = target.length;
+      }
+    } else {
+      matchStart = joined.indexOf(target);
+      matchLen = target.length;
+    }
+  }
+
+  // 3. Sliding-window n-gram fallback across ALL positions
   if (matchStart === -1) {
     const words = target.split(' ').filter(Boolean);
     outer: for (const sliceLen of [6, 5, 4, 3, 2]) {
@@ -192,6 +224,19 @@ function findQuoteRectsInTokens(
           matchStart = idx;
           matchLen = sub.length;
           break outer;
+        }
+      }
+    }
+    // 4. Longest content keyword fallback (>= 5 chars)
+    if (matchStart === -1) {
+      const keywords = [...words].filter((w) => w.length >= 5).sort((a, b) => b.length - a.length);
+      for (const kw of keywords) {
+        const re = new RegExp(`(?:^|\\s)(${escapeRx(kw)})(?:\\s|$)`);
+        const m = re.exec(joined);
+        if (m && typeof m.index === 'number') {
+          matchStart = m.index + (m[0].startsWith(' ') ? 1 : 0);
+          matchLen = kw.length;
+          break;
         }
       }
     }
@@ -1274,7 +1319,7 @@ export const PdfExamViewer = React.memo(
           </div>
         </div>
 
-        {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Huy just marked! */}
+        {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Tấn Tài just marked! */}
         {teacherResolved.summary.length > 0 && (
           <div
             data-teacher-marks-bar="true"
@@ -1290,7 +1335,7 @@ export const PdfExamViewer = React.memo(
                 style={{ color: '#92400E' }}
               >
                 <PenTool className="w-3 h-3" />
-                Thầy Huy đã đánh dấu ({teacherResolved.summary.length}):
+                Thầy Tấn Tài đã đánh dấu ({teacherResolved.summary.length}):
               </span>
               {teacherResolved.summary.map((item) => {
                 const pal = HIGHLIGHT_FILL[item.focus.color];
@@ -1326,7 +1371,7 @@ export const PdfExamViewer = React.memo(
                 onClick={onClearTeacherMarks}
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
                 style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
-                title="Xóa các nét bút của Thầy Huy trên đề"
+                title="Xóa các nét bút của Thầy Tấn Tài trên đề"
               >
                 <X className="w-3 h-3" />
                 Xóa dấu
@@ -1612,7 +1657,7 @@ export const PdfExamViewer = React.memo(
                       );
                     })}
 
-                    {/* Scanned / Unmatched Quote Callout Banner so student ALWAYS sees Thầy Huy's note on the page */}
+                    {/* Scanned / Unmatched Quote Callout Banner so student ALWAYS sees Thầy Tấn Tài's note on the page */}
                     {pageTeacherUnmatched.length > 0 && (
                       <div className="absolute top-2.5 left-2.5 right-2.5 z-20 space-y-1.5 pointer-events-none">
                         {pageTeacherUnmatched.map(({ focus }) => {
@@ -1637,7 +1682,7 @@ export const PdfExamViewer = React.memo(
                                 style={{ color: palette.border }}
                               >
                                 <PenTool className="w-3 h-3" />
-                                {focus.label || 'Thầy Huy chỉ điểm trên trang này'}
+                                {focus.label || 'Thầy Tấn Tài chỉ điểm trên trang này'}
                               </div>
                               {focus.quote && (
                                 <p className="text-[11px] font-medium text-neutral-900 line-clamp-2">

@@ -89,7 +89,7 @@ export function ResourceLibrarySection({
             Thư viện Bộ Đề TOEIC, Tài Liệu Tự Học &amp; IELTS
           </h2>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Mở tải đề PDF trực tiếp từ Google Drive rồi bấm <strong>Nạp vào Studio</strong> để AI dàn trang chuẩn LaTeX và luyện kèm 1-1 với Thầy Huy.
+            Mở tải đề PDF trực tiếp từ Google Drive rồi bấm <strong>Nạp vào Studio</strong> để AI dàn trang chuẩn LaTeX và luyện kèm 1-1 với Thầy Tấn Tài.
           </p>
         </div>
 
@@ -316,7 +316,7 @@ export function ResourceLibrarySection({
                     }
                     className="py-1.5 px-2.5 rounded-xl text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer hover:opacity-95 shrink-0"
                     style={{ backgroundColor: 'var(--accent)' }}
-                    title="Đã tải file PDF từ Drive? Bấm để nạp vào phòng thi Word · LaTeX + Thầy Huy"
+                    title="Đã tải file PDF từ Drive? Bấm để nạp vào phòng thi Word · LaTeX + Thầy Tấn Tài"
                   >
                     <FileUp className="w-3 h-3" />
                     Nạp PDF

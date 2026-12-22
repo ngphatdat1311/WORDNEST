@@ -395,7 +395,7 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                       Luyện Đề &amp; Thầy AI 1-1
                     </div>
                     <p className="text-xs opacity-90 leading-relaxed">
-                      Thầy Huy kèm trực tiếp IELTS/TOEIC, Speaking &amp; Writing bằng giọng song ngữ.
+                      Thầy Tấn Tài kèm trực tiếp IELTS/TOEIC, Speaking &amp; Writing bằng giọng song ngữ.
                     </p>
                   </button>
 

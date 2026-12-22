@@ -424,20 +424,67 @@ function highlightTeacherQuotesInPaper(
     let idx = -1;
     let matchLen = target.length;
 
-    if (target.length < 4) {
-      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(`(?:^|[^a-z0-9])(${escaped})(?:[^a-z0-9]|$)`);
-      const m = re.exec(flat);
-      if (m && typeof m.index === 'number') {
-        idx = m.index + (m[0].length - m[1].length - (m[0].endsWith(m[1]) ? 0 : 1));
-        matchLen = m[1].length;
+    const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tryWordMatch = (phrase: string): { start: number; len: number } | null => {
+      const clean = phrase.replace(/\s+/g, ' ').trim();
+      if (!clean) return null;
+      if (clean.length < 4) {
+        const re = new RegExp(`(?:^|[^a-z0-9])(${escapeRx(clean)})(?:[^a-z0-9]|$)`);
+        const m = re.exec(flat);
+        if (m && typeof m.index === 'number') {
+          const offset = m[0].indexOf(m[1]);
+          return { start: m.index + offset, len: m[1].length };
+        }
+        return null;
       }
-    } else {
-      idx = flat.indexOf(target);
+      const pos = flat.indexOf(clean);
+      return pos !== -1 ? { start: pos, len: clean.length } : null;
+    };
+
+    // 1. Handle fill-in-the-blank quotes like "a _____ breakdown" or "_____ the sudden power outage"
+    if (/_{2,}|\.{3,}/.test(target)) {
+      const gapParts = target
+        .split(/_{2,}|\.{3,}/)
+        .map((p) => p.replace(/[^a-z0-9'\s]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      if (gapParts.length >= 2) {
+        const rxStr = gapParts.map((p) => `\\b${escapeRx(p)}\\b`).join('[\\s\\u00a0\\d_.,-]{1,28}');
+        const m = new RegExp(rxStr).exec(flat);
+        if (m && typeof m.index === 'number') {
+          idx = m.index;
+          matchLen = m[0].length;
+        }
+      }
+      if (idx === -1) {
+        // Try longest concrete part around the blank (e.g. "the sudden power outage" or "breakdown")
+        const sortedParts = [...gapParts].sort((a, b) => b.length - a.length);
+        for (const p of sortedParts) {
+          if (p.length < 3) continue;
+          const hit = tryWordMatch(p);
+          if (hit) {
+            idx = hit.start;
+            matchLen = hit.len;
+            break;
+          }
+        }
+      }
     }
 
+    // 2. Direct exact match
     if (idx === -1) {
-      const words = target.split(' ').filter((w) => w.length >= 2);
+      const hit = tryWordMatch(target);
+      if (hit) {
+        idx = hit.start;
+        matchLen = hit.len;
+      }
+    }
+
+    // 3. Sliding-window n-gram fallback (stripping blank underscores!)
+    if (idx === -1) {
+      const words = target
+        .replace(/_{2,}|\.{3,}/g, ' ')
+        .split(/\s+/)
+        .filter((w) => /[a-z0-9]/.test(w) && w.length >= 2);
       outer: for (const n of [6, 5, 4, 3, 2]) {
         if (words.length < n) continue;
         for (let start = 0; start <= words.length - n; start++) {
@@ -448,6 +495,18 @@ function highlightTeacherQuotesInPaper(
             idx = pos;
             matchLen = sub.length;
             break outer;
+          }
+        }
+      }
+      // 4. Final fallback: longest content keyword (>= 5 chars) so a trap/evidence mark is NEVER silently invisible
+      if (idx === -1) {
+        const keywords = [...words].filter((w) => w.length >= 5).sort((a, b) => b.length - a.length);
+        for (const kw of keywords) {
+          const hit = tryWordMatch(kw);
+          if (hit) {
+            idx = hit.start;
+            matchLen = hit.len;
+            break;
           }
         }
       }
@@ -984,7 +1043,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               style={{ color: '#92400E' }}
             >
               <PenTool className="w-3 h-3" />
-              Thầy Huy đã đánh dấu ({activeTeacherMarks.length}):
+              Thầy Tấn Tài đã đánh dấu ({activeTeacherMarks.length}):
             </span>
             {activeTeacherMarks.map((mark) => {
               const pal = HL_STYLES[mark.color] || HL_STYLES.gold;
@@ -1019,7 +1078,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               onClick={onClearTeacherMarks}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
               style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
-              title="Xóa các nét bút của Thầy Huy trên đề"
+              title="Xóa các nét bút của Thầy Tấn Tài trên đề"
             >
               <X className="w-3 h-3" />
               Xóa dấu
@@ -1035,7 +1094,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
           <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
-            <span>Đánh dấu &amp; Ghi chú trên bài ({annotations.length}) · Thầy Huy đang thấy tất cả</span>
+            <span>Đánh dấu &amp; Ghi chú trên bài ({annotations.length}) · Thầy Tấn Tài đang thấy tất cả</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1178,7 +1237,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                   setFloatMenu((prev) => (prev ? { ...prev, showNoteInput: !prev.showNoteInput } : null))
                 }
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
-                title="Gắn ghi chú bên lề (Thầy Huy sẽ đọc được)"
+                title="Gắn ghi chú bên lề (Thầy Tấn Tài sẽ đọc được)"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
                 Note
@@ -1226,7 +1285,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                       applyFormatToRange('note', activeHlColor, noteInput);
                     }
                   }}
-                  placeholder="Ghi chú của bạn (Thầy Huy thấy ngay)..."
+                  placeholder="Ghi chú của bạn (Thầy Tấn Tài thấy ngay)..."
                   className="flex-1 min-w-[200px] px-2 py-1 rounded-lg border text-[11px] outline-none"
                   style={{
                     borderColor: 'var(--border)',

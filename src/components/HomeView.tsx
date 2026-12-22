@@ -314,7 +314,7 @@ export function HomeView() {
             {
               tab: 'exam' as const,
               title: 'Luyện Đề & Thầy AI 1-1',
-              desc: 'IELTS / TOEIC kèm Thầy Huy trực tiếp',
+              desc: 'IELTS / TOEIC kèm Thầy Tấn Tài trực tiếp',
               icon: GraduationCap,
               tint: '#1E5648',
               bg: 'rgba(30, 86, 72, 0.12)',

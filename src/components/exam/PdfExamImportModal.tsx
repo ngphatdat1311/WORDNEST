@@ -283,7 +283,7 @@ export function PdfExamImportModal({
               Thêm đề thi PDF / Bản Scan → Biên tập chuẩn LaTeX
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-              Tải đề PDF từ máy, AI tự dàn trang chuẩn LaTeX thao tác mượt như Word kèm Phiếu trả lời &amp; Thầy Huy 1-1.
+              Tải đề PDF từ máy, AI tự dàn trang chuẩn LaTeX thao tác mượt như Word kèm Phiếu trả lời &amp; Thầy Tấn Tài 1-1.
             </p>
           </div>
           <button
@@ -500,7 +500,7 @@ export function PdfExamImportModal({
               rows={3}
               value={answerKeyRaw}
               onChange={(e) => setAnswerKeyRaw(e.target.value)}
-              placeholder="VD: 1. TRUE  2. FALSE  3. NOT GIVEN  4. B  5. particulate (hoặc dán mỗi dòng 1 đáp án; để trống vẫn làm bài & hỏi Thầy Huy bình thường)"
+              placeholder="VD: 1. TRUE  2. FALSE  3. NOT GIVEN  4. B  5. particulate (hoặc dán mỗi dòng 1 đáp án; để trống vẫn làm bài & hỏi Thầy Tấn Tài bình thường)"
               className="w-full px-3 py-2 rounded-xl border text-xs font-mono outline-none resize-none"
               style={{
                 borderColor: 'var(--border)',
@@ -581,7 +581,7 @@ export function PdfExamImportModal({
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            Mở phòng thi Word · LaTeX + Thầy Huy
+            Mở phòng thi Word · LaTeX + Thầy Tấn Tài
           </button>
         </div>
       </div>

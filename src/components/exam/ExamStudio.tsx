@@ -183,7 +183,7 @@ function extractTeachingStateUpdate(
           quote: a.quote,
           color: a.color,
           kind: 'highlight',
-          label: a.label || 'Thầy Huy · Dẫn chứng',
+          label: a.label || 'Thầy Tấn Tài · Dẫn chứng',
         });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
@@ -203,7 +203,7 @@ function extractTeachingStateUpdate(
           quote: a.quote,
           color: a.color === 'blue' ? 'blue' : 'red',
           kind: 'underline',
-          label: 'Thầy Huy · Chú ý bẫy',
+          label: 'Thầy Tấn Tài · Chú ý bẫy',
         });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
@@ -256,7 +256,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const words = useWordNestStore((s) => s.words);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
 
-  // Compact persistent Learner Profile fed to Thầy Huy so he remembers student weaknesses & FSRS leeches
+  // Compact persistent Learner Profile fed to Thầy Tấn Tài so he remembers student weaknesses & FSRS leeches
   const learnerProfile = useMemo(() => {
     const leechWords = words
       .filter((w) => isLeechWord(w))
@@ -321,7 +321,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [userStruckOpts, setUserStruckOpts] = useState<Record<string, boolean>>({});
   const [strikeToolActive, setStrikeToolActive] = useState(false);
 
-  // Word & PDF annotations (both fed live into Thầy Huy's desk awareness!)
+  // Word & PDF annotations (both fed live into Thầy Tấn Tài's desk awareness!)
   const pdfViewerRef = useRef<PdfExamViewerHandle | null>(null);
   const [pdfInfo, setPdfInfo] = useState<PdfExtractedInfo | null>(null);
   const [ocrPagesText, setOcrPagesText] = useState<Record<number, string>>(
@@ -355,7 +355,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   } | null>(null);
   const [vocabImported, setVocabImported] = useState(false);
 
-  // Live AI Teacher state (Thầy Huy 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
+  // Live AI Teacher state (Thầy Tấn Tài 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
   const persona = TEACHER_PERSONAS.minh;
   const [annotations, setAnnotations] = useState<PaperAnnotation[]>([]);
   const [theoryCard, setTheoryCard] = useState<ActiveTheoryCard | null>(null);
@@ -369,7 +369,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
           {
             id: 'greet',
             role: 'teacher',
-            text: 'Chào bạn! Mình là Thầy Huy — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Thầy"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
+            text: 'Chào bạn! Mình là Thầy Tấn Tài — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Thầy"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
             replyChips: DEFAULT_STARTER_CHIPS,
             proactive: true,
             createdAt: new Date().toISOString(),
@@ -850,7 +850,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
         if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok || !data || !Array.isArray(data.actions)) {
-          showToast(data?.error || 'Thầy Huy tạm thời bận, bạn thử lại nhé.', 'error');
+          showToast(data?.error || 'Thầy Tấn Tài tạm thời bận, bạn thử lại nhé.', 'error');
           setAvatarEmotion('idle');
           return;
         }
@@ -1000,7 +1000,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const handleAskTeacherSelection = useCallback(
     (payload: { page?: number; quote: string; note?: string }) => {
       if (mode === 'mock') {
-        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Huy nhé!', 'default');
+        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
         return;
       }
       const userPrompt = payload.note
@@ -1424,7 +1424,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     const text = (overrideText ?? chatInput).trim();
     if (!text) return;
     if (mode === 'mock') {
-      showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Huy nhé!', 'default');
+      showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
       return;
     }
 
@@ -1526,7 +1526,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
     // use MediaRecorder -> /api/tutor-stt (Gemini Bilingual VI+EN audio transcription)!
     if (!SpeechRec) {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Thầy Huy nhé!', 'default');
+        showToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Thầy Tấn Tài nhé!', 'default');
         return;
       }
       try {
@@ -1614,7 +1614,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
 
         setListeningMic(true);
         setAvatarEmotion('listening');
-        showToast('Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Thầy Huy!', 'default');
+        showToast('Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Thầy Tấn Tài!', 'default');
         recorder.start();
       } catch {
         setListeningMic(false);
@@ -2278,7 +2278,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                                     backgroundColor: 'var(--card)',
                                     color: persona.accentColor,
                                   }}
-                                  title={`Mở ô chat hỏi Thầy Huy giải thích chi tiết & gạch trực tiếp Câu ${q.number}`}
+                                  title={`Mở ô chat hỏi Thầy Tấn Tài giải thích chi tiết & gạch trực tiếp Câu ${q.number}`}
                                 >
                                   <Sparkles className="w-2.5 h-2.5" />
                                   Hỏi Thầy
@@ -2472,7 +2472,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                 </div>
               ))}
 
-              {/* Theory Formula Card when Thầy Huy explains a rule */}
+              {/* Theory Formula Card when Thầy Tấn Tài explains a rule */}
               {theoryCard && (
                 <div
                   className="rounded-xl border p-3 space-y-1"
@@ -2558,7 +2558,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                       <span
                         className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md"
                         style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
-                        title="Thầy Huy nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trên đề"
+                        title="Thầy Tấn Tài nhìn thấy mọi nét tô, ghi chú và đáp án bạn chọn trên đề"
                       >
                         <Eye className="w-2.5 h-2.5" />
                         {totalDeskMarks > 0 ? `Thấy ${totalDeskMarks} dấu` : 'Kèm 1-1'}
@@ -2695,7 +2695,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                       className="rounded-2xl px-3.5 py-2 text-xs italic border"
                       style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
                     >
-                      Thầy Huy đang phân tích đề &amp; soạn lời giải chi tiết...
+                      Thầy Tấn Tài đang phân tích đề &amp; soạn lời giải chi tiết...
                     </div>
                   </div>
                 )}
@@ -2753,7 +2753,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder={`Hỏi Thầy Huy về câu ${currentQuestion.number}...`}
+                    placeholder={`Hỏi Thầy Tấn Tài về câu ${currentQuestion.number}...`}
                     className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
                     style={{
                       borderColor: 'var(--border)',
@@ -2795,8 +2795,8 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               borderColor: chatOpen ? 'var(--border)' : '#ffffff',
               color: chatOpen ? 'var(--text)' : '#ffffff',
             }}
-            title={chatOpen ? 'Thu gọn khung chat Thầy Huy' : 'Mở ô chat hỏi Thầy Huy 1-1'}
-            aria-label={chatOpen ? 'Thu gọn khung chat Thầy Huy' : 'Mở ô chat hỏi Thầy Huy 1-1'}
+            title={chatOpen ? 'Thu gọn khung chat Thầy Tấn Tài' : 'Mở ô chat hỏi Thầy Tấn Tài 1-1'}
+            aria-label={chatOpen ? 'Thu gọn khung chat Thầy Tấn Tài' : 'Mở ô chat hỏi Thầy Tấn Tài 1-1'}
           >
             {chatOpen ? (
               <X className="w-6 h-6" />

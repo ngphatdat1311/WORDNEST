@@ -961,7 +961,7 @@ export async function POST(request: NextRequest) {
         const streamSystemPrompt = `${multimodalPrompts.systemPrompt}
 
 ĐỊNH DẠNG STREAMING THỜI GIAN THỰC BẮT BUỘC (THAY THẾ ĐỊNH DẠNG JSON Ở TRÊN — xuất ĐÚNG 3 thẻ theo thứ tự sau, KHÔNG bọc markdown):
-<reply>Viết lời Thầy Huy nói chuyện tự nhiên, gần gũi với học viên NGAY LẬP TỨC tại đây (1–4 câu miệng, bọc từ tiếng Anh quan trọng trong <en>...</en>).</reply>
+<reply>Viết lời Thầy Tấn Tài nói chuyện tự nhiên, gần gũi với học viên NGAY LẬP TỨC tại đây (1–4 câu miệng, bọc từ tiếng Anh quan trọng trong <en>...</en>).</reply>
 <actions>[{"type":"highlight","anchorId":"...","quote":"...","color":"gold","label":"..."}]</actions>
 <chips>["Câu đáp nhanh 1","Câu đáp nhanh 2"]</chips>`;
 

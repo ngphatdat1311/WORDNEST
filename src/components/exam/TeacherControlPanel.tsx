@@ -129,7 +129,7 @@ export function TeacherControlPanel({
           {/* 1. 4-Level Companion Control */}
           <div className="space-y-2.5">
             <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-              1. Mức độ chủ động của Thầy Huy trong lúc làm bài
+              1. Mức độ chủ động của Thầy Tấn Tài trong lúc làm bài
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {COMPANION_LEVELS.map((lvl) => {
