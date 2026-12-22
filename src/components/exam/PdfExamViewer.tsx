@@ -301,6 +301,8 @@ export const PdfExamViewer = React.memo(
     const pageWrapperRefs = useRef<Map<number, HTMLDivElement>>(new Map());
     const teacherMarkRefs = useRef<Map<string, HTMLDivElement>>(new Map());
     const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
+    const renderedKeyRef = useRef<Map<number, string>>(new Map());
+    const lastReportedPageRef = useRef<number>(1);
     const pdfDocRef = useRef<import('pdfjs-dist').PDFDocumentProxy | null>(null);
     const loadingTaskRef = useRef<import('pdfjs-dist').PDFDocumentLoadingTask | null>(null);
 
@@ -504,6 +506,8 @@ export const PdfExamViewer = React.memo(
           }
           loadingTaskRef.current = loadingTask;
           pdfDocRef.current = doc;
+          renderedKeyRef.current.clear();
+          lastReportedPageRef.current = 1;
 
           const metaList: PageMeta[] = [];
           const pagesText: Record<number, string> = {};
@@ -630,7 +634,10 @@ export const PdfExamViewer = React.memo(
       };
     }, []);
 
-    // Render crisp HiDPI canvases (tight ±1/+2 window + page.cleanup() to cap GPU/RAM < 60MB even on 300-page books!)
+    // Render crisp HiDPI canvases with 60fps scroll protection:
+    // - Skip already-rendered canvases at identical width/dpr (eliminates 4x redundant re-renders per page scroll!)
+    // - Prioritize currentPage first & yield 1 animation frame between pages
+    // - Tight ±1/+2 window + page.cleanup() to cap GPU/RAM < 60MB even on 300-page books
     useEffect(() => {
       const doc = pdfDocRef.current;
       if (!doc || pagesMeta.length === 0) return;
@@ -643,17 +650,31 @@ export const PdfExamViewer = React.memo(
 
       async function renderVisiblePages() {
         const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+        const targetCssWidth = Math.max(280, Math.floor(containerWidth * settledZoom));
+        const renderKey = `${targetCssWidth}x${dpr}`;
 
+        // 1. Reclaim offscreen canvases immediately
         for (const meta of pagesMeta) {
-          if (cancelled) return;
-          const canvas = canvasRefs.current.get(meta.pageNumber);
-          if (!canvas) continue;
-
           if (meta.pageNumber < minPage || meta.pageNumber > maxPage) {
-            if (canvas.width > 0 || canvas.height > 0) {
+            const canvas = canvasRefs.current.get(meta.pageNumber);
+            if (canvas && (canvas.width > 0 || canvas.height > 0)) {
               canvas.width = 0;
               canvas.height = 0;
             }
+            renderedKeyRef.current.delete(meta.pageNumber);
+          }
+        }
+
+        // 2. Render visible window in priority order (currentPage first!), skipping already-rendered pages!
+        const visibleMetas = pagesMeta
+          .filter((m) => m.pageNumber >= minPage && m.pageNumber <= maxPage)
+          .sort((a, b) => Math.abs(a.pageNumber - currentPage) - Math.abs(b.pageNumber - currentPage));
+
+        for (const meta of visibleMetas) {
+          if (cancelled) return;
+          const canvas = canvasRefs.current.get(meta.pageNumber);
+          if (!canvas) continue;
+          if (canvas.width > 0 && renderedKeyRef.current.get(meta.pageNumber) === renderKey) {
             continue;
           }
 
@@ -661,7 +682,6 @@ export const PdfExamViewer = React.memo(
             const page = await doc!.getPage(meta.pageNumber);
             if (cancelled) return;
 
-            const targetCssWidth = Math.max(280, Math.floor(containerWidth * settledZoom));
             const baseScale = targetCssWidth / meta.width;
             const renderViewport = page.getViewport({ scale: baseScale * dpr });
 
@@ -678,17 +698,29 @@ export const PdfExamViewer = React.memo(
             });
             activeTasks.push(renderTask);
             await renderTask.promise;
+            if (!cancelled) {
+              renderedKeyRef.current.set(meta.pageNumber, renderKey);
+            }
             page.cleanup();
+
+            // Yield 1 animation frame so wheel scrolling stays locked at 60fps
+            if (!cancelled && typeof window !== 'undefined') {
+              await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+            }
           } catch {
-            // Ignore benign render cancellations on fast resize/zoom
+            // Ignore benign render cancellations on fast scroll/zoom
           }
         }
       }
 
-      renderVisiblePages();
+      // Small 80ms settle debounce prevents main-thread decoding while flinging fast through 100+ pages
+      const timer = setTimeout(() => {
+        if (!cancelled) void renderVisiblePages();
+      }, 80);
 
       return () => {
         cancelled = true;
+        clearTimeout(timer);
         for (const t of activeTasks) {
           try {
             t.cancel();
@@ -699,12 +731,13 @@ export const PdfExamViewer = React.memo(
       };
     }, [pagesMeta, containerWidth, settledZoom, currentPage]);
 
-    // Track visible page while scrolling
+    // Track visible page while scrolling (deduplicated to avoid redundant React re-renders!)
     useEffect(() => {
       const container = scrollContainerRef.current;
       if (!container || pagesMeta.length === 0 || typeof IntersectionObserver === 'undefined') return;
 
       const ratios = new Map<number, number>();
+      let notifyTimer: ReturnType<typeof setTimeout> | null = null;
       const observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
@@ -713,7 +746,7 @@ export const PdfExamViewer = React.memo(
               ratios.set(pageAttr, entry.intersectionRatio);
             }
           }
-          let bestPage = 1;
+          let bestPage = lastReportedPageRef.current;
           let bestRatio = -1;
           ratios.forEach((r, p) => {
             if (r > bestRatio) {
@@ -721,12 +754,16 @@ export const PdfExamViewer = React.memo(
               bestPage = p;
             }
           });
-          if (bestRatio > 0) {
+          if (bestRatio > 0 && bestPage !== lastReportedPageRef.current) {
+            lastReportedPageRef.current = bestPage;
             setCurrentPage(bestPage);
-            onActivePageChange?.(bestPage);
+            if (notifyTimer) clearTimeout(notifyTimer);
+            notifyTimer = setTimeout(() => {
+              onActivePageChange?.(bestPage);
+            }, 140);
           }
         },
-        { root: container, threshold: [0.15, 0.35, 0.6, 0.85] }
+        { root: container, threshold: [0.25, 0.6] }
       );
 
       for (const meta of pagesMeta) {
@@ -734,7 +771,10 @@ export const PdfExamViewer = React.memo(
         if (el) observer.observe(el);
       }
 
-      return () => observer.disconnect();
+      return () => {
+        if (notifyTimer) clearTimeout(notifyTimer);
+        observer.disconnect();
+      };
     }, [pagesMeta, onActivePageChange]);
 
     const scrollToPage = useCallback(
@@ -1510,7 +1550,7 @@ export const PdfExamViewer = React.memo(
             setPendingSelection(null);
             setActiveHighlightId(null);
           }}
-          className="flex-1 overflow-auto p-3.5 space-y-4"
+          className="flex-1 min-h-0 overflow-auto overscroll-contain p-3.5 space-y-4"
           style={{
             backgroundColor: 'var(--bg2)',
             cursor:
@@ -1575,6 +1615,9 @@ export const PdfExamViewer = React.memo(
                   style={{
                     width: `${pageCssW}px`,
                     height: `${pageCssH}px`,
+                    contain: 'layout style paint',
+                    contentVisibility: 'auto',
+                    containIntrinsicSize: `${pageCssW}px ${pageCssH}px`,
                     cursor:
                       effectiveTool === 'pan'
                         ? isPanning
