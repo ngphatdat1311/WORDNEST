@@ -1370,6 +1370,9 @@ export const PdfExamViewer = React.memo(
           <ListeningAudioBar controls={interactiveExam} />
         )}
 
+        {/* Top Misclick-Proof Answer Bar (placed right below Toolbar, away from OS Taskbar!) */}
+        {interactiveExam && <PdfInlineAnswerDock controls={interactiveExam} />}
+
         {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Tấn Tài just marked! */}
         {teacherResolved.summary.length > 0 && (
           <div
@@ -2032,9 +2035,6 @@ export const PdfExamViewer = React.memo(
               );
             })}
           </div>
-
-        {/* Direct On-PDF Interactive Answer Selection Dock */}
-        {interactiveExam && <PdfInlineAnswerDock controls={interactiveExam} />}
       </div>
     );
   })

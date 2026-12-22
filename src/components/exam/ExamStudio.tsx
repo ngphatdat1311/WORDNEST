@@ -320,18 +320,128 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
   const [isResizingSplit, setIsResizingSplit] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Paper mode: Word (LaTeX typeset) vs Original PDF
+  // Paper mode: always default to Word (LaTeX typeset) so students start working immediately!
   const initialLatex = useMemo(() => {
     if (exam.latexSource && exam.latexSource.trim().length > 20) return exam.latexSource;
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = window.sessionStorage.getItem(`wn_latex_cache_${exam.id}`);
+        if (cached && cached.trim().length > 20) return cached;
+      } catch {
+        // Ignore storage errors
+      }
+    }
     if (!exam.isCustomPdf) return generateLatexFromExamPaper(exam);
     return '';
   }, [exam]);
 
   const [latexSource, setLatexSource] = useState<string>(initialLatex);
   const [paperMode, setPaperMode] = useState<'word' | 'pdf'>(() =>
-    initialLatex ? 'word' : 'pdf'
+    initialLatex || exam.isLibraryDriveExam ? 'word' : 'pdf'
   );
   const [typesettingLatex, setTypesettingLatex] = useState(false);
+
+  // Auto-typeset real Library Drive PDFs into crisp LaTeX on first open (cached in sessionStorage!)
+  useEffect(() => {
+    if (!exam.isLibraryDriveExam || !exam.pdfUrl || latexSource) return;
+    let cancelled = false;
+    const controller = new AbortController();
+
+    async function autoBuildLatexFromLibraryPdf() {
+      setTypesettingLatex(true);
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        if (pdfjs.GlobalWorkerOptions.workerSrc !== '/pdf.worker.min.mjs') {
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        }
+        const loadingTask = pdfjs.getDocument({
+          url: exam.pdfUrl,
+          rangeChunkSize: 262144,
+          disableAutoFetch: true,
+          disableStream: false,
+          useSystemFonts: true,
+        });
+        const doc = await loadingTask.promise;
+        if (cancelled) {
+          await loadingTask.destroy().catch(() => {});
+          return;
+        }
+
+        const pageLimit = Math.min(doc.numPages, 6);
+        const pagesText: Array<{ page: number; text: string }> = [];
+        let totalChars = 0;
+
+        for (let p = 1; p <= pageLimit; p++) {
+          if (cancelled) break;
+          const page = await doc.getPage(p);
+          const tc = await page.getTextContent();
+          const parts: string[] = [];
+          for (const item of tc.items) {
+            if ('str' in item && typeof item.str === 'string' && item.str.trim()) {
+              parts.push(item.str);
+            }
+          }
+          const txt = parts.join(' ').replace(/\s+/g, ' ').trim();
+          totalChars += txt.length;
+          pagesText.push({ page: p, text: txt });
+          page.cleanup();
+        }
+        await doc.cleanup().catch(() => {});
+        await loadingTask.destroy().catch(() => {});
+
+        if (cancelled) return;
+
+        // If scanned image PDF without text layer and no Gemini API key, switch cleanly to crisp Original PDF
+        const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+        if (totalChars < 120 && !cleanKey) {
+          setPaperMode('pdf');
+          showToast(
+            'Đề này là bản Scan ảnh — đã mở sẵn Bản gốc PDF sắc nét (gắn Gemini API Key để AI tự biên tập sang LaTeX!).',
+            'default'
+          );
+          return;
+        }
+
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (cleanKey) headers['x-gemini-key'] = cleanKey;
+
+        const res = await fetch('/api/exam-latex-typeset', {
+          method: 'POST',
+          headers,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
+          body: JSON.stringify({
+            title: exam.title,
+            track: exam.track,
+            pagesText,
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as { latexSource?: string } | null;
+        if (cancelled) return;
+
+        if (res.ok && data?.latexSource && data.latexSource.trim().length > 30) {
+          setLatexSource(data.latexSource);
+          setPaperMode('word');
+          try {
+            window.sessionStorage.setItem(`wn_latex_cache_${exam.id}`, data.latexSource);
+          } catch {
+            // Ignore quota
+          }
+        } else {
+          setPaperMode('pdf');
+        }
+      } catch {
+        if (!cancelled) setPaperMode('pdf');
+      } finally {
+        if (!cancelled) setTypesettingLatex(false);
+      }
+    }
+
+    void autoBuildLatexFromLibraryPdf();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [exam.id, exam.isLibraryDriveExam, exam.pdfUrl, exam.title, exam.track, geminiApiKey, latexSource, showToast]);
 
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [qIndex, setQIndex] = useState(() => {
@@ -2046,7 +2156,28 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
             flexShrink: 0,
           }}
         >
-          {paperMode === 'word' && latexSource ? (
+          {paperMode === 'word' && !latexSource && typesettingLatex ? (
+            <div
+              className="flex flex-col items-center justify-center h-full rounded-2xl border p-8 text-center gap-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <Sparkles className="w-7 h-7 animate-pulse" style={{ color: 'var(--accent)' }} />
+              <div className="space-y-1">
+                <p className="text-sm font-bold">Đang tự động biên tập đề chuẩn LaTeX...</p>
+                <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                  Hệ thống đang trích xuất &amp; dàn trang {exam.title} để bạn làm bài trực tiếp ngay trên đề.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaperMode('pdf')}
+                className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 cursor-pointer"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
+              >
+                Mở ngay Bản gốc PDF
+              </button>
+            </div>
+          ) : paperMode === 'word' && latexSource ? (
             <WordPaperEditor
               latexSource={latexSource}
               examTitle={exam.title}

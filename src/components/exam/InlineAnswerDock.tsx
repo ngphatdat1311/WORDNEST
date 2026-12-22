@@ -484,8 +484,8 @@ export function ListeningAudioBar({
 }
 
 /**
- * Sleek Inline Answer Dock docked right at the bottom of the PDF Exam Viewer
- * so students can tick A/B/C/D, TRUE/FALSE/NOT GIVEN, or fill blanks directly on the PDF pane!
+ * Clean, single-row Top Answer Bar placed right below the PDF Toolbar (away from OS Taskbar!)
+ * Uses a crisp Prev / Dropdown / Next question selector + spacious A/B/C/D buttons to prevent misclicks.
  */
 export function PdfInlineAnswerDock({
   controls,
@@ -503,65 +503,43 @@ export function PdfInlineAnswerDock({
   return (
     <div
       data-pdf-answer-dock="true"
-      className="border-t px-3 py-2 space-y-2 shrink-0"
+      className="border-b px-3 py-2 flex items-center justify-between gap-3 flex-wrap shrink-0"
       style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
     >
-      {/* Clean Single-Row Question Navigator (Prev/Next + scrollable strip for 100-question tests) */}
+      {/* Left: Misclick-proof Prev / Question Select / Next */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={controls.activeQIndex <= 0}
           onClick={() => controls.onSelectQuestion(Math.max(0, controls.activeQIndex - 1))}
-          className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
+          className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
           aria-label="Câu trước"
+          title="Câu trước"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-1 overflow-x-auto flex-1 py-0.5">
+        <select
+          value={controls.activeQIndex}
+          onChange={(e) => controls.onSelectQuestion(Number(e.target.value))}
+          aria-label="Chọn câu hỏi"
+          className="h-8 px-2.5 rounded-lg border text-xs font-bold outline-none cursor-pointer tabular-nums"
+          style={{
+            borderColor: 'var(--accent)',
+            backgroundColor: 'var(--accent-soft)',
+            color: 'var(--accent)',
+          }}
+        >
           {controls.questions.map((item, idx) => {
-            const isActive = idx === controls.activeQIndex;
-            const answered = Boolean((controls.answers[item.id] || '').trim());
-            const itemHasKey = item.hasAnswerKey !== false && Boolean(item.correctAnswer.trim());
-            const ok =
-              controls.mode === 'review' && itemHasKey
-                ? isQuestionAnswerCorrect(item, controls.answers[item.id] || '')
-                : null;
+            const ans = (controls.answers[item.id] || '').trim();
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => controls.onSelectQuestion(idx)}
-                className="min-w-[28px] h-7 px-1.5 rounded-lg text-[11px] font-bold border shrink-0 transition-all cursor-pointer tabular-nums"
-                style={{
-                  borderColor: isActive
-                    ? 'var(--accent)'
-                    : ok === true
-                      ? '#16A34A'
-                      : ok === false
-                        ? '#DC2626'
-                        : answered
-                          ? 'var(--accent)'
-                          : 'var(--border)',
-                  backgroundColor:
-                    ok === true
-                      ? '#16A34A'
-                      : ok === false
-                        ? '#DC2626'
-                        : isActive
-                          ? 'var(--accent)'
-                          : answered
-                            ? 'var(--accent-soft)'
-                            : 'var(--bg)',
-                  color: ok !== null || isActive ? '#fff' : answered ? 'var(--accent)' : 'var(--text2)',
-                }}
-              >
-                {item.number}
-              </button>
+              <option key={item.id} value={idx}>
+                Câu {item.number}{ans ? ` (${ans})` : ''}
+              </option>
             );
           })}
-        </div>
+        </select>
 
         <button
           type="button"
@@ -571,139 +549,120 @@ export function PdfInlineAnswerDock({
               Math.min(controls.questions.length - 1, controls.activeQIndex + 1)
             )
           }
-          className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
+          className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 disabled:opacity-35 hover:opacity-80 cursor-pointer"
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
           aria-label="Câu tiếp theo"
+          title="Câu tiếp theo"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Active question quick-tick row */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span
-            className="text-xs font-bold px-2 py-1 rounded-lg"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-          >
-            Câu {q.number}
-          </span>
-
-          {q.audioScript && (
-            <button
-              type="button"
-              onClick={() => speakEnglish(q.audioScript!, 0.95)}
-              className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-bold text-white cursor-pointer"
-              style={{ backgroundColor: '#2563EB' }}
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              Nghe
-            </button>
-          )}
-
-          {q.type === 'gap_fill' ? (
-            <input
-              type="text"
-              value={userVal}
-              disabled={controls.mode === 'review'}
-              onChange={(e) => controls.onGapDraftChange(controls.activeQIndex, q, e.target.value)}
-              onBlur={(e) => {
-                const v = e.target.value.trim();
+      {/* Center: Spacious, well-separated Answer Buttons */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {q.type === 'gap_fill' ? (
+          <input
+            type="text"
+            value={userVal}
+            disabled={controls.mode === 'review'}
+            onChange={(e) => controls.onGapDraftChange(controls.activeQIndex, q, e.target.value)}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v) controls.onSelectAnswer(controls.activeQIndex, q, v);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const v = e.currentTarget.value.trim();
                 if (v) controls.onSelectAnswer(controls.activeQIndex, q, v);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const v = e.currentTarget.value.trim();
-                  if (v) controls.onSelectAnswer(controls.activeQIndex, q, v);
-                  if (controls.activeQIndex + 1 < controls.questions.length) {
-                    controls.onSelectQuestion(controls.activeQIndex + 1);
-                  }
+                if (controls.activeQIndex + 1 < controls.questions.length) {
+                  controls.onSelectQuestion(controls.activeQIndex + 1);
                 }
-              }}
-              placeholder={`Điền đáp án câu ${q.number}...`}
-              className="h-8 w-48 px-2.5 rounded-lg border text-xs font-semibold outline-none"
-              style={{
-                borderColor: 'var(--accent)',
-                backgroundColor: 'var(--bg)',
-                color: 'var(--text)',
-              }}
-            />
-          ) : q.type === 'tfng' ? (
-            (['TRUE', 'FALSE', 'NOT GIVEN'] as const).map((optId) => {
-              const selected = userVal === optId;
-              const isRight = controls.mode === 'review' && hasKey && q.correctAnswer === optId;
-              const isWrong = controls.mode === 'review' && hasKey && selected && q.correctAnswer !== optId;
-              return (
-                <button
-                  key={optId}
-                  type="button"
-                  disabled={controls.mode === 'review'}
-                  onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
-                  className="h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
-                  style={{
-                    borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
-                    backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
-                    color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
-                  }}
-                >
-                  {optId}
-                </button>
-              );
-            })
-          ) : (
-            (
-              q.options || [
-                { id: 'A', label: 'A', text: 'A' },
-                { id: 'B', label: 'B', text: 'B' },
-                { id: 'C', label: 'C', text: 'C' },
-                { id: 'D', label: 'D', text: 'D' },
-              ]
-            ).map((opt) => {
-              const selected = userVal === opt.id;
-              const isRight = controls.mode === 'review' && hasKey && q.correctAnswer === opt.id;
-              const isWrong = controls.mode === 'review' && hasKey && selected && q.correctAnswer !== opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={controls.mode === 'review'}
-                  onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
-                  className="h-8 min-w-[38px] px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
-                  style={{
-                    borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
-                    backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
-                    color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              );
-            })
-          )}
+              }
+            }}
+            placeholder={`Điền đáp án câu ${q.number}...`}
+            className="h-8 w-48 px-2.5 rounded-lg border text-xs font-semibold outline-none"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--bg)',
+              color: 'var(--text)',
+            }}
+          />
+        ) : q.type === 'tfng' ? (
+          (['TRUE', 'FALSE', 'NOT GIVEN'] as const).map((optId) => {
+            const selected = userVal === optId;
+            const isRight = controls.mode === 'review' && hasKey && q.correctAnswer === optId;
+            const isWrong = controls.mode === 'review' && hasKey && selected && q.correctAnswer !== optId;
+            return (
+              <button
+                key={optId}
+                type="button"
+                disabled={controls.mode === 'review'}
+                onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
+                className="h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                style={{
+                  borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
+                  color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
+                }}
+              >
+                {optId}
+              </button>
+            );
+          })
+        ) : (
+          (
+            q.options || [
+              { id: 'A', label: 'A', text: 'A' },
+              { id: 'B', label: 'B', text: 'B' },
+              { id: 'C', label: 'C', text: 'C' },
+              { id: 'D', label: 'D', text: 'D' },
+            ]
+          ).map((opt) => {
+            const selected = userVal === opt.id;
+            const isRight = controls.mode === 'review' && hasKey && q.correctAnswer === opt.id;
+            const isWrong = controls.mode === 'review' && hasKey && selected && q.correctAnswer !== opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={controls.mode === 'review'}
+                onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
+                className="h-8 min-w-[40px] px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                style={{
+                  borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
+                  color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })
+        )}
 
-          {controls.mode === 'review' && hasKey && (
-            <span className="text-xs font-bold ml-1">
-              {isCorrect ? (
-                <span className="text-emerald-600">✓ Đúng</span>
-              ) : (
-                <span className="text-rose-600">✗ Đáp án: {q.correctAnswer}</span>
-              )}
-            </span>
-          )}
-        </div>
-
-        {controls.mode !== 'mock' && (
-          <button
-            type="button"
-            onClick={() => controls.onAskTeacherQuestion(controls.activeQIndex, q)}
-            className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-bold text-white cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Hỏi Thầy câu {q.number}
-          </button>
+        {controls.mode === 'review' && hasKey && (
+          <span className="text-xs font-bold ml-1">
+            {isCorrect ? (
+              <span className="text-emerald-600">✓ Đúng</span>
+            ) : (
+              <span className="text-rose-600">✗ Đáp án: {q.correctAnswer}</span>
+            )}
+          </span>
         )}
       </div>
+
+      {/* Right: Separated Ask Teacher CTA */}
+      {controls.mode !== 'mock' && (
+        <button
+          type="button"
+          onClick={() => controls.onAskTeacherQuestion(controls.activeQIndex, q)}
+          className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold text-white cursor-pointer hover:opacity-90 shrink-0"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          Hỏi Thầy câu {q.number}
+        </button>
+      )}
     </div>
   );
 }
