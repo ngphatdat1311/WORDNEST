@@ -296,12 +296,19 @@ function renderBlockNodes(
                 : -1;
             const matchedQ = matchedQIdx >= 0 && interactiveExam ? interactiveExam.questions[matchedQIdx] : null;
 
-            // Avoid rendering duplicate static (A)...(B)... options line when interactive answer cards are mounted right below
+            // Avoid rendering duplicate static (A)...(B)... options line when interactive answer cards are mounted right below,
+            // while preserving all stem text AND embedded \includegraphics photographs/diagrams!
             const stemInlines =
               matchedQ && matchedQ.options && matchedQ.options.length > 0
                 ? (() => {
-                    const brIdx = item.inlines.findIndex((n) => n.kind === 'text' && n.value === '\n');
-                    return brIdx > 0 ? item.inlines.slice(0, brIdx) : item.inlines;
+                    const optIdx = item.inlines.findIndex(
+                      (n) =>
+                        n.kind === 'bold' &&
+                        n.children.some(
+                          (c) => c.kind === 'text' && /^\(?A\)?$/.test(c.value.trim())
+                        )
+                    );
+                    return optIdx > 0 ? item.inlines.slice(0, optIdx) : item.inlines;
                   })()
                 : item.inlines;
 
