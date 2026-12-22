@@ -1311,7 +1311,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
       {/* ═══ CRISP A4 ACADEMIC LATEX PAPER (WORD-STYLE INTERACTION) ═══ */}
       <div
         ref={scrollWrapRef}
-        className="flex-1 overflow-y-auto p-4 sm:p-6 relative"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 relative"
         style={{ backgroundColor: 'var(--bg2)' }}
         onClick={(e) => {
           if (e.target === scrollWrapRef.current) setFloatMenu(null);

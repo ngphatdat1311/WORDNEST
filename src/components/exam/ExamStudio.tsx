@@ -9,7 +9,6 @@ import {
   Clock,
   Cpu,
   Eye,
-  FileText,
   GraduationCap,
   Lightbulb,
   Maximize2,
@@ -30,7 +29,6 @@ import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
   gradeExamAttempt,
-  isQuestionAnswerCorrect,
   SKILL_TAG_LABELS_VI,
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
@@ -1981,6 +1979,39 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* Compact segmented LaTeX / PDF switch directly in Top Bar (reclaims full toolbar row!) */}
+          {hasPdfSource && (
+            <div
+              className="inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              role="group"
+              aria-label="Chế độ hiển thị đề"
+            >
+              <button
+                type="button"
+                onClick={() => setPaperMode('word')}
+                className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'word' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'word' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                LaTeX
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaperMode('pdf')}
+                className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'pdf' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'pdf' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                PDF
+              </button>
+            </div>
+          )}
+
           <div
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
             style={{
@@ -2206,42 +2237,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               onWordLookup={(word, sentence) => setLookupCtx({ word, sentence })}
             />
           ) : (
-            <div className="flex flex-col h-full gap-2">
-              {/* Quick switch bar back to Word LaTeX paper */}
-              <div
-                className="rounded-xl border px-3 py-1.5 flex items-center justify-between gap-2 shrink-0"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                  <FileText className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                  Đang xem bản gốc PDF
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {latexSource ? (
-                    <button
-                      type="button"
-                      onClick={() => setPaperMode('word')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-white cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      Chuyển sang trang Word (LaTeX)
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={typesettingLatex}
-                      onClick={() => void handleAiTypesetCustomPdf()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-white cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      {typesettingLatex ? 'Đang biên tập LaTeX...' : 'AI chuyển PDF → Word (LaTeX)'}
-                    </button>
-                  )}
-                </div>
-              </div>
-
+            <div className="flex flex-col h-full min-h-0">
               <div className="flex-1 min-h-0">
                 <PdfExamViewer
                   ref={pdfViewerRef}
@@ -2359,60 +2355,58 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
                 </button>
               </div>
 
-              {/* Clean Single-Row Scrollable Question Progress Strip (never overflows on 100-question tests!) */}
-              <div className="flex items-center gap-1 overflow-x-auto flex-nowrap py-0.5">
-                {exam.questions.map((q, idx) => {
-                  const isActive = idx === qIndex;
-                  const answered = Boolean((answers[q.id] || '').trim());
-                  const isFlagged = Boolean(flagged[q.id]);
-                  const hasKey = q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim());
-                  const ok =
-                    mode === 'review' && hasKey
-                      ? isQuestionAnswerCorrect(q, answers[q.id] || '')
-                      : null;
+              {/* Compact, zero-clip Question Navigator & Progress Bar */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={qIndex <= 0}
+                    onClick={() => selectQuestionRow(Math.max(0, qIndex - 1))}
+                    className="w-7 h-7 rounded-lg border flex items-center justify-center disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                    aria-label="Câu trước"
+                  >
+                    ‹
+                  </button>
+                  <select
+                    value={qIndex}
+                    onChange={(e) => selectQuestionRow(Number(e.target.value))}
+                    aria-label="Nhảy tới câu hỏi"
+                    className="h-7 px-2 rounded-lg border text-[11px] font-bold outline-none cursor-pointer tabular-nums"
+                    style={{
+                      borderColor: 'var(--accent)',
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    {exam.questions.map((q, idx) => {
+                      const ans = (answers[q.id] || '').trim();
+                      return (
+                        <option key={q.id} value={idx}>
+                          Câu {q.number} / {exam.questions.length}
+                          {ans ? ` · ${ans}` : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={qIndex >= exam.questions.length - 1}
+                    onClick={() => selectQuestionRow(Math.min(exam.questions.length - 1, qIndex + 1))}
+                    className="w-7 h-7 rounded-lg border flex items-center justify-center disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                    aria-label="Câu tiếp theo"
+                  >
+                    ›
+                  </button>
+                </div>
 
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => selectQuestionRow(idx)}
-                      className="relative min-w-[28px] h-7 px-1.5 rounded-lg text-[11px] font-bold border shrink-0 transition-all cursor-pointer tabular-nums"
-                      style={{
-                        borderColor: isActive
-                          ? 'var(--accent)'
-                          : ok === true
-                            ? '#16A34A'
-                            : ok === false
-                              ? '#DC2626'
-                              : answered
-                                ? 'var(--accent)'
-                                : 'var(--border)',
-                        backgroundColor:
-                          ok === true
-                            ? '#16A34A'
-                            : ok === false
-                              ? '#DC2626'
-                              : isActive
-                                ? 'var(--accent)'
-                                : answered
-                                  ? 'var(--accent-soft)'
-                                  : 'var(--card)',
-                        color:
-                          ok !== null || isActive
-                            ? '#fff'
-                            : answered
-                              ? 'var(--accent)'
-                              : 'var(--text2)',
-                      }}
-                      title={`Nhảy tới Câu ${q.number} trên đề`}
-                    >
-                      {q.number}
-                      {isFlagged && (
-                        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500" />
-                      )}
-                    </button>
-                  );
-                })}
+                <span
+                  className="text-[11px] font-semibold tabular-nums"
+                  style={{ color: 'var(--text3)' }}
+                >
+                  Đã làm <strong style={{ color: 'var(--accent)' }}>{answeredCount}</strong>/{exam.questions.length}
+                </span>
               </div>
             </div>
 
@@ -2451,7 +2445,7 @@ export function ExamStudio({ exam, initialMode, initialQuestionId, onBack }: Exa
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5">
                   {chatMessages.map((msg) => (
                     <div
                       key={msg.id}

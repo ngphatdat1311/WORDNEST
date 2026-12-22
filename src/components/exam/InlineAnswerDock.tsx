@@ -379,10 +379,13 @@ export function ListeningAudioBar({
         backgroundColor: 'rgba(239, 246, 255, 0.92)',
       }}
     >
-      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-800 shrink-0">
-          <Headphones className="w-4 h-4" />
-          Audio liên tục
+      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+        <span
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 shrink-0"
+          title="Audio phát liên tục"
+        >
+          <Headphones className="w-3.5 h-3.5" />
+          <span className="hidden xl:inline">Audio</span>
         </span>
 
         {tracks.length > 1 && (
@@ -390,7 +393,7 @@ export function ListeningAudioBar({
             value={trackIdx}
             onChange={(e) => setTrackIdx(Number(e.target.value))}
             aria-label="Chọn file Audio Test"
-            className="h-8 max-w-[180px] px-2 rounded-lg border border-blue-200 bg-white text-xs font-semibold text-neutral-800 outline-none cursor-pointer"
+            className="h-7 max-w-[130px] px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-semibold text-neutral-800 outline-none cursor-pointer shrink-0"
           >
             {tracks.map((t, i) => (
               <option key={t.id} value={i}>
@@ -424,37 +427,35 @@ export function ListeningAudioBar({
               }, 120);
             }
           }}
-          className="h-8 flex-1 min-w-[210px] max-w-[360px]"
+          className="h-7 flex-1 min-w-[180px] max-w-[320px]"
         />
 
-        <div className="inline-flex items-center rounded-lg border border-blue-200 bg-white p-0.5 text-[11px] font-mono shrink-0">
+        <select
+          value={rate}
+          onChange={(e) => setRate(Number(e.target.value))}
+          aria-label="Tốc độ phát Audio"
+          title="Tốc độ phát Audio"
+          className="h-7 px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-mono font-bold text-blue-800 outline-none cursor-pointer shrink-0"
+        >
           {[0.85, 1.0, 1.15, 1.25].map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRate(r)}
-              className="px-1.5 py-0.5 rounded cursor-pointer font-semibold"
-              style={{
-                backgroundColor: rate === r ? '#2563EB' : 'transparent',
-                color: rate === r ? '#fff' : '#374151',
-              }}
-            >
+            <option key={r} value={r}>
               {r}x
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {controls.transcriptPdfUrl && (
           <a
             href={controls.transcriptPdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
+            title="Mở file Transcript PDF"
           >
             <ExternalLink className="w-3 h-3" />
-            Transcript PDF
+            Script
           </a>
         )}
         {controls.answerKeyPdfUrl && (
@@ -462,20 +463,21 @@ export function ListeningAudioBar({
             href={controls.answerKeyPdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
+            title="Mở file Đáp án PDF"
           >
             <ExternalLink className="w-3 h-3" />
-            Đáp án PDF
+            Đáp án
           </a>
         )}
         {onToggleTranscript && (
           <button
             type="button"
             onClick={onToggleTranscript}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
           >
-            {showTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {showTranscript ? 'Ẩn Script' : 'Hiện Script'}
+            {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+            {showTranscript ? 'Ẩn' : 'Script'}
           </button>
         )}
       </div>
