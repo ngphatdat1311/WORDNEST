@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { classifyWordCefr } from '@/lib/cefr';
+import { buildGeminiThinkingConfig, GEMINI_FAST_MODELS } from '@/lib/ai-models';
+import { markGeminiKeyCooldown, pickSharedGeminiKey } from '@/lib/gemini-key-pool.server';
 import {
   getClientIp,
   getLemmaCandidates,
@@ -183,33 +185,37 @@ async function fetchDictionarySingle(
       return { found: false, phonetic: '', type: mapPosToWordType('', word), examples: [] };
     }
     const entries = await res.json();
-    const entry = Array.isArray(entries) ? entries[0] : null;
-    if (!entry) return { found: false, phonetic: '', type: mapPosToWordType('', word), examples: [] };
+    const list = Array.isArray(entries) ? entries : [];
+    if (list.length === 0) return { found: false, phonetic: '', type: mapPosToWordType('', word), examples: [] };
 
-    let phonetic = typeof entry.phonetic === 'string' ? entry.phonetic : '';
+    let phonetic = '';
     let audioUrl: string | undefined;
-
-    if (Array.isArray(entry.phonetics)) {
-      for (const p of entry.phonetics) {
-        if (!phonetic && typeof p?.text === 'string' && p.text.trim()) phonetic = p.text.trim();
-        if (!audioUrl && isSafeAudioUrl(p?.audio)) audioUrl = p.audio.trim();
-      }
-    }
-
     let firstPos = '';
     const examples: string[] = [];
     const seenExamples = new Set<string>();
 
-    if (Array.isArray(entry.meanings)) {
-      for (const m of entry.meanings) {
-        if (!firstPos && typeof m?.partOfSpeech === 'string') firstPos = m.partOfSpeech;
-        if (Array.isArray(m?.definitions)) {
-          for (const d of m.definitions) {
-            if (typeof d?.example === 'string') {
-              const cleanEx = d.example.trim();
-              if (cleanEx && !seenExamples.has(cleanEx.toLowerCase())) {
-                seenExamples.add(cleanEx.toLowerCase());
-                examples.push(cleanEx);
+    for (const entry of list) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (!phonetic && typeof entry.phonetic === 'string' && entry.phonetic.trim()) {
+        phonetic = entry.phonetic.trim();
+      }
+      if (Array.isArray(entry.phonetics)) {
+        for (const p of entry.phonetics) {
+          if (!phonetic && typeof p?.text === 'string' && p.text.trim()) phonetic = p.text.trim();
+          if (!audioUrl && isSafeAudioUrl(p?.audio)) audioUrl = p.audio.trim();
+        }
+      }
+      if (Array.isArray(entry.meanings)) {
+        for (const m of entry.meanings) {
+          if (!firstPos && typeof m?.partOfSpeech === 'string') firstPos = m.partOfSpeech;
+          if (Array.isArray(m?.definitions)) {
+            for (const d of m.definitions) {
+              if (typeof d?.example === 'string') {
+                const cleanEx = d.example.trim();
+                if (cleanEx && !seenExamples.has(cleanEx.toLowerCase())) {
+                  seenExamples.add(cleanEx.toLowerCase());
+                  examples.push(cleanEx);
+                }
               }
             }
           }
@@ -245,6 +251,80 @@ async function fetchDictionaryApi(
     uniqueCandidates.map((cand) => fetchDictionarySingle(cand, reqSignal))
   );
   return results.find((r) => r.found) || results[0];
+}
+
+async function enrichLookupWithGemini(
+  word: string,
+  needPhonetic: boolean,
+  needExamples: boolean
+): Promise<{
+  phonetic?: string;
+  meaning?: string;
+  examples?: string[];
+  exampleVi?: string;
+  pos?: string;
+} | null> {
+  if (!needPhonetic && !needExamples) return null;
+  const picked = await pickSharedGeminiKey();
+  if (!picked?.apiKey) return null;
+
+  const prompt = `Provide concise English-Vietnamese dictionary entry for "${word}" as JSON only (no markdown):
+{"phonetic":"/US IPA/","pos":"noun|verb|adjective|adverb|phrase","meaning":"nghĩa tiếng Việt tự nhiên ngắn gọn","examples":["1 natural TOEIC/IELTS example sentence using the word."],"exampleVi":"Dịch tiếng Việt tự nhiên của câu ví dụ."}`;
+
+  for (const model of GEMINI_FAST_MODELS.slice(0, 3)) {
+    try {
+      const thinkingConfig = buildGeminiThinkingConfig(model, false);
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(picked.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(3500),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 240,
+              responseMimeType: 'application/json',
+              ...(thinkingConfig ? { thinkingConfig } : {}),
+            },
+          }),
+        }
+      );
+      if (res.status === 429 || res.status === 401 || res.status === 403) {
+        markGeminiKeyCooldown(picked.id, res.status);
+        return null;
+      }
+      if (!res.ok) continue;
+      const data = await res.json();
+      const rawText = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) continue;
+      const parsed = JSON.parse(jsonMatch[0]) as {
+        phonetic?: unknown;
+        pos?: unknown;
+        meaning?: unknown;
+        examples?: unknown;
+        exampleVi?: unknown;
+      };
+      const cleanExamples = Array.isArray(parsed.examples)
+        ? parsed.examples
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 4)
+            .map((e) => e.trim())
+            .slice(0, 2)
+        : [];
+      return {
+        phonetic: typeof parsed.phonetic === 'string' ? parsed.phonetic.trim() : undefined,
+        pos: typeof parsed.pos === 'string' ? parsed.pos.trim() : undefined,
+        meaning: typeof parsed.meaning === 'string' ? parsed.meaning.trim() : undefined,
+        examples: cleanExamples,
+        exampleVi: typeof parsed.exampleVi === 'string' ? parsed.exampleVi.trim() : undefined,
+      };
+    } catch {
+      continue;
+    }
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -306,9 +386,36 @@ export async function GET(request: NextRequest) {
         fetchTranslateVi(cleanWord),
       ]);
 
+      let phonetic = dict.phonetic;
+      let examples = dict.examples;
       let exampleVi: string | undefined;
-      if (dict.examples[0]) {
-        const exTrans = await fetchGoogleTranslateVi(dict.examples[0], 600);
+      let meaning = trans.main || '';
+      const altMeanings = [...trans.alts];
+      let posHint = trans.posHint;
+
+      if (!phonetic || examples.length === 0) {
+        const enriched = await enrichLookupWithGemini(cleanWord, !phonetic, examples.length === 0);
+        if (enriched) {
+          if (!phonetic && enriched.phonetic) phonetic = enriched.phonetic;
+          if (examples.length === 0 && enriched.examples && enriched.examples.length > 0) {
+            examples = enriched.examples;
+          }
+          if (!exampleVi && enriched.exampleVi) exampleVi = enriched.exampleVi;
+          if (!meaning && enriched.meaning) {
+            meaning = enriched.meaning;
+          } else if (
+            enriched.meaning &&
+            enriched.meaning.toLowerCase() !== meaning.toLowerCase() &&
+            !altMeanings.some((a) => a.toLowerCase() === enriched.meaning!.toLowerCase())
+          ) {
+            altMeanings.unshift(enriched.meaning);
+          }
+          if (!posHint && enriched.pos) posHint = enriched.pos;
+        }
+      }
+
+      if (!exampleVi && examples[0]) {
+        const exTrans = await fetchGoogleTranslateVi(examples[0], 600);
         if (exTrans.main) exampleVi = exTrans.main;
       }
 
@@ -316,15 +423,15 @@ export async function GET(request: NextRequest) {
       const resolvedType =
         dict.found && dict.type !== 'other'
           ? dict.type
-          : mapPosToWordType(trans.posHint, cleanWord);
+          : mapPosToWordType(posHint, cleanWord);
       const resObj: LookupResult = {
         word: cleanWord,
-        phonetic: dict.phonetic,
+        phonetic,
         audioUrl: dict.audioUrl,
-        meaning: trans.main || '',
-        altMeanings: trans.alts,
+        meaning,
+        altMeanings: altMeanings.slice(0, 4),
         type: resolvedType,
-        examples: dict.examples,
+        examples,
         exampleVi,
         level: cefrInfo.level,
         cefr: cefrInfo.cefr,

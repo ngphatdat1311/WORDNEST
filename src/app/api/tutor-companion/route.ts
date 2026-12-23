@@ -82,7 +82,7 @@ function evaluateSpeakingLocally(
 
   const tips: string[] = [];
   if (hasAudio) {
-    tips.push('Đã nhận bản ghi âm của bạn! Gắn Gemini API Key (miễn phí ở Tiến Độ & Đồng Bộ) để Thầy Tấn Tài nghe trực tiếp sóng âm chấm phát âm từng âm cuối /s/, /ed/ và ngữ điệu.');
+    tips.push('Đã nhận bản ghi âm của bạn! Hãy thử bấm chấm lại sau vài giây để Thầy Tấn Tài nghe trực tiếp sóng âm chấm phát âm từng âm cuối /s/, /ed/ và ngữ điệu nhé.');
   }
   if (!hasDiscourse) {
     tips.push('Thêm từ nối tự nhiên đầu ý như "Personally,", "Actually,", "For instance," để kéo điểm Fluency & Coherence lên 7.0+.');
@@ -194,7 +194,7 @@ function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: num
           wordCount < targetWords * 0.7
             ? `Điểm cần lưu ý nhất là độ dài mới đạt ${wordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
             : 'Độ dài và bố cục cơ bản đang đi đúng hướng rồi đó.'
-        } Gắn Gemini API Key trong mục Tiến Độ & Đồng Bộ để mình phân tích sâu đúng theo đề bài của bạn nhé!`,
+        } Bạn có thể thử gửi lại sau vài giây để Thầy Tấn Tài phân tích sâu từng đoạn bài viết của bạn nhé!`,
     strengthsVi: strengths,
     fixes: fixes.slice(0, 4),
     band8SampleParagraph: '',
@@ -389,12 +389,12 @@ export async function POST(request: NextRequest) {
     if (!keyInfo.apiKey) {
       return NextResponse.json({
         provider: 'offline-coach',
-        mentorReplyVi: `Rồi nhìn kỹ câu <en>${targetSentence}</en> nha bạn! Khi người bản xứ nói nhanh, các từ chức năng như giới từ/mạo từ hay bị đọc lướt (weak form) và nối phụ âm cuối sang nguyên âm đầu từ sau. Bạn nghe chậm 0.75x ở cụm vừa gõ lệch rồi nhẩm lại 2 lần là bắt nhịp liền!`,
+        mentorReplyVi: `Rồi nhìn kỹ câu "${targetSentence}" nha bạn! Khi người bản xứ nói nhanh, các từ chức năng như giới từ/mạo từ hay bị đọc lướt (weak form) và nối phụ âm cuối sang nguyên âm đầu từ sau. Bạn nghe chậm 0.75x ở cụm vừa gõ lệch rồi nhẩm lại 2 lần là bắt nhịp liền!`,
         phoneticBreakdown: [
           'Nghe kỹ phụ âm cuối (/t/, /d/, /s/) nối sang nguyên âm đứng sau',
           'Chú ý các từ chức năng (to, of, and, the, for) thường bị đọc rất nhẹ',
         ],
-        practiceTipVi: 'Thêm Gemini API Key miễn phí để Thầy Tấn Tài chỉ đích danh từng chỗ nối âm trong đúng câu này!',
+        practiceTipVi: 'Hãy bấm thử lại sau vài giây nếu cần Thầy Tấn Tài tách chi tiết từng chỗ nối âm trong câu này.',
       });
     }
 
@@ -489,7 +489,7 @@ Trả về DUY NHẤT JSON:
           `Giữ chắc âm cuối (/s/, /t/, /d/, /ed/) ở các từ: ${endingClusterWords.join(', ')}`
         );
       }
-      fixPoints.push('Gắn Gemini API Key (trong Tiến Độ & Đồng Bộ) để Thầy Tấn Tài nghe trực tiếp bản thu âm chấm phát âm chi tiết từng âm vị!');
+      fixPoints.push('Hãy thử gửi lại sau vài giây để Thầy Tấn Tài nghe trực tiếp bản thu âm chấm phát âm chi tiết từng âm vị nhé!');
 
       return NextResponse.json({
         provider: 'offline-local-coach',

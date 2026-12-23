@@ -1509,7 +1509,7 @@ export function AppShell() {
             { id: 'home' as NavTab, label: 'Trang chủ', icon: Home, match: activeTab === 'home' },
             {
               id: 'exam' as NavTab,
-              label: 'Thầy AI',
+              label: 'Luyện Đề',
               icon: GraduationCap,
               match: activeTab === 'exam',
             },

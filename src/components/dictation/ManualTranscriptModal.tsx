@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Headphones, Loader2, X } from 'lucide-react';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 
 export interface ManualTranscriptModalProps {
@@ -21,14 +21,12 @@ export const ManualTranscriptModal = React.memo(function ManualTranscriptModal({
   hasExistingSegments,
   isAudioLesson,
   youtubeId,
-  geminiApiKey,
   aiTranscribing,
   onClose,
   onSaveText,
   onAiTranscribe,
 }: ManualTranscriptModalProps) {
   const [manualText, setManualText] = useState(initialText);
-  const [inlineGeminiKey, setInlineGeminiKey] = useState('');
   const modalRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(true, modalRef);
@@ -83,93 +81,36 @@ export const ManualTranscriptModal = React.memo(function ManualTranscriptModal({
             }}
           >
             <div className="flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
+              <Headphones className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
               <div className="space-y-1 text-xs leading-relaxed">
                 <p className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
                   AI nghe trực tiếp âm thanh video &amp; tự tạo phụ đề Anh – Việt
                 </p>
                 <p style={{ color: 'var(--text2)' }}>
-                  Hoạt động kể cả khi video YouTube <strong>không bật phụ đề (CC)</strong>. AI sẽ tự nghe âm thanh, chia câu đúng mốc thời gian và dịch Vietsub chuẩn ngữ cảnh.
+                  Hoạt động kể cả khi video YouTube <strong>không bật phụ đề (CC)</strong>. Hệ thống AI sẽ tự nghe âm thanh, chia câu đúng mốc thời gian và dịch Vietsub chuẩn ngữ cảnh.
                 </p>
               </div>
             </div>
 
-            {!geminiApiKey?.trim() ? (
-              <div className="space-y-2">
-                <input
-                  type="password"
-                  aria-label="Gemini API Key"
-                  value={inlineGeminiKey}
-                  onChange={(e) => setInlineGeminiKey(e.target.value)}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter' && !aiTranscribing) {
-                      e.preventDefault();
-                      void onAiTranscribe(inlineGeminiKey);
-                    }
-                  }}
-                  placeholder="Dán Gemini API Key miễn phí (AIza...) — chỉ cần nhập 1 lần"
-                  className="w-full rounded-xl px-3 py-2 text-xs border outline-none"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <a
-                    href="https://aistudio.google.com/apikey"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] font-medium underline"
-                    style={{ color: 'var(--accent-text)' }}
-                  >
-                    Lấy Gemini Key miễn phí (10 giây) →
-                  </a>
-                  <button
-                    type="button"
-                    disabled={aiTranscribing}
-                    onClick={() => void onAiTranscribe(inlineGeminiKey)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {aiTranscribing ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        AI đang nghe video (~15–30s)...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {inlineGeminiKey.trim()
-                          ? 'Lưu key & Tạo phụ đề AI ngay'
-                          : 'Thử tạo bằng AI máy chủ'}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={aiTranscribing}
-                onClick={() => void onAiTranscribe()}
-                className="w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                {aiTranscribing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    AI đang nghe trực tiếp âm thanh video (~15–30 giây)...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    AI nghe video &amp; tạo phụ đề Anh – Việt ngay
-                  </>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={aiTranscribing}
+              onClick={() => void onAiTranscribe()}
+              className="w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {aiTranscribing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Đang nghe trực tiếp âm thanh video (~15–30 giây)...
+                </>
+              ) : (
+                <>
+                  <Headphones className="w-4 h-4" />
+                  Nghe video &amp; tạo phụ đề Anh – Việt ngay
+                </>
+              )}
+            </button>
           </div>
         )}
 

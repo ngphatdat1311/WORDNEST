@@ -129,11 +129,11 @@ function buildLocalFallback(req: AiCoachRequest): AiCoachResponse {
     provider: 'local',
     feedbackVi:
       tips.length === 0
-        ? `Câu đã có từ "${req.word}" (${wordCount} từ) và đúng cấu trúc cơ bản. Gắn Gemini API key để AI chấm sâu ngữ pháp & sắc thái tự nhiên.`
+        ? `Câu đã có từ "${req.word}" (${wordCount} từ) và đúng cấu trúc cơ bản. Thử bấm chấm lại sau vài giây để AI phân tích sâu sắc thái tự nhiên hơn.`
         : `Câu đã có từ "${req.word}". Góp ý hình thức: nên ${tips.join(' và ')}.`,
     naturalRewrite: tips.length > 0 ? polished : undefined,
     memoryTipVi:
-      'Gắn Gemini API key miễn phí trong mục Tiến Độ & Đồng Bộ để AI chấm ngữ pháp & collocation chuẩn bản xứ.',
+      'Hãy đặt thêm 1 câu gắn với tình huống thực tế của chính bạn để nhớ sâu sắc thái dùng từ này.',
   };
 }
 

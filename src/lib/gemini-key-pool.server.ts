@@ -319,38 +319,50 @@ export async function probeSingleGeminiKey(rec: AiKeyRecord): Promise<AiKeyRecor
   const t0 = Date.now();
   let status: AiKeyHealthStatus = 'error';
   let errorMsg: string | null = null;
+  const probeModels = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-lite-latest'];
   try {
-    const res = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': rec.apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
-          generationConfig: { maxOutputTokens: 8 },
-        }),
-        signal: AbortSignal.timeout(12_000),
+    let lastStatus = 500;
+    let lastErrMsg: string | null = null;
+    for (const model of probeModels) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': rec.apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
+            generationConfig: { maxOutputTokens: 8 },
+          }),
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      lastStatus = res.status;
+      const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      lastErrMsg = body?.error?.message || null;
+      if (res.ok) {
+        status = 'ok';
+        errorMsg = null;
+        cooldownUntilMs.delete(rec.id);
+        break;
       }
-    );
-    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    if (res.ok) {
-      status = 'ok';
-      errorMsg = null;
-      cooldownUntilMs.delete(rec.id);
-    } else if (res.status === 429) {
-      status = 'rate_limited';
-      errorMsg = body?.error?.message || 'HTTP 429 — Hết hạn mức tạm thời';
-      cooldownUntilMs.set(rec.id, Date.now() + 60_000);
-    } else if (res.status === 401 || res.status === 403) {
-      status = 'invalid';
-      errorMsg = body?.error?.message || `HTTP ${res.status} — Key không hợp lệ hoặc đã bị thu hồi`;
-      cooldownUntilMs.set(rec.id, Date.now() + 600_000);
-    } else {
+      if (res.status === 401 || res.status === 403) {
+        status = 'invalid';
+        errorMsg = lastErrMsg || `HTTP ${res.status} — Key không hợp lệ hoặc đã bị thu hồi`;
+        cooldownUntilMs.set(rec.id, Date.now() + 600_000);
+        break;
+      }
+      if (res.status === 429) {
+        status = 'rate_limited';
+        errorMsg = lastErrMsg || 'HTTP 429 — Hết hạn mức tạm thời';
+        cooldownUntilMs.set(rec.id, Date.now() + 60_000);
+        break;
+      }
+      // Retry next model only on 503/500 transient overload
       status = 'error';
-      errorMsg = body?.error?.message || `HTTP ${res.status}`;
+      errorMsg = lastErrMsg || `HTTP ${lastStatus}`;
     }
   } catch (err) {
     status = 'error';
@@ -420,6 +432,15 @@ export async function getSharedGeminiKeySummary(): Promise<{
  * Resolve the shared rotating Gemini Pro key from Cloudflare D1 / Local DB pool
  * (falls back to optional x-gemini-key header or GEMINI_API_KEY env var).
  */
+export function markGeminiKeyCooldown(keyId: string | undefined, httpStatus: number): void {
+  if (!keyId) return;
+  if (httpStatus === 429) {
+    cooldownUntilMs.set(keyId, Date.now() + 60_000);
+  } else if (httpStatus === 401 || httpStatus === 403) {
+    cooldownUntilMs.set(keyId, Date.now() + 600_000);
+  }
+}
+
 export async function resolveSharedGeminiApiKey(
   headers: Headers
 ): Promise<{

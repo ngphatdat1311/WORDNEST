@@ -9,13 +9,13 @@ import {
   Eye,
   EyeOff,
   Flag,
+  GraduationCap,
   Headphones,
   Loader2,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Volume2,
   VolumeX,
   XCircle,
@@ -43,7 +43,13 @@ export interface InteractiveExamControls {
   audioTracks?: Array<{ id: string; title: string; url: string }>;
   transcriptPdfUrl?: string;
   answerKeyPdfUrl?: string;
-  onAudioTimeUpdate?: (info: { trackTitle: string; currentSec: number; durationSec: number }) => void;
+  onAudioTimeUpdate?: (info: {
+    trackTitle: string;
+    currentSec: number;
+    durationSec: number;
+    segmentUrl?: string;
+    testIndex?: number;
+  }) => void;
   onSelectQuestion: (idx: number) => void;
   onSelectAnswer: (idx: number, q: ExamQuestion, val: string) => void;
   onGapDraftChange: (idx: number, q: ExamQuestion, val: string) => void;
@@ -324,7 +330,7 @@ export function InlineQuestionAnswerControls({
             style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
             title={`Hỏi Thầy Tấn Tài giải thích & gạch đề Câu ${question.number}`}
           >
-            <Sparkles className="w-3 h-3" />
+            <GraduationCap className="w-3 h-3" />
             Hỏi Thầy
           </button>
         )}
@@ -531,6 +537,8 @@ export function ListeningAudioBar({
             trackTitle: activeTest.label,
             currentSec: Math.floor((timeline.offsets[safeSegIdx] || 0) + cur),
             durationSec: Math.floor(globalDurationSec),
+            segmentUrl: activeSegment.url,
+            testIndex: safeTestIdx,
           });
         }}
         onEnded={() => {
@@ -935,7 +943,7 @@ export function PdfInlineAnswerDock({
           className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold text-white cursor-pointer hover:opacity-90 shrink-0"
           style={{ backgroundColor: 'var(--accent)' }}
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <GraduationCap className="w-3.5 h-3.5" />
           Hỏi Thầy câu {q.number}
         </button>
       )}

@@ -54,14 +54,21 @@ describe('Unified Single-Timeline Exam Audio Engine', () => {
 
   it('computes unified timeline offsets and maps global seek to exact segment + local second', () => {
     assert.equal(extractTestNumberFromTrackTitle('Test-03-Part-4-89-91'), 3);
-    const tl = computeUnifiedTimeline({ 0: 30, 1: 60 }, 4, 45);
-    // Average of known durations (30, 60) is 45 -> segments: [30, 60, 45, 45], total = 180
-    assert.deepEqual(tl.offsets, [0, 30, 90, 135]);
-    assert.equal(tl.totalSec, 180);
+    const tl = computeUnifiedTimeline({ 0: 30, 1: 60 }, 6, 45);
+    // Generic 6-segment book: avg of known durations (30, 60) is 45 -> [30, 60, 45, 45, 45, 45]
+    assert.deepEqual(tl.offsets, [0, 30, 90, 135, 180, 225]);
+    assert.equal(tl.totalSec, 270);
 
     const pos = resolveGlobalSeek(102, tl.offsets, tl.durations);
     assert.equal(pos.segIdx, 2);
     assert.equal(pos.localSec, 12);
     assert.equal(formatAudioClock(102), '01:42');
+
+    // Smart TOEIC 54-track duration model must NOT collapse to 23m when Track 1 (26s) loads!
+    const ets26Tl = computeUnifiedTimeline({ 0: 26 }, 54, 48);
+    assert.ok(
+      ets26Tl.totalSec >= 2400 && ets26Tl.totalSec <= 2700,
+      `Expected ~41m total, got ${ets26Tl.totalSec}s`
+    );
   });
 });

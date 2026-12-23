@@ -764,7 +764,7 @@ async function resolveYoutubeTranscript({
       new Set(allTracks.map((t) => t.languageCode).filter(Boolean))
     );
     const warning = !geminiKey
-      ? 'Video này chưa có phụ đề sẵn trên YouTube. Gắn Gemini API Key miễn phí ngay bên dưới để AI nghe trực tiếp âm thanh video & tạo phụ đề Anh – Việt tự động (~4 giây)!'
+      ? 'Video này chưa có phụ đề sẵn trên YouTube. Hệ thống AI tạm thời bận — bạn thử bấm tải lại sau vài giây để AI tự nghe âm thanh và tạo phụ đề Anh – Việt nhé!'
       : sawAnyEnglishTrack
         ? 'YouTube tạm thời giới hạn tải phụ đề và AI chưa thể đọc âm thanh video này (có thể video riêng tư/giới hạn độ tuổi). Bạn thử lại sau vài giây hoặc dán SRT thủ công!'
         : availableLangs.length > 0

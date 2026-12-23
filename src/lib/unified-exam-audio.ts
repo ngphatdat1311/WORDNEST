@@ -98,18 +98,39 @@ export function groupTracksIntoUnifiedTests(
 }
 
 /**
+ * Smart per-segment duration estimation for TOEIC split-track audio exams so the unified
+ * timeline stays rock-steady (~41-44 min) instead of collapsing when a short 26s Part 1 track loads.
+ */
+function estimateUnloadedSegmentSec(index: number, segmentCount: number, fallbackSec: number): number {
+  if (segmentCount >= 48 && segmentCount <= 58) {
+    // Standard 54-track TOEIC split: 6 Part 1 (~27s), 25 Part 2 (~22s), 13 Part 3 (~72s), 10 Part 4 (~84s)
+    if (index < 6) return 27;
+    if (index < 31) return 22;
+    if (index < 44) return 72;
+    return 84;
+  }
+  if (segmentCount === 4) {
+    // 4-part TOEIC split (e.g. YBM Vol 3 Part01..Part04)
+    const partSec = [300, 560, 900, 840];
+    return partSec[index] ?? 650;
+  }
+  return fallbackSec;
+}
+
+/**
  * Computes cumulative start offsets & total estimated duration for a unified multi-segment audio stream.
- * Uses real loaded durations for buffered segments and falls back to the running average (or default)
- * for segments not yet probed so the single seek bar stays smooth and accurate.
+ * Uses real loaded durations for buffered segments and smart per-part defaults for unloaded segments
+ * so the single seek bar stays smooth and accurate across the entire exam.
  */
 export function computeUnifiedTimeline(
   knownDurations: Record<number, number>,
   segmentCount: number,
   defaultSegmentSec = 48
 ): { offsets: number[]; durations: number[]; totalSec: number } {
+  const useSmartPartModel = (segmentCount >= 48 && segmentCount <= 58) || segmentCount === 4;
   const validKnown = Object.values(knownDurations).filter((d) => Number.isFinite(d) && d > 0);
   const avgSec =
-    validKnown.length > 0
+    !useSmartPartModel && validKnown.length > 0
       ? validKnown.reduce((sum, v) => sum + v, 0) / validKnown.length
       : defaultSegmentSec;
 
@@ -118,7 +139,12 @@ export function computeUnifiedTimeline(
   let acc = 0;
   for (let i = 0; i < segmentCount; i++) {
     offsets.push(acc);
-    const d = Number.isFinite(knownDurations[i]) && knownDurations[i] > 0 ? knownDurations[i] : avgSec;
+    const d =
+      Number.isFinite(knownDurations[i]) && knownDurations[i] > 0
+        ? knownDurations[i]
+        : useSmartPartModel
+          ? estimateUnloadedSegmentSec(i, segmentCount, defaultSegmentSec)
+          : avgSec;
     durations.push(d);
     acc += d;
   }

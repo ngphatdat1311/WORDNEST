@@ -4,16 +4,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  GraduationCap,
   Loader2,
   Mic,
   MicOff,
   PenTool,
   RefreshCw,
-  Sparkles,
   Square,
   Volume2,
 } from 'lucide-react';
-import { BilingualVoicePlayer, stripSpeechMarkup, warmupTutorVoice } from '@/lib/bilingual-speech';
+import { stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface SpeakingPromptItem {
@@ -139,7 +140,6 @@ interface SpeakingWritingStudioProps {
 }
 
 export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingStudioProps) {
-  const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const showToast = useWordNestStore((s) => s.showToast);
   const recordActivity = useWordNestStore((s) => s.recordActivity);
@@ -163,9 +163,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const [wrLoading, setWrLoading] = useState(false);
   const [wrResult, setWrResult] = useState<WritingEvalResponse | null>(null);
 
-  // Voice playback state
+  // Voice playback state (pure English prompts & Band 8.0+ samples)
   const [speakingVoice, setSpeakingVoice] = useState(false);
-  const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -179,12 +178,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   useEffect(() => {
     mountedRef.current = true;
-    warmupTutorVoice();
-    const player = new BilingualVoicePlayer();
-    voicePlayerRef.current = player;
     return () => {
       mountedRef.current = false;
-      player.dispose();
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // Ignore
+      }
       abortRef.current?.abort();
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       try {
@@ -211,13 +211,27 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   }, [recordedUrl]);
 
   const stopVoice = () => {
-    voicePlayerRef.current?.stop();
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      // Ignore
+    }
     setSpeakingVoice(false);
   };
 
-  const playMentorVoice = (_markup: string) => {
-    // Teacher TTS disabled per AGENTS.md
-    void _markup;
+  const playEnglishPrompt = (englishText: string) => {
+    const clean = stripSpeechMarkup(englishText).trim();
+    if (!clean) return;
+    setSpeakingVoice(true);
+    try {
+      speakEnglish(clean, 0.95);
+      const estMs = Math.min(25000, Math.max(2500, clean.split(/\s+/).length * 420));
+      setTimeout(() => {
+        if (mountedRef.current) setSpeakingVoice(false);
+      }, estMs);
+    } catch {
+      setSpeakingVoice(false);
+    }
   };
 
   const toggleSpeakingRecord = async () => {
@@ -341,9 +355,6 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       }
       setSpResult(data);
       recordActivity();
-      if (teacherSettings.voiceEnabled) {
-        playMentorVoice(data.mentorReplyVi);
-      }
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Speaking.', 'error');
@@ -390,9 +401,6 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       }
       setWrResult(data);
       recordActivity();
-      if (teacherSettings.voiceEnabled) {
-        playMentorVoice(data.mentorReplyVi);
-      }
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Writing.', 'error');
@@ -515,11 +523,11 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   onClick={() =>
                     speakingVoice
                       ? stopVoice()
-                      : playMentorVoice(`<en>${activeSpQuestion}</en>`)
+                      : playEnglishPrompt(activeSpQuestion)
                   }
                   className="p-2 rounded-xl border shrink-0 cursor-pointer hover:opacity-85"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title={speakingVoice ? 'Dừng đọc' : 'Nghe Thầy Tấn Tài đọc câu hỏi'}
+                  title={speakingVoice ? 'Dừng đọc' : 'Nghe câu hỏi tiếng Anh'}
                   aria-label="Nghe câu hỏi Speaking"
                 >
                   {speakingVoice ? (
@@ -561,7 +569,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
-                {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
                 {spLoading ? 'Thầy Tấn Tài đang nghe & chấm...' : 'Gửi Thầy Tấn Tài chấm Band'}
               </button>
             </div>
@@ -592,12 +600,12 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
           {/* Right: Thầy Tấn Tài Speaking Band Scorecard & Feedback */}
           <div
-            className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+            className="lg:col-span-6 rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {!spResult ? (
               <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <Sparkles className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
+                <GraduationCap className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
                 <div className="font-serif-display font-bold text-base">
                   Phòng chấm IELTS Speaking 1-1
                 </div>
@@ -616,21 +624,6 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       Band {spResult.estimatedBand.toFixed(1)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      speakingVoice ? stopVoice() : playMentorVoice(spResult.mentorReplyVi)
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-                  >
-                    {speakingVoice ? (
-                      <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
-                    )}
-                    {speakingVoice ? 'Dừng nói' : 'Nghe Thầy nhận xét'}
-                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -690,9 +683,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       </span>
                       <button
                         type="button"
-                        onClick={() => playMentorVoice(`<en>${spResult.band8Upgrade}</en>`)}
-                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white/80 cursor-pointer"
-                        style={{ color: 'var(--teal-text)' }}
+                        onClick={() => playEnglishPrompt(spResult.band8Upgrade)}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--border)',
+                          color: 'var(--teal-text)',
+                        }}
                       >
                         <Volume2 className="w-3 h-3" />
                         Nghe mẫu
@@ -723,7 +720,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         setRecordedBlob(null);
                         setRecordedUrl(null);
                         setSpDraftText('');
-                        playMentorVoice(`<en>${spResult.followUpQuestion}</en>`);
+                        playEnglishPrompt(spResult.followUpQuestion);
                       }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
                       style={{ backgroundColor: '#1E5648' }}
@@ -804,14 +801,14 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
               style={{ backgroundColor: '#1E5648' }}
             >
-              {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GraduationCap className="w-4 h-4" />}
               {wrLoading ? 'Thầy Tấn Tài đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Thầy Tấn Tài'}
             </button>
           </div>
 
           {/* Right: Writing Scorecard & Line-by-line Fixes */}
           <div
-            className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+            className="lg:col-span-6 rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {!wrResult ? (
@@ -821,7 +818,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   Phòng chấm &amp; nâng cấp IELTS Writing 1-1
                 </div>
                 <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Viết thử 1 đoạn hoặc nguyên bài ở khung bên trái. Thầy Tấn Tài sẽ chấm 4 tiêu chí (TR, CC, LR, GRA), chỉ từng câu lỗi kèm bản sửa Band 8.0+ và giải thích bằng giọng nói tự nhiên.
+                  Viết thử 1 đoạn hoặc nguyên bài ở khung bên trái. Thầy Tấn Tài sẽ chấm 4 tiêu chí (TR, CC, LR, GRA), chỉ từng câu lỗi kèm bản sửa Band 8.0+ và giải thích chi tiết từng lỗi diễn đạt.
                 </p>
               </div>
             ) : (
@@ -835,21 +832,6 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       Band {wrResult.estimatedBand.toFixed(1)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      speakingVoice ? stopVoice() : playMentorVoice(wrResult.mentorReplyVi)
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-                  >
-                    {speakingVoice ? (
-                      <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
-                    )}
-                    {speakingVoice ? 'Dừng nói' : 'Nghe Thầy nhận xét'}
-                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

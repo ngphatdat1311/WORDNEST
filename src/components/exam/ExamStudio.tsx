@@ -119,11 +119,32 @@ function renderRichChatText(text: string): React.ReactNode {
           <div key={bIdx} className="space-y-1">
             {lines.map((rawLine, lIdx) => {
               const line = rawLine.trim();
-              if (/^[•\-]\s+/.test(line)) {
+              if (/^---+$/.test(line)) {
+                return (
+                  <hr
+                    key={lIdx}
+                    className="my-1.5 border-0 border-t"
+                    style={{ borderColor: 'var(--border)' }}
+                  />
+                );
+              }
+              const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+              if (headingMatch) {
+                return (
+                  <div
+                    key={lIdx}
+                    className="font-semibold text-[13px] pt-1 leading-snug"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {renderInlineChatFormatting(headingMatch[1])}
+                  </div>
+                );
+              }
+              if (/^[•\-*]\s+/.test(line)) {
                 return (
                   <div key={lIdx} className="flex items-start gap-2 pl-1">
                     <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--accent)' }} />
-                    <span className="flex-1 leading-relaxed">{renderInlineChatFormatting(line.replace(/^[•\-]\s+/, ''))}</span>
+                    <span className="flex-1 leading-relaxed">{renderInlineChatFormatting(line.replace(/^[•\-*]\s+/, ''))}</span>
                   </div>
                 );
               }
@@ -522,7 +543,13 @@ export function ExamStudio({
   const [wordAnnotations, setWordAnnotations] = useState<WordPaperAnnotation[]>([]);
   const [lookupCtx, setLookupCtx] = useState<{ word: string; sentence: string } | null>(null);
   const recentActionsRef = useRef<string[]>([]);
-  const listeningStateRef = useRef<{ trackTitle: string; currentSec: number; durationSec: number } | null>(null);
+  const listeningStateRef = useRef<{
+    trackTitle: string;
+    currentSec: number;
+    durationSec: number;
+    segmentUrl?: string;
+    testIndex?: number;
+  } | null>(null);
 
   const pushStudentAction = useCallback((desc: string) => {
     const clean = desc.trim();
@@ -892,6 +919,33 @@ export function ExamStudio({
           : undefined;
         const studentWorkspace = buildStudentWorkspaceSnapshot(params.question, currentPageNum);
 
+        const storeSnap = useWordNestStore.getState();
+        const learnerDbSnapshot = {
+          words: storeSnap.words.slice(0, 400).map((w) => ({
+            word: w.word,
+            meaning: w.meaning,
+            type: w.type,
+            mastery: w.mastery,
+            category: w.category,
+            folderIds: w.folderIds,
+          })),
+          folders: storeSnap.folders.slice(0, 40).map((f) => ({ id: f.id, name: f.name })),
+          savedExamIds: storeSnap.savedExamIds.slice(0, 60),
+          examHistory: storeSnap.examHistory.slice(0, 15).map((h) => ({
+            examTitle: h.examTitle,
+            scoreLabel: h.scoreLabel,
+            completedAt: h.completedAt,
+          })),
+          examMistakes: storeSnap.examMistakes.slice(0, 15).map((m) => ({
+            examTitle: m.examTitle,
+            questionNumber: m.questionNumber,
+            explanationVi: m.explanationVi,
+            skillTags: m.skillTags,
+          })),
+          streakCount: storeSnap.streak.count,
+          dailyGoal: storeSnap.dailyGoal,
+        };
+
         const res = await fetch('/api/exam-tutor', {
           method: 'POST',
           headers,
@@ -913,6 +967,8 @@ export function ExamStudio({
             pdfPageNumber: currentPageNum,
             pdfPageText: pageText || undefined,
             pdfPageImageBase64: pageImageBase64,
+            activeAudioContext: listeningStateRef.current || undefined,
+            learnerDbSnapshot,
             studentWorkspace,
             learnerProfile,
             customExamContext:

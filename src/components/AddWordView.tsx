@@ -7,7 +7,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Sparkles,
   Upload,
   Volume2,
 } from 'lucide-react';
@@ -190,7 +189,7 @@ export function AddWordView() {
       </div>
 
       {/* Single Word Form (FIXED alignment: badge stays inline with label!) */}
-      <form onSubmit={handleSubmit} className="bg-warm-card rounded-3xl p-5 sm:p-7 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-warm-card rounded-2xl p-5 sm:p-7 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1.5 min-h-[20px]">
@@ -207,7 +206,7 @@ export function AddWordView() {
                   className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full"
                   style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                 >
-                  <Sparkles className="w-3 h-3" /> Đã điền tự động
+                  <Check className="w-3 h-3" /> Đã điền tự động
                 </span>
               )}
             </div>

@@ -52,8 +52,9 @@ describe('Invite-Only Auth & Dual-Mode Database Engine (Cloudflare D1 / Local DB
 
     // Tampered payload or signature must fail
     const [payload, sig] = token.split('.');
+    const flippedSig = `${sig[0] === 'A' ? 'B' : 'A'}${sig.slice(1)}`;
     assert.equal(authDb.verifySessionToken(`${payload}x.${sig}`), null);
-    assert.equal(authDb.verifySessionToken(`${payload}.${sig.slice(0, -1)}A`), null);
+    assert.equal(authDb.verifySessionToken(`${payload}.${flippedSig}`), null);
     assert.equal(authDb.verifySessionToken('invalid'), null);
   });
 

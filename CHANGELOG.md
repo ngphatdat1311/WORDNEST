@@ -10,6 +10,23 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.4] - 2026-12-23
+
+- **Nâng Cấp Toàn Diện Gia Sư AI "Nghe Trực Tiếp Băng Audio · Nhìn Tranh Đề · Nắm Trọn Cơ Sở Dữ Liệu Học Viên"**:
+  - Xây dựng bộ nạp tri thức đa phương thức phía máy chủ [`exam-knowledge.server.ts`](src/lib/exam-knowledge.server.ts) kết nối trực tiếp vào [`/api/exam-tutor`](src/app/api/exam-tutor/route.ts):
+    - **Nghe trực tiếp file âm thanh MP3 gốc của mọi đề Listening**: Tự động khớp chính xác track câu hỏi/nhóm câu (ETS 2026 54 track, ETS 2019 162 track, YBM Vol 3 tách Part, IELTS Mindset) hoặc trích lát cắt MPEG Byte-Range chuẩn quanh đúng mốc thời gian/câu hỏi cho các file tổng 45 phút (ETS 2024, ETS 2022, ETS 2021, ETS 2020, Hackers, Sinagong, YBM) và đính kèm thẳng `audio/mpeg` cho Gemini nghe trực tiếp, chép nguyên văn Transcript A/B/C/D, dịch tiếng Việt và chốt đáp án 100%.
+    - **Đọc trực tiếp toàn bộ nội dung đề LaTeX (làm sạch macro `\blank`) + Đáp án sách gốc + Ảnh chụp tranh Part 1**: Tự động nạp file `.tex` của đề đang làm (kể cả mọi câu hỏi học viên nhắc trong tin nhắn như "câu 27", "câu 32–34") và tự động đính kèm ảnh tranh Part 1 (`public/exam-images/*.jpg`) cho Gemini Vision quan sát trực tiếp.
+    - **Nắm trọn cơ sở dữ liệu học viên (Cloudflare D1 + dữ liệu live trên máy)**: Tự động nạp toàn bộ từ vựng, thư mục từ vựng, độ thuộc, lịch sử luyện đề, sổ tay lỗi sai và kệ đề `Của tôi` vào ngữ cảnh Thầy Tấn Tài để trả lời chính xác mọi câu hỏi cá nhân hóa.
+  - Tối ưu chuỗi model ưu tiên **`gemini-3.5-flash-lite`** (benchmark thực tế phản hồi ~2s–5s với âm thanh MP3) kèm cơ chế tự động cooldown key bị 429/401/403 và luân chuyển dự phòng liền mạch.
+  - Vá triệt để lỗi xung đột prompt JSON vs Streaming trong [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts) và nâng cấp bộ render Markdown trong khung chat [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx) (hiển thị đẹp tiêu đề `###`, danh sách `*`/`-` và vạch chia `---` thay vì hiện ký tự thô).
+- **Tổng Rà Soát Chủ Động & Sửa Sạch Lỗi Thực Tế Trên Toàn Bộ Ứng Dụng**:
+  - **Sửa lỗi tụt tổng thời lượng thanh Audio gộp (`41:26 → 23:40`)** trong [`unified-exam-audio.ts`](src/lib/unified-exam-audio.ts): bổ sung bộ ước lượng thời lượng theo từng Part TOEIC chuẩn cho 54 track ETS 2026 và đề tách 4 Part để thanh tua tổng luôn ổn định ~41–45 phút ngay khi track đầu ngắn 26s tải xong.
+  - **Bổ sung IPA & Ví dụ tự động cho Từ điển tra nhanh ([`/api/lookup`](src/app/api/lookup/route.ts))**: duyệt toàn bộ mục từ `dictionaryapi.dev` và tự động làm giàu IPA US + ví dụ chuẩn TOEIC/IELTS + dịch tiếng Việt + nghĩa ngữ cảnh (ví dụ từ `resilient`, cụm động từ) khi từ điển mở thiếu dữ liệu.
+  - **Gỡ sạch toàn bộ nút chết & thông báo cũ đòi học viên nhập API Key**:
+    - Gỡ các nút `Nghe` / `Nghe Thầy nhận xét` không phản hồi trong [`InlineTeacherCoachButton.tsx`](src/components/exam/InlineTeacherCoachButton.tsx) và [`SpeakingWritingStudio.tsx`](src/components/exam/SpeakingWritingStudio.tsx); nối thật nút `Nghe câu hỏi` & `Nghe mẫu` tiếng Anh vào bộ đọc phát âm chuẩn.
+    - Xóa sạch ô nhập `Gemini API Key` cũ trong [`ManualTranscriptModal.tsx`](src/components/dictation/ManualTranscriptModal.tsx) và 8 thông báo đòi học viên gắn key cá nhân trên các route AI (`/api/ai-coach`, `/api/tutor-companion`, `/api/tutor-stt`, `/api/youtube/transcript`) để học viên hoàn toàn dùng chung cụm Gemini Pro từ Admin.
+  - **Đồng bộ giao diện Mobile & Desktop**: Đổi nhãn tab dưới Mobile từ `Thầy AI` → `Luyện Đề` ([`AppShell.tsx`](src/components/AppShell.tsx)), chuẩn hóa Dark Mode & bo góc `rounded-2xl` trên [`SpeakingWritingStudio.tsx`](src/components/exam/SpeakingWritingStudio.tsx), [`AddWordView.tsx`](src/components/AddWordView.tsx) và [`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx), và vá lỗi test ngẫu nhiên chữ ký HMAC trong [`tests/auth-db.test.ts`](tests/auth-db.test.ts).
+
 ## [2.10.3] - 2026-12-23
 
 - **Chuẩn Hóa Thiết Kế Thủ Công, Đồng Nhất Sáng/Tối & Xóa "Mùi AI" Toàn Hệ Thống**:

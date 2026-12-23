@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'Cần cấu hình Gemini API Key (trong Tiến Độ & Đồng Bộ) để dùng Micro AI song ngữ Việt–Anh trên Desktop.',
+          'Hệ thống nhận diện giọng nói AI chưa sẵn sàng lúc này. Vui lòng thử lại sau vài giây hoặc liên hệ Admin kiểm tra kết nối AI.',
       },
       { status: 400 }
     );

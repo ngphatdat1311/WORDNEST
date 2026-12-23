@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
-import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { GraduationCap, Loader2, Send, X } from 'lucide-react';
+import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 type InlineCoachProps =
@@ -37,10 +37,8 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<CoachData | null>(null);
   const [error, setError] = useState('');
-  const [speaking, setSpeaking] = useState(false);
   const [sentenceDraft, setSentenceDraft] = useState('');
 
-  const voiceRef = useRef<BilingualVoicePlayer | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
@@ -49,24 +47,11 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
 
   useEffect(() => {
     mountedRef.current = true;
-    const player = new BilingualVoicePlayer();
-    voiceRef.current = player;
     return () => {
       mountedRef.current = false;
-      player.dispose();
       abortRef.current?.abort();
     };
   }, []);
-
-  const stopVoice = () => {
-    voiceRef.current?.stop();
-    setSpeaking(false);
-  };
-
-  const speakReply = (_markup: string) => {
-    // Teacher TTS disabled per AGENTS.md
-    void _markup;
-  };
 
   const askTeacher = async (customSentence?: string) => {
     abortRef.current?.abort();
@@ -75,7 +60,6 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
     setOpen(true);
     setLoading(true);
     setError('');
-    stopVoice();
 
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -140,12 +124,12 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           onClick={() => void askTeacher()}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-90 cursor-pointer transition-opacity"
           style={{
-            backgroundColor: 'rgba(30, 86, 72, 0.10)',
-            borderColor: 'rgba(30, 86, 72, 0.28)',
+            backgroundColor: 'var(--green-soft)',
+            borderColor: 'var(--green-border)',
             color: 'var(--teal-text)',
           }}
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <GraduationCap className="w-3.5 h-3.5" />
           {label}
         </button>
       ) : (
@@ -153,34 +137,19 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
           className="rounded-2xl border p-3.5 text-left space-y-2.5 text-xs"
           style={{
             backgroundColor: 'var(--bg)',
-            borderColor: 'rgba(30, 86, 72, 0.35)',
+            borderColor: 'var(--green-border)',
           }}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--teal-text)' }}>
-              <Sparkles className="w-3.5 h-3.5" />
+              <GraduationCap className="w-3.5 h-3.5" />
               Thầy Tấn Tài · Gia sư 1-1
             </span>
             <div className="flex items-center gap-1">
-              {data?.mentorReplyVi && (
-                <button
-                  type="button"
-                  onClick={() => (speaking ? stopVoice() : speakReply(data.mentorReplyVi))}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                >
-                  {speaking ? (
-                    <Square className="w-3 h-3 fill-current" style={{ color: '#DC2626' }} />
-                  ) : (
-                    <Volume2 className="w-3 h-3" style={{ color: 'var(--teal-text)' }} />
-                  )}
-                  {speaking ? 'Dừng' : 'Nghe'}
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => {
-                  stopVoice();
+                  abortRef.current?.abort();
                   setOpen(false);
                 }}
                 aria-label="Đóng thẻ Thầy Tấn Tài"
