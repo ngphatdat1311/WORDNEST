@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -10,12 +10,24 @@ import {
   EyeOff,
   Flag,
   Headphones,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
   Sparkles,
   Volume2,
+  VolumeX,
   XCircle,
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
 import { speakEnglish } from '@/lib/speech';
+import {
+  computeUnifiedTimeline,
+  formatAudioClock,
+  groupTracksIntoUnifiedTests,
+  resolveGlobalSeek,
+} from '@/lib/unified-exam-audio';
 import type { ExamMode, ExamQuestion, PaperAnnotation } from '@/types/exam';
 
 export interface InteractiveExamControls {
@@ -336,33 +348,69 @@ export function ListeningAudioBar({
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoPlayNextRef = useRef(false);
+  const pendingSeekLocalSecRef = useRef<number | null>(null);
   const [rate, setRate] = useState(1.0);
-  const [trackIdx, setTrackIdx] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [testIdx, setTestIdx] = useState(0);
+  const [segIdx, setSegIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [localCurrentSec, setLocalCurrentSec] = useState(0);
+  const [knownDurations, setKnownDurations] = useState<Record<number, number>>({});
 
-  const tracks = controls.audioTracks && controls.audioTracks.length > 0
-    ? controls.audioTracks
-    : controls.audioUrl
-      ? [{ id: 'main', title: 'Full Audio', url: controls.audioUrl }]
-      : [];
+  const unifiedTests = useMemo(() => {
+    const rawTracks =
+      controls.audioTracks && controls.audioTracks.length > 0
+        ? controls.audioTracks
+        : controls.audioUrl
+          ? [{ id: 'main', title: 'Full Audio', url: controls.audioUrl }]
+          : [];
+    return groupTracksIntoUnifiedTests(rawTracks, 'Full Audio');
+  }, [controls.audioTracks, controls.audioUrl]);
 
-  const activeTrack = tracks[trackIdx] || tracks[0];
+  const safeTestIdx = Math.min(testIdx, Math.max(0, unifiedTests.length - 1));
+  const activeTest = unifiedTests[safeTestIdx];
+  const segments = useMemo(() => activeTest?.segments || [], [activeTest]);
+  const safeSegIdx = Math.min(segIdx, Math.max(0, segments.length - 1));
+  const activeSegment = segments[safeSegIdx];
+  const nextSegment = safeSegIdx + 1 < segments.length ? segments[safeSegIdx + 1] : null;
+  const isMergedStream = segments.length > 1;
+
+  const timeline = useMemo(
+    () =>
+      computeUnifiedTimeline(
+        knownDurations,
+        segments.length,
+        segments.length >= 40 ? 48 : segments.length >= 4 ? 660 : 2700
+      ),
+    [knownDurations, segments.length]
+  );
+
+  const globalCurrentSec = (timeline.offsets[safeSegIdx] || 0) + localCurrentSec;
+  const globalDurationSec = Math.max(timeline.totalSec, globalCurrentSec, 1);
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = rate;
+      audioRef.current.muted = muted;
     }
-  }, [rate, trackIdx]);
+  }, [rate, muted, activeSegment?.url]);
 
-  // Seamlessly auto-play the next split track when onEnded or Prev/Next advances trackIdx
+  // Seamlessly auto-play next merged segment or apply pending cross-segment seek
   useEffect(() => {
-    if (autoPlayNextRef.current && audioRef.current) {
+    const el = audioRef.current;
+    if (!el || !activeSegment?.url) return;
+    el.playbackRate = rate;
+    el.muted = muted;
+    if (autoPlayNextRef.current) {
       autoPlayNextRef.current = false;
-      audioRef.current.playbackRate = rate;
-      audioRef.current.play().catch(() => {});
+      el.play().catch(() => {
+        setIsPlaying(false);
+      });
     }
-  }, [activeTrack?.url, rate]);
+  }, [activeSegment?.url, rate, muted]);
 
-  // Release decoded audio buffer cleanly on track change & unmount so switching tracks/exams never leaks MP3 audio
+  // Release decoded audio buffer cleanly on segment change & unmount
   useEffect(() => {
     const el = audioRef.current;
     return () => {
@@ -376,102 +424,275 @@ export function ListeningAudioBar({
         }
       }
     };
-  }, [activeTrack?.url]);
+  }, [activeSegment?.url]);
 
-  if (tracks.length === 0) return null;
+  if (!activeTest || !activeSegment) return null;
+
+  const handleSwitchTest = (nextIdx: number) => {
+    if (audioRef.current) audioRef.current.pause();
+    autoPlayNextRef.current = false;
+    pendingSeekLocalSecRef.current = null;
+    setTestIdx(nextIdx);
+    setSegIdx(0);
+    setIsPlaying(false);
+    setIsBuffering(false);
+    setLocalCurrentSec(0);
+    setKnownDurations({});
+  };
+
+  const handleTogglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.playbackRate = rate;
+      el.muted = muted;
+      el.play().catch(() => {
+        setIsPlaying(false);
+      });
+    } else {
+      el.pause();
+    }
+  };
+
+  const handleSeekGlobal = (targetGlobalSec: number) => {
+    const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
+    if (!isMergedStream) {
+      if (audioRef.current) {
+        audioRef.current.currentTime = clamped;
+        setLocalCurrentSec(clamped);
+      }
+      return;
+    }
+    const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
+      clamped,
+      timeline.offsets,
+      timeline.durations
+    );
+    if (nextSeg === safeSegIdx && audioRef.current) {
+      audioRef.current.currentTime = localSec;
+      setLocalCurrentSec(localSec);
+    } else {
+      pendingSeekLocalSecRef.current = localSec;
+      autoPlayNextRef.current = isPlaying;
+      setLocalCurrentSec(localSec);
+      setSegIdx(nextSeg);
+    }
+  };
+
+  const pct = Math.min(100, Math.max(0, (globalCurrentSec / globalDurationSec) * 100));
 
   return (
     <div
       data-listening-bar="true"
+      data-unified-audio="true"
       className="border-b px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0"
       style={{
-        borderColor: 'rgba(37, 99, 235, 0.28)',
-        backgroundColor: 'rgba(239, 246, 255, 0.92)',
+        borderColor: 'var(--border)',
+        backgroundColor: 'var(--blue-soft)',
       }}
     >
-      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+      {/* Hidden primary & gapless next-segment preloader audio elements */}
+      <audio
+        ref={audioRef}
+        key={activeSegment.url}
+        preload="auto"
+        src={activeSegment.url}
+        onLoadStart={() => setIsBuffering(true)}
+        onCanPlay={() => setIsBuffering(false)}
+        onWaiting={() => setIsBuffering(true)}
+        onPlaying={() => {
+          setIsBuffering(false);
+          setIsPlaying(true);
+        }}
+        onPause={() => setIsPlaying(false)}
+        onLoadedMetadata={(e) => {
+          const el = e.currentTarget;
+          el.playbackRate = rate;
+          el.muted = muted;
+          if (Number.isFinite(el.duration) && el.duration > 0) {
+            setKnownDurations((prev) =>
+              prev[safeSegIdx] === el.duration ? prev : { ...prev, [safeSegIdx]: el.duration }
+            );
+          }
+          if (pendingSeekLocalSecRef.current !== null) {
+            const target = Math.min(
+              Math.max(0, (el.duration || 0) - 0.1),
+              pendingSeekLocalSecRef.current
+            );
+            pendingSeekLocalSecRef.current = null;
+            el.currentTime = target;
+            setLocalCurrentSec(target);
+          }
+        }}
+        onTimeUpdate={(e) => {
+          const cur = e.currentTarget.currentTime || 0;
+          setLocalCurrentSec(cur);
+          controls.onAudioTimeUpdate?.({
+            trackTitle: activeTest.label,
+            currentSec: Math.floor((timeline.offsets[safeSegIdx] || 0) + cur),
+            durationSec: Math.floor(globalDurationSec),
+          });
+        }}
+        onEnded={() => {
+          if (safeSegIdx + 1 < segments.length) {
+            autoPlayNextRef.current = true;
+            pendingSeekLocalSecRef.current = 0;
+            setLocalCurrentSec(0);
+            setSegIdx((i) => i + 1);
+          } else {
+            setIsPlaying(false);
+          }
+        }}
+        className="hidden"
+      />
+      {nextSegment && (
+        <audio
+          key={`preload-${nextSegment.url}`}
+          preload="auto"
+          src={nextSegment.url}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) {
+              const nextIdx = safeSegIdx + 1;
+              setKnownDurations((prev) => (prev[nextIdx] === d ? prev : { ...prev, [nextIdx]: d }));
+            }
+          }}
+          className="hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
         <span
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 shrink-0"
-          title="Audio phát liên tục"
+          className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
+          style={{ color: 'var(--blue-text)' }}
+          title={
+            isMergedStream
+              ? `Audio tổng gộp liền mạch (${activeTest.label})`
+              : `Audio đề nghe (${activeTest.label})`
+          }
         >
           <Headphones className="w-3.5 h-3.5" />
           <span className="hidden xl:inline">Audio</span>
         </span>
 
-        {tracks.length > 1 && (
-          <div className="inline-flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              disabled={trackIdx <= 0}
-              onClick={() => {
-                autoPlayNextRef.current = true;
-                setTrackIdx((i) => Math.max(0, i - 1));
-              }}
-              aria-label="Track trước"
-              title="Track trước"
-              className="w-6 h-7 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-800 disabled:opacity-40 cursor-pointer"
-            >
-              ‹
-            </button>
-            <select
-              value={trackIdx}
-              onChange={(e) => setTrackIdx(Number(e.target.value))}
-              aria-label="Chọn file Audio Test"
-              className="h-7 max-w-[165px] px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-semibold text-neutral-800 outline-none cursor-pointer shrink-0"
-            >
-              {tracks.map((t, i) => (
-                <option key={t.id} value={i}>
-                  {t.title}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={trackIdx >= tracks.length - 1}
-              onClick={() => {
-                autoPlayNextRef.current = true;
-                setTrackIdx((i) => Math.min(tracks.length - 1, i + 1));
-              }}
-              aria-label="Track tiếp theo"
-              title="Track tiếp theo (tự phát nối tiếp)"
-              className="w-6 h-7 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-800 disabled:opacity-40 cursor-pointer"
-            >
-              ›
-            </button>
-          </div>
+        {/* Only show Test selector when a book bundles multiple distinct full Tests (never per-question tracks!) */}
+        {unifiedTests.length > 1 && (
+          <select
+            value={safeTestIdx}
+            onChange={(e) => handleSwitchTest(Number(e.target.value))}
+            aria-label="Chọn bài nghe theo Test"
+            className="h-7 max-w-[118px] px-2 rounded-lg border text-[11px] font-semibold outline-none cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            {unifiedTests.map((t, i) => (
+              <option key={t.id} value={i}>
+                {t.label}
+              </option>
+            ))}
+          </select>
         )}
 
-        <audio
-          ref={audioRef}
-          key={activeTrack.url}
-          controls
-          preload="metadata"
-          src={activeTrack.url}
-          onLoadedMetadata={(e) => {
-            e.currentTarget.playbackRate = rate;
-          }}
-          onTimeUpdate={(e) => {
-            controls.onAudioTimeUpdate?.({
-              trackTitle: activeTrack.title,
-              currentSec: Math.floor(e.currentTarget.currentTime || 0),
-              durationSec: Math.floor(e.currentTarget.duration || 0),
-            });
-          }}
-          onEnded={() => {
-            if (trackIdx + 1 < tracks.length) {
-              autoPlayNextRef.current = true;
-              setTrackIdx((i) => i + 1);
-            }
-          }}
-          className="h-7 flex-1 min-w-[180px] max-w-[320px]"
-        />
+        {/* Unified Single-Timeline Controls */}
+        <div
+          className="flex items-center gap-1.5 flex-1 min-w-[210px] max-w-[440px] h-8 px-2 rounded-full border"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            data-testid="unified-audio-play"
+            aria-label={isPlaying ? 'Tạm dừng Audio' : 'Phát Audio'}
+            className="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            {isBuffering && isPlaying ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : isPlaying ? (
+              <Pause className="w-3 h-3 fill-current" />
+            ) : (
+              <Play className="w-3 h-3 fill-current ml-0.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
+            aria-label="Lùi 10 giây"
+            title="Lùi 10 giây"
+            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+            style={{ color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+
+          <span
+            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
+            style={{ color: 'var(--text2)' }}
+          >
+            {formatAudioClock(globalCurrentSec)}
+          </span>
+
+          <div className="relative flex-1 flex items-center">
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, Math.round(globalDurationSec))}
+              value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
+              onChange={(e) => handleSeekGlobal(Number(e.target.value))}
+              aria-label="Thanh thời gian Audio đề thi"
+              className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
+              style={{
+                background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
+              }}
+            />
+          </div>
+
+          <span
+            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
+            style={{ color: 'var(--text3)' }}
+            title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
+          >
+            {formatAudioClock(globalDurationSec)}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => handleSeekGlobal(globalCurrentSec + 10)}
+            aria-label="Tua tới 10 giây"
+            title="Tua tới 10 giây"
+            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+            style={{ color: 'var(--text2)' }}
+          >
+            <RotateCw className="w-3 h-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+            style={{ color: 'var(--text2)' }}
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          </button>
+        </div>
 
         <select
           value={rate}
           onChange={(e) => setRate(Number(e.target.value))}
           aria-label="Tốc độ phát Audio"
           title="Tốc độ phát Audio"
-          className="h-7 px-1.5 rounded-lg border border-blue-200 bg-white text-[11px] font-mono font-bold text-blue-800 outline-none cursor-pointer shrink-0"
+          className="h-7 px-1.5 rounded-lg border text-[11px] font-mono font-bold outline-none cursor-pointer shrink-0"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            color: 'var(--blue-text)',
+          }}
         >
           {[0.85, 1.0, 1.15, 1.25].map((r) => (
             <option key={r} value={r}>

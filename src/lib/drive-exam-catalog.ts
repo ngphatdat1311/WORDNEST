@@ -6724,7 +6724,7 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
       title: spec.title,
       subtitle:
         spec.id === 'toeic-ets-2026-lc' && cleanedTracks?.length
-          ? `Bộ đề thật từ Thư viện · ${cleanedTracks.length} track nghe tách câu/đoạn (tự phát nối tiếp liền mạch 100 câu)`
+          ? 'Bộ đề thật từ Thư viện · Audio tổng gộp liền mạch 100 câu (45 phút)'
           : spec.subtitle,
       badge: spec.badge,
       durationMin: spec.durationMin,

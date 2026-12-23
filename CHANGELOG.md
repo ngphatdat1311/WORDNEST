@@ -10,6 +10,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.2] - 2026-12-23
+
+- **Gộp Đồng Bộ Audio Nghe Thành 1 File Tổng Duy Nhất Cho Mọi Đề Thi (`Unified Single-Timeline Audio Player`)**:
+  - Ra mắt bộ gộp luồng âm thanh [`unified-exam-audio.ts`](src/lib/unified-exam-audio.ts) và nâng cấp toàn diện thanh nghe trong [`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx): tự động gom các đề có hàng chục file tách câu/tách Part (như **ETS TOEIC 2026 54 track**, **ETS 2019 162 track**, **YBM Vol 3 24 track**, **IELTS Mindset 20–75 clip**) thành **đúng 1 thanh Audio tổng liên tục duy nhất cho mỗi Đề** (`00:00 → ~45:00`), gỡ sạch dropdown `1/54`, `2/54` rối mắt.
+  - Hỗ trợ **kéo thanh tua tự do trên toàn bộ thời lượng đề**, nút tua nhanh **`-10s` / `+10s`**, tốc độ `0.85x–1.25x`, tắt/bật tiếng, **tải đệm trước đoạn kế tiếp không khựng (gapless pre-buffering)** và tương thích chuẩn Chế độ Sáng/Tối.
+
 ## [2.10.1] - 2026-12-23
 
 - **Tăng Cường Bảo Mật Toàn Hệ Thống (Security Hardening)**:
