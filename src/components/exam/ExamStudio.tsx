@@ -73,19 +73,26 @@ interface ExamStudioProps {
 }
 
 const DEFAULT_STARTER_CHIPS = [
-  'Chỉ vùng dẫn chứng & từ bẫy trên đề',
-  'Chốt đáp án & giải thích chi tiết',
-  'Mở rộng từ vựng & công thức câu này',
+  'Soi dẫn chứng & bẫy',
+  'Chốt đáp án chi tiết',
+  'Từ vựng & công thức',
 ];
 
 function renderInlineChatFormatting(line: string): React.ReactNode {
-  const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((part, pIdx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={pIdx} className="font-bold">
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2 && !part.startsWith('**')) {
+      return (
+        <em key={pIdx} className="italic opacity-90">
+          {part.slice(1, -1)}
+        </em>
       );
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
@@ -2472,7 +2479,8 @@ export function ExamStudio({
                         <div className="break-words">{renderRichChatText(msg.text)}</div>
                         {msg.role === 'teacher' && (msg.latencyMs || msg.provider) ? (
                           <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                            {msg.provider?.includes('pro') ? (
+                            {msg.provider?.includes('pro') ||
+                            msg.provider?.includes('3.5-flash') ? (
                               <span className="text-[10px] font-semibold" style={{ color: 'var(--accent-text)' }}>
                                 🧠 Pro
                               </span>

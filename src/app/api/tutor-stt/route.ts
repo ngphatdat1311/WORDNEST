@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiGenerateUrl,
+  extractGeminiCandidateText,
   GEMINI_MULTIMODAL_MODELS,
   isNonRetryableGeminiStatus,
 } from '@/lib/ai-models';
@@ -99,7 +100,7 @@ Rules:
     if (remainingMs < 1500) break;
 
     try {
-      const res = await fetch(buildGeminiGenerateUrl(model, keyInfo.apiKey), {
+      const res = await fetch(buildGeminiGenerateUrl(model), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -134,7 +135,7 @@ Rules:
       const json = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
-      const transcript = (json.candidates?.[0]?.content?.parts?.[0]?.text || '')
+      const transcript = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts)
         .replace(/^["'`]+|["'`]+$/g, '')
         .replace(/\s+/g, ' ')
         .trim();

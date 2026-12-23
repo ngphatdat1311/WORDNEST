@@ -32,3 +32,10 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
 - **Tên giáo viên:** Luôn là **Thầy Tấn Tài** (không dùng giọng nói TTS cho thầy; chỉ giữ giọng đọc từ vựng chuẩn Google Translate TTS tại `/api/tts`).
 - **Quyền thêm/xóa đề:** Chỉ Admin (qua chat với Antigravity) mới thêm/xóa đề thư viện; **không** hiện nút upload PDF hay nút xóa trên đề thư viện cho người dùng cuối.
 - **Tài liệu chi tiết:** Xem thêm `docs/EXAM_INTEGRATION_GUIDE.md`.
+
+## 3. Quy Ước Bắt Buộc Về Test Live (Mọi Đợt Rà Soát / Sửa Lỗi — KHÔNG Cần Nhắc Lại)
+
+- **Bắt buộc chạy Test Live thật trước khi báo cáo hoặc phát hành:** Mọi đợt kiểm tra, rà soát, nâng cấp AI hay chỉnh giao diện **không được chỉ chạy `tsc` / unit test tĩnh**, mà **phải khởi chạy server thật và kiểm thử live toàn diện**:
+  1. **Test Live API & AI thật:** Gọi trực tiếp endpoint (`/api/exam-tutor`, `/api/ai-coach`, `/api/tutor-companion`, `/api/lookup`, `/api/translate`, `/api/tts`, ...) với API Key thực tế để kiểm chứng HTTP 200, model thật (`⚡ Flash` / `🧠 Pro`), tốc độ TTFT, streaming NDJSON, lọc `part.thought`, và chất lượng nội dung trả lời (không âm thầm rơi về Offline).
+  2. **Test Live Giao diện & Tương tác trên trình duyệt thật (Playwright Chromium):** Kiểm tra cả Desktop (`1440×900`) và Mobile (`390×844`), chụp ảnh màn hình thực tế để soi trực tiếp lỗi hiển thị, tràn ngang, nút trùng lặp, chữ bị cắt, markdown thô (`*...*`), ảnh bìa/ảnh Part 1 (`naturalWidth > 0`), 0 lỗi console & 0 lỗi page.
+  3. **Test Toàn vẹn Kho Đề `.tex`:** Đảm bảo 0 lỗi trộn 2 cột OCR, 0 trùng lặp `(A)`/đáp án 8 nút, 0 trùng `Directions:`, đủ ảnh Part 1 và khớp `qSpec` 100%.

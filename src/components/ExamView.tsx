@@ -317,11 +317,11 @@ export function ExamView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveSwSkill('speaking')}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             style={{ backgroundColor: '#1E5648' }}
           >
             <Mic className="w-3.5 h-3.5" />
@@ -330,7 +330,7 @@ export function ExamView() {
           <button
             type="button"
             onClick={() => setActiveSwSkill('writing')}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
@@ -343,7 +343,7 @@ export function ExamView() {
           <button
             type="button"
             onClick={() => setShowConnectModal(true)}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             style={{
               backgroundColor: isAiReady ? 'var(--green-soft)' : 'var(--accent-soft)',
               borderColor: isAiReady ? 'var(--green)' : 'var(--accent)',
@@ -358,7 +358,7 @@ export function ExamView() {
             onClick={() => setShowSettingsModal(true)}
             title="Cài đặt Giáo viên"
             aria-label="Cài đặt Giáo viên"
-            className="p-2 rounded-xl border cursor-pointer hover:opacity-85"
+            className="p-1.5 sm:p-2 rounded-xl border cursor-pointer hover:opacity-85"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
             <Settings2 className="w-3.5 h-3.5" />

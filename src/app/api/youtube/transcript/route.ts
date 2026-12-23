@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GEMINI_MULTIMODAL_MODELS } from '@/lib/ai-models';
+import { extractGeminiCandidateText, GEMINI_MULTIMODAL_MODELS } from '@/lib/ai-models';
 import { extractYoutubeId } from '@/lib/dictation-engine';
 import {
   getClientIp,
@@ -516,7 +516,7 @@ Rules:
       if (!res.ok) continue;
 
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts);
       if (!rawText || typeof rawText !== 'string') continue;
 
       const cleaned = rawText

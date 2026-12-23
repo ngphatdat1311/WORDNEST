@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiGenerateUrl,
+  extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
   isNonRetryableGeminiStatus,
 } from '@/lib/ai-models';
@@ -166,7 +167,7 @@ Return STRICT JSON with keys:
   for (const model of GEMINI_FAST_MODELS) {
     if (reqSignal?.aborted) return null;
     try {
-      const res = await fetch(buildGeminiGenerateUrl(model, apiKey), {
+      const res = await fetch(buildGeminiGenerateUrl(model), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -191,7 +192,7 @@ Return STRICT JSON with keys:
       if (!res.ok) continue;
 
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts);
       if (!rawText || typeof rawText !== 'string') continue;
 
       const cleaned = rawText

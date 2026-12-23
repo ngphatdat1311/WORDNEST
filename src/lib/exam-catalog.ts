@@ -1402,7 +1402,7 @@ export function buildOfflineTeachingActions(params: {
             `• **Passage 1 (Câu 1–13 · ~15 phút):** Dễ nhất, tập trung ăn trọn điểm bằng Scanning từ khóa (tên riêng, năm, con số).`,
             `• **Passage 2 (Câu 14–26 · ~20 phút):** Độ khó trung bình — ưu tiên làm Gap Fill / MCQ trước, Matching Headings làm sau khi đã đọc lướt.`,
             `• **Passage 3 (Câu 27–40 · ~25 phút):** Học thuật sâu nhất — chú ý bẫy cực đoan (\`all\`, \`only\`, \`never\`) ở câu TFNG / YNNG.`,
-            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Đang ở chế độ Offline — bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy trả lời tự do mọi câu hỏi nhé!)*`,
+            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Bấm nút Cài đặt AI ở góc trên phải để gắn Gemini API Key miễn phí cho Thầy trả lời tự do mọi câu hỏi nhé!)*`,
           ].join('\n\n')
         : isListening
           ? [
@@ -1411,14 +1411,14 @@ export function buildOfflineTeachingActions(params: {
               `• **Part 2 (Câu 7–31 · ~9 phút):** Hỏi–Đáp 3 lựa chọn (A/B/C) — bắt ngay từ để hỏi đầu câu (\`Who/Where/When/Why/How\`), cẩn thận bẫy lặp từ đồng âm.`,
               `• **Part 3 (Câu 32–70 · ~17 phút):** 13 đoạn hội thoại (3 câu/đoạn) — **tận dụng thời gian đọc Directions & khoảng nghỉ 8 giây để đọc trước 3 câu hỏi tiếp theo!**`,
               `• **Part 4 (Câu 71–100 · ~16 phút):** 10 bài nói ngắn (3 câu/bài) — áp dụng y hệt kỹ thuật đọc trước câu hỏi và bắt từ paraphrase.`,
-              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy trò chuyện AI đầy đủ nhé!)*`,
+              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Thầy trò chuyện AI đầy đủ nhé!)*`,
             ].join('\n\n')
           : [
               `📖 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút):`,
               `• **Part 5 (Câu 101–130 · 10–12 phút):** 30 câu Ngữ pháp & Từ vựng — trung bình ~20 giây/câu; câu từ loại nhìn 4 đáp án chốt trong 5 giây.`,
               `• **Part 6 (Câu 131–146 · 8–10 phút):** 4 bài điền đoạn văn — đọc cả câu trước & sau chỗ trống, đặc biệt là 4 câu điền cả câu.`,
               `• **Part 7 (Câu 147–200 · 53–55 phút):** 54 câu Đọc hiểu (đoạn đơn → đoạn đôi → đoạn ba) — trung bình ~1 phút/câu; đọc câu hỏi trước rồi Scan từ khóa trong bài.`,
-              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút 🟠 Offline góc trên phải để gắn Gemini API Key miễn phí cho Thầy phân tích sâu từng câu nhé!)*`,
+              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Thầy phân tích sâu từng câu nhé!)*`,
             ].join('\n\n');
 
       actions.push({ type: 'speak', text: overviewReply });

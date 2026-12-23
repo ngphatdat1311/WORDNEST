@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiGenerateUrl,
   buildGeminiStreamUrl,
+  buildGeminiThinkingConfig,
+  extractGeminiCandidateText,
   GEMINI_DEEP_MODELS,
   GEMINI_FAST_MODELS,
   isNonRetryableGeminiStatus,
@@ -625,20 +627,20 @@ export async function GET(request: NextRequest) {
 
   let activeProvider: 'antigravity_local' | 'local_openai' | 'gemini' | 'offline' = 'offline';
   let latencyMs: number | null = null;
-  let detailMessage = 'Chưa bật cầu nối Antigravity Local — đang sẵn sàng ở chế độ Offline Smart Coach.';
+  let detailMessage = 'Chưa gắn Gemini API Key — đang dùng chế độ Offline Smart Coach.';
 
   if (agyPing.ok) {
     agyCircuitOpenUntilMs = 0;
     activeProvider = 'antigravity_local';
     latencyMs = agyPing.latencyMs;
-    detailMessage = `Antigravity Local Bridge đã kết nối (${latencyMs}ms) tại ${agyBase}.`;
+    detailMessage = `Local AI Bridge đã kết nối (${latencyMs}ms).`;
   } else if (localOpenAiPing.ok) {
     activeProvider = 'local_openai';
     latencyMs = localOpenAiPing.latencyMs;
-    detailMessage = `Local LLM (Ollama / LM Studio) đã sẵn sàng (${latencyMs}ms) tại ${openAiBase}.`;
+    detailMessage = `Local LLM (Ollama / LM Studio) đã sẵn sàng (${latencyMs}ms).`;
   } else if (geminiConfigured) {
     activeProvider = 'gemini';
-    detailMessage = 'Chưa mở Antigravity Local — đang dùng Gemini Flash (nhanh & ổn định).';
+    detailMessage = 'Gemini AI đã sẵn sàng (Tự động ⚡ Flash ↔ 🧠 Pro).';
   }
 
   return NextResponse.json({
@@ -792,7 +794,7 @@ export async function POST(request: NextRequest) {
   const suppressAnswerReveal = pedagogy === 'socratic' && trigger !== 'review';
   const wantsStream = body.stream === true;
   const startedAt = Date.now();
-  const deadlineMs = startedAt + 22_000;
+  const deadlineMs = startedAt + 28_000;
 
   const respondPayload = (payload: {
     actions: TeachingAction[];
@@ -1085,7 +1087,12 @@ export async function POST(request: NextRequest) {
               let emittedAnyDelta = false;
 
               try {
-                const res = await fetch(buildGeminiStreamUrl(model, apiKey), {
+                const thinkingCfg = buildGeminiThinkingConfig(model, useProRoute);
+                const modelStepTimeoutMs =
+                  model === 'gemini-3.5-flash' || model.includes('pro')
+                    ? 18_000
+                    : Math.max(perStepTimeoutMs + 4000, 11_000);
+                const res = await fetch(buildGeminiStreamUrl(model), {
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
@@ -1111,15 +1118,13 @@ export async function POST(request: NextRequest) {
                     ],
                     generationConfig: {
                       temperature: temp,
-                      maxOutputTokens: model.includes('pro') ? 4096 : 2048,
-                      ...(model.includes('2.5-flash') && !model.includes('pro')
-                        ? { thinkingConfig: { thinkingBudget: 256 } }
-                        : {}),
+                      maxOutputTokens: useProRoute ? 4096 : 2048,
+                      ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
                     },
                   }),
                   signal: AbortSignal.any([
                     request.signal,
-                    AbortSignal.timeout(Math.min(perStepTimeoutMs + 4000, budget)),
+                    AbortSignal.timeout(Math.min(modelStepTimeoutMs, budget)),
                   ]),
                 });
 
@@ -1149,9 +1154,13 @@ export async function POST(request: NextRequest) {
                     if (!dataStr || dataStr === '[DONE]') continue;
                     try {
                       const chunkJson = JSON.parse(dataStr) as {
-                        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+                        candidates?: Array<{
+                          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+                        }>;
                       };
-                      const piece = chunkJson.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                      const piece = extractGeminiCandidateText(
+                        chunkJson.candidates?.[0]?.content?.parts
+                      );
                       if (!piece) continue;
                       const ev = parser.push(piece);
                       for (const d of ev.deltas) {
@@ -1258,7 +1267,12 @@ export async function POST(request: NextRequest) {
         const budget = remainingBudgetMs();
         if (budget < 1500) break;
         try {
-          const res = await fetch(buildGeminiGenerateUrl(model, geminiKeyRes.apiKey), {
+          const thinkingCfg = buildGeminiThinkingConfig(model, useProRoute);
+          const modelStepTimeoutMs =
+            model === 'gemini-3.5-flash' || model.includes('pro')
+              ? 18_000
+              : Math.max(perStepTimeoutMs + 2000, 10_000);
+          const res = await fetch(buildGeminiGenerateUrl(model), {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1284,13 +1298,14 @@ export async function POST(request: NextRequest) {
               ],
               generationConfig: {
                 temperature: temp,
-                maxOutputTokens: model.includes('pro') ? 4096 : 2048,
+                maxOutputTokens: useProRoute ? 4096 : 2048,
                 responseMimeType: 'application/json',
+                ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
               },
             }),
             signal: AbortSignal.any([
               request.signal,
-              AbortSignal.timeout(Math.min(perStepTimeoutMs, budget)),
+              AbortSignal.timeout(Math.min(modelStepTimeoutMs, budget)),
             ]),
           });
           if (isNonRetryableGeminiStatus(res.status)) {
@@ -1299,9 +1314,11 @@ export async function POST(request: NextRequest) {
           }
           if (res.ok) {
             const json = (await res.json()) as {
-              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+              candidates?: Array<{
+                content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+              }>;
             };
-            const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const rawText = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts);
             const parsed = parseJsonFromModelText(rawText);
             const actions = sanitizeTeachingActions(
               parsed?.actions,

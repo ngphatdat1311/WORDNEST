@@ -10,6 +10,19 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.4] - 2026-12-23
+
+- **Khôi Phục 100% Động Cơ Gemini AI Thật (Dòng Gemini 3.5 + Khóa `AQ.` & `AIza`)**:
+  - Sửa triệt để lỗi rơi về Offline khi dùng API Key mới từ Google AI Studio (`AQ....` và `AIza...`): thống nhất endpoint chuẩn `generativelanguage.googleapis.com/v1beta`, cập nhật chuỗi model live thực tế (`gemini-flash-lite-latest` ~1–2s cho nhánh nhanh ⚡ Flash và `gemini-3.5-flash` cho nhánh phân tích sâu 🧠 Pro), và lọc sạch `part.thought === true` trên toàn bộ 6 API AI (`exam-tutor`, `ai-coach`, `tutor-companion`, `tutor-stt`, `translate`, `youtube/transcript`).
+  - Tự động định tuyến ⚡ Flash ↔ 🧠 Pro mặc định (không thêm nút rườm rà), bổ sung ô dán API Key & hướng dẫn 3 bước ngay trong app (xóa sạch nhãn "Antigravity" trên giao diện).
+- **Tách 2 Cột & Chuẩn Hóa Triệt Để 31 Bộ Đề `.tex` Bị Trộn OCR**:
+  - Tách sạch toàn bộ câu hỏi bị dính 2 cột trái–phải trên 31 bộ đề TOEIC Reading & Listening (`ETS 2026 RC/LC`, `ETS 2019–2024`, `YBM Vol 1–3`, `Hackers`, `Sinagong`), khôi phục đủ 100% câu hỏi bị gộp, loại bỏ hoàn toàn tình trạng 8 nút đáp án `(A)–(D)` trùng lặp và trùng đoạn `Directions:`, kèm test tự động khóa lỗi lâu dài.
+- **Tối Ưu Giao Diện Kệ Sách Luyện Đề, Phòng Thi & Chat Thầy Tấn Tài**:
+  - Chuyển Thư viện đề thi sang dạng **liệt kê kệ sách 1 hàng/bộ đề** với ảnh bìa lớn `92×126px` sắc nét không cắt chữ, loại bỏ hoàn toàn khoảng hở lệch giữa các thẻ.
+  - Gỡ sạch nút trùng lặp trong Phòng Thi (`Đề chuẩn/PDF` hàng 2, `</>.tex`, 2 nút `Script`), render chuẩn định dạng `*chữ nghiêng*` trong khung chat, rút gọn chip gợi ý không bị cắt chữ và tối ưu thanh công cụ Mobile.
+- **Tối Ưu CI/CD GitHub Actions**:
+  - Cho phép `macos-latest` `continue-on-error` khi runner Apple của GitHub quá tải để không làm gián đoạn việc xuất bản bản cài Windows & Linux.
+
 ## [2.8.2] - 2026-12-23
 
 - **Hoàn Thiện Đủ 100% (26/26) Đề TOEIC Listening Có Đủ 6/6 Ảnh Tranh Part 1 Thật**:

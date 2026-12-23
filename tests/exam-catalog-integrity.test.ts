@@ -40,6 +40,30 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
           `${exam.id} has duplicate \\item[N.] question numbers`
         );
 
+        // Enforce 0 two-column OCR interleaving & 0 duplicate (A)-(D) option sets per question
+        const itemMatches = [...tex.matchAll(/\\item\[(\d{1,3})\.?\]/g)];
+        for (let i = 0; i < itemMatches.length; i++) {
+          const qn = Number(itemMatches[i][1]);
+          const start = (itemMatches[i].index ?? 0) + itemMatches[i][0].length;
+          const end = i + 1 < itemMatches.length ? (itemMatches[i + 1].index ?? tex.length) : tex.length;
+          const body = tex
+            .slice(start, end)
+            .split(/\\section\*|\\subsection\*|\\begin\{exambox\}|\\end\{enumerate\}/)[0];
+          const midNums = [...body.matchAll(/(?:^|\s)(\d{1,3})\.\s+[A-Z]/g)]
+            .map((m) => Number(m[1]))
+            .filter((n) => n > qn && n <= qn + 15);
+          assert.equal(
+            midNums.length,
+            0,
+            `${exam.id} Q${qn} contains 2-column interleaved question(s): ${midNums.join(', ')}`
+          );
+          const aCount = (body.match(/\(A\)/g) || []).length;
+          assert.ok(
+            aCount <= 1,
+            `${exam.id} Q${qn} has duplicate (A) option sets (${aCount}) from 2-column OCR merge`
+          );
+        }
+
         const qNums = new Set(exam.questions.map((q) => q.number));
         for (const n of nums) {
           assert.ok(

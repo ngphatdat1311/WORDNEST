@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiGenerateUrl,
+  extractGeminiCandidateText,
   GEMINI_DEEP_MODELS,
   GEMINI_FAST_MODELS,
   GEMINI_MULTIMODAL_MODELS,
@@ -257,7 +258,7 @@ async function callGeminiJson(params: {
     const remaining = deadlineMs - Date.now();
     if (remaining < 1800) break;
     try {
-      const res = await fetch(buildGeminiGenerateUrl(model, params.apiKey), {
+      const res = await fetch(buildGeminiGenerateUrl(model), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -286,7 +287,7 @@ async function callGeminiJson(params: {
       const json = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
-      const text = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      const text = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts).trim();
       if (text) return { text, model };
     } catch {
       continue;

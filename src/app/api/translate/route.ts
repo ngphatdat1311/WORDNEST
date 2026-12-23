@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GEMINI_FAST_MODELS } from '@/lib/ai-models';
+import { extractGeminiCandidateText, GEMINI_FAST_MODELS } from '@/lib/ai-models';
 import {
   getClientIp,
   readRequestTextWithByteLimit,
@@ -244,7 +244,7 @@ Rules:
       if (!res.ok) continue;
 
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts);
       if (!rawText || typeof rawText !== 'string') continue;
 
       const cleaned = rawText
