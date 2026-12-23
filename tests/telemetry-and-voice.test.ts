@@ -14,6 +14,22 @@ import {
 } from '../src/lib/bilingual-voice-synth.ts';
 
 describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
+  it('streams <voice> clauses FIRST for instant simultaneous speech while <reply> whiteboard streams right after', () => {
+    const parser = new SpeechFirstStreamParser();
+    const e1 = parser.push('<voice>Nhìn tranh câu hai nhé, hai người đang xem <en>looking at a book</en> trên bàn. ');
+    assert.equal(e1.clauses.length, 1);
+    assert.ok(e1.clauses[0].includes('<en>looking at a book</en>'));
+    assert.equal(e1.deltas.length, 0);
+
+    const e2 = parser.push('Nên mình chốt luôn đáp án D nhé!</voice><reply>### Chốt đáp án & Dẫn chứng\n- **Đáp án D**');
+    assert.equal(e2.clauses.length, 1);
+    assert.ok(e2.deltas.join('').includes('### Chốt đáp án'));
+
+    const fin = parser.finalize();
+    assert.ok(fin.replyText.includes('Đáp án D'));
+    assert.ok(fin.voiceScript.includes('<en>looking at a book</en>'));
+  });
+
   it('separates full structured board <reply> from concise spoken <voice> lecture', () => {
     const parser = new SpeechFirstStreamParser();
     parser.push(

@@ -345,10 +345,10 @@ export function TeacherControlPanel({
               <div>
                 <div className="text-xs font-semibold flex items-center gap-1.5">
                   <Volume2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                  Giọng giảng trực tiếp (Mặc định: Brian tiếng Việt + Ava tiếng Anh)
+                  Giọng giảng trực tiếp (Mặc định: Emma tiếng Việt + Ava tiếng Anh)
                 </div>
                 <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Tự ngắt nhịp nhẹ khi chuyển Việt ↔ Anh. Thầy nói gọn điểm mấu chốt, không đọc lặp lại nguyên bảng chat.
+                  Tự ngắt nhịp nhẹ khi chuyển Việt ↔ Anh. Giảng nói đồng thời khi bảng ghi hiện ra — không đọc lại bảng chat.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">

@@ -47,7 +47,7 @@ export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   companionLevel: 'gentle',
   persona: 'minh',
   voiceId: 'namminh_vi',
-  tutorVoiceId: 'hybrid-brian-vi-ava-en',
+  tutorVoiceId: 'hybrid-emma-vi-ava-en',
   voicePresetV28: true,
   vieneuVoice: 'Adam',
   voiceEnabled: true,

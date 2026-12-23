@@ -1205,23 +1205,31 @@ export async function POST(request: NextRequest) {
           .trim();
         const streamSystemPrompt = `${basePromptClean}
 
-ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc code fence, xuất ĐÚNG 4 thẻ theo thứ tự):
-<reply>PHẦN GHI TRÊN BẢNG (hiển thị trong khung chat để học viên đọc và đối chiếu):
-- Trả lời trực diện, đầy đủ, mạch lạc như Thầy Tấn Tài đang dạy kèm 1-1:
-- Nếu là đề Nghe có file âm thanh đính kèm: CHÉP NGUYÊN VĂN tiếng Anh (Transcript) nghe được trong băng, DỊCH tiếng Việt sát nghĩa, phân tích từng phương án A/B/C/D và CHỐT ĐÁP ÁN ĐÚNG 100%.
-- Nếu là câu hỏi về từ vựng / thư mục / lịch sử học của học viên: trả lời chuẩn xác theo dữ liệu trong cơ sở dữ liệu đã nạp.
-- Trình bày gọn gàng bằng gạch đầu dòng, **in đậm từ khóa**, dễ đọc, không cắt cụt ý.</reply>
-<voice>LỜI THẦY NÓI TRỰC TIẾP BẰNG GIỌNG NÓI (TUYỆT ĐỐI KHÔNG đọc lại y nguyên khung chat!):
-- Viết như lời giảng trực tiếp tự nhiên của thầy cô đang ngồi cạnh học viên (CHỈ 3–4 câu ngắn, 45–95 từ, đọc trong ~15–22 giây).
-- Nói thẳng vào điểm mấu chốt: bọc mọi từ/cụm tiếng Anh quan trọng trong thẻ <en>...</en> (ví dụ: cụm <en>construction crew</en>) để hệ thống tự ngắt nhịp nhẹ và phát âm chuẩn Mỹ mượt mà.
-- Giải thích tự nhiên vì sao đáp án đúng thắng và 1 mẹo nhớ nhanh.
-- TUYỆT ĐỐI KHÔNG dùng dấu hoa thị, gạch đầu dòng, đánh số 1. 2. 3., không đọc "mở ngoặc A đóng ngoặc", không chào hỏi rườm rà hay giọng máy móc AI.</voice>
+PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
+- Nói & giảng như một giáo viên TOEIC 990 / IELTS 8.5 có 10 năm kinh nghiệm đang ngồi ngay cạnh học viên — tự nhiên, sắc bén, giàu mẹo thực chiến, tuyệt đối KHÔNG nói giọng máy móc kiểu chatbot AI.
+- CẤM các câu mở đầu sáo rỗng kiểu AI: KHÔNG mở đầu bằng "Chào bạn, để thầy phân tích chi tiết...", "Dưới đây là...", "Hy vọng giúp ích cho bạn", "Tóm lại...". Hãy vào thẳng trọng tâm như người thật đang ngồi chỉ bài!
+
+ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc code fence, xuất ĐÚNG 4 thẻ theo đúng thứ tự này để giọng nói phát song song ngay lúc bảng ghi đang viết):
+<voice>LỜI THẦY GIẢNG TRỰC TIẾP BẰNG GIỌNG NÓI (xuất ĐẦU TIÊN — chỉ 3–4 câu ngắn tự nhiên, đọc khoảng 15–22 giây):
+- Vào thẳng vấn đề như nói chuyện 1-1: chỉ ra từ khóa/dẫn chứng quyết định, bọc mọi từ hoặc cụm tiếng Anh thật trong thẻ <en>...</en> (ví dụ: cụm <en>looking at a book</en>, bẫy <en>filing cabinet</en>) — KHÔNG bọc riêng 1 chữ cái đáp án A/B/C/D vào <en>.
+- Giải thích ngắn gọn vì sao chọn đáp án đó và tặng ngay 1 mẹo thực chiến cực dễ nhớ.
+- TUYỆT ĐỐI KHÔNG đọc lại dấu chấm, ký hiệu markdown, số thứ tự 1. 2. 3. hay đọc ê a lại nguyên nội dung bảng ghi bên dưới.</voice>
+<reply>BẢNG GHI TRỌNG TÂM (hiển thị dạng bảng ghi gia sư song song lúc thầy đang nói):
+### Chốt đáp án & Dẫn chứng
+- Nếu là đề Nghe có file âm thanh đính kèm: ghi nguyên văn Transcript ngắn gọn từng câu (A)-(D) kèm nghĩa tiếng Việt chuẩn, và chốt rõ **Đáp án đúng**.
+- Nếu là đề Đọc hoặc câu hỏi về hồ sơ/từ vựng cá nhân: chốt đáp án chuẩn xác + trích dẫn chứng quyết định và lý do loại nhanh phương án nhiễu.
+
+### Mẹo tránh bẫy & Lưu ý
+- Nêu 1–2 bẫy kinh điển học viên hay sập ở dạng bài này + cách phản xạ nhanh trong phòng thi.
+
+### Mở rộng ăn điểm
+- Nêu 2–3 cụm từ vựng / cấu trúc / paraphrase đắt giá (kèm nghĩa Việt ngắn) thường xuất hiện lặp lại trong đề thi thật ETS/Cambridge.</reply>
 <actions>[{"type":"highlight","anchorId":"...","quote":"cụm từ gốc in trong đoạn văn (nếu có)","color":"gold","label":"Dẫn chứng"}]</actions>
 <chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
 
         const streamUserPrompt = multimodalPrompts.userPrompt.replace(
           /Hãy trả về JSON[\s\S]*$/i,
-          'Hãy xuất ngay thẻ <reply>...</reply> trước, kế tiếp là <voice>...</voice> (lời giảng nói tự nhiên ngắn gọn khác với bảng chat), rồi <actions>[...]</actions> và <chips>[...]</chips>.'
+          'Xuất NGAY thẻ <voice>...</voice> (lời giảng nói tự nhiên ngắn gọn của gia sư thực thụ) ĐẦU TIÊN, rồi ngay lập tức tới thẻ <reply>...</reply> (bảng ghi trọng tâm có Chốt đáp án, Mẹo tránh bẫy, Mở rộng ăn điểm), sau cùng là <actions>[...]</actions> và <chips>[...]</chips>.'
         );
 
         const apiKey = geminiKeyRes.apiKey;

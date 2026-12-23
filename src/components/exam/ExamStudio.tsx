@@ -114,50 +114,143 @@ function renderInlineChatFormatting(line: string): React.ReactNode {
 }
 
 function renderRichChatText(text: string): React.ReactNode {
-  const blocks = text.split(/\n{2,}/);
-  return (
-    <div className="space-y-2">
-      {blocks.map((block, bIdx) => {
-        const lines = block.split('\n').filter((l) => l.trim().length > 0);
+  const lines = text.split('\n');
+  type BoardSection = {
+    heading: string | null;
+    kind: 'default' | 'answer' | 'tip' | 'expand';
+    bodyLines: string[];
+  };
+
+  const classifyHeading = (h: string): BoardSection['kind'] => {
+    const low = h.toLowerCase();
+    if (/mẹo|tip|lưu ý|bẫy|tránh/i.test(low)) return 'tip';
+    if (/mở rộng|từ vựng|paraphrase|cấu trúc|ăn điểm/i.test(low)) return 'expand';
+    if (/chốt|đáp án|dẫn chứng|transcript|trọng tâm/i.test(low)) return 'answer';
+    return 'default';
+  };
+
+  const sections: BoardSection[] = [];
+  let current: BoardSection = { heading: null, kind: 'default', bodyLines: [] };
+
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const hMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+    if (hMatch) {
+      if (current.heading || current.bodyLines.length > 0) sections.push(current);
+      current = {
+        heading: hMatch[1].trim(),
+        kind: classifyHeading(hMatch[1]),
+        bodyLines: [],
+      };
+    } else {
+      current.bodyLines.push(trimmed);
+    }
+  }
+  if (current.heading || current.bodyLines.length > 0) sections.push(current);
+
+  const renderBodyLines = (bodyLines: string[]) => (
+    <div className="space-y-1.5">
+      {bodyLines.map((line, lIdx) => {
+        if (/^---+$/.test(line)) {
+          return (
+            <hr
+              key={lIdx}
+              className="my-1.5 border-0 border-t"
+              style={{ borderColor: 'var(--border)' }}
+            />
+          );
+        }
+        if (/^[•\-*]\s+/.test(line)) {
+          return (
+            <div key={lIdx} className="flex items-start gap-2 pl-0.5">
+              <span
+                className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+              <span className="flex-1 leading-relaxed text-[13px]">
+                {renderInlineChatFormatting(line.replace(/^[•\-*]\s+/, ''))}
+              </span>
+            </div>
+          );
+        }
         return (
-          <div key={bIdx} className="space-y-1">
-            {lines.map((rawLine, lIdx) => {
-              const line = rawLine.trim();
-              if (/^---+$/.test(line)) {
-                return (
-                  <hr
-                    key={lIdx}
-                    className="my-1.5 border-0 border-t"
-                    style={{ borderColor: 'var(--border)' }}
-                  />
-                );
-              }
-              const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
-              if (headingMatch) {
-                return (
-                  <div
-                    key={lIdx}
-                    className="font-semibold text-[13px] pt-1 leading-snug"
-                    style={{ color: 'var(--text)' }}
-                  >
-                    {renderInlineChatFormatting(headingMatch[1])}
-                  </div>
-                );
-              }
-              if (/^[•\-*]\s+/.test(line)) {
-                return (
-                  <div key={lIdx} className="flex items-start gap-2 pl-1">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--accent)' }} />
-                    <span className="flex-1 leading-relaxed">{renderInlineChatFormatting(line.replace(/^[•\-*]\s+/, ''))}</span>
-                  </div>
-                );
-              }
-              return (
-                <p key={lIdx} className="leading-relaxed m-0">
-                  {renderInlineChatFormatting(line)}
-                </p>
-              );
-            })}
+          <p key={lIdx} className="leading-relaxed text-[13px] m-0">
+            {renderInlineChatFormatting(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+
+  // Structured Whiteboard Card rendering when sections exist
+  const hasStructuredBoard = sections.some((s) => s.heading !== null);
+  if (!hasStructuredBoard) {
+    return renderBodyLines(sections.flatMap((s) => s.bodyLines));
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {sections.map((sec, sIdx) => {
+        if (!sec.heading) {
+          return <div key={sIdx}>{renderBodyLines(sec.bodyLines)}</div>;
+        }
+        if (sec.kind === 'tip') {
+          return (
+            <div
+              key={sIdx}
+              className="rounded-xl border-l-[3px] px-3 py-2 space-y-1"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderLeftColor: 'var(--gold)',
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wide"
+                style={{ color: 'var(--amber-text)' }}
+              >
+                {renderInlineChatFormatting(sec.heading)}
+              </div>
+              {renderBodyLines(sec.bodyLines)}
+            </div>
+          );
+        }
+        if (sec.kind === 'expand') {
+          return (
+            <div
+              key={sIdx}
+              className="rounded-xl border-l-[3px] px-3 py-2 space-y-1"
+              style={{
+                backgroundColor: 'var(--green-soft)',
+                borderLeftColor: 'var(--green-border)',
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wide"
+                style={{ color: 'var(--green-text)' }}
+              >
+                {renderInlineChatFormatting(sec.heading)}
+              </div>
+              {renderBodyLines(sec.bodyLines)}
+            </div>
+          );
+        }
+        return (
+          <div
+            key={sIdx}
+            className="rounded-xl border px-3 py-2 space-y-1.5"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div
+              className="text-[11px] font-bold uppercase tracking-wide pb-1 border-b"
+              style={{ color: 'var(--accent-text)', borderColor: 'var(--border)' }}
+            >
+              {renderInlineChatFormatting(sec.heading)}
+            </div>
+            {renderBodyLines(sec.bodyLines)}
           </div>
         );
       })}
@@ -614,6 +707,12 @@ export function ExamStudio({
   const tutorAudioRef = useRef<HTMLAudioElement | null>(null);
   const tutorAudioUrlRef = useRef<string | null>(null);
   const tutorVoiceAbortRef = useRef<AbortController | null>(null);
+  const voiceQueueRef = useRef<{
+    sessionId: number;
+    msgId: string | null;
+    items: Array<Promise<string | null>>;
+    draining: boolean;
+  }>({ sessionId: 0, msgId: null, items: [], draining: false });
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
   const [listeningMic, setListeningMic] = useState(false);
@@ -707,6 +806,10 @@ export function ExamStudio({
   }, []);
 
   const stopTutorVoice = useCallback(() => {
+    voiceQueueRef.current.sessionId += 1;
+    voiceQueueRef.current.items = [];
+    voiceQueueRef.current.draining = false;
+    voiceQueueRef.current.msgId = null;
     tutorVoiceAbortRef.current?.abort();
     tutorVoiceAbortRef.current = null;
     try {
@@ -723,57 +826,113 @@ export function ExamStudio({
     setVoicePlayingMsgId(null);
   }, []);
 
-  const playTutorVoice = useCallback(
-    async (msgId: string, script: string) => {
-      // Preserve <en>...</en> tags so /api/tutor-tts switches smoothly between Brian (VI) & Ava (EN) with micro-pause!
-      const clean = String(script || '').trim();
-      if (!clean) return;
-      if (voicePlayingMsgId === msgId) {
-        stopTutorVoice();
-        return;
-      }
-      stopTutorVoice();
-      const ctrl = new AbortController();
-      tutorVoiceAbortRef.current = ctrl;
-      setVoiceLoadingMsgId(msgId);
+  const fetchVoiceClauseBlobUrl = useCallback(
+    async (text: string, signal: AbortSignal): Promise<string | null> => {
       try {
         const res = await fetch('/api/tutor-tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: ctrl.signal,
+          signal,
           body: JSON.stringify({
-            text: clean,
+            text,
             voiceId: teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
             rate: teacherSettings.voiceRate || 1.0,
           }),
         });
-        if (!res.ok || ctrl.signal.aborted || !mountedRef.current) {
-          setVoiceLoadingMsgId(null);
-          return;
-        }
+        if (!res.ok || signal.aborted) return null;
         const blob = await res.blob();
-        if (ctrl.signal.aborted || !mountedRef.current) return;
-        const url = URL.createObjectURL(blob);
-        tutorAudioUrlRef.current = url;
-        const audio = new Audio(url);
-        tutorAudioRef.current = audio;
-        setVoiceLoadingMsgId(null);
-        setVoicePlayingMsgId(msgId);
-        audio.onended = () => {
-          if (mountedRef.current) stopTutorVoice();
-        };
-        audio.onerror = () => {
-          if (mountedRef.current) stopTutorVoice();
-        };
-        await audio.play();
+        if (signal.aborted) return null;
+        return URL.createObjectURL(blob);
       } catch {
-        if (mountedRef.current) {
+        return null;
+      }
+    },
+    [teacherSettings.tutorVoiceId, teacherSettings.voiceRate]
+  );
+
+  const drainTutorVoiceQueue = useCallback(
+    async (sessionId: number, msgId: string) => {
+      const q = voiceQueueRef.current;
+      if (q.draining) return;
+      q.draining = true;
+      try {
+        while (mountedRef.current && q.sessionId === sessionId && q.items.length > 0) {
+          const nextPromise = q.items.shift()!;
+          setVoiceLoadingMsgId((prev) => (voicePlayingMsgId === msgId ? prev : msgId));
+          const url = await nextPromise;
+          if (!mountedRef.current || q.sessionId !== sessionId) {
+            if (url) URL.revokeObjectURL(url);
+            return;
+          }
+          if (!url) continue;
+
+          tutorAudioUrlRef.current = url;
+          const audio = new Audio(url);
+          tutorAudioRef.current = audio;
           setVoiceLoadingMsgId(null);
-          setVoicePlayingMsgId(null);
+          setVoicePlayingMsgId(msgId);
+
+          await new Promise<void>((resolve) => {
+            audio.onended = () => resolve();
+            audio.onerror = () => resolve();
+            audio.play().catch(() => resolve());
+          });
+
+          if (tutorAudioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            tutorAudioUrlRef.current = null;
+          } else {
+            URL.revokeObjectURL(url);
+          }
+          if (tutorAudioRef.current === audio) {
+            tutorAudioRef.current = null;
+          }
+        }
+      } finally {
+        if (q.sessionId === sessionId) {
+          q.draining = false;
+          if (q.items.length === 0 && mountedRef.current) {
+            setVoiceLoadingMsgId(null);
+            setVoicePlayingMsgId(null);
+          }
         }
       }
     },
-    [voicePlayingMsgId, stopTutorVoice, teacherSettings.tutorVoiceId, teacherSettings.voiceRate]
+    [voicePlayingMsgId]
+  );
+
+  const enqueueTutorVoiceClause = useCallback(
+    (msgId: string, clauseText: string) => {
+      const clean = String(clauseText || '').trim();
+      if (!clean) return;
+      const q = voiceQueueRef.current;
+      if (q.msgId !== msgId) {
+        stopTutorVoice();
+        const ctrl = new AbortController();
+        tutorVoiceAbortRef.current = ctrl;
+        q.msgId = msgId;
+      }
+      const ctrl = tutorVoiceAbortRef.current || new AbortController();
+      tutorVoiceAbortRef.current = ctrl;
+      const sessionId = q.sessionId;
+      // Pre-fetch immediately in parallel while previous sentence is playing!
+      q.items.push(fetchVoiceClauseBlobUrl(clean, ctrl.signal));
+      void drainTutorVoiceQueue(sessionId, msgId);
+    },
+    [stopTutorVoice, fetchVoiceClauseBlobUrl, drainTutorVoiceQueue]
+  );
+
+  const playTutorVoice = useCallback(
+    async (msgId: string, script: string) => {
+      const clean = String(script || '').trim();
+      if (!clean) return;
+      if (voicePlayingMsgId === msgId || voiceLoadingMsgId === msgId) {
+        stopTutorVoice();
+        return;
+      }
+      enqueueTutorVoiceClause(msgId, clean);
+    },
+    [voicePlayingMsgId, voiceLoadingMsgId, stopTutorVoice, enqueueTutorVoiceClause]
   );
 
   // Natural blinking
@@ -1097,6 +1256,7 @@ export function ExamStudio({
           let ndBuf = '';
           let streamMsgId: string | null = null;
           let streamedText = '';
+          let streamedVoiceClauses = 0;
           let finalData: {
             actions?: TeachingAction[];
             summaryText?: string;
@@ -1105,6 +1265,22 @@ export function ExamStudio({
             provider?: string;
             latencyMs?: number;
           } | null = null;
+
+          const ensureStreamMsgId = () => {
+            if (!streamMsgId) {
+              streamMsgId = `t_${Date.now()}`;
+              const createdId = streamMsgId;
+              appendTeacherMessage({
+                id: createdId,
+                role: 'teacher',
+                text: streamedText || 'Đang giảng & ghi bảng trọng tâm...',
+                replyChips: DEFAULT_STARTER_CHIPS,
+                proactive: params.trigger.startsWith('proactive'),
+                createdAt: new Date().toISOString(),
+              });
+            }
+            return streamMsgId;
+          };
 
           const processNdLine = (line: string) => {
             const trimmed = line.trim();
@@ -1117,30 +1293,29 @@ export function ExamStudio({
             }
             if (!mountedRef.current || controller.signal.aborted) return;
 
-            if (ev.type === 'delta' && typeof ev.text === 'string' && ev.text) {
+            if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
+              // Real-time streaming speech: start speaking Sentence 1 IMMEDIATELY while whiteboard notes stream!
+              if (
+                params.recordInChat &&
+                teacherSettings.voiceEnabled &&
+                !params.trigger.startsWith('proactive')
+              ) {
+                setThinking(false);
+                setAvatarEmotion('explaining');
+                const targetId = ensureStreamMsgId();
+                streamedVoiceClauses += 1;
+                enqueueTutorVoiceClause(targetId, ev.text);
+              }
+            } else if (ev.type === 'delta' && typeof ev.text === 'string' && ev.text) {
               streamedText += ev.text;
               setThinking(false);
               setAvatarEmotion('explaining');
               if (params.recordInChat) {
-                if (!streamMsgId) {
-                  streamMsgId = `t_${Date.now()}`;
-                  const createdId = streamMsgId;
-                  const snapshot = streamedText;
-                  appendTeacherMessage({
-                    id: createdId,
-                    role: 'teacher',
-                    text: snapshot,
-                    replyChips: DEFAULT_STARTER_CHIPS,
-                    proactive: params.trigger.startsWith('proactive'),
-                    createdAt: new Date().toISOString(),
-                  });
-                } else {
-                  const targetId = streamMsgId;
-                  const snapshot = streamedText;
-                  setChatMessages((prev) =>
-                    prev.map((m) => (m.id === targetId ? { ...m, text: snapshot } : m))
-                  );
-                }
+                const targetId = ensureStreamMsgId();
+                const snapshot = streamedText;
+                setChatMessages((prev) =>
+                  prev.map((m) => (m.id === targetId ? { ...m, text: snapshot } : m))
+                );
               }
             } else if (ev.type === 'done') {
               finalData = {
@@ -1238,6 +1413,7 @@ export function ExamStudio({
             if (
               teacherSettings.voiceEnabled &&
               voiceScript &&
+              streamedVoiceClauses === 0 &&
               !params.trigger.startsWith('proactive')
             ) {
               void playTutorVoice(finalMsgId, voiceScript);
@@ -2671,19 +2847,23 @@ export function ExamStudio({
                         }}
                       >
                         <div className="break-words">{renderRichChatText(msg.text)}</div>
-                        {msg.role === 'teacher' && (msg.spokenText || msg.latencyMs) ? (
+                        {msg.role === 'teacher' && (msg.spokenText || voicePlayingMsgId === msg.id || voiceLoadingMsgId === msg.id || msg.latencyMs) ? (
                           <div className="mt-2 pt-1.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)' }}>
-                            {msg.spokenText ? (
+                            {msg.spokenText || voicePlayingMsgId === msg.id || voiceLoadingMsgId === msg.id ? (
                               <button
                                 type="button"
-                                onClick={() => void playTutorVoice(msg.id, msg.spokenText!)}
+                                onClick={() =>
+                                  voicePlayingMsgId === msg.id || voiceLoadingMsgId === msg.id
+                                    ? stopTutorVoice()
+                                    : msg.spokenText && void playTutorVoice(msg.id, msg.spokenText)
+                                }
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 transition-colors"
                                 style={{
                                   borderColor: voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--border)',
                                   backgroundColor: voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--card)',
                                   color: voicePlayingMsgId === msg.id ? '#fff' : 'var(--text2)',
                                 }}
-                                title="Nghe lời thầy giảng tóm tắt trực tiếp (không đọc lại bảng chat)"
+                                title="Nghe lời thầy giảng trực tiếp (không đọc lại bảng ghi)"
                               >
                                 {voiceLoadingMsgId === msg.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -2692,7 +2872,11 @@ export function ExamStudio({
                                 ) : (
                                   <Volume2 className="w-3 h-3" />
                                 )}
-                                {voicePlayingMsgId === msg.id ? 'Dừng giảng' : 'Nghe thầy giảng'}
+                                {voicePlayingMsgId === msg.id
+                                  ? 'Đang giảng · Dừng'
+                                  : voiceLoadingMsgId === msg.id
+                                    ? 'Đang vào giọng...'
+                                    : 'Nghe thầy giảng'}
                               </button>
                             ) : (
                               <span />

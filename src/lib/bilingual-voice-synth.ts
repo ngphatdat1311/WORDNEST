@@ -140,8 +140,8 @@ export function splitBilingualVoiceSegments(rawText: string): BilingualVoiceSegm
     }
     const enInner = (match[1] || '').replace(/^["“']+|["”']+$/g, '').trim();
     if (enInner) {
-      // Keep standalone single option letters (A/B/C/D) in Vietnamese so we don't micro-switch voices for one letter
-      const lang: 'vi' | 'en' = /^[A-D]$/i.test(enInner) ? 'vi' : 'en';
+      // Keep standalone single option letters (A/B/C/D or (A)-(D)) in Vietnamese so we don't micro-switch voices for one letter
+      const lang: 'vi' | 'en' = /^\(?[A-D]\)?$/i.test(enInner) ? 'vi' : 'en';
       rawSegments.push({ lang, text: enInner });
     }
     lastIndex = match.index + match[0].length;

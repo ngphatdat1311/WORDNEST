@@ -1,15 +1,16 @@
 /**
- * Speech-First Tagged Stream Parser for WordNest Real-Time AI Teacher.
+ * Real-Time Voice-First + Simultaneous Whiteboard Stream Parser for WordNest 1-on-1 Tutor.
  *
- * The LLM streams:
- *   <reply>Natural spoken Vietnamese + <en>English</en> reply...</reply>
- *   <actions>[ ... TeachingAction[] JSON ... ]</actions>
- *   <chips>["Quick reply 1", "Quick reply 2"]</chips>
+ * Preferred streaming order (instant voice start while whiteboard writes live!):
+ *   <voice>Natural spoken 3-4 sentences with <en>English phrase</en>...</voice>
+ *   <reply>Structured whiteboard notes (Transcript / Chốt đáp án / Mẹo tránh bẫy / Mở rộng)...</reply>
+ *   <actions>[ ... subtle LaTeX evidence highlights ... ]</actions>
+ *   <chips>["Quick follow-up 1", "Quick follow-up 2"]</chips>
  *
- * Because <reply> comes FIRST (un-escaped plain prose), the server can push
- * live text deltas in ~350ms and emit completed spoken clauses directly into
- * streaming TTS while the model is still finishing the rest of its reply and
- * generating on-paper <actions>.
+ * Also supports legacy <reply> before <voice> gracefully!
+ * - Clauses for live TTS are emitted ONLY from <voice> (so the teacher speaks naturally
+ *   and NEVER reads raw markdown/bullets from the whiteboard!).
+ * - Text deltas for the chat whiteboard are emitted ONLY from <reply> (cleanly stripped of <en>).
  */
 
 export interface StreamParserEvents {
@@ -19,64 +20,100 @@ export interface StreamParserEvents {
 
 export class SpeechFirstStreamParser {
   private fullBuffer = '';
+  private voiceEmittedLen = 0;
+  private voiceClosed = false;
+  private voiceClausePending = '';
+
   private replyEmittedLen = 0;
-  private clausePending = '';
   private replyClosed = false;
   private usedFallbackMode = false;
 
-  /**
-   * Feeds a newly arrived LLM text chunk and returns any newly visible reply
-   * text deltas and newly completed speech clauses ready for TTS.
-   */
   public push(chunk: string): StreamParserEvents {
     const deltas: string[] = [];
     const clauses: string[] = [];
     if (!chunk) return { deltas, clauses };
 
     this.fullBuffer += chunk;
-    if (this.replyClosed) return { deltas, clauses };
 
-    const openIdx = this.fullBuffer.indexOf('<reply>');
-    if (openIdx === -1) {
-      // Fallback: if model ignored <reply> tag and started writing plain text (not JSON/tags)
-      const trimmed = this.fullBuffer.trimStart();
-      if (trimmed.length >= 16 && !trimmed.startsWith('<') && !trimmed.startsWith('{') && !trimmed.startsWith('```')) {
-        const nextSlice = this.fullBuffer.slice(this.replyEmittedLen);
-        if (nextSlice) {
-          this.usedFallbackMode = true;
-          this.replyEmittedLen = this.fullBuffer.length;
-          this.appendReplyDelta(nextSlice, deltas, clauses, false);
+    // 1. Stream spoken clauses from <voice>...</voice> the instant each sentence finishes!
+    if (!this.voiceClosed) {
+      const vOpen = this.fullBuffer.indexOf('<voice>');
+      if (vOpen !== -1) {
+        const vStart = vOpen + '<voice>'.length;
+        const vClose = this.fullBuffer.indexOf('</voice>', vStart);
+        let vSafeEnd: number;
+        if (vClose !== -1) {
+          vSafeEnd = vClose;
+          this.voiceClosed = true;
+        } else {
+          const hold = this.computePartialCloseHold(this.fullBuffer, '</voice>');
+          vSafeEnd = Math.max(vStart, this.fullBuffer.length - hold);
+        }
+
+        const alreadyAbs = vStart + this.voiceEmittedLen;
+        if (vSafeEnd > alreadyAbs) {
+          const slice = this.fullBuffer.slice(alreadyAbs, vSafeEnd);
+          this.voiceEmittedLen = vSafeEnd - vStart;
+          this.appendVoiceClauses(slice, clauses, this.voiceClosed);
+        } else if (this.voiceClosed) {
+          this.flushPendingVoiceClause(clauses);
         }
       }
-      return { deltas, clauses };
     }
 
-    // If fallback emitted preamble text before <reply> appeared, reset offset so we don't skip inside <reply>
-    if (this.usedFallbackMode) {
-      this.usedFallbackMode = false;
-      this.replyEmittedLen = 0;
-    }
+    // 2. Stream visual whiteboard notes from <reply>...</reply> simultaneously!
+    if (!this.replyClosed) {
+      const rOpen = this.fullBuffer.indexOf('<reply>');
+      if (rOpen === -1) {
+        // Fallback ONLY if model ignored tags completely and started plain prose (not starting with '<' or '{')
+        const trimmed = this.fullBuffer.trimStart();
+        if (
+          this.fullBuffer.indexOf('<voice>') === -1 &&
+          trimmed.length >= 16 &&
+          !trimmed.startsWith('<') &&
+          !trimmed.startsWith('{') &&
+          !trimmed.startsWith('```')
+        ) {
+          const nextSlice = this.fullBuffer.slice(this.replyEmittedLen);
+          if (nextSlice) {
+            this.usedFallbackMode = true;
+            this.replyEmittedLen = this.fullBuffer.length;
+            const cleanDelta = nextSlice.replace(/<\/?en>/gi, '');
+            if (cleanDelta) deltas.push(cleanDelta);
+          }
+        }
+        return { deltas, clauses };
+      }
 
-    const contentStart = openIdx + '<reply>'.length;
-    const closeIdx = this.fullBuffer.indexOf('</reply>', contentStart);
+      if (this.usedFallbackMode) {
+        this.usedFallbackMode = false;
+        this.replyEmittedLen = 0;
+      }
 
-    // Hold back potential partial "</reply>" suffix (up to 8 chars) until confirmed
-    let safeEnd: number;
-    if (closeIdx !== -1) {
-      safeEnd = closeIdx;
-      this.replyClosed = true;
-    } else {
-      const tailHold = this.computePartialCloseHold(this.fullBuffer, '</reply>');
-      safeEnd = Math.max(contentStart, this.fullBuffer.length - tailHold);
-    }
+      const rStart = rOpen + '<reply>'.length;
+      const rClose = this.fullBuffer.indexOf('</reply>', rStart);
+      let rSafeEnd: number;
+      if (rClose !== -1) {
+        rSafeEnd = rClose;
+        this.replyClosed = true;
+      } else {
+        const hold = this.computePartialCloseHold(this.fullBuffer, '</reply>');
+        rSafeEnd = Math.max(rStart, this.fullBuffer.length - hold);
+      }
 
-    const alreadyAbs = contentStart + this.replyEmittedLen;
-    if (safeEnd > alreadyAbs) {
-      const nextSlice = this.fullBuffer.slice(alreadyAbs, safeEnd);
-      this.replyEmittedLen = safeEnd - contentStart;
-      this.appendReplyDelta(nextSlice, deltas, clauses, this.replyClosed);
-    } else if (this.replyClosed) {
-      this.flushPendingClause(clauses);
+      const alreadyAbs = rStart + this.replyEmittedLen;
+      if (rSafeEnd > alreadyAbs) {
+        const nextSlice = this.fullBuffer.slice(alreadyAbs, rSafeEnd);
+        this.replyEmittedLen = rSafeEnd - rStart;
+        const cleanDelta = nextSlice.replace(/<\/?en>/gi, '');
+        if (cleanDelta) deltas.push(cleanDelta);
+        // Backwards-compatible fallback: if no <voice> tag exists in this stream, emit clauses from <reply>
+        if (this.fullBuffer.indexOf('<voice>') === -1) {
+          this.appendVoiceClauses(nextSlice, clauses, this.replyClosed);
+        }
+      } else if (this.replyClosed && this.fullBuffer.indexOf('<voice>') === -1) {
+        this.flushPendingVoiceClause(clauses);
+      }
     }
 
     return { deltas, clauses };
@@ -90,19 +127,20 @@ export class SpeechFirstStreamParser {
     remainingClauses: string[];
   } {
     const remainingClauses: string[] = [];
-    this.flushPendingClause(remainingClauses);
+    this.flushPendingVoiceClause(remainingClauses);
 
     let replyText = '';
     const replyMatch = this.fullBuffer.match(/<reply>([\s\S]*?)(?:<\/reply>|$)/i);
     if (replyMatch?.[1]) {
-      replyText = replyMatch[1].trim();
+      replyText = replyMatch[1].replace(/<\/?en>/gi, '').trim();
     } else if (!this.fullBuffer.trimStart().startsWith('{')) {
-      const beforeTag = this.fullBuffer.split(/<voice>|<actions>|<chips>/i)[0] || '';
-      replyText = beforeTag.replace(/<\/?reply>/gi, '').trim();
+      const strippedVoice = this.fullBuffer.replace(/<voice>[\s\S]*?<\/voice>/gi, '');
+      const beforeTag = strippedVoice.split(/<actions>|<chips>/i)[0] || '';
+      replyText = beforeTag.replace(/<\/?reply>|<\/?en>/gi, '').trim();
     }
 
     let voiceScript = '';
-    const voiceMatch = this.fullBuffer.match(/<voice>([\s\S]*?)<\/voice>/i);
+    const voiceMatch = this.fullBuffer.match(/<voice>([\s\S]*?)(?:<\/voice>|$)/i);
     if (voiceMatch?.[1]) {
       voiceScript = sanitizeSpokenVoiceScript(voiceMatch[1]);
     }
@@ -134,66 +172,50 @@ export class SpeechFirstStreamParser {
     return 0;
   }
 
-  private appendReplyDelta(
-    delta: string,
-    deltas: string[],
-    clauses: string[],
-    isFinal: boolean
-  ): void {
+  private appendVoiceClauses(delta: string, clauses: string[], isFinal: boolean): void {
     if (!delta) return;
-    // Strip <en> tags only for display delta? Keep clean display without raw <en> tags!
-    const cleanDelta = delta.replace(/<\/?en>/gi, '');
-    if (cleanDelta) deltas.push(cleanDelta);
+    this.voiceClausePending += delta;
 
-    this.clausePending += delta;
-    // Extract completed sentences (avoiding splitting inside an unclosed <en> tag)
+    // Emit completed sentences (never splitting inside an unclosed <en> tag!)
     while (true) {
-      const openEn = this.clausePending.lastIndexOf('<en>');
-      const closeEn = this.clausePending.lastIndexOf('</en>');
-      if (openEn > closeEn) break; // Wait for closing </en>
+      const openEn = this.voiceClausePending.lastIndexOf('<en>');
+      const closeEn = this.voiceClausePending.lastIndexOf('</en>');
+      if (openEn > closeEn) break;
 
-      const boundary = findClauseBoundary(this.clausePending);
+      const boundary = findClauseBoundary(this.voiceClausePending);
       if (boundary === -1) break;
 
-      const emitted = this.clausePending.slice(0, boundary).trim();
-      this.clausePending = this.clausePending.slice(boundary).trimStart();
-      if (emitted.length >= 2) {
+      const emitted = sanitizeSpokenVoiceScript(this.voiceClausePending.slice(0, boundary));
+      this.voiceClausePending = this.voiceClausePending.slice(boundary).trimStart();
+      if (emitted.length >= 6) {
         clauses.push(emitted);
       }
     }
 
     if (isFinal) {
-      this.flushPendingClause(clauses);
+      this.flushPendingVoiceClause(clauses);
     }
   }
 
-  private flushPendingClause(clauses: string[]): void {
-    const rest = this.clausePending.trim();
-    this.clausePending = '';
-    if (rest.length >= 2) {
+  private flushPendingVoiceClause(clauses: string[]): void {
+    const rest = sanitizeSpokenVoiceScript(this.voiceClausePending);
+    this.voiceClausePending = '';
+    if (rest.length >= 4) {
       clauses.push(rest);
     }
   }
 }
 
 function findClauseBoundary(text: string): number {
-  if (text.length < 18) return -1;
-  // Sentence-ending punctuation followed by whitespace (avoid Mr./Ms./Dr./e.g./i.e.)
+  if (text.length < 22) return -1;
+  // Prefer crisp sentence-ending punctuation so each spoken chunk has natural intonation
   const sentenceRe = /([.!?…])(?=\s+)/g;
   let m: RegExpExecArray | null;
   while ((m = sentenceRe.exec(text)) !== null) {
     const idx = m.index + m[1].length;
     const prefix = text.slice(Math.max(0, m.index - 5), m.index + 1);
     if (/\b(?:Mr|Mrs|Ms|Dr|Prof|vs|etc|e\.g|i\.e)\.$/i.test(prefix)) continue;
-    if (idx >= 18) return idx;
-  }
-  // Long clause break on comma / semicolon / em-dash after 68+ chars so first audio starts fast
-  if (text.length >= 75) {
-    const clauseRe = /([,;—–])(?=\s+)/g;
-    while ((m = clauseRe.exec(text)) !== null) {
-      const idx = m.index + m[1].length;
-      if (idx >= 48) return idx;
-    }
+    if (idx >= 22) return idx;
   }
   return -1;
 }

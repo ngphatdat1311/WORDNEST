@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.11.2] - 2026-12-23
+
+- **Nâng Cấp Giọng Giảng Kết Hợp Mặc Định: Emma (Tiếng Việt) + Ngắt Nhịp 150ms + Ava (Tiếng Anh) & Giảng Nói Song Song Bảng Ghi Trực Tiếp**:
+  - Đặt cấu hình mặc định **`Emma (Việt) + Ava (Anh)`** ([`tutor-voices.ts`](src/lib/tutor-voices.ts), [`exam-catalog.ts`](src/lib/exam-catalog.ts)): tiếng Việt dùng giọng nữ sáng rõ mạch lạc (`en-US-EmmaMultilingualNeural`), tiếng Anh tự động ngắt nhịp nhẹ (~150ms chuẩn bit MPEG-2) rồi chuyển sang giọng nữ chuẩn Mỹ ấm áp (`en-US-AvaMultilingualNeural`).
+  - **Giảng nói song song ngay lúc bảng ghi đang viết (Voice-First Streaming)** ([`tutor-stream-parser.ts`](src/lib/tutor-stream-parser.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx)): Gia sư xuất câu nói `<voice>` trước theo từng câu hoàn chỉnh và phát âm thanh nối tiếp không ngắt quãng ngay lập tức trong khi **Bảng Ghi Gia Sư (`<reply>`)** viết song song theo từng khối thẻ trực quan (**Chốt đáp án & Dẫn chứng**, thẻ vàng **Mẹo tránh bẫy & Lưu ý**, thẻ xanh **Mở rộng ăn điểm**).
+  - Tinh chỉnh phong cách sư phạm gia sư chuyên gia 1-1: bỏ toàn bộ câu mở đầu sáo rỗng kiểu AI, đi thẳng vào trọng tâm, phân tích bẫy thực chiến và mở rộng từ vựng/paraphrase lặp lại trong đề thi thật.
+
 ## [2.11.1] - 2026-12-23
 
 - **Tích Hợp Giọng Giảng Kết Hợp Mặc Định: Brian (Tiếng Việt) + Ngắt Nhịp Tự Nhiên + Ava (Tiếng Anh) ([`bilingual-voice-synth.ts`](src/lib/bilingual-voice-synth.ts), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`tutor-voices.ts`](src/lib/tutor-voices.ts))**:
