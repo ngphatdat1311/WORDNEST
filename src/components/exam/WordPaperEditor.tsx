@@ -9,7 +9,6 @@ import {
   Loader2,
   MessageSquarePlus,
   Minus,
-  PenTool,
   Plus,
   Sparkles,
   StickyNote,
@@ -359,11 +358,24 @@ function renderBlockNodes(
                 ? item.inlines.slice(0, optIdx)
                 : item.inlines;
 
+            const isFocusedQuestion =
+              matchedQIdx >= 0 && interactiveExam && interactiveExam.activeQIndex === matchedQIdx;
+
             return (
               <div
                 key={`${block.id}_i_${idx}`}
                 data-question-number={qNum ?? undefined}
-                className="flex items-start gap-2.5"
+                className={`flex items-start gap-2.5 rounded-xl transition-colors ${
+                  isFocusedQuestion ? 'border-l-[3px] pl-3 py-1.5 -ml-3' : ''
+                }`}
+                style={
+                  isFocusedQuestion
+                    ? {
+                        borderColor: '#8C6B43',
+                        backgroundColor: 'rgba(140, 107, 67, 0.055)',
+                      }
+                    : undefined
+                }
               >
                 <span className="font-sans font-bold text-[0.92em] text-neutral-900 min-w-[26px] shrink-0 pt-0.5">
                   {item.label || (block.ordered ? `${idx + 1}.` : '•')}
@@ -741,38 +753,23 @@ function highlightTeacherQuotesInPaper(
     let match: { idx: number; matchLen: number } | null = null;
 
     // Pass 1: Strictly inside target question [data-question-number="N"] FIRST!
-    // Prevents identical prompts (e.g., "Listen to the four statements for...") from jumping to Question 1!
-    if (qRoot) {
+    // Skip generic repeated Listening instructions (e.g. "Listen to the four statements...") so we never highlight boilerplate!
+    if (qRoot && target.length >= 2 && !isGenericRepeatedPromptQuote(target)) {
       const scoped = collectTextSegments(qRoot, targetQNum, false);
-      if (target.length >= 2) {
-        const hit = findQuoteSpan(scoped.flat, target, true);
-        if (hit) {
-          chosenSegments = scoped.segments;
-          match = hit;
-        }
+      const hit = findQuoteSpan(scoped.flat, target, true);
+      if (hit) {
+        chosenSegments = scoped.segments;
+        match = hit;
       }
     }
 
-    // Pass 2: Passage/exambox search (NEVER hijacking another question M !== N!)
-    if (!match && target.length >= 2 && !(qRoot && isGenericRepeatedPromptQuote(target))) {
+    // Pass 2: Passage/exambox evidence search (NEVER hijacking another question M !== N!)
+    if (!match && target.length >= 2 && !isGenericRepeatedPromptQuote(target)) {
       const globalSafe = collectTextSegments(container, targetQNum, targetQNum !== null);
       const hit = findQuoteSpan(globalSafe.flat, target, targetQNum === null);
       if (hit) {
         chosenSegments = globalSafe.segments;
         match = hit;
-      }
-    }
-
-    // Pass 3: Listening / spoken-audio fallback — anchor cleanly on target Question N's own stem!
-    if (!match && qRoot) {
-      const scoped = collectTextSegments(qRoot, targetQNum, false);
-      const trimmedLen = scoped.flat.trim().length;
-      if (trimmedLen > 0) {
-        const firstNonWs = scoped.flat.search(/\S/);
-        const start = Math.max(0, firstNonWs);
-        const spanLen = Math.min(90, scoped.flat.length - start);
-        chosenSegments = scoped.segments;
-        match = { idx: start, matchLen: spanLen };
       }
     }
 
@@ -818,17 +815,6 @@ function highlightTeacherQuotesInPaper(
     }
 
     if (firstMark) {
-      if (focus.label) {
-        const badge = document.createElement('span');
-        badge.dataset.wnTeacherBadge = 'true';
-        badge.textContent = `✏️ ${focus.label}`;
-        badge.className =
-          'inline-flex items-center text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-full mr-1 align-middle select-none shadow-xs';
-        badge.style.backgroundColor = palette.border;
-        badge.style.color = '#ffffff';
-        badge.style.lineHeight = '1.1';
-        firstMark.parentNode?.insertBefore(badge, firstMark);
-      }
       placedMap.set(focus.id, firstMark);
     }
   }
@@ -842,7 +828,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   typesetting,
   teacherFocus,
   teacherMarks,
-  onClearTeacherMarks,
   interactiveExam,
   annotations,
   onAnnotationsChange,
@@ -897,7 +882,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   }, [teacherMarks, teacherFocus]);
   const placedTeacherMarksRef = useRef<Map<string, HTMLElement>>(new Map());
 
-  // Apply ALL AI Teacher live highlights/underlines directly onto the Word/LaTeX paper
+  // Apply subtle editorial evidence underlines on LaTeX paper (without hijacking student scroll!)
   useEffect(() => {
     const el = paperRef.current;
     if (!el) return;
@@ -908,18 +893,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     }
     const placed = highlightTeacherQuotesInPaper(el, activeTeacherMarks);
     placedTeacherMarksRef.current = placed;
-    const firstEl = placed.values().next().value;
-    if (firstEl) {
-      firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
   }, [activeTeacherMarks, latexSource]);
-
-  const jumpToWordTeacherMark = useCallback((markId: string) => {
-    const target = placedTeacherMarksRef.current.get(markId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, []);
 
   const applyFormatToRange = useCallback(
     (kind: WordPaperAnnotation['kind'], color?: HighlightColor, note?: string) => {
@@ -1264,66 +1238,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           showTranscript={showTranscript}
           onToggleTranscript={() => setShowTranscript((v) => !v)}
         />
-      )}
-
-      {/* Live AI Teacher Marks Navigator Strip */}
-      {activeTeacherMarks.length > 0 && (
-        <div
-          data-teacher-marks-bar="true"
-          className="border-b px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap shrink-0"
-          style={{
-            borderColor: 'rgba(202, 138, 4, 0.35)',
-            backgroundColor: 'rgba(254, 249, 195, 0.55)',
-          }}
-        >
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span
-              className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
-              style={{ color: '#92400E' }}
-            >
-              <PenTool className="w-3 h-3" />
-              Thầy Tấn Tài đã đánh dấu ({activeTeacherMarks.length}):
-            </span>
-            {activeTeacherMarks.map((mark) => {
-              const pal = HL_STYLES[mark.color] || HL_STYLES.gold;
-              const isUnderline = mark.kind === 'underline';
-              return (
-                <button
-                  key={mark.id}
-                  type="button"
-                  onClick={() => jumpToWordTeacherMark(mark.id)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-transform hover:scale-[1.02] cursor-pointer"
-                  style={{
-                    backgroundColor: '#fff',
-                    borderColor: pal.border,
-                    color: '#111827',
-                  }}
-                  title={`Nhảy tới dấu "${mark.label || mark.quote}" trên bài`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: pal.border }}
-                  />
-                  <span className="truncate max-w-[200px]">
-                    {mark.label || (isUnderline ? 'Gạch chân bẫy' : 'Dẫn chứng')}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {onClearTeacherMarks && (
-            <button
-              type="button"
-              onClick={onClearTeacherMarks}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
-              style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
-              title="Xóa các nét bút của Thầy Tấn Tài trên đề"
-            >
-              <X className="w-3 h-3" />
-              Xóa dấu
-            </button>
-          )}
-        </div>
       )}
 
       {/* Collapsible Student Word Comments & Marks Drawer */}

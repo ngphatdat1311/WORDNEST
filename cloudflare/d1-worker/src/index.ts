@@ -250,6 +250,70 @@ const worker = {
         });
       }
 
+      // POST / GET /api/ai-usage (Token usage telemetry)
+      if (url.pathname === '/api/ai-usage') {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS ai_usage_logs (
+             id TEXT PRIMARY KEY,
+             user_id TEXT NOT NULL,
+             username TEXT NOT NULL,
+             endpoint TEXT NOT NULL,
+             model TEXT NOT NULL,
+             prompt_tokens INTEGER NOT NULL DEFAULT 0,
+             completion_tokens INTEGER NOT NULL DEFAULT 0,
+             total_tokens INTEGER NOT NULL DEFAULT 0,
+             latency_ms INTEGER NOT NULL DEFAULT 0,
+             created_at TEXT NOT NULL
+           )`
+        ).run();
+
+        if (request.method === 'POST') {
+          const ev = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare(
+            `INSERT OR REPLACE INTO ai_usage_logs
+             (id, user_id, username, endpoint, model, prompt_tokens, completion_tokens, total_tokens, latency_ms, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              ev.id,
+              ev.userId,
+              ev.username,
+              ev.endpoint,
+              ev.model,
+              Number(ev.promptTokens) || 0,
+              Number(ev.completionTokens) || 0,
+              Number(ev.totalTokens) || 0,
+              Number(ev.latencyMs) || 0,
+              ev.createdAt || new Date().toISOString()
+            )
+            .run();
+          return jsonResponse({ ok: true }, 201);
+        }
+
+        if (request.method === 'GET') {
+          const limit = Math.min(3000, Math.max(50, Number(url.searchParams.get('limit')) || 1500));
+          const { results } = await env.DB.prepare(
+            'SELECT * FROM ai_usage_logs ORDER BY created_at DESC LIMIT ?'
+          )
+            .bind(limit)
+            .all();
+          return jsonResponse({
+            events: results.map((r) => ({
+              id: String(r.id),
+              userId: String(r.user_id),
+              username: String(r.username),
+              endpoint: String(r.endpoint),
+              model: String(r.model),
+              promptTokens: Number(r.prompt_tokens) || 0,
+              completionTokens: Number(r.completion_tokens) || 0,
+              totalTokens: Number(r.total_tokens) || 0,
+              latencyMs: Number(r.latency_ms) || 0,
+              createdAt: String(r.created_at),
+            })),
+          });
+        }
+      }
+
       return jsonResponse({ error: 'Not Found' }, 404);
     } catch (err) {
       return jsonResponse(

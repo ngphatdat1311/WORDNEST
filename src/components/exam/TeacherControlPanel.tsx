@@ -1,15 +1,25 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BellOff,
+  Check,
   GraduationCap,
   Hand,
   Lightbulb,
+  Loader2,
   PenTool,
+  Play,
+  Square,
+  Volume2,
   X,
 } from 'lucide-react';
 import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import {
+  DEFAULT_TUTOR_VOICE_ID,
+  TUTOR_VOICE_PRESETS,
+  TUTOR_VOICE_SAMPLE_SCRIPT,
+} from '@/lib/tutor-voices';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import type {
   CompanionLevel,
@@ -66,7 +76,72 @@ export function TeacherControlPanel({
 }: TeacherControlPanelProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
+  const sampleUrlRef = useRef<string | null>(null);
+  const [samplingVoiceId, setSamplingVoiceId] = useState<string | null>(null);
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   useDialogA11y(open, dialogRef);
+
+  const cleanupSampleAudioOnly = () => {
+    try {
+      sampleAudioRef.current?.pause();
+    } catch {
+      // ignore
+    }
+    sampleAudioRef.current = null;
+    if (sampleUrlRef.current) {
+      URL.revokeObjectURL(sampleUrlRef.current);
+      sampleUrlRef.current = null;
+    }
+  };
+
+  const stopSample = () => {
+    cleanupSampleAudioOnly();
+    setSamplingVoiceId(null);
+    setPlayingVoiceId(null);
+  };
+
+  useEffect(() => {
+    return () => cleanupSampleAudioOnly();
+  }, [open]);
+
+  const handleAuditionVoice = async (voiceId: string) => {
+    if (playingVoiceId === voiceId) {
+      stopSample();
+      return;
+    }
+    stopSample();
+    setSamplingVoiceId(voiceId);
+    try {
+      const res = await fetch('/api/tutor-tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: TUTOR_VOICE_SAMPLE_SCRIPT,
+          voiceId,
+          rate: settings.voiceRate || 1.0,
+        }),
+      });
+      if (!res.ok) {
+        setSamplingVoiceId(null);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      sampleUrlRef.current = url;
+      const audio = new Audio(url);
+      sampleAudioRef.current = audio;
+      setSamplingVoiceId(null);
+      setPlayingVoiceId(voiceId);
+      audio.onended = () => stopSample();
+      audio.onerror = () => stopSample();
+      await audio.play();
+    } catch {
+      stopSample();
+    }
+  };
+
+  const activeVoiceId = settings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -111,7 +186,7 @@ export function TeacherControlPanel({
                 Cài đặt {TEACHER_PERSONAS.minh.name} · Kèm 1-1
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                Giảng chi tiết qua Chat Box góc phải &amp; gạch trực tiếp trên đề PDF/Word
+                Giảng kèm 1-1 trên đề LaTeX · Giọng nói tự nhiên riêng biệt với bảng ghi chat
               </p>
             </div>
           </div>
@@ -172,7 +247,7 @@ export function TeacherControlPanel({
                     Tự động gạch chân &amp; tô sáng đề
                   </span>
                   <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
-                    Thầy tự tô vàng dẫn chứng &amp; gạch sóng đỏ từ bẫy ngay trên đề PDF/Word
+                    Thầy tự tô nhẹ dẫn chứng ngay trên văn bản đề LaTeX (không ghim lên PDF)
                   </span>
                 </span>
                 <input
@@ -258,6 +333,115 @@ export function TeacherControlPanel({
                   })}
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* 3. Natural Single-Voice Bilingual Teacher Voice Studio */}
+          <div
+            className="rounded-2xl border p-4 space-y-3.5"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-semibold flex items-center gap-1.5">
+                  <Volume2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  Giọng giảng trực tiếp (1 giọng song ngữ Việt – Anh)
+                </div>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                  Thầy nói gọn gàng điểm mấu chốt như kèm trực tiếp, không đọc lặp lại nguyên bảng chat.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.voiceEnabled)}
+                  onChange={(e) => onChange({ voiceEnabled: e.target.checked })}
+                  className="w-4 h-4 accent-[var(--accent)] cursor-pointer"
+                />
+                Tự phát khi giảng
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+                Tốc độ nói:
+              </span>
+              {[0.92, 1.0, 1.08].map((r) => {
+                const active = Math.abs((settings.voiceRate || 1.0) - r) < 0.03;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => onChange({ voiceRate: r })}
+                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? '#fff' : 'var(--text2)',
+                    }}
+                  >
+                    {r === 0.92 ? 'Chậm rãi' : r === 1.0 ? 'Chuẩn (1x)' : 'Nhanh nhẹ'}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {TUTOR_VOICE_PRESETS.map((voice) => {
+                const selected = activeVoiceId === voice.id;
+                const isLoading = samplingVoiceId === voice.id;
+                const isPlaying = playingVoiceId === voice.id;
+                return (
+                  <div
+                    key={voice.id}
+                    onClick={() => onChange({ tutorVoiceId: voice.id })}
+                    className="rounded-xl border p-3 transition-colors cursor-pointer space-y-1.5"
+                    style={{
+                      backgroundColor: selected ? 'var(--accent-soft)' : 'var(--card)',
+                      borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold flex items-center gap-1.5 truncate">
+                          {selected && (
+                            <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                          )}
+                          <span className="truncate">{voice.shortLabel}</span>
+                        </div>
+                        <div className="text-[10px] font-medium mt-0.5" style={{ color: 'var(--accent-text)' }}>
+                          {voice.styleTag}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleAuditionVoice(voice.id);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold shrink-0 cursor-pointer hover:opacity-85"
+                        style={{
+                          backgroundColor: isPlaying ? 'var(--accent)' : 'var(--bg)',
+                          borderColor: isPlaying ? 'var(--accent)' : 'var(--border)',
+                          color: isPlaying ? '#fff' : 'var(--text)',
+                        }}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : isPlaying ? (
+                          <Square className="w-3 h-3 fill-current" />
+                        ) : (
+                          <Play className="w-3 h-3 fill-current" />
+                        )}
+                        {isPlaying ? 'Dừng' : 'Nghe thử'}
+                      </button>
+                    </div>
+                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      {voice.description}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

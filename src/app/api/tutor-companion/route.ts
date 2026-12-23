@@ -14,6 +14,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
@@ -252,8 +253,10 @@ async function callGeminiJson(params: {
   temperature?: number;
   maxOutputTokens?: number;
   signal?: AbortSignal;
+  actor?: { id: string; username: string };
 }): Promise<{ text: string; model: string } | { authStatus: number } | null> {
-  const deadlineMs = Date.now() + 21_500;
+  const startedAt = Date.now();
+  const deadlineMs = startedAt + 21_500;
   for (const model of params.models) {
     if (params.signal?.aborted) return null;
     const remaining = deadlineMs - Date.now();
@@ -287,9 +290,25 @@ async function callGeminiJson(params: {
 
       const json = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        usageMetadata?: Record<string, unknown>;
       };
       const text = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts).trim();
-      if (text) return { text, model };
+      if (text) {
+        const usage = extractGeminiUsageMetadata(json);
+        if (params.actor && usage) {
+          void recordAiTokenUsage({
+            userId: params.actor.id,
+            username: params.actor.username,
+            endpoint: 'tutor-companion',
+            model,
+            promptTokens: usage.promptTokens,
+            completionTokens: usage.completionTokens,
+            totalTokens: usage.totalTokens,
+            latencyMs: Date.now() - startedAt,
+          });
+        }
+        return { text, model };
+      }
     } catch {
       continue;
     }
@@ -420,6 +439,7 @@ Trả về DUY NHẤT JSON:
       ],
       maxOutputTokens: 700,
       signal: request.signal,
+      actor: { id: auth.user.id, username: auth.user.username },
     });
 
     if (ai && 'authStatus' in ai) {
@@ -526,6 +546,7 @@ Trả về DUY NHẤT JSON:
       temperature: 0.3,
       maxOutputTokens: 800,
       signal: request.signal,
+      actor: { id: auth.user.id, username: auth.user.username },
     });
 
     if (ai && 'authStatus' in ai) {
@@ -599,6 +620,7 @@ Trả về DUY NHẤT JSON:
       ],
       maxOutputTokens: 750,
       signal: request.signal,
+      actor: { id: auth.user.id, username: auth.user.username },
     });
 
     if (ai && 'authStatus' in ai) {
@@ -682,6 +704,7 @@ Trả về DUY NHẤT JSON:
       temperature: 0.35,
       maxOutputTokens: 1300,
       signal: request.signal,
+      actor: { id: auth.user.id, username: auth.user.username },
     });
 
     if (ai && 'authStatus' in ai) {

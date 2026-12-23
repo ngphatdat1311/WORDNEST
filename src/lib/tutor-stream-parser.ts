@@ -84,6 +84,7 @@ export class SpeechFirstStreamParser {
 
   public finalize(): {
     replyText: string;
+    voiceScript: string;
     actionsRaw: unknown;
     chipsRaw: unknown;
     remainingClauses: string[];
@@ -96,8 +97,17 @@ export class SpeechFirstStreamParser {
     if (replyMatch?.[1]) {
       replyText = replyMatch[1].trim();
     } else if (!this.fullBuffer.trimStart().startsWith('{')) {
-      const beforeTag = this.fullBuffer.split(/<actions>|<chips>/i)[0] || '';
+      const beforeTag = this.fullBuffer.split(/<voice>|<actions>|<chips>/i)[0] || '';
       replyText = beforeTag.replace(/<\/?reply>/gi, '').trim();
+    }
+
+    let voiceScript = '';
+    const voiceMatch = this.fullBuffer.match(/<voice>([\s\S]*?)<\/voice>/i);
+    if (voiceMatch?.[1]) {
+      voiceScript = sanitizeSpokenVoiceScript(voiceMatch[1]);
+    }
+    if (!voiceScript && replyText) {
+      voiceScript = distillSpokenVoiceFallback(replyText);
     }
 
     let actionsRaw: unknown = [];
@@ -112,7 +122,7 @@ export class SpeechFirstStreamParser {
       chipsRaw = safeParseJsonArray(chipsMatch[1]);
     }
 
-    return { replyText, actionsRaw, chipsRaw, remainingClauses };
+    return { replyText, voiceScript, actionsRaw, chipsRaw, remainingClauses };
   }
 
   private computePartialCloseHold(buf: string, closeTag: string): number {
@@ -186,6 +196,43 @@ function findClauseBoundary(text: string): number {
     }
   }
   return -1;
+}
+
+export function sanitizeSpokenVoiceScript(raw: string): string {
+  return String(raw || '')
+    .replace(/<\/?en>/gi, '')
+    .replace(/[*_`#~•]+/g, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 620);
+}
+
+/**
+ * Distills a concise, natural spoken summary from a longer chat board reply
+ * if the model omits the dedicated <voice>...</voice> tag.
+ */
+export function distillSpokenVoiceFallback(replyText: string): string {
+  const clean = String(replyText || '')
+    .replace(/<\/?en>/gi, '')
+    .replace(/^#{1,4}\s+.*$/gm, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/[*_`~•]+/g, '')
+    .replace(/\(([A-D])\)/g, 'phương án $1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return '';
+  if (clean.length <= 360) return clean;
+  const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const picked: string[] = [];
+  let len = 0;
+  for (const s of sentences) {
+    if (len + s.length > 420 && picked.length >= 2) break;
+    picked.push(s);
+    len += s.length + 1;
+    if (picked.length >= 4) break;
+  }
+  return picked.join(' ').slice(0, 480).trim();
 }
 
 function safeParseJsonArray(raw: string): unknown[] {

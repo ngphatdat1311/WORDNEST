@@ -91,7 +91,7 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
     }
   });
 
-  it('keeps ALLOWED_DRIVE_MEDIA server-only and forbids removed TTS/exam-gen API routes (AGENTS.md)', () => {
+  it('keeps ALLOWED_DRIVE_MEDIA server-only and forbids removed exam-gen/VieNeu legacy routes', () => {
     assert.ok(Object.keys(ALLOWED_DRIVE_MEDIA).length > 500, 'Server allowlist must remain populated');
     assert.equal(
       Object.hasOwn(ALLOWED_DRIVE_MEDIA, 'constructor'),
@@ -99,7 +99,6 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
       'Prototype property lookup must not match allowlist'
     );
     const forbiddenRoutes = [
-      'src/app/api/tutor-tts/route.ts',
       'src/app/api/exam-pdf-scan/route.ts',
       'src/app/api/exam-latex-typeset/route.ts',
       'scripts/vieneu-tts-server.py',

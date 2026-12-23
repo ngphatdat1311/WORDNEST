@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   BookOpen,
   Check,
   CheckCircle2,
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 import type { AuditLogEntry, PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
+import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface AdminUserRow extends PublicAuthUser {
@@ -91,7 +93,7 @@ interface SystemHealthData {
   };
 }
 
-type AdminSection = 'overview' | 'users' | 'ai_keys' | 'database' | 'system';
+type AdminSection = 'overview' | 'users' | 'telemetry' | 'ai_keys' | 'database' | 'system';
 
 interface AdminPortalShellProps {
   currentUser: PublicAuthUser;
@@ -160,8 +162,9 @@ export function AdminPortalShell({
 
   const [copiedD1, setCopiedD1] = useState(false);
 
-  // Shared Gemini AI Key Pool state
+  // Shared Gemini AI Key Pool & Token/DB Telemetry state
   const [aiKeys, setAiKeys] = useState<PublicAiKey[]>([]);
+  const [telemetry, setTelemetry] = useState<AdminTelemetrySummary | null>(null);
   const [checkingKeys, setCheckingKeys] = useState(false);
   const [checkingSingleKeyId, setCheckingSingleKeyId] = useState<string | null>(null);
   const [showAddKeyModal, setShowAddKeyModal] = useState(false);
@@ -173,10 +176,11 @@ export function AdminPortalShell({
     setLoading(true);
     setCheckingHealth(true);
     try {
-      const [ovRes, hlRes, keyRes] = await Promise.all([
+      const [ovRes, hlRes, keyRes, telRes] = await Promise.all([
         fetch('/api/admin/overview', { cache: 'no-store' }),
         fetch('/api/admin/system-health', { cache: 'no-store' }),
         fetch('/api/admin/ai-keys', { cache: 'no-store' }),
+        fetch('/api/admin/telemetry', { cache: 'no-store' }),
       ]);
       const ovData = (await ovRes.json()) as AdminOverviewData & { error?: string };
       if (!ovRes.ok) throw new Error(ovData.error || 'Không thể tải dữ liệu Admin.');
@@ -189,6 +193,9 @@ export function AdminPortalShell({
       if (keyRes.ok) {
         const kd = (await keyRes.json()) as { keys?: PublicAiKey[] };
         if (Array.isArray(kd.keys)) setAiKeys(kd.keys);
+      }
+      if (telRes.ok) {
+        setTelemetry((await telRes.json()) as AdminTelemetrySummary);
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi tải hệ thống quản trị.', 'error');
@@ -204,8 +211,9 @@ export function AdminPortalShell({
       fetch('/api/admin/overview', { cache: 'no-store' }),
       fetch('/api/admin/system-health', { cache: 'no-store' }),
       fetch('/api/admin/ai-keys', { cache: 'no-store' }),
+      fetch('/api/admin/telemetry', { cache: 'no-store' }),
     ])
-      .then(async ([ovRes, hlRes, keyRes]) => {
+      .then(async ([ovRes, hlRes, keyRes, telRes]) => {
         const ovData = (await ovRes.json()) as AdminOverviewData & { error?: string };
         if (!active) return;
         if (!ovRes.ok) throw new Error(ovData.error || 'Không thể tải dữ liệu Admin.');
@@ -218,6 +226,9 @@ export function AdminPortalShell({
         if (keyRes.ok) {
           const kd = (await keyRes.json()) as { keys?: PublicAiKey[] };
           if (Array.isArray(kd.keys)) setAiKeys(kd.keys);
+        }
+        if (telRes.ok) {
+          setTelemetry((await telRes.json()) as AdminTelemetrySummary);
         }
       })
       .catch((err) => {
@@ -544,6 +555,7 @@ npx wrangler deploy`;
 
   const navItems: Array<{ id: AdminSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'overview', label: 'Tổng quan & Hệ thống', icon: Activity },
+    { id: 'telemetry', label: 'Token AI & Dung lượng DB', icon: BarChart3 },
     { id: 'users', label: `Tài khoản (${overview?.totals.totalUsers ?? 0})`, icon: Users },
     { id: 'ai_keys', label: `Gemini AI Keys (${aiKeys.length})`, icon: Sparkles },
     { id: 'database', label: 'Dữ liệu Database', icon: FileJson },
@@ -1236,6 +1248,298 @@ npx wrangler deploy`;
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ SECTION: TOKEN AI & DATABASE SIZE / GROWTH MONITOR ═══ */}
+        {section === 'telemetry' && (
+          <div data-testid="admin-telemetry-section" className="space-y-5">
+            {/* Top 4 Telemetry KPIs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div
+                className="rounded-2xl border p-4 space-y-1"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                  Tổng Token AI toàn hệ thống
+                </div>
+                <div className="font-serif-display text-2xl font-bold tabular-nums">
+                  {(telemetry?.tokens.allTime.totalTokens || 0).toLocaleString('vi-VN')}
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Hôm nay: <strong>{(telemetry?.tokens.today.totalTokens || 0).toLocaleString('vi-VN')}</strong> · 7 ngày:{' '}
+                  <strong>{(telemetry?.tokens.last7Days.totalTokens || 0).toLocaleString('vi-VN')}</strong>
+                </div>
+              </div>
+
+              <div
+                className="rounded-2xl border p-4 space-y-1"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                  Input / Output · Lượt gọi AI
+                </div>
+                <div className="font-serif-display text-2xl font-bold tabular-nums">
+                  {(telemetry?.tokens.allTime.requests || 0).toLocaleString('vi-VN')} lượt
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  In: {(telemetry?.tokens.allTime.promptTokens || 0).toLocaleString('vi-VN')} · Out:{' '}
+                  {(telemetry?.tokens.allTime.completionTokens || 0).toLocaleString('vi-VN')}
+                  {telemetry?.tokens.allTime.avgLatencyMs ? ` · ~${(telemetry.tokens.allTime.avgLatencyMs / 1000).toFixed(1)}s` : ''}
+                </div>
+              </div>
+
+              <div
+                className="rounded-2xl border p-4 space-y-1.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                  Tổng kích thước Database
+                </div>
+                <div className="font-serif-display text-2xl font-bold tabular-nums">
+                  {formatBytes(telemetry?.database.totalBytes || 0)}
+                </div>
+                <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.max(1, Math.min(100, telemetry?.database.quotaPct || 0))}%`,
+                      backgroundColor: 'var(--accent)',
+                    }}
+                  />
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Hạn mức Cloudflare D1: <strong>5 GB</strong> ({(telemetry?.database.quotaPct || 0).toFixed(4)}%)
+                </div>
+              </div>
+
+              <div
+                className="rounded-2xl border p-4 space-y-1"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                  Biến động dung lượng (24h)
+                </div>
+                <div
+                  className="font-serif-display text-2xl font-bold tabular-nums"
+                  style={{
+                    color:
+                      telemetry?.database.growthStatus === 'high'
+                        ? 'var(--red)'
+                        : telemetry?.database.growthStatus === 'growing'
+                          ? 'var(--amber-text)'
+                          : 'var(--green-text)',
+                  }}
+                >
+                  {(telemetry?.database.growthDeltaBytes || 0) >= 0 ? '+' : ''}
+                  {formatBytes(Math.abs(telemetry?.database.growthDeltaBytes || 0))}
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Trạng thái:{' '}
+                  <strong>
+                    {telemetry?.database.growthStatus === 'high'
+                      ? 'Tăng nhanh (cần kiểm tra)'
+                      : telemetry?.database.growthStatus === 'growing'
+                        ? 'Đang tăng nhẹ bình thường'
+                        : 'Ổn định'}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Per-Account Token Usage Table */}
+            <div
+              className="rounded-2xl border p-4 sm:p-5 space-y-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h3 className="font-serif-display font-bold text-base">
+                    Đo Token AI theo từng tài khoản
+                  </h3>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    Ghi nhận trực tiếp từ usageMetadata của Google Gemini cho từng lượt hỏi đề, chấm bài &amp; tra từ.
+                  </p>
+                </div>
+                <span
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                >
+                  {telemetry?.tokens.byUser.length || 0} tài khoản
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                      <th className="py-2 pr-3 font-semibold">Tài khoản</th>
+                      <th className="py-2 px-2 font-semibold text-right">Lượt AI</th>
+                      <th className="py-2 px-2 font-semibold text-right">Input</th>
+                      <th className="py-2 px-2 font-semibold text-right">Output</th>
+                      <th className="py-2 px-2 font-semibold text-right">Tổng Token</th>
+                      <th className="py-2 px-2 font-semibold text-right">Hôm nay</th>
+                      <th className="py-2 pl-2 font-semibold">Tỷ trọng &amp; Model</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(telemetry?.tokens.byUser || []).map((row) => (
+                      <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
+                        <td className="py-2.5 pr-3">
+                          <div className="font-semibold">{row.displayName}</div>
+                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            @{row.username}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-right tabular-nums">{row.requests.toLocaleString('vi-VN')}</td>
+                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                          {row.promptTokens.toLocaleString('vi-VN')}
+                        </td>
+                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                          {row.completionTokens.toLocaleString('vi-VN')}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-bold tabular-nums">
+                          {row.totalTokens.toLocaleString('vi-VN')}
+                        </td>
+                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                          {row.todayTokens.toLocaleString('vi-VN')}
+                        </td>
+                        <td className="py-2.5 pl-2 min-w-[160px]">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.min(100, row.sharePct)}%`,
+                                  backgroundColor: 'var(--accent)',
+                                }}
+                              />
+                            </div>
+                            <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
+                          </div>
+                          {row.lastModel && (
+                            <div className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+                              {row.lastModel} · {formatDateTime(row.lastUsedAt)}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Per-Account Database Storage Size & Growth Table */}
+            <div
+              className="rounded-2xl border p-4 sm:p-5 space-y-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h3 className="font-serif-display font-bold text-base">
+                    Kích thước &amp; Tăng trưởng Database theo từng tài khoản
+                  </h3>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    Dữ liệu học viên: <strong>{formatBytes(telemetry?.database.userProgressBytes || 0)}</strong> · Metadata &amp; Nhật ký:{' '}
+                    <strong>{formatBytes(telemetry?.database.metadataEstimateBytes || 0)}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                      <th className="py-2 pr-3 font-semibold">Tài khoản</th>
+                      <th className="py-2 px-2 font-semibold text-right">Từ vựng / Đề / Nghe</th>
+                      <th className="py-2 px-2 font-semibold text-right">Dung lượng hiện tại</th>
+                      <th className="py-2 px-2 font-semibold text-right">Biến động (24h)</th>
+                      <th className="py-2 pl-2 font-semibold">Tỷ trọng DB</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(telemetry?.database.byUser || []).map((row) => (
+                      <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
+                        <td className="py-2.5 pr-3">
+                          <div className="font-semibold">{row.displayName}</div>
+                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            @{row.username} · {row.role === 'admin' ? 'Admin' : 'Học viên'}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                          {row.wordsCount} từ · {row.examsCount} đề · {row.lessonsCount} bài
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-bold tabular-nums">
+                          {formatBytes(row.payloadBytes)}
+                        </td>
+                        <td
+                          className="py-2.5 px-2 text-right font-semibold tabular-nums"
+                          style={{
+                            color:
+                              row.deltaBytes > 50 * 1024
+                                ? 'var(--amber-text)'
+                                : row.deltaBytes > 0
+                                  ? 'var(--green-text)'
+                                  : 'var(--text3)',
+                          }}
+                        >
+                          {row.deltaBytes === 0
+                            ? '0 B (Ổn định)'
+                            : `${row.deltaBytes > 0 ? '+' : '-'}${formatBytes(Math.abs(row.deltaBytes))}`}
+                        </td>
+                        <td className="py-2.5 pl-2 min-w-[150px]">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.min(100, row.sharePct)}%`,
+                                  backgroundColor: '#0F766E',
+                                }}
+                              />
+                            </div>
+                            <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
+                          </div>
+                          {row.updatedAt && (
+                            <div className="text-[10px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                              Đồng bộ: {formatDateTime(row.updatedAt)}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Per-Feature Token Breakdown */}
+            {(telemetry?.tokens.byEndpoint || []).length > 0 && (
+              <div
+                className="rounded-2xl border p-4 sm:p-5 space-y-2.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <h3 className="font-serif-display font-bold text-sm">Phân bổ Token theo tính năng AI</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {telemetry!.tokens.byEndpoint.map((ep) => (
+                    <div
+                      key={ep.endpoint}
+                      className="rounded-xl border p-3 space-y-1"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="text-xs font-semibold">{ep.label}</div>
+                      <div className="text-sm font-bold tabular-nums">
+                        {ep.totalTokens.toLocaleString('vi-VN')} tokens
+                      </div>
+                      <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        {ep.requests} lượt · chiếm {ep.sharePct}%
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

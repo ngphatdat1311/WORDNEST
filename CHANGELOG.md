@@ -10,6 +10,18 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.11.0] - 2026-12-23
+
+- **Cổng Admin — Đo Token AI & Theo Dõi Kích Thước / Tăng Trưởng Database ([`telemetry.server.ts`](src/lib/telemetry.server.ts), [`/api/admin/telemetry`](src/app/api/admin/telemetry/route.ts), [`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx))**:
+  - Thêm tab **`Token AI & Dung lượng DB`** trong cổng Quản trị viên: đo chính xác Input/Output/Tổng Token từ `usageMetadata` của Google Gemini cho **toàn hệ thống** (Hôm nay / 7 ngày / Tổng) và chi tiết theo **từng tài khoản** + **từng tính năng AI** (`/api/exam-tutor`, `/api/tutor-companion`, `/api/ai-coach`, `/api/lookup`).
+  - Đo chính xác **kích thước Database hiện tại** (toàn hệ thống so với hạn mức 5 GB Cloudflare D1 và dung lượng riêng của từng tài khoản) kèm theo dõi **biến động tăng/giảm (`+/- KB` trong 24h)** để Admin kiểm soát ngay khi dung lượng có dấu hiệu phình to.
+- **Trải Nghiệm Học Kèm 1-1 Trên Đề LaTeX Tinh Gọn, Tự Nhiên ([`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**:
+  - Ngừng ghim/tô lên bản PDF gốc (PDF chỉ để tham khảo sạch sẽ), tập trung tương tác mượt mà trực tiếp trên bản **LaTeX**.
+  - Gỡ sạch thanh vàng ghim/xóa dấu thừa, gỡ nhãn dán `✏️` rườm rà và bỏ thao tác tự kéo/giật khung hình ngoài ý muốn — thay bằng viền chỉ dẫn câu đang học tinh tế kết hợp khung chat 1-1 mạch lạc.
+- **Giọng Giảng Trực Tiếp "Thầy Nói Riêng · Bảng Ghi Riêng" (1 Giọng Song Ngữ Việt – Anh Tự Nhiên) ([`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`tutor-voices.ts`](src/lib/tutor-voices.ts), [`TeacherControlPanel.tsx`](src/components/exam/TeacherControlPanel.tsx))**:
+  - Tách riêng nội dung ghi chi tiết trên bảng chat (`<reply>`) với lời giảng nói tự nhiên ngắn gọn 3–4 câu (`<voice>`): Thầy giảng thẳng vào trọng tâm và phát âm chuẩn các cụm từ tiếng Anh, **không đọc ê a lại dấu chấm hay toàn bộ bảng chat**.
+  - Tích hợp sẵn **1 giọng song ngữ Việt – Anh tự nhiên nhất** mặc định (**`Andrew Multilingual`** — một giọng duy nhất nói mượt cả tiếng Việt lẫn tiếng Anh Mỹ chuẩn), kèm phòng **Nghe thử & Chọn giọng** ngay trong Cài đặt Thầy (`Andrew`, `Ava`, `Brian`, `Emma`, `Nam Minh`, `Hoài My`) và nút **`Nghe thầy giảng`** ngay dưới từng câu trả lời.
+
 ## [2.10.6] - 2026-12-23
 
 - **Thiết Kế Lại Toàn Bộ Sơ Đồ Tư Duy Chuẩn Phong Cách XMind Web ([`XMindCanvas.tsx`](src/components/mindmap/XMindCanvas.tsx), [`xmind-layout.ts`](src/lib/xmind-layout.ts))**:

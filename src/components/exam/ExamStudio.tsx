@@ -9,6 +9,7 @@ import {
   Clock,
   GraduationCap,
   Lightbulb,
+  Loader2,
   Maximize2,
   MessageCircle,
   Mic,
@@ -16,13 +17,16 @@ import {
   Minimize2,
   PanelLeft,
   PanelLeftClose,
-  PenTool,
   Send,
   Settings2,
   Sparkles,
+  Square,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { DEFAULT_TUTOR_VOICE_ID } from '@/lib/tutor-voices';
 import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
@@ -605,6 +609,11 @@ export function ExamStudio({
 
   // Modals & Connection & Mic
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [voicePlayingMsgId, setVoicePlayingMsgId] = useState<string | null>(null);
+  const [voiceLoadingMsgId, setVoiceLoadingMsgId] = useState<string | null>(null);
+  const tutorAudioRef = useRef<HTMLAudioElement | null>(null);
+  const tutorAudioUrlRef = useRef<string | null>(null);
+  const tutorVoiceAbortRef = useRef<AbortController | null>(null);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
   const [listeningMic, setListeningMic] = useState(false);
@@ -661,6 +670,16 @@ export function ExamStudio({
     return () => {
       mountedRef.current = false;
       tutorAbortRef.current?.abort();
+      tutorVoiceAbortRef.current?.abort();
+      try {
+        tutorAudioRef.current?.pause();
+      } catch {
+        // Ignore
+      }
+      if (tutorAudioUrlRef.current) {
+        URL.revokeObjectURL(tutorAudioUrlRef.current);
+        tutorAudioUrlRef.current = null;
+      }
       typesetAbortRef.current?.abort();
       scanAbortRef.current?.abort();
       sttAbortRef.current?.abort();
@@ -686,6 +705,75 @@ export function ExamStudio({
       }
     };
   }, []);
+
+  const stopTutorVoice = useCallback(() => {
+    tutorVoiceAbortRef.current?.abort();
+    tutorVoiceAbortRef.current = null;
+    try {
+      tutorAudioRef.current?.pause();
+    } catch {
+      // ignore
+    }
+    tutorAudioRef.current = null;
+    if (tutorAudioUrlRef.current) {
+      URL.revokeObjectURL(tutorAudioUrlRef.current);
+      tutorAudioUrlRef.current = null;
+    }
+    setVoiceLoadingMsgId(null);
+    setVoicePlayingMsgId(null);
+  }, []);
+
+  const playTutorVoice = useCallback(
+    async (msgId: string, script: string) => {
+      const clean = stripSpeechMarkup(script).trim();
+      if (!clean) return;
+      if (voicePlayingMsgId === msgId) {
+        stopTutorVoice();
+        return;
+      }
+      stopTutorVoice();
+      const ctrl = new AbortController();
+      tutorVoiceAbortRef.current = ctrl;
+      setVoiceLoadingMsgId(msgId);
+      try {
+        const res = await fetch('/api/tutor-tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            text: clean,
+            voiceId: teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
+            rate: teacherSettings.voiceRate || 1.0,
+          }),
+        });
+        if (!res.ok || ctrl.signal.aborted || !mountedRef.current) {
+          setVoiceLoadingMsgId(null);
+          return;
+        }
+        const blob = await res.blob();
+        if (ctrl.signal.aborted || !mountedRef.current) return;
+        const url = URL.createObjectURL(blob);
+        tutorAudioUrlRef.current = url;
+        const audio = new Audio(url);
+        tutorAudioRef.current = audio;
+        setVoiceLoadingMsgId(null);
+        setVoicePlayingMsgId(msgId);
+        audio.onended = () => {
+          if (mountedRef.current) stopTutorVoice();
+        };
+        audio.onerror = () => {
+          if (mountedRef.current) stopTutorVoice();
+        };
+        await audio.play();
+      } catch {
+        if (mountedRef.current) {
+          setVoiceLoadingMsgId(null);
+          setVoicePlayingMsgId(null);
+        }
+      }
+    },
+    [voicePlayingMsgId, stopTutorVoice, teacherSettings.tutorVoiceId, teacherSettings.voiceRate]
+  );
 
   // Natural blinking
   useEffect(() => {
@@ -1011,6 +1099,7 @@ export function ExamStudio({
           let finalData: {
             actions?: TeachingAction[];
             summaryText?: string;
+            voiceScript?: string;
             replyChips?: string[];
             provider?: string;
             latencyMs?: number;
@@ -1056,6 +1145,7 @@ export function ExamStudio({
               finalData = {
                 actions: Array.isArray(ev.actions) ? (ev.actions as TeachingAction[]) : [],
                 summaryText: typeof ev.summaryText === 'string' ? ev.summaryText : '',
+                voiceScript: typeof ev.voiceScript === 'string' ? ev.voiceScript : '',
                 replyChips: Array.isArray(ev.replyChips) ? (ev.replyChips as string[]) : [],
                 provider: typeof ev.provider === 'string' ? ev.provider : undefined,
                 latencyMs: typeof ev.latencyMs === 'number' ? ev.latencyMs : undefined,
@@ -1078,6 +1168,7 @@ export function ExamStudio({
           const donePayload = finalData as {
             actions?: TeachingAction[];
             summaryText?: string;
+            voiceScript?: string;
             replyChips?: string[];
             provider?: string;
             latencyMs?: number;
@@ -1106,12 +1197,14 @@ export function ExamStudio({
             donePayload?.summaryText ||
             streamedText;
           const display = stripSpeechMarkup(bestText);
+          const voiceScript = (donePayload?.voiceScript || '').trim();
           const finalChips =
             Array.isArray(donePayload?.replyChips) && donePayload.replyChips.length > 0
               ? donePayload.replyChips
               : DEFAULT_STARTER_CHIPS;
 
           if (params.recordInChat && display) {
+            const finalMsgId = streamMsgId || `t_${Date.now()}`;
             if (streamMsgId) {
               const targetId = streamMsgId;
               setChatMessages((prev) =>
@@ -1120,6 +1213,7 @@ export function ExamStudio({
                     ? {
                         ...m,
                         text: display,
+                        spokenText: voiceScript || undefined,
                         replyChips: finalChips,
                         provider: donePayload?.provider,
                         latencyMs: donePayload?.latencyMs,
@@ -1129,15 +1223,23 @@ export function ExamStudio({
               );
             } else {
               appendTeacherMessage({
-                id: `t_${Date.now()}`,
+                id: finalMsgId,
                 role: 'teacher',
                 text: display,
+                spokenText: voiceScript || undefined,
                 replyChips: finalChips,
                 provider: donePayload?.provider,
                 latencyMs: donePayload?.latencyMs,
                 proactive: params.trigger.startsWith('proactive'),
                 createdAt: new Date().toISOString(),
               });
+            }
+            if (
+              teacherSettings.voiceEnabled &&
+              voiceScript &&
+              !params.trigger.startsWith('proactive')
+            ) {
+              void playTutorVoice(finalMsgId, voiceScript);
             }
           }
           return;
@@ -2360,8 +2462,6 @@ export function ExamStudio({
                   pdfUrl={exam.pdfUrl}
                   pdfStorageId={exam.pdfStorageId}
                   pdfTitle={exam.title}
-                  teacherMarks={pdfTeacherMarks}
-                  onClearTeacherMarks={() => setPdfTeacherMarks([])}
                   interactiveExam={interactiveExamControls}
                   studentHighlights={studentHighlights}
                   ocrPagesText={ocrPagesText}
@@ -2445,16 +2545,48 @@ export function ExamStudio({
                   </div>
                 </div>
 
-                <span
-                  className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-1 rounded-lg border shrink-0 select-none"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                  title="Thầy Tấn Tài đang trực tuyến"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
-                  {statusShortLabel === 'Cài đặt AI' || /Gemini|AI/i.test(statusShortLabel)
-                    ? 'Trực tuyến'
-                    : statusShortLabel}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (teacherSettings.voiceEnabled) {
+                        stopTutorVoice();
+                        updateTeacherSettings({ voiceEnabled: false });
+                      } else {
+                        updateTeacherSettings({ voiceEnabled: true });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border cursor-pointer transition-colors"
+                    style={{
+                      borderColor: teacherSettings.voiceEnabled ? 'var(--accent)' : 'var(--border)',
+                      backgroundColor: teacherSettings.voiceEnabled ? 'var(--accent-soft)' : 'var(--card)',
+                      color: teacherSettings.voiceEnabled ? 'var(--accent-text)' : 'var(--text3)',
+                    }}
+                    title={
+                      teacherSettings.voiceEnabled
+                        ? 'Đang bật giọng giảng trực tiếp (bấm để tắt tự phát)'
+                        : 'Đang tắt tự phát giọng giảng (bấm để bật)'
+                    }
+                  >
+                    {teacherSettings.voiceEnabled ? (
+                      <Volume2 className="w-3 h-3" />
+                    ) : (
+                      <VolumeX className="w-3 h-3" />
+                    )}
+                    {teacherSettings.voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}
+                  </button>
+
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-1 rounded-lg border select-none"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                    title="Thầy Tấn Tài đang trực tuyến"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
+                    {statusShortLabel === 'Cài đặt AI' || /Gemini|AI/i.test(statusShortLabel)
+                      ? 'Trực tuyến'
+                      : statusShortLabel}
+                  </span>
+                </div>
               </div>
 
               {/* Compact, zero-clip Question Navigator & Progress Bar */}
@@ -2512,30 +2644,6 @@ export function ExamStudio({
               </div>
             </div>
 
-            {/* Active On-Paper Teacher Marks Sync Banner */}
-            {pdfTeacherMarks.length > 0 && (
-              <div
-                className="px-3.5 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 text-[11px]"
-                style={{
-                  borderColor: 'rgba(202, 138, 4, 0.3)',
-                  backgroundColor: 'rgba(254, 249, 195, 0.5)',
-                  color: '#92400E',
-                }}
-              >
-                <span className="inline-flex items-center gap-1 font-semibold truncate">
-                  <PenTool className="w-3 h-3 shrink-0" />
-                  Đã gạch {pdfTeacherMarks.length} vị trí trực tiếp trên đề ({paperMode === 'pdf' ? 'PDF' : 'Word'})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobilePane('paper')}
-                  className="font-bold underline shrink-0 cursor-pointer lg:hidden"
-                >
-                  Xem đề
-                </button>
-              </div>
-            )}
-
             {/* Main 1-on-1 Dialogue Feed */}
             {mode === 'mock' ? (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
@@ -2562,20 +2670,34 @@ export function ExamStudio({
                         }}
                       >
                         <div className="break-words">{renderRichChatText(msg.text)}</div>
-                        {msg.role === 'teacher' && (msg.latencyMs || msg.provider) ? (
-                          <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                            {msg.provider?.includes('pro') ||
-                            msg.provider?.includes('3.5-flash') ? (
-                              <span className="text-[10px] font-semibold" style={{ color: 'var(--accent-text)' }}>
-                                🧠 Pro
-                              </span>
-                            ) : msg.provider?.includes('flash') ? (
-                              <span className="text-[10px] font-semibold" style={{ color: 'var(--green-text)' }}>
-                                ⚡ Flash
-                              </span>
-                            ) : null}
+                        {msg.role === 'teacher' && (msg.spokenText || msg.latencyMs) ? (
+                          <div className="mt-2 pt-1.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)' }}>
+                            {msg.spokenText ? (
+                              <button
+                                type="button"
+                                onClick={() => void playTutorVoice(msg.id, msg.spokenText!)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 transition-colors"
+                                style={{
+                                  borderColor: voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--border)',
+                                  backgroundColor: voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--card)',
+                                  color: voicePlayingMsgId === msg.id ? '#fff' : 'var(--text2)',
+                                }}
+                                title="Nghe lời thầy giảng tóm tắt trực tiếp (không đọc lại bảng chat)"
+                              >
+                                {voiceLoadingMsgId === msg.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : voicePlayingMsgId === msg.id ? (
+                                  <Square className="w-2.5 h-2.5 fill-current" />
+                                ) : (
+                                  <Volume2 className="w-3 h-3" />
+                                )}
+                                {voicePlayingMsgId === msg.id ? 'Dừng giảng' : 'Nghe thầy giảng'}
+                              </button>
+                            ) : (
+                              <span />
+                            )}
                             {msg.latencyMs ? (
-                              <span className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                              <span className="text-[10px] tabular-nums" style={{ color: 'var(--text3)' }}>
                                 {msg.latencyMs < 1000 ? `${msg.latencyMs}ms` : `${(msg.latencyMs / 1000).toFixed(1)}s`}
                               </span>
                             ) : null}

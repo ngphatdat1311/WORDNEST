@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { classifyWordCefr } from '@/lib/cefr';
 import { buildGeminiThinkingConfig, GEMINI_FAST_MODELS } from '@/lib/ai-models';
 import { markGeminiKeyCooldown, pickSharedGeminiKey } from '@/lib/gemini-key-pool.server';
+import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
   getClientIp,
   getLemmaCandidates,
@@ -256,7 +257,8 @@ async function fetchDictionaryApi(
 async function enrichLookupWithGemini(
   word: string,
   needPhonetic: boolean,
-  needExamples: boolean
+  needExamples: boolean,
+  actor?: { id: string; username: string }
 ): Promise<{
   phonetic?: string;
   meaning?: string;
@@ -297,6 +299,18 @@ async function enrichLookupWithGemini(
       }
       if (!res.ok) continue;
       const data = await res.json();
+      const usage = extractGeminiUsageMetadata(data);
+      if (actor && usage) {
+        void recordAiTokenUsage({
+          userId: actor.id,
+          username: actor.username,
+          endpoint: 'lookup',
+          model,
+          promptTokens: usage.promptTokens,
+          completionTokens: usage.completionTokens,
+          totalTokens: usage.totalTokens,
+        });
+      }
       const rawText = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) continue;
@@ -394,7 +408,10 @@ export async function GET(request: NextRequest) {
       let posHint = trans.posHint;
 
       if (!phonetic || examples.length === 0) {
-        const enriched = await enrichLookupWithGemini(cleanWord, !phonetic, examples.length === 0);
+        const enriched = await enrichLookupWithGemini(cleanWord, !phonetic, examples.length === 0, {
+          id: auth.user.id,
+          username: auth.user.username,
+        });
         if (enriched) {
           if (!phonetic && enriched.phonetic) phonetic = enriched.phonetic;
           if (examples.length === 0 && enriched.examples && enriched.examples.length > 0) {

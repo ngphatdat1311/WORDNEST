@@ -27,6 +27,11 @@ import {
 } from '@/lib/exam-knowledge.server';
 import { SpeechFirstStreamParser } from '@/lib/tutor-stream-parser';
 import {
+  estimateTokensRough,
+  extractGeminiUsageMetadata,
+  recordAiTokenUsage,
+} from '@/lib/telemetry.server';
+import {
   getClientIp,
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
@@ -1200,17 +1205,22 @@ export async function POST(request: NextRequest) {
           .trim();
         const streamSystemPrompt = `${basePromptClean}
 
-ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc code fence, xuất ĐÚNG 3 thẻ theo thứ tự):
-<reply>Trả lời trực diện, tự nhiên và đầy đủ như Thầy Tấn Tài đang dạy kèm 1-1:
+ĐỊNH DẠNG STREAMING BẮT BUỘC (KHÔNG bọc code fence, xuất ĐÚNG 4 thẻ theo thứ tự):
+<reply>PHẦN GHI TRÊN BẢNG (hiển thị trong khung chat để học viên đọc và đối chiếu):
+- Trả lời trực diện, đầy đủ, mạch lạc như Thầy Tấn Tài đang dạy kèm 1-1:
 - Nếu là đề Nghe có file âm thanh đính kèm: CHÉP NGUYÊN VĂN tiếng Anh (Transcript) nghe được trong băng, DỊCH tiếng Việt sát nghĩa, phân tích từng phương án A/B/C/D và CHỐT ĐÁP ÁN ĐÚNG 100%.
 - Nếu là câu hỏi về từ vựng / thư mục / lịch sử học của học viên: trả lời chuẩn xác theo dữ liệu trong cơ sở dữ liệu đã nạp.
-- Trình bày mạch lạc bằng gạch đầu dòng, **in đậm từ khóa**, dễ đọc, không cắt cụt ý.</reply>
-<actions>[{"type":"highlight","anchorId":"...","quote":"...","color":"gold","label":"..."}]</actions>
+- Trình bày gọn gàng bằng gạch đầu dòng, **in đậm từ khóa**, dễ đọc, không cắt cụt ý.</reply>
+<voice>LỜI THẦY NÓI TRỰC TIẾP BẰNG GIỌNG NÓI (TUYỆT ĐỐI KHÔNG đọc lại y nguyên khung chat!):
+- Viết như lời giảng trực tiếp tự nhiên của thầy cô đang ngồi cạnh học viên (CHỈ 3–4 câu ngắn, 45–95 từ, đọc trong ~15–22 giây).
+- Nói thẳng vào điểm mấu chốt: nêu ngắn gọn từ khóa tiếng Anh quan trọng cần nghe/đọc, giải thích tự nhiên vì sao đáp án đúng thắng và 1 mẹo nhớ nhanh.
+- TUYỆT ĐỐI KHÔNG dùng dấu hoa thị, gạch đầu dòng, đánh số 1. 2. 3., không đọc "mở ngoặc A đóng ngoặc", không chào hỏi rườm rà hay giọng máy móc AI.</voice>
+<actions>[{"type":"highlight","anchorId":"...","quote":"cụm từ gốc in trong đoạn văn (nếu có)","color":"gold","label":"Dẫn chứng"}]</actions>
 <chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
 
         const streamUserPrompt = multimodalPrompts.userPrompt.replace(
           /Hãy trả về JSON[\s\S]*$/i,
-          'Hãy xuất ngay thẻ <reply>...</reply> trước, rồi tới <actions>[...]</actions> và <chips>[...]</chips>.'
+          'Hãy xuất ngay thẻ <reply>...</reply> trước, kế tiếp là <voice>...</voice> (lời giảng nói tự nhiên ngắn gọn khác với bảng chat), rồi <actions>[...]</actions> và <chips>[...]</chips>.'
         );
 
         const apiKey = geminiKeyRes.apiKey;
@@ -1285,6 +1295,7 @@ export async function POST(request: NextRequest) {
                 const reader = res.body.getReader();
                 const decoder = new TextDecoder();
                 let sseBuf = '';
+                let streamUsage: { promptTokens: number; completionTokens: number; totalTokens: number } | null = null;
 
                 while (true) {
                   const { done, value } = await reader.read();
@@ -1302,7 +1313,10 @@ export async function POST(request: NextRequest) {
                         candidates?: Array<{
                           content?: { parts?: Array<{ text?: string; thought?: boolean }> };
                         }>;
+                        usageMetadata?: Record<string, unknown>;
                       };
+                      const maybeUsage = extractGeminiUsageMetadata(chunkJson);
+                      if (maybeUsage) streamUsage = maybeUsage;
                       const piece = extractGeminiCandidateText(
                         chunkJson.candidates?.[0]?.content?.parts
                       );
@@ -1337,13 +1351,28 @@ export async function POST(request: NextRequest) {
                 }
 
                 if (sanitizedActions.length > 0 || fin.replyText) {
+                  const elapsedMs = Math.max(1, Date.now() - startedAt);
+                  const fallbackPromptToks = estimateTokensRough(streamSystemPrompt + streamUserPrompt);
+                  const fallbackCompToks = estimateTokensRough(fin.replyText + fin.voiceScript);
+                  void recordAiTokenUsage({
+                    userId: auth.user.id,
+                    username: auth.user.username,
+                    endpoint: 'exam-tutor',
+                    model,
+                    promptTokens: streamUsage?.promptTokens ?? fallbackPromptToks,
+                    completionTokens: streamUsage?.completionTokens ?? fallbackCompToks,
+                    totalTokens: streamUsage?.totalTokens ?? fallbackPromptToks + fallbackCompToks,
+                    latencyMs: elapsedMs,
+                  });
+
                   sendEvent({
                     type: 'done',
                     actions: sanitizedActions,
                     summaryText: fin.replyText || '',
+                    voiceScript: fin.voiceScript || '',
                     replyChips: sanitizeReplyChips(fin.chipsRaw),
                     provider: `gemini-stream:${model}`,
-                    latencyMs: Math.max(1, Date.now() - startedAt),
+                    latencyMs: elapsedMs,
                   });
                   succeeded = true;
                   break;

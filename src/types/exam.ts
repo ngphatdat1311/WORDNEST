@@ -174,6 +174,7 @@ export interface TeacherSettings {
   companionLevel: CompanionLevel;
   persona: TeacherPersonaId;
   voiceId?: TeacherVoiceId;
+  tutorVoiceId?: string;
   voicePresetV28?: boolean;
   vieneuVoice?: string;
   voiceEnabled: boolean;
