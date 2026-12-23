@@ -383,9 +383,14 @@ export function AppShell() {
           authenticated?: boolean;
           user?: PublicAuthUser | null;
           storageMode?: StorageBackendMode;
+          devAutoLogin?: boolean;
         };
         if (!active) return;
         const authedUser = data.authenticated && data.user ? data.user : null;
+        if (data.devAutoLogin) {
+          setSplashOpen(false);
+          setOnboardingDismissed(true);
+        }
         setAuthState({
           checking: false,
           user: authedUser,

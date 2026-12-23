@@ -204,13 +204,17 @@ export function pickDistractorWords(
   count = 3
 ): WordItem[] {
   const targetNorm = target.word.trim().toLowerCase();
-  const seen = new Set<string>([targetNorm]);
+  const targetMeaningNorm = target.meaning.trim().toLowerCase();
+  const seenWords = new Set<string>([targetNorm]);
+  const seenMeanings = new Set<string>(targetMeaningNorm ? [targetMeaningNorm] : []);
   const candidates: WordItem[] = [];
 
   for (const w of [...pool, ...CURATED_ARCADE_WORDS]) {
     const norm = w.word.trim().toLowerCase();
-    if (!norm || seen.has(norm) || !w.meaning.trim()) continue;
-    seen.add(norm);
+    const meaningNorm = w.meaning.trim().toLowerCase();
+    if (!norm || !meaningNorm || seenWords.has(norm) || seenMeanings.has(meaningNorm)) continue;
+    seenWords.add(norm);
+    seenMeanings.add(meaningNorm);
     candidates.push(w);
   }
 
@@ -285,4 +289,205 @@ export function maskWordInExample(example: string, word: string): string {
   if (!example.trim() || !word.trim()) return '';
   const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return example.replace(new RegExp(`\\b${escaped}[a-z]*\\b`, 'gi'), '________');
+}
+
+// ── 6. 3-Star Mastery Rating, Arcade XP/Rank & Daily Quests ─────────────────
+
+const STAR_THRESHOLDS: Record<ArcadeGameId, [number, number, number]> = {
+  wordle: [120, 350, 700],
+  match_rush: [160, 420, 850],
+  word_scramble: [250, 600, 1000],
+  boss_battle: [200, 650, 1350],
+  word_bomb: [150, 450, 900],
+  air_combat: [120, 360, 750],
+};
+
+export function computeGameStars(gameId: ArcadeGameId, score: number): 0 | 1 | 2 | 3 {
+  const [s1, s2, s3] = STAR_THRESHOLDS[gameId] || [150, 450, 900];
+  if (score >= s3) return 3;
+  if (score >= s2) return 2;
+  if (score >= s1) return 1;
+  return 0;
+}
+
+export function computeSessionXp(score: number, bestStreak: number): number {
+  if (score <= 0) return 10;
+  return Math.min(250, Math.max(15, Math.round(score / 8) + bestStreak * 4));
+}
+
+export interface ArcadeDailyQuests {
+  date: string; // YYYY-MM-DD
+  gamesPlayed: number;
+  maxCombo: number;
+  correctWords: number;
+  claimedIds: string[];
+}
+
+export interface ArcadeProfile {
+  xp: number;
+  coins: number;
+  daily: ArcadeDailyQuests;
+}
+
+export interface ArcadeRankInfo {
+  level: number;
+  title: string;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  progressPct: number;
+}
+
+const ARCADE_PROFILE_KEY = 'wordnest-arcade-profile-v1';
+
+function todayDateKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function createEmptyDaily(date = todayDateKey()): ArcadeDailyQuests {
+  return { date, gamesPlayed: 0, maxCombo: 0, correctWords: 0, claimedIds: [] };
+}
+
+export function loadArcadeProfile(): ArcadeProfile {
+  const today = todayDateKey();
+  if (typeof window === 'undefined') {
+    return { xp: 0, coins: 0, daily: createEmptyDaily(today) };
+  }
+  try {
+    const raw = window.localStorage.getItem(ARCADE_PROFILE_KEY);
+    if (!raw) return { xp: 0, coins: 0, daily: createEmptyDaily(today) };
+    const parsed = JSON.parse(raw) as Partial<ArcadeProfile>;
+    const daily =
+      parsed.daily && parsed.daily.date === today
+        ? {
+            date: today,
+            gamesPlayed: Number(parsed.daily.gamesPlayed) || 0,
+            maxCombo: Number(parsed.daily.maxCombo) || 0,
+            correctWords: Number(parsed.daily.correctWords) || 0,
+            claimedIds: Array.isArray(parsed.daily.claimedIds) ? parsed.daily.claimedIds : [],
+          }
+        : createEmptyDaily(today);
+    return {
+      xp: Math.max(0, Number(parsed.xp) || 0),
+      coins: Math.max(0, Number(parsed.coins) || 0),
+      daily,
+    };
+  } catch {
+    return { xp: 0, coins: 0, daily: createEmptyDaily(today) };
+  }
+}
+
+function saveArcadeProfile(profile: ArcadeProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ARCADE_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export interface DailyQuestItem {
+  id: string;
+  label: string;
+  current: number;
+  target: number;
+  rewardXp: number;
+  done: boolean;
+}
+
+export function getDailyQuestItems(daily: ArcadeDailyQuests): DailyQuestItem[] {
+  return [
+    {
+      id: 'q_play2',
+      label: 'Chơi 2 ván bất kỳ',
+      current: Math.min(2, daily.gamesPlayed),
+      target: 2,
+      rewardXp: 40,
+      done: daily.gamesPlayed >= 2,
+    },
+    {
+      id: 'q_combo5',
+      label: 'Đạt chuỗi Combo x5',
+      current: Math.min(5, daily.maxCombo),
+      target: 5,
+      rewardXp: 50,
+      done: daily.maxCombo >= 5,
+    },
+    {
+      id: 'q_words15',
+      label: 'Ghi nhớ đúng 15 từ',
+      current: Math.min(15, daily.correctWords),
+      target: 15,
+      rewardXp: 60,
+      done: daily.correctWords >= 15,
+    },
+  ];
+}
+
+export function recordArcadeWordHit(correct: boolean): ArcadeProfile {
+  const profile = loadArcadeProfile();
+  if (correct) {
+    profile.daily.correctWords += 1;
+    profile.xp += 3;
+    profile.coins += 1;
+    const quests = getDailyQuestItems(profile.daily);
+    for (const q of quests) {
+      if (q.done && !profile.daily.claimedIds.includes(q.id)) {
+        profile.daily.claimedIds.push(q.id);
+        profile.xp += q.rewardXp;
+        profile.coins += Math.round(q.rewardXp / 2);
+      }
+    }
+    saveArcadeProfile(profile);
+  }
+  return profile;
+}
+
+export function recordArcadeSessionProgress(
+  score: number,
+  bestStreak: number
+): { profile: ArcadeProfile; xpEarned: number; newlyCompletedQuests: DailyQuestItem[] } {
+  const profile = loadArcadeProfile();
+  const xpEarned = computeSessionXp(score, bestStreak);
+  profile.xp += xpEarned;
+  profile.coins += Math.max(5, Math.round(xpEarned / 2));
+  profile.daily.gamesPlayed += 1;
+  profile.daily.maxCombo = Math.max(profile.daily.maxCombo, bestStreak);
+
+  const newlyCompletedQuests: DailyQuestItem[] = [];
+  for (const q of getDailyQuestItems(profile.daily)) {
+    if (q.done && !profile.daily.claimedIds.includes(q.id)) {
+      profile.daily.claimedIds.push(q.id);
+      profile.xp += q.rewardXp;
+      profile.coins += Math.round(q.rewardXp / 2);
+      newlyCompletedQuests.push(q);
+    }
+  }
+  saveArcadeProfile(profile);
+  return { profile, xpEarned, newlyCompletedQuests };
+}
+
+const RANK_TITLES = [
+  'Cú Tập Sự',
+  'Cú Thám Hiểm',
+  'Cú Săn Từ',
+  'Hiệp Sĩ Ngôn Ngữ',
+  'Học Giả Đấu Trường',
+  'Cao Thủ Từ Vựng',
+  'Huyền Thoại WordNest',
+];
+
+export function computeArcadeRank(xp: number): ArcadeRankInfo {
+  const safeXp = Math.max(0, Math.floor(xp));
+  const XP_PER_LEVEL = 180;
+  const level = Math.floor(safeXp / XP_PER_LEVEL) + 1;
+  const currentLevelXp = safeXp % XP_PER_LEVEL;
+  const titleIdx = Math.min(RANK_TITLES.length - 1, Math.floor((level - 1) / 2));
+  return {
+    level,
+    title: RANK_TITLES[titleIdx],
+    currentLevelXp,
+    nextLevelXp: XP_PER_LEVEL,
+    progressPct: Math.min(100, Math.round((currentLevelXp / XP_PER_LEVEL) * 100)),
+  };
 }

@@ -1,29 +1,43 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Bomb,
-  BookOpen,
-  ChevronRight,
-  Clock,
-  Flame,
+  CheckCircle2,
   FolderOpen,
-  Gamepad2,
-  Puzzle,
-  Rocket,
+  Music,
+  Play,
   Sparkles,
-  Swords,
+  Star,
+  Target,
   Trophy,
-  Zap,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import {
+  type ArcadeBgmTheme,
+  isArcadeBgmEnabled,
+  isArcadeSfxMuted,
+  playArcadeSfx,
+  setArcadeBgmEnabled,
+  setArcadeSfxMuted,
+  startArcadeBgm,
+  stopArcadeBgm,
+} from '@/lib/arcade-sfx';
 import { isSrsDue } from '@/lib/srs';
 import {
   ARCADE_GAMES_META,
   type ArcadeGameId,
+  type ArcadeProfile,
   type ArcadeScoreBoard,
+  computeArcadeRank,
+  computeGameStars,
   CURATED_ARCADE_WORDS,
+  getDailyQuestItems,
+  loadArcadeProfile,
   loadArcadeScoreBoard,
   recordArcadeScore,
+  recordArcadeSessionProgress,
+  recordArcadeWordHit,
 } from '@/lib/vocab-arcade';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { WordItem } from '@/types/wordnest';
@@ -34,13 +48,71 @@ import { WordBombGame } from './game/WordBombGame';
 import { WordleVocabGame } from './game/WordleVocabGame';
 import { WordScrambleGame } from './game/WordScrambleGame';
 
-const GAME_ICONS: Record<ArcadeGameId, React.ComponentType<{ className?: string }>> = {
-  wordle: Sparkles,
-  match_rush: Zap,
-  word_scramble: Puzzle,
-  boss_battle: Swords,
-  word_bomb: Bomb,
-  air_combat: Rocket,
+interface GameCoverVisual {
+  coverSrc: string;
+  genre: string;
+  shortHook: string;
+  playBg: string;
+  playShadow: string;
+  glowRgba: string;
+  bgmTheme: ArcadeBgmTheme;
+}
+
+const GAME_COVER_VISUALS: Record<ArcadeGameId, GameCoverVisual> = {
+  wordle: {
+    coverSrc: '/images/games/wordle-cover.webp',
+    genre: 'Giải đố',
+    shortHook: 'Đoán từ bí mật trong 6 lượt',
+    playBg: '#16A34A',
+    playShadow: '#14532D',
+    glowRgba: 'rgba(34, 197, 94, 0.36)',
+    bgmTheme: 'cozy',
+  },
+  match_rush: {
+    coverSrc: '/images/games/match-rush-cover.webp',
+    genre: 'Tốc độ',
+    shortHook: 'Nối bóng bay siêu tốc 60 giây',
+    playBg: '#EA580C',
+    playShadow: '#7C2D12',
+    glowRgba: 'rgba(249, 115, 22, 0.36)',
+    bgmTheme: 'upbeat',
+  },
+  word_scramble: {
+    coverSrc: '/images/games/scramble-cover.webp',
+    genre: 'Phiêu lưu',
+    shortHook: 'Ghép chữ mở rương kho báu',
+    playBg: '#2563EB',
+    playShadow: '#1E3A8A',
+    glowRgba: 'rgba(59, 130, 246, 0.36)',
+    bgmTheme: 'cozy',
+  },
+  boss_battle: {
+    coverSrc: '/images/games/boss-rpg-cover.webp',
+    genre: 'Nhập vai RPG',
+    shortHook: 'Chinh phục 5 tầng Boss từ vựng',
+    playBg: '#DC2626',
+    playShadow: '#7F1D1D',
+    glowRgba: 'rgba(239, 68, 68, 0.38)',
+    bgmTheme: 'heroic',
+  },
+  word_bomb: {
+    coverSrc: '/images/games/word-bomb-cover.webp',
+    genre: 'Sinh tồn',
+    shortHook: 'Gỡ ngòi nổ trước khi hết giờ',
+    playBg: '#D97706',
+    playShadow: '#78350F',
+    glowRgba: 'rgba(245, 158, 11, 0.38)',
+    bgmTheme: 'upbeat',
+  },
+  air_combat: {
+    coverSrc: '/images/games/air-combat-cover.webp',
+    genre: 'Bắn súng',
+    shortHook: 'Phi thuyền bắn đĩa bay 60fps',
+    playBg: '#0D9488',
+    playShadow: '#134E4A',
+    glowRgba: 'rgba(20, 184, 166, 0.38)',
+    bgmTheme: 'heroic',
+  },
 };
 
 export function VocabArcadeView() {
@@ -55,6 +127,40 @@ export function VocabArcadeView() {
   const [activeGame, setActiveGame] = useState<ArcadeGameId | null>(null);
   const [sourceFilter, setSourceFilter] = useState<string>('auto');
   const [scoreBoard, setScoreBoard] = useState<ArcadeScoreBoard>(() => loadArcadeScoreBoard());
+  const [profile, setProfile] = useState<ArcadeProfile>(() => loadArcadeProfile());
+  const [muted, setMuted] = useState<boolean>(() => isArcadeSfxMuted());
+  const [bgmOn, setBgmOn] = useState<boolean>(() => isArcadeBgmEnabled());
+  const [questsOpen, setQuestsOpen] = useState(false);
+
+  // Sync soft cozy background music with active game mood & stop cleanly on exit
+  useEffect(() => {
+    const theme: ArcadeBgmTheme = activeGame ? GAME_COVER_VISUALS[activeGame].bgmTheme : 'cozy';
+    if (bgmOn) {
+      startArcadeBgm(theme);
+    } else {
+      stopArcadeBgm(false);
+    }
+  }, [activeGame, bgmOn]);
+
+  useEffect(() => {
+    return () => {
+      stopArcadeBgm(true);
+    };
+  }, []);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    setArcadeSfxMuted(next);
+    if (!next) playArcadeSfx('pop');
+  };
+
+  const toggleBgm = () => {
+    const next = !bgmOn;
+    setBgmOn(next);
+    setArcadeBgmEnabled(next);
+    playArcadeSfx('pop');
+  };
 
   const personalActiveWords = useMemo(
     () => words.filter((w) => !w.suspended && w.word.trim().length >= 2 && w.meaning.trim().length >= 2),
@@ -113,6 +219,9 @@ export function VocabArcadeView() {
       } else {
         recordActivity();
       }
+      if (correct) {
+        setProfile(recordArcadeWordHit(true));
+      }
     },
     [recordSpellingResult, recordActivity]
   );
@@ -122,8 +231,14 @@ export function VocabArcadeView() {
       const prevBest = scoreBoard[gameId]?.bestScore || 0;
       const updated = recordArcadeScore(gameId, score, streak);
       setScoreBoard(updated);
+      const prog = recordArcadeSessionProgress(score, streak);
+      setProfile(prog.profile);
       recordActivity();
-      if (score > prevBest && score > 0) {
+
+      if (prog.newlyCompletedQuests.length > 0) {
+        const q = prog.newlyCompletedQuests[0];
+        showToast(`Hoàn thành nhiệm vụ “${q.label}” (+${q.rewardXp} XP)!`, 'success');
+      } else if (score > prevBest && score > 0) {
         const meta = ARCADE_GAMES_META.find((g) => g.id === gameId);
         showToast(`Kỷ lục mới ở ${meta?.title || 'Game'}: ${score} điểm!`, 'success');
       }
@@ -151,27 +266,28 @@ export function VocabArcadeView() {
     [addWord, showToast]
   );
 
-  const totalBestScore = useMemo(() => {
-    let total = airCombatStats.bestScore || 0;
+  const rank = useMemo(() => computeArcadeRank(profile.xp), [profile.xp]);
+  const quests = useMemo(() => getDailyQuestItems(profile.daily), [profile.daily]);
+  const questsDoneCount = quests.filter((q) => q.done).length;
+
+  const totalStarsEarned = useMemo(() => {
+    let total = 0;
     for (const g of ARCADE_GAMES_META) {
-      if (g.id === 'air_combat') continue;
-      total += scoreBoard[g.id]?.bestScore || 0;
+      const best = g.id === 'air_combat' ? airCombatStats.bestScore || 0 : scoreBoard[g.id]?.bestScore || 0;
+      total += computeGameStars(g.id, best);
     }
     return total;
   }, [scoreBoard, airCombatStats.bestScore]);
 
-  const totalSessionsPlayed = useMemo(() => {
-    let total = airCombatStats.gamesPlayed || 0;
-    for (const g of ARCADE_GAMES_META) {
-      if (g.id === 'air_combat') continue;
-      total += scoreBoard[g.id]?.gamesPlayed || 0;
-    }
-    return total;
-  }, [scoreBoard, airCombatStats.gamesPlayed]);
-
-  // Render active game view
   if (activeGame === 'air_combat') {
-    return <AirCombatView onBackToHub={() => setActiveGame(null)} />;
+    return (
+      <AirCombatView
+        onBackToHub={() => setActiveGame(null)}
+        initialSourceFilter={effectiveSource}
+        onSaveWord={handleSaveCuratedWord}
+        onSessionFinish={(sc, st) => handleGameComplete('air_combat', sc, st)}
+      />
+    );
   }
 
   if (activeGame) {
@@ -196,122 +312,188 @@ export function VocabArcadeView() {
     );
   }
 
-  // Main 6-Game Arcade Hub
   return (
-    <div className="max-w-5xl mx-auto space-y-5" data-testid="vocab-arcade-hub">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--accent-text)' }}>
-            <Gamepad2 className="w-3.5 h-3.5" />
-            WordNest Arcade · 6 Tựa Game Học Từ Vựng
-          </div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
-            Đấu Trường Game Từ Vựng
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="vocab-arcade-hub">
+      {/* Compact Game Storefront Top Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-none">
+            Đấu Trường Game
           </h1>
-          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            Luyện nhớ sâu qua 6 chế độ chơi thịnh hành nhất — mọi lượt chơi đều tự động cập nhật tiến độ FSRS & chuỗi Streak của bạn.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+          {/* Compact Level & XP Pill */}
           <div
-            className="rounded-xl border px-3.5 py-2 flex items-center gap-2"
+            className="inline-flex items-center gap-2 rounded-full border px-3 py-1"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            title={`${rank.title} · ${rank.currentLevelXp}/${rank.nextLevelXp} XP để lên cấp ${rank.level + 1}`}
           >
-            <Trophy className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-            <div>
-              <div className="text-xs font-extrabold tabular-nums leading-none">{totalBestScore}</div>
-              <div className="text-[10px] mt-0.5" style={{ color: 'var(--text3)' }}>Tổng kỷ lục</div>
-            </div>
-          </div>
-          <div
-            className="rounded-xl border px-3.5 py-2 flex items-center gap-2"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <Flame className="w-4 h-4" style={{ color: '#D97706' }} />
-            <div>
-              <div className="text-xs font-extrabold tabular-nums leading-none">{totalSessionsPlayed}</div>
-              <div className="text-[10px] mt-0.5" style={{ color: 'var(--text3)' }}>Ván đã chơi</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Unified Vocabulary Source Selector */}
-      <div
-        className="rounded-2xl border p-4 space-y-2.5"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--text)' }}>
-            <FolderOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-            Nguồn từ vựng cho cả 6 game ({selectedWords.list.length} từ đang nạp)
-          </div>
-          {selectedWords.isCurated && (
-            <span
-              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-              style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
-            >
-              Đang dùng Kho mẫu 60 từ TOEIC · IELTS (có nút Lưu về từ điển)
+            <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: '#F59E0B' }} />
+            <span className="text-xs font-extrabold whitespace-nowrap" style={{ color: 'var(--text)' }}>
+              Lv.{rank.level}
             </span>
-          )}
+            <span className="text-[11px] font-semibold hidden md:inline" style={{ color: 'var(--text3)' }}>
+              {rank.title}
+            </span>
+            <div className="w-14 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{ width: `${Math.max(8, rank.progressPct)}%`, backgroundColor: '#F59E0B' }}
+              />
+            </div>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums" style={{ color: '#F59E0B' }}>
+              <Star className="w-3 h-3 fill-current" />
+              {totalStarsEarned}/18
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: 'all', label: `Từ điển của bạn (${personalActiveWords.length})`, disabled: personalActiveWords.length < 4 },
-            { id: 'due', label: `Đến hạn SRS (${dueCount})`, disabled: dueCount < 4 },
-            { id: 'hard', label: `Chưa thuộc (${unmasteredCount})`, disabled: unmasteredCount < 4 },
-            { id: 'curated', label: `Kho mẫu TOEIC · IELTS (${CURATED_ARCADE_WORDS.length})`, disabled: false },
-          ].map((opt) => {
-            const active = effectiveSource === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={opt.disabled}
-                onClick={() => setSourceFilter(opt.id)}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#FFFFFF' : 'var(--text2)',
-                }}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2 relative">
+          {/* Compact Inline Source Selector */}
+          <div
+            className="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <select
+              aria-label="Chọn bộ từ vựng cho game"
+              value={effectiveSource}
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                playArcadeSfx('pop');
+              }}
+              className="bg-transparent text-xs font-semibold outline-none cursor-pointer pr-1"
+              style={{ color: 'var(--text)' }}
+            >
+              <option value="all" disabled={personalActiveWords.length < 4}>
+                Từ điển của bạn ({personalActiveWords.length})
+              </option>
+              <option value="due" disabled={dueCount < 4}>
+                Đến hạn SRS ({dueCount})
+              </option>
+              <option value="hard" disabled={unmasteredCount < 4}>
+                Chưa thuộc ({unmasteredCount})
+              </option>
+              <option value="curated">
+                Kho TOEIC · IELTS ({CURATED_ARCADE_WORDS.length})
+              </option>
+              {folders.map((folder) => {
+                const count = folderCounts.get(folder.id) || 0;
+                return (
+                  <option key={folder.id} value={`folder:${folder.id}`} disabled={count < 4}>
+                    {folder.name} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
 
-          {folders.map((folder) => {
-            const count = folderCounts.get(folder.id) || 0;
-            const fid = `folder:${folder.id}`;
-            const active = effectiveSource === fid;
-            return (
-              <button
-                key={folder.id}
-                type="button"
-                disabled={count < 4}
-                onClick={() => setSourceFilter(fid)}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#FFFFFF' : 'var(--text2)',
-                }}
+          {/* Compact Daily Quests Button + Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setQuestsOpen((o) => !o);
+                playArcadeSfx('pop');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+              style={{
+                backgroundColor: questsDoneCount === 3 ? 'var(--green-soft)' : 'var(--card)',
+                borderColor: questsDoneCount === 3 ? '#16A34A' : 'var(--border)',
+                color: questsDoneCount === 3 ? '#15803D' : 'var(--text)',
+              }}
+            >
+              <Target className="w-3.5 h-3.5" style={{ color: questsDoneCount === 3 ? '#16A34A' : '#F59E0B' }} />
+              Nhiệm vụ {questsDoneCount}/3
+            </button>
+
+            {questsOpen && (
+              <div
+                className="absolute right-0 mt-2 w-72 rounded-2xl border p-3.5 shadow-xl z-30 space-y-2.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                {folder.name} ({count})
-              </button>
-            );
-          })}
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold" style={{ color: 'var(--text)' }}>
+                    Nhiệm vụ hôm nay
+                  </span>
+                  <span className="text-[11px] font-bold" style={{ color: '#F59E0B' }}>
+                    {profile.xp} XP
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {quests.map((q) => (
+                    <div
+                      key={q.id}
+                      className="rounded-xl border p-2.5 space-y-1.5"
+                      style={{
+                        backgroundColor: q.done ? 'var(--green-soft)' : 'var(--bg)',
+                        borderColor: q.done ? '#16A34A' : 'var(--border)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                        <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                          {q.done && <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />}
+                          {q.label}
+                        </span>
+                        <span className="text-[11px] font-extrabold shrink-0" style={{ color: '#D97706' }}>
+                          +{q.rewardXp} XP
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.round((q.current / q.target) * 100)}%`,
+                              backgroundColor: q.done ? '#16A34A' : '#F59E0B',
+                            }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-bold tabular-nums" style={{ color: 'var(--text3)' }}>
+                          {q.current}/{q.target}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Gentle Cozy BGM Toggle */}
+          <button
+            type="button"
+            onClick={toggleBgm}
+            title={bgmOn ? 'Tắt nhạc nền nhẹ' : 'Bật nhạc nền nhẹ'}
+            aria-label={bgmOn ? 'Tắt nhạc nền nhẹ' : 'Bật nhạc nền nhẹ'}
+            className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+            style={{
+              backgroundColor: bgmOn ? 'var(--amber-soft)' : 'var(--card)',
+              borderColor: bgmOn ? '#D97706' : 'var(--border)',
+              color: bgmOn ? 'var(--amber-text)' : 'var(--text3)',
+            }}
+          >
+            <Music className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{bgmOn ? 'Nhạc nhẹ' : 'Tắt nhạc'}</span>
+          </button>
+
+          {/* SFX Sound Toggle */}
+          <button
+            type="button"
+            onClick={toggleMute}
+            title={muted ? 'Bật hiệu ứng âm thanh' : 'Tắt hiệu ứng âm thanh'}
+            aria-label={muted ? 'Bật hiệu ứng âm thanh' : 'Tắt hiệu ứng âm thanh'}
+            className="rounded-xl border p-2 cursor-pointer transition-colors"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: '#22C55E' }} />}
+          </button>
         </div>
       </div>
 
-      {/* 3x2 Responsive Game Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 3x2 Full-Bleed Studio Game Cover Poster Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {ARCADE_GAMES_META.map((game) => {
-          const Icon = GAME_ICONS[game.id];
+          const visual = GAME_COVER_VISUALS[game.id];
           const rec =
             game.id === 'air_combat'
               ? {
@@ -320,87 +502,143 @@ export function VocabArcadeView() {
                   gamesPlayed: airCombatStats.gamesPlayed || 0,
                 }
               : scoreBoard[game.id];
+          const bestScore = rec?.bestScore || 0;
+          const stars = computeGameStars(game.id, bestScore);
 
           return (
             <div
               key={game.id}
               data-testid={`arcade-card-${game.id}`}
-              onClick={() => setActiveGame(game.id)}
-              className="group rounded-2xl border p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                playArcadeSfx('pop');
+                setActiveGame(game.id);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  playArcadeSfx('pop');
+                  setActiveGame(game.id);
+                }
+              }}
+              className="group relative aspect-[16/10] rounded-[22px] overflow-hidden cursor-pointer select-none transition-all duration-300 hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
+                backgroundColor: '#161310',
+                boxShadow: '0 10px 28px -10px rgba(0, 0, 0, 0.45)',
               }}
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
-                    style={{ backgroundColor: game.softBg, color: game.accentHex }}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-                    style={{ backgroundColor: game.softBg, color: game.accentHex }}
-                  >
-                    {game.trendBadge}
-                  </span>
-                </div>
+              {/* Full-Bleed Hand-Painted 2D Cartoon Game Key Art */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={visual.coverSrc}
+                alt={game.title}
+                loading="eager"
+                decoding="async"
+                className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+              />
 
-                <div>
-                  <h3 className="text-base font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-                    {game.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--text2)' }}>
-                    {game.tagline}
-                  </p>
-                </div>
+              {/* Subtle Inner Border Rim */}
+              <div
+                className="pointer-events-none absolute inset-0 rounded-[22px] transition-shadow duration-300"
+                style={{
+                  boxShadow: 'inset 0 0 0 1.5px rgba(255, 255, 255, 0.16)',
+                }}
+              />
 
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {/* Hover Glow Edge */}
+              <div
+                className="pointer-events-none absolute inset-0 rounded-[22px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                style={{
+                  boxShadow: `inset 0 0 0 2.5px ${visual.playBg}, 0 0 28px ${visual.glowRgba}`,
+                }}
+              />
+
+              {/* Top Overlay: Minimal Frosted Genre Pill & 3-Star Mastery / High Score */}
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                <span
+                  className="text-[11px] font-bold tracking-wide px-2.5 py-1 rounded-full text-white/95 backdrop-blur-md"
+                  style={{
+                    backgroundColor: 'rgba(15, 12, 10, 0.52)',
+                    border: '1px solid rgba(255, 255, 255, 0.16)',
+                  }}
+                >
+                  {visual.genre}
+                </span>
+
+                <div className="inline-flex items-center gap-1.5">
+                  {bestScore > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums px-2 py-1 rounded-full text-amber-300 backdrop-blur-md"
+                      style={{
+                        backgroundColor: 'rgba(15, 12, 10, 0.62)',
+                        border: '1px solid rgba(251, 191, 36, 0.35)',
+                      }}
+                    >
+                      <Trophy className="w-3 h-3" />
+                      {bestScore.toLocaleString()}
+                    </span>
+                  )}
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg border"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full backdrop-blur-md"
+                    style={{
+                      backgroundColor: 'rgba(15, 12, 10, 0.52)',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                    }}
+                    title={`Đạt ${stars}/3 sao`}
                   >
-                    <BookOpen className="w-3 h-3" />
-                    {game.skillFocus}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg border"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
-                  >
-                    <Clock className="w-3 h-3" />
-                    {game.durationLabel}
+                    {[1, 2, 3].map((s) => (
+                      <Star
+                        key={s}
+                        className="w-3 h-3"
+                        style={{
+                          color: s <= stars ? '#FACC15' : 'rgba(255,255,255,0.32)',
+                          fill: s <= stars ? '#FACC15' : 'none',
+                        }}
+                      />
+                    ))}
                   </span>
                 </div>
               </div>
 
+              {/* Bottom Cinematic Scrim + Title & Tactile Play CTA */}
               <div
-                className="pt-3 border-t flex items-center justify-between gap-2"
-                style={{ borderColor: 'var(--border)' }}
+                className="absolute inset-x-0 bottom-0 pt-14 pb-3.5 px-4 flex items-end justify-between gap-3"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(12, 10, 8, 0) 0%, rgba(12, 10, 8, 0.62) 48%, rgba(12, 10, 8, 0.92) 100%)',
+                }}
               >
-                <div className="text-[11px] font-semibold tabular-nums" style={{ color: 'var(--text3)' }}>
-                  {rec && rec.bestScore > 0 ? (
-                    <span className="inline-flex items-center gap-1" style={{ color: 'var(--text2)' }}>
-                      <Trophy className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-                      Kỷ lục: <strong>{rec.bestScore}</strong>
-                    </span>
-                  ) : (
-                    <span>Chưa có kỷ lục</span>
-                  )}
+                <div className="min-w-0">
+                  <h3
+                    className="text-[17px] font-extrabold tracking-tight text-white leading-tight truncate"
+                    style={{ textShadow: '0 2px 8px rgba(0, 0, 0, 0.65)' }}
+                  >
+                    {game.title}
+                  </h3>
+                  <p
+                    className="text-xs font-medium text-white/80 mt-0.5 truncate"
+                    style={{ textShadow: '0 1px 4px rgba(0, 0, 0, 0.7)' }}
+                  >
+                    {visual.shortHook}
+                  </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    playArcadeSfx('pop');
                     setActiveGame(game.id);
                   }}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-opacity group-hover:opacity-95"
-                  style={{ backgroundColor: game.accentHex, color: '#FFFFFF' }}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer transition-transform duration-150 group-hover:scale-105 active:translate-y-0.5"
+                  style={{
+                    backgroundColor: visual.playBg,
+                    boxShadow: `0 3px 0 ${visual.playShadow}, 0 6px 16px rgba(0, 0, 0, 0.35)`,
+                  }}
                 >
-                  Chơi ngay
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  Chơi
                 </button>
               </div>
             </div>

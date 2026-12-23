@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStorageMode } from '@/lib/auth-db.server';
-import { getAuthenticatedUser } from '@/lib/auth-session.server';
+import { getAuthenticatedUser, isLocalDevAutoLoginEnabled } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
       authenticated: Boolean(user),
       user,
       storageMode: getStorageMode(),
+      ...(isLocalDevAutoLoginEnabled() ? { devAutoLogin: true } : {}),
     });
   } catch (err) {
     console.error('[GET /api/auth/me]', err);

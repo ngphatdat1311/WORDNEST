@@ -3,8 +3,13 @@ import { describe, it } from 'node:test';
 import {
   ARCADE_GAMES_META,
   buildWordBombMask,
+  computeArcadeRank,
+  computeGameStars,
+  computeSessionXp,
+  createEmptyDaily,
   CURATED_ARCADE_WORDS,
   evaluateWordleGuess,
+  getDailyQuestItems,
   isSingleAlphaWord,
   maskWordInExample,
   pickDistractorWords,
@@ -72,5 +77,52 @@ describe('WordNest Vocab Arcade (6 Hot-Trend Vocabulary Games Engine)', () => {
 
     const masked = maskWordInExample('Green spaces help mitigate urban heat waves.', 'mitigate');
     assert.equal(masked, 'Green spaces help ________ urban heat waves.');
+  });
+
+  it('never picks distractors sharing the same Vietnamese meaning as the target word', () => {
+    const target = {
+      ...CURATED_ARCADE_WORDS[0],
+      id: 'w_fast',
+      word: 'fast',
+      meaning: 'nhanh chóng',
+    };
+    const synonym = {
+      ...CURATED_ARCADE_WORDS[1],
+      id: 'w_quick',
+      word: 'quick',
+      meaning: 'Nhanh Chóng',
+    };
+    const distractors = pickDistractorWords(target, [target, synonym], 3);
+    assert.equal(distractors.length, 3);
+    assert.ok(
+      distractors.every((d) => d.meaning.trim().toLowerCase() !== 'nhanh chóng'),
+      'Expected no distractor with duplicate Vietnamese meaning'
+    );
+    const uniqueMeanings = new Set([
+      target.meaning.trim().toLowerCase(),
+      ...distractors.map((d) => d.meaning.trim().toLowerCase()),
+    ]);
+    assert.equal(uniqueMeanings.size, 4);
+  });
+
+  it('computes 3-star ratings, XP ranks, and daily quest progress accurately', () => {
+    assert.equal(computeGameStars('wordle', 0), 0);
+    assert.equal(computeGameStars('wordle', 150), 1);
+    assert.equal(computeGameStars('wordle', 400), 2);
+    assert.equal(computeGameStars('wordle', 800), 3);
+
+    assert.ok(computeSessionXp(320, 5) >= 40);
+    const r0 = computeArcadeRank(0);
+    assert.equal(r0.level, 1);
+    const rHigh = computeArcadeRank(900);
+    assert.ok(rHigh.level >= 5);
+
+    const daily = createEmptyDaily('2026-12-24');
+    daily.gamesPlayed = 2;
+    daily.maxCombo = 6;
+    daily.correctWords = 10;
+    const quests = getDailyQuestItems(daily);
+    assert.equal(quests.length, 3);
+    assert.equal(quests.filter((q) => q.done).length, 2);
   });
 });

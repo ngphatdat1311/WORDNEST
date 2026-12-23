@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   computePasswordVersion,
   dbFindUserById,
+  dbListUsers,
+  getStorageMode,
   PublicAuthUser,
   SESSION_COOKIE_NAME,
   toPublicUser,
@@ -46,10 +48,27 @@ export function verifySameOriginRequest(req: NextRequest): NextResponse | null {
   return null;
 }
 
+export function isLocalDevAutoLoginEnabled(): boolean {
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.WORDNEST_DEV_AUTO_LOGIN === '1' &&
+    getStorageMode() === 'local_file'
+  );
+}
+
 export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuthUser | null> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const payload = verifySessionToken(token);
-  if (!payload) return null;
+  if (!payload) {
+    // Strictly local-dev opt-in preview bypass: impossible in production builds (`NODE_ENV === 'production'`)
+    // and never permitted against Cloudflare D1.
+    if (isLocalDevAutoLoginEnabled()) {
+      const users = await dbListUsers();
+      const learner = users.find((u) => u.role === 'learner' && !u.disabled);
+      if (learner) return toPublicUser(learner);
+    }
+    return null;
+  }
   const record = await dbFindUserById(payload.uid);
   if (!record || record.disabled) return null;
   // Revoke any old session immediately when the user's password has been changed/reset

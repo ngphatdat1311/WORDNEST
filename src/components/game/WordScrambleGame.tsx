@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -14,14 +14,26 @@ import {
   Trophy,
   Volume2,
 } from 'lucide-react';
-import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
+import { duckArcadeBgmTemporarily, playArcadeSfx } from '@/lib/arcade-sfx';
+import { speakEnglish, vibrateLight } from '@/lib/speech';
 import {
+  computeGameStars,
+  computeSessionXp,
   CURATED_ARCADE_WORDS,
   isSingleAlphaWord,
   maskWordInExample,
-  scrambleWordLetters,
 } from '@/lib/vocab-arcade';
 import type { WordItem } from '@/types/wordnest';
+import {
+  type CartoonParticle,
+  type CartoonPopupText,
+  drawTreasureIslandScene,
+  INK,
+  type OwlMood,
+  spawnBurstParticles,
+  stepAndDrawParticles,
+} from './cartoon-art';
+import { GameReviewStrip } from './GameReviewStrip';
 import type { ArcadeGameProps } from './WordleVocabGame';
 
 const TOTAL_ROUNDS = 10;
@@ -40,7 +52,9 @@ export function WordScrambleGame({
 }: ArcadeGameProps) {
   const pool = useMemo(() => {
     const valid = words.filter((w) => isSingleAlphaWord(w.word, 4, 10));
-    return valid.length >= 4 ? valid : CURATED_ARCADE_WORDS.filter((w) => isSingleAlphaWord(w.word, 4, 10));
+    return valid.length >= 4
+      ? valid
+      : CURATED_ARCADE_WORDS.filter((w) => isSingleAlphaWord(w.word, 4, 10));
   }, [words]);
 
   const buildDeck = useCallback((): WordItem[] => {
@@ -68,30 +82,133 @@ export function WordScrambleGame({
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong' | 'skipped'>('idle');
   const [finished, setFinished] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [missedWords, setMissedWords] = useState<WordItem[]>([]);
+  const [practicedWords, setPracticedWords] = useState<WordItem[]>([]);
 
   const currentWord = deck[roundIdx] || pool[0];
   const targetUpper = currentWord.word.trim().toUpperCase();
 
+  // 60fps 2D Cartoon Tropical Treasure Island & Sailing Owl Canvas
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const animRef = useRef<{
+    displayRound: number;
+    targetRound: number;
+    owlMood: OwlMood;
+    chestOpen: boolean;
+    particles: CartoonParticle[];
+    popups: CartoonPopupText[];
+  }>({
+    displayRound: 0,
+    targetRound: 0,
+    owlMood: 'idle',
+    chestOpen: false,
+    particles: [],
+    popups: [],
+  });
+
+  useEffect(() => {
+    animRef.current.targetRound = finished ? TOTAL_ROUNDS - 1 : roundIdx;
+    if (finished) {
+      animRef.current.chestOpen = true;
+      animRef.current.owlMood = 'cheering';
+    }
+  }, [roundIdx, finished]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    const W = 880;
+    const H = 195;
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const t = now / 1000;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const st = animRef.current;
+      // Smooth boat sailing interpolation
+      st.displayRound += (st.targetRound - st.displayRound) * Math.min(1, dt * 4.5);
+
+      drawTreasureIslandScene(
+        ctx,
+        W,
+        H,
+        st.displayRound,
+        TOTAL_ROUNDS,
+        st.owlMood,
+        st.chestOpen,
+        t
+      );
+
+      stepAndDrawParticles(ctx, st.particles, st.popups, dt);
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+    };
+  }, []);
+
+  // Stable tile IDs tied to character index in targetUpper so clicking "Xáo chữ"
+  // only reorders the visual tray and NEVER mutates already-picked answer letters!
   const tiles: TileItem[] = useMemo(() => {
-    const letters = scrambleWordLetters(targetUpper, (roundIdx + 1) * 37 + shuffleSeed * 13);
-    return letters.map((letter, idx) => ({ id: idx, letter }));
+    const baseTiles: TileItem[] = targetUpper.split('').map((letter, idx) => ({ id: idx, letter }));
+    if (baseTiles.length <= 1) return baseTiles;
+    const out = [...baseTiles];
+    let s = Math.max(1, (roundIdx + 1) * 37 + shuffleSeed * 13);
+    for (let i = out.length - 1; i > 0; i--) {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      const j = s % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    // Guarantee scrambled order differs from original when >= 2 distinct characters exist
+    const allSame = baseTiles.every((t) => t.letter === baseTiles[0].letter);
+    if (!allSame && out.map((t) => t.letter).join('') === targetUpper) {
+      const firstDiff = out.findIndex((t) => t.letter !== out[0].letter);
+      if (firstDiff > 0) {
+        [out[0], out[firstDiff]] = [out[firstDiff], out[0]];
+      }
+    }
+    return out;
   }, [targetUpper, roundIdx, shuffleSeed]);
 
   const answerText = useMemo(
-    () =>
-      pickedIds
-        .map((id) => tiles.find((t) => t.id === id)?.letter || '')
-        .join(''),
+    () => pickedIds.map((id) => tiles.find((t) => t.id === id)?.letter || '').join(''),
     [pickedIds, tiles]
   );
 
   const advanceRound = useCallback(
     (nextScore: number, nextBestCombo: number) => {
+      if (wrongTimerRef.current) {
+        clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       if (roundIdx + 1 >= TOTAL_ROUNDS) {
         setFinished(true);
+        animRef.current.chestOpen = true;
+        animRef.current.owlMood = 'cheering';
+        spawnBurstParticles(animRef.current.particles, 750, 110, 28, ['#FACC15', '#FB923C', '#22C55E', '#38BDF8'], 'star', 240);
+        playArcadeSfx('victory');
         onGameComplete(nextScore, nextBestCombo);
         try {
-          confetti({ particleCount: 65, spread: 70, origin: { y: 0.65 } });
+          confetti({ particleCount: 80, spread: 75, origin: { y: 0.65 } });
         } catch {
           // ignore
         }
@@ -101,13 +218,16 @@ export function WordScrambleGame({
         setHintsUsed(0);
         setFeedback('idle');
         setSavedNotice(false);
+        animRef.current.owlMood = 'idle';
+        animRef.current.chestOpen = false;
+        playArcadeSfx('splash');
       }
     },
     [roundIdx, onGameComplete]
   );
 
   const evaluateAnswer = useCallback(
-    (nextPicked: number[]) => {
+    (nextPicked: number[], hintsCount = hintsUsed) => {
       if (nextPicked.length !== targetUpper.length) return;
       const formed = nextPicked
         .map((id) => tiles.find((t) => t.id === id)?.letter || '')
@@ -115,28 +235,49 @@ export function WordScrambleGame({
       if (formed === targetUpper) {
         const nextCombo = combo + 1;
         const nextBest = Math.max(bestCombo, nextCombo);
-        const earned = Math.max(30, 80 + nextCombo * 15 - hintsUsed * 15);
+        const perfectBonus = hintsCount === 0 ? 25 : 0;
+        const earned = Math.max(30, 80 + nextCombo * 15 + perfectBonus - hintsCount * 15);
         const nextScore = score + earned;
         setCombo(nextCombo);
         setBestCombo(nextBest);
         setScore(nextScore);
         setSolvedCount((c) => c + 1);
+        setPracticedWords((prev) => [currentWord, ...prev].slice(0, 12));
         setFeedback('correct');
-        playChime('success');
+        animRef.current.owlMood = 'cheering';
+        animRef.current.chestOpen = true;
+        const boatX = 70 + ((880 - 285) * roundIdx) / (TOTAL_ROUNDS - 1);
+        spawnBurstParticles(animRef.current.particles, boatX, 110, perfectBonus ? 24 : 18, ['#FACC15', '#38BDF8', '#22C55E'], 'star', 190);
+        animRef.current.popups.push({
+          x: boatX + 10,
+          y: 78,
+          vy: -55,
+          text: perfectBonus ? `★ HOÀN HẢO +${earned}!` : `+${earned} VÀNG!`,
+          color: '#FEF08A',
+          life: 1.05,
+          maxLife: 1.05,
+          scale: perfectBonus ? 1.15 : 1.05,
+        });
+        playArcadeSfx(perfectBonus ? 'crit' : 'coin', nextCombo);
+        duckArcadeBgmTemporarily(1200);
         speakEnglish(currentWord.word);
         onWordResult(currentWord, true);
       } else {
         setCombo(0);
         setFeedback('wrong');
-        playChime('error');
+        animRef.current.owlMood = 'shocked';
+        playArcadeSfx('bonk');
         vibrateLight(25);
-        setTimeout(() => {
+        if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = setTimeout(() => {
+          wrongTimerRef.current = null;
           setPickedIds([]);
           setFeedback('idle');
+          animRef.current.owlMood = 'idle';
         }, 480);
       }
     },
-    [targetUpper, tiles, combo, bestCombo, hintsUsed, score, currentWord, onWordResult]
+    [targetUpper, tiles, combo, bestCombo, hintsUsed, score, roundIdx, currentWord, onWordResult]
   );
 
   const handlePickTile = useCallback(
@@ -144,7 +285,7 @@ export function WordScrambleGame({
       if (feedback !== 'idle' || pickedIds.includes(tileId)) return;
       const next = [...pickedIds, tileId];
       setPickedIds(next);
-      vibrateLight(8);
+      playArcadeSfx('pop');
       evaluateAnswer(next);
     },
     [feedback, pickedIds, evaluateAnswer]
@@ -153,6 +294,7 @@ export function WordScrambleGame({
   const handleRemoveSlot = useCallback(
     (slotIdx: number) => {
       if (feedback !== 'idle') return;
+      playArcadeSfx('pop');
       setPickedIds((prev) => prev.filter((_, idx) => idx !== slotIdx));
     },
     [feedback]
@@ -160,7 +302,6 @@ export function WordScrambleGame({
 
   const handleHint = useCallback(() => {
     if (feedback !== 'idle') return;
-    // Find first slot that doesn't match targetUpper yet
     let prefixLen = 0;
     while (prefixLen < pickedIds.length) {
       const ch = tiles.find((t) => t.id === pickedIds[prefixLen])?.letter;
@@ -174,21 +315,33 @@ export function WordScrambleGame({
     );
     if (!matchTile) return;
     const next = [...validPrefix, matchTile.id];
-    setHintsUsed((h) => h + 1);
+    const nextHints = hintsUsed + 1;
+    setHintsUsed(nextHints);
     setPickedIds(next);
-    vibrateLight(10);
-    evaluateAnswer(next);
-  }, [feedback, pickedIds, tiles, targetUpper, evaluateAnswer]);
+    playArcadeSfx('coin', 0);
+    evaluateAnswer(next, nextHints);
+  }, [feedback, pickedIds, tiles, targetUpper, hintsUsed, evaluateAnswer]);
 
   const handleSkip = () => {
     if (feedback !== 'idle') return;
+    if (wrongTimerRef.current) {
+      clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     setCombo(0);
+    setMissedWords((prev) => [currentWord, ...prev].slice(0, 12));
     setFeedback('skipped');
+    animRef.current.owlMood = 'nervous';
+    duckArcadeBgmTemporarily(1200);
     speakEnglish(currentWord.word);
     onWordResult(currentWord, false);
   };
 
   const handleRestart = () => {
+    if (wrongTimerRef.current) {
+      clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     setDeck(buildDeck());
     setRoundIdx(0);
     setPickedIds([]);
@@ -197,12 +350,17 @@ export function WordScrambleGame({
     setBestCombo(0);
     setSolvedCount(0);
     setHintsUsed(0);
+    setMissedWords([]);
+    setPracticedWords([]);
     setFeedback('idle');
     setFinished(false);
     setSavedNotice(false);
+    animRef.current.displayRound = 0;
+    animRef.current.targetRound = 0;
+    animRef.current.owlMood = 'idle';
+    animRef.current.chestOpen = false;
   };
 
-  // Physical keyboard typing support
   useEffect(() => {
     if (finished) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -222,12 +380,18 @@ export function WordScrambleGame({
       if (e.key === 'Backspace') {
         e.preventDefault();
         setPickedIds((prev) => prev.slice(0, -1));
-      } else if (/^[a-zA-Z]$/.test(e.key)) {
-        const up = e.key.toUpperCase();
-        const avail = tiles.find((t) => t.letter === up && !pickedIds.includes(t.id));
-        if (avail) {
-          e.preventDefault();
-          handlePickTile(avail.id);
+      } else {
+        const up = /^[a-zA-Z]$/.test(e.key)
+          ? e.key.toUpperCase()
+          : /^Key([A-Z])$/.test(e.code)
+            ? e.code.slice(3)
+            : '';
+        if (up) {
+          const avail = tiles.find((t) => t.letter === up && !pickedIds.includes(t.id));
+          if (avail) {
+            e.preventDefault();
+            handlePickTile(avail.id);
+          }
         }
       }
     };
@@ -241,70 +405,70 @@ export function WordScrambleGame({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBackToHub}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer active:translate-y-0.5"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)', boxShadow: '0 3px 0 var(--border)' }}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Đấu Trường
           </button>
           <div>
-            <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-1.5">
-              <Puzzle className="w-4 h-4" style={{ color: '#4F5D95' }} />
-              Xếp Chữ Phá Đảo
+            <h2 className="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-1.5">
+              <Puzzle className="w-4 h-4" style={{ color: '#0284C7' }} />
+              Đảo Kho Báu Xếp Chữ
             </h2>
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-              Vòng {Math.min(roundIdx + 1, TOTAL_ROUNDS)}/{TOTAL_ROUNDS} · Bấm gạch chữ hoặc gõ trực tiếp
+              Hải trình {Math.min(roundIdx + 1, TOTAL_ROUNDS)}/{TOTAL_ROUNDS} · Bấm gạch gỗ hoặc gõ phím để căng buồm!
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <div
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold tabular-nums"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <Flame className="w-3.5 h-3.5" style={{ color: '#D97706' }} />
+            <Flame className="w-3.5 h-3.5" style={{ color: '#EA580C' }} />
             Combo x{combo}
           </div>
           <div
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold tabular-nums"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <Trophy className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+            <Trophy className="w-3.5 h-3.5" style={{ color: '#F59E0B' }} />
             {score}
           </div>
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-        <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{
-            width: `${((roundIdx + (finished ? 1 : 0)) / TOTAL_ROUNDS) * 100}%`,
-            backgroundColor: '#4F5D95',
-          }}
+      {/* 60fps 2D Cartoon Tropical Ocean & Sailing Owl Canvas! */}
+      <div
+        className="rounded-2xl overflow-hidden border-[3px] shadow-md"
+        style={{ borderColor: INK }}
+      >
+        <canvas
+          ref={canvasRef}
+          className="w-full h-[155px] sm:h-[190px] block"
         />
       </div>
 
       {!finished ? (
         <div
-          className="rounded-2xl border p-5 sm:p-6 space-y-6"
+          className="rounded-2xl border-2 p-5 sm:p-6 space-y-5"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           {/* Clue Card */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-1.5">
             <div className="inline-flex items-center gap-2">
               <span
-                className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg"
+                style={{ backgroundColor: '#E0F2FE', color: '#0369A1' }}
               >
                 {currentWord.type || 'vocab'} · {targetUpper.length} chữ cái
               </span>
@@ -314,7 +478,7 @@ export function WordScrambleGame({
                 </span>
               )}
             </div>
-            <div className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text)' }}>
+            <div className="text-lg sm:text-xl font-black" style={{ color: 'var(--text)' }}>
               {currentWord.meaning}
             </div>
             {maskedEx && (
@@ -324,7 +488,7 @@ export function WordScrambleGame({
             )}
           </div>
 
-          {/* Answer Slots */}
+          {/* 3D Treasure Answer Slots */}
           <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
             {Array.from({ length: targetUpper.length }, (_, idx) => {
               const ch = answerText[idx] || '';
@@ -333,25 +497,36 @@ export function WordScrambleGame({
                   key={idx}
                   type="button"
                   onClick={() => ch && handleRemoveSlot(idx)}
-                  className="w-10 h-11 sm:w-12 sm:h-13 rounded-xl border-2 font-bold text-lg sm:text-xl inline-flex items-center justify-center transition-all cursor-pointer"
+                  className="w-10 h-11 sm:w-12 sm:h-12 rounded-xl border-2 font-black text-lg sm:text-xl inline-flex items-center justify-center transition-all cursor-pointer active:translate-y-0.5"
                   style={{
                     backgroundColor:
                       feedback === 'correct'
-                        ? 'var(--green-soft)'
+                        ? '#22C55E'
                         : feedback === 'wrong'
-                          ? 'rgba(220,38,38,0.12)'
+                          ? '#EF4444'
                           : ch
-                            ? 'var(--accent-soft)'
+                            ? '#FDE68A'
                             : 'var(--bg)',
                     borderColor:
                       feedback === 'correct'
-                        ? '#2E7D5B'
+                        ? '#15803D'
                         : feedback === 'wrong'
-                          ? '#DC2626'
+                          ? '#991B1B'
                           : ch
-                            ? 'var(--accent)'
+                            ? '#B45309'
                             : 'var(--border)',
-                    color: feedback === 'correct' ? '#2E7D5B' : 'var(--text)',
+                    boxShadow:
+                      feedback === 'correct'
+                        ? '0 4px 0 #15803D'
+                        : ch
+                          ? '0 4px 0 #B45309'
+                          : '0 2px 0 var(--border)',
+                    color:
+                      feedback === 'correct' || feedback === 'wrong'
+                        ? '#FFFFFF'
+                        : ch
+                          ? '#78350F'
+                          : 'var(--text)',
                   }}
                 >
                   {feedback === 'skipped' ? targetUpper[idx] : ch}
@@ -360,7 +535,7 @@ export function WordScrambleGame({
             })}
           </div>
 
-          {/* Scrambled Letter Tiles */}
+          {/* Chunky 3D Wooden Cartoon Letter Tiles */}
           <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
             {tiles.map((tile) => {
               const used = pickedIds.includes(tile.id);
@@ -370,11 +545,12 @@ export function WordScrambleGame({
                   type="button"
                   disabled={used || feedback !== 'idle'}
                   onClick={() => handlePickTile(tile.id)}
-                  className="w-11 h-12 sm:w-12 sm:h-13 rounded-xl border-2 font-bold text-base sm:text-lg inline-flex items-center justify-center cursor-pointer transition-all active:scale-95 disabled:opacity-25 disabled:cursor-default shadow-xs"
+                  className="w-11 h-12 sm:w-12 sm:h-13 rounded-xl border-2 font-black text-base sm:text-lg inline-flex items-center justify-center cursor-pointer transition-all active:translate-y-1 disabled:opacity-20 disabled:cursor-default"
                   style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
+                    backgroundColor: '#FEF3C7',
+                    borderColor: '#92400E',
+                    boxShadow: used ? 'none' : '0 4px 0 #92400E',
+                    color: '#78350F',
                   }}
                 >
                   {tile.letter}
@@ -383,23 +559,25 @@ export function WordScrambleGame({
             })}
           </div>
 
-          {/* Controls OR Next Banner */}
           {feedback === 'idle' || feedback === 'wrong' ? (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => speakEnglish(currentWord.word)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer active:translate-y-0.5"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)', boxShadow: '0 3px 0 var(--border)' }}
               >
-                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                <Volume2 className="w-3.5 h-3.5" style={{ color: '#0284C7' }} />
                 Nghe phát âm
               </button>
               <button
                 type="button"
-                onClick={() => setShuffleSeed((s) => s + 1)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                onClick={() => {
+                  setShuffleSeed((s) => s + 1);
+                  playArcadeSfx('pop');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer active:translate-y-0.5"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)', boxShadow: '0 3px 0 var(--border)' }}
               >
                 <Shuffle className="w-3.5 h-3.5" />
                 Xáo chữ
@@ -407,8 +585,8 @@ export function WordScrambleGame({
               <button
                 type="button"
                 onClick={handleHint}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: 'var(--amber-soft)', borderColor: 'var(--border)', color: 'var(--amber-text)' }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer active:translate-y-0.5"
+                style={{ backgroundColor: '#FEF3C7', borderColor: '#D97706', color: '#92400E', boxShadow: '0 3px 0 #D97706' }}
               >
                 <Lightbulb className="w-3.5 h-3.5" />
                 Gợi ý 1 chữ
@@ -416,7 +594,7 @@ export function WordScrambleGame({
               <button
                 type="button"
                 onClick={handleSkip}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
               >
                 <SkipForward className="w-3.5 h-3.5" />
@@ -425,16 +603,16 @@ export function WordScrambleGame({
             </div>
           ) : (
             <div
-              className="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               style={{
                 backgroundColor: feedback === 'correct' ? 'var(--green-soft)' : 'var(--amber-soft)',
-                borderColor: feedback === 'correct' ? 'var(--green-border)' : 'var(--gold)',
+                borderColor: feedback === 'correct' ? '#16A34A' : '#D97706',
               }}
             >
               <div className="space-y-0.5">
-                <div className="text-sm font-bold" style={{ color: 'var(--text)' }}>
+                <div className="text-sm font-extrabold" style={{ color: 'var(--text)' }}>
                   {feedback === 'correct'
-                    ? `Chuẩn xác! “${currentWord.word}”`
+                    ? `Mở rương thành công! “${currentWord.word}”`
                     : `Đáp án chuẩn: “${currentWord.word}”`}
                 </div>
                 {currentWord.example && (
@@ -451,7 +629,7 @@ export function WordScrambleGame({
                       onSaveWord(currentWord);
                       setSavedNotice(true);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer"
                     style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   >
                     <BookmarkPlus className="w-3.5 h-3.5" />
@@ -461,10 +639,10 @@ export function WordScrambleGame({
                 <button
                   type="button"
                   onClick={() => advanceRound(score, bestCombo)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: '#FFFFFF' }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer active:translate-y-0.5"
+                  style={{ backgroundColor: '#0284C7', color: '#FFFFFF', boxShadow: '0 4px 0 #0369A1' }}
                 >
-                  {roundIdx + 1 >= TOTAL_ROUNDS ? 'Xem tổng kết' : 'Từ tiếp theo (Enter)'}
+                  {roundIdx + 1 >= TOTAL_ROUNDS ? 'Mở kho báu cuối!' : 'Ra khơi tiếp (Enter)'}
                 </button>
               </div>
             </div>
@@ -472,39 +650,46 @@ export function WordScrambleGame({
         </div>
       ) : (
         <div
-          className="rounded-2xl border p-8 text-center space-y-4"
+          className="rounded-2xl border-2 p-8 text-center space-y-4"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
-          <Trophy className="w-10 h-10 mx-auto" style={{ color: 'var(--gold)' }} />
-          <h3 className="text-xl font-bold">Hoàn thành {TOTAL_ROUNDS} vòng Xếp Chữ!</h3>
+          <Trophy className="w-11 h-11 mx-auto" style={{ color: '#F59E0B' }} />
+          <h3 className="text-xl font-black">Chinh phục Đảo Kho Báu ({TOTAL_ROUNDS}/{TOTAL_ROUNDS})!</h3>
           <div className="grid grid-cols-3 gap-3 max-w-md mx-auto">
-            <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <div className="text-lg font-bold tabular-nums" style={{ color: 'var(--accent-text)' }}>{score}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Tổng điểm</div>
+            <div className="rounded-xl border-2 p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <div className="text-xl font-black tabular-nums" style={{ color: '#0284C7' }}>{score}</div>
+              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Kho báu điểm</div>
             </div>
-            <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <div className="text-lg font-bold tabular-nums">{solvedCount}/{TOTAL_ROUNDS}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Giải thành công</div>
+            <div className="rounded-xl border-2 p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <div className="text-xl font-black tabular-nums">{solvedCount}/{TOTAL_ROUNDS}</div>
+              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Từ đã mở khóa</div>
             </div>
-            <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <div className="text-lg font-bold tabular-nums" style={{ color: '#D97706' }}>x{bestCombo}</div>
+            <div className="rounded-xl border-2 p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <div className="text-xl font-black tabular-nums" style={{ color: '#EA580C' }}>x{bestCombo}</div>
               <div className="text-[11px]" style={{ color: 'var(--text3)' }}>Chuỗi dài nhất</div>
             </div>
           </div>
+          <GameReviewStrip
+            stars={computeGameStars('word_scramble', score)}
+            xpEarned={computeSessionXp(score, bestCombo)}
+            missedWords={missedWords}
+            practicedWords={practicedWords}
+            onSaveWord={onSaveWord}
+          />
           <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               onClick={handleRestart}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)', color: '#FFFFFF' }}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer active:translate-y-0.5"
+              style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: `2px solid ${INK}`, boxShadow: `0 4px 0 ${INK}` }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Chơi lượt mới
+              Hải trình mới
             </button>
             <button
               type="button"
               onClick={onBackToHub}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 text-xs font-bold cursor-pointer"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               Chọn game khác

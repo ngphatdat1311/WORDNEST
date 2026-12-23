@@ -21,9 +21,10 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
+import { duckArcadeBgmTemporarily, playArcadeSfx } from '@/lib/arcade-sfx';
+import { speakEnglish, vibrateLight } from '@/lib/speech';
 import { isSrsDue } from '@/lib/srs';
-import { CURATED_ARCADE_WORDS } from '@/lib/vocab-arcade';
+import { computeGameStars, computeSessionXp, CURATED_ARCADE_WORDS } from '@/lib/vocab-arcade';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { WordItem } from '@/types/wordnest';
@@ -39,8 +40,19 @@ import {
   SPEED_MULTIPLIER,
   type SpeedPreset,
 } from './game/air-combat-renderer';
+import { GameReviewStrip } from './game/GameReviewStrip';
 
-export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}) {
+export function AirCombatView({
+  onBackToHub,
+  initialSourceFilter,
+  onSaveWord,
+  onSessionFinish,
+}: {
+  onBackToHub?: () => void;
+  initialSourceFilter?: string;
+  onSaveWord?: (word: WordItem) => void;
+  onSessionFinish?: (score: number, bestStreak: number) => void;
+} = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const stats = useWordNestStore((s) => s.airCombatStats);
@@ -48,7 +60,7 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
   const recordSpellingResult = useWordNestStore((s) => s.recordSpellingResult);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const [sourceFilter, setSourceFilter] = useState<string>('all');
+  const [sourceFilter, setSourceFilter] = useState<string>(() => initialSourceFilter || 'all');
   const [speedPreset, setSpeedPreset] = useState<SpeedPreset>('normal');
   const [expandedArena, setExpandedArena] = useState(false);
 
@@ -75,6 +87,7 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
   }, [allActiveWords]);
 
   const playableWords = useMemo(() => {
+    if (sourceFilter === 'curated') return CURATED_ARCADE_WORDS;
     let list = allActiveWords;
     if (sourceFilter === 'due') list = allActiveWords.filter((w) => isSrsDue(w));
     else if (sourceFilter === 'hard') list = allActiveWords.filter((w) => (w.mastery ?? 0) < 2);
@@ -82,8 +95,8 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
       const fid = sourceFilter.slice('folder:'.length);
       list = allActiveWords.filter((w) => w.folderIds?.includes(fid));
     }
-    // Always fall back cleanly to the curated 60-word TOEIC/IELTS pack if personal pool is empty
-    return list.length > 0 ? list : CURATED_ARCADE_WORDS;
+    // Always fall back cleanly to the curated TOEIC/IELTS pack if personal pool is empty
+    return list.length >= 2 ? list : CURATED_ARCADE_WORDS;
   }, [allActiveWords, sourceFilter]);
 
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
@@ -100,6 +113,11 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
   const [imeGuardEnabled, setImeGuardEnabled] = useState(true);
   const [lockedEnemy, setLockedEnemy] = useState<EnemyShip | null>(null);
   const [tapOptions, setTapOptions] = useState<WordItem[]>([]);
+  const [empCharges, setEmpCharges] = useState(1);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [missedWords, setMissedWords] = useState<WordItem[]>([]);
+  const [practicedWords, setPracticedWords] = useState<WordItem[]>([]);
+  const bestComboRef = useRef(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasSizeRef = useRef({ w: CANVAS_W, h: CANVAS_H, dpr: 1 });
@@ -176,13 +194,16 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
     };
     const primary = sessionWordsRef.current;
     const fallback = sessionFallbackWordsRef.current;
-    const pool = primary.length >= 4 ? primary : fallback.length >= 4 ? fallback : primary;
+    const pool = [...primary, ...fallback, ...CURATED_ARCADE_WORDS];
+    const usedWords = new Set<string>([target.word.trim().toLowerCase()]);
     const usedMeanings = new Set<string>([target.meaning.trim().toLowerCase()]);
     const others: WordItem[] = [];
-    for (const candidate of shuffleInPlace([...pool])) {
+    for (const candidate of shuffleInPlace(pool)) {
       if (candidate.id === target.id) continue;
+      const normWord = candidate.word.trim().toLowerCase();
       const normMeaning = candidate.meaning.trim().toLowerCase();
-      if (!normMeaning || usedMeanings.has(normMeaning)) continue;
+      if (!normWord || !normMeaning || usedWords.has(normWord) || usedMeanings.has(normMeaning)) continue;
+      usedWords.add(normWord);
       usedMeanings.add(normMeaning);
       others.push(candidate);
       if (others.length === 3) break;
@@ -245,19 +266,28 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
       spawnExplosion(enemy.x, enemy.y, enemy.isBoss ? '#DEB054' : '#7BC47F', enemy.isBoss ? 28 : 18);
 
       g.combo += 1;
+      if (g.combo > bestComboRef.current) {
+        bestComboRef.current = g.combo;
+        setBestCombo(g.combo);
+      }
       g.destroyed += 1;
+      if (g.destroyed % 6 === 0) {
+        setEmpCharges((c) => Math.min(3, c + 1));
+      }
       g.charsTyped += enemy.word.word.length;
       const pts = (enemy.isBoss ? 30 : 10) + Math.min(20, g.combo * 2);
       g.score += pts;
       const nextWave = Math.floor(g.destroyed / 6) + 1;
       if (nextWave > g.wave) {
         g.wave = nextWave;
-        playChime('complete');
+        playArcadeSfx('victory');
       } else {
-        playChime('success');
+        playArcadeSfx(enemy.isBoss ? 'crit' : 'coin', g.combo);
       }
       vibrateLight(18);
+      duckArcadeBgmTemporarily(1000);
       speakEnglish(enemy.word.word, 1.05);
+      setPracticedWords((prev) => [enemy.word, ...prev].slice(0, 12));
       if (!enemy.word.id.startsWith('arcade_')) {
         recordSpellingResult(enemy.word.id, true);
       }
@@ -293,11 +323,13 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
     setWpm(finalWpm);
     setPhase('gameover');
     recordAirCombatGame(g.score, g.wave, finalWpm, g.destroyed);
+    onSessionFinish?.(g.score, bestComboRef.current);
     if (g.score > stats.bestScore && g.score > 0) {
+      playArcadeSfx('victory');
       confetti({ particleCount: 70, spread: 70, origin: { y: 0.65 }, disableForReducedMotion: true });
       showToast(`Kỷ lục Không Chiến mới: ${g.score} điểm!`, 'success');
     }
-  }, [recordAirCombatGame, showToast, stats.bestScore]);
+  }, [recordAirCombatGame, onSessionFinish, showToast, stats.bestScore]);
 
   const startGame = () => {
     if (playableWords.length < 2) {
@@ -336,9 +368,53 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
     setTyped('');
     setLockedEnemy(null);
     setTapOptions([]);
+    setEmpCharges(1);
+    setBestCombo(0);
+    bestComboRef.current = 0;
+    setMissedWords([]);
+    setPracticedWords([]);
     setPhase('playing');
+    playArcadeSfx('victory');
     setTimeout(() => inputRef.current?.focus(), 60);
   };
+
+  const triggerEmpBlast = useCallback(() => {
+    const g = gameRef.current;
+    if (phase !== 'playing' || !g.running || empCharges <= 0 || g.enemies.length === 0) return;
+    setEmpCharges((c) => Math.max(0, c - 1));
+    playArcadeSfx('freeze');
+    const targets = [...g.enemies];
+    for (const enemy of targets) {
+      g.lasers.push({
+        id: g.nextId++,
+        x1: 0.5,
+        y1: 0.92,
+        x2: enemy.x,
+        y2: enemy.y,
+        alpha: 1,
+        color: '#38BDF8',
+      });
+      spawnExplosion(enemy.x, enemy.y, '#38BDF8', 22);
+      g.combo += 1;
+      g.destroyed += 1;
+      g.score += 18;
+    }
+    if (g.combo > bestComboRef.current) {
+      bestComboRef.current = g.combo;
+      setBestCombo(g.combo);
+    }
+    g.enemies = [];
+    g.lockedId = null;
+    typedRef.current = '';
+    setTyped('');
+    setScore(g.score);
+    setCombo(g.combo);
+    setDestroyed(g.destroyed);
+    setWave(Math.floor(g.destroyed / 6) + 1);
+    setLockedEnemy(null);
+    setTapOptions([]);
+    showToast(`Xung EMP quét sạch ${targets.length} đĩa bay UFO!`, 'success');
+  }, [phase, empCharges, showToast]);
 
   const pauseIfPlaying = useCallback(() => {
     const g = gameRef.current;
@@ -478,8 +554,9 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
           g.hp -= 1;
           g.combo = 0;
           spawnExplosion(e.x, 0.87, '#DF706B', 18);
-          playChime('error');
+          playArcadeSfx('hit');
           vibrateLight([40, 30, 40]);
+          setMissedWords((prev) => [e.word, ...prev].slice(0, 12));
           if (!e.word.id.startsWith('arcade_')) {
             recordSpellingResult(e.word.id, false);
           }
@@ -582,7 +659,7 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
     if (opt.id === target.word.id) {
       destroyEnemy(target);
     } else {
-      playChime('error');
+      playArcadeSfx('bonk');
       vibrateLight([25, 25, 25]);
       g.combo = 0;
       setCombo(0);
@@ -817,6 +894,17 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
                   >
                     Chưa thuộc ({unmasteredCount})
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSourceFilter('curated')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                      sourceFilter === 'curated'
+                        ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                        : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
+                    }`}
+                  >
+                    Kho TOEIC · IELTS ({CURATED_ARCADE_WORDS.length})
+                  </button>
                   {folders.map((folder) => {
                     const count = folderCounts.get(folder.id) || 0;
                     const key = `folder:${folder.id}`;
@@ -927,16 +1015,25 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
 
         {/* GAME OVER OVERLAY */}
         {phase === 'gameover' && (
-          <div className="absolute inset-0 bg-black/78 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white space-y-4">
-            <Shield className="w-12 h-12 text-[#DF706B]" />
+          <div className="absolute inset-0 bg-black/82 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center text-white space-y-3 overflow-y-auto">
+            <Shield className="w-10 h-10 text-[#DF706B] shrink-0" />
             <div>
               <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">Khiên đã vỡ!</h2>
               <p className="text-sm text-white/80 mt-1">
                 Điểm: <strong className="text-[#DEB054]">{score}</strong> · Hạ gục:{' '}
-                <strong>{destroyed}</strong> phi thuyền · Tốc độ: <strong>{wpm} WPM</strong>
+                <strong>{destroyed}</strong> đĩa bay · Tốc độ: <strong>{wpm} WPM</strong>
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="w-full max-w-md text-left">
+              <GameReviewStrip
+                stars={computeGameStars('air_combat', score)}
+                xpEarned={computeSessionXp(score, bestCombo)}
+                missedWords={missedWords}
+                practicedWords={practicedWords}
+                onSaveWord={onSaveWord}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={startGame}
@@ -973,6 +1070,21 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={empCharges <= 0}
+                    onClick={triggerEmpBlast}
+                    title="Quét sạch toàn bộ đĩa bay trên màn hình (+1 mỗi 6 đĩa bay)"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer disabled:opacity-40 transition-colors"
+                    style={{
+                      backgroundColor: empCharges > 0 ? '#0284C7' : 'var(--bg2)',
+                      borderColor: empCharges > 0 ? '#0284C7' : 'var(--border)',
+                      color: empCharges > 0 ? '#FFFFFF' : 'var(--text3)',
+                    }}
+                  >
+                    <Zap className="w-3 h-3" />
+                    EMP ({empCharges})
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setImeGuardEnabled((v) => !v)}
                     className="px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors"
                     style={{
@@ -1007,14 +1119,30 @@ export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent-text)' }}>
                   <Sparkles className="w-3.5 h-3.5" />
                   Chạm đúng từ tiếng Anh ứng với nghĩa:
                 </span>
-                <span className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
-                  {lockedEnemy ? `"${lockedEnemy.word.meaning}"` : '...'}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={empCharges <= 0}
+                    onClick={triggerEmpBlast}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                    style={{
+                      backgroundColor: empCharges > 0 ? '#0284C7' : 'var(--bg2)',
+                      borderColor: empCharges > 0 ? '#0284C7' : 'var(--border)',
+                      color: empCharges > 0 ? '#FFFFFF' : 'var(--text3)',
+                    }}
+                  >
+                    <Zap className="w-3 h-3" />
+                    EMP ({empCharges})
+                  </button>
+                  <span className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
+                    {lockedEnemy ? `"${lockedEnemy.word.meaning}"` : '...'}
+                  </span>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {tapOptions.map((opt) => (
