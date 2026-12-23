@@ -810,31 +810,52 @@ npx wrangler deploy`;
                 <Cloud className="w-4 h-4" style={{ color: 'var(--accent)' }} />
                 Kết nối Cloudflare D1 (5GB Miễn phí)
               </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(d1Commands);
-                  setCopiedD1(true);
-                  setTimeout(() => setCopiedD1(false), 1800);
-                }}
-                className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-              >
-                {copiedD1 ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                {copiedD1 ? 'Đã copy' : 'Copy lệnh'}
-              </button>
+              {overview?.storageMode !== 'cloudflare_d1' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(d1Commands);
+                    setCopiedD1(true);
+                    setTimeout(() => setCopiedD1(false), 1800);
+                  }}
+                  className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                >
+                  {copiedD1 ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  {copiedD1 ? 'Đã copy' : 'Copy lệnh'}
+                </button>
+              )}
             </div>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-              {overview?.storageMode === 'cloudflare_d1'
-                ? `Đang kết nối trực tiếp tới Cloudflare D1 Worker: ${overview.d1WorkerUrl}`
-                : 'Hiện đang chạy Local DB (data/wordnest-auth-db.json). Để chuyển sang Cloudflare D1 miễn phí 5GB không ngủ đông, chạy 6 lệnh dưới đây rồi thêm WORDNEST_D1_WORKER_URL & WORDNEST_D1_API_SECRET vào .env.local:'}
-            </p>
-            <pre
-              className="rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            >
-              {d1Commands}
-            </pre>
+            {overview?.storageMode === 'cloudflare_d1' ? (
+              <div
+                className="rounded-xl border p-3.5 text-xs space-y-1.5"
+                style={{
+                  backgroundColor: 'rgba(22,163,74,0.08)',
+                  borderColor: 'rgba(22,163,74,0.25)',
+                  color: '#15803D',
+                }}
+              >
+                <div className="font-semibold">✓ Đang hoạt động ổn định trên Cloudflare D1</div>
+                <div className="text-[11px] opacity-90 break-all">
+                  Worker Endpoint: <code className="font-mono">{overview.d1WorkerUrl}</code>
+                </div>
+                <div className="text-[11px] opacity-85">
+                  Hạn mức 5GB miễn phí vĩnh viễn · Không tự ngủ đông · Tự động tách dữ liệu riêng theo từng tài khoản.
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  Hiện đang chạy Local DB (data/wordnest-auth-db.json). Để chuyển sang Cloudflare D1 miễn phí 5GB không ngủ đông, chạy 6 lệnh dưới đây rồi thêm WORDNEST_D1_WORKER_URL &amp; WORDNEST_D1_API_SECRET vào .env.local:
+                </p>
+                <pre
+                  className="rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                >
+                  {d1Commands}
+                </pre>
+              </>
+            )}
           </div>
 
           <div

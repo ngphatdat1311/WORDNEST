@@ -9,7 +9,6 @@ import {
   Loader2,
   Lock,
   Moon,
-  Play,
   ShieldCheck,
   Sun,
   User,
@@ -25,7 +24,6 @@ interface LegacyDataSummary {
 interface LoginGateProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onReplayIntro: () => void;
   legacyDataSummary?: LegacyDataSummary | null;
   onLoginSuccess: (user: PublicAuthUser, storageMode: StorageBackendMode) => void;
 }
@@ -35,7 +33,6 @@ const REMEMBER_USER_KEY = 'wn_remembered_username_v1';
 export function LoginGate({
   theme,
   onToggleTheme,
-  onReplayIntro,
   legacyDataSummary,
   onLoginSuccess,
 }: LoginGateProps) {
@@ -102,22 +99,8 @@ export function LoginGate({
       className="min-h-dvh flex flex-col items-center justify-center px-4 py-8 relative overflow-hidden"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
-      {/* Subtle Top-Right Controls */}
+      {/* Subtle Top-Right Theme Control */}
       <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onReplayIntro}
-          className="px-3 h-9 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-opacity hover:opacity-85"
-          style={{
-            backgroundColor: 'var(--card)',
-            borderColor: 'var(--border)',
-            color: 'var(--text2)',
-          }}
-          title="Xem lại hiệu ứng mở ứng dụng"
-        >
-          <Play className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-          <span className="hidden sm:inline">Xem lại intro</span>
-        </button>
         <button
           type="button"
           onClick={onToggleTheme}
@@ -247,7 +230,7 @@ export function LoginGate({
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Ví dụ: hocvien1 hoặc admin"
+                  placeholder="Nhập tên đăng nhập"
                   className="w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm outline-none transition-colors"
                   style={{
                     backgroundColor: 'var(--bg)',

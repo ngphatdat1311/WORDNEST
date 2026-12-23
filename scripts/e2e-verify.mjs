@@ -124,12 +124,16 @@ async function run() {
       }
     });
 
-    // 0. Cinematic Splash Intro + Hard Invite-Only Login Gate (ZERO Sign-Up) + Admin DB Console
+    // 0. Cinematic Splash Intro (natural auto-dissolve, NO skip button!) + Hard Invite-Only Login Gate
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     const splash = page.locator('[data-testid="splash-intro"]');
     await splash.waitFor({ state: 'visible', timeout: 5000 });
-    await page.getByRole('button', { name: 'Bỏ qua' }).click();
-    await splash.waitFor({ state: 'hidden', timeout: 5000 });
+    assert.equal(
+      await page.getByRole('button', { name: /Bỏ qua/i }).count(),
+      0,
+      'Splash intro must not show a clunky Skip button'
+    );
+    await splash.waitFor({ state: 'hidden', timeout: 6000 });
 
     const loginGate = page.locator('[data-testid="login-gate"]');
     await loginGate.waitFor({ state: 'visible', timeout: 8000 });

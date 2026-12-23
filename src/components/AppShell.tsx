@@ -294,9 +294,6 @@ export function AppShell() {
       // ignore storage errors
     }
   }, []);
-  const handleReplayIntro = React.useCallback(() => {
-    setSplashOpen(true);
-  }, []);
 
   // ═══ STRICT INVITE-ONLY AUTH GATE (Cloudflare D1 / Local File DB) ═══
   const [authState, setAuthState] = useState<{
@@ -1042,7 +1039,6 @@ export function AppShell() {
         <LoginGate
           theme={theme}
           onToggleTheme={toggleTheme}
-          onReplayIntro={handleReplayIntro}
           legacyDataSummary={legacySummary}
           onLoginSuccess={handleLoginSuccess}
         />

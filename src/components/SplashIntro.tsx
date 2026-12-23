@@ -21,16 +21,12 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
 
   useEffect(() => {
     if (!open) return;
-    const totalMs = prefersReduced ? 650 : 2350;
+    const totalMs = prefersReduced ? 600 : 2100;
     const tDone = window.setTimeout(() => onFinish(), totalMs);
     return () => {
       window.clearTimeout(tDone);
     };
   }, [open, onFinish, prefersReduced]);
-
-  const handleSkip = () => {
-    onFinish();
-  };
 
   return (
     <AnimatePresence>
@@ -232,25 +228,11 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
                 style={{ originX: 0, background: 'linear-gradient(90deg, #C49A6C, #D4A853, #8FAE7A)' }}
-                transition={{ duration: prefersReduced ? 0.5 : 2.15, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: prefersReduced ? 0.45 : 1.9, ease: [0.16, 1, 0.3, 1] }}
                 className="h-full w-full rounded-full"
               />
             </div>
           </div>
-
-          {/* Subtle Skip Button */}
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-opacity hover:opacity-100 opacity-70 cursor-pointer"
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.08)',
-              borderColor: 'rgba(255,255,255,0.18)',
-              color: '#F5EDE0',
-            }}
-          >
-            Bỏ qua
-          </button>
         </motion.div>
       )}
     </AnimatePresence>
