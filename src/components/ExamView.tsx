@@ -263,6 +263,10 @@ export function ExamView() {
       connStatus?.localOpenAiReachable
   );
 
+  const keyedExamCount = allExams.filter((paper) =>
+    paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer))
+  ).length;
+
   return (
     <div className="space-y-4">
       {/* ═══ COMPACT CLEAN HEADER BAR ═══ */}
@@ -290,7 +294,7 @@ export function ExamView() {
                 className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                 style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
               >
-                {allExams.length} đề · {persona.name}
+                {allExams.length} đề · {keyedExamCount} có đáp án sách
               </span>
               {examUpdateInfo?.hasExamUpdate ? (
                 <button
@@ -559,12 +563,30 @@ export function ExamView() {
                         🎧 Audio
                       </span>
                     )}
-                    {paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)) && (
+                    {paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)) ? (
                       <span
+                        data-testid="badge-has-key"
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                         style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
                       >
                         ✓ Đáp án sách
+                      </span>
+                    ) : (
+                      <span
+                        data-testid="badge-no-key"
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'rgba(217,119,6,0.12)', color: '#B45309' }}
+                      >
+                        Chưa có đáp án
+                      </span>
+                    )}
+                    {!paper.latexUrl && !paper.isCustomPdf && (
+                      <span
+                        data-testid="badge-no-latex"
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'rgba(100,116,139,0.12)', color: 'var(--text3)' }}
+                      >
+                        Chưa nạp LaTeX
                       </span>
                     )}
                     <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>

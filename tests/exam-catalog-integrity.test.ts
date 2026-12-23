@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { DRIVE_LIBRARY_EXAMS } from '../src/lib/drive-exam-catalog.ts';
+import { OFFICIAL_EXAM_ANSWER_KEYS } from '../src/lib/exam-answer-keys.ts';
 import { ALLOWED_DRIVE_MEDIA } from '../src/lib/drive-media-allowlist.server.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -109,6 +110,36 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
         false,
         `Forbidden AGENTS.md file still exists: ${rel}`
       );
+    }
+  });
+
+  it('validates all 49 official publisher Answer Keys map to real exams with 100 valid A-D entries and zero fabricated keys', () => {
+    const examById = new Map(DRIVE_LIBRARY_EXAMS.map((e) => [e.id, e]));
+    const keyEntries = Object.entries(OFFICIAL_EXAM_ANSWER_KEYS);
+    assert.ok(keyEntries.length >= 49, `Expected >= 49 official book keys, got ${keyEntries.length}`);
+
+    for (const [examId, keyMap] of keyEntries) {
+      const exam = examById.get(examId);
+      assert.ok(exam, `Answer key references unknown exam id: ${examId}`);
+      const qNums = Object.keys(keyMap).map(Number);
+      assert.equal(qNums.length, 100, `${examId} expected 100 official answers, got ${qNums.length}`);
+      for (const n of qNums) {
+        assert.match(keyMap[n], /^[ABCD]$/, `${examId} Q${n} invalid answer: ${keyMap[n]}`);
+      }
+      const keyedQs = exam.questions.filter((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer));
+      assert.equal(keyedQs.length, 100, `${examId} expected 100 keyed questions attached`);
+    }
+
+    // Unkeyed exams must never fabricate AI-guessed answers
+    for (const exam of DRIVE_LIBRARY_EXAMS) {
+      if (!OFFICIAL_EXAM_ANSWER_KEYS[exam.id]) {
+        const fabricated = exam.questions.filter((q) => q.hasAnswerKey !== false || Boolean(q.correctAnswer));
+        assert.equal(
+          fabricated.length,
+          0,
+          `${exam.id} has no official key yet must have 0 fabricated answers`
+        );
+      }
     }
   });
 });

@@ -10,6 +10,18 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.5] - 2026-12-23
+
+- **Tích Hợp Toàn Bộ 4.900 Đáp Án Chính Thức Từ Sách Gốc (49/51 Bộ Đề TOEIC = 96.1%)**:
+  - Trích xuất 100% từ bảng đáp án chính thức của nhà xuất bản trong kho tài liệu Google Drive (tuyệt đối không dùng đáp án AI tự đoán): **ETS 2024** (LC + RC Test 1–10), **ETS 2022** (LC + RC), **ETS 2021** (LC + RC), **ETS 2020** (RC + đủ 10 đề LC Test 1–10), **ETS 2019** (LC + RC), **Sinagong 850 & 950** (Test 1–6 LC & Test 7–12 RC), **Hackers Practical 2023–2025**, **Hackers 1000 Book 2** (LC + RC), **Hackers 1000 Book 3** (LC + RC Test 1, 7, 10 khớp 100% từng câu `.tex`), **YBM Vol 1–3** (đủ LC + RC) và **YBM 550 / 650 / 750 LC**.
+  - Khi bấm **Nộp bài**, hệ thống tự chấm điểm thật, tô xanh câu đúng / đỏ câu sai kèm đáp án đúng của sách gốc và lưu vào Lịch sử thi.
+- **Hiển Thị Rõ Huy Hiệu Trạng Thái Ngay Ngoài Danh Sách Đề (`ExamView`)**:
+  - Mọi thẻ đề trên kệ sách đều gắn huy hiệu rõ ràng: **`✓ Đáp án sách`** (xanh lá) cho 49 đề đã có key chính thức, **`Chưa có đáp án`** (cam nhẹ) cho đề chưa có key gốc (`ETS 2026 LC/RC` và `8 đề IELTS`), và **`Chưa nạp LaTeX`** nếu thiếu đề chuẩn LaTeX (hiện 59/59 đề đã nạp đủ LaTeX).
+  - Bổ sung bộ đếm gọn trên thanh tiêu đề (`59 đề · 49 có đáp án sách`) và bài kiểm định tự động khóa toàn vẹn 49/49 bảng đáp án.
+- **Tăng Cường Ổn Định & Bảo Mật Từ Đợt Rà Soát Live**:
+  - Dọn sạch hoàn toàn thẻ XML `<en>` trong `SpeakingWritingStudio` và `/api/tutor-companion`.
+  - Chặn đầu vào chứa ký tự HTML/XSS (`< > { } [ ] ; = \`) tại `/api/lookup` với mã `HTTP 400`.
+
 ## [2.8.4] - 2026-12-23
 
 - **Khôi Phục 100% Động Cơ Gemini AI Thật (Dòng Gemini 3.5 + Khóa `AQ.` & `AIza`)**:
