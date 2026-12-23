@@ -266,6 +266,9 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     );
   }
+  if (/[<>{}[\];=\\]/.test(rawWord)) {
+    return NextResponse.json({ error: 'Từ không hợp lệ.' }, { status: 400 });
+  }
 
   // Preserve Unicode letters (e.g., café, résumé, cliché) while trimming surrounding punctuation
   const cleanWord = rawWord

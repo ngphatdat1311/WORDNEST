@@ -672,7 +672,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       {spResult.pronunciationTipsVi.map((tip, i) => (
                         <li key={i} className="flex items-start gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
-                          <span>{tip}</span>
+                          <span>{stripSpeechMarkup(tip)}</span>
                         </li>
                       ))}
                     </ul>
@@ -699,7 +699,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       </button>
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
-                      {spResult.band8Upgrade}
+                      {stripSpeechMarkup(spResult.band8Upgrade)}
                     </p>
                   </div>
                 )}
@@ -713,7 +713,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       <span className="font-bold block text-[11px]" style={{ color: 'var(--accent-text)' }}>
                         Câu hỏi nối tiếp từ Giám khảo:
                       </span>
-                      <span>{spResult.followUpQuestion}</span>
+                      <span>{stripSpeechMarkup(spResult.followUpQuestion)}</span>
                     </div>
                     <button
                       type="button"
@@ -895,13 +895,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                         >
                           <div className="line-through opacity-75" style={{ color: 'var(--red-text)' }}>
-                            {fix.original}
+                            {stripSpeechMarkup(fix.original)}
                           </div>
                           <div className="font-semibold" style={{ color: 'var(--green-text)' }}>
-                            → {fix.upgraded}
+                            → {stripSpeechMarkup(fix.upgraded)}
                           </div>
                           <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                            {fix.reasonVi}
+                            {stripSpeechMarkup(fix.reasonVi)}
                           </div>
                         </div>
                       ))}
@@ -918,7 +918,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       Đoạn mẫu nâng cấp Band 8.0+:
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
-                      {wrResult.band8SampleParagraph}
+                      {stripSpeechMarkup(wrResult.band8SampleParagraph)}
                     </p>
                   </div>
                 )}
