@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.6] - 2026-12-23
+
+- **Thiết Kế Lại Toàn Bộ Sơ Đồ Tư Duy Chuẩn Phong Cách XMind Web ([`XMindCanvas.tsx`](src/components/mindmap/XMindCanvas.tsx), [`xmind-layout.ts`](src/lib/xmind-layout.ts))**:
+  - Thay thế hoàn toàn kiểu liệt kê phân loại cũ bằng **Canvas vô cực nền chấm lưới (Dot-grid) chuẩn XMind** cho cả **Sơ đồ Từ vựng ([`VocabMindMap.tsx`](src/components/wordlist/VocabMindMap.tsx))** và **Sơ đồ Lộ trình Luyện đề ([`ExamRoadmapMindMap.tsx`](src/components/exam/ExamRoadmapMindMap.tsx))**.
+  - **2 chế độ bố cục chuyển 1 chạm**: **Cân bằng (XMind)** tỏa nhánh đều 2 bên Trái & Phải từ chủ đề trung tâm, và **Cây logic (Trái → Phải)** với đường cong Bézier hữu cơ phân màu theo từng nhánh lớn — đảm bảo tuyệt đối 0 chồng lấn thẻ.
+  - **Tương tác đầy đủ như XMind Web**: Kéo nền để di chuyển tự do (Pan), `Ctrl + cuộn` hoặc nút `− / +` phóng to thu nhỏ (28%–200%), thu vừa màn hình, về chủ đề trung tâm, nút thu/mở từng nhánh (`−` / `+N`) ngay mép nút, chế độ **Toàn màn hình**, thẻ Chi tiết nổi (nghe phát âm / mở Flashcard / lưu đề / bắt đầu học kèm AI) và xuất 1 chạm ra **PNG 2x, SVG, Markdown (`.md`)**.
+
 ## [2.10.5] - 2026-12-23
 
 - **Sửa Triệt Để 2 Lỗi Thực Tế Trong Phòng Luyện Đề AI (Ghim Sai Câu & Cắt Cụt Lời Giảng)**:

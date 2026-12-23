@@ -2,15 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  Award,
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
-  Download,
   GraduationCap,
-  Play,
   Timer,
 } from 'lucide-react';
+import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
+import type { PositionedXMindNode, XMindNodeInput } from '@/lib/xmind-layout';
 import type { ExamAttemptSummary, ExamPaper } from '@/types/exam';
 
 interface BookGroupCard {
@@ -50,7 +49,6 @@ function classifyBookTier(book: BookGroupCard): string {
     return 'ielts-2';
   }
 
-  // TOEIC progressive difficulty tiers
   if (id.includes('550') || id.includes('2019') || id.includes('2020')) return 'toeic-1';
   if (
     id.includes('650') ||
@@ -75,14 +73,6 @@ function classifyBookTier(book: BookGroupCard): string {
   return 'toeic-2';
 }
 
-function escapeXml(s: string): string {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 export function ExamRoadmapMindMap({
   bookCards,
   savedExamIds,
@@ -92,7 +82,14 @@ export function ExamRoadmapMindMap({
   onToast,
 }: ExamRoadmapMindMapProps) {
   const [trackView, setTrackView] = useState<'toeic_lr' | 'ielts_academic'>('toeic_lr');
-  const [selectedBookKey, setSelectedBookKey] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedTestIdx, setSelectedTestIdx] = useState(0);
+
+  const savedSet = useMemo(() => new Set(savedExamIds), [savedExamIds]);
+  const completedExamIds = useMemo(
+    () => new Set(examHistory.map((h) => h.examId)),
+    [examHistory]
+  );
 
   const tiers = useMemo<RoadmapTier[]>(() => {
     const definitions: Array<Omit<RoadmapTier, 'books'>> = [
@@ -100,7 +97,7 @@ export function ExamRoadmapMindMap({
         id: 'toeic-1',
         track: 'toeic_lr',
         step: 'Chặng 1',
-        title: 'Nền tảng & Làm quen cấu trúc',
+        title: 'Nền tảng & Cấu trúc',
         targetBand: '300 → 550+',
         color: '#15803D',
         advice: 'Luyện phản xạ nghe cơ bản và nắm chắc Part 5–6 bằng bộ ETS 2019–2020 & YBM 550.',
@@ -109,34 +106,34 @@ export function ExamRoadmapMindMap({
         id: 'toeic-2',
         track: 'toeic_lr',
         step: 'Chặng 2',
-        title: 'Tăng tốc tốc độ & Từ vựng bẫy',
+        title: 'Tăng tốc & Từ vựng bẫy',
         targetBand: '550 → 750+',
-        color: '#1D4ED8',
+        color: '#2563EB',
         advice: 'Nâng tốc độ đọc Part 7 và làm quen paraphrase thực tế với ETS 2021–2022 & YBM Vol 1–2.',
       },
       {
         id: 'toeic-3',
         track: 'toeic_lr',
         step: 'Chặng 3',
-        title: 'Bứt phá chuẩn đề thi thật',
+        title: 'Bứt phá chuẩn thi thật',
         targetBand: '750 → 850+',
-        color: '#9333EA',
+        color: '#7C3AED',
         advice: 'Cày sát đề thật ETS 2024 (đủ 10 đề RC + LC), Sinagong 850 & Hackers Book 2.',
       },
       {
         id: 'toeic-4',
         track: 'toeic_lr',
         step: 'Chặng 4',
-        title: 'Chinh phục đỉnh cao & Đề khó',
+        title: 'Chinh phục đỉnh cao',
         targetBand: '850 → 950+',
-        color: '#B45309',
-        advice: 'Rèn độ chính xác dưới áp lực cao với ETS 2026, Hackers 2023–2025/Book 3, YBM Vol 3 & Sinagong 950.',
+        color: '#D97706',
+        advice: 'Rèn độ chính xác dưới áp lực cao với ETS 2026, Hackers Book 3, YBM Vol 3 & Sinagong 950.',
       },
       {
         id: 'ielts-1',
         track: 'ielts_academic',
         step: 'Chặng 1',
-        title: 'Xây nền Academic cơ bản',
+        title: 'Nền Academic cơ bản',
         targetBand: 'Band 4.0 → 5.0',
         color: '#15803D',
         advice: 'Làm quen dạng bài Listening & Reading học thuật với Cambridge Mindset Foundation.',
@@ -145,18 +142,18 @@ export function ExamRoadmapMindMap({
         id: 'ielts-2',
         track: 'ielts_academic',
         step: 'Chặng 2',
-        title: 'Vững chiến thuật từng dạng bài',
+        title: 'Chiến thuật từng dạng',
         targetBand: 'Band 5.0 → 6.5',
-        color: '#1D4ED8',
+        color: '#2563EB',
         advice: 'Luyện chuyên sâu T/F/NG, Matching Headings & Multiple Choice với Mindset 1–2 & Complete IELTS 5.0–6.5.',
       },
       {
         id: 'ielts-3',
         track: 'ielts_academic',
         step: 'Chặng 3',
-        title: 'Tăng tốc Band cao học thuật',
+        title: 'Tăng tốc Band cao',
         targetBand: 'Band 6.5 → 7.5+',
-        color: '#9333EA',
+        color: '#7C3AED',
         advice: 'Xử lý đoạn đọc chuyên sâu & suy luận nâng cao với Mindset 3 & Complete IELTS 6.5–7.5.',
       },
     ];
@@ -170,290 +167,244 @@ export function ExamRoadmapMindMap({
       .filter((t) => t.books.length > 0);
   }, [bookCards, trackView]);
 
-  const selectedBook = useMemo(() => {
-    for (const t of tiers) {
-      const found = t.books.find((b) => b.key === selectedBookKey);
-      if (found) return found;
-    }
-    return tiers[0]?.books[0] || null;
-  }, [tiers, selectedBookKey]);
-
-  const handleExportRoadmapSvg = () => {
-    const width = 980;
-    let y = 90;
-    const chunks: string[] = [];
+  const bookMap = useMemo(() => {
+    const m = new Map<string, { book: BookGroupCard; tier: RoadmapTier }>();
     for (const tier of tiers) {
-      const startY = y;
-      const boxH = Math.max(66, Math.ceil(tier.books.length / 2) * 38 + 26);
-      chunks.push(
-        `<rect x="44" y="${startY}" width="240" height="${boxH}" rx="14" fill="${tier.color}"/>`,
-        `<text x="62" y="${startY + 26}" font-size="12" font-weight="700" fill="rgba(255,255,255,0.85)">${escapeXml(tier.step)} · ${escapeXml(tier.targetBand)}</text>`,
-        `<text x="62" y="${startY + 46}" font-size="14" font-weight="700" fill="#FFFFFF">${escapeXml(tier.title)}</text>`
-      );
-      tier.books.forEach((b, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const bx = 340 + col * 305;
-        const by = startY + 8 + row * 38;
-        const midX = 312;
-        const title = (b.groupName || b.tests[0].title).slice(0, 34);
-        chunks.push(
-          `<path d="M 284 ${startY + boxH / 2} C ${midX} ${startY + boxH / 2}, ${midX} ${by + 15}, ${bx} ${by + 15}" fill="none" stroke="${tier.color}" stroke-width="1.6" stroke-opacity="0.45"/>`,
-          `<rect x="${bx}" y="${by}" width="290" height="30" rx="9" fill="#FFFFFF" stroke="#E5DEC9"/>`,
-          `<text x="${bx + 12}" y="${by + 19}" font-size="12" font-weight="600" fill="#29221A">${escapeXml(title)}</text>`
-        );
-      });
-      y += boxH + 24;
+      for (const b of tier.books) {
+        m.set(b.key, { book: b, tier });
+      }
     }
-    const height = y + 20;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#FAF6EE">
-<rect width="100%" height="100%" fill="#FAF6EE"/>
-<text x="44" y="42" font-size="22" font-weight="700" fill="#29221A">WordNest — Lộ Trình Luyện Đề ${trackView === 'toeic_lr' ? 'TOEIC (300 → 950+)' : 'IELTS Academic (4.0 → 7.5+)'}</text>
-<text x="44" y="64" font-size="12.5" fill="#6E655A">Đi theo thứ tự từng chặng để tối ưu điểm số nhanh nhất</text>
-${chunks.join('\n')}
-</svg>`;
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `wordnest-roadmap-${trackView}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast('Đã xuất sơ đồ lộ trình luyện đề (SVG)!', 'success');
+    return m;
+  }, [tiers]);
+
+  const tierMap = useMemo(() => new Map(tiers.map((t) => [t.id, t])), [tiers]);
+
+  const rootNode = useMemo<XMindNodeInput>(() => {
+    const totalBooks = tiers.reduce((acc, t) => acc + t.books.length, 0);
+    const totalTests = tiers.reduce(
+      (acc, t) => acc + t.books.reduce((s, b) => s + b.tests.length, 0),
+      0
+    );
+
+    return {
+      id: `roadmap-root-${trackView}`,
+      label: trackView === 'toeic_lr' ? 'Lộ Trình TOEIC' : 'Lộ Trình IELTS',
+      sublabel:
+        trackView === 'toeic_lr'
+          ? `300 → 950+ · ${totalBooks} bộ (${totalTests} đề)`
+          : `Band 4.0 → 7.5+ · ${totalBooks} bộ (${totalTests} đề)`,
+      color: '#8C6B43',
+      children: tiers.map((tier) => ({
+        id: `tier:${tier.id}`,
+        label: `${tier.step} · ${tier.title}`,
+        sublabel: `Mục tiêu ${tier.targetBand}`,
+        badge: `${tier.books.length} bộ`,
+        color: tier.color,
+        meta: { tierId: tier.id },
+        children: tier.books.map((book) => {
+          const sample = book.tests[0];
+          const label = book.groupName || sample.title;
+          const isSaved = savedSet.has(book.key);
+          const doneCount = book.tests.filter((t) => completedExamIds.has(t.id)).length;
+          const hasKeys = book.tests.some((t) =>
+            t.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer?.trim()))
+          );
+          const skillTag = sample.skill === 'listening' ? 'Nghe' : 'Đọc';
+
+          return {
+            id: `book:${book.key}`,
+            label,
+            sublabel: `${skillTag} · ${book.tests.length > 1 ? `${book.tests.length} đề` : `${sample.questions.length} câu`}${
+              hasKeys ? ' · Đáp án sách' : ''
+            }`,
+            badge:
+              doneCount > 0
+                ? `Đã làm ${doneCount}`
+                : isSaved
+                  ? 'Của tôi'
+                  : undefined,
+            badgeTone: doneCount > 0 ? 'green' : isSaved ? 'amber' : 'muted',
+            meta: { bookKey: book.key, tierId: tier.id },
+          };
+        }),
+      })),
+    };
+  }, [tiers, trackView, savedSet, completedExamIds]);
+
+  const handleSelectNode = (node: PositionedXMindNode | null) => {
+    setSelectedNodeId(node?.id || null);
+    setSelectedTestIdx(0);
   };
 
   return (
-    <div data-testid="exam-roadmap-mindmap" className="space-y-4">
-      {/* Header & Track Switcher */}
-      <div
-        className="rounded-2xl border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        <div className="flex items-center gap-1.5 flex-wrap">
+    <XMindCanvas
+      testId="exam-roadmap-mindmap"
+      root={rootNode}
+      defaultLayout="balanced"
+      exportFilename={`wordnest-roadmap-${trackView}`}
+      selectedNodeId={selectedNodeId}
+      onSelectNode={handleSelectNode}
+      onToast={onToast}
+      toolbarLeft={
+        <div
+          className="inline-flex rounded-xl p-0.5 border text-xs"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
           <button
             type="button"
-            onClick={() => setTrackView('toeic_lr')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer"
+            onClick={() => {
+              setTrackView('toeic_lr');
+              setSelectedNodeId(null);
+            }}
+            className="px-3 py-1 rounded-lg font-semibold cursor-pointer transition-colors"
             style={{
-              backgroundColor: trackView === 'toeic_lr' ? 'var(--accent)' : 'var(--bg)',
-              borderColor: trackView === 'toeic_lr' ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: trackView === 'toeic_lr' ? 'var(--accent)' : 'transparent',
               color: trackView === 'toeic_lr' ? '#fff' : 'var(--text2)',
             }}
           >
-            Lộ trình TOEIC (300 → 950+)
+            TOEIC (300 → 950+)
           </button>
           <button
             type="button"
-            onClick={() => setTrackView('ielts_academic')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer"
+            onClick={() => {
+              setTrackView('ielts_academic');
+              setSelectedNodeId(null);
+            }}
+            className="px-3 py-1 rounded-lg font-semibold cursor-pointer transition-colors"
             style={{
-              backgroundColor: trackView === 'ielts_academic' ? 'var(--accent)' : 'var(--bg)',
-              borderColor: trackView === 'ielts_academic' ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: trackView === 'ielts_academic' ? 'var(--accent)' : 'transparent',
               color: trackView === 'ielts_academic' ? '#fff' : 'var(--text2)',
             }}
           >
-            Lộ trình IELTS (4.0 → 7.5+)
+            IELTS (4.0 → 7.5+)
           </button>
         </div>
+      }
+      renderInspector={(node) => {
+        const bookKey = typeof node.meta?.bookKey === 'string' ? node.meta.bookKey : null;
+        const tierId = typeof node.meta?.tierId === 'string' ? node.meta.tierId : null;
 
-        <button
-          type="button"
-          onClick={handleExportRoadmapSvg}
-          className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-        >
-          <Download className="w-3.5 h-3.5" />
-          Xuất sơ đồ (SVG)
-        </button>
-      </div>
+        if (bookKey && bookMap.has(bookKey)) {
+          const { book, tier } = bookMap.get(bookKey)!;
+          const activeTest = book.tests[selectedTestIdx] || book.tests[0];
+          const label = book.groupName || activeTest.title;
+          const isSaved = savedSet.has(book.key);
+          const isDone = completedExamIds.has(activeTest.id);
 
-      {/* Selected Book Quick Action Dock */}
-      {selectedBook && (
-        <div
-          className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--accent)' }}
-        >
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-              >
-                {selectedBook.tests[0].badge}
-              </span>
-              <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                {selectedBook.tests.length > 1
-                  ? `${selectedBook.tests.length} đề`
-                  : `${selectedBook.tests[0].durationMin} phút · ${selectedBook.tests[0].questions.length} câu`}
-              </span>
-            </div>
-            <h3 className="font-semibold text-sm sm:text-base truncate">
-              {selectedBook.groupName || selectedBook.tests[0].title}
-            </h3>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                onToggleSave(
-                  selectedBook.key,
-                  selectedBook.groupName || selectedBook.tests[0].title
-                )
-              }
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: savedExamIds.includes(selectedBook.key)
-                  ? 'var(--accent-soft)'
-                  : 'var(--bg)',
-                borderColor: savedExamIds.includes(selectedBook.key)
-                  ? 'var(--accent)'
-                  : 'var(--border)',
-                color: savedExamIds.includes(selectedBook.key)
-                  ? 'var(--accent)'
-                  : 'var(--text)',
-              }}
-            >
-              {savedExamIds.includes(selectedBook.key) ? (
-                <>
-                  <BookmarkCheck className="w-3.5 h-3.5" /> Đã lưu Của tôi
-                </>
-              ) : (
-                <>
-                  <Bookmark className="w-3.5 h-3.5" /> Lưu vào Của tôi
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onStartExam(selectedBook.tests[0], 'tutor')}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              Học kèm AI
-            </button>
-            <button
-              type="button"
-              onClick={() => onStartExam(selectedBook.tests[0], 'mock')}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            >
-              <Timer className="w-3.5 h-3.5" />
-              Thi thử
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Progressive Tier-by-Tier Visual Mind Map Tree */}
-      <div className="relative space-y-4">
-        {tiers.map((tier, idx) => {
-          const completedInTier = tier.books.filter((b) =>
-            b.tests.some((t) => examHistory.some((h) => h.examId === t.id))
-          ).length;
           return (
-            <div
-              key={tier.id}
-              className="rounded-2xl border p-4 sm:p-5 relative overflow-hidden"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              {/* Left accent spine */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-1.5"
-                style={{ backgroundColor: tier.color }}
-              />
+            <div className="pr-6 space-y-2.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-md text-white"
+                  style={{ backgroundColor: tier.color }}
+                >
+                  {tier.step} · {tier.targetBand}
+                </span>
+                {isDone && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md"
+                    style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    Đã hoàn thành
+                  </span>
+                )}
+              </div>
 
-              <div className="pl-2.5 space-y-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white"
-                        style={{ backgroundColor: tier.color }}
-                      >
-                        {tier.step} · {tier.targetBand}
-                      </span>
-                      <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
-                        {completedInTier}/{tier.books.length} bộ đã luyện
-                      </span>
-                    </div>
-                    <h3 className="font-serif-display text-base sm:text-lg font-bold mt-1">
-                      {tier.title}
-                    </h3>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
-                      {tier.advice}
-                    </p>
-                  </div>
-                  {idx < tiers.length - 1 && (
-                    <span
-                      className="text-[11px] font-semibold px-2.5 py-1 rounded-full border hidden sm:inline-flex items-center gap-1"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+              <div>
+                <div className="font-serif-display font-bold text-sm leading-snug">{label}</div>
+                <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {tier.advice}
+                </p>
+              </div>
+
+              {book.tests.length > 1 && (
+                <div className="flex items-center gap-1 flex-wrap">
+                  {book.tests.slice(0, 10).map((t, idx) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedTestIdx(idx)}
+                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer"
+                      style={{
+                        backgroundColor: selectedTestIdx === idx ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: selectedTestIdx === idx ? 'var(--accent)' : 'var(--border)',
+                        color: selectedTestIdx === idx ? '#fff' : 'var(--text2)',
+                      }}
                     >
-                      <Play className="w-3 h-3" /> Tiếp theo → Chặng {idx + 2}
-                    </span>
-                  )}
+                      Test {idx + 1}
+                    </button>
+                  ))}
                 </div>
+              )}
 
-                {/* Branch Leaves (Clickable Book Nodes) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {tier.books.map((book) => {
-                    const sample = book.tests[0];
-                    const isSelected = selectedBook?.key === book.key;
-                    const isSaved = savedExamIds.includes(book.key);
-                    const attempt = examHistory.find((h) =>
-                      book.tests.some((t) => t.id === h.examId)
-                    );
-                    const hasKey = book.tests.some((t) =>
-                      t.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer))
-                    );
-
-                    return (
-                      <button
-                        key={book.key}
-                        type="button"
-                        onClick={() => setSelectedBookKey(book.key)}
-                        className="text-left rounded-xl border p-3 transition-all cursor-pointer hover:shadow-xs space-y-1.5"
-                        style={{
-                          backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--bg)',
-                          borderColor: isSelected ? tier.color : 'var(--border)',
-                        }}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold" style={{ color: 'var(--accent-text)' }}>
-                            {sample.skill === 'listening' ? '🎧 Listening' : '📖 Reading'}
-                            {book.tests.length > 1 ? ` · ${book.tests.length} đề` : ''}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isSaved && (
-                              <BookmarkCheck className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-                            )}
-                            {attempt ? (
-                              <span
-                                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5"
-                                style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
-                              >
-                                <Award className="w-2.5 h-2.5" />
-                                {attempt.scoreLabel}
-                              </span>
-                            ) : hasKey ? (
-                              <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="text-xs font-semibold leading-snug line-clamp-2">
-                          {book.groupName || sample.title}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => onStartExam(activeTest, 'tutor')}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  Học kèm AI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStartExam(activeTest, 'mock')}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  Thi thử
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleSave(book.key, label)}
+                  className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer"
+                  style={{
+                    backgroundColor: isSaved ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: isSaved ? 'var(--accent)' : 'var(--border)',
+                    color: isSaved ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                  title={isSaved ? 'Bỏ khỏi Của tôi' : 'Lưu vào Của tôi'}
+                >
+                  {isSaved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+                </button>
               </div>
             </div>
           );
-        })}
-      </div>
-    </div>
+        }
+
+        const tier = tierId ? tierMap.get(tierId) : null;
+        if (tier) {
+          return (
+            <div className="pr-6 space-y-1.5">
+              <span
+                className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md text-white"
+                style={{ backgroundColor: tier.color }}
+              >
+                {tier.step} · {tier.targetBand}
+              </span>
+              <div className="font-serif-display font-bold text-sm">{tier.title}</div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                {tier.advice}
+              </p>
+              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Chạm vào từng bộ đề nhánh con trên sơ đồ để lưu hoặc làm bài ngay.
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="pr-6 space-y-1">
+            <div className="font-serif-display font-bold text-sm">{node.label}</div>
+            <p className="text-xs" style={{ color: 'var(--text2)' }}>
+              Đi từ Chặng 1 → Chặng 4 theo đúng màu nhánh trên sơ đồ để tăng điểm bền vững nhất.
+            </p>
+          </div>
+        );
+      }}
+    />
   );
 }

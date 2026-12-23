@@ -1,19 +1,13 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { BookOpen, Eye, EyeOff, Layers, Volume2 } from 'lucide-react';
+import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
 import {
-  ChevronDown,
-  ChevronRight,
-  Download,
-  Eye,
-  EyeOff,
-  FileCode2,
-  Image as ImageIcon,
-  Network,
-  Volume2,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+  XMIND_BRANCH_COLORS,
+  type PositionedXMindNode,
+  type XMindNodeInput,
+} from '@/lib/xmind-layout';
 import { speakEnglish } from '@/lib/speech';
 import { FolderItem, WordItem, WordType } from '@/types/wordnest';
 
@@ -27,56 +21,19 @@ interface VocabMindMapProps {
   onToast: (msg: string, tone?: 'default' | 'success' | 'error') => void;
 }
 
-interface MindBranch {
-  id: string;
-  label: string;
-  color: string;
-  words: WordItem[];
-}
-
 const POS_META: Record<WordType, { label: string; color: string }> = {
   noun: { label: 'Danh từ (Noun)', color: '#2563EB' },
   verb: { label: 'Động từ (Verb)', color: '#0F766E' },
-  adj: { label: 'Tính từ (Adj)', color: '#9333EA' },
+  adj: { label: 'Tính từ (Adj)', color: '#7C3AED' },
   adv: { label: 'Trạng từ (Adv)', color: '#D97706' },
-  phrase: { label: 'Cụm từ (Phrase)', color: '#DB2777' },
+  phrase: { label: 'Cụm từ (Phrase)', color: '#BE123C' },
   other: { label: 'Từ loại khác', color: '#64748B' },
 };
 
-const BRANCH_PALETTE = [
-  '#8C6B43',
-  '#15803D',
-  '#1D4ED8',
-  '#7E22CE',
-  '#B45309',
-  '#0F766E',
-  '#BE123C',
-  '#4338CA',
-];
-
-function masteryColor(mastery: number): string {
-  if (mastery >= 3) return '#16A34A';
-  if (mastery >= 1) return '#D97706';
-  return '#9CA3AF';
-}
-
-function masteryLabel(mastery: number): string {
-  if (mastery >= 3) return 'Đã thuộc vững';
-  if (mastery >= 1) return 'Đang ôn tập';
-  return 'Từ mới';
-}
-
-function escapeXml(s: string): string {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function truncateText(s: string, max: number): string {
-  const clean = String(s || '').trim();
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+function masteryBadge(mastery: number): { label: string; tone: 'green' | 'amber' | 'muted' } {
+  if (mastery >= 3) return { label: 'Thuộc', tone: 'green' };
+  if (mastery >= 1) return { label: 'Đang ôn', tone: 'amber' };
+  return { label: 'Mới', tone: 'muted' };
 }
 
 export function VocabMindMap({
@@ -87,55 +44,63 @@ export function VocabMindMap({
   onToast,
 }: VocabMindMapProps) {
   const [groupBy, setGroupBy] = useState<MindMapGroupBy>(activeFolder ? 'pos' : 'folder');
-  const [zoom, setZoom] = useState(1);
   const [hideMeanings, setHideMeanings] = useState(false);
-  const [collapsedBranches, setCollapsedBranches] = useState<Record<string, boolean>>({});
-  const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  const rootTitle = activeFolder ? activeFolder.name : 'Toàn bộ kho từ vựng';
+  const rootTitle = activeFolder ? activeFolder.name : 'Kho Từ Vựng WordNest';
 
-  const branches = useMemo<MindBranch[]>(() => {
-    if (words.length === 0) return [];
+  const wordsById = useMemo(() => new Map(words.map((w) => [w.id, w])), [words]);
+
+  const rootNode = useMemo<XMindNodeInput>(() => {
+    const masteredCount = words.filter((w) => w.mastery >= 3).length;
+
+    const mapWordToLeaf = (w: WordItem, branchPrefix: string): XMindNodeInput => {
+      const m = masteryBadge(w.mastery);
+      return {
+        id: `word:${branchPrefix}:${w.id}`,
+        label: w.word,
+        sublabel: hideMeanings
+          ? `${w.phonetic || 'Chạm để tự nhớ nghĩa'} · •••`
+          : w.meaning,
+        badge: m.label,
+        badgeTone: m.tone,
+        meta: { wordId: w.id },
+      };
+    };
+
+    let branchNodes: XMindNodeInput[] = [];
 
     if (groupBy === 'mastery') {
-      const buckets: MindBranch[] = [
-        {
-          id: 'm-new',
-          label: 'Từ mới cần học',
-          color: '#DC2626',
-          words: words.filter((w) => w.mastery === 0),
-        },
-        {
-          id: 'm-learning',
-          label: 'Đang ôn tập (SRS)',
-          color: '#D97706',
-          words: words.filter((w) => w.mastery >= 1 && w.mastery <= 2),
-        },
-        {
-          id: 'm-mastered',
-          label: 'Đã thuộc vững',
-          color: '#15803D',
-          words: words.filter((w) => w.mastery >= 3),
-        },
+      const buckets = [
+        { id: 'm-new', label: 'Từ mới cần học', color: '#BE123C', list: words.filter((w) => w.mastery === 0) },
+        { id: 'm-learning', label: 'Đang ôn tập (SRS)', color: '#D97706', list: words.filter((w) => w.mastery >= 1 && w.mastery <= 2) },
+        { id: 'm-mastered', label: 'Đã thuộc vững', color: '#15803D', list: words.filter((w) => w.mastery >= 3) },
       ];
-      return buckets.filter((b) => b.words.length > 0);
-    }
-
-    if (groupBy === 'pos') {
+      branchNodes = buckets
+        .filter((b) => b.list.length > 0)
+        .map((b) => ({
+          id: b.id,
+          label: b.label,
+          badge: `${b.list.length} từ`,
+          color: b.color,
+          children: b.list.map((w) => mapWordToLeaf(w, b.id)),
+        }));
+    } else if (groupBy === 'pos') {
       const order: WordType[] = ['noun', 'verb', 'adj', 'adv', 'phrase', 'other'];
-      return order
-        .map((pos) => ({
-          id: `pos-${pos}`,
-          label: POS_META[pos].label,
-          color: POS_META[pos].color,
-          words: words.filter((w) => (w.type || 'other') === pos),
-        }))
-        .filter((b) => b.words.length > 0);
-    }
-
-    // Group by Folder (or Category when inside a single folder)
-    if (activeFolder) {
+      branchNodes = order
+        .map((pos) => {
+          const list = words.filter((w) => (w.type || 'other') === pos);
+          if (list.length === 0) return null;
+          return {
+            id: `pos-${pos}`,
+            label: POS_META[pos].label,
+            badge: `${list.length}`,
+            color: POS_META[pos].color,
+            children: list.map((w) => mapWordToLeaf(w, `pos-${pos}`)),
+          } as XMindNodeInput;
+        })
+        .filter((x): x is XMindNodeInput => x !== null);
+    } else if (activeFolder) {
       const byCat = new Map<string, WordItem[]>();
       for (const w of words) {
         const cat = (w.category || 'Chung').trim() || 'Chung';
@@ -143,232 +108,59 @@ export function VocabMindMap({
         list.push(w);
         byCat.set(cat, list);
       }
-      return Array.from(byCat.entries()).map(([cat, list], idx) => ({
+      branchNodes = Array.from(byCat.entries()).map(([cat, list], idx) => ({
         id: `cat-${cat}`,
         label: cat,
-        color: BRANCH_PALETTE[idx % BRANCH_PALETTE.length],
-        words: list,
+        badge: `${list.length}`,
+        color: XMIND_BRANCH_COLORS[idx % XMIND_BRANCH_COLORS.length],
+        children: list.map((w) => mapWordToLeaf(w, `cat-${idx}`)),
       }));
-    }
-
-    const folderMap = new Map(folders.map((f) => [f.id, f.name]));
-    const grouped = new Map<string, { label: string; words: WordItem[] }>();
-    for (const w of words) {
-      const matchedFolderId = w.folderIds.find((fid) => folderMap.has(fid));
-      const key = matchedFolderId || `cat:${w.category || 'Chưa phân thư mục'}`;
-      const label = matchedFolderId
-        ? folderMap.get(matchedFolderId)!
-        : w.category || 'Chưa phân thư mục';
-      const entry = grouped.get(key) || { label, words: [] };
-      entry.words.push(w);
-      grouped.set(key, entry);
-    }
-    return Array.from(grouped.entries()).map(([id, entry], idx) => ({
-      id,
-      label: entry.label,
-      color: BRANCH_PALETTE[idx % BRANCH_PALETTE.length],
-      words: entry.words,
-    }));
-  }, [words, folders, activeFolder, groupBy]);
-
-  const selectedWord = useMemo(
-    () => words.find((w) => w.id === selectedWordId) || words[0] || null,
-    [words, selectedWordId]
-  );
-
-  // Compute deterministic Mind Map tree coordinates
-  const layout = useMemo(() => {
-    const ROOT_X = 36;
-    const ROOT_W = 204;
-    const BRANCH_X = 310;
-    const BRANCH_W = 210;
-    const LEAF_X = 590;
-    const LEAF_W = hideMeanings ? 200 : 320;
-    const LEAF_H = 34;
-    const LEAF_GAP = 8;
-    const BRANCH_GAP = 26;
-    const MAX_LEAVES_PER_BRANCH = 40;
-
-    let cursorY = 34;
-    const branchNodes: Array<{
-      branch: MindBranch;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      collapsed: boolean;
-      overflowCount: number;
-      leaves: Array<{ word: WordItem; x: number; y: number; w: number; h: number }>;
-    }> = [];
-
-    for (const branch of branches) {
-      const collapsed = Boolean(collapsedBranches[branch.id]);
-      const visibleWords = collapsed ? [] : branch.words.slice(0, MAX_LEAVES_PER_BRANCH);
-      const overflowCount = collapsed ? 0 : Math.max(0, branch.words.length - MAX_LEAVES_PER_BRANCH);
-
-      if (visibleWords.length === 0) {
-        const y = cursorY;
-        branchNodes.push({
-          branch,
-          x: BRANCH_X,
-          y,
-          w: BRANCH_W,
-          h: 38,
-          collapsed,
-          overflowCount: 0,
-          leaves: [],
+    } else {
+      const assigned = new Set<string>();
+      const out: XMindNodeInput[] = [];
+      folders.forEach((f, idx) => {
+        const list = words.filter((w) => w.folderIds?.includes(f.id));
+        if (list.length === 0) return;
+        list.forEach((w) => assigned.add(w.id));
+        out.push({
+          id: `folder-${f.id}`,
+          label: f.name,
+          badge: `${list.length}`,
+          color: XMIND_BRANCH_COLORS[idx % XMIND_BRANCH_COLORS.length],
+          children: list.map((w) => mapWordToLeaf(w, f.id)),
         });
-        cursorY += 38 + BRANCH_GAP;
-      } else {
-        const startY = cursorY;
-        const leaves = visibleWords.map((w) => {
-          const ly = cursorY;
-          cursorY += LEAF_H + LEAF_GAP;
-          return { word: w, x: LEAF_X, y: ly, w: LEAF_W, h: LEAF_H };
+      });
+
+      const unfoldered = words.filter((w) => !assigned.has(w.id));
+      if (unfoldered.length > 0) {
+        const byCat = new Map<string, WordItem[]>();
+        for (const w of unfoldered) {
+          const cat = (w.category || 'Chưa phân thư mục').trim() || 'Chưa phân thư mục';
+          const list = byCat.get(cat) || [];
+          list.push(w);
+          byCat.set(cat, list);
+        }
+        Array.from(byCat.entries()).forEach(([cat, list], idx) => {
+          out.push({
+            id: `cat-un-${cat}`,
+            label: cat,
+            badge: `${list.length}`,
+            color: XMIND_BRANCH_COLORS[(out.length + idx) % XMIND_BRANCH_COLORS.length],
+            children: list.map((w) => mapWordToLeaf(w, `un-${idx}`)),
+          });
         });
-        const endY = cursorY - LEAF_GAP;
-        // Anchor tall branches near their first leaves so root + branches + leaves are immediately visible above the fold
-        const branchY = startY + Math.min(36, Math.max(0, (endY - startY - 38) / 2));
-        branchNodes.push({
-          branch,
-          x: BRANCH_X,
-          y: branchY,
-          w: BRANCH_W,
-          h: 38,
-          collapsed,
-          overflowCount,
-          leaves,
-        });
-        cursorY += BRANCH_GAP;
       }
+      branchNodes = out;
     }
 
-    const totalHeight = Math.max(260, cursorY + 24);
-    const totalWidth = LEAF_X + LEAF_W + 44;
-    const rootY =
-      totalHeight <= 420
-        ? totalHeight / 2 - 28
-        : Math.max(30, Math.min(96, (branchNodes[0]?.y ?? 34) + 12));
     return {
-      totalWidth,
-      totalHeight,
-      root: { x: ROOT_X, y: rootY, w: ROOT_W, h: 56 },
-      branchNodes,
+      id: `vocab-root-${activeFolder?.id || 'all'}-${groupBy}`,
+      label: rootTitle,
+      sublabel: `${words.length} từ · ${masteredCount} đã thuộc`,
+      color: '#8C6B43',
+      children: branchNodes,
     };
-  }, [branches, collapsedBranches, hideMeanings]);
-
-  const buildExportSvgString = () => {
-    const { totalWidth, totalHeight, root, branchNodes } = layout;
-    const parts: string[] = [
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="${totalHeight}" viewBox="0 0 ${totalWidth} ${totalHeight}" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6EE;">`,
-      `<rect width="100%" height="100%" fill="#FAF6EE"/>`,
-    ];
-
-    for (const bn of branchNodes) {
-      const rx = root.x + root.w;
-      const ry = root.y + root.h / 2;
-      const bx = bn.x;
-      const by = bn.y + bn.h / 2;
-      const midX = (rx + bx) / 2;
-      parts.push(
-        `<path d="M ${rx} ${ry} C ${midX} ${ry}, ${midX} ${by}, ${bx} ${by}" fill="none" stroke="${bn.branch.color}" stroke-width="2.2" stroke-opacity="0.55"/>`
-      );
-      for (const lf of bn.leaves) {
-        const lStartX = bn.x + bn.w;
-        const lEndX = lf.x;
-        const lEndY = lf.y + lf.h / 2;
-        const lMidX = (lStartX + lEndX) / 2;
-        parts.push(
-          `<path d="M ${lStartX} ${by} C ${lMidX} ${by}, ${lMidX} ${lEndY}, ${lEndX} ${lEndY}" fill="none" stroke="${bn.branch.color}" stroke-width="1.4" stroke-opacity="0.35"/>`
-        );
-        const dotColor = masteryColor(lf.word.mastery);
-        const label = hideMeanings
-          ? truncateText(lf.word.word, 24)
-          : `${truncateText(lf.word.word, 18)} — ${truncateText(lf.word.meaning, 22)}`;
-        parts.push(
-          `<rect x="${lf.x}" y="${lf.y}" width="${lf.w}" height="${lf.h}" rx="10" fill="#FFFFFF" stroke="#E5DEC9" stroke-width="1"/>`,
-          `<circle cx="${lf.x + 14}" cy="${lf.y + lf.h / 2}" r="4.5" fill="${dotColor}"/>`,
-          `<text x="${lf.x + 26}" y="${lf.y + 21}" font-size="12.5" font-weight="600" fill="#29221A">${escapeXml(label)}</text>`
-        );
-      }
-      parts.push(
-        `<rect x="${bn.x}" y="${bn.y}" width="${bn.w}" height="${bn.h}" rx="12" fill="${bn.branch.color}"/>`,
-        `<text x="${bn.x + 14}" y="${bn.y + 23}" font-size="13" font-weight="700" fill="#FFFFFF">${escapeXml(truncateText(bn.branch.label, 20))} (${bn.branch.words.length})</text>`
-      );
-    }
-
-    parts.push(
-      `<rect x="${root.x}" y="${root.y}" width="${root.w}" height="${root.h}" rx="16" fill="#6E5538"/>`,
-      `<text x="${root.x + root.w / 2}" y="${root.y + 25}" text-anchor="middle" font-size="14" font-weight="700" fill="#FDFAF5">${escapeXml(truncateText(rootTitle, 22))}</text>`,
-      `<text x="${root.x + root.w / 2}" y="${root.y + 43}" text-anchor="middle" font-size="11" fill="#E8D9C5">${words.length} từ vựng · WordNest</text>`,
-      `</svg>`
-    );
-    return parts.join('\n');
-  };
-
-  const handleExportSvg = () => {
-    const svg = buildExportSvgString();
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `wordnest-mindmap-${activeFolder ? activeFolder.name.replace(/\s+/g, '-') : 'all'}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast('Đã xuất sơ đồ tư duy dạng SVG siêu nét!', 'success');
-  };
-
-  const handleExportPng = () => {
-    const svg = buildExportSvgString();
-    const img = new Image();
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    img.onload = () => {
-      const scale = 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = layout.totalWidth * scale;
-      canvas.height = layout.totalHeight * scale;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(scale, scale);
-        ctx.fillStyle = '#FAF6EE';
-        ctx.fillRect(0, 0, layout.totalWidth, layout.totalHeight);
-        ctx.drawImage(img, 0, 0);
-        const pngUrl = canvas.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `wordnest-mindmap-${activeFolder ? activeFolder.name.replace(/\s+/g, '-') : 'all'}.png`;
-        a.click();
-        onToast('Đã xuất ảnh PNG độ nét cao 2x!', 'success');
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      onToast('Không thể chuyển sang PNG, hãy thử xuất SVG.', 'error');
-    };
-    img.src = url;
-  };
-
-  const handleExportMarkdown = () => {
-    const lines = [`# ${rootTitle} (${words.length} từ)`];
-    for (const b of branches) {
-      lines.push('', `## ${b.label} (${b.words.length})`);
-      for (const w of b.words) {
-        const ipa = w.phonetic ? ` (${w.phonetic})` : '';
-        const status = masteryLabel(w.mastery);
-        lines.push(`- **${w.word}**${ipa} — ${w.meaning} _[${status}]_`);
-      }
-    }
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `wordnest-mindmap-${activeFolder ? activeFolder.name.replace(/\s+/g, '-') : 'all'}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast('Đã xuất Markdown Mind Map (mở được bằng Xmind / Obsidian / Notion)!', 'success');
-  };
+  }, [words, folders, activeFolder, groupBy, hideMeanings, rootTitle]);
 
   if (words.length === 0) {
     return (
@@ -376,349 +168,171 @@ export function VocabMindMap({
         className="rounded-2xl border p-10 text-center space-y-2"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <Network className="w-8 h-8 mx-auto opacity-45" style={{ color: 'var(--accent)' }} />
-        <p className="text-sm font-medium">Chưa có từ vựng trong phạm vi này để vẽ sơ đồ tư duy.</p>
+        <BookOpen className="w-8 h-8 mx-auto opacity-50" style={{ color: 'var(--text3)' }} />
+        <p className="text-sm font-semibold">Chưa có từ vựng nào để dựng sơ đồ XMind</p>
+        <p className="text-xs" style={{ color: 'var(--text3)' }}>
+          Thêm từ vựng hoặc nạp bộ từ mẫu để WordNest tự vẽ sơ đồ tư duy trực quan.
+        </p>
       </div>
     );
   }
 
-  return (
-    <div data-testid="vocab-mindmap" className="space-y-4">
-      {/* ═══ TOOLBAR: GROUPING + ACTIVE RECALL + ZOOM + EXPORT ═══ */}
-      <div
-        className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2.5"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] font-semibold mr-1" style={{ color: 'var(--text3)' }}>
-            Phân nhánh:
-          </span>
-          {(
-            [
-              { id: 'folder', label: activeFolder ? 'Theo Chủ đề' : 'Theo Thư mục' },
-              { id: 'mastery', label: 'Theo Độ thuộc' },
-              { id: 'pos', label: 'Theo Loại từ (POS)' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setGroupBy(opt.id)}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
-              style={{
-                backgroundColor: groupBy === opt.id ? 'var(--accent)' : 'var(--bg)',
-                borderColor: groupBy === opt.id ? 'var(--accent)' : 'var(--border)',
-                color: groupBy === opt.id ? '#fff' : 'var(--text2)',
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+  const handleSelectNode = (node: PositionedXMindNode | null) => {
+    setSelectedNodeId(node?.id || null);
+    const wordId = typeof node?.meta?.wordId === 'string' ? node.meta.wordId : null;
+    if (wordId) {
+      const w = wordsById.get(wordId);
+      if (w) speakEnglish(w.word, 0.92);
+    }
+  };
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+  return (
+    <XMindCanvas
+      testId="vocab-mindmap"
+      root={rootNode}
+      defaultLayout="balanced"
+      exportFilename={`wordnest-xmind-${activeFolder ? activeFolder.name.toLowerCase().replace(/\s+/g, '-') : 'vocab'}`}
+      selectedNodeId={selectedNodeId}
+      onSelectNode={handleSelectNode}
+      onToast={onToast}
+      toolbarLeft={
+        <>
+          {/* Group-by selector */}
+          <div
+            className="inline-flex rounded-xl p-0.5 border text-xs"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            {(
+              [
+                { id: 'folder', label: activeFolder ? 'Chủ đề' : 'Thư mục' },
+                { id: 'pos', label: 'Loại từ' },
+                { id: 'mastery', label: 'Độ thuộc' },
+              ] as Array<{ id: MindMapGroupBy; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setGroupBy(opt.id)}
+                className="px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: groupBy === opt.id ? 'var(--accent)' : 'transparent',
+                  color: groupBy === opt.id ? '#fff' : 'var(--text2)',
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
-            onClick={() => setHideMeanings((v) => !v)}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer"
+            onClick={() => setHideMeanings((h) => !h)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
             style={{
               backgroundColor: hideMeanings ? 'var(--accent-soft)' : 'var(--bg)',
               borderColor: hideMeanings ? 'var(--accent)' : 'var(--border)',
-              color: hideMeanings ? 'var(--accent)' : 'var(--text2)',
+              color: hideMeanings ? 'var(--accent-text)' : 'var(--text2)',
             }}
-            title="Che nghĩa tiếng Việt để luyện nhớ chủ động (Active Recall)"
           >
             {hideMeanings ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             {hideMeanings ? 'Hiện nghĩa' : 'Che nghĩa'}
           </button>
+        </>
+      }
+      renderInspector={(node) => {
+        const wordId = typeof node.meta?.wordId === 'string' ? node.meta.wordId : null;
+        const word = wordId ? wordsById.get(wordId) : null;
+        if (!word) {
+          return (
+            <div className="pr-6 space-y-1.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: node.color }}>
+                {node.depth === 0 ? 'Chủ đề trung tâm' : 'Nhánh từ vựng'}
+              </div>
+              <div className="font-serif-display font-bold text-base">{node.label}</div>
+              {node.sublabel && (
+                <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                  {node.sublabel}
+                </p>
+              )}
+              <div className="pt-1.5">
+                <button
+                  type="button"
+                  onClick={onPracticeFlashcards}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  Ôn Flashcard ngay
+                </button>
+              </div>
+            </div>
+          );
+        }
 
-          <div
-            className="inline-flex items-center rounded-xl border overflow-hidden"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-              className="p-1.5 hover:opacity-75 cursor-pointer"
-              aria-label="Thu nhỏ sơ đồ"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2 text-[11px] font-semibold tabular-nums">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))))}
-              className="p-1.5 hover:opacity-75 cursor-pointer"
-              aria-label="Phóng to sơ đồ"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleExportPng}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            PNG
-          </button>
-          <button
-            type="button"
-            onClick={handleExportSvg}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-          >
-            <Download className="w-3.5 h-3.5" />
-            SVG
-          </button>
-          <button
-            type="button"
-            onClick={handleExportMarkdown}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-          >
-            <FileCode2 className="w-3.5 h-3.5" />
-            MD
-          </button>
-        </div>
-      </div>
-
-      {/* ═══ QUICK STUDY INSPECTOR CARD (Click any leaf on the Mind Map) ═══ */}
-      {selectedWord && (
-        <div
-          className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="space-y-1 min-w-0">
+        const badge = masteryBadge(word.mastery);
+        return (
+          <div className="pr-6 space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => void speakEnglish(selectedWord.word)}
-                className="w-8 h-8 rounded-xl border inline-flex items-center justify-center cursor-pointer hover:opacity-85 shrink-0"
-                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border)', color: 'var(--accent)' }}
-                aria-label={`Phát âm ${selectedWord.word}`}
-              >
-                <Volume2 className="w-4 h-4" />
-              </button>
-              <span className="font-serif-display text-lg font-bold">{selectedWord.word}</span>
-              {selectedWord.phonetic && (
+              <span className="font-serif-display font-bold text-lg">{word.word}</span>
+              {word.phonetic && (
                 <span className="text-xs font-mono" style={{ color: 'var(--text3)' }}>
-                  {selectedWord.phonetic}
+                  {word.phonetic}
                 </span>
               )}
-              <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
-                style={{ backgroundColor: masteryColor(selectedWord.mastery) }}
+              <button
+                type="button"
+                onClick={() => speakEnglish(word.word, 0.92)}
+                className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                aria-label="Nghe phát âm"
               >
-                {masteryLabel(selectedWord.mastery)}
-              </span>
+                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              </button>
             </div>
-            <p className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-              {selectedWord.meaning}
-            </p>
-            {selectedWord.example && (
-              <p className="text-xs italic" style={{ color: 'var(--text3)' }}>
-                &ldquo;{selectedWord.example}&rdquo;
+
+            <div className="text-sm font-medium" style={{ color: 'var(--text)' }}>
+              {word.meaning}
+            </div>
+
+            {word.example && (
+              <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text2)' }}>
+                &ldquo;{word.example}&rdquo;
               </p>
             )}
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
+                style={{
+                  backgroundColor:
+                    badge.tone === 'green'
+                      ? 'var(--green-soft)'
+                      : badge.tone === 'amber'
+                        ? 'var(--amber-soft)'
+                        : 'var(--bg2)',
+                  color:
+                    badge.tone === 'green'
+                      ? 'var(--green-text)'
+                      : badge.tone === 'amber'
+                        ? 'var(--amber-text)'
+                        : 'var(--text3)',
+                }}
+              >
+                {badge.label} · {word.type || 'word'}
+              </span>
+              <button
+                type="button"
+                onClick={onPracticeFlashcards}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Layers className="w-3 h-3" />
+                Ôn SRS
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onPracticeFlashcards}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90 shrink-0 self-start sm:self-center"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Ôn ngay Flashcard →
-          </button>
-        </div>
-      )}
-
-      {/* ═══ INTERACTIVE VECTOR MIND MAP CANVAS ═══ */}
-      <div
-        data-testid="vocab-mindmap-canvas"
-        className="rounded-2xl border overflow-auto max-h-[68vh]"
-        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-      >
-        <div
-          style={{
-            width: Math.round(layout.totalWidth * zoom),
-            height: Math.round(layout.totalHeight * zoom),
-          }}
-        >
-          <svg
-            ref={svgRef}
-            width={Math.round(layout.totalWidth * zoom)}
-            height={Math.round(layout.totalHeight * zoom)}
-            viewBox={`0 0 ${layout.totalWidth} ${layout.totalHeight}`}
-            className="block select-none"
-          >
-            {/* Bezier Connectors */}
-            {layout.branchNodes.map((bn) => {
-              const rx = layout.root.x + layout.root.w;
-              const ry = layout.root.y + layout.root.h / 2;
-              const bx = bn.x;
-              const by = bn.y + bn.h / 2;
-              const midX = (rx + bx) / 2;
-              return (
-                <g key={`links-${bn.branch.id}`}>
-                  <path
-                    d={`M ${rx} ${ry} C ${midX} ${ry}, ${midX} ${by}, ${bx} ${by}`}
-                    fill="none"
-                    stroke={bn.branch.color}
-                    strokeWidth="2.2"
-                    strokeOpacity="0.55"
-                  />
-                  {bn.leaves.map((lf) => {
-                    const lStartX = bn.x + bn.w;
-                    const lEndX = lf.x;
-                    const lEndY = lf.y + lf.h / 2;
-                    const lMidX = (lStartX + lEndX) / 2;
-                    return (
-                      <path
-                        key={`edge-${lf.word.id}`}
-                        d={`M ${lStartX} ${by} C ${lMidX} ${by}, ${lMidX} ${lEndY}, ${lEndX} ${lEndY}`}
-                        fill="none"
-                        stroke={bn.branch.color}
-                        strokeWidth="1.4"
-                        strokeOpacity="0.35"
-                      />
-                    );
-                  })}
-                </g>
-              );
-            })}
-
-            {/* Root Node */}
-            <g>
-              <rect
-                x={layout.root.x}
-                y={layout.root.y}
-                width={layout.root.w}
-                height={layout.root.h}
-                rx="16"
-                fill="var(--accent)"
-              />
-              <text
-                x={layout.root.x + layout.root.w / 2}
-                y={layout.root.y + 25}
-                textAnchor="middle"
-                fontSize="13.5"
-                fontWeight="700"
-                fill="#FFFFFF"
-              >
-                {truncateText(rootTitle, 22)}
-              </text>
-              <text
-                x={layout.root.x + layout.root.w / 2}
-                y={layout.root.y + 43}
-                textAnchor="middle"
-                fontSize="11"
-                fill="rgba(255,255,255,0.86)"
-              >
-                {words.length} từ · {branches.length} nhánh
-              </text>
-            </g>
-
-            {/* Branch Nodes & Word Leaves */}
-            {layout.branchNodes.map((bn) => (
-              <g key={`branch-${bn.branch.id}`}>
-                <g
-                  className="cursor-pointer"
-                  onClick={() =>
-                    setCollapsedBranches((prev) => ({
-                      ...prev,
-                      [bn.branch.id]: !prev[bn.branch.id],
-                    }))
-                  }
-                >
-                  <rect
-                    x={bn.x}
-                    y={bn.y}
-                    width={bn.w}
-                    height={bn.h}
-                    rx="12"
-                    fill={bn.branch.color}
-                  />
-                  <text
-                    x={bn.x + 14}
-                    y={bn.y + 23}
-                    fontSize="12.5"
-                    fontWeight="700"
-                    fill="#FFFFFF"
-                  >
-                    {bn.collapsed ? '▸ ' : '▾ '}
-                    {truncateText(bn.branch.label, 18)} ({bn.branch.words.length})
-                  </text>
-                </g>
-
-                {bn.leaves.map((lf) => {
-                  const isSelected = selectedWord?.id === lf.word.id;
-                  return (
-                    <g
-                      key={`leaf-${lf.word.id}`}
-                      className="cursor-pointer"
-                      onClick={() => {
-                        setSelectedWordId(lf.word.id);
-                        void speakEnglish(lf.word.word);
-                      }}
-                    >
-                      <rect
-                        x={lf.x}
-                        y={lf.y}
-                        width={lf.w}
-                        height={lf.h}
-                        rx="10"
-                        fill="var(--card)"
-                        stroke={isSelected ? bn.branch.color : 'var(--border)'}
-                        strokeWidth={isSelected ? 2 : 1}
-                      />
-                      <circle
-                        cx={lf.x + 14}
-                        cy={lf.y + lf.h / 2}
-                        r="4.5"
-                        fill={masteryColor(lf.word.mastery)}
-                      />
-                      <text
-                        x={lf.x + 26}
-                        y={lf.y + 21}
-                        fontSize="12.5"
-                        fontWeight="600"
-                        fill="var(--text)"
-                      >
-                        {hideMeanings
-                          ? truncateText(lf.word.word, 22)
-                          : `${truncateText(lf.word.word, 16)} — ${truncateText(lf.word.meaning, 22)}`}
-                      </text>
-                    </g>
-                  );
-                })}
-              </g>
-            ))}
-          </svg>
-        </div>
-      </div>
-
-      {/* Legend */}
-      <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] px-1" style={{ color: 'var(--text3)' }}>
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#16A34A' }} /> Đã thuộc vững
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#D97706' }} /> Đang ôn tập
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#9CA3AF' }} /> Từ mới
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1">
-          <ChevronDown className="w-3 h-3" /> Bấm tên nhánh để thu gọn · <ChevronRight className="w-3 h-3" /> Bấm vào từ để nghe phát âm &amp; xem ví dụ
-        </span>
-      </div>
-    </div>
+        );
+      }}
+    />
   );
 }
