@@ -7,9 +7,9 @@ import {
 } from '@/lib/ai-models';
 import {
   getClientIp,
-  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
+import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 20;
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const keyInfo = resolveGeminiApiKey(request.headers);
+  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
       { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },

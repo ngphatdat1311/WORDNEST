@@ -4,10 +4,10 @@ import { extractYoutubeId } from '@/lib/dictation-engine';
 import {
   getClientIp,
   pickEnglishCaptionTrack,
-  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import {
   alignVietnameseCaptions,
   cleanCaptionText,
@@ -838,7 +838,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const keyInfo = resolveGeminiApiKey(request.headers);
+  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
       { error: 'Gemini API key không đúng định dạng (chỉ chứa ký tự ASCII hợp lệ, độ dài 20–200).' },

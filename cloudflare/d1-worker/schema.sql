@@ -36,3 +36,17 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+CREATE TABLE IF NOT EXISTS ai_keys (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  api_key TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_status TEXT NOT NULL DEFAULT 'unknown',
+  last_latency_ms INTEGER,
+  last_error TEXT,
+  last_checked_at TEXT,
+  usage_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

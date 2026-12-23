@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.9.0] - 2026-12-23
+
+- **Cụm Gemini Pro API Key Dùng Chung & Tự Động Xoay Vòng (Shared Multi-Key Pool trên Cloudflare D1)**:
+  - Triển khai kho quản lý nhiều Gemini API Key dùng chung ([`gemini-key-pool.server.ts`](src/lib/gemini-key-pool.server.ts)) lưu bảo mật trên **Cloudflare D1** (`ai_keys`, tuyệt đối không ghi key vào Git), tự động xoay vòng chia tải (round-robin) và tự động chuyển dự phòng cho toàn bộ 6 API AI (`exam-tutor`, `tutor-companion`, `ai-coach`, `translate`, `tutor-stt`, `youtube/transcript`).
+  - Bổ sung tab **`Gemini AI Keys`** ngay trong **WordNest Admin Portal** ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx)): xem danh sách key đã che bảo mật (`AQ.Ab8R••••_mjw`), thêm/bật-tắt/xóa key, và bấm **`Kiểm tra toàn bộ Key`** test live trực tiếp với Google Gemini (hiển thị trạng thái xanh/vàng/đỏ kèm độ trễ `ms`).
+- **Tối Giản Tuyệt Đối Giao Diện Học Viên (Zero AI Setup)**:
+  - Gỡ toàn bộ nút **`Cài đặt AI`** và ô nhập API Key khỏi giao diện học viên (`ExamView`, `ExamStudio`, `ProgressView`) để học viên mở app lên là tập trung 100% vào việc học.
+
 ## [2.8.9] - 2026-12-23
 
 - **Kiểm Định Toàn Diện Hệ Thống (Đề LaTeX · AI · Giao Diện · Cloudflare D1)**:

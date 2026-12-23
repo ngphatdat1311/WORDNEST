@@ -3,6 +3,7 @@ import { getD1Config, getStorageMode } from '@/lib/auth-db.server';
 import { requireAdminUser } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
+import { getSharedGeminiKeySummary } from '@/lib/gemini-key-pool.server';
 
 export const runtime = 'nodejs';
 
@@ -44,6 +45,7 @@ export async function GET(req: NextRequest) {
   const latexExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.latexUrl)).length;
   const audioExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.audioUrl)).length;
 
+  const aiSummary = await getSharedGeminiKeySummary();
   const mem = process.memoryUsage();
   return NextResponse.json({
     ok: true,
@@ -52,7 +54,10 @@ export async function GET(req: NextRequest) {
     d1WorkerUrl: d1?.url || null,
     d1Status,
     ai: {
-      serverGeminiConfigured: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+      serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
+      totalKeys: aiSummary.total,
+      enabledKeys: aiSummary.enabled,
+      healthyKeys: aiSummary.healthy,
     },
     catalog: {
       version: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,

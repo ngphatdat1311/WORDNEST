@@ -3,10 +3,10 @@ import { extractGeminiCandidateText, GEMINI_FAST_MODELS } from '@/lib/ai-models'
 import {
   getClientIp,
   readRequestTextWithByteLimit,
-  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { isValidMyMemoryTranslation, sanitizeTranslateText } from '@/lib/vietsub-align';
 import type { VietsubSource } from '@/types/wordnest';
 
@@ -419,7 +419,7 @@ export async function POST(request: NextRequest) {
     : [];
   const preferAi = Boolean(body.preferAi);
 
-  const keyInfo = resolveGeminiApiKey(request.headers);
+  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json({ error: 'Gemini API key không đúng định dạng.' }, { status: 400 });
   }

@@ -899,78 +899,62 @@ export function ProgressView() {
         </div>
       </div>
 
-      {/* Optional AI Coach (Gemini API Key) */}
-      <div className="bg-warm-card rounded-2xl p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-          <h2 className="font-semibold text-sm">Trợ lý AI Coach đặt câu & giải thích ngữ cảnh (Tùy chọn)</h2>
+      {/* Shared Gemini AI Status (Managed centrally by Admin — zero setup for learners) */}
+      <div className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4" style={{ color: 'var(--green)' }} />
+            <h2 className="font-semibold text-sm">Trợ lý Gemini AI Dùng Chung</h2>
+          </div>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+            Admin đã kích hoạt sẵn cụm Gemini Pro dùng chung cho toàn bộ tài khoản. Bạn không cần nhập API Key — chỉ cần tập trung học!
+          </p>
         </div>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-          Dán Google Gemini API Key miễn phí (lưu cục bộ trên máy bạn) để AI chấm sâu ngữ pháp, gợi ý câu viết tự nhiên và collocation trong khung tra từ. Không nhập vẫn dùng được chế độ kiểm tra câu nhanh offline!
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="password"
-            value={cloudSync.geminiApiKey || ''}
-            onChange={(e) => {
-              updateCloudSync({ geminiApiKey: e.target.value });
-              setGeminiStatus('idle');
-            }}
-            placeholder="AIzaSy... hoặc AQ.... (để trống nếu đã cấu hình .env.local)"
-            className="flex-1 min-w-[220px] sm:max-w-md rounded-xl px-3 py-2 text-xs border outline-none"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-          />
-          <button
-            type="button"
-            disabled={testingGemini}
-            onClick={async () => {
-              setTestingGemini(true);
-              try {
-                const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-                const cleanGeminiKey = (cloudSync.geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
-                if (cleanGeminiKey) {
-                  headers['x-gemini-key'] = cleanGeminiKey;
-                }
-                const res = await fetch('/api/ai-coach', {
-                  method: 'POST',
-                  headers,
-                  body: JSON.stringify({
-                    mode: 'explain',
-                    word: 'resilient',
-                    meaning: 'kiên cường',
-                    contextSentence: 'She stayed resilient through tough challenges.',
-                  }),
-                });
-                const data = (await res.json()) as { provider?: string };
-                if (res.ok && data.provider === 'gemini') {
-                  setGeminiStatus('ok');
-                  showToast('Kết nối Gemini AI thành công! AI Coach đã sẵn sàng.', 'success');
-                } else {
-                  setGeminiStatus('fallback');
-                  showToast('Chưa nhận được Gemini AI — đang chạy chế độ Offline dự phòng.', 'error');
-                }
-              } catch {
+        <button
+          type="button"
+          disabled={testingGemini}
+          onClick={async () => {
+            setTestingGemini(true);
+            try {
+              const res = await fetch('/api/ai-coach', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  mode: 'explain',
+                  word: 'resilient',
+                  meaning: 'kiên cường',
+                  contextSentence: 'She stayed resilient through tough challenges.',
+                }),
+              });
+              const data = (await res.json()) as { provider?: string };
+              if (res.ok && data.provider === 'gemini') {
+                setGeminiStatus('ok');
+                showToast('Trợ lý Gemini AI đang hoạt động mượt mà!', 'success');
+              } else {
                 setGeminiStatus('fallback');
-                showToast('Không thể kiểm tra kết nối Gemini lúc này.', 'error');
-              } finally {
-                setTestingGemini(false);
+                showToast('Trợ lý AI đang tạm bận — thử lại sau ít giây nhé.', 'error');
               }
-            }}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            style={{
-              backgroundColor: geminiStatus === 'ok' ? 'var(--green-soft)' : 'var(--accent-soft)',
-              borderColor: geminiStatus === 'ok' ? 'var(--green)' : 'var(--accent)',
-              color: geminiStatus === 'ok' ? 'var(--green)' : 'var(--accent)',
-            }}
-          >
-            {testingGemini && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {geminiStatus === 'ok'
-              ? 'Đã kết nối Gemini AI ✓'
-              : geminiStatus === 'fallback'
-                ? 'Thử lại kết nối'
-                : 'Kiểm tra kết nối AI'}
-          </button>
-        </div>
+            } catch {
+              setGeminiStatus('fallback');
+              showToast('Không thể kiểm tra kết nối Gemini lúc này.', 'error');
+            } finally {
+              setTestingGemini(false);
+            }
+          }}
+          className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0"
+          style={{
+            backgroundColor: geminiStatus === 'ok' ? 'var(--green-soft)' : 'var(--bg)',
+            borderColor: geminiStatus === 'ok' ? 'var(--green)' : 'var(--border)',
+            color: geminiStatus === 'ok' ? 'var(--green)' : 'var(--text)',
+          }}
+        >
+          {testingGemini && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          {geminiStatus === 'ok'
+            ? 'Gemini AI hoạt động ✓'
+            : geminiStatus === 'fallback'
+              ? 'Thử lại'
+              : 'Kiểm tra AI'}
+        </button>
       </div>
 
       {/* Protected Continuous Local Backup Vault (Password-locked, Gzip + AES-256-GCM) */}

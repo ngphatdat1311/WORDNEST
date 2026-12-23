@@ -20,9 +20,9 @@ import { SpeechFirstStreamParser } from '@/lib/tutor-stream-parser';
 import {
   getClientIp,
   readRequestTextWithByteLimit,
-  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
+import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import type {
   AvatarEmotion,
   ExamPaper,
@@ -622,7 +622,7 @@ export async function GET(request: NextRequest) {
     pingEndpoint(`${openAiBase}/models`, 1500),
   ]);
 
-  const geminiCheck = resolveGeminiApiKey(request.headers);
+  const geminiCheck = await resolveSharedGeminiApiKey(request.headers);
   const geminiConfigured = Boolean(geminiCheck.apiKey);
 
   let activeProvider: 'antigravity_local' | 'local_openai' | 'gemini' | 'offline' = 'offline';
@@ -1023,7 +1023,7 @@ export async function POST(request: NextRequest) {
 
   // 3. Try Gemini (BYOK x-gemini-key or server GEMINI_API_KEY) using x-goog-api-key header
   if (backendMode === 'auto' || backendMode === 'gemini') {
-    const geminiKeyRes = resolveGeminiApiKey(request.headers);
+    const geminiKeyRes = await resolveSharedGeminiApiKey(request.headers);
     if (geminiKeyRes.invalidHeaderKey) {
       return NextResponse.json(
         { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },

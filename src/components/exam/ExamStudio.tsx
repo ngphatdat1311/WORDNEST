@@ -2359,17 +2359,15 @@ export function ExamStudio({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowConnectModal(true)}
-                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border hover:opacity-80 cursor-pointer shrink-0"
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border shrink-0 select-none"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title="Cài đặt & hướng dẫn kết nối Gemini AI"
+                  title="Trợ lý Gemini AI dùng chung của hệ thống"
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
                   <Cpu className="w-2.5 h-2.5" />
-                  {statusShortLabel}
-                </button>
+                  {statusShortLabel === 'Cài đặt AI' ? 'AI Sẵn sàng' : statusShortLabel}
+                </span>
               </div>
 
               {/* Compact, zero-clip Question Navigator & Progress Bar */}

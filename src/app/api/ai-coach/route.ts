@@ -9,9 +9,9 @@ import {
   getClientIp,
   getLemmaCandidates,
   readRequestTextWithByteLimit,
-  resolveGeminiApiKey,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
+import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 
 export const maxDuration = 25;
 
@@ -287,7 +287,7 @@ export async function POST(request: NextRequest) {
   }
 
   const cleanReq: AiCoachRequest = { mode, word, meaning, contextSentence, userSentence };
-  const keyInfo = resolveGeminiApiKey(request.headers);
+  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
       { error: 'Gemini API key không đúng định dạng.' },
