@@ -312,23 +312,72 @@ export function AppShell() {
     authSyncedUserIdRef.current = user.id;
     try {
       const prevUid = typeof window !== 'undefined' ? window.localStorage.getItem('wn_last_auth_uid') : null;
+      const isFirstUpgradeLogin = !prevUid;
       const isAccountSwitch = Boolean(prevUid && prevUid !== user.id);
+
+      const storeBefore = useWordNestStore.getState();
+      const localBeforeCount =
+        storeBefore.words.length + storeBefore.examHistory.length + storeBefore.customLessons.length;
+
       const res = await fetch('/api/auth/progress', { cache: 'no-store' });
+      let serverHasPayload = false;
       if (res.ok) {
         const data = (await res.json()) as { payload?: unknown };
         if (data.payload) {
+          serverHasPayload = true;
           useWordNestStore
             .getState()
             .importBackup(data.payload, isAccountSwitch ? 'replace' : 'merge');
+        } else if (isAccountSwitch) {
+          // Switching to a different account whose DB row is empty: clear previous user's private local state
+          useWordNestStore.getState().importBackup(
+            {
+              version: '2.8.7',
+              exportedAt: new Date().toISOString(),
+              words: [],
+              folders: [],
+              trash: [],
+              deletedItems: [],
+              streak: { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
+              quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
+              airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
+              customLessons: [],
+              dictationProgress: {},
+              examHistory: [],
+              examMistakes: [],
+            },
+            'replace'
+          );
         }
       }
+
       if (typeof window !== 'undefined') {
         window.localStorage.setItem('wn_last_auth_uid', user.id);
+      }
+
+      // Critical Zero-Data-Loss Migration:
+      // If user upgraded from an older pre-login version (prevUid was null) OR server has no snapshot yet
+      // while local device already has learning data, immediately push their preserved data to Cloudflare D1 / DB!
+      if ((isFirstUpgradeLogin || !serverHasPayload) && !isAccountSwitch && localBeforeCount > 0) {
+        const mergedPayload = useWordNestStore.getState().exportBackup();
+        const pushRes = await fetch('/api/auth/progress', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload: mergedPayload }),
+        }).catch(() => null);
+        if (pushRes?.ok && isFirstUpgradeLogin) {
+          const wCount = mergedPayload.words?.length || 0;
+          const eCount = mergedPayload.examHistory?.length || 0;
+          showToast(
+            `Đã giữ nguyên & đồng bộ dữ liệu cũ (${wCount} từ${eCount > 0 ? `, ${eCount} đề` : ''}) lên tài khoản @${user.username}!`,
+            'success'
+          );
+        }
       }
     } catch {
       // Keep local data intact if offline
     }
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     let active = true;
@@ -969,6 +1018,24 @@ export function AppShell() {
 
   // Hard Auth Lock Gate: Invite-only Login (ZERO public sign-up!)
   if (!authState.user) {
+    const isPreAuthDevice =
+      typeof window !== 'undefined' && !window.localStorage.getItem('wn_last_auth_uid');
+    const st = useWordNestStore.getState();
+    const hasRealLegacyProgress =
+      isPreAuthDevice &&
+      (st.onboardingCompleted ||
+        st.examHistory.length > 0 ||
+        st.customLessons.length > 0 ||
+        st.streak.count > 0 ||
+        st.words.length > 15 ||
+        st.words.some((w) => w.seen > 0));
+    const legacySummary = hasRealLegacyProgress
+      ? {
+          wordsCount: st.words.length,
+          examsCount: st.examHistory.length,
+          lessonsCount: st.customLessons.length,
+        }
+      : null;
     return (
       <MotionConfig reducedMotion="user">
         <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
@@ -976,6 +1043,7 @@ export function AppShell() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onReplayIntro={handleReplayIntro}
+          legacyDataSummary={legacySummary}
           onLoginSuccess={handleLoginSuccess}
         />
       </MotionConfig>

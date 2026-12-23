@@ -16,22 +16,40 @@ import {
 } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 
+interface LegacyDataSummary {
+  wordsCount: number;
+  examsCount: number;
+  lessonsCount: number;
+}
+
 interface LoginGateProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onReplayIntro: () => void;
+  legacyDataSummary?: LegacyDataSummary | null;
   onLoginSuccess: (user: PublicAuthUser, storageMode: StorageBackendMode) => void;
 }
+
+const REMEMBER_USER_KEY = 'wn_remembered_username_v1';
 
 export function LoginGate({
   theme,
   onToggleTheme,
   onReplayIntro,
+  legacyDataSummary,
   onLoginSuccess,
 }: LoginGateProps) {
   const gradId = `wnLoginLogo-${useId().replace(/:/g, '')}`;
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.localStorage.getItem(REMEMBER_USER_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +67,7 @@ export function LoginGate({
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: trimmedUser, password }),
+        body: JSON.stringify({ username: trimmedUser, password, rememberMe }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -60,6 +78,15 @@ export function LoginGate({
       if (!res.ok || !data.user) {
         setError(data.error || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
         return;
+      }
+      try {
+        if (rememberMe) {
+          window.localStorage.setItem(REMEMBER_USER_KEY, data.user.username);
+        } else {
+          window.localStorage.removeItem(REMEMBER_USER_KEY);
+        }
+      } catch {
+        // ignore storage errors
       }
       onLoginSuccess(data.user, data.storageMode || 'local_file');
     } catch {
@@ -172,6 +199,28 @@ export function LoginGate({
             </div>
           </div>
 
+          {/* Legacy Local Data Preservation Notice (upgrading from v2.8.5 or earlier) */}
+          {legacyDataSummary &&
+            (legacyDataSummary.wordsCount > 0 ||
+              legacyDataSummary.examsCount > 0 ||
+              legacyDataSummary.lessonsCount > 0) && (
+              <div
+                data-testid="legacy-data-notice"
+                className="mb-4 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed border"
+                style={{
+                  backgroundColor: 'rgba(22, 163, 74, 0.08)',
+                  borderColor: 'rgba(22, 163, 74, 0.25)',
+                  color: '#15803D',
+                }}
+              >
+                <strong>✓ Giữ nguyên dữ liệu bản cũ trên máy</strong> (
+                {legacyDataSummary.wordsCount} từ vựng
+                {legacyDataSummary.examsCount > 0 ? ` · ${legacyDataSummary.examsCount} đề đã làm` : ''}
+                {legacyDataSummary.lessonsCount > 0 ? ` · ${legacyDataSummary.lessonsCount} bài nghe` : ''}
+                ) — sẽ tự động nạp &amp; đồng bộ vào tài khoản của bạn ngay sau khi đăng nhập.
+              </div>
+            )}
+
           {/* Login Form (Strictly NO Sign-Up!) */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
@@ -248,6 +297,23 @@ export function LoginGate({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-0.5">
+              <label
+                htmlFor="wn-login-remember"
+                className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
+                style={{ color: 'var(--text2)' }}
+              >
+                <input
+                  id="wn-login-remember"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded accent-[var(--accent)] cursor-pointer"
+                />
+                <span>Ghi nhớ đăng nhập (90 ngày)</span>
+              </label>
             </div>
 
             {error && (

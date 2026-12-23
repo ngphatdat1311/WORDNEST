@@ -10,6 +10,15 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.7] - 2026-12-23
+
+- **Ghi Nhớ Đăng Nhập 90 Ngày (`Remember Me`)**:
+  - Bổ sung tùy chọn **`Ghi nhớ đăng nhập (90 ngày)`** (mặc định bật) ngay trên màn hình Đăng nhập: khi bật sẽ cấp cookie `HttpOnly` bền vững 90 ngày và nhớ sẵn tên đăng nhập; khi tắt (máy dùng chung) sẽ dùng session cookie tự đăng xuất khi đóng ứng dụng/trình duyệt.
+- **Tự Động Giữ Nguyên & Đồng Bộ 100% Dữ Liệu Cũ Khi Nâng Cấp Phiên Bản (Zero-Data-Loss Migration)**:
+  - Khi người dùng đang xài bản cũ (v2.8.5 trở xuống) cập nhật lên bản mới và đăng nhập tài khoản do Admin cấp lần đầu:
+    - Màn hình Đăng nhập tự nhận diện dữ liệu cũ trên máy (từ vựng, lịch sử đề thi, bài nghe, streak) và hiển thị thông báo xanh **`✓ Giữ nguyên dữ liệu bản cũ trên máy`**.
+    - Ngay khi đăng nhập thành công, hệ thống gộp an toàn (không bao giờ ghi đè mất dữ liệu cũ) và **đẩy ngay toàn bộ dữ liệu cũ lên Cloudflare D1 / Database** để đồng bộ sang thiết bị khác và hiển thị tức thì trong trang `Quản trị DB`.
+
 ## [2.8.6] - 2026-12-23
 
 - **Cổng Đăng Nhập Nội Bộ Khóa Cứng (Không Đăng Ký Công Khai) & Đồng Bộ Tiến Độ Đa Thiết Bị**:

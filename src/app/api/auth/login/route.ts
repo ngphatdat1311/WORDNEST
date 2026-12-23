@@ -9,6 +9,8 @@ import {
   normalizeUsername,
   recordLoginFailure,
   SESSION_COOKIE_NAME,
+  SESSION_REMEMBER_TTL_SEC,
+  SESSION_SHORT_TTL_SEC,
   toPublicUser,
   verifyPassword,
 } from '@/lib/auth-db.server';
@@ -18,9 +20,14 @@ export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => null)) as { username?: string; password?: string } | null;
+    const body = (await req.json().catch(() => null)) as {
+      username?: string;
+      password?: string;
+      rememberMe?: boolean;
+    } | null;
     const username = normalizeUsername(body?.username || '');
     const password = typeof body?.password === 'string' ? body.password : '';
+    const rememberMe = body?.rememberMe !== false;
 
     if (!username || !password) {
       return NextResponse.json(
@@ -57,18 +64,20 @@ export async function POST(req: NextRequest) {
     clearLoginFailures(rateKey);
     await dbMarkUserLogin(user.id, user.username);
 
-    const token = createSessionToken(user);
+    const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const token = createSessionToken(user, tokenTtl);
     const res = NextResponse.json({
       ok: true,
       user: toPublicUser({ ...user, lastLoginAt: new Date().toISOString() }),
       storageMode: getStorageMode(),
+      rememberMe,
     });
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
       path: '/',
-      maxAge: 60 * 60 * 24 * 14,
+      ...(rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
     });
     return res;
   } catch (err) {

@@ -59,7 +59,8 @@ interface LocalDbFile {
 }
 
 export const SESSION_COOKIE_NAME = 'wn_session';
-const SESSION_TTL_SEC = 60 * 60 * 24 * 14; // 14 days
+export const SESSION_REMEMBER_TTL_SEC = 60 * 60 * 24 * 90; // 90 days when "Ghi nhớ đăng nhập" is checked
+export const SESSION_SHORT_TTL_SEC = 60 * 60 * 12; // 12 hours (session cookie) when unchecked
 const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5MB per learner
 const USERNAME_REGEX = /^[a-z0-9_.-]{3,32}$/;
 
@@ -156,7 +157,11 @@ export function summarizeProgressPayload(raw: unknown): {
   }
   const wordsCount = Array.isArray(obj.words) ? obj.words.length : 0;
   const examsCount = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;
-  const lessonsCount = Array.isArray(obj.dictationLessons) ? obj.dictationLessons.length : 0;
+  const lessonsCount = Array.isArray(obj.customLessons)
+    ? obj.customLessons.length
+    : Array.isArray(obj.dictationLessons)
+      ? obj.dictationLessons.length
+      : 0;
   const streakObj = obj.streak && typeof obj.streak === 'object' ? (obj.streak as Record<string, unknown>) : null;
   const streakCount = streakObj && typeof streakObj.count === 'number' && Number.isFinite(streakObj.count)
     ? Math.max(0, Math.round(streakObj.count))
@@ -367,12 +372,15 @@ export interface SessionPayload {
   exp: number;
 }
 
-export function createSessionToken(user: AuthUserRecord | PublicAuthUser): string {
+export function createSessionToken(
+  user: AuthUserRecord | PublicAuthUser,
+  ttlSeconds: number = SESSION_REMEMBER_TTL_SEC
+): string {
   const payload: SessionPayload = {
     uid: user.id,
     u: user.username,
     role: user.role,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
