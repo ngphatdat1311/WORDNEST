@@ -559,6 +559,14 @@ export function ExamView() {
                         🎧 Audio
                       </span>
                     )}
+                    {paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)) && (
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                      >
+                        ✓ Đáp án sách
+                      </span>
+                    )}
                     <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
                       <Clock className="w-3 h-3" />
                       {paper.durationMin} phút · {paper.questions.length} câu

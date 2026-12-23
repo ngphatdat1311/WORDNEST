@@ -11,13 +11,13 @@ export interface ExamCatalogManifest {
  * Bump both this constant and public/exams-manifest.json whenever Admin adds new exams!
  */
 export const LOCAL_EXAM_CATALOG_MANIFEST: ExamCatalogManifest = {
-  catalogVersion: '2026.12.23-1',
+  catalogVersion: '2026.12.23-2',
   updatedAt: '2026-12-23',
   totalExams: 60,
   totalMediaFiles: 1140,
   highlights: [
-    'Tách sạch 2 cột OCR cho toàn bộ 31 bộ đề TOEIC bị trộn (ETS 2026 RC/LC, ETS 2019–2024, YBM Vol 1–3, Hackers, Sinagong)',
-    '100% (60/60) đề thi đạt chuẩn 0 trùng đáp án, 0 trộn câu hỏi, đủ 6/6 ảnh Part 1 thật',
+    'Tích hợp 2.300 đáp án chính thức từ sách gốc cho 23 bộ đề (ETS 2024 LC & RC T1–T10, ETS 2021, ETS 2020 RC, ETS 2019, Hackers 2023–2025, YBM Vol 3 & 550–750)',
+    'Tách sạch 2 cột OCR cho toàn bộ 31 bộ đề TOEIC bị trộn — 60/60 đề sạch 100%',
     'Khôi phục 100% Gemini 3.5 AI thật (⚡ Flash ~1.7s / 🧠 Pro ~2.3s) hỗ trợ cả khóa AQ. và AIza...',
   ],
 };

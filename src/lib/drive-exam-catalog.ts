@@ -1,4 +1,5 @@
 import type { ExamPaper, ExamQuestion, ExamSkill, ExamTrack } from '../types/exam.ts';
+import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
 
 interface RawDriveExamSpec {
   id: string;
@@ -6518,6 +6519,7 @@ function buildPlaceholderQuestions(
           ? 'IELTS Listening'
           : 'IELTS Reading';
 
+    const officialKey = OFFICIAL_EXAM_ANSWER_KEYS[examId]?.[num] || '';
     out.push({
       id: `${examId}_q${num}`,
       number: num,
@@ -6536,11 +6538,13 @@ function buildPlaceholderQuestions(
             { id: 'C', label: 'C', text: 'C' },
             { id: 'D', label: 'D', text: 'D' },
           ],
-      correctAnswer: '',
-      hasAnswerKey: false,
+      correctAnswer: officialKey,
+      hasAnswerKey: Boolean(officialKey),
       skillTags: [spec.track === 'toeic_lr' ? (spec.skill === 'listening' ? 'detail_comprehension' : 'toeic_part5') : 'ielts_mcq'],
       socraticHintVi: `Hãy đọc kỹ nội dung Câu ${num} trên trang PDF (hoặc bôi đen đoạn văn rồi bấm Hỏi AI) để Thầy Tấn Tài phân tích chi tiết nhé!`,
-      explanationVi: `Bôi đen câu ${num} trên trang PDF hoặc gõ câu hỏi để Thầy Tấn Tài giải thích chi tiết, dịch nghĩa và phân tích bẫy ngay tại đây.`,
+      explanationVi: officialKey
+        ? `Đáp án chính thức từ sách: (${officialKey}). Bấm Hỏi Thầy hoặc bôi đen câu ${num} để Thầy Tấn Tài giải thích chi tiết từng phương án & từ bẫy nhé!`
+        : `Bôi đen câu ${num} trên trang PDF hoặc gõ câu hỏi để Thầy Tấn Tài giải thích chi tiết, dịch nghĩa và phân tích bẫy ngay tại đây.`,
     });
   }
   return out;

@@ -218,16 +218,14 @@ async function run() {
     // Library exams must NOT expose forbidden Gemini LaTeX typesetting button (C3)
     const aiTypesetCount = await page.getByRole('button', { name: /AI dàn trang LaTeX/i }).count();
     assert.equal(aiTypesetCount, 0, 'Library Drive exam must not render AI dàn trang LaTeX button');
-    // Tick answer A on Question 101 (clickable full-text card "A he") and verify counter updates cleanly
-    await q101Block.getByRole('button', { name: /^A\b/ }).first().click();
+    // Tick official correct answer B ("his") on Question 101 and verify real official book grading!
+    await q101Block.getByRole('button', { name: /^B\b/ }).first().click();
     await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).waitFor({ timeout: 5000 });
-    // Submit and verify honest unkeyed status banner (never false "Đúng 0/100") (C2)
+    // Submit and verify authentic official ETS 2024 RC Test 1 key grades 1/100 accurately!
     await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).click();
-    await page.getByText(/Đã hoàn thành 1\/100 câu/i).first().waitFor({ timeout: 5000 });
-    const falseZeroCount = await page.getByText(/Đúng\s*0\/100/i).count();
-    assert.equal(falseZeroCount, 0, 'Unkeyed exam must not display false "Đúng 0/100"');
+    await page.getByText(/Đúng\s*1\/100/i).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
-    console.log('PASS [6/8] Word/LaTeX Paper + (A)-(D) options + honest review banner pass cleanly');
+    console.log('PASS [6/8] Word/LaTeX Paper + (A)-(D) options + real official book key grading pass cleanly');
 
     // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
     await page.getByRole('button', { name: /Speaking/i }).first().click();
