@@ -141,4 +141,27 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
       }
     }
   });
+
+  it('guarantees all 60 static LaTeX exam files are clean single-column with zero 2-column interleaved lines', () => {
+    const latexDir = path.join(ROOT, 'public', 'exams-latex');
+    const files = fs.readdirSync(latexDir).filter((f) => f.endsWith('.tex')).sort();
+    assert.ok(files.length >= 60, `Expected >= 60 .tex files, found ${files.length}`);
+
+    const violations: string[] = [];
+    for (const file of files) {
+      const lines = fs.readFileSync(path.join(latexDir, file), 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        const dupOpt = /(\(A\).*\(A\)|\(B\).*\(B\)|\(C\).*\(C\)|\(D\).*\(D\))/.test(line);
+        const inlineQ = /\\item\[(\d+)\.\].*\b([1-9]\d|1\d\d|200)\.\s+[A-Z][a-z]/.test(line);
+        if (dupOpt || inlineQ) {
+          violations.push(`${file}:L${idx + 1}: ${line.slice(0, 100)}`);
+        }
+      });
+    }
+    assert.equal(
+      violations.length,
+      0,
+      `Found 2-column interleaved LaTeX lines:\n${violations.slice(0, 10).join('\n')}`
+    );
+  });
 });

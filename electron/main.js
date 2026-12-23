@@ -1867,6 +1867,29 @@ if (!gotLock) {
       // Non-fatal cleanup
     }
 
+    // Clear stale Chromium HTTP cache & Service Worker cache whenever app upgrades to a new version
+    // (preserves localStorage, IndexedDB, cookies, and auth vault 100%!)
+    try {
+      const versionMarkerPath = path.join(app.getPath('userData'), 'last-launched-version.txt');
+      const currentVer = app.getVersion();
+      const prevVer = fs.existsSync(versionMarkerPath)
+        ? fs.readFileSync(versionMarkerPath, 'utf8').trim()
+        : '';
+      if (prevVer !== currentVer) {
+        if (session?.defaultSession?.clearCache) {
+          await session.defaultSession.clearCache().catch(() => {});
+        }
+        if (session?.defaultSession?.clearStorageData) {
+          await session.defaultSession
+            .clearStorageData({ storages: ['serviceworkers', 'cachestorage'] })
+            .catch(() => {});
+        }
+        fs.writeFileSync(versionMarkerPath, currentVer, 'utf8');
+      }
+    } catch {
+      // Non-fatal cache refresh
+    }
+
     // Deny-by-default Chromium permissions; strictly validate details.requestingUrl and allow audio-only media
     if (session?.defaultSession?.setPermissionRequestHandler) {
       session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {

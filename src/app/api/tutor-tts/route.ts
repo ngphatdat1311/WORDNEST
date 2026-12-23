@@ -91,6 +91,12 @@ export async function POST(request: NextRequest) {
     .update(`${preset.id}|${numericRate}|${preset.defaultRateOffset}|${rawText}`)
     .digest('hex');
 
+  const voiceHeaders = {
+    'X-WordNest-Voice-Preset': preset.id,
+    'X-WordNest-Voice-VI': preset.viVoiceId || preset.id,
+    'X-WordNest-Voice-EN': preset.enVoiceId || preset.id,
+  };
+
   const cached = tutorTtsCache.get(cacheKey);
   if (cached) {
     return new NextResponse(Buffer.from(cached), {
@@ -99,13 +105,14 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'audio/mpeg',
         'Cache-Control': 'private, max-age=3600',
         'X-WordNest-TTS-Cache': 'HIT',
+        ...voiceHeaders,
       },
     });
   }
 
   let audioBytes: Uint8Array | null = null;
 
-  // Dual-Voice Hybrid Mode (e.g., Brian for Vietnamese + natural micro-pause + Ava for English!)
+  // Dual-Voice Hybrid Mode (default: Emma #4 female VI + 150ms micro-pause + Ava #2 female EN)
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
     const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
@@ -158,6 +165,7 @@ export async function POST(request: NextRequest) {
       'Content-Type': 'audio/mpeg',
       'Cache-Control': 'private, max-age=3600',
       'X-WordNest-TTS-Cache': 'MISS',
+      ...voiceHeaders,
     },
   });
 }

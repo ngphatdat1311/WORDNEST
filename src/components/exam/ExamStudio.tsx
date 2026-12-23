@@ -546,12 +546,22 @@ export function ExamStudio({
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Paper mode: always default to Word (LaTeX typeset) so students start working immediately!
+  const LATEX_CACHE_VERSION = 'v2113';
   const initialLatex = useMemo(() => {
     if (exam.latexSource && exam.latexSource.trim().length > 20) return exam.latexSource;
     if (typeof window !== 'undefined') {
       try {
-        const cached = window.sessionStorage.getItem(`wn_latex_cache_${exam.id}`);
-        if (cached && cached.trim().length > 20) return cached;
+        // Purge legacy unversioned sessionStorage caches so updated single-column .tex always loads fresh
+        for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+          const k = window.sessionStorage.key(i);
+          if (k && k.startsWith('wn_latex_cache_') && !k.startsWith(`wn_latex_cache_${LATEX_CACHE_VERSION}_`)) {
+            window.sessionStorage.removeItem(k);
+          }
+        }
+        if (!exam.latexUrl) {
+          const cached = window.sessionStorage.getItem(`wn_latex_cache_${LATEX_CACHE_VERSION}_${exam.id}`);
+          if (cached && cached.trim().length > 20) return cached;
+        }
       } catch {
         // Ignore storage errors
       }
@@ -574,12 +584,13 @@ export function ExamStudio({
     Array<{ qStart: number; qEnd: number; part: number; startSec: number; endSec: number; text: string }>
   >([]);
 
-  // Instant load of pre-generated static .tex file (< 15ms, zero client-side PDF parsing overhead!)
+  // Instant load of pre-generated static .tex file (always cache-busted by app version so updates take effect immediately!)
   useEffect(() => {
     if (!exam.latexUrl || latexSource) return;
     let cancelled = false;
     const controller = new AbortController();
-    fetch(exam.latexUrl, { signal: controller.signal })
+    const bustUrl = `${exam.latexUrl}${exam.latexUrl.includes('?') ? '&' : '?'}v=${LATEX_CACHE_VERSION}`;
+    fetch(bustUrl, { signal: controller.signal, cache: 'no-cache' })
       .then((res) => (res.ok ? res.text() : ''))
       .then((tex) => {
         if (cancelled) return;

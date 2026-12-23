@@ -19,12 +19,12 @@ export const DEFAULT_TUTOR_VOICE_ID = 'hybrid-emma-vi-ava-en';
 export const TUTOR_VOICE_PRESETS: TutorVoicePreset[] = [
   {
     id: 'hybrid-emma-vi-ava-en',
-    name: 'Emma (Việt) + Ava (Anh)',
-    shortLabel: 'Emma (Việt) + Ava (Anh)',
+    name: 'Emma (Nữ #4 · Việt) + Ava (Nữ #2 · Anh)',
+    shortLabel: 'Emma (#4 Việt) + Ava (#2 Anh)',
     gender: 'hybrid',
-    styleTag: 'Mặc định · Tự ngắt nhịp Việt ↔ Anh',
+    styleTag: 'Mặc định · 2 giọng nữ · Ngắt nhịp Việt ↔ Anh',
     description:
-      'Kết hợp giọng nữ sáng rõ mạch lạc (Emma) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ ấm áp (Ava) khi đọc tiếng Anh, có ngắt nhịp nhẹ tự nhiên lúc chuyển ngôn ngữ.',
+      'Kết hợp giọng nữ sáng rõ mạch lạc (Emma #4) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ ấm áp (Ava #2) khi đọc tiếng Anh, tự ngắt nhịp 150ms lúc chuyển ngôn ngữ.',
     lang: 'en-US',
     viVoiceId: 'en-US-EmmaMultilingualNeural',
     enVoiceId: 'en-US-AvaMultilingualNeural',
@@ -101,4 +101,35 @@ export function findTutorVoicePreset(voiceId?: string): TutorVoicePreset {
     TUTOR_VOICE_PRESETS.find((v) => v.id === clean) ||
     TUTOR_VOICE_PRESETS[0]
   );
+}
+
+/**
+ * One-time deterministic voice migration (v2.11.3):
+ * Existing accounts persisted from v2.11.1 (localStorage or Cloudflare D1) still held
+ * `hybrid-brian-vi-ava-en` (Brian #3 male for VI). Upgrade every unmigrated profile
+ * once to `hybrid-emma-vi-ava-en` (Emma #4 female VI + 150ms pause + Ava #2 female EN).
+ */
+export function migrateTeacherSettingsVoice<
+  T extends {
+    tutorVoiceId?: string;
+    voiceEnabled?: boolean;
+    voicePresetV2113?: boolean;
+  },
+>(settings: T): T & { tutorVoiceId: string; voicePresetV2113: boolean } {
+  if (!settings || typeof settings !== 'object') {
+    return settings as T & { tutorVoiceId: string; voicePresetV2113: boolean };
+  }
+  if (settings.voicePresetV2113) {
+    return {
+      ...settings,
+      tutorVoiceId: settings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
+      voicePresetV2113: true,
+    };
+  }
+  return {
+    ...settings,
+    tutorVoiceId: DEFAULT_TUTOR_VOICE_ID,
+    voiceEnabled: true,
+    voicePresetV2113: true,
+  };
 }

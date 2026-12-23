@@ -26,6 +26,7 @@ import type {
   TeacherSettings,
 } from '@/types/exam';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
+import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
 import {
@@ -1053,7 +1054,7 @@ export const useWordNestStore = create<WordNestState>()(
 
       updateTeacherSettings: (patch) => {
         set((s) => ({
-          teacherSettings: { ...s.teacherSettings, ...patch },
+          teacherSettings: { ...s.teacherSettings, ...patch, voicePresetV2113: true },
         }));
       },
 
@@ -1256,8 +1257,12 @@ export const useWordNestStore = create<WordNestState>()(
             examMistakes: incomingExamMistakes ?? s.examMistakes,
             savedExamIds: incomingSavedExamIds ?? s.savedExamIds,
             teacherSettings: incomingTeacherSettings
-              ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...incomingTeacherSettings }
-              : s.teacherSettings,
+              ? {
+                  ...DEFAULT_TEACHER_SETTINGS,
+                  ...migrateTeacherSettingsVoice(s.teacherSettings),
+                  ...migrateTeacherSettingsVoice(incomingTeacherSettings),
+                }
+              : migrateTeacherSettingsVoice(s.teacherSettings),
           }));
           return { imported: dedupedWords.length, skipped: rawWords.length - dedupedWords.length };
         }
@@ -1310,8 +1315,12 @@ export const useWordNestStore = create<WordNestState>()(
           examMistakes: merged.examMistakes ?? s.examMistakes,
           savedExamIds: merged.savedExamIds ?? s.savedExamIds,
           teacherSettings: merged.teacherSettings
-            ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...merged.teacherSettings }
-            : s.teacherSettings,
+            ? {
+                ...DEFAULT_TEACHER_SETTINGS,
+                ...migrateTeacherSettingsVoice(s.teacherSettings),
+                ...migrateTeacherSettingsVoice(merged.teacherSettings),
+              }
+            : migrateTeacherSettingsVoice(s.teacherSettings),
         }));
 
         void invalidCount;
@@ -1476,7 +1485,7 @@ export const useWordNestStore = create<WordNestState>()(
           teacherSettings: persisted.teacherSettings
             ? {
                 ...DEFAULT_TEACHER_SETTINGS,
-                ...persisted.teacherSettings,
+                ...migrateTeacherSettingsVoice(persisted.teacherSettings),
                 // One-time upgrade for legacy sessions stuck on foreign-accent 'andrew_multi' default
                 voiceId:
                   !persisted.teacherSettings.voicePresetV28 &&

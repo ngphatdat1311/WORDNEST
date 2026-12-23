@@ -49,6 +49,7 @@ export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   voiceId: 'namminh_vi',
   tutorVoiceId: 'hybrid-emma-vi-ava-en',
   voicePresetV28: true,
+  voicePresetV2113: true,
   vieneuVoice: 'Adam',
   voiceEnabled: true,
   voiceRate: 1.0,

@@ -1,7 +1,7 @@
 /**
  * Bilingual Voice Splitter & Seamless MPEG-2 MP3 Assembler.
  * Splits mixed Vietnamese + English teacher scripts into clean language runs
- * so Vietnamese runs on Brian Multilingual and English runs on Ava Multilingual,
+ * so Vietnamese runs on Emma (#4 female) and English runs on Ava (#2 female),
  * with a clean natural MPEG-2 silence micro-pause at every language transition.
  */
 

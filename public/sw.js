@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordnest-v2-offline-v6';
+const CACHE_NAME = 'wordnest-v2-offline-v7';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -128,6 +128,34 @@ self.addEventListener('fetch', (event) => {
 
   // Only cache immutable/static paths; pass all other same-origin GETs straight to network
   if (!isCacheableStaticPath(url.pathname)) {
+    return;
+  }
+
+  // Exam LaTeX papers, transcripts, and official keys: ALWAYS Network-First so app updates
+  // immediately deliver cleaned single-column .tex files instead of stale cached copies!
+  if (
+    url.pathname.startsWith('/exams-latex/') ||
+    url.pathname.startsWith('/exams-transcripts/') ||
+    url.pathname.startsWith('/exams-keys/')
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            return putInCache(request, copy).then(() => res);
+          }
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then(
+              (cached) =>
+                cached || new Response('', { status: 503, statusText: 'Offline' })
+            )
+        )
+    );
     return;
   }
 

@@ -3,6 +3,7 @@ import type {
   ExamMistakeRecord,
   TeacherSettings,
 } from '../types/exam.ts';
+import { migrateTeacherSettingsVoice } from './tutor-voices.ts';
 import type {
   AirCombatStats,
   DeletedTombstone,
@@ -429,7 +430,9 @@ function mergeTeacherSettings(
   remote?: Partial<TeacherSettings>
 ): Partial<TeacherSettings> | undefined {
   if (!local && !remote) return undefined;
-  return { ...(remote || {}), ...(local || {}) };
+  const normRemote = remote ? migrateTeacherSettingsVoice(remote) : {};
+  const normLocal = local ? migrateTeacherSettingsVoice(local) : {};
+  return migrateTeacherSettingsVoice({ ...normRemote, ...normLocal });
 }
 
 /**

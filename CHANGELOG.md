@@ -10,6 +10,15 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.11.3] - 2026-12-23
+
+- **Khắc Phục Triệt Để Lỗi Giọng Cũ (Brian #3) Còn Lưu Trong Tài Khoản & Chốt 100% Giọng Nữ Emma (#4 Việt) + Ava (#2 Anh)**:
+  - Bổ sung cơ chế tự động nâng cấp cấu hình giọng (`voicePresetV2113` trong [`tutor-voices.ts`](src/lib/tutor-voices.ts), [`useWordNestStore.ts`](src/store/useWordNestStore.ts), [`sync-merge.ts`](src/lib/sync-merge.ts)): mọi tài khoản cũ từng lưu `hybrid-brian-vi-ava-en` (giọng nam #3) trong `localStorage` hoặc bản đồng bộ Cloudflare D1 sẽ tự động chuyển ngay sang **`Emma (Nữ #4 · Tiếng Việt) + Ngắt nhịp 150ms + Ava (Nữ #2 · Tiếng Anh)`** khi mở bản mới, không bị đồng bộ ngược lại giọng cũ.
+  - Bổ sung header kiểm chứng `X-WordNest-Voice-VI` (`en-US-EmmaMultilingualNeural`) và `X-WordNest-Voice-EN` (`en-US-AvaMultilingualNeural`) trên [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts).
+- **Khắc Phục Triệt Để Lỗi Đề Thi Bị Dính 2 Cột (Xóa Cache Cũ + Làm Sạch 60/60 File LaTeX)**:
+  - Nâng cấp Service Worker lên `wordnest-v2-offline-v7` ([`public/sw.js`](public/sw.js)) với chiến lược **Network-First** cho `/exams-latex/*`, thêm cache-busting `?v=v2113` trong [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), thêm `Cache-Control: no-cache, must-revalidate` trong [`next.config.ts`](next.config.ts), và tự động xóa HTTP/SW cache của Chromium mỗi khi ứng dụng Desktop cập nhật phiên bản mới ([`electron/main.js`](electron/main.js)) — đảm bảo đề như **ETS TOEIC 2026 RC** luôn nạp bản 1 cột mới nhất thay vì bản 2 cột cũ bị lưu đệm.
+  - Rà soát và tách sạch hoàn toàn 10 file `.tex` còn sót lỗi dính 2 cột trong thư viện (`toeic-hackers-2023/2024/2025`, `toeic-hackers-1000-3-rc-t1/t2`, `toeic-sinagong-950-p1/p2`, `toeic-ybm-vol2-rc`, `toeic-ets-2020-p4`, `toeic-ets-2022-lc`) kèm bài kiểm thử tự động khóa cứng **60/60 đề LaTeX = 0 dòng dính 2 cột** ([`exam-catalog-integrity.test.ts`](tests/exam-catalog-integrity.test.ts)).
+
 ## [2.11.2] - 2026-12-23
 
 - **Nâng Cấp Giọng Giảng Kết Hợp Mặc Định: Emma (Tiếng Việt) + Ngắt Nhịp 150ms + Ava (Tiếng Anh) & Giảng Nói Song Song Bảng Ghi Trực Tiếp**:
