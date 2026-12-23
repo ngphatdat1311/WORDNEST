@@ -10,7 +10,9 @@ import {
 import {
   buildMp3SilenceBuffer,
   concatMp3ChunksWithPause,
+  normalizeTutorSpeechForTts,
   splitBilingualVoiceSegments,
+  trimMpeg2SilenceFrames,
 } from '../src/lib/bilingual-voice-synth.ts';
 import {
   DEFAULT_TUTOR_VOICE_ID,
@@ -107,7 +109,8 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
     const preset = findTutorVoicePreset(DEFAULT_TUTOR_VOICE_ID);
     assert.equal(preset.viVoiceId, 'en-US-EmmaMultilingualNeural');
     assert.equal(preset.enVoiceId, 'en-US-AvaMultilingualNeural');
-    assert.equal(preset.switchPauseMs, 150);
+    assert.equal(preset.switchPauseMs, 72);
+    assert.ok(preset.defaultRateOffset >= 14, 'Default Vietnamese speaking cadence should be brisk and natural');
 
     // Existing v2.11.1 localStorage session stuck on Brian (#3 male) MUST migrate to Emma (#4 female) + Ava (#2 female)
     const migrated = migrateTeacherSettingsVoice({
@@ -146,6 +149,52 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
     );
     assert.equal(mergedBackup.teacherSettings?.tutorVoiceId, 'hybrid-emma-vi-ava-en');
     assert.equal(mergedBackup.teacherSettings?.voicePresetV2113, true);
+  });
+
+  it('normalizes grammar shorthand, drops dangling particles after <en>, trims dead MPEG-2 padding, and never splits inside <en>', () => {
+    const normalized = normalizeTutorSpeechForTts(
+      'Ở Part 5, chọn (C) vì sau be + V3 cần Adv bổ nghĩa cho <en>precisely locate</en>.'
+    );
+    assert.ok(normalized.includes('phần 5'));
+    assert.ok(normalized.includes('trạng từ'));
+    assert.ok(normalized.includes('<en>precisely locate</en>'));
+
+    const segs = splitBilingualVoiceSegments('Nhớ cụm <en>precisely locate</en> nha!');
+    assert.equal(segs.length, 2);
+    assert.equal(segs[1].lang, 'en');
+    assert.equal(segs[1].text, 'precisely locate');
+
+    // SpeechFirstStreamParser must never split on a period inside <en>...</en>
+    const parser = new SpeechFirstStreamParser();
+    const ev = parser.push(
+      '<voice>Đáp án chuẩn là <en>The team is ready. We can go.</en> Bạn nhớ kỹ cấu trúc này. </voice>'
+    );
+    assert.equal(ev.clauses.length, 1);
+    assert.ok(ev.clauses[0].includes('<en>The team is ready. We can go.</en>'));
+
+    // trimMpeg2SilenceFrames strips leading/trailing low-gain frames AND sentinel p23=0 gain=210 padding frames
+    const FRAME = 144;
+    const fakeMp3 = new Uint8Array(20 * FRAME);
+    for (let f = 0; f < 20; f++) {
+      const off = f * FRAME;
+      fakeMp3[off] = 0xff;
+      fakeMp3[off + 1] = 0xf3;
+      fakeMp3[off + 2] = 0x64;
+      fakeMp3[off + 3] = 0xc4;
+      if (f >= 5 && f <= 10) {
+        // Active speech frame: p23=1024 (bits 9..20), global_gain=180 (bits 30..37)
+        fakeMp3[off + 5] = 0x20;
+        fakeMp3[off + 7] = 0x02;
+        fakeMp3[off + 8] = 0xd0;
+      } else if (f === 19) {
+        // Edge Neural trailing sentinel padding frame: p23=0, global_gain=210
+        fakeMp3[off + 7] = 0x03;
+        fakeMp3[off + 8] = 0x48;
+      }
+    }
+    const trimmed = trimMpeg2SilenceFrames(fakeMp3, 1, 2);
+    assert.ok(trimmed.byteLength < fakeMp3.byteLength, 'Must strip bloated dead silence frames');
+    assert.equal(trimmed.byteLength, 9 * FRAME); // frames 4..12 inclusive = 9 frames
   });
 });
 

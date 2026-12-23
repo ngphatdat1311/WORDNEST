@@ -118,14 +118,48 @@ function splitPlainChunkAuto(text: string): BilingualVoiceSegment[] {
 }
 
 /**
+ * Normalizes written tutor shorthand/symbols into clean, natural spoken Vietnamese + English
+ * while preserving explicit <en>...</en> tags so Edge Neural never reads raw markup or abbreviations.
+ */
+export function normalizeTutorSpeechForTts(rawText: string): string {
+  // Protect <en>...</en> spans with Private-Use-Area sentinels so punctuation/markdown stripping never touches them
+  const enSpans: string[] = [];
+  let text = String(rawText || '')
+    .replace(/<en>([\s\S]*?)<\/en>/gi, (_, inner: string) => {
+      const cleanInner = inner.replace(/[*_`#~•]+/g, '').replace(/\s+/g, ' ').trim();
+      const token = `\uE000ENSPAN${enSpans.length}\uE001`;
+      enSpans.push(cleanInner ? `<en>${cleanInner}</en>` : '');
+      return token;
+    })
+    // Strip any stray unclosed/unopened <en> or </en> tags that could corrupt SSML
+    .replace(/<\/?en>/gi, '')
+    .replace(/[*_`#~•]+/g, '')
+    // Normalize option letters "(A)" -> "A", "A/B/C/D" -> "A, B, C, D"
+    .replace(/\(([A-D])\)/g, '$1')
+    .replace(/\bA\s*\/\s*B\s*\/\s*C\s*\/\s*D\b/gi, 'A, B, C, D')
+    // Normalize common TOEIC/IELTS grammar shorthand so TTS sounds like a real human tutor
+    .replace(/\bPart\s*(\d)\b/gi, 'phần $1')
+    .replace(/\bV-?ing\b/g, 'động từ thêm ing')
+    .replace(/\bV3\s*\/\s*ed\b|\bV-?ed\s*\/\s*V3\b|\bV3\b/gi, 'động từ cột ba')
+    .replace(/\bS\s*\+\s*V\b/g, 'chủ ngữ cộng động từ')
+    .replace(/\b(?:Adv|adv)\b/g, 'trạng từ')
+    .replace(/\b(?:Adj|adj)\b/g, 'tính từ')
+    .replace(/[()[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  text = text.replace(/\uE000ENSPAN(\d+)\uE001/g, (_, idx: string) => enSpans[Number(idx)] || '');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+const DANGLING_VI_PARTICLE_RE = /^(?:nha|nhé|nhe|nè|ạ|đó|nhỉ|ha|thôi)[.!?…]*$/i;
+
+/**
  * Splits a teacher voice script into ordered Vietnamese & English runs.
  * Honors explicit <en>...</en> tags first, then auto-detects quoted & inline English phrases.
  */
 export function splitBilingualVoiceSegments(rawText: string): BilingualVoiceSegment[] {
-  const cleaned = String(rawText || '')
-    .replace(/[*_`#~•]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const cleaned = normalizeTutorSpeechForTts(rawText);
   if (!cleaned) return [];
 
   const rawSegments: BilingualVoiceSegment[] = [];
@@ -171,6 +205,17 @@ export function splitBilingualVoiceSegments(rawText: string): BilingualVoiceSegm
     }
   }
 
+  // Drop lone 1-word trailing Vietnamese particle right after an English segment (e.g. "<en>precisely</en> nha!")
+  // because multilingual neural voices often mispronounce isolated 1-word particles like "nha!" as "na!".
+  while (
+    merged.length >= 2 &&
+    merged[merged.length - 1].lang === 'vi' &&
+    merged[merged.length - 2].lang === 'en' &&
+    DANGLING_VI_PARTICLE_RE.test(merged[merged.length - 1].text.trim())
+  ) {
+    merged.pop();
+  }
+
   return merged;
 }
 
@@ -209,13 +254,68 @@ function stripId3v2Prefix(bytes: Uint8Array): Uint8Array {
   return bytes;
 }
 
+function readBits(buf: Uint8Array, byteOff: number, bitStart: number, bitLen: number): number {
+  let val = 0;
+  for (let i = 0; i < bitLen; i++) {
+    const p = bitStart + i;
+    val = (val << 1) | ((buf[byteOff + (p >> 3)] >> (7 - (p & 7))) & 1);
+  }
+  return val;
+}
+
+/**
+ * Pure-TS silence trimmer for Microsoft Edge Neural MPEG-2 24kHz 48kbps Mono MP3 chunks (144B = 24ms/frame).
+ * Edge Neural pads short segments (especially isolated English words) to ~1.87s with up to 1.34s of dead
+ * trailing silence plus a final empty padding frame (part2_3_length=0, global_gain=210).
+ * Trimming leading/trailing dead silence eliminates robotic 1.5s mid-sentence gaps completely!
+ */
+export function trimMpeg2SilenceFrames(
+  rawBytes: Uint8Array,
+  keepLeadFrames = 1,
+  keepTrailFrames = 2
+): Uint8Array {
+  const bytes = stripId3v2Prefix(rawBytes);
+  const frameLen = MPEG2_24KHZ_48KBPS_MONO_FRAME_BYTES;
+  const totalFrames = Math.floor(bytes.byteLength / frameLen);
+  if (totalFrames <= 6) return bytes;
+
+  let firstActive = -1;
+  let lastActive = -1;
+  for (let f = 0; f < totalFrames; f++) {
+    const off = f * frameLen;
+    // Verify valid MPEG-2 Layer III sync word (0xFF 0xF3 / 0xFF 0xF2)
+    if (bytes[off] !== 0xff || (bytes[off + 1] & 0xfe) !== 0xf2) continue;
+    // MPEG-2 Mono side info (9 bytes starting at off + 4):
+    // bits 0..7: main_data_begin | bit 8: private_bits | bits 9..20: part2_3_length | bits 21..29: big_values | bits 30..37: global_gain
+    const part23Len = readBits(bytes, off + 4, 9, 12);
+    const globalGain = readBits(bytes, off + 4, 30, 8);
+    // Empty padding frames have part23Len === 0 with sentinel gain=210; true speech has part23Len > 0 & gain >= 148
+    if (part23Len > 0 && globalGain >= 148) {
+      if (firstActive === -1) firstActive = f;
+      lastActive = f;
+    }
+  }
+
+  if (firstActive === -1 || lastActive <= firstActive) return bytes;
+
+  let startFrame = Math.max(0, firstActive - keepLeadFrames);
+  // Step back up to 3 frames until main_data_begin == 0 so bit reservoir never clicks
+  for (let step = 0; step < 3 && startFrame > 0; step++) {
+    if (bytes[startFrame * frameLen + 4] === 0) break;
+    startFrame--;
+  }
+  const endFrame = Math.min(totalFrames, lastActive + 1 + keepTrailFrames);
+  return bytes.subarray(startFrame * frameLen, endFrame * frameLen);
+}
+
 /**
  * Concatenates multiple MPEG-2 24kHz 48kbps Mono MP3 chunks into a single valid MP3 stream,
- * inserting a clean natural micro-pause whenever the spoken language switches (VI <-> EN).
+ * trimming Edge Neural's bloated 1.3s dead padding first and inserting a crisp, natural micro-pause
+ * (~72ms) whenever the spoken language switches (VI <-> EN).
  */
 export function concatMp3ChunksWithPause(
   chunks: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }>,
-  switchPauseMs = 150
+  switchPauseMs = 72
 ): Uint8Array {
   const parts: Uint8Array[] = [];
   let totalLen = 0;
@@ -228,7 +328,9 @@ export function concatMp3ChunksWithPause(
       parts.push(pauseBuf);
       totalLen += pauseBuf.byteLength;
     }
-    const clean = stripId3v2Prefix(cur.bytes);
+    // Trim dead Edge padding on multi-chunk assemblies so speech flows like a real human tutor
+    const clean =
+      chunks.length > 1 ? trimMpeg2SilenceFrames(cur.bytes, 1, 2) : stripId3v2Prefix(cur.bytes);
     parts.push(clean);
     totalLen += clean.byteLength;
   }

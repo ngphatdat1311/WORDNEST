@@ -34,23 +34,30 @@ async function synthSingleSegment(params: {
 }): Promise<Uint8Array | null> {
   const segKey = crypto
     .createHash('sha1')
-    .update(`${params.voice}|${params.rate}|${params.baseRateOffset}|${params.text}`)
+    .update(`${params.voice}|${params.xmlLang}|${params.rate}|${params.baseRateOffset}|${params.text}`)
     .digest('hex');
   const hit = segmentTtsCache.get(segKey);
   if (hit) return hit;
 
-  const bytes = await synthesizeEdgeNeuralSpeech({
-    text: params.text,
-    voice: params.voice,
-    xmlLang: params.xmlLang,
-    rate: params.rate,
-    baseRateOffset: params.baseRateOffset,
-    signal: params.signal,
-    timeoutMs: 9000,
-  });
-  if (bytes && bytes.byteLength >= 400) {
-    segmentTtsCache.set(segKey, bytes);
-    return bytes;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (params.signal.aborted) return null;
+    try {
+      const bytes = await synthesizeEdgeNeuralSpeech({
+        text: params.text,
+        voice: params.voice,
+        xmlLang: params.xmlLang,
+        rate: params.rate,
+        baseRateOffset: params.baseRateOffset,
+        signal: params.signal,
+        timeoutMs: 12000,
+      });
+      if (bytes && bytes.byteLength >= 400) {
+        segmentTtsCache.set(segKey, bytes);
+        return bytes;
+      }
+    } catch {
+      if (params.signal.aborted) return null;
+    }
   }
   return null;
 }
@@ -112,7 +119,7 @@ export async function POST(request: NextRequest) {
 
   let audioBytes: Uint8Array | null = null;
 
-  // Dual-Voice Hybrid Mode (default: Emma #4 female VI + 150ms micro-pause + Ava #2 female EN)
+  // Dual-Voice Hybrid Mode (default: Emma #4 female VI + trimmed crisp micro-pause + Ava #2 female EN)
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
     const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
@@ -121,13 +128,13 @@ export async function POST(request: NextRequest) {
       if (request.signal.aborted) break;
       const isEn = seg.lang === 'en';
       const voice = isEn ? preset.enVoiceId : preset.viVoiceId;
+      // CRITICAL: Pass xml:lang="vi-VN" for Vietnamese segments so multilingual voices NEVER slip into English phonetics!
       const bytes = await synthSingleSegment({
         text: seg.text,
         voice,
-        xmlLang: 'en-US',
+        xmlLang: isEn ? 'en-US' : 'vi-VN',
         rate: numericRate,
-        // Slightly calmer cadence on English keywords so pronunciation is crystal clear
-        baseRateOffset: isEn ? -2 : preset.defaultRateOffset,
+        baseRateOffset: isEn ? (preset.enRateOffset ?? 10) : preset.defaultRateOffset,
         signal: request.signal,
       });
       if (bytes) {
@@ -136,7 +143,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (rendered.length > 0) {
-      audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 150);
+      audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 72);
     }
   } else {
     const plainText = rawText.replace(/<\/?en>/gi, '').replace(/\s+/g, ' ').trim();

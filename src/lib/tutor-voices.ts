@@ -9,6 +9,7 @@ export interface TutorVoicePreset {
   /** Optional dual-voice config: separate natural voice for Vietnamese & English with micro-pause */
   viVoiceId?: string;
   enVoiceId?: string;
+  enRateOffset?: number;
   switchPauseMs?: number;
   recommended?: boolean;
   defaultRateOffset: number;
@@ -22,29 +23,46 @@ export const TUTOR_VOICE_PRESETS: TutorVoicePreset[] = [
     name: 'Emma (Nữ #4 · Việt) + Ava (Nữ #2 · Anh)',
     shortLabel: 'Emma (#4 Việt) + Ava (#2 Anh)',
     gender: 'hybrid',
-    styleTag: 'Mặc định · 2 giọng nữ · Ngắt nhịp Việt ↔ Anh',
+    styleTag: 'Mặc định · 2 giọng nữ · Nhịp nhanh tự nhiên',
     description:
-      'Kết hợp giọng nữ sáng rõ mạch lạc (Emma #4) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ ấm áp (Ava #2) khi đọc tiếng Anh, tự ngắt nhịp 150ms lúc chuyển ngôn ngữ.',
-    lang: 'en-US',
+      'Kết hợp giọng nữ sáng rõ mạch lạc (Emma #4) khi giảng tiếng Việt và giọng nữ chuẩn Mỹ ấm áp (Ava #2) khi đọc tiếng Anh — tự cắt khoảng lặng thừa, chuyển ngữ mượt và nhanh gọn như gia sư thật.',
+    lang: 'vi-VN',
     viVoiceId: 'en-US-EmmaMultilingualNeural',
     enVoiceId: 'en-US-AvaMultilingualNeural',
-    switchPauseMs: 150,
+    switchPauseMs: 72,
     recommended: true,
-    defaultRateOffset: 0,
+    defaultRateOffset: 16,
+    enRateOffset: 10,
+  },
+  {
+    id: 'hybrid-hoaimy-vi-ava-en',
+    name: 'Hoài My (Thuần Việt) + Ava (Nữ #2 · Anh)',
+    shortLabel: 'Hoài My (Việt 100%) + Ava (Anh)',
+    gender: 'hybrid',
+    styleTag: 'Nữ thuần Việt 100% · Nữ chuẩn Mỹ',
+    description:
+      'Giọng nữ thuần Việt chuẩn 100% (Hoài My) giảng giải tự nhiên không chút lơ lớ, tự chuyển sang giọng nữ bản xứ Mỹ (Ava #2) khi đọc tiếng Anh.',
+    lang: 'vi-VN',
+    viVoiceId: 'vi-VN-HoaiMyNeural',
+    enVoiceId: 'en-US-AvaMultilingualNeural',
+    switchPauseMs: 72,
+    defaultRateOffset: 16,
+    enRateOffset: 10,
   },
   {
     id: 'hybrid-brian-vi-ava-en',
     name: 'Brian (Việt) + Ava (Anh)',
-    shortLabel: 'Brian (Việt) + Ava (Anh)',
+    shortLabel: 'Brian (#3 Nam Việt) + Ava (#2 Anh)',
     gender: 'hybrid',
     styleTag: 'Nam trầm Việt · Nữ chuẩn Mỹ',
     description:
-      'Kết hợp giọng nam trầm rõ (Brian) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ (Ava) khi đọc tiếng Anh, có ngắt nhịp chuyển ngữ.',
-    lang: 'en-US',
+      'Kết hợp giọng nam trầm rõ (Brian) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ (Ava) khi đọc tiếng Anh.',
+    lang: 'vi-VN',
     viVoiceId: 'en-US-BrianMultilingualNeural',
     enVoiceId: 'en-US-AvaMultilingualNeural',
-    switchPauseMs: 150,
-    defaultRateOffset: 0,
+    switchPauseMs: 72,
+    defaultRateOffset: 14,
+    enRateOffset: 10,
   },
   {
     id: 'en-US-AndrewMultilingualNeural',

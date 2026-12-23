@@ -715,13 +715,14 @@ export function ExamStudio({
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [voicePlayingMsgId, setVoicePlayingMsgId] = useState<string | null>(null);
   const [voiceLoadingMsgId, setVoiceLoadingMsgId] = useState<string | null>(null);
+  const voicePlayingMsgIdRef = useRef<string | null>(null);
   const tutorAudioRef = useRef<HTMLAudioElement | null>(null);
   const tutorAudioUrlRef = useRef<string | null>(null);
   const tutorVoiceAbortRef = useRef<AbortController | null>(null);
   const voiceQueueRef = useRef<{
     sessionId: number;
     msgId: string | null;
-    items: Array<Promise<string | null>>;
+    items: Array<{ text: string; promise?: Promise<string | null> }>;
     draining: boolean;
   }>({ sessionId: 0, msgId: null, items: [], draining: false });
   const [showConnectModal, setShowConnectModal] = useState(false);
@@ -833,6 +834,7 @@ export function ExamStudio({
       URL.revokeObjectURL(tutorAudioUrlRef.current);
       tutorAudioUrlRef.current = null;
     }
+    voicePlayingMsgIdRef.current = null;
     setVoiceLoadingMsgId(null);
     setVoicePlayingMsgId(null);
   }, []);
@@ -868,19 +870,35 @@ export function ExamStudio({
       q.draining = true;
       try {
         while (mountedRef.current && q.sessionId === sessionId && q.items.length > 0) {
-          const nextPromise = q.items.shift()!;
-          setVoiceLoadingMsgId((prev) => (voicePlayingMsgId === msgId ? prev : msgId));
-          const url = await nextPromise;
+          const item = q.items.shift()!;
+          const ctrl = tutorVoiceAbortRef.current || new AbortController();
+          tutorVoiceAbortRef.current = ctrl;
+          // Start current item if not yet prefetched, and prefetch at most 1 lookahead clause
+          const currentPromise = item.promise || fetchVoiceClauseBlobUrl(item.text, ctrl.signal);
+          if (q.items[0] && !q.items[0].promise) {
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal);
+          }
+
+          if (voicePlayingMsgIdRef.current !== msgId) {
+            setVoiceLoadingMsgId(msgId);
+          }
+          const url = await currentPromise;
           if (!mountedRef.current || q.sessionId !== sessionId) {
             if (url) URL.revokeObjectURL(url);
             return;
           }
           if (!url) continue;
 
+          // Ensure lookahead starts while current clause is actively playing
+          if (q.items[0] && !q.items[0].promise) {
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal);
+          }
+
           tutorAudioUrlRef.current = url;
           const audio = new Audio(url);
           tutorAudioRef.current = audio;
           setVoiceLoadingMsgId(null);
+          voicePlayingMsgIdRef.current = msgId;
           setVoicePlayingMsgId(msgId);
 
           await new Promise<void>((resolve) => {
@@ -903,13 +921,14 @@ export function ExamStudio({
         if (q.sessionId === sessionId) {
           q.draining = false;
           if (q.items.length === 0 && mountedRef.current) {
+            voicePlayingMsgIdRef.current = null;
             setVoiceLoadingMsgId(null);
             setVoicePlayingMsgId(null);
           }
         }
       }
     },
-    [voicePlayingMsgId]
+    [fetchVoiceClauseBlobUrl]
   );
 
   const enqueueTutorVoiceClause = useCallback(
@@ -926,8 +945,12 @@ export function ExamStudio({
       const ctrl = tutorVoiceAbortRef.current || new AbortController();
       tutorVoiceAbortRef.current = ctrl;
       const sessionId = q.sessionId;
-      // Pre-fetch immediately in parallel while previous sentence is playing!
-      q.items.push(fetchVoiceClauseBlobUrl(clean, ctrl.signal));
+      // Only immediately start fetching if queue is empty or 1 lookahead slot is free (prevents Edge TTS burst 429!)
+      const shouldStartNow = !q.draining || q.items.length === 0;
+      q.items.push({
+        text: clean,
+        promise: shouldStartNow ? fetchVoiceClauseBlobUrl(clean, ctrl.signal) : undefined,
+      });
       void drainTutorVoiceQueue(sessionId, msgId);
     },
     [stopTutorVoice, fetchVoiceClauseBlobUrl, drainTutorVoiceQueue]

@@ -143,7 +143,7 @@ async function getSharedEdgeSocket(signal?: AbortSignal): Promise<WebSocket> {
   }
 
   const attemptOpen = async (): Promise<WebSocket> => {
-    const backoffs = [0, 320, 750];
+    const backoffs = [0, 450, 1100, 2200];
     let lastErr: unknown;
     for (let i = 0; i < backoffs.length; i++) {
       if (signal?.aborted) throw new Error('Aborted');

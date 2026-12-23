@@ -208,11 +208,15 @@ export class SpeechFirstStreamParser {
 
 function findClauseBoundary(text: string): number {
   if (text.length < 22) return -1;
-  // Prefer crisp sentence-ending punctuation so each spoken chunk has natural intonation
+  // Prefer crisp sentence-ending punctuation outside <en>...</en> so streamed clauses never split an <en> tag in half
   const sentenceRe = /([.!?…])(?=\s+)/g;
   let m: RegExpExecArray | null;
   while ((m = sentenceRe.exec(text)) !== null) {
     const idx = m.index + m[1].length;
+    const before = text.slice(0, m.index);
+    const lastOpenEn = before.lastIndexOf('<en>');
+    const lastCloseEn = before.lastIndexOf('</en>');
+    if (lastOpenEn > lastCloseEn) continue;
     const prefix = text.slice(Math.max(0, m.index - 5), m.index + 1);
     if (/\b(?:Mr|Mrs|Ms|Dr|Prof|vs|etc|e\.g|i\.e)\.$/i.test(prefix)) continue;
     if (idx >= 22) return idx;

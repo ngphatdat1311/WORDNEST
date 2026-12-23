@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.11.4] - 2026-12-23
+
+- **Nâng Cấp Chất Lượng Giọng Giảng Tự Nhiên, Nhanh Gọn & Ổn Định 100% ([`bilingual-voice-synth.ts`](src/lib/bilingual-voice-synth.ts), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`tutor-voices.ts`](src/lib/tutor-voices.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**:
+  - **Cắt sạch 1.3–1.6 giây khoảng lặng chết của Edge Neural bằng bộ phân tích khung MPEG-2 thuần TypeScript (`trimMpeg2SilenceFrames`)**: loại bỏ hoàn toàn tình trạng giọng bị khựng/chậm/rời rạc khi xen từ tiếng Anh, thay bằng nhịp nghỉ thở tự nhiên cực gọn (`~72ms`).
+  - **Sửa lỗi "lúc nghe rõ lúc không"**: truyền đúng `xml:lang="vi-VN"` cho mọi đoạn tiếng Việt (không để giọng đa ngữ trượt sang phát âm tiếng Anh trên các cụm ngắn), chuẩn hóa ký hiệu ngữ pháp viết tắt (`Part 5`, `Adv`, `Adj`, `V3`, `(A)-(D)`) thành tiếng Việt nói tự nhiên, loại bỏ từ đệm lẻ đứng trơ trọi sau thẻ `<en>` và bảo vệ ranh giới `<en>...</en>` không bị cắt đôi khi stream.
+  - **Tăng tốc độ đọc chuẩn sang nhịp gia sư thực chiến** (`+16%` tiếng Việt trên **Emma #4**, `+10%` tiếng Anh trên **Ava #2**), thêm tùy chọn **`Hoài My (Việt 100%) + Ava (Anh)`** trong Cài đặt Thầy, và chống rớt từ bằng cơ chế retry tự động + xếp hàng tải trước tối đa 1 câu kế tiếp.
+
 ## [2.11.3] - 2026-12-23
 
 - **Khắc Phục Triệt Để Lỗi Giọng Cũ (Brian #3) Còn Lưu Trong Tài Khoản & Chốt 100% Giọng Nữ Emma (#4 Việt) + Ava (#2 Anh)**:
