@@ -7,6 +7,11 @@ import {
   distillSpokenVoiceFallback,
   SpeechFirstStreamParser,
 } from '../src/lib/tutor-stream-parser.ts';
+import {
+  buildMp3SilenceBuffer,
+  concatMp3ChunksWithPause,
+  splitBilingualVoiceSegments,
+} from '../src/lib/bilingual-voice-synth.ts';
 
 describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
   it('separates full structured board <reply> from concise spoken <voice> lecture', () => {
@@ -30,6 +35,49 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
     );
     assert.ok(spoken.includes('phương án B'));
     assert.equal(/###|\*\*|`/.test(spoken), false);
+  });
+
+  it('splits explicit <en> tags and quoted English phrases cleanly for Brian (VI) + Ava (EN) synthesis', () => {
+    const segs = splitBilingualVoiceSegments(
+      'Với câu này bạn nghe cụm <en>have all the new windows been installed</en> nhé, nên đáp án B "The construction crew is almost finished" là chuẩn nhất.'
+    );
+    assert.equal(segs.length, 5);
+    assert.equal(segs[0].lang, 'vi');
+    assert.equal(segs[1].lang, 'en');
+    assert.equal(segs[1].text, 'have all the new windows been installed');
+    assert.equal(segs[2].lang, 'vi');
+    assert.equal(segs[3].lang, 'en');
+    assert.equal(segs[3].text, 'The construction crew is almost finished');
+    assert.equal(segs[4].lang, 'vi');
+  });
+
+  it('generates valid MPEG-2 24kHz 48kbps silent pause frames and splices them only at VI<->EN boundaries', () => {
+    const pause = buildMp3SilenceBuffer(150);
+    assert.equal(pause.byteLength % 144, 0);
+    assert.equal(pause[0], 0xff);
+    assert.equal(pause[1], 0xf3);
+    assert.equal(pause[2], 0x64);
+    assert.equal(pause[3], 0xc4);
+
+    const a = buildMp3SilenceBuffer(48);
+    const b = buildMp3SilenceBuffer(48);
+    const mergedSwitch = concatMp3ChunksWithPause(
+      [
+        { lang: 'vi', bytes: a },
+        { lang: 'en', bytes: b },
+      ],
+      150
+    );
+    assert.equal(mergedSwitch.byteLength, a.byteLength + b.byteLength + pause.byteLength);
+
+    const mergedSame = concatMp3ChunksWithPause(
+      [
+        { lang: 'vi', bytes: a },
+        { lang: 'vi', bytes: b },
+      ],
+      150
+    );
+    assert.equal(mergedSame.byteLength, a.byteLength + b.byteLength);
   });
 });
 

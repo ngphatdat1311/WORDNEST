@@ -1,23 +1,58 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  concatMp3ChunksWithPause,
+  splitBilingualVoiceSegments,
+} from '@/lib/bilingual-voice-synth';
 import { synthesizeEdgeNeuralSpeech } from '@/lib/edge-tts-pool';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
 import { findTutorVoicePreset } from '@/lib/tutor-voices';
 
 export const runtime = 'nodejs';
-export const maxDuration = 20;
+export const maxDuration = 25;
 
-const tutorTtsCache = new TtlLruCache<Uint8Array>(180, 6 * 60 * 60 * 1000);
+const tutorTtsCache = new TtlLruCache<Uint8Array>(220, 6 * 60 * 60 * 1000);
+const segmentTtsCache = new TtlLruCache<Uint8Array>(400, 6 * 60 * 60 * 1000);
 const tutorTtsLimiter = new SlidingWindowRateLimiter(120, 60_000);
 
-function cleanSpeechInput(raw: string): string {
+function cleanSpeechPreservingEnTags(raw: string): string {
   return String(raw || '')
-    .replace(/<\/?en>/gi, '')
     .replace(/[*_`#~•]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 650);
+    .slice(0, 720);
+}
+
+async function synthSingleSegment(params: {
+  text: string;
+  voice: string;
+  xmlLang: string;
+  rate: number;
+  baseRateOffset: number;
+  signal: AbortSignal;
+}): Promise<Uint8Array | null> {
+  const segKey = crypto
+    .createHash('sha1')
+    .update(`${params.voice}|${params.rate}|${params.baseRateOffset}|${params.text}`)
+    .digest('hex');
+  const hit = segmentTtsCache.get(segKey);
+  if (hit) return hit;
+
+  const bytes = await synthesizeEdgeNeuralSpeech({
+    text: params.text,
+    voice: params.voice,
+    xmlLang: params.xmlLang,
+    rate: params.rate,
+    baseRateOffset: params.baseRateOffset,
+    signal: params.signal,
+    timeoutMs: 9000,
+  });
+  if (bytes && bytes.byteLength >= 400) {
+    segmentTtsCache.set(segKey, bytes);
+    return bytes;
+  }
+  return null;
 }
 
 export async function POST(request: NextRequest) {
@@ -40,8 +75,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 400 });
   }
 
-  const text = cleanSpeechInput(typeof body.text === 'string' ? body.text : '');
-  if (!text) {
+  const rawText = cleanSpeechPreservingEnTags(typeof body.text === 'string' ? body.text : '');
+  if (!rawText) {
     return NextResponse.json({ error: 'Thiếu nội dung lời giảng.' }, { status: 400 });
   }
 
@@ -50,9 +85,10 @@ export async function POST(request: NextRequest) {
     typeof body.rate === 'number' && Number.isFinite(body.rate)
       ? Math.max(0.85, Math.min(1.25, body.rate))
       : 1.0;
+
   const cacheKey = crypto
     .createHash('sha1')
-    .update(`${preset.id}|${numericRate}|${preset.defaultRateOffset}|${text}`)
+    .update(`${preset.id}|${numericRate}|${preset.defaultRateOffset}|${rawText}`)
     .digest('hex');
 
   const cached = tutorTtsCache.get(cacheKey);
@@ -67,15 +103,45 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const audioBytes = await synthesizeEdgeNeuralSpeech({
-    text,
-    voice: preset.id,
-    xmlLang: preset.lang,
-    rate: numericRate,
-    baseRateOffset: preset.defaultRateOffset,
-    signal: request.signal,
-    timeoutMs: 9000,
-  });
+  let audioBytes: Uint8Array | null = null;
+
+  // Dual-Voice Hybrid Mode (e.g., Brian for Vietnamese + natural micro-pause + Ava for English!)
+  if (preset.viVoiceId && preset.enVoiceId) {
+    const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
+    const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
+
+    for (const seg of segments) {
+      if (request.signal.aborted) break;
+      const isEn = seg.lang === 'en';
+      const voice = isEn ? preset.enVoiceId : preset.viVoiceId;
+      const bytes = await synthSingleSegment({
+        text: seg.text,
+        voice,
+        xmlLang: 'en-US',
+        rate: numericRate,
+        // Slightly calmer cadence on English keywords so pronunciation is crystal clear
+        baseRateOffset: isEn ? -2 : preset.defaultRateOffset,
+        signal: request.signal,
+      });
+      if (bytes) {
+        rendered.push({ lang: seg.lang, bytes });
+      }
+    }
+
+    if (rendered.length > 0) {
+      audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 150);
+    }
+  } else {
+    const plainText = rawText.replace(/<\/?en>/gi, '').replace(/\s+/g, ' ').trim();
+    audioBytes = await synthSingleSegment({
+      text: plainText,
+      voice: preset.id,
+      xmlLang: preset.lang,
+      rate: numericRate,
+      baseRateOffset: preset.defaultRateOffset,
+      signal: request.signal,
+    });
+  }
 
   if (!audioBytes || audioBytes.byteLength < 400) {
     return NextResponse.json(

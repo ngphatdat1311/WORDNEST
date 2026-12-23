@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.11.1] - 2026-12-23
+
+- **Tích Hợp Giọng Giảng Kết Hợp Mặc Định: Brian (Tiếng Việt) + Ngắt Nhịp Tự Nhiên + Ava (Tiếng Anh) ([`bilingual-voice-synth.ts`](src/lib/bilingual-voice-synth.ts), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`tutor-voices.ts`](src/lib/tutor-voices.ts))**:
+  - Đặt cấu hình mặc định **`Brian (Việt) + Ava (Anh)`**: mọi đoạn giải thích tiếng Việt đọc bằng giọng nam trầm rõ (`en-US-BrianMultilingualNeural`), mọi từ/cụm tiếng Anh tự động chuyển sang giọng nữ phát âm chuẩn Mỹ ấm áp (`en-US-AvaMultilingualNeural`).
+  - Tự động chèn **khoảng ngắt nhịp tự nhiên (~150ms bằng khung câm MPEG-2 24kHz 48kbps chuẩn bit)** đúng tại điểm chuyển tiếp Việt ↔ Anh và ghép thành 1 luồng MP3 liền mạch không giật, không click/pop, cực kỳ dễ nghe.
+  - Bổ sung chỉ dẫn thẻ `<en>...</en>` trong luồng `<voice>` của Gia sư AI ([`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts)) kết hợp bộ tách tự động cụm tiếng Anh dự phòng để đảm bảo ranh giới Việt – Anh chính xác 100%.
+
 ## [2.11.0] - 2026-12-23
 
 - **Cổng Admin — Đo Token AI & Theo Dõi Kích Thước / Tăng Trưởng Database ([`telemetry.server.ts`](src/lib/telemetry.server.ts), [`/api/admin/telemetry`](src/app/api/admin/telemetry/route.ts), [`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx))**:

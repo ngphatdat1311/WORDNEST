@@ -725,7 +725,8 @@ export function ExamStudio({
 
   const playTutorVoice = useCallback(
     async (msgId: string, script: string) => {
-      const clean = stripSpeechMarkup(script).trim();
+      // Preserve <en>...</en> tags so /api/tutor-tts switches smoothly between Brian (VI) & Ava (EN) with micro-pause!
+      const clean = String(script || '').trim();
       if (!clean) return;
       if (voicePlayingMsgId === msgId) {
         stopTutorVoice();

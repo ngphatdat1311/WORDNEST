@@ -2,37 +2,55 @@ export interface TutorVoicePreset {
   id: string;
   name: string;
   shortLabel: string;
-  gender: 'male' | 'female';
+  gender: 'male' | 'female' | 'hybrid';
   styleTag: string;
   description: string;
   lang: string;
+  /** Optional dual-voice config: separate natural voice for Vietnamese & English with micro-pause */
+  viVoiceId?: string;
+  enVoiceId?: string;
+  switchPauseMs?: number;
   recommended?: boolean;
   defaultRateOffset: number;
 }
 
-export const DEFAULT_TUTOR_VOICE_ID = 'en-US-AndrewMultilingualNeural';
+export const DEFAULT_TUTOR_VOICE_ID = 'hybrid-brian-vi-ava-en';
 
 export const TUTOR_VOICE_PRESETS: TutorVoicePreset[] = [
   {
+    id: 'hybrid-brian-vi-ava-en',
+    name: 'Brian (Việt) + Ava (Anh)',
+    shortLabel: 'Brian (Việt) + Ava (Anh)',
+    gender: 'hybrid',
+    styleTag: 'Mặc định · Tự ngắt nhịp Việt ↔ Anh',
+    description:
+      'Kết hợp giọng nam trầm rõ (Brian) khi giảng tiếng Việt và giọng nữ phát âm chuẩn Mỹ ấm áp (Ava) khi đọc tiếng Anh, có ngắt nhịp nhẹ tự nhiên lúc chuyển ngôn ngữ để cực kỳ dễ nghe.',
+    lang: 'en-US',
+    viVoiceId: 'en-US-BrianMultilingualNeural',
+    enVoiceId: 'en-US-AvaMultilingualNeural',
+    switchPauseMs: 150,
+    recommended: true,
+    defaultRateOffset: 0,
+  },
+  {
     id: 'en-US-AndrewMultilingualNeural',
     name: 'Andrew Multilingual',
-    shortLabel: 'Andrew · Nam song ngữ',
+    shortLabel: 'Andrew · 1 giọng song ngữ (Nam)',
     gender: 'male',
-    styleTag: 'Khuyên dùng #1 · 1 giọng Việt + Anh',
+    styleTag: '1 giọng Việt + Anh',
     description:
-      'Giọng nam ấm áp, điềm đạm chuẩn phong cách gia sư 1-1. Một giọng duy nhất nói mượt cả tiếng Việt lẫn phát âm tiếng Anh Mỹ chuẩn xác, không bị chuyển giọng đột ngột.',
+      'Một giọng nam ấm áp, điềm đạm duy nhất nói liền mạch cả tiếng Việt lẫn tiếng Anh Mỹ chuẩn xác.',
     lang: 'en-US',
-    recommended: true,
     defaultRateOffset: 2,
   },
   {
     id: 'en-US-AvaMultilingualNeural',
     name: 'Ava Multilingual',
-    shortLabel: 'Ava · Nữ song ngữ ấm áp',
+    shortLabel: 'Ava · 1 giọng song ngữ (Nữ)',
     gender: 'female',
-    styleTag: 'Phổ biến nhất trên app AI Tutor',
+    styleTag: 'Ấm áp · Truyền cảm',
     description:
-      'Giọng nữ truyền cảm, thân thiện, nhịp nói tự nhiên như cô giáo kèm trực tiếp. Rất dễ nghe lâu không mệt tai, phát âm tiếng Anh cực mượt.',
+      'Giọng nữ truyền cảm, thân thiện, nhịp nói tự nhiên và phát âm tiếng Anh chuẩn bản xứ.',
     lang: 'en-US',
     defaultRateOffset: 2,
   },
@@ -43,7 +61,7 @@ export const TUTOR_VOICE_PRESETS: TutorVoicePreset[] = [
     gender: 'male',
     styleTag: 'Trầm ấm · Rõ chữ',
     description:
-      'Giọng nam trầm rõ, phong thái giảng viên đại học, tốc độ vừa phải giúp tập trung cao độ khi chữa đề Reading và Listening.',
+      'Giọng nam trầm rõ, phong thái giảng viên đại học, tốc độ đều giúp tập trung cao độ.',
     lang: 'en-US',
     defaultRateOffset: 0,
   },
@@ -65,25 +83,14 @@ export const TUTOR_VOICE_PRESETS: TutorVoicePreset[] = [
     gender: 'male',
     styleTag: 'Ngữ điệu Việt 100%',
     description:
-      'Giọng nam tiếng Việt chuẩn, mạch lạc, phù hợp nếu bạn thích nghe giải thích hoàn toàn theo ngữ điệu Việt quen thuộc.',
-    lang: 'vi-VN',
-    defaultRateOffset: 4,
-  },
-  {
-    id: 'vi-VN-HoaiMyNeural',
-    name: 'Hoài My',
-    shortLabel: 'Hoài My · Thuần Việt (Nữ)',
-    gender: 'female',
-    styleTag: 'Ngữ điệu Việt 100%',
-    description:
-      'Giọng nữ tiếng Việt nhẹ nhàng, rõ ràng, dễ chịu khi nghe chữa bài hàng ngày.',
+      'Giọng nam tiếng Việt chuẩn, mạch lạc, phù hợp nếu thích ngữ điệu thuần Việt.',
     lang: 'vi-VN',
     defaultRateOffset: 4,
   },
 ];
 
 export const TUTOR_VOICE_SAMPLE_SCRIPT =
-  'Chào bạn! Với câu này, bạn nghe kỹ cụm "have all the new windows been installed" nhé. Người nói hỏi cửa sổ mới đã lắp xong chưa, nên đáp án B "The construction crew is almost finished" là chuẩn xác nhất. Bạn cứ nhớ tránh bẫy từ đồng chủ đề là ăn trọn điểm phần này!';
+  'Chào bạn! Với câu này, bạn nghe kỹ cụm <en>have all the new windows been installed</en> nhé. Người nói hỏi cửa sổ mới đã lắp xong chưa, nên đáp án B <en>The construction crew is almost finished</en> là chuẩn xác nhất. Bạn cứ nhớ tránh bẫy từ đồng chủ đề là ăn trọn điểm phần này!';
 
 export function findTutorVoicePreset(voiceId?: string): TutorVoicePreset {
   const clean = String(voiceId || '').trim();

@@ -200,12 +200,11 @@ function findClauseBoundary(text: string): number {
 
 export function sanitizeSpokenVoiceScript(raw: string): string {
   return String(raw || '')
-    .replace(/<\/?en>/gi, '')
     .replace(/[*_`#~•]+/g, '')
     .replace(/^\s*\d+\.\s+/gm, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 620);
+    .slice(0, 680);
 }
 
 /**

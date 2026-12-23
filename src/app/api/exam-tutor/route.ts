@@ -1213,7 +1213,8 @@ export async function POST(request: NextRequest) {
 - Trình bày gọn gàng bằng gạch đầu dòng, **in đậm từ khóa**, dễ đọc, không cắt cụt ý.</reply>
 <voice>LỜI THẦY NÓI TRỰC TIẾP BẰNG GIỌNG NÓI (TUYỆT ĐỐI KHÔNG đọc lại y nguyên khung chat!):
 - Viết như lời giảng trực tiếp tự nhiên của thầy cô đang ngồi cạnh học viên (CHỈ 3–4 câu ngắn, 45–95 từ, đọc trong ~15–22 giây).
-- Nói thẳng vào điểm mấu chốt: nêu ngắn gọn từ khóa tiếng Anh quan trọng cần nghe/đọc, giải thích tự nhiên vì sao đáp án đúng thắng và 1 mẹo nhớ nhanh.
+- Nói thẳng vào điểm mấu chốt: bọc mọi từ/cụm tiếng Anh quan trọng trong thẻ <en>...</en> (ví dụ: cụm <en>construction crew</en>) để hệ thống tự ngắt nhịp nhẹ và phát âm chuẩn Mỹ mượt mà.
+- Giải thích tự nhiên vì sao đáp án đúng thắng và 1 mẹo nhớ nhanh.
 - TUYỆT ĐỐI KHÔNG dùng dấu hoa thị, gạch đầu dòng, đánh số 1. 2. 3., không đọc "mở ngoặc A đóng ngoặc", không chào hỏi rườm rà hay giọng máy móc AI.</voice>
 <actions>[{"type":"highlight","anchorId":"...","quote":"cụm từ gốc in trong đoạn văn (nếu có)","color":"gold","label":"Dẫn chứng"}]</actions>
 <chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
