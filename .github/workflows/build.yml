@@ -102,12 +102,25 @@ jobs:
       - name: Sao chép exams-manifest.json vào release-assets
         run: cp public/exams-manifest.json release-assets/exams-manifest.json
 
+      # GitHub Actions không cho dùng trực tiếp `secrets.*` trong biểu thức `if:`,
+      # nên kiểm tra qua biến env rồi xuất cờ `steps.mirror.outputs.enabled`.
+      - name: Kiểm tra cấu hình Public Release Mirror
+        id: mirror
+        env:
+          MIRROR_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          if [ -n "$MIRROR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Nếu đã cấu hình secret RELEASES_REPO_TOKEN (Fine-grained PAT chỉ cấp quyền
       # Contents: Read & Write trên repo công khai WORDNEST-releases), CI sẽ tự động
       # đăng toàn bộ bộ cài sang repo công khai WORDNEST-releases để Auto-Updater
       # tải trực tiếp mà mã nguồn chính vẫn giữ Private 100%.
       - name: Đính toàn bộ file cài vào Public Release Mirror (WORDNEST-releases)
-        if: ${{ secrets.RELEASES_REPO_TOKEN != '' }}
+        if: steps.mirror.outputs.enabled == 'true'
         uses: softprops/action-gh-release@v2
         with:
           repository: ngphatdat1311/WORDNEST-releases
@@ -128,7 +141,7 @@ jobs:
 
       # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, vẫn đính lên repo hiện tại
       - name: Đính toàn bộ file cài vào GitHub Release (repo hiện tại)
-        if: ${{ secrets.RELEASES_REPO_TOKEN == '' }}
+        if: steps.mirror.outputs.enabled != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: WordNest ${{ github.ref_name }}
