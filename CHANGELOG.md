@@ -10,6 +10,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.8] - 2026-12-23
+
+- **Tách Riêng 100% Cổng Quản Trị Hệ Thống (`WordNest Admin Portal`) Khỏi Giao Diện Học Tập**:
+  - Tài khoản `admin` giờ là tài khoản vận hành hệ thống chuẩn — khi đăng nhập sẽ vào thẳng **WordNest Admin Portal** ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx)) với thanh điều hướng riêng biệt, hoàn toàn không hiện giao diện học tập, không hiện thanh bên Flashcard/Quiz/Game, không bật Onboarding học viên và không ghi rác vào tiến độ học.
+  - Bổ sung API kiểm tra sức khỏe hệ thống trực tiếp ([`/api/admin/system-health`](src/app/api/admin/system-health/route.ts)): đo độ trễ thực tế kết nối **Cloudflare D1**, trạng thái động cơ **Gemini AI**, tình trạng kho **59 bộ đề & 49 đáp án sách**, và thông số máy chủ (`Node.js` / `RAM`).
+  - Chia 4 khu vực quản trị gọn gàng: **Tổng quan & Hệ thống**, **Tài khoản**, **Dữ liệu Database**, **Cloudflare D1 & Nhật ký**.
+- **Tinh Chỉnh Giao Diện Khởi Động & Đăng Nhập Tự Nhiên, Chuyên Nghiệp**:
+  - Gỡ hoàn toàn nút `Bỏ qua` khỏi màn hình khởi động (`SplashIntro` tự hòa tan mượt sau ~2.1s) và gỡ nút `Xem lại intro` thừa khỏi màn hình Đăng nhập.
+  - Đổi gợi ý ô đăng nhập thành `"Nhập tên đăng nhập"` kín đáo, ẩn lệnh terminal setup khi đã kết nối Cloudflare D1 thật.
+
 ## [2.8.7] - 2026-12-23
 
 - **Ghi Nhớ Đăng Nhập 90 Ngày (`Remember Me`)**:

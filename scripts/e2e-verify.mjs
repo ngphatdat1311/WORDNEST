@@ -152,7 +152,30 @@ async function run() {
     await page.fill('#wn-login-password', 'WordNest@2026');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
-    console.log('PASS [0/9] Cinematic Splash Intro & Hard Invite-Only Login Gate verified');
+
+    // Admin must land DIRECTLY in dedicated Admin Portal (ZERO learning tabs / ZERO onboarding!)
+    await page.locator('[data-testid="admin-portal"]').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('[data-testid="admin-user-row-hocvien1"]').waitFor({ timeout: 8000 });
+    await page.locator('[data-testid="admin-user-row-hocvien3"]').waitFor({ timeout: 5000 });
+    assert.equal(
+      await page.getByRole('button', { name: /Flashcard SRS/i }).count(),
+      0,
+      'Admin account must NOT see learner Flashcard sidebar'
+    );
+    assert.equal(
+      await page.getByText('Chào mừng đến WordNest · Bước 1/3').count(),
+      0,
+      'Admin account must NOT see learner Onboarding Wizard'
+    );
+
+    // Logout Admin -> login as Learner (hocvien1) to verify the full Learner Workspace!
+    await page.getByRole('button', { name: 'Đăng xuất' }).first().click();
+    await loginGate.waitFor({ state: 'visible', timeout: 8000 });
+    await page.fill('#wn-login-username', 'hocvien1');
+    await page.fill('#wn-login-password', 'wordnest123');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
+    console.log('PASS [0/9] Cinematic Splash Intro, Dedicated Admin Portal & Learner Login Gate verified');
 
     // 1. Fresh load -> Onboarding Wizard appears
     await page.getByText('Chào mừng đến WordNest · Bước 1/3').waitFor({ timeout: 10000 });
@@ -177,10 +200,6 @@ async function run() {
     console.log('PASS [2/8] Flashcard FSRS v5 flip, retrievability badge & rating');
 
     // Check EVERY secondary tab renders cleanly (no silent skips!)
-    await page.getByRole('button', { name: /Quản trị DB/i }).first().click();
-    await page.locator('[data-testid="admin-user-row-hocvien1"]').waitFor({ timeout: 8000 });
-    await page.locator('[data-testid="admin-user-row-hocvien3"]').waitFor({ timeout: 5000 });
-
     for (const label of [
       /Luyện Đề AI/i,
       /Quiz Trắc Nghiệm/i,

@@ -20,7 +20,6 @@ import {
   Rocket,
   RotateCcw,
   Search,
-  Shield,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -92,8 +91,8 @@ const ProgressView = dynamic(
   () => import('./ProgressView').then((m) => ({ default: m.ProgressView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
-const AdminDashboardView = dynamic(
-  () => import('./AdminDashboardView').then((m) => ({ default: m.AdminDashboardView })),
+const AdminPortalShell = dynamic(
+  () => import('./AdminPortalShell').then((m) => ({ default: m.AdminPortalShell })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
 const OnboardingWizard = dynamic(
@@ -133,9 +132,6 @@ function prefetchTabView(tab: NavTab): void {
       break;
     case 'progress':
       void import('./ProgressView');
-      break;
-    case 'admin':
-      void import('./AdminDashboardView');
       break;
   }
 }
@@ -305,6 +301,8 @@ export function AppShell() {
   const dbSyncTimerRef = useRef<number | null>(null);
 
   const hydrateUserProgressFromDb = React.useCallback(async (user: PublicAuthUser) => {
+    // Admin is a dedicated system-administration account, never a learner account
+    if (user.role === 'admin') return;
     if (authSyncedUserIdRef.current === user.id) return;
     authSyncedUserIdRef.current = user.id;
     try {
@@ -407,9 +405,11 @@ export function AppShell() {
   }, [hydrateUserProgressFromDb]);
 
   // Auto-save authenticated learner progress to shared DB (Cloudflare D1 / Local DB)
+  // Strictly skip for Admin accounts since Admin is not a learning account!
   useEffect(() => {
     const userId = authState.user?.id;
-    if (!hydrated || !userId) return;
+    const role = authState.user?.role;
+    if (!hydrated || !userId || role === 'admin') return;
     const unsub = useWordNestStore.subscribe(() => {
       if (dbSyncTimerRef.current) window.clearTimeout(dbSyncTimerRef.current);
       dbSyncTimerRef.current = window.setTimeout(() => {
@@ -448,20 +448,22 @@ export function AppShell() {
 
   const handleLogout = React.useCallback(async () => {
     try {
-      // Flush latest progress before logging out
-      const payload = useWordNestStore.getState().exportBackup();
-      await fetch('/api/auth/progress', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payload }),
-      }).catch(() => {});
+      // Flush latest learner progress before logging out (skip for Admin accounts)
+      if (authState.user?.role !== 'admin') {
+        const payload = useWordNestStore.getState().exportBackup();
+        await fetch('/api/auth/progress', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload }),
+        }).catch(() => {});
+      }
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
       authSyncedUserIdRef.current = null;
       setAuthState((prev) => ({ ...prev, checking: false, user: null }));
       if (activeTab === 'admin') setActiveTab('home');
     }
-  }, [activeTab, setActiveTab]);
+  }, [activeTab, authState.user?.role, setActiveTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -477,6 +479,7 @@ export function AppShell() {
     hydrated &&
     !splashOpen &&
     Boolean(authState.user) &&
+    authState.user?.role !== 'admin' &&
     (onboardingForcedOpen ||
       (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
@@ -982,12 +985,7 @@ export function AppShell() {
     },
     {
       title: 'Hệ thống',
-      items: [
-        { id: 'progress', label: 'Tiến Độ & Đồng Bộ', icon: BarChart3 },
-        ...(authState.user?.role === 'admin'
-          ? [{ id: 'admin' as NavTab, label: 'Quản trị DB', icon: Shield, badge: 'Admin' }]
-          : []),
-      ],
+      items: [{ id: 'progress', label: 'Tiến Độ & Đồng Bộ', icon: BarChart3 }],
     },
   ];
 
@@ -1047,6 +1045,21 @@ export function AppShell() {
   }
 
   const currentUser = authState.user;
+
+  // Dedicated Admin Workspace (NOT a learning account — zero learner UI/sidebar/onboarding!)
+  if (currentUser.role === 'admin') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
+        <AdminPortalShell
+          currentUser={currentUser}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
+        />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1193,7 +1206,7 @@ export function AppShell() {
             <div className="min-w-0">
               <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
               <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
-                @{currentUser.username} · {currentUser.role === 'admin' ? 'Admin' : 'Học viên'}
+                @{currentUser.username} · Học viên
               </div>
             </div>
             <button
@@ -1305,23 +1318,6 @@ export function AppShell() {
             <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
             {effectiveStreak}
           </div>
-
-          {currentUser.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('admin')}
-              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
-              style={{
-                backgroundColor: activeTab === 'admin' ? 'var(--accent-soft)' : 'var(--bg2)',
-                borderColor: activeTab === 'admin' ? 'var(--accent)' : 'var(--border)',
-                color: activeTab === 'admin' ? 'var(--accent)' : 'var(--text2)',
-              }}
-              aria-label="Quản trị DB"
-              title="Quản trị DB"
-            >
-              <Shield className="w-4 h-4" />
-            </button>
-          )}
 
           <button
             type="button"
@@ -1471,9 +1467,6 @@ export function AppShell() {
             {activeTab === 'wordlist' && <WordlistView />}
             {activeTab === 'add' && <AddWordView />}
             {activeTab === 'progress' && <ProgressView />}
-            {activeTab === 'admin' && currentUser.role === 'admin' && (
-              <AdminDashboardView currentUser={currentUser} />
-            )}
           </ErrorBoundary>
         </div>
       </main>

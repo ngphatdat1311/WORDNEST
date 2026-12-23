@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getD1Config, getStorageMode } from '@/lib/auth-db.server';
+import { requireAdminUser } from '@/lib/auth-session.server';
+import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
+import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
+
+export const runtime = 'nodejs';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireAdminUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const storageMode = getStorageMode();
+  const d1 = getD1Config();
+  let d1Status: { reachable: boolean; latencyMs: number | null; detail: string } = {
+    reachable: false,
+    latencyMs: null,
+    detail: 'Đang chạy chế độ Local DB cục bộ',
+  };
+
+  if (storageMode === 'cloudflare_d1' && d1) {
+    const t0 = Date.now();
+    try {
+      const res = await fetch(`${d1.url}/health`, { cache: 'no-store' });
+      const latencyMs = Date.now() - t0;
+      d1Status = {
+        reachable: res.ok,
+        latencyMs,
+        detail: res.ok ? `Kết nối ổn định (${latencyMs}ms)` : `HTTP ${res.status}`,
+      };
+    } catch (err) {
+      d1Status = {
+        reachable: false,
+        latencyMs: Date.now() - t0,
+        detail: err instanceof Error ? err.message : 'Không kết nối được Worker',
+      };
+    }
+  }
+
+  const totalExams = DRIVE_LIBRARY_EXAMS.length;
+  const keyedExams = DRIVE_LIBRARY_EXAMS.filter((e) =>
+    e.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer))
+  ).length;
+  const latexExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.latexUrl)).length;
+  const audioExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.audioUrl)).length;
+
+  const mem = process.memoryUsage();
+  return NextResponse.json({
+    ok: true,
+    checkedAt: new Date().toISOString(),
+    storageMode,
+    d1WorkerUrl: d1?.url || null,
+    d1Status,
+    ai: {
+      serverGeminiConfigured: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+    },
+    catalog: {
+      version: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
+      totalExams,
+      keyedExams,
+      unkeyedExams: totalExams - keyedExams,
+      latexExams,
+      audioExams,
+    },
+    runtime: {
+      nodeVersion: process.version,
+      uptimeSec: Math.round(process.uptime()),
+      rssMb: Math.round(mem.rss / (1024 * 1024)),
+      heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
+    },
+  });
+}
