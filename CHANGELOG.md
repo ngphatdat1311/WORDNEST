@@ -10,6 +10,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.9] - 2026-12-23
+
+- **Kiểm Định Toàn Diện Hệ Thống (Đề LaTeX · AI · Giao Diện · Cloudflare D1)**:
+  - Đồng bộ chuẩn xác tổng số bộ đề (`totalExams: 59`) trong [`exam-catalog-version.ts`](src/lib/exam-catalog-version.ts) và [`exams-manifest.json`](public/exams-manifest.json) (`v2026.12.23-4`), khớp 100% với **59/59 bộ đề LaTeX**, **49/51 đề TOEIC có đáp án sách gốc (4.900 câu)**, **26/26 đề Listening đủ 6/6 ảnh Part 1 thật** và **29/29 đề nghe đủ Audio**.
+  - Dọn sạch cảnh báo React Hook dependency tại [`AppShell.tsx`](src/components/AppShell.tsx) và xác thực toàn diện trên môi trường live: Gemini AI Tutor (`Hỏi Thầy`), Speaking Companion (`0` rò rỉ `<en>`), bảo vệ XSS `/api/lookup`, Cloudflare D1 (`wordnest-db` APAC), phân quyền RBAC (`403`), và giao diện Sáng/Tối cả Desktop & Mobile.
+
 ## [2.8.8] - 2026-12-23
 
 - **Tách Riêng 100% Cổng Quản Trị Hệ Thống (`WordNest Admin Portal`) Khỏi Giao Diện Học Tập**:

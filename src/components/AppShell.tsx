@@ -428,7 +428,7 @@ export function AppShell() {
         dbSyncTimerRef.current = null;
       }
     };
-  }, [hydrated, authState.user?.id]);
+  }, [hydrated, authState.user?.id, authState.user?.role]);
 
   // Prevent non-admin users from landing on /?tab=admin
   useEffect(() => {
