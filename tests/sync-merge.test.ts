@@ -363,4 +363,21 @@ describe('Conflict-Free Two-Way Sync Merge', () => {
     assert.equal(merged.teacherSettings?.pedagogy, 'socratic');
     assert.equal(merged.teacherSettings?.companionLevel, 'active');
   });
+
+  it('unions and deduplicates savedExamIds across devices without losing local bookmarks', () => {
+    const local: WordNestBackupV1 = {
+      words: [],
+      savedExamIds: ['book:ETS 2024 RC', 'single:ets-2026-lc'],
+    };
+    const remote: WordNestBackupV1 = {
+      words: [],
+      savedExamIds: ['single:ets-2026-lc', 'single:cambridge-mindset-1'],
+    };
+    const merged = mergeWordNestBackups(local, remote);
+    assert.deepEqual(merged.savedExamIds, [
+      'book:ETS 2024 RC',
+      'single:ets-2026-lc',
+      'single:cambridge-mindset-1',
+    ]);
+  });
 });

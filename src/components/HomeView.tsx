@@ -30,6 +30,7 @@ export function HomeView() {
   const quizStats = useWordNestStore((s) => s.quizStats);
   const customLessons = useWordNestStore((s) => s.customLessons);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const savedExamIds = useWordNestStore((s) => s.savedExamIds);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
 
@@ -313,11 +314,14 @@ export function HomeView() {
           {[
             {
               tab: 'exam' as const,
-              title: 'Luyện Đề & Thầy AI 1-1',
-              desc: 'IELTS / TOEIC kèm Thầy Tấn Tài trực tiếp',
+              title: 'Luyện Đề & Lộ trình AI',
+              desc:
+                savedExamIds.length > 0
+                  ? `${savedExamIds.length} bộ đề Của tôi · Lộ trình TOEIC/IELTS`
+                  : 'IELTS / TOEIC · Lộ trình Mind Map & Gia sư AI',
               icon: GraduationCap,
-              tint: '#1E5648',
-              bg: 'rgba(30, 86, 72, 0.12)',
+              tint: 'var(--teal-text)',
+              bg: 'var(--green-soft)',
             },
             {
               tab: 'dictation' as const,

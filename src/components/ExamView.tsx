@@ -5,9 +5,13 @@ import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
   Award,
+  Bookmark,
+  BookmarkCheck,
   BookOpenCheck,
   Clock,
+  GitBranch,
   GraduationCap,
+  Library,
   Loader2,
   Mic,
   PenTool,
@@ -57,20 +61,27 @@ const TeacherControlPanel = dynamic(
   () => import('./exam/TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })),
   { ssr: false }
 );
+const ExamRoadmapMindMap = dynamic(
+  () => import('./exam/ExamRoadmapMindMap').then((m) => ({ default: m.ExamRoadmapMindMap })),
+  { ssr: false, loading: () => <StudioLoadingFallback /> }
+);
 
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
+  const savedExamIds = useWordNestStore((s) => s.savedExamIds);
+  const toggleSavedExam = useWordNestStore((s) => s.toggleSavedExam);
   const clearExamMistake = useWordNestStore((s) => s.clearExamMistake);
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
+  const [shelfMode, setShelfMode] = useState<'library' | 'mine' | 'roadmap'>('library');
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const filterKey = `${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
+  const filterKey = `${shelfMode}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
   const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
     key: filterKey,
     count: 12,
@@ -206,10 +217,10 @@ export function ExamView() {
     });
   }, [trackFilter, skillFilter, groupFilter, searchQuery, allExams]);
 
-  const bookCards = useMemo(() => {
+  const allBookCards = useMemo(() => {
     const grouped = new Map<string, ExamPaper[]>();
     const order: string[] = [];
-    for (const exam of filteredExams) {
+    for (const exam of allExams) {
       const key = exam.bookGroup ? `book:${exam.bookGroup}` : `single:${exam.id}`;
       if (!grouped.has(key)) {
         grouped.set(key, []);
@@ -222,7 +233,39 @@ export function ExamView() {
       groupName: grouped.get(key)![0].bookGroup,
       tests: grouped.get(key)!,
     }));
-  }, [filteredExams]);
+  }, [allExams]);
+
+  const savedExamSet = useMemo(() => new Set(savedExamIds), [savedExamIds]);
+
+  const bookCards = useMemo(() => {
+    const grouped = new Map<string, ExamPaper[]>();
+    const order: string[] = [];
+    for (const exam of filteredExams) {
+      const key = exam.bookGroup ? `book:${exam.bookGroup}` : `single:${exam.id}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, []);
+        order.push(key);
+      }
+      grouped.get(key)!.push(exam);
+    }
+    const list = order.map((key) => ({
+      key,
+      groupName: grouped.get(key)![0].bookGroup,
+      tests: grouped.get(key)!,
+    }));
+    if (shelfMode === 'mine') {
+      return list.filter((card) => savedExamSet.has(card.key));
+    }
+    return list;
+  }, [filteredExams, shelfMode, savedExamSet]);
+
+  const handleToggleSaveBook = (bookKey: string, label: string) => {
+    const added = toggleSavedExam(bookKey);
+    showToast(
+      added ? `Đã lưu "${label}" vào mục Của tôi!` : `Đã gỡ "${label}" khỏi mục Của tôi.`,
+      added ? 'success' : 'default'
+    );
+  };
 
   const handleDeleteCustomExam = async (paper: ExamPaper) => {
     try {
@@ -371,6 +414,75 @@ export function ExamView() {
         </div>
       </div>
 
+      {/* ═══ 3-WAY SHELF SWITCHER: THƯ VIỆN CHUNG · CỦA TÔI · LỘ TRÌNH MIND MAP ═══ */}
+      <div
+        className="grid grid-cols-3 gap-1 p-1 rounded-2xl border"
+        style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+        role="tablist"
+        aria-label="Chế độ thư viện đề"
+      >
+        {(
+          [
+            {
+              id: 'library' as const,
+              shortLabel: `Thư viện (${allBookCards.length})`,
+              fullLabel: `Thư viện chung (${allBookCards.length})`,
+              icon: Library,
+              testId: 'shelf-tab-library',
+            },
+            {
+              id: 'mine' as const,
+              shortLabel: `Của tôi (${savedExamIds.length})`,
+              fullLabel: `Của tôi (${savedExamIds.length})`,
+              icon: BookmarkCheck,
+              testId: 'shelf-tab-mine',
+            },
+            {
+              id: 'roadmap' as const,
+              shortLabel: 'Lộ trình',
+              fullLabel: 'Lộ trình Mind Map',
+              icon: GitBranch,
+              testId: 'shelf-tab-roadmap',
+            },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = shelfMode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-testid={tab.testId}
+              onClick={() => setShelfMode(tab.id)}
+              className="px-2 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              style={{
+                backgroundColor: active ? 'var(--card)' : 'transparent',
+                color: active ? 'var(--accent-text)' : 'var(--text3)',
+                boxShadow: active ? 'var(--shadow-sm)' : 'none',
+              }}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.fullLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ═══ ROADMAP MIND MAP VIEW ═══ */}
+      {shelfMode === 'roadmap' ? (
+        <ExamRoadmapMindMap
+          bookCards={allBookCards}
+          savedExamIds={savedExamIds}
+          examHistory={examHistory}
+          onToggleSave={handleToggleSaveBook}
+          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+          onToast={showToast}
+        />
+      ) : (
+        <>
       {/* ═══ CLEAN FILTER BAR ═══ */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -478,11 +590,53 @@ export function ExamView() {
       </div>
 
       {/* ═══ PROFESSIONAL BOOK-LIST LAYOUT (LARGE COVERS, ZERO UNEVEN GAPS) ═══ */}
+      {bookCards.length === 0 ? (
+        <div
+          className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <Bookmark className="w-8 h-8 mx-auto opacity-35" style={{ color: 'var(--accent-text)' }} />
+          <div className="space-y-1">
+            <h3 className="font-serif-display font-semibold text-base">
+              {shelfMode === 'mine' ? 'Kệ đề Của tôi đang trống' : 'Không tìm thấy đầu sách phù hợp'}
+            </h3>
+            <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text3)' }}>
+              {shelfMode === 'mine'
+                ? 'Hãy bấm nút "Lưu" trên các đầu sách trong Thư viện chung hoặc chọn theo Lộ trình Mind Map để kéo về kệ riêng của bạn.'
+                : 'Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.'}
+            </p>
+          </div>
+          {shelfMode === 'mine' && (
+            <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShelfMode('library')}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Library className="w-3.5 h-3.5" />
+                Mở Thư viện chung
+              </button>
+              <button
+                type="button"
+                onClick={() => setShelfMode('roadmap')}
+                className="px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <GitBranch className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Xem Lộ trình Mind Map
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="flex flex-col gap-3">
         {bookCards.slice(0, visibleCount).map(({ key, groupName, tests }) => {
           const selectedId = selectedTestByGroup[key];
           const paper = tests.find((t) => t.id === selectedId) || tests[0];
           const isMultiTestBook = tests.length > 1;
+          const isSaved = savedExamSet.has(key);
+          const bookLabel = groupName || paper.title;
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
           const coverPalette =
             paper.sourceGroup === 'ETS'
@@ -559,7 +713,7 @@ export function ExamView() {
                     {paper.audioUrl && (
                       <span
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'rgba(37,99,235,0.1)', color: '#1D4ED8' }}
+                        style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
                       >
                         🎧 Audio
                       </span>
@@ -568,7 +722,7 @@ export function ExamView() {
                       <span
                         data-testid="badge-has-key"
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                        style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                       >
                         ✓ Đáp án sách
                       </span>
@@ -576,7 +730,7 @@ export function ExamView() {
                       <span
                         data-testid="badge-no-key"
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'rgba(217,119,6,0.12)', color: '#B45309' }}
+                        style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
                       >
                         Chưa có đáp án
                       </span>
@@ -585,7 +739,7 @@ export function ExamView() {
                       <span
                         data-testid="badge-no-latex"
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'rgba(100,116,139,0.12)', color: 'var(--text3)' }}
+                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
                       >
                         Chưa nạp LaTeX
                       </span>
@@ -603,11 +757,31 @@ export function ExamView() {
                         {lastAttempt.scoreLabel}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      data-testid="btn-toggle-save-exam"
+                      onClick={() => handleToggleSaveBook(key, bookLabel)}
+                      className="ml-auto px-2.5 py-1 rounded-lg text-[11px] font-semibold border inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: isSaved ? 'var(--gold-soft)' : 'var(--bg)',
+                        borderColor: isSaved ? 'var(--gold)' : 'var(--border)',
+                        color: isSaved ? 'var(--gold)' : 'var(--text2)',
+                      }}
+                      title={isSaved ? 'Gỡ khỏi mục Của tôi' : 'Lưu bộ đề này vào mục Của tôi'}
+                      aria-pressed={isSaved}
+                    >
+                      {isSaved ? (
+                        <BookmarkCheck className="w-3.5 h-3.5" />
+                      ) : (
+                        <Bookmark className="w-3.5 h-3.5" />
+                      )}
+                      {isSaved ? 'Đã lưu' : 'Lưu'}
+                    </button>
                     {paper.isCustomPdf && !paper.isLibraryDriveExam && (
                       <button
                         type="button"
                         onClick={() => void handleDeleteCustomExam(paper)}
-                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer ml-auto"
+                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--text3)' }}
                         title="Xóa đề PDF này"
                         aria-label={`Xóa đề ${paper.title}`}
@@ -680,6 +854,7 @@ export function ExamView() {
           );
         })}
       </div>
+      )}
 
       {bookCards.length > visibleCount && (
         <div className="flex justify-center">
@@ -696,6 +871,8 @@ export function ExamView() {
             Xem thêm đầu sách (còn {bookCards.length - visibleCount} cuốn)
           </button>
         </div>
+      )}
+        </>
       )}
 
       {/* ═══ MISTAKE NOTEBOOK & RECENT HISTORY ═══ */}

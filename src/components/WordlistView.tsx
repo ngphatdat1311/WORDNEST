@@ -1,27 +1,34 @@
 'use client';
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
   Edit3,
+  Eye,
   EyeOff,
   Folder,
   FolderPlus,
+  Layers,
+  List,
   ListPlus,
+  Loader2,
   MoreHorizontal,
+  Network,
   Pencil,
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   Volume2,
   X,
 } from 'lucide-react';
-import { localDateKey } from '@/lib/srs';
+import { isSrsDue, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -31,6 +38,19 @@ import {
   EditWordModal,
   WORD_TYPE_VI as TYPE_VI,
 } from './wordlist/WordlistModals';
+
+const VocabMindMap = dynamic(
+  () => import('./wordlist/VocabMindMap').then((m) => ({ default: m.VocabMindMap })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="py-16 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--text3)' }}>
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
+        <span className="text-xs font-medium">Đang dựng sơ đồ tư duy...</span>
+      </div>
+    ),
+  }
+);
 
 const PAGE_SIZE = 30;
 
@@ -84,6 +104,10 @@ export function WordlistView() {
   const showToast = useWordNestStore((s) => s.showToast);
 
   const [subTab, setSubTab] = useState<'all' | 'folders' | 'trash'>('all');
+  const [viewMode, setViewMode] = useState<'list' | 'mindmap'>('list');
+  const [masteryFilter, setMasteryFilter] = useState<'all' | 'new' | 'learning' | 'mastered'>('all');
+  const [recallMode, setRecallMode] = useState(false);
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const [sortBy, setSortBy] = useState('default');
@@ -168,10 +192,41 @@ export function WordlistView() {
     return map;
   }, [words]);
 
+  // Scope words for mastery breakdown (respects active folder)
+  const scopedWords = useMemo(
+    () => (selectedFolderId ? words.filter((w) => w.folderIds.includes(selectedFolderId)) : words),
+    [words, selectedFolderId]
+  );
+
+  const masteryStats = useMemo(() => {
+    let newCount = 0;
+    let learningCount = 0;
+    let masteredCount = 0;
+    let dueCount = 0;
+    for (const w of scopedWords) {
+      if (w.mastery >= 3) masteredCount++;
+      else if (w.mastery >= 1) learningCount++;
+      else newCount++;
+      if (!w.suspended && isSrsDue(w)) dueCount++;
+    }
+    return { newCount, learningCount, masteredCount, dueCount, total: scopedWords.length };
+  }, [scopedWords]);
+
+  const toggleRevealWord = (word: WordItem) => {
+    setRevealedIds((prev) => {
+      const next = !prev[word.id];
+      if (next) speakEnglish(word.word);
+      return { ...prev, [word.id]: next };
+    });
+  };
+
   const filteredWords = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     let list = words.filter((w) => {
       if (selectedFolderId && !w.folderIds.includes(selectedFolderId)) return false;
+      if (masteryFilter === 'new' && w.mastery !== 0) return false;
+      if (masteryFilter === 'learning' && (w.mastery < 1 || w.mastery > 2)) return false;
+      if (masteryFilter === 'mastered' && w.mastery < 3) return false;
       if (typeFilter !== 'all' && w.type !== typeFilter) return false;
       if (categoryFilter !== 'all' && (w.category?.trim() || 'Khác') !== categoryFilter) {
         return false;
@@ -192,7 +247,7 @@ export function WordlistView() {
       list = [...list].sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
 
     return list;
-  }, [words, deferredSearch, sortBy, typeFilter, categoryFilter, selectedFolderId]);
+  }, [words, deferredSearch, sortBy, typeFilter, categoryFilter, selectedFolderId, masteryFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredWords.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -306,22 +361,33 @@ export function WordlistView() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div>
           <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Từ Điển Cá Nhân</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            {words.length} từ vựng · Tương thích hoàn toàn file JSON từ WordNest bản cũ.
+            {words.length} từ vựng · {masteryStats.masteredCount} đã thuộc · {masteryStats.dueCount} đến hạn ôn hôm nay
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setActiveTab('add')}
-          className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          <Plus className="w-4 h-4" />
-          Thêm từ mới
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('flashcard')}
+            className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+          >
+            <Layers className="w-4 h-4" />
+            Ôn Flashcard
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('add')}
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Plus className="w-4 h-4" />
+            Thêm từ mới
+          </button>
+        </div>
       </div>
 
       {/* Sub-tabs */}
@@ -413,6 +479,153 @@ export function WordlistView() {
               </div>
             </div>
           )}
+
+          {/* Scientific Vocabulary Mastery Bar + View Mode Switcher (Danh sách ↔ Sơ đồ tư duy) */}
+          <div className="bg-warm-card rounded-2xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* View Switcher: List vs Mind Map */}
+              <div
+                className="inline-flex items-center p-0.5 rounded-xl border"
+                style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+                role="tablist"
+                aria-label="Chế độ hiển thị từ vựng"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'list'}
+                  data-testid="toggle-vocab-list"
+                  onClick={() => setViewMode('list')}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                  style={{
+                    backgroundColor: viewMode === 'list' ? 'var(--card)' : 'transparent',
+                    color: viewMode === 'list' ? 'var(--accent-text)' : 'var(--text3)',
+                    boxShadow: viewMode === 'list' ? 'var(--shadow-sm)' : 'none',
+                  }}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  Danh sách
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'mindmap'}
+                  data-testid="toggle-vocab-mindmap"
+                  onClick={() => setViewMode('mindmap')}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                  style={{
+                    backgroundColor: viewMode === 'mindmap' ? 'var(--card)' : 'transparent',
+                    color: viewMode === 'mindmap' ? 'var(--accent-text)' : 'var(--text3)',
+                    boxShadow: viewMode === 'mindmap' ? 'var(--shadow-sm)' : 'none',
+                  }}
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  Sơ đồ tư duy
+                </button>
+              </div>
+
+              {/* Active Recall Toggle (only relevant in List mode) */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {viewMode === 'list' && (
+                  <button
+                    type="button"
+                    data-testid="toggle-active-recall"
+                    onClick={() => {
+                      setRecallMode((v) => !v);
+                      setRevealedIds({});
+                    }}
+                    className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: recallMode ? 'var(--gold-soft)' : 'var(--bg)',
+                      borderColor: recallMode ? 'var(--gold)' : 'var(--border)',
+                      color: recallMode ? 'var(--gold)' : 'var(--text2)',
+                    }}
+                    title="Chế độ Gợi nhớ chủ động (Active Recall): che nghĩa tiếng Việt để tự nhớ trước khi chạm lật xem"
+                  >
+                    {recallMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {recallMode ? 'Đang che nghĩa' : 'Che nghĩa tự ôn'}
+                  </button>
+                )}
+                {masteryStats.dueCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('flashcard')}
+                    className="px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                    style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {masteryStats.dueCount} từ đến hạn SRS
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Scientific 3-Tier Mastery Breakdown Bar & Clickable Filters */}
+            {masteryStats.total > 0 && (
+              <div className="space-y-2">
+                <div className="h-2 w-full rounded-full overflow-hidden flex" style={{ backgroundColor: 'var(--bg3)' }}>
+                  {masteryStats.masteredCount > 0 && (
+                    <div
+                      style={{
+                        width: `${(masteryStats.masteredCount / masteryStats.total) * 100}%`,
+                        backgroundColor: 'var(--green)',
+                      }}
+                      title={`Đã thuộc vững: ${masteryStats.masteredCount}`}
+                    />
+                  )}
+                  {masteryStats.learningCount > 0 && (
+                    <div
+                      style={{
+                        width: `${(masteryStats.learningCount / masteryStats.total) * 100}%`,
+                        backgroundColor: 'var(--gold)',
+                      }}
+                      title={`Đang ôn tập: ${masteryStats.learningCount}`}
+                    />
+                  )}
+                  {masteryStats.newCount > 0 && (
+                    <div
+                      style={{
+                        width: `${(masteryStats.newCount / masteryStats.total) * 100}%`,
+                        backgroundColor: 'var(--border2)',
+                      }}
+                      title={`Từ mới: ${masteryStats.newCount}`}
+                    />
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { id: 'all' as const, label: `Tất cả (${masteryStats.total})`, dot: 'var(--accent)' },
+                      { id: 'new' as const, label: `Mới (${masteryStats.newCount})`, dot: 'var(--border2)' },
+                      { id: 'learning' as const, label: `Đang ôn (${masteryStats.learningCount})`, dot: 'var(--gold)' },
+                      { id: 'mastered' as const, label: `Đã thuộc (${masteryStats.masteredCount})`, dot: 'var(--green)' },
+                    ] as const
+                  ).map((chip) => {
+                    const active = masteryFilter === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => {
+                          setMasteryFilter(chip.id);
+                          setPage(1);
+                        }}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          color: active ? 'var(--accent-text)' : 'var(--text2)',
+                        }}
+                      >
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: chip.dot }} />
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Search + Controls */}
           <div className="flex flex-wrap items-center gap-2">
@@ -574,8 +787,16 @@ export function WordlistView() {
             </div>
           )}
 
-          {/* Responsive List: Clean Cards on Mobile, Structured Table on Desktop */}
-          {pagedWords.length === 0 ? (
+          {/* Mind Map View OR Responsive List View */}
+          {viewMode === 'mindmap' ? (
+            <VocabMindMap
+              words={filteredWords}
+              folders={folders}
+              activeFolder={activeFolder}
+              onPracticeFlashcards={() => setActiveTab('flashcard')}
+              onToast={showToast}
+            />
+          ) : pagedWords.length === 0 ? (
             <div className="bg-warm-card rounded-2xl p-10 text-center">
               <p className="text-sm font-medium">Không tìm thấy từ nào phù hợp</p>
             </div>
@@ -583,7 +804,9 @@ export function WordlistView() {
             <>
               {/* MOBILE CARD LIST (< md) */}
               <div className="space-y-2.5 md:hidden">
-                {pagedWords.map((w) => (
+                {pagedWords.map((w) => {
+                  const isHiddenMeaning = recallMode && !revealedIds[w.id];
+                  return (
                   <div
                     key={w.id}
                     className={`bg-warm-card rounded-2xl p-4 space-y-2 ${w.suspended ? 'opacity-55' : ''}`}
@@ -591,7 +814,14 @@ export function WordlistView() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-serif-display font-semibold text-base">{w.word}</span>
+                          <button
+                            type="button"
+                            onClick={() => speakEnglish(w.word)}
+                            className="font-serif-display font-semibold text-base text-left hover:underline cursor-pointer"
+                            title="Chạm để nghe phát âm"
+                          >
+                            {w.word}
+                          </button>
                           <span
                             className="text-[11px] px-2 py-0.5 rounded-full border"
                             style={{
@@ -623,13 +853,34 @@ export function WordlistView() {
                       </div>
                     </div>
 
-                    <p className="text-sm" style={{ color: 'var(--text2)' }}>
-                      {w.meaning}
-                    </p>
-                    {w.example && (
-                      <p className="text-xs italic" style={{ color: 'var(--text3)' }}>
-                        &ldquo;{w.example}&rdquo;
-                      </p>
+                    {isHiddenMeaning ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleRevealWord(w)}
+                        className="w-full text-left px-3 py-2 rounded-xl border border-dashed text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--bg2)',
+                          borderColor: 'var(--border2)',
+                          color: 'var(--accent-text)',
+                        }}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Chạm để lật xem nghĩa & nghe phát âm
+                      </button>
+                    ) : (
+                      <div
+                        onClick={recallMode ? () => toggleRevealWord(w) : undefined}
+                        className={recallMode ? 'cursor-pointer' : undefined}
+                      >
+                        <p className="text-sm" style={{ color: 'var(--text2)' }}>
+                          {w.meaning}
+                        </p>
+                        {w.example && (
+                          <p className="text-xs italic mt-0.5" style={{ color: 'var(--text3)' }}>
+                            &ldquo;{w.example}&rdquo;
+                          </p>
+                        )}
+                      </div>
                     )}
 
                     <div
@@ -688,7 +939,8 @@ export function WordlistView() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* DESKTOP TABLE (>= md) */}
@@ -707,7 +959,9 @@ export function WordlistView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {pagedWords.map((w) => (
+                    {pagedWords.map((w) => {
+                      const isHiddenMeaning = recallMode && !revealedIds[w.id];
+                      return (
                       <tr
                         key={w.id}
                         className={`border-b last:border-b-0 transition-colors hover:bg-black/[0.02] ${
@@ -716,7 +970,14 @@ export function WordlistView() {
                         style={{ borderColor: 'var(--bg3)' }}
                       >
                         <td className="py-3.5 px-4 align-top">
-                          <div className="font-serif-display font-semibold text-base">{w.word}</div>
+                          <button
+                            type="button"
+                            onClick={() => speakEnglish(w.word)}
+                            className="font-serif-display font-semibold text-base text-left hover:underline cursor-pointer"
+                            title="Bấm để nghe phát âm"
+                          >
+                            {w.word}
+                          </button>
                           {w.phonetic && (
                             <div className="text-xs italic mt-0.5" style={{ color: 'var(--text3)' }}>
                               {w.phonetic}
@@ -734,12 +995,33 @@ export function WordlistView() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 align-top max-w-sm">
-                          <div className="text-sm" style={{ color: 'var(--text)' }}>
-                            {w.meaning}
-                          </div>
-                          {w.example && (
-                            <div className="text-xs italic mt-1" style={{ color: 'var(--text3)' }}>
-                              {w.example}
+                          {isHiddenMeaning ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleRevealWord(w)}
+                              className="px-3 py-1.5 rounded-xl border border-dashed text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                              style={{
+                                backgroundColor: 'var(--bg2)',
+                                borderColor: 'var(--border2)',
+                                color: 'var(--accent-text)',
+                              }}
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Bấm để kiểm tra nghĩa
+                            </button>
+                          ) : (
+                            <div
+                              onClick={recallMode ? () => toggleRevealWord(w) : undefined}
+                              className={recallMode ? 'cursor-pointer' : undefined}
+                            >
+                              <div className="text-sm" style={{ color: 'var(--text)' }}>
+                                {w.meaning}
+                              </div>
+                              {w.example && (
+                                <div className="text-xs italic mt-1" style={{ color: 'var(--text3)' }}>
+                                  {w.example}
+                                </div>
+                              )}
                             </div>
                           )}
                         </td>
@@ -823,7 +1105,8 @@ export function WordlistView() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -929,6 +1212,20 @@ export function WordlistView() {
                       </div>
                     </button>
                     <div className="absolute top-3 right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedFolderId(f.id);
+                          setViewMode('mindmap');
+                          setPage(1);
+                        }}
+                        className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                        style={{ color: 'var(--accent-text)' }}
+                        title="Xem Sơ đồ tư duy thư mục này"
+                        aria-label={`Xem Sơ đồ tư duy thư mục ${f.name}`}
+                      >
+                        <Network className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

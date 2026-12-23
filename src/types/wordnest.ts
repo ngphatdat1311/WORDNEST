@@ -175,5 +175,6 @@ export interface WordNestBackupV1 {
   dictationProgress?: Record<string, DictationLessonProgress>;
   examHistory?: ExamAttemptSummary[];
   examMistakes?: ExamMistakeRecord[];
+  savedExamIds?: string[];
   teacherSettings?: Partial<TeacherSettings>;
 }

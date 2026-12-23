@@ -587,6 +587,12 @@ export function mergeWordNestBackups(
     dictationProgress: mergeDictationProgress(local.dictationProgress, remote.dictationProgress),
     examHistory: mergeExamHistory(local.examHistory, remote.examHistory),
     examMistakes: mergeExamMistakes(local.examMistakes, remote.examMistakes),
+    savedExamIds: Array.from(
+      new Set([
+        ...asArray<string>(local.savedExamIds).filter((x) => typeof x === 'string'),
+        ...asArray<string>(remote.savedExamIds).filter((x) => typeof x === 'string'),
+      ])
+    ),
     teacherSettings: mergeTeacherSettings(local.teacherSettings, remote.teacherSettings),
   };
 }

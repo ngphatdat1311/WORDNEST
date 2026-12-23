@@ -10,6 +10,18 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.0] - 2026-12-23
+
+- **Thư Viện Đề `Thư viện chung` ↔ `Của tôi` & Sơ Đồ Lộ Trình Đề (Exam Roadmap Mind Map)**:
+  - Nâng cấp [`ExamView.tsx`](src/components/ExamView.tsx) với thanh chuyển 3 khu vực gọn gàng: **`Thư viện chung`**, **`Của tôi (N)`**, và **`Lộ trình Mind Map`**.
+  - Bổ sung nút **`Lưu` / `Đã lưu`** trên từng đầu sách để học viên kéo bộ đề muốn cày về kệ **`Của tôi`** riêng biệt — tự động lưu và đồng bộ riêng theo từng tài khoản lên **Cloudflare D1** (`savedExamIds` trong [`useWordNestStore.ts`](src/store/useWordNestStore.ts) & [`sync-merge.ts`](src/lib/sync-merge.ts)).
+  - Ra mắt **`Sơ đồ Lộ Trình Đề`** ([`ExamRoadmapMindMap.tsx`](src/components/exam/ExamRoadmapMindMap.tsx)): phân chặng khoa học theo cấp độ (**TOEIC 300 → 550+ → 750+ → 850+ → 950+** và **IELTS Band 4.0 → 5.0 → 6.5 → 7.5+**), hiển thị điểm số đã luyện, bấm chọn nhanh để lưu về `Của tôi`, vào thẳng `Học kèm AI` / `Thi thử`, và **xuất ảnh sơ đồ lộ trình (SVG)**.
+- **Sơ Đồ Tư Duy Từ Vựng (`Vocab Mind Map`) & Tối Ưu Học Từ Vựng Khoa Học**:
+  - Ra mắt chế độ **`Sơ đồ tư duy`** ([`VocabMindMap.tsx`](src/components/wordlist/VocabMindMap.tsx)) trong [`WordlistView.tsx`](src/components/WordlistView.tsx) — hoạt động cho cả **1 thư mục riêng lẻ** lẫn **toàn bộ kho từ vựng**, hỗ trợ 3 cách gom nhóm nhận thức (**Theo Thư mục**, **Theo Độ thuộc SRS**, **Theo Loại từ POS**), thu gọn nhánh, phóng to/thu nhỏ (`65%–150%`), bấm vào từng từ để nghe phát âm + xem thẻ học nhanh, và xuất 1 chạm sang **PNG (2x)**, **SVG**, **Markdown**.
+  - Bổ sung thanh tiến độ 3 tầng độ thuộc (**Mới · Đang ôn SRS · Đã thuộc**) có lọc 1 chạm và chế độ **Gợi nhớ chủ động (`Che nghĩa tự ôn` — Active Recall)** giúp tự nhẩm nghĩa trước khi chạm lật xem & nghe phát âm.
+- **Rà Soát & Chuẩn Hóa Giao Diện Học Online (Light/Dark Mode & Mobile Ergonomics)**:
+  - Chuẩn hóa toàn bộ màu badge trạng thái trên [`ExamView.tsx`](src/components/ExamView.tsx), [`ExamRoadmapMindMap.tsx`](src/components/exam/ExamRoadmapMindMap.tsx) và [`HomeView.tsx`](src/components/HomeView.tsx) bằng biến CSS ngữ nghĩa (`var(--green-soft)`, `var(--blue-soft)`, `var(--gold-soft)`), đảm bảo độ tương phản WCAG AA sắc nét trên cả Chế độ Sáng lẫn Chế độ Tối và không tràn khung trên điện thoại.
+
 ## [2.9.0] - 2026-12-23
 
 - **Cụm Gemini Pro API Key Dùng Chung & Tự Động Xoay Vòng (Shared Multi-Key Pool trên Cloudflare D1)**:

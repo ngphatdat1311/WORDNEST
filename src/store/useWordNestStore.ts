@@ -82,6 +82,7 @@ interface WordNestState {
   dictationProgress: Record<string, DictationLessonProgress>;
   examHistory: ExamAttemptSummary[];
   examMistakes: ExamMistakeRecord[];
+  savedExamIds: string[];
   teacherSettings: TeacherSettings;
   cloudSync: CloudSyncConfig;
   toast: ToastState | null;
@@ -158,6 +159,7 @@ interface WordNestState {
   recordExamAttempt: (summary: ExamAttemptSummary, mistakes: ExamMistakeRecord[]) => void;
   updateTeacherSettings: (patch: Partial<TeacherSettings>) => void;
   clearExamMistake: (mistakeId: string) => void;
+  toggleSavedExam: (examKey: string) => boolean;
 
   // Import / Export / Sync
   exportBackup: () => WordNestBackupV1;
@@ -263,6 +265,7 @@ export const useWordNestStore = create<WordNestState>()(
       dictationProgress: {},
       examHistory: [],
       examMistakes: [],
+      savedExamIds: [],
       teacherSettings: DEFAULT_TEACHER_SETTINGS,
       cloudSync: {
         enabled: false,
@@ -1060,6 +1063,18 @@ export const useWordNestStore = create<WordNestState>()(
         }));
       },
 
+      toggleSavedExam: (examKey) => {
+        const clean = String(examKey || '').trim();
+        if (!clean) return false;
+        const exists = get().savedExamIds.includes(clean);
+        set((s) => ({
+          savedExamIds: exists
+            ? s.savedExamIds.filter((k) => k !== clean)
+            : [clean, ...s.savedExamIds],
+        }));
+        return !exists;
+      },
+
       exportBackup: () => {
         const s = get();
         return {
@@ -1079,6 +1094,7 @@ export const useWordNestStore = create<WordNestState>()(
           dictationProgress: s.dictationProgress,
           examHistory: s.examHistory,
           examMistakes: s.examMistakes,
+          savedExamIds: s.savedExamIds,
           teacherSettings: s.teacherSettings,
         };
       },
@@ -1096,6 +1112,7 @@ export const useWordNestStore = create<WordNestState>()(
         let incomingDictationProgress: Record<string, DictationLessonProgress> | undefined;
         let incomingExamHistory: ExamAttemptSummary[] | undefined;
         let incomingExamMistakes: ExamMistakeRecord[] | undefined;
+        let incomingSavedExamIds: string[] | undefined;
         let incomingTeacherSettings: Partial<TeacherSettings> | undefined;
 
         if (Array.isArray(raw)) {
@@ -1183,6 +1200,11 @@ export const useWordNestStore = create<WordNestState>()(
               )
               .slice(0, 120);
           }
+          if (Array.isArray(obj.savedExamIds)) {
+            incomingSavedExamIds = Array.from(
+              new Set(obj.savedExamIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0))
+            );
+          }
           if (obj.teacherSettings && typeof obj.teacherSettings === 'object') {
             incomingTeacherSettings = obj.teacherSettings;
           }
@@ -1232,6 +1254,7 @@ export const useWordNestStore = create<WordNestState>()(
             dictationProgress: incomingDictationProgress ?? s.dictationProgress,
             examHistory: incomingExamHistory ?? s.examHistory,
             examMistakes: incomingExamMistakes ?? s.examMistakes,
+            savedExamIds: incomingSavedExamIds ?? s.savedExamIds,
             teacherSettings: incomingTeacherSettings
               ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...incomingTeacherSettings }
               : s.teacherSettings,
@@ -1256,6 +1279,7 @@ export const useWordNestStore = create<WordNestState>()(
           dictationProgress: incomingDictationProgress,
           examHistory: incomingExamHistory,
           examMistakes: incomingExamMistakes,
+          savedExamIds: incomingSavedExamIds,
           teacherSettings: incomingTeacherSettings,
         });
 
@@ -1284,6 +1308,7 @@ export const useWordNestStore = create<WordNestState>()(
           dictationProgress: merged.dictationProgress ?? s.dictationProgress,
           examHistory: merged.examHistory ?? s.examHistory,
           examMistakes: merged.examMistakes ?? s.examMistakes,
+          savedExamIds: merged.savedExamIds ?? s.savedExamIds,
           teacherSettings: merged.teacherSettings
             ? { ...DEFAULT_TEACHER_SETTINGS, ...s.teacherSettings, ...merged.teacherSettings }
             : s.teacherSettings,
@@ -1445,6 +1470,9 @@ export const useWordNestStore = create<WordNestState>()(
                 .filter((e): e is ExamMistakeRecord => Boolean(e) && typeof e === 'object')
                 .slice(0, 120)
             : currentState.examMistakes,
+          savedExamIds: Array.isArray(persisted.savedExamIds)
+            ? persisted.savedExamIds.filter((x): x is string => typeof x === 'string')
+            : currentState.savedExamIds,
           teacherSettings: persisted.teacherSettings
             ? {
                 ...DEFAULT_TEACHER_SETTINGS,
@@ -1485,6 +1513,7 @@ export const useWordNestStore = create<WordNestState>()(
         dictationProgress: state.dictationProgress,
         examHistory: state.examHistory,
         examMistakes: state.examMistakes,
+        savedExamIds: state.savedExamIds,
         teacherSettings: state.teacherSettings,
         cloudSync: state.cloudSync,
       }),
