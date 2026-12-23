@@ -64,10 +64,16 @@ export const SESSION_SHORT_TTL_SEC = 60 * 60 * 12; // 12 hours (session cookie) 
 const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5MB per learner
 const USERNAME_REGEX = /^[a-z0-9_.-]{3,32}$/;
 
-// In-memory brute-force protection for login attempts
+// In-memory brute-force protection for login attempts (bounded to prevent memory DoS)
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 12;
+const MAX_USERNAME_LOGIN_FAILURES = 20;
+const MAX_LOGIN_RATE_KEYS = 5000;
+
+export function computePasswordVersion(passwordHash: string): string {
+  return crypto.createHash('sha256').update(`wn-pv::${passwordHash}`).digest('base64url').slice(0, 12);
+}
 
 export function getStorageMode(): StorageBackendMode {
   const url = (process.env.WORDNEST_D1_WORKER_URL || '').trim();
@@ -370,17 +376,20 @@ export interface SessionPayload {
   u: string;
   role: UserRole;
   exp: number;
+  pv?: string;
 }
 
 export function createSessionToken(
   user: AuthUserRecord | PublicAuthUser,
   ttlSeconds: number = SESSION_REMEMBER_TTL_SEC
 ): string {
+  const pv = 'passwordHash' in user && user.passwordHash ? computePasswordVersion(user.passwordHash) : undefined;
   const payload: SessionPayload = {
     uid: user.id,
     u: user.username,
     role: user.role,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    ...(pv ? { pv } : {}),
   };
   const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
@@ -411,16 +420,35 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
   }
 }
 
-export function checkLoginRateLimit(key: string): { allowed: boolean; retryAfterSec?: number } {
+function pruneLoginAttempts(now: number): void {
+  if (loginAttempts.size <= MAX_LOGIN_RATE_KEYS) return;
+  for (const [k, v] of loginAttempts) {
+    if (v.resetAt <= now) loginAttempts.delete(k);
+  }
+  while (loginAttempts.size > MAX_LOGIN_RATE_KEYS) {
+    const oldest = loginAttempts.keys().next().value;
+    if (oldest === undefined) break;
+    loginAttempts.delete(oldest);
+  }
+}
+
+export function checkLoginRateLimit(
+  key: string,
+  maxFailures: number = MAX_LOGIN_FAILURES
+): { allowed: boolean; retryAfterSec?: number } {
   const now = Date.now();
   const entry = loginAttempts.get(key);
   if (!entry || entry.resetAt <= now) {
     return { allowed: true };
   }
-  if (entry.count >= MAX_LOGIN_FAILURES) {
+  if (entry.count >= maxFailures) {
     return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
   }
   return { allowed: true };
+}
+
+export function checkUsernameLoginRateLimit(username: string): { allowed: boolean; retryAfterSec?: number } {
+  return checkLoginRateLimit(`user::${normalizeUsername(username)}`, MAX_USERNAME_LOGIN_FAILURES);
 }
 
 export function recordLoginFailure(key: string): void {
@@ -430,11 +458,23 @@ export function recordLoginFailure(key: string): void {
     loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
   } else {
     entry.count += 1;
+    // Refresh recency for LRU eviction
+    loginAttempts.delete(key);
+    loginAttempts.set(key, entry);
   }
+  pruneLoginAttempts(now);
+}
+
+export function recordUsernameLoginFailure(username: string): void {
+  recordLoginFailure(`user::${normalizeUsername(username)}`);
 }
 
 export function clearLoginFailures(key: string): void {
   loginAttempts.delete(key);
+}
+
+export function clearUsernameLoginFailures(username: string): void {
+  loginAttempts.delete(`user::${normalizeUsername(username)}`);
 }
 
 // ═══ DATA ACCESS LAYER (DUAL-MODE: CLOUDFLARE D1 OR LOCAL FILE DB) ═══

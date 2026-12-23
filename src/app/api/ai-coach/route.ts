@@ -12,6 +12,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
 export const maxDuration = 25;
 
@@ -226,6 +227,9 @@ Return STRICT JSON with keys:
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const limit = aiCoachLimiter.allow(ip);
   if (!limit.allowed) {

@@ -5,4 +5,5 @@ compatibility_date = "2026-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "wordnest-db"
-database_id = "20dd9b84-efe0-415e-a7c5-df4c22466609"
+# Replace locally with your real Cloudflare D1 database_id before running `wrangler deploy`
+database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"

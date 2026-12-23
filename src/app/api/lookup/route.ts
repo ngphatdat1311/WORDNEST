@@ -7,6 +7,7 @@ import {
   TtlLruCache,
 } from '@/lib/server-cache';
 import { isValidMyMemoryTranslation } from '@/lib/vietsub-align';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { LookupResult, WordType } from '@/types/wordnest';
 
 export const maxDuration = 20;
@@ -247,6 +248,9 @@ async function fetchDictionaryApi(
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const limit = lookupLimiter.allow(ip);
   if (!limit.allowed) {

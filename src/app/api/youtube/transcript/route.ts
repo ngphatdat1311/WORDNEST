@@ -8,6 +8,7 @@ import {
   TtlLruCache,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   alignVietnameseCaptions,
   cleanCaptionText,
@@ -817,6 +818,9 @@ async function resolveYoutubeTranscript({
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const limit = transcriptLimiter.allow(ip);
   if (!limit.allowed) {

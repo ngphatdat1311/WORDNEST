@@ -97,9 +97,38 @@ jobs:
       - name: Trích xuất nhật ký thay đổi từ CHANGELOG.md
         run: node scripts/extract-changelog.mjs "${GITHUB_REF_NAME}" > release-notes.md
 
-      # latest.yml / latest-mac.yml / latest-linux.yml: electron-updater đọc file
-      # này để biết phiên bản mới nhất + link tải — gom 1 job duy nhất để tránh HTTP 422 race.
-      - name: Đính toàn bộ file cài vào GitHub Release
+      # Đính kèm public/exams-manifest.json để app kiểm tra phiên bản kho đề
+      # công khai ngay cả khi repo mã nguồn chính WORDNEST được đặt Private.
+      - name: Sao chép exams-manifest.json vào release-assets
+        run: cp public/exams-manifest.json release-assets/exams-manifest.json
+
+      # Nếu đã cấu hình secret RELEASES_REPO_TOKEN (Fine-grained PAT chỉ cấp quyền
+      # Contents: Read & Write trên repo công khai WORDNEST-releases), CI sẽ tự động
+      # đăng toàn bộ bộ cài sang repo công khai WORDNEST-releases để Auto-Updater
+      # tải trực tiếp mà mã nguồn chính vẫn giữ Private 100%.
+      - name: Đính toàn bộ file cài vào Public Release Mirror (WORDNEST-releases)
+        if: ${{ secrets.RELEASES_REPO_TOKEN != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ngphatdat1311/WORDNEST-releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: WordNest ${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            release-assets/*.exe
+            release-assets/*.dmg
+            release-assets/*.zip
+            release-assets/*.AppImage
+            release-assets/*.deb
+            release-assets/*.blockmap
+            release-assets/latest*.yml
+            release-assets/exams-manifest.json
+
+      # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, vẫn đính lên repo hiện tại
+      - name: Đính toàn bộ file cài vào GitHub Release (repo hiện tại)
+        if: ${{ secrets.RELEASES_REPO_TOKEN == '' }}
         uses: softprops/action-gh-release@v2
         with:
           name: WordNest ${{ github.ref_name }}
@@ -113,3 +142,4 @@ jobs:
             release-assets/*.deb
             release-assets/*.blockmap
             release-assets/latest*.yml
+            release-assets/exams-manifest.json

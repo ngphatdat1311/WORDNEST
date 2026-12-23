@@ -8,8 +8,10 @@ import {
 export const runtime = 'nodejs';
 export const maxDuration = 10;
 
-const REMOTE_MANIFEST_URL =
-  'https://raw.githubusercontent.com/ngphatdat1311/WORDNEST/main/public/exams-manifest.json';
+const REMOTE_MANIFEST_URLS = [
+  'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest/download/exams-manifest.json',
+  'https://raw.githubusercontent.com/ngphatdat1311/WORDNEST/main/public/exams-manifest.json',
+];
 
 interface CachedRemoteCheck {
   manifest: ExamCatalogManifest;
@@ -53,23 +55,26 @@ export async function GET(req: NextRequest) {
       : null;
 
   if (!remoteManifest) {
-    try {
-      const res = await fetch(REMOTE_MANIFEST_URL, {
-        headers: {
-          'User-Agent': 'WordNest-ExamCatalogChecker/2.8',
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.any([req.signal, AbortSignal.timeout(4500)]),
-      });
-      if (res.ok) {
-        const parsed = sanitizeManifest(await res.json().catch(() => null));
-        if (parsed) {
-          remoteManifest = parsed;
-          cachedRemote = { manifest: parsed, fetchedAt: now };
+    for (const manifestUrl of REMOTE_MANIFEST_URLS) {
+      try {
+        const res = await fetch(manifestUrl, {
+          headers: {
+            'User-Agent': 'WordNest-ExamCatalogChecker/2.10',
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.any([req.signal, AbortSignal.timeout(4500)]),
+        });
+        if (res.ok) {
+          const parsed = sanitizeManifest(await res.json().catch(() => null));
+          if (parsed) {
+            remoteManifest = parsed;
+            cachedRemote = { manifest: parsed, fetchedAt: now };
+            break;
+          }
         }
+      } catch {
+        // Try next source or fall back gracefully to local manifest
       }
-    } catch {
-      // Fall back gracefully to local manifest if offline or GitHub not pushed yet
     }
   }
 

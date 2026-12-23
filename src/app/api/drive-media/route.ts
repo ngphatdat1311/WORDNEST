@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALLOWED_DRIVE_MEDIA } from '@/lib/drive-media-allowlist.server';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -14,6 +15,9 @@ function buildDriveDownloadUrl(fileId: string): string {
 }
 
 async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(req.headers);
   const rl = driveMediaLimiter.allow(ip);
   if (!rl.allowed) {

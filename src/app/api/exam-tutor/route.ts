@@ -23,6 +23,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import type {
   AvatarEmotion,
   ExamPaper,
@@ -606,6 +607,9 @@ async function pingEndpoint(
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const rl = examTutorStatusLimiter.allow(ip);
   if (!rl.allowed) {
@@ -657,6 +661,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const rl = examTutorAskLimiter.allow(ip);
   if (!rl.allowed) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { synthesizeEdgeNeuralSpeech } from '@/lib/edge-tts-pool';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 20;
@@ -131,6 +132,9 @@ function detectAudioContentType(bytes: Uint8Array): string {
 }
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
   // Enforce rate limiting BEFORE cache hits to prevent bandwidth amplification
   const ip = getClientIp(req.headers);
   const limit = ttsLimiter.allow(ip);

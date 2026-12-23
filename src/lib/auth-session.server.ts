@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  computePasswordVersion,
   dbFindUserById,
   PublicAuthUser,
   SESSION_COOKIE_NAME,
@@ -7,18 +8,64 @@ import {
   verifySessionToken,
 } from './auth-db.server';
 
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * Defense-in-depth CSRF check for state-changing requests.
+ * Rejects cross-origin browser requests even if SameSite cookie behavior varies.
+ */
+export function verifySameOriginRequest(req: NextRequest): NextResponse | null {
+  if (!MUTATING_METHODS.has(req.method.toUpperCase())) return null;
+
+  const secFetchSite = (req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+    return NextResponse.json(
+      { error: 'Yêu cầu bị từ chối do vi phạm chính sách bảo mật nguồn gốc (CSRF).' },
+      { status: 403 }
+    );
+  }
+
+  const origin = (req.headers.get('origin') || '').trim();
+  if (origin) {
+    try {
+      const originUrl = new URL(origin);
+      const reqHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host)
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      if (originUrl.host.toLowerCase() !== reqHost) {
+        return NextResponse.json(
+          { error: 'Nguồn yêu cầu (Origin) không khớp với máy chủ ứng dụng.' },
+          { status: 403 }
+        );
+      }
+    } catch {
+      return NextResponse.json({ error: 'Header Origin không hợp lệ.' }, { status: 403 });
+    }
+  }
+  return null;
+}
+
 export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuthUser | null> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const payload = verifySessionToken(token);
   if (!payload) return null;
   const record = await dbFindUserById(payload.uid);
   if (!record || record.disabled) return null;
+  // Revoke any old session immediately when the user's password has been changed/reset
+  const expectedPv = computePasswordVersion(record.passwordHash);
+  if (!payload.pv || payload.pv !== expectedPv) {
+    return null;
+  }
   return toPublicUser(record);
 }
 
 export async function requireAuthenticatedUser(
   req: NextRequest
 ): Promise<{ user: PublicAuthUser; errorResponse?: never } | { user?: never; errorResponse: NextResponse }> {
+  const csrfErr = verifySameOriginRequest(req);
+  if (csrfErr) return { errorResponse: csrfErr };
+
   const user = await getAuthenticatedUser(req);
   if (!user) {
     return {
@@ -53,10 +100,11 @@ export function getClientIp(req: NextRequest): string {
     const val = req.headers.get(trustedHeader);
     if (val) return val.split(',')[0].trim();
   }
-  return (
-    req.headers.get('cf-connecting-ip') ||
-    req.headers.get('x-real-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    '127.0.0.1'
-  );
+  // Only trust Cloudflare IP header when genuine Cloudflare edge ray header is also present
+  if (req.headers.get('cf-ray')) {
+    const cfIp = req.headers.get('cf-connecting-ip');
+    if (cfIp) return cfIp.split(',')[0].trim();
+  }
+  // Do NOT blindly trust spoofable x-forwarded-for / x-real-ip without TRUSTED_PROXY_HEADER
+  return 'direct-client';
 }

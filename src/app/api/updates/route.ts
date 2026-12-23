@@ -4,7 +4,8 @@ import { extractChangelogSection } from '@/lib/release-notes';
 import packageJson from '../../../../package.json';
 
 const GITHUB_OWNER = 'ngphatdat1311';
-const GITHUB_REPO = 'WORDNEST';
+const GITHUB_REPO = (process.env.WORDNEST_RELEASES_REPO || 'WORDNEST-releases').trim();
+const GITHUB_FALLBACK_REPO = 'WORDNEST';
 
 interface UpdateApiPayload {
   currentVersion: string;
@@ -89,13 +90,22 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const res = await fetch(
+    let res = await fetch(
       `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
       {
         headers: githubHeaders,
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
       }
     );
+    if (!res.ok && GITHUB_REPO !== GITHUB_FALLBACK_REPO) {
+      res = await fetch(
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_FALLBACK_REPO}/releases/latest`,
+        {
+          headers: githubHeaders,
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
+        }
+      );
+    }
 
     if (!res.ok) {
       if (lastKnownPayload) {

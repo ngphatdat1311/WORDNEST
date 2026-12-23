@@ -7,6 +7,7 @@ import {
   TtlLruCache,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { isValidMyMemoryTranslation, sanitizeTranslateText } from '@/lib/vietsub-align';
 import type { VietsubSource } from '@/types/wordnest';
 
@@ -280,6 +281,9 @@ Rules:
  * GET /api/translate?text=... (Single-sentence translation: Google NMT primary -> MyMemory validated fallback)
  */
 export async function GET(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const limit = translateLimiter.allow(ip);
   if (!limit.allowed) {
@@ -346,6 +350,9 @@ export async function GET(request: NextRequest) {
  * POST /api/translate (Batch context-aware Vietsub translation: Gemini AI -> Google NMT multi-line -> MyMemory)
  */
 export async function POST(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const limit = translateLimiter.allow(ip);
   if (!limit.allowed) {

@@ -260,10 +260,10 @@ export function useAppUpdater(hydrated: boolean) {
     }
 
     // Web/PWA fallback: validate HTTPS before opening external release URL
-    const candidate = state.downloadUrl || state.releaseUrl || 'https://github.com/ngphatdat1311/WORDNEST/releases/latest';
+    const candidate = state.downloadUrl || state.releaseUrl || 'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest';
     const safeUrl = /^https:\/\//i.test(candidate)
       ? candidate
-      : 'https://github.com/ngphatdat1311/WORDNEST/releases/latest';
+      : 'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest';
     window.open(safeUrl, '_blank', 'noopener,noreferrer');
   }, [state, showToast]);
 

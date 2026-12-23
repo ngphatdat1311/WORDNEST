@@ -132,4 +132,42 @@ describe('Invite-Only Auth & Dual-Mode Database Engine (Cloudflare D1 / Local DB
     authDb.clearLoginFailures(key);
     assert.equal(authDb.checkLoginRateLimit(key).allowed, true);
   });
+
+  it('embeds password version fingerprint (pv) to revoke old sessions after password reset & locks username across rotating IPs', async () => {
+    const admin = await authDb.dbFindUserByUsername('admin');
+    const learner = await authDb.dbFindUserByUsername('hocvien1');
+    assert.ok(admin && learner);
+
+    const oldToken = authDb.createSessionToken(learner);
+    const oldPayload = authDb.verifySessionToken(oldToken);
+    assert.ok(oldPayload?.pv);
+    assert.equal(oldPayload.pv, authDb.computePasswordVersion(learner.passwordHash));
+
+    // Admin changes learner's password -> pv must diverge immediately so old 90-day cookies are revoked
+    const updated = await authDb.dbUpdateUser({
+      userId: learner.id,
+      actor: 'admin',
+      actorId: admin.id,
+      newPassword: 'NewStrongPassword!99',
+    });
+    assert.notEqual(oldPayload.pv, authDb.computePasswordVersion(updated.passwordHash));
+
+    // Restore original fixture password
+    await authDb.dbUpdateUser({
+      userId: learner.id,
+      actor: 'admin',
+      actorId: admin.id,
+      newPassword: 'wordnest123',
+    });
+
+    // Username-scoped brute-force lock works even if attacker spoofs different IPs
+    authDb.clearUsernameLoginFailures('victim_user');
+    for (let i = 0; i < 20; i++) {
+      assert.equal(authDb.checkUsernameLoginRateLimit('victim_user').allowed, true);
+      authDb.recordUsernameLoginFailure('victim_user');
+    }
+    assert.equal(authDb.checkUsernameLoginRateLimit('victim_user').allowed, false);
+    authDb.clearUsernameLoginFailures('victim_user');
+    assert.equal(authDb.checkUsernameLoginRateLimit('victim_user').allowed, true);
+  });
 });

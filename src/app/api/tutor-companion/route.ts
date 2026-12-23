@@ -14,6 +14,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 25;
@@ -297,6 +298,9 @@ async function callGeminiJson(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(request.headers);
   const rl = companionLimiter.allow(ip);
   if (!rl.allowed) {

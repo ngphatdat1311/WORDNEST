@@ -1,13 +1,17 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
+import { verifySameOriginRequest } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const csrfErr = verifySameOriginRequest(req);
+  if (csrfErr) return csrfErr;
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
     path: '/',
     maxAge: 0,
   });

@@ -32,7 +32,9 @@ if (process.platform === 'win32') {
 }
 
 const GITHUB_OWNER = 'ngphatdat1311';
-const GITHUB_REPO = 'WORDNEST';
+// Public release-only mirror repo so main source code repo (WORDNEST) can stay 100% Private!
+const GITHUB_REPO = 'WORDNEST-releases';
+const GITHUB_FALLBACK_REPO = 'WORDNEST';
 
 let durableStorage = null;
 let secretStore = null;
@@ -1223,12 +1225,19 @@ function fetchHttpsText(hostname, reqPath, headers = {}, maxBytes = 2 * 1024 * 1
 }
 
 async function fetchLatestGithubRelease() {
-  const raw = await fetchHttpsText(
-    'api.github.com',
-    `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
-    { Accept: 'application/vnd.github+json' }
-  );
-  return JSON.parse(raw);
+  for (const repo of [GITHUB_REPO, GITHUB_FALLBACK_REPO]) {
+    try {
+      const raw = await fetchHttpsText(
+        'api.github.com',
+        `/repos/${GITHUB_OWNER}/${repo}/releases/latest`,
+        { Accept: 'application/vnd.github+json' }
+      );
+      return JSON.parse(raw);
+    } catch (err) {
+      if (repo === GITHUB_FALLBACK_REPO) throw err;
+    }
+  }
+  throw new Error('Không thể tải thông tin phát hành mới nhất.');
 }
 
 function extractChangelogForVersion(md, ver) {

@@ -10,6 +10,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.1] - 2026-12-23
+
+- **Tăng Cường Bảo Mật Toàn Hệ Thống (Security Hardening)**:
+  - Khóa xác thực phiên đăng nhập (`requireAuthenticatedUser`) cho toàn bộ **9 API AI & tài nguyên** (`/api/exam-tutor`, `/api/tutor-companion`, `/api/ai-coach`, `/api/translate`, `/api/tutor-stt`, `/api/youtube/transcript`, `/api/tts`, `/api/drive-media`, `/api/lookup`) — ngăn triệt để người lạ gọi API chưa đăng nhập làm hao hụt cụm Gemini Pro API Keys dùng chung hoặc lấy tài nguyên đề thi.
+  - Tự động **thu hồi ngay toàn bộ phiên đăng nhập cũ** khi Admin đổi/đặt lại mật khẩu tài khoản nhờ dấu vân tay phiên `pv` (password version) trong [`auth-db.server.ts`](src/lib/auth-db.server.ts) & [`auth-session.server.ts`](src/lib/auth-session.server.ts).
+  - Bổ sung lớp bảo vệ chống **CSRF đa tầng (`Origin` / `Sec-Fetch-Site`)** cho toàn bộ request ghi dữ liệu (`POST/PUT/PATCH/DELETE`), chặn giả mạo header IP (`X-Forwarded-For`) khi không có reverse-proxy tin cậy, bổ sung khóa brute-force độc lập theo từng `username`, và giới hạn bộ nhớ `MAX_LOGIN_RATE_KEYS = 5000`.
+  - Gỡ bỏ `database_id` hạ tầng thật khỏi [`cloudflare/d1-worker/wrangler.toml`](cloudflare/d1-worker/wrangler.toml) và ẩn hoàn toàn chuỗi ví dụ mật khẩu/key trong tài liệu công khai.
+- **Kiến Trúc Auto-Update Cho Repo Mã Nguồn `Private` (`WORDNEST-releases` Public Release Mirror)**:
+  - Nâng cấp [`build.yml`](.github/workflows/build.yml), [`package.json`](package.json), [`electron/main.js`](electron/main.js), [`updates/route.ts`](src/app/api/updates/route.ts) và [`exam-updates/route.ts`](src/app/api/exam-updates/route.ts) để tự động đăng & tải bản cài đặt + `exams-manifest.json` từ repo phân phối công khai **`ngphatdat1311/WORDNEST-releases`** (có fallback mượt về repo gốc) — cho phép chuyển toàn bộ repo mã nguồn `WORDNEST` sang **`Private`** mà tính năng tự cập nhật 1 chạm vẫn hoạt động 100%.
+
 ## [2.10.0] - 2026-12-23
 
 - **Thư Viện Đề `Thư viện chung` ↔ `Của tôi` & Sơ Đồ Lộ Trình Đề (Exam Roadmap Mind Map)**:
@@ -26,7 +36,7 @@ bản release tiếp theo.)_
 
 - **Cụm Gemini Pro API Key Dùng Chung & Tự Động Xoay Vòng (Shared Multi-Key Pool trên Cloudflare D1)**:
   - Triển khai kho quản lý nhiều Gemini API Key dùng chung ([`gemini-key-pool.server.ts`](src/lib/gemini-key-pool.server.ts)) lưu bảo mật trên **Cloudflare D1** (`ai_keys`, tuyệt đối không ghi key vào Git), tự động xoay vòng chia tải (round-robin) và tự động chuyển dự phòng cho toàn bộ 6 API AI (`exam-tutor`, `tutor-companion`, `ai-coach`, `translate`, `tutor-stt`, `youtube/transcript`).
-  - Bổ sung tab **`Gemini AI Keys`** ngay trong **WordNest Admin Portal** ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx)): xem danh sách key đã che bảo mật (`AQ.Ab8R••••_mjw`), thêm/bật-tắt/xóa key, và bấm **`Kiểm tra toàn bộ Key`** test live trực tiếp với Google Gemini (hiển thị trạng thái xanh/vàng/đỏ kèm độ trễ `ms`).
+  - Bổ sung tab **`Gemini AI Keys`** ngay trong **WordNest Admin Portal** ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx)): xem danh sách key đã che bảo mật (`AQ.xxxx••••xxxx`), thêm/bật-tắt/xóa key, và bấm **`Kiểm tra toàn bộ Key`** test live trực tiếp với Google Gemini (hiển thị trạng thái xanh/vàng/đỏ kèm độ trễ `ms`).
 - **Tối Giản Tuyệt Đối Giao Diện Học Viên (Zero AI Setup)**:
   - Gỡ toàn bộ nút **`Cài đặt AI`** và ô nhập API Key khỏi giao diện học viên (`ExamView`, `ExamStudio`, `ProgressView`) để học viên mở app lên là tập trung 100% vào việc học.
 
