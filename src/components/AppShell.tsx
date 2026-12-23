@@ -964,7 +964,7 @@ export function AppShell() {
       title: 'Luyện tập',
       items: [
         { id: 'dictation', label: 'Nghe YouTube', icon: Headphones },
-        { id: 'exam', label: 'Luyện Đề AI', icon: GraduationCap, badge: 'Mới' },
+        { id: 'exam', label: 'Luyện Đề', icon: GraduationCap },
         {
           id: 'flashcard',
           label: 'Flashcard SRS',

@@ -7,7 +7,6 @@ import {
   BookmarkPlus,
   BookOpen,
   Clock,
-  Cpu,
   GraduationCap,
   Lightbulb,
   Maximize2,
@@ -2360,13 +2359,14 @@ export function ExamStudio({
                 </div>
 
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border shrink-0 select-none"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title="Trợ lý Gemini AI dùng chung của hệ thống"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-1 rounded-lg border shrink-0 select-none"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                  title="Thầy Tấn Tài đang trực tuyến"
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
-                  <Cpu className="w-2.5 h-2.5" />
-                  {statusShortLabel === 'Cài đặt AI' ? 'AI Sẵn sàng' : statusShortLabel}
+                  {statusShortLabel === 'Cài đặt AI' || /Gemini|AI/i.test(statusShortLabel)
+                    ? 'Trực tuyến'
+                    : statusShortLabel}
                 </span>
               </div>
 
@@ -2564,7 +2564,6 @@ export function ExamStudio({
                           color: 'var(--text2)',
                         }}
                       >
-                        <Sparkles className="w-2.5 h-2.5 shrink-0" style={{ color: persona.accentColor }} />
                         {chip}
                       </button>
                     ))}

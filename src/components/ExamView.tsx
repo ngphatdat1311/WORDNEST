@@ -18,7 +18,6 @@ import {
   Play,
   RefreshCw,
   Settings2,
-  Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -331,7 +330,7 @@ export function ExamView() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-serif-display text-lg font-bold leading-tight">
-                Luyện Đề AI
+                Luyện Đề
               </h1>
               <span
                 className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
@@ -389,16 +388,16 @@ export function ExamView() {
           </button>
           {isAiReady && (
             <span
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 select-none"
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border inline-flex items-center gap-1.5 select-none"
               style={{
-                backgroundColor: 'var(--green-soft)',
-                borderColor: 'var(--green)',
-                color: 'var(--green-text)',
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
               }}
-              title="Trợ lý Gemini AI dùng chung đã sẵn sàng"
+              title="Thầy Tấn Tài đã sẵn sàng đồng hành"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              Gemini AI ✓
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--green)' }} />
+              Gia sư trực tuyến
             </span>
           )}
           <button
@@ -879,7 +878,7 @@ export function ExamView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Mistake Notebook */}
         <div
-          className="rounded-3xl border p-5 space-y-3"
+          className="rounded-2xl border p-5 space-y-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center justify-between">
@@ -946,7 +945,7 @@ export function ExamView() {
                           className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white hover:opacity-90 cursor-pointer shrink-0"
                           style={{ backgroundColor: persona.accentColor }}
                         >
-                          <Sparkles className="w-2.5 h-2.5" />
+                          <GraduationCap className="w-2.5 h-2.5" />
                           Ôn lại cùng Thầy Tấn Tài
                         </button>
                       );
@@ -970,7 +969,7 @@ export function ExamView() {
 
         {/* Recent Exam Attempts */}
         <div
-          className="rounded-3xl border p-5 space-y-3"
+          className="rounded-2xl border p-5 space-y-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">

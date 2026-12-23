@@ -13,7 +13,7 @@ import {
   PenLine,
   Play,
   Rocket,
-  Sparkles,
+  TrendingUp,
   Trophy,
   Volume2,
 } from 'lucide-react';
@@ -221,14 +221,14 @@ export function HomeView() {
                 {srsDueCount}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-                từ đến hạn nhắc lại theo thuật toán FSRS v5
+                từ cần ôn hôm nay (FSRS)
               </p>
             </div>
             <div
               className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
             >
-              <Sparkles className="w-5 h-5" />
+              <Layers className="w-5 h-5" />
             </div>
           </div>
 
@@ -294,7 +294,7 @@ export function HomeView() {
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
               Độ thành thạo
             </span>
-            <Sparkles className="w-4 h-4" style={{ color: 'var(--blue-text)' }} />
+            <TrendingUp className="w-4 h-4" style={{ color: 'var(--blue-text)' }} />
           </div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold tabular-nums" style={{ color: 'var(--blue-text)' }}>
             {words.length ? `${Math.round((masteredCount / words.length) * 100)}%` : '0%'}
@@ -314,11 +314,11 @@ export function HomeView() {
           {[
             {
               tab: 'exam' as const,
-              title: 'Luyện Đề & Lộ trình AI',
+              title: 'Luyện Đề IELTS / TOEIC',
               desc:
                 savedExamIds.length > 0
-                  ? `${savedExamIds.length} bộ đề Của tôi · Lộ trình TOEIC/IELTS`
-                  : 'IELTS / TOEIC · Lộ trình Mind Map & Gia sư AI',
+                  ? `${savedExamIds.length} bộ đề Của tôi · Lộ trình & gia sư 1-1`
+                  : '59 bộ đề chuẩn · Lộ trình & gia sư 1-1',
               icon: GraduationCap,
               tint: 'var(--teal-text)',
               bg: 'var(--green-soft)',

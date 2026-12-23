@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Cloud,
   CloudDownload,
   CloudUpload,
@@ -16,7 +17,6 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Target,
   Trophy,
   Upload,
@@ -404,7 +404,7 @@ export function ProgressView() {
       {/* 5 Summary Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-warm-card rounded-2xl p-4">
-          <Sparkles className="w-4 h-4 mb-2" style={{ color: 'var(--accent-text)' }} />
+          <BookOpen className="w-4 h-4 mb-2" style={{ color: 'var(--accent-text)' }} />
           <div className="font-serif-display text-2xl font-semibold">{words.length}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
             Từ vựng ({masteredCount} thuộc)

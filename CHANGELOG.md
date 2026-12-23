@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.3] - 2026-12-23
+
+- **Chuẩn Hóa Thiết Kế Thủ Công, Đồng Nhất Sáng/Tối & Xóa "Mùi AI" Toàn Hệ Thống**:
+  - Đồng bộ 100% nút `Script` và `Đáp án` trên thanh Audio trong [`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx) theo hệ biến CSS ngữ nghĩa (`var(--card)`, `var(--border)`, `var(--blue-text)`, `var(--green-text)`) — loại bỏ hoàn toàn vết chói trắng trong Chế độ Tối.
+  - Thay thế loạt icon ngôi sao lấp lánh (`Sparkles`) mang cảm giác công cụ AI trên Trang chủ ([`HomeView.tsx`](src/components/HomeView.tsx)), Nghe YouTube ([`DictationView.tsx`](src/components/DictationView.tsx)), Từ Điển Cá Nhân ([`WordlistView.tsx`](src/components/WordlistView.tsx)), Luyện Đề ([`ExamView.tsx`](src/components/ExamView.tsx)), Phòng thi ([`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx)) và Tiến Độ ([`ProgressView.tsx`](src/components/ProgressView.tsx)) bằng icon biên tập đúng ngữ nghĩa (`Layers`, `TrendingUp`, `BookOpen`, `Plus`, `Music`, `GraduationCap`).
+  - Tinh gọn nhãn điều hướng & tiêu đề tự nhiên hơn (`Luyện Đề`, `Luyện Đề IELTS / TOEIC`, `Nghe Chép Chính Tả`, `Gia sư trực tuyến` / `Trực tuyến`), gỡ dải pill quảng cáo thừa trên đầu trang Nghe YouTube, sửa rớt chữ lẻ `"v5"` trên Trang chủ, và đồng nhất toàn bộ bo góc thẻ về `rounded-2xl`.
+
 ## [2.10.2] - 2026-12-23
 
 - **Gộp Đồng Bộ Audio Nghe Thành 1 File Tổng Duy Nhất Cho Mọi Đề Thi (`Unified Single-Timeline Audio Player`)**:

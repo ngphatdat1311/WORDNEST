@@ -6,13 +6,13 @@ import {
   Clock,
   FileAudio,
   Flame,
-  Headphones,
   Link2,
   Loader2,
+  Music,
   Play,
+  Plus,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   TrendingUp,
   Trophy,
@@ -519,18 +519,11 @@ export function DictationView() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full mb-2"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-          >
-            <Headphones className="w-3.5 h-3.5" />
-            DOL × YouTube Studio · 100% Full Video · Miễn phí không giới hạn
-          </div>
           <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
-            Nghe Chép Chính Tả YouTube
+            Nghe Chép Chính Tả
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            Học trọn vẹn toàn bộ video kinh điển (TED, Steve Jobs, MrBeast, Queen) với phụ đề song ngữ, hoặc dán link YouTube bất kỳ.
+            Luyện nghe qua video YouTube phụ đề song ngữ, hoặc dán link bất kỳ để tạo bài mới.
           </p>
         </div>
 
@@ -583,8 +576,8 @@ export function DictationView() {
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" />
-                Tạo bài Full Video
+                <Plus className="w-4 h-4" />
+                Tạo bài nghe
               </>
             )}
           </button>
@@ -727,7 +720,7 @@ export function DictationView() {
                 }}
               >
                 {key === 'ted' && <Flame className="w-3 h-3 text-red-500 fill-current" />}
-                {key === 'music' && <Sparkles className="w-3 h-3 text-amber-400" />}
+                {key === 'music' && <Music className="w-3 h-3" />}
                 {label}
                 {key === 'custom' && customCount > 0 ? ` (${customCount})` : ''}
               </button>

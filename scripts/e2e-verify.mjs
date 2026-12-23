@@ -201,7 +201,7 @@ async function run() {
 
     // Check EVERY secondary tab renders cleanly (no silent skips!)
     for (const label of [
-      /Luyện Đề AI/i,
+      /Luyện Đề/i,
       /Quiz Trắc Nghiệm/i,
       /Luyện Chính Tả/i,
       /Không Chiến/i,

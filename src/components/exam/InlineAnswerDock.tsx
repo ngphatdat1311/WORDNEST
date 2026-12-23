@@ -709,7 +709,12 @@ export function ListeningAudioBar({
               href={controls.transcriptPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85"
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--blue-text)',
+              }}
               title="Mở file Transcript PDF"
             >
               <ExternalLink className="w-3 h-3" />
@@ -721,7 +726,12 @@ export function ListeningAudioBar({
               href={controls.answerKeyPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-emerald-700 border-emerald-200 hover:opacity-85"
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--green-text)',
+              }}
               title="Mở file Đáp án PDF"
             >
               <ExternalLink className="w-3 h-3" />
@@ -732,7 +742,12 @@ export function ListeningAudioBar({
             <button
               type="button"
               onClick={onToggleTranscript}
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold bg-white text-blue-800 border-blue-200 hover:opacity-85 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--blue-text)',
+              }}
             >
               {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
               {showTranscript ? 'Ẩn' : 'Script'}

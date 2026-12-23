@@ -22,7 +22,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   Volume2,
@@ -553,7 +552,7 @@ export function WordlistView() {
                     className="px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
                     style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Layers className="w-3.5 h-3.5" />
                     {masteryStats.dueCount} từ đến hạn SRS
                   </button>
                 )}
