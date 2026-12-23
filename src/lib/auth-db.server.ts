@@ -1,0 +1,871 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export type UserRole = 'admin' | 'learner';
+export type StorageBackendMode = 'cloudflare_d1' | 'local_file';
+
+export interface AuthUserRecord {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  passwordHash: string;
+  disabled: boolean;
+  mustChangePassword?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string | null;
+}
+
+export interface PublicAuthUser {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  disabled: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface UserProgressRecord {
+  userId: string;
+  payloadJson: string;
+  wordsCount: number;
+  examsCount: number;
+  lessonsCount: number;
+  streakCount: number;
+  payloadBytes: number;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actor: string;
+  action: string;
+  target: string;
+  detail: string;
+  createdAt: string;
+}
+
+interface LocalDbFile {
+  version: number;
+  sessionSecret: string;
+  users: AuthUserRecord[];
+  progress: Record<string, UserProgressRecord>;
+  auditLogs: AuditLogEntry[];
+}
+
+export const SESSION_COOKIE_NAME = 'wn_session';
+const SESSION_TTL_SEC = 60 * 60 * 24 * 14; // 14 days
+const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5MB per learner
+const USERNAME_REGEX = /^[a-z0-9_.-]{3,32}$/;
+
+// In-memory brute-force protection for login attempts
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const MAX_LOGIN_FAILURES = 12;
+
+export function getStorageMode(): StorageBackendMode {
+  const url = (process.env.WORDNEST_D1_WORKER_URL || '').trim();
+  const secret = (process.env.WORDNEST_D1_API_SECRET || '').trim();
+  return url && secret ? 'cloudflare_d1' : 'local_file';
+}
+
+export function getD1Config(): { url: string; secret: string } | null {
+  const url = (process.env.WORDNEST_D1_WORKER_URL || '').trim().replace(/\/+$/, '');
+  const secret = (process.env.WORDNEST_D1_API_SECRET || '').trim();
+  if (!url || !secret) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+      return null;
+    }
+    return { url, secret };
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeUsername(raw: string): string {
+  return String(raw || '').trim().toLowerCase();
+}
+
+export function isValidUsername(username: string): boolean {
+  return USERNAME_REGEX.test(username);
+}
+
+export function isValidPassword(password: string): boolean {
+  return typeof password === 'string' && password.length >= 6 && password.length <= 128;
+}
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || typeof password !== 'string') return false;
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const actualBuf = crypto.scryptSync(password, salt, 64);
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  } catch {
+    return false;
+  }
+}
+
+export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
+  return {
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    disabled: Boolean(u.disabled),
+    mustChangePassword: Boolean(u.mustChangePassword),
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+    lastLoginAt: u.lastLoginAt ?? null,
+  };
+}
+
+export function summarizeProgressPayload(raw: unknown): {
+  payloadJson: string;
+  wordsCount: number;
+  examsCount: number;
+  lessonsCount: number;
+  streakCount: number;
+  payloadBytes: number;
+} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Dữ liệu tiến độ học không hợp lệ (phải là JSON object).');
+  }
+  const obj = raw as Record<string, unknown>;
+  const payloadJson = JSON.stringify(obj);
+  const payloadBytes = Buffer.byteLength(payloadJson, 'utf8');
+  if (payloadBytes > MAX_PROGRESS_BYTES) {
+    throw new Error('Dữ liệu tiến độ vượt quá giới hạn 5MB.');
+  }
+  const wordsCount = Array.isArray(obj.words) ? obj.words.length : 0;
+  const examsCount = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;
+  const lessonsCount = Array.isArray(obj.dictationLessons) ? obj.dictationLessons.length : 0;
+  const streakObj = obj.streak && typeof obj.streak === 'object' ? (obj.streak as Record<string, unknown>) : null;
+  const streakCount = streakObj && typeof streakObj.count === 'number' && Number.isFinite(streakObj.count)
+    ? Math.max(0, Math.round(streakObj.count))
+    : 0;
+  return { payloadJson, wordsCount, examsCount, lessonsCount, streakCount, payloadBytes };
+}
+
+function getLocalDbPath(): string {
+  if (process.env.WORDNEST_AUTH_DB_PATH) {
+    return path.resolve(process.env.WORDNEST_AUTH_DB_PATH);
+  }
+  // When running inside Electron standalone build (.next/standalone), store alongside project/user data safely
+  const baseDir = process.env.WORDNEST_DATA_DIR || path.join(process.cwd(), 'data');
+  return path.join(baseDir, 'wordnest-auth-db.json');
+}
+
+function buildSeedUsers(): AuthUserRecord[] {
+  const now = new Date().toISOString();
+  const initialAdminPass = (process.env.WORDNEST_ADMIN_PASSWORD || '').trim() || 'WordNest@2026';
+  const defaultLearnerPass = 'wordnest123';
+  return [
+    {
+      id: 'usr_admin',
+      username: 'admin',
+      displayName: 'Quản trị viên',
+      role: 'admin',
+      passwordHash: hashPassword(initialAdminPass),
+      disabled: false,
+      mustChangePassword: !process.env.WORDNEST_ADMIN_PASSWORD,
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: null,
+    },
+    {
+      id: 'usr_learner_1',
+      username: 'hocvien1',
+      displayName: 'Học viên 1',
+      role: 'learner',
+      passwordHash: hashPassword(defaultLearnerPass),
+      disabled: false,
+      mustChangePassword: false,
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: null,
+    },
+    {
+      id: 'usr_learner_2',
+      username: 'hocvien2',
+      displayName: 'Học viên 2',
+      role: 'learner',
+      passwordHash: hashPassword(defaultLearnerPass),
+      disabled: false,
+      mustChangePassword: false,
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: null,
+    },
+    {
+      id: 'usr_learner_3',
+      username: 'hocvien3',
+      displayName: 'Học viên 3',
+      role: 'learner',
+      passwordHash: hashPassword(defaultLearnerPass),
+      disabled: false,
+      mustChangePassword: false,
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: null,
+    },
+  ];
+}
+
+function readLocalDb(): LocalDbFile {
+  const dbPath = getLocalDbPath();
+  if (fs.existsSync(/*turbopackIgnore: true*/ dbPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')) as Partial<LocalDbFile>;
+      if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
+        return {
+          version: parsed.version || 1,
+          sessionSecret: parsed.sessionSecret || crypto.randomBytes(32).toString('hex'),
+          users: parsed.users,
+          progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
+          auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+        };
+      }
+    } catch {
+      // Fall through and re-seed cleanly if corrupted
+    }
+  }
+  const seeded: LocalDbFile = {
+    version: 1,
+    sessionSecret: crypto.randomBytes(32).toString('hex'),
+    users: buildSeedUsers(),
+    progress: {},
+    auditLogs: [
+      {
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: 'system',
+        action: 'db_init',
+        target: 'database',
+        detail: 'Khởi tạo cơ sở dữ liệu với 1 tài khoản Admin và 3 tài khoản học viên mặc định.',
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  };
+  writeLocalDb(seeded);
+  return seeded;
+}
+
+function writeLocalDb(db: LocalDbFile): void {
+  const dbPath = getLocalDbPath();
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const tmpPath = `${dbPath}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
+  fs.renameSync(tmpPath, dbPath);
+}
+
+function appendLocalAudit(db: LocalDbFile, actor: string, action: string, target: string, detail: string) {
+  db.auditLogs.unshift({
+    id: `log_${crypto.randomBytes(6).toString('hex')}`,
+    actor,
+    action,
+    target,
+    detail,
+    createdAt: new Date().toISOString(),
+  });
+  if (db.auditLogs.length > 200) {
+    db.auditLogs = db.auditLogs.slice(0, 200);
+  }
+}
+
+async function callD1Worker<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
+  const cfg = getD1Config();
+  if (!cfg) {
+    throw new Error('Cloudflare D1 Worker chưa được cấu hình.');
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${cfg.url}${endpoint}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-WordNest-Worker-Secret': cfg.secret,
+        ...(init.headers || {}),
+      },
+      cache: 'no-store',
+    });
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new Error(typeof body.error === 'string' ? body.error : `Cloudflare D1 Worker HTTP ${res.status}`);
+    }
+    return body as T;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+let d1SeededOnce = false;
+async function ensureD1Seeded(): Promise<void> {
+  if (d1SeededOnce || getStorageMode() !== 'cloudflare_d1') return;
+  try {
+    const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
+    if (Array.isArray(res.users) && res.users.length === 0) {
+      for (const u of buildSeedUsers()) {
+        await callD1Worker('/api/users', {
+          method: 'POST',
+          body: JSON.stringify(u),
+        });
+      }
+      await callD1Worker('/api/audit', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: `log_${crypto.randomBytes(6).toString('hex')}`,
+          actor: 'system',
+          action: 'db_init',
+          target: 'cloudflare_d1',
+          detail: 'Khởi tạo Cloudflare D1 với 1 Admin và 3 tài khoản học viên mặc định.',
+          createdAt: new Date().toISOString(),
+        }),
+      });
+    }
+    d1SeededOnce = true;
+  } catch (err) {
+    console.error('[WordNest Auth D1] Seed check failed:', err);
+    throw err;
+  }
+}
+
+// ═══ SESSION SIGNING & VERIFICATION ═══
+
+function getSessionSecret(): string {
+  const envSecret = (process.env.WORDNEST_SESSION_SECRET || '').trim();
+  if (envSecret.length >= 16) return envSecret;
+  const d1 = getD1Config();
+  if (d1) {
+    return crypto.createHash('sha256').update(`wn-session::${d1.secret}`).digest('hex');
+  }
+  return readLocalDb().sessionSecret;
+}
+
+export interface SessionPayload {
+  uid: string;
+  u: string;
+  role: UserRole;
+  exp: number;
+}
+
+export function createSessionToken(user: AuthUserRecord | PublicAuthUser): string {
+  const payload: SessionPayload = {
+    uid: user.id,
+    u: user.username,
+    role: user.role,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+  };
+  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+export function verifySessionToken(token: string | undefined | null): SessionPayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const data = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!data || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as SessionPayload;
+    if (!parsed || typeof parsed.uid !== 'string' || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (parsed.role !== 'admin' && parsed.role !== 'learner') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function checkLoginRateLimit(key: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    return { allowed: true };
+  }
+  if (entry.count >= MAX_LOGIN_FAILURES) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true };
+}
+
+export function recordLoginFailure(key: string): void {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+export function clearLoginFailures(key: string): void {
+  loginAttempts.delete(key);
+}
+
+// ═══ DATA ACCESS LAYER (DUAL-MODE: CLOUDFLARE D1 OR LOCAL FILE DB) ═══
+
+export async function dbListUsers(): Promise<AuthUserRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    await ensureD1Seeded();
+    const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
+    return Array.isArray(res.users) ? res.users : [];
+  }
+  return readLocalDb().users;
+}
+
+export async function dbFindUserByUsername(username: string): Promise<AuthUserRecord | null> {
+  const norm = normalizeUsername(username);
+  const users = await dbListUsers();
+  return users.find((u) => u.username === norm) || null;
+}
+
+export async function dbFindUserById(id: string): Promise<AuthUserRecord | null> {
+  const users = await dbListUsers();
+  return users.find((u) => u.id === id) || null;
+}
+
+export async function dbMarkUserLogin(userId: string, username: string): Promise<void> {
+  const now = new Date().toISOString();
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker(`/api/users/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ lastLoginAt: now }),
+    });
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: username,
+        action: 'login',
+        target: username,
+        detail: 'Đăng nhập thành công vào WordNest.',
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return;
+  }
+  const db = readLocalDb();
+  const u = db.users.find((x) => x.id === userId);
+  if (u) {
+    u.lastLoginAt = now;
+    appendLocalAudit(db, username, 'login', username, 'Đăng nhập thành công vào WordNest.');
+    writeLocalDb(db);
+  }
+}
+
+export async function dbCreateUser(params: {
+  username: string;
+  displayName: string;
+  password: string;
+  role: UserRole;
+  actor: string;
+}): Promise<AuthUserRecord> {
+  const username = normalizeUsername(params.username);
+  if (!isValidUsername(username)) {
+    throw new Error('Tên đăng nhập phải dài 3–32 ký tự, chỉ gồm chữ thường, số và dấu . _ -');
+  }
+  if (!isValidPassword(params.password)) {
+    throw new Error('Mật khẩu phải từ 6 đến 128 ký tự.');
+  }
+  const displayName = String(params.displayName || '').trim().slice(0, 60) || username;
+  const existing = await dbFindUserByUsername(username);
+  if (existing) {
+    throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+  }
+  const now = new Date().toISOString();
+  const record: AuthUserRecord = {
+    id: `usr_${crypto.randomBytes(6).toString('hex')}`,
+    username,
+    displayName,
+    role: params.role === 'admin' ? 'admin' : 'learner',
+    passwordHash: hashPassword(params.password),
+    disabled: false,
+    mustChangePassword: false,
+    createdAt: now,
+    updatedAt: now,
+    lastLoginAt: null,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker('/api/users', { method: 'POST', body: JSON.stringify(record) });
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: 'create_user',
+        target: username,
+        detail: `Cấp tài khoản mới (${record.role}) cho ${displayName}.`,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return record;
+  }
+
+  const db = readLocalDb();
+  db.users.push(record);
+  appendLocalAudit(db, params.actor, 'create_user', username, `Cấp tài khoản mới (${record.role}) cho ${displayName}.`);
+  writeLocalDb(db);
+  return record;
+}
+
+export async function dbUpdateUser(params: {
+  userId: string;
+  actor: string;
+  actorId: string;
+  displayName?: string;
+  role?: UserRole;
+  disabled?: boolean;
+  newPassword?: string;
+}): Promise<AuthUserRecord> {
+  const users = await dbListUsers();
+  const target = users.find((u) => u.id === params.userId);
+  if (!target) {
+    throw new Error('Không tìm thấy tài khoản.');
+  }
+
+  if (params.userId === params.actorId && params.disabled === true) {
+    throw new Error('Không thể tự khóa tài khoản Admin đang đăng nhập.');
+  }
+  if (params.userId === params.actorId && params.role === 'learner') {
+    throw new Error('Không thể tự hạ quyền tài khoản Admin đang đăng nhập.');
+  }
+  if (target.role === 'admin' && (params.role === 'learner' || params.disabled === true)) {
+    const activeAdmins = users.filter((u) => u.role === 'admin' && !u.disabled && u.id !== target.id);
+    if (activeAdmins.length === 0) {
+      throw new Error('Hệ thống phải còn ít nhất 1 tài khoản Admin hoạt động.');
+    }
+  }
+
+  const now = new Date().toISOString();
+  const patch: Partial<AuthUserRecord> = { updatedAt: now };
+  const changes: string[] = [];
+
+  if (typeof params.displayName === 'string' && params.displayName.trim()) {
+    patch.displayName = params.displayName.trim().slice(0, 60);
+    changes.push(`tên="${patch.displayName}"`);
+  }
+  if (params.role === 'admin' || params.role === 'learner') {
+    patch.role = params.role;
+    changes.push(`quyền=${params.role}`);
+  }
+  if (typeof params.disabled === 'boolean') {
+    patch.disabled = params.disabled;
+    changes.push(params.disabled ? 'đã khóa' : 'mở khóa');
+  }
+  if (typeof params.newPassword === 'string' && params.newPassword.length > 0) {
+    if (!isValidPassword(params.newPassword)) {
+      throw new Error('Mật khẩu mới phải từ 6 đến 128 ký tự.');
+    }
+    patch.passwordHash = hashPassword(params.newPassword);
+    patch.mustChangePassword = false;
+    changes.push('đổi mật khẩu');
+  }
+
+  const detail = changes.length ? `Cập nhật ${target.username}: ${changes.join(', ')}` : `Cập nhật ${target.username}`;
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: patch.passwordHash ? 'reset_password' : 'update_user',
+        target: target.username,
+        detail,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return res.user || { ...target, ...patch };
+  }
+
+  const db = readLocalDb();
+  const idx = db.users.findIndex((u) => u.id === target.id);
+  db.users[idx] = { ...db.users[idx], ...patch };
+  appendLocalAudit(db, params.actor, patch.passwordHash ? 'reset_password' : 'update_user', target.username, detail);
+  writeLocalDb(db);
+  return db.users[idx];
+}
+
+export async function dbDeleteUser(params: { userId: string; actor: string; actorId: string }): Promise<void> {
+  if (params.userId === params.actorId) {
+    throw new Error('Không thể tự xóa tài khoản Admin đang đăng nhập.');
+  }
+  const users = await dbListUsers();
+  const target = users.find((u) => u.id === params.userId);
+  if (!target) {
+    throw new Error('Không tìm thấy tài khoản để xóa.');
+  }
+  if (target.role === 'admin') {
+    const remainingAdmins = users.filter((u) => u.role === 'admin' && !u.disabled && u.id !== target.id);
+    if (remainingAdmins.length === 0) {
+      throw new Error('Không thể xóa Admin cuối cùng của hệ thống.');
+    }
+  }
+
+  const now = new Date().toISOString();
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker(`/api/users/${encodeURIComponent(target.id)}`, { method: 'DELETE' });
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: 'delete_user',
+        target: target.username,
+        detail: `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return;
+  }
+
+  const db = readLocalDb();
+  db.users = db.users.filter((u) => u.id !== target.id);
+  delete db.progress[target.id];
+  appendLocalAudit(
+    db,
+    params.actor,
+    'delete_user',
+    target.username,
+    `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
+  );
+  writeLocalDb(db);
+}
+
+export async function dbGetUserProgress(userId: string): Promise<UserProgressRecord | null> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    await ensureD1Seeded();
+    const res = await callD1Worker<{ progress: UserProgressRecord | null }>(
+      `/api/progress/${encodeURIComponent(userId)}`,
+      { method: 'GET' }
+    );
+    return res.progress || null;
+  }
+  const db = readLocalDb();
+  return db.progress[userId] || null;
+}
+
+export async function dbSaveUserProgress(params: {
+  userId: string;
+  payload: unknown;
+  actor?: string;
+  isAdminEdit?: boolean;
+}): Promise<UserProgressRecord> {
+  const summary = summarizeProgressPayload(params.payload);
+  const now = new Date().toISOString();
+  const record: UserProgressRecord = {
+    userId: params.userId,
+    ...summary,
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker(`/api/progress/${encodeURIComponent(params.userId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(record),
+    });
+    if (params.isAdminEdit && params.actor) {
+      await callD1Worker('/api/audit', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: `log_${crypto.randomBytes(6).toString('hex')}`,
+          actor: params.actor,
+          action: 'admin_edit_data',
+          target: params.userId,
+          detail: `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`,
+          createdAt: now,
+        }),
+      }).catch(() => {});
+    }
+    return record;
+  }
+
+  const db = readLocalDb();
+  db.progress[params.userId] = record;
+  if (params.isAdminEdit && params.actor) {
+    const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
+    appendLocalAudit(
+      db,
+      params.actor,
+      'admin_edit_data',
+      targetUser,
+      `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`
+    );
+  }
+  writeLocalDb(db);
+  return record;
+}
+
+export async function dbDeleteUserProgress(params: { userId: string; actor: string }): Promise<void> {
+  const now = new Date().toISOString();
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker(`/api/progress/${encodeURIComponent(params.userId)}`, { method: 'DELETE' });
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: 'admin_reset_data',
+        target: params.userId,
+        detail: 'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.',
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return;
+  }
+
+  const db = readLocalDb();
+  const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
+  delete db.progress[params.userId];
+  appendLocalAudit(
+    db,
+    params.actor,
+    'admin_reset_data',
+    targetUser,
+    'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.'
+  );
+  writeLocalDb(db);
+}
+
+export async function dbGetAdminOverview(): Promise<{
+  storageMode: StorageBackendMode;
+  d1WorkerUrl: string | null;
+  users: Array<
+    PublicAuthUser & {
+      stats: {
+        wordsCount: number;
+        examsCount: number;
+        lessonsCount: number;
+        streakCount: number;
+        payloadBytes: number;
+        syncedAt: string | null;
+      };
+    }
+  >;
+  totals: {
+    totalUsers: number;
+    activeUsers: number;
+    totalWords: number;
+    totalExams: number;
+    totalLessons: number;
+    totalBytes: number;
+  };
+  auditLogs: AuditLogEntry[];
+}> {
+  const mode = getStorageMode();
+  let users: AuthUserRecord[] = [];
+  let progressMap: Record<string, UserProgressRecord> = {};
+  let auditLogs: AuditLogEntry[] = [];
+
+  if (mode === 'cloudflare_d1') {
+    await ensureD1Seeded();
+    const res = await callD1Worker<{
+      users: AuthUserRecord[];
+      progress: UserProgressRecord[];
+      auditLogs: AuditLogEntry[];
+    }>('/api/admin/overview', { method: 'GET' });
+    users = Array.isArray(res.users) ? res.users : [];
+    for (const p of Array.isArray(res.progress) ? res.progress : []) {
+      progressMap[p.userId] = p;
+    }
+    auditLogs = Array.isArray(res.auditLogs) ? res.auditLogs : [];
+  } else {
+    const db = readLocalDb();
+    users = db.users;
+    progressMap = db.progress;
+    auditLogs = db.auditLogs;
+  }
+
+  let totalWords = 0;
+  let totalExams = 0;
+  let totalLessons = 0;
+  let totalBytes = 0;
+
+  const enriched = users.map((u) => {
+    const p = progressMap[u.id];
+    const stats = {
+      wordsCount: p?.wordsCount || 0,
+      examsCount: p?.examsCount || 0,
+      lessonsCount: p?.lessonsCount || 0,
+      streakCount: p?.streakCount || 0,
+      payloadBytes: p?.payloadBytes || 0,
+      syncedAt: p?.updatedAt || null,
+    };
+    totalWords += stats.wordsCount;
+    totalExams += stats.examsCount;
+    totalLessons += stats.lessonsCount;
+    totalBytes += stats.payloadBytes;
+    return { ...toPublicUser(u), stats };
+  });
+
+  return {
+    storageMode: mode,
+    d1WorkerUrl: getD1Config()?.url || null,
+    users: enriched,
+    totals: {
+      totalUsers: enriched.length,
+      activeUsers: enriched.filter((u) => !u.disabled).length,
+      totalWords,
+      totalExams,
+      totalLessons,
+      totalBytes,
+    },
+    auditLogs: auditLogs.slice(0, 60),
+  };
+}
+
+export async function dbExportFullSnapshot(actor: string): Promise<Record<string, unknown>> {
+  const overview = await dbGetAdminOverview();
+  const progressByUsername: Record<string, unknown> = {};
+  for (const u of overview.users) {
+    const rec = await dbGetUserProgress(u.id);
+    if (rec?.payloadJson) {
+      try {
+        progressByUsername[u.username] = JSON.parse(rec.payloadJson);
+      } catch {
+        progressByUsername[u.username] = null;
+      }
+    }
+  }
+  return {
+    schema: 'wordnest-admin-db-snapshot-v1',
+    exportedAt: new Date().toISOString(),
+    exportedBy: actor,
+    storageMode: overview.storageMode,
+    totals: overview.totals,
+    users: overview.users,
+    progressByUsername,
+  };
+}

@@ -25,3 +25,7 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local auth/progress database & cloudflare wrangler cache
+/data/
+.wrangler/

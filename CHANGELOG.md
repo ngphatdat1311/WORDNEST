@@ -10,6 +10,17 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.8.6] - 2026-12-23
+
+- **Cổng Đăng Nhập Nội Bộ Khóa Cứng (Không Đăng Ký Công Khai) & Đồng Bộ Tiến Độ Đa Thiết Bị**:
+  - Khóa cứng toàn bộ ứng dụng bằng màn hình **Đăng nhập WordNest** ([`LoginGate.tsx`](src/components/LoginGate.tsx)) — tuyệt đối không có nút Đăng ký công khai, chỉ đăng nhập bằng tài khoản do Admin cấp (`admin`, `hocvien1`, `hocvien2`, `hocvien3`).
+  - Bảo mật chuẩn sản xuất: băm mật khẩu `scrypt` có muối ngẫu nhiên, phiên cookie `HttpOnly` ký HMAC-SHA256, chống dò mật khẩu (rate limit), phân quyền RBAC nghiêm ngặt (học viên gọi API Admin nhận `HTTP 403`) và tự động đồng bộ tiến độ học theo từng tài khoản.
+- **Trang Quản Trị Database & Tài Khoản Dành Riêng Cho Admin (`Quản trị DB`)**:
+  - Bảng điều khiển chuyên biệt chỉ hiển thị với tài khoản `admin`: thống kê hệ thống (số tài khoản, tổng từ vựng, số bài thi, dung lượng DB), cấp/sửa/đổi mật khẩu/khóa/xóa học viên, **Trình xem & chỉnh sửa JSON Database trực tiếp** (tải/nạp/reset từng học viên + sao lưu toàn DB 1 bấm), và **Nhật ký hoạt động (Audit Log)**.
+  - **Hỗ trợ song song 2 chế độ lưu trữ**: chạy ngay bằng **Local DB** (`data/wordnest-auth-db.json`) không cần cấu hình, và tự chuyển sang **Cloudflare D1 + Worker (5GB miễn phí vĩnh viễn, không ngủ đông)** qua gói triển khai sẵn tại `cloudflare/d1-worker/` chỉ với 2 biến môi trường.
+- **Hiệu Ứng Mở Ứng Dụng Dạng Video Motion/SVG (`SplashIntro`)**:
+  - Hiệu ứng mở màn siêu nhẹ 100% vector SVG + Framer Motion (mở trang sách WordNest, nảy mầm lá xanh, tiêu đề serif & thanh ánh sáng vàng) sắc nét mọi tỷ lệ màn hình trên cả **Điện thoại dọc (390px)** và **Máy tính ngang (1440px)**, tự phát 1 lần mỗi phiên mở app, kèm nút **Bỏ qua** và **Xem lại intro**.
+
 ## [2.8.5] - 2026-12-23
 
 - **Tích Hợp Toàn Bộ 4.900 Đáp Án Chính Thức Từ Sách Gốc (49/51 Bộ Đề TOEIC = 96.1%)**:

@@ -807,6 +807,7 @@ async function startEmbeddedServer() {
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
         WORDNEST_BRIDGE_TOKEN: BRIDGE_SESSION_TOKEN,
+        WORDNEST_DATA_DIR: path.join(app.getPath('userData'), 'auth-data'),
       },
       stdio: ['ignore', 'ignore', 'pipe'],
     });

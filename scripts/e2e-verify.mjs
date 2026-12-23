@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -73,10 +74,20 @@ async function run() {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  const tmpAuthDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-e2e-auth-'));
+  const tmpAuthDb = path.join(tmpAuthDir, 'auth-db.json');
+
   let serverStderr = '';
   const serverProc = spawn(process.execPath, [standaloneServer], {
     cwd: path.join(rootDir, '.next', 'standalone'),
-    env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port) },
+    env: {
+      ...process.env,
+      HOSTNAME: '127.0.0.1',
+      PORT: String(port),
+      WORDNEST_AUTH_DB_PATH: tmpAuthDb,
+      WORDNEST_D1_WORKER_URL: '',
+      WORDNEST_D1_API_SECRET: '',
+    },
     stdio: ['ignore', 'ignore', 'pipe'],
   });
   serverProc.stderr?.on('data', (chunk) => {
@@ -100,19 +111,46 @@ async function run() {
     });
     const page = await context.newPage();
 
+    let allowExpected401 = false;
     page.on('pageerror', (err) => pageErrors.push(err.message));
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const text = msg.text();
         // Ignore expected external YouTube / network errors in offline/sandbox environments
+        if (allowExpected401 && text.includes('401')) return;
         if (!text.includes('youtube.com') && !text.includes('favicon')) {
           consoleErrors.push(text);
         }
       }
     });
 
-    // 1. Fresh load -> Onboarding Wizard appears
+    // 0. Cinematic Splash Intro + Hard Invite-Only Login Gate (ZERO Sign-Up) + Admin DB Console
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    const splash = page.locator('[data-testid="splash-intro"]');
+    await splash.waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    await splash.waitFor({ state: 'hidden', timeout: 5000 });
+
+    const loginGate = page.locator('[data-testid="login-gate"]');
+    await loginGate.waitFor({ state: 'visible', timeout: 8000 });
+    assert.equal(
+      await page.getByRole('button', { name: /Đăng ký|Tạo tài khoản/i }).count(),
+      0,
+      'Login gate must NOT expose any public Sign-Up button'
+    );
+    await page.fill('#wn-login-username', 'admin');
+    await page.fill('#wn-login-password', 'wrongpass123');
+    allowExpected401 = true;
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.getByText(/không đúng/i).waitFor({ timeout: 5000 });
+    allowExpected401 = false;
+
+    await page.fill('#wn-login-password', 'WordNest@2026');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
+    console.log('PASS [0/9] Cinematic Splash Intro & Hard Invite-Only Login Gate verified');
+
+    // 1. Fresh load -> Onboarding Wizard appears
     await page.getByText('Chào mừng đến WordNest · Bước 1/3').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: /Tiếp tục/ }).click();
     await page.getByText('Chào mừng đến WordNest · Bước 2/3').waitFor({ timeout: 5000 });
@@ -120,7 +158,7 @@ async function run() {
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: 'Vào Trang chủ' }).click();
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS [1/8] Onboarding Wizard 3-step flow & starter pack import');
+    console.log('PASS [1/9] Onboarding Wizard 3-step flow & starter pack import');
 
     // 2. Navigate across all core tabs on Desktop
     await page.getByRole('button', { name: /Flashcard/i }).first().click();
@@ -135,6 +173,10 @@ async function run() {
     console.log('PASS [2/8] Flashcard FSRS v5 flip, retrievability badge & rating');
 
     // Check EVERY secondary tab renders cleanly (no silent skips!)
+    await page.getByRole('button', { name: /Quản trị DB/i }).first().click();
+    await page.locator('[data-testid="admin-user-row-hocvien1"]').waitFor({ timeout: 8000 });
+    await page.locator('[data-testid="admin-user-row-hocvien3"]').waitFor({ timeout: 5000 });
+
     for (const label of [
       /Luyện Đề AI/i,
       /Quiz Trắc Nghiệm/i,
@@ -267,6 +309,7 @@ async function run() {
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');
+    fs.rmSync(tmpAuthDir, { recursive: true, force: true });
   }
 }
 

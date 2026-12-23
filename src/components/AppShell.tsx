@@ -13,15 +13,18 @@ import {
   Home,
   Layers,
   Loader2,
+  LogOut,
   Moon,
   PenLine,
   PlusCircle,
   Rocket,
   RotateCcw,
   Search,
+  Shield,
   Sparkles,
   Sun,
 } from 'lucide-react';
+import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { resolveSupabaseEndpoints, syncTwoWayWithSupabase } from '@/lib/cloud-sync';
 import {
   consumeSkipNextAutoSync,
@@ -38,6 +41,8 @@ import { DictationLesson, NavTab } from '@/types/wordnest';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { HomeView } from './HomeView';
+import { LoginGate } from './LoginGate';
+import { SplashIntro } from './SplashIntro';
 import { UpdateNoticeModal, useAppUpdater } from './UpdateNoticeModal';
 import { WordLookupPopover } from './WordLookupPopover';
 
@@ -87,6 +92,10 @@ const ProgressView = dynamic(
   () => import('./ProgressView').then((m) => ({ default: m.ProgressView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
+const AdminDashboardView = dynamic(
+  () => import('./AdminDashboardView').then((m) => ({ default: m.AdminDashboardView })),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
 const OnboardingWizard = dynamic(
   () => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
   { ssr: false }
@@ -124,6 +133,9 @@ function prefetchTabView(tab: NavTab): void {
       break;
     case 'progress':
       void import('./ProgressView');
+      break;
+    case 'admin':
+      void import('./AdminDashboardView');
       break;
   }
 }
@@ -204,6 +216,7 @@ const VALID_TABS: NavTab[] = [
   'wordlist',
   'add',
   'progress',
+  'admin',
 ];
 
 export function AppShell() {
@@ -264,6 +277,146 @@ export function AppShell() {
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
   const updater = useAppUpdater(hydrated);
 
+  // ═══ CINEMATIC LAUNCH SPLASH INTRO (plays once per app/tab session) ═══
+  const [splashOpen, setSplashOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem('wn_splash_seen_v1') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const handleSplashFinish = React.useCallback(() => {
+    setSplashOpen(false);
+    try {
+      window.sessionStorage.setItem('wn_splash_seen_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+  const handleReplayIntro = React.useCallback(() => {
+    setSplashOpen(true);
+  }, []);
+
+  // ═══ STRICT INVITE-ONLY AUTH GATE (Cloudflare D1 / Local File DB) ═══
+  const [authState, setAuthState] = useState<{
+    checking: boolean;
+    user: PublicAuthUser | null;
+    storageMode: StorageBackendMode;
+  }>({ checking: true, user: null, storageMode: 'local_file' });
+  const authSyncedUserIdRef = useRef<string | null>(null);
+  const dbSyncTimerRef = useRef<number | null>(null);
+
+  const hydrateUserProgressFromDb = React.useCallback(async (user: PublicAuthUser) => {
+    if (authSyncedUserIdRef.current === user.id) return;
+    authSyncedUserIdRef.current = user.id;
+    try {
+      const prevUid = typeof window !== 'undefined' ? window.localStorage.getItem('wn_last_auth_uid') : null;
+      const isAccountSwitch = Boolean(prevUid && prevUid !== user.id);
+      const res = await fetch('/api/auth/progress', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as { payload?: unknown };
+        if (data.payload) {
+          useWordNestStore
+            .getState()
+            .importBackup(data.payload, isAccountSwitch ? 'replace' : 'merge');
+        }
+      }
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('wn_last_auth_uid', user.id);
+      }
+    } catch {
+      // Keep local data intact if offline
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          user?: PublicAuthUser | null;
+          storageMode?: StorageBackendMode;
+        };
+        if (!active) return;
+        const authedUser = data.authenticated && data.user ? data.user : null;
+        setAuthState({
+          checking: false,
+          user: authedUser,
+          storageMode: data.storageMode || 'local_file',
+        });
+        if (authedUser) {
+          void hydrateUserProgressFromDb(authedUser);
+        }
+      } catch {
+        if (!active) return;
+        setAuthState({ checking: false, user: null, storageMode: 'local_file' });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [hydrateUserProgressFromDb]);
+
+  // Auto-save authenticated learner progress to shared DB (Cloudflare D1 / Local DB)
+  useEffect(() => {
+    const userId = authState.user?.id;
+    if (!hydrated || !userId) return;
+    const unsub = useWordNestStore.subscribe(() => {
+      if (dbSyncTimerRef.current) window.clearTimeout(dbSyncTimerRef.current);
+      dbSyncTimerRef.current = window.setTimeout(() => {
+        const payload = useWordNestStore.getState().exportBackup();
+        void fetch('/api/auth/progress', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload }),
+        }).catch(() => {});
+      }, 3500);
+    });
+    return () => {
+      unsub();
+      if (dbSyncTimerRef.current) {
+        window.clearTimeout(dbSyncTimerRef.current);
+        dbSyncTimerRef.current = null;
+      }
+    };
+  }, [hydrated, authState.user?.id]);
+
+  // Prevent non-admin users from landing on /?tab=admin
+  useEffect(() => {
+    if (activeTab === 'admin' && authState.user && authState.user.role !== 'admin') {
+      setActiveTab('home');
+    }
+  }, [activeTab, authState.user, setActiveTab]);
+
+  const handleLoginSuccess = React.useCallback(
+    (user: PublicAuthUser, storageMode: StorageBackendMode) => {
+      setAuthState({ checking: false, user, storageMode });
+      void hydrateUserProgressFromDb(user);
+      showToast(`Chào mừng ${user.displayName} quay lại WordNest!`, 'success');
+    },
+    [hydrateUserProgressFromDb, showToast]
+  );
+
+  const handleLogout = React.useCallback(async () => {
+    try {
+      // Flush latest progress before logging out
+      const payload = useWordNestStore.getState().exportBackup();
+      await fetch('/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload }),
+      }).catch(() => {});
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      authSyncedUserIdRef.current = null;
+      setAuthState((prev) => ({ ...prev, checking: false, user: null }));
+      if (activeTab === 'admin') setActiveTab('home');
+    }
+  }, [activeTab, setActiveTab]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onOpenOnboarding = () => {
@@ -276,6 +429,8 @@ export function AppShell() {
 
   const shouldShowOnboarding =
     hydrated &&
+    !splashOpen &&
+    Boolean(authState.user) &&
     (onboardingForcedOpen ||
       (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
@@ -781,31 +936,57 @@ export function AppShell() {
     },
     {
       title: 'Hệ thống',
-      items: [{ id: 'progress', label: 'Tiến Độ & Đồng Bộ', icon: BarChart3 }],
+      items: [
+        { id: 'progress', label: 'Tiến Độ & Đồng Bộ', icon: BarChart3 },
+        ...(authState.user?.role === 'admin'
+          ? [{ id: 'admin' as NavTab, label: 'Quản trị DB', icon: Shield, badge: 'Admin' }]
+          : []),
+      ],
     },
   ];
 
   const isPracticeTab = PRACTICE_TABS.includes(activeTab);
 
   // Prevent SSR/client hydration mismatch with Zustand localStorage persistence
-  if (!hydrated) {
+  if (!hydrated || authState.checking) {
     return (
-      <div className="min-h-dvh flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 animate-pulse">
-          <WordNestLogo size={48} />
-          <span
-            className="font-serif-display text-lg font-semibold"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            WordNest
-          </span>
+      <MotionConfig reducedMotion="user">
+        <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
+        <div className="min-h-dvh flex items-center justify-center p-6">
+          <div className="flex flex-col items-center gap-3 animate-pulse">
+            <WordNestLogo size={48} />
+            <span
+              className="font-serif-display text-lg font-semibold"
+              style={{ color: 'var(--accent-text)' }}
+            >
+              WordNest
+            </span>
+          </div>
         </div>
-      </div>
+      </MotionConfig>
     );
   }
 
+  // Hard Auth Lock Gate: Invite-only Login (ZERO public sign-up!)
+  if (!authState.user) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
+        <LoginGate
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onReplayIntro={handleReplayIntro}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      </MotionConfig>
+    );
+  }
+
+  const currentUser = authState.user;
+
   return (
     <MotionConfig reducedMotion="user">
+    <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
     <div className="min-h-dvh flex flex-col lg:flex-row">
       {/* ═══ DESKTOP SIDEBAR (>= lg) ═══ */}
       <aside
@@ -941,33 +1122,57 @@ export function AppShell() {
 
         {/* Footer Controls */}
         <div
-          className="p-3.5 border-t flex items-center justify-between gap-2"
+          className="p-3 border-t space-y-2.5"
           style={{ borderColor: 'var(--border)' }}
         >
-          <div
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
-            style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            {effectiveStreak} ngày
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
+              <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
+                @{currentUser.username} · {currentUser.role === 'admin' ? 'Admin' : 'Học viên'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
+              style={{
+                backgroundColor: 'var(--bg2)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--accent-text)',
-            }}
-            aria-label="Đổi giao diện sáng/tối"
-          >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
+              style={{
+                backgroundColor: 'var(--bg2)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+              {effectiveStreak} ngày
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--bg2)',
+                borderColor: 'var(--border)',
+                color: 'var(--accent-text)',
+              }}
+              aria-label="Đổi giao diện sáng/tối"
+            >
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -1037,6 +1242,23 @@ export function AppShell() {
             {effectiveStreak}
           </div>
 
+          {currentUser.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('admin')}
+              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+              style={{
+                backgroundColor: activeTab === 'admin' ? 'var(--accent-soft)' : 'var(--bg2)',
+                borderColor: activeTab === 'admin' ? 'var(--accent)' : 'var(--border)',
+                color: activeTab === 'admin' ? 'var(--accent)' : 'var(--text2)',
+              }}
+              aria-label="Quản trị DB"
+              title="Quản trị DB"
+            >
+              <Shield className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setActiveTab('progress')}
@@ -1049,6 +1271,21 @@ export function AppShell() {
             aria-label="Tiến độ & Đồng bộ"
           >
             <BarChart3 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg2)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+          >
+            <LogOut className="w-3.5 h-3.5" />
           </button>
 
           <button
@@ -1071,7 +1308,7 @@ export function AppShell() {
       <main className="flex-1 min-w-0 lg:pl-64 pb-24 lg:pb-12">
         <div
           className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
-            activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam'
+            activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam' || activeTab === 'admin'
               ? 'max-w-6xl'
               : 'max-w-4xl'
           }`}
@@ -1170,6 +1407,9 @@ export function AppShell() {
             {activeTab === 'wordlist' && <WordlistView />}
             {activeTab === 'add' && <AddWordView />}
             {activeTab === 'progress' && <ProgressView />}
+            {activeTab === 'admin' && currentUser.role === 'admin' && (
+              <AdminDashboardView currentUser={currentUser} />
+            )}
           </ErrorBoundary>
         </div>
       </main>

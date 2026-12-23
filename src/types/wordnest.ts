@@ -15,7 +15,8 @@ export type NavTab =
   | 'game'
   | 'wordlist'
   | 'add'
-  | 'progress';
+  | 'progress'
+  | 'admin';
 
 export interface WordItem {
   id: string;
