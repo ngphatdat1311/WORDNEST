@@ -263,6 +263,14 @@ function extractTeachingStateUpdate(
     focusMarks.push(mark);
   };
 
+  const parseFocusQuestionNumber = (anchorId?: string, label?: string): number | undefined => {
+    const aMatch = String(anchorId || '').match(/_q(\d{1,3})(?:_|$)/i);
+    if (aMatch) return parseInt(aMatch[1], 10);
+    const lMatch = String(label || '').match(/(?:câu|cau|question|q\.?)\s*#?\s*(\d{1,3})\b/i);
+    if (lMatch) return parseInt(lMatch[1], 10);
+    return question?.number;
+  };
+
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i];
     if (a.type === 'move_avatar') {
@@ -285,6 +293,8 @@ function extractTeachingStateUpdate(
           color: a.color,
           kind: 'highlight',
           label: a.label || 'Thầy Tấn Tài · Dẫn chứng',
+          anchorId: a.anchorId,
+          questionNumber: parseFocusQuestionNumber(a.anchorId, a.label),
         });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
@@ -305,6 +315,8 @@ function extractTeachingStateUpdate(
           color: a.color === 'blue' ? 'blue' : 'red',
           kind: 'underline',
           label: 'Thầy Tấn Tài · Chú ý bẫy',
+          anchorId: a.anchorId,
+          questionNumber: parseFocusQuestionNumber(a.anchorId),
         });
       }
       if (!movedAnchor) movedAnchor = a.anchorId;
@@ -1085,7 +1097,15 @@ export function ExamStudio({
             .filter((a): a is Extract<TeachingAction, { type: 'speak' }> => a.type === 'speak')
             .map((a) => a.text)
             .join('\n\n');
-          const display = stripSpeechMarkup(spokenJoin || donePayload?.summaryText || streamedText);
+          const bestText =
+            (donePayload?.summaryText && donePayload.summaryText.length >= spokenJoin.length
+              ? donePayload.summaryText
+              : '') ||
+            (streamedText && streamedText.length >= spokenJoin.length ? streamedText : '') ||
+            spokenJoin ||
+            donePayload?.summaryText ||
+            streamedText;
+          const display = stripSpeechMarkup(bestText);
           const finalChips =
             Array.isArray(donePayload?.replyChips) && donePayload.replyChips.length > 0
               ? donePayload.replyChips
@@ -1648,7 +1668,18 @@ export function ExamStudio({
         return;
       }
 
-      const q = targetQuestion || currentQuestion;
+      let q = targetQuestion || currentQuestion;
+      if (!targetQuestion) {
+        const mentionedMatch = text.match(/(?:câu|cau|question|q\.?)\s*#?\s*(\d{1,3})\b/i);
+        if (mentionedMatch) {
+          const mNum = parseInt(mentionedMatch[1], 10);
+          const mIdx = exam.questions.findIndex((item) => item.number === mNum);
+          if (mIdx >= 0) {
+            q = exam.questions[mIdx];
+            if (mIdx !== qIndex) setQIndex(mIdx);
+          }
+        }
+      }
       setMobilePane('sheet');
       setChatInput('');
       setChatMessages((prev) => [
@@ -1677,7 +1708,7 @@ export function ExamStudio({
         recordInChat: true,
       });
     },
-    [chatInput, mode, currentQuestion, answers, exam.skill, requestTeacherTurn, showToast]
+    [chatInput, mode, currentQuestion, answers, exam.skill, exam.questions, qIndex, requestTeacherTurn, showToast]
   );
 
   const interactiveExamControls = useMemo<InteractiveExamControls>(

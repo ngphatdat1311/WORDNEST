@@ -10,6 +10,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.10.5] - 2026-12-23
+
+- **Sửa Triệt Để 2 Lỗi Thực Tế Trong Phòng Luyện Đề AI (Ghim Sai Câu & Cắt Cụt Lời Giảng)**:
+  - **Khoanh vùng ghim & tô sáng chuẩn xác 100% đúng câu hỏi đang hỏi ([`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`PdfExamViewer.tsx`](src/components/exam/PdfExamViewer.tsx))**: Khắc phục lỗi khi hỏi Câu 2 (hoặc câu bất kỳ có câu dẫn lặp giống Câu 1 như `"Listen to the four statements for..."`) bị bộ tìm kiếm toàn trang ghim nhầm lên Câu 1. Bộ tô sáng giờ khóa chặt theo `data-question-number` của đúng câu đang hỏi, tuyệt đối không nhảy sang câu khác, đồng thời tự động đồng bộ câu đang chọn khi học viên gõ số câu trong khung chat.
+  - **Gỡ giới hạn cắt cụt 700 ký tự trên câu trả lời của Thầy Tấn Tài ([`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**: Khắc phục lỗi lời giảng bị cắt cụt giữa chừng (ví dụ dừng ở `(D) Some people are`) sau khi stream xong do `speak` action bị cắt ở 700 ký tự và ghi đè lên nội dung đầy đủ — nâng trần lên 8.000 ký tự và luôn ưu tiên hiển thị bản đầy đủ trọn vẹn 4 phương án A/B/C/D + chốt đáp án + mẹo tránh bẫy.
+
 ## [2.10.4] - 2026-12-23
 
 - **Nâng Cấp Toàn Diện Gia Sư AI "Nghe Trực Tiếp Băng Audio · Nhìn Tranh Đề · Nắm Trọn Cơ Sở Dữ Liệu Học Viên"**:

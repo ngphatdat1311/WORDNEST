@@ -547,6 +547,26 @@ function replayMissingAnnotations(
   }
 }
 
+function resolveFocusQuestionNumber(focus: PdfTeacherFocus): number | null {
+  if (typeof focus.questionNumber === 'number' && Number.isFinite(focus.questionNumber) && focus.questionNumber > 0) {
+    return focus.questionNumber;
+  }
+  const aMatch = String(focus.anchorId || '').match(/_q(\d{1,3})(?:_|$)/i);
+  if (aMatch) return parseInt(aMatch[1], 10);
+  const lMatch = String(focus.label || '').match(/(?:câu|cau|question|q\.?)\s*#?\s*(\d{1,3})\b/i);
+  if (lMatch) return parseInt(lMatch[1], 10);
+  return null;
+}
+
+function isGenericRepeatedPromptQuote(quote: string): boolean {
+  const q = quote.toLowerCase().replace(/\s+/g, ' ').trim();
+  return (
+    /^listen to the (four statements|question|conversation|talk)/i.test(q) ||
+    /^choose the best (description|response|answer)/i.test(q) ||
+    /^mark your answer/i.test(q)
+  );
+}
+
 function highlightTeacherQuotesInPaper(
   container: HTMLElement,
   marks: PdfTeacherFocus[]
@@ -562,18 +582,35 @@ function highlightTeacherQuotesInPaper(
     red: { bg: 'rgba(251, 113, 133, 0.24)', border: '#E11D48' },
   };
 
-  for (const focus of marks) {
-    const rawQuote = (focus.quote || '').trim();
-    if (rawQuote.length < 2) continue;
+  type FlatSegment = { node: Text; startOffset: number; endOffset: number };
 
-    // Rebuild flat text map per mark over un-marked text nodes so multiple marks never collide
-    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-    const segments: Array<{ node: Text; startOffset: number; endOffset: number }> = [];
+  const collectTextSegments = (
+    rootEl: HTMLElement,
+    strictQuestionNumber: number | null,
+    skipAllOtherQuestions: boolean
+  ): { flat: string; segments: FlatSegment[] } => {
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+    const segments: FlatSegment[] = [];
     let flat = '';
     let cur = walker.nextNode() as Text | null;
     while (cur) {
       const parentEl = cur.parentElement;
+      const inOtherQuestion = (() => {
+        if (!skipAllOtherQuestions || strictQuestionNumber === null) return false;
+        const qAncestor = parentEl?.closest<HTMLElement>('[data-question-number]');
+        if (!qAncestor) return false;
+        const num = Number(qAncestor.dataset.questionNumber);
+        return Number.isFinite(num) && num !== strictQuestionNumber;
+      })();
+      // Skip leading question number label span (e.g. "2.") so the badge appears right next to the stem text
+      const isQNumPrefix =
+        Boolean(parentEl?.parentElement?.hasAttribute('data-question-number')) &&
+        parentEl?.tagName === 'SPAN' &&
+        /^\d{1,3}\.?$/.test((cur.nodeValue || '').trim());
+
       if (
+        !inOtherQuestion &&
+        !isQNumPrefix &&
         !parentEl?.closest('[data-wn-teacher-mark="true"]') &&
         !parentEl?.closest('[data-wn-teacher-badge="true"]') &&
         !parentEl?.closest('[data-wn-ui="true"]')
@@ -587,12 +624,16 @@ function highlightTeacherQuotesInPaper(
       }
       cur = walker.nextNode() as Text | null;
     }
+    return { flat, segments };
+  };
 
-    const target = rawQuote.toLowerCase().replace(/\s+/g, ' ');
-    let idx = -1;
-    let matchLen = target.length;
+  const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const findQuoteSpan = (
+    flat: string,
+    target: string,
+    allowLooseFallback: boolean
+  ): { idx: number; matchLen: number } | null => {
     const tryWordMatch = (phrase: string): { start: number; len: number } | null => {
       const clean = phrase.replace(/\s+/g, ' ').trim();
       if (!clean) return null;
@@ -609,7 +650,10 @@ function highlightTeacherQuotesInPaper(
       return pos !== -1 ? { start: pos, len: clean.length } : null;
     };
 
-    // 1. Handle fill-in-the-blank quotes like "a _____ breakdown" or "_____ the sudden power outage"
+    let idx = -1;
+    let matchLen = target.length;
+
+    // 1. Handle fill-in-the-blank quotes like "a _____ breakdown"
     if (/_{2,}|\.{3,}/.test(target)) {
       const gapParts = target
         .split(/_{2,}|\.{3,}/)
@@ -624,7 +668,6 @@ function highlightTeacherQuotesInPaper(
         }
       }
       if (idx === -1) {
-        // Try longest concrete part around the blank (e.g. "the sudden power outage" or "breakdown")
         const sortedParts = [...gapParts].sort((a, b) => b.length - a.length);
         for (const p of sortedParts) {
           if (p.length < 3) continue;
@@ -647,8 +690,8 @@ function highlightTeacherQuotesInPaper(
       }
     }
 
-    // 3. Sliding-window n-gram fallback (stripping blank underscores!)
-    if (idx === -1) {
+    // 3. Sliding-window n-gram fallback
+    if (idx === -1 && allowLooseFallback) {
       const words = target
         .replace(/_{2,}|\.{3,}/g, ' ')
         .split(/\s+/)
@@ -666,7 +709,7 @@ function highlightTeacherQuotesInPaper(
           }
         }
       }
-      // 4. Final fallback: longest content keyword (>= 5 chars) so a trap/evidence mark is NEVER silently invisible
+      // 4. Longest content keyword (>= 5 chars)
       if (idx === -1) {
         const keywords = [...words].filter((w) => w.length >= 5).sort((a, b) => b.length - a.length);
         for (const kw of keywords) {
@@ -679,7 +722,63 @@ function highlightTeacherQuotesInPaper(
         }
       }
     }
-    if (idx === -1) continue;
+
+    return idx !== -1 ? { idx, matchLen } : null;
+  };
+
+  for (const focus of marks) {
+    const rawQuote = (focus.quote || '').trim();
+    const targetQNum = resolveFocusQuestionNumber(focus);
+    const qRoot =
+      targetQNum !== null
+        ? container.querySelector<HTMLElement>(`[data-question-number="${targetQNum}"]`)
+        : null;
+
+    if (rawQuote.length < 2 && !qRoot) continue;
+    const target = rawQuote.toLowerCase().replace(/\s+/g, ' ');
+
+    let chosenSegments: FlatSegment[] = [];
+    let match: { idx: number; matchLen: number } | null = null;
+
+    // Pass 1: Strictly inside target question [data-question-number="N"] FIRST!
+    // Prevents identical prompts (e.g., "Listen to the four statements for...") from jumping to Question 1!
+    if (qRoot) {
+      const scoped = collectTextSegments(qRoot, targetQNum, false);
+      if (target.length >= 2) {
+        const hit = findQuoteSpan(scoped.flat, target, true);
+        if (hit) {
+          chosenSegments = scoped.segments;
+          match = hit;
+        }
+      }
+    }
+
+    // Pass 2: Passage/exambox search (NEVER hijacking another question M !== N!)
+    if (!match && target.length >= 2 && !(qRoot && isGenericRepeatedPromptQuote(target))) {
+      const globalSafe = collectTextSegments(container, targetQNum, targetQNum !== null);
+      const hit = findQuoteSpan(globalSafe.flat, target, targetQNum === null);
+      if (hit) {
+        chosenSegments = globalSafe.segments;
+        match = hit;
+      }
+    }
+
+    // Pass 3: Listening / spoken-audio fallback — anchor cleanly on target Question N's own stem!
+    if (!match && qRoot) {
+      const scoped = collectTextSegments(qRoot, targetQNum, false);
+      const trimmedLen = scoped.flat.trim().length;
+      if (trimmedLen > 0) {
+        const firstNonWs = scoped.flat.search(/\S/);
+        const start = Math.max(0, firstNonWs);
+        const spanLen = Math.min(90, scoped.flat.length - start);
+        chosenSegments = scoped.segments;
+        match = { idx: start, matchLen: spanLen };
+      }
+    }
+
+    if (!match) continue;
+    const { idx, matchLen } = match;
+    const segments = chosenSegments;
 
     const endIdx = idx + matchLen;
     const palette = colorMap[focus.color] || colorMap.gold;
@@ -695,6 +794,7 @@ function highlightTeacherQuotesInPaper(
       let tNode = seg.node;
       if (localEnd < tNode.length) tNode.splitText(localEnd);
       if (localStart > 0) tNode = tNode.splitText(localStart);
+      if (!tNode.nodeValue || !tNode.nodeValue.trim()) continue;
 
       const mark = document.createElement('mark');
       mark.dataset.wnTeacherMark = 'true';

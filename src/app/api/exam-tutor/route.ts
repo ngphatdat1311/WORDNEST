@@ -301,7 +301,7 @@ function sanitizeTeachingActions(
         safe.push({ type: 'theory_card', anchorId, title, formula, example });
       }
     } else if (type === 'speak') {
-      const text = typeof a.text === 'string' ? a.text.trim().slice(0, 2200) : '';
+      const text = typeof a.text === 'string' ? a.text.trim().slice(0, 8000) : '';
       if (text) safe.push({ type: 'speak', text });
     }
   }
@@ -1333,7 +1333,7 @@ export async function POST(request: NextRequest) {
                   suppressAnswerReveal
                 );
                 if (fin.replyText && !sanitizedActions.some((a) => a.type === 'speak')) {
-                  sanitizedActions.push({ type: 'speak', text: fin.replyText.slice(0, 700) });
+                  sanitizedActions.push({ type: 'speak', text: fin.replyText.slice(0, 8000) });
                 }
 
                 if (sanitizedActions.length > 0 || fin.replyText) {

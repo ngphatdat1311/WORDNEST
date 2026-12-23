@@ -49,6 +49,8 @@ export interface PdfTeacherFocus {
   color: 'gold' | 'green' | 'blue' | 'red';
   kind?: 'highlight' | 'underline';
   label?: string;
+  questionNumber?: number;
+  anchorId?: string;
 }
 
 export interface PdfExamViewerHandle {
