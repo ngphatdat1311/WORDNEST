@@ -357,8 +357,8 @@ export function HomeView() {
             },
             {
               tab: 'game' as const,
-              title: 'Không Chiến',
-              desc: 'Bắn phi thuyền từ vựng',
+              title: 'Đấu Trường Game',
+              desc: '6 tựa game học từ hot trend',
               icon: Rocket,
               tint: 'var(--red)',
               bg: 'var(--red-soft)',

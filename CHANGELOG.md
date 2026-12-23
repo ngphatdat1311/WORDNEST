@@ -10,6 +10,17 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.12.0] - 2026-12-23
+
+- **Đấu Trường Game Từ Vựng — 6 Tựa Game Hot Trend Học Từ Vựng Chuyên Sâu ([`VocabArcadeView.tsx`](src/components/VocabArcadeView.tsx), [`vocab-arcade.ts`](src/lib/vocab-arcade.ts))**:
+  - Thay thế màn hình game đơn lẻ bằng **WordNest Arcade** gồm **6 tựa game thịnh hành nhất**, tích hợp đồng bộ FSRS, chuỗi Streak, bảng kỷ lục riêng từng game và tự động nạp **Kho mẫu 60 từ TOEIC · IELTS** (kèm nút **Lưu vào từ điển** 1 chạm) khi thư mục cá nhân trống:
+    1. **Wordle Học Thuật ([`WordleVocabGame.tsx`](src/components/game/WordleVocabGame.tsx))**: Đoán từ bí mật trong 6 lượt chuẩn thuật toán NYT Wordle (xanh/vàng/xám xử lý chuẩn chữ trùng lặp), gợi ý nghĩa Việt + IPA + mở từng chữ + bàn phím QWERTY đổi màu.
+    2. **Match Rush 60s ([`MatchRushGame.tsx`](src/components/game/MatchRushGame.tsx))**: Nối cặp Anh – Việt siêu tốc trong 60 giây chuẩn Quizlet/Duolingo Match Madness, chuỗi Combo nhân điểm tới **x5** & thưởng **+2 giây** mỗi chuỗi 5 cặp, hỗ trợ phím tắt `1–5` & `Q–T`.
+    3. **Xếp Chữ Phá Đảo ([`WordScrambleGame.tsx`](src/components/game/WordScrambleGame.tsx))**: Ghép gạch chữ bị xáo trộn theo nghĩa Việt, phiên âm và câu ví dụ đục lỗ qua 10 vòng liên tiếp (hỗ trợ cả bấm gạch lẫn gõ phím).
+    4. **Đấu Trùm RPG ([`VocabBossBattleGame.tsx`](src/components/game/VocabBossBattleGame.tsx))**: Chinh phục 5 tầng Boss từ *Vệ Binh Chính Tả* tới *Chúa Tể IELTS 9.0*, tích Combo tung đòn **Chí Mạng x2** và đầy 100% Nộ tung **Tuyệt Chiêu 95 sát thương**.
+    5. **Gỡ Bom Từ Vựng ([`WordBombGame.tsx`](src/components/game/WordBombGame.tsx))**: Ngòi nổ rút ngắn dần theo độ sống sót, hỗ trợ cả **Gõ phím (chống lỗi Unikey)** và **4 Nút nhanh** cho điện thoại.
+    6. **Không Chiến Từ Vựng 2.0 ([`AirCombatView.tsx`](src/components/AirCombatView.tsx))**: Bắn phi thuyền 60fps nâng cấp tự động dùng kho mẫu 60 từ khi chưa có từ cá nhân.
+
 ## [2.11.4] - 2026-12-23
 
 - **Nâng Cấp Chất Lượng Giọng Giảng Tự Nhiên, Nhanh Gọn & Ổn Định 100% ([`bilingual-voice-synth.ts`](src/lib/bilingual-voice-synth.ts), [`/api/tutor-tts`](src/app/api/tutor-tts/route.ts), [`tutor-voices.ts`](src/lib/tutor-voices.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**:

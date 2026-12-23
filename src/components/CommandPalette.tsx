@@ -78,7 +78,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
       { id: 'flashcard', title: 'Flashcard SRS', subtitle: 'Ôn thẻ đến hạn theo thuật toán FSRS v5', icon: <Layers className="w-4 h-4" /> },
       { id: 'quiz', title: 'Quiz Trắc Nghiệm', subtitle: 'Kiểm tra nhanh 4 đáp án', icon: <Brain className="w-4 h-4" /> },
       { id: 'spelling', title: 'Luyện Chính Tả', subtitle: 'Nghe phát âm & gõ từ điền khuyết', icon: <PenLine className="w-4 h-4" /> },
-      { id: 'game', title: 'Không Chiến Từ Vựng', subtitle: 'Game bắn máy bay luyện phản xạ gõ', icon: <Rocket className="w-4 h-4" /> },
+      { id: 'game', title: 'Đấu Trường Game Từ Vựng (6 Game)', subtitle: 'Wordle, Match Rush 60s, Xếp Chữ, Đấu Trùm RPG, Gỡ Bom & Không Chiến', icon: <Rocket className="w-4 h-4" /> },
       { id: 'wordlist', title: 'Từ Điển Cá Nhân', subtitle: `Quản lý ${words.length} từ & thư mục`, icon: <BookOpen className="w-4 h-4" /> },
       { id: 'add', title: 'Thêm Từ Mới', subtitle: 'Tra tự động IPA + nghĩa hoặc nhập hàng loạt', icon: <PlusCircle className="w-4 h-4" /> },
       { id: 'progress', title: 'Tiến Độ & Đồng Bộ', subtitle: 'Heatmap 20 tuần, sao lưu & Supabase Sync', icon: <BarChart3 className="w-4 h-4" /> },

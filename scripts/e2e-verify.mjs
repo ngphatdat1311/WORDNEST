@@ -204,7 +204,7 @@ async function run() {
       /Luyện Đề/i,
       /Quiz Trắc Nghiệm/i,
       /Luyện Chính Tả/i,
-      /Không Chiến/i,
+      /Đấu Trường Game|Không Chiến/i,
       /Từ Điển Cá Nhân/i,
       /Thêm Từ Mới/i,
       /Tiến Độ & Đồng Bộ/i,

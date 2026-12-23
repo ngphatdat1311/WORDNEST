@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
+  ArrowLeft,
   Crosshair,
   Flame,
   FolderOpen,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { isSrsDue } from '@/lib/srs';
+import { CURATED_ARCADE_WORDS } from '@/lib/vocab-arcade';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { WordItem } from '@/types/wordnest';
@@ -38,7 +40,7 @@ import {
   type SpeedPreset,
 } from './game/air-combat-renderer';
 
-export function AirCombatView() {
+export function AirCombatView({ onBackToHub }: { onBackToHub?: () => void } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const stats = useWordNestStore((s) => s.airCombatStats);
@@ -73,14 +75,15 @@ export function AirCombatView() {
   }, [allActiveWords]);
 
   const playableWords = useMemo(() => {
-    if (sourceFilter === 'all') return allActiveWords;
-    if (sourceFilter === 'due') return allActiveWords.filter((w) => isSrsDue(w));
-    if (sourceFilter === 'hard') return allActiveWords.filter((w) => (w.mastery ?? 0) < 2);
-    if (sourceFilter.startsWith('folder:')) {
+    let list = allActiveWords;
+    if (sourceFilter === 'due') list = allActiveWords.filter((w) => isSrsDue(w));
+    else if (sourceFilter === 'hard') list = allActiveWords.filter((w) => (w.mastery ?? 0) < 2);
+    else if (sourceFilter.startsWith('folder:')) {
       const fid = sourceFilter.slice('folder:'.length);
-      return allActiveWords.filter((w) => w.folderIds?.includes(fid));
+      list = allActiveWords.filter((w) => w.folderIds?.includes(fid));
     }
-    return allActiveWords;
+    // Always fall back cleanly to the curated 60-word TOEIC/IELTS pack if personal pool is empty
+    return list.length > 0 ? list : CURATED_ARCADE_WORDS;
   }, [allActiveWords, sourceFilter]);
 
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
@@ -255,7 +258,9 @@ export function AirCombatView() {
       }
       vibrateLight(18);
       speakEnglish(enemy.word.word, 1.05);
-      recordSpellingResult(enemy.word.id, true);
+      if (!enemy.word.id.startsWith('arcade_')) {
+        recordSpellingResult(enemy.word.id, true);
+      }
 
       const elapsedMin = Math.max(
         0.05,
@@ -475,7 +480,9 @@ export function AirCombatView() {
           spawnExplosion(e.x, 0.87, '#DF706B', 18);
           playChime('error');
           vibrateLight([40, 30, 40]);
-          recordSpellingResult(e.word.id, false);
+          if (!e.word.id.startsWith('arcade_')) {
+            recordSpellingResult(e.word.id, false);
+          }
           if (g.lockedId === e.id) g.lockedId = null;
         } else {
           survived.push(e);
@@ -587,14 +594,27 @@ export function AirCombatView() {
     <div className={`${expandedArena ? 'max-w-none' : 'max-w-5xl'} mx-auto space-y-4 transition-all`}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold flex items-center gap-2">
-            <Rocket className="w-6 h-6" style={{ color: 'var(--accent-text)' }} />
-            Không Chiến Từ Vựng 2.0
-          </h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text3)' }}>
-            Hạ gục phi thuyền từ vựng đang lao xuống — chọn thư mục từ, tốc độ bay & tạm dừng bất cứ lúc nào!
-          </p>
+        <div className="flex items-center gap-2.5">
+          {onBackToHub && (
+            <button
+              type="button"
+              onClick={onBackToHub}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85 shrink-0"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Đấu Trường
+            </button>
+          )}
+          <div>
+            <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold flex items-center gap-2">
+              <Rocket className="w-6 h-6" style={{ color: 'var(--accent-text)' }} />
+              Không Chiến Từ Vựng 2.0
+            </h1>
+            <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text3)' }}>
+              Hạ gục phi thuyền từ vựng đang lao xuống — chọn thư mục từ, tốc độ bay & tạm dừng bất cứ lúc nào!
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

@@ -8,6 +8,7 @@ import {
   BookOpen,
   Brain,
   Flame,
+  Gamepad2,
   GraduationCap,
   Headphones,
   Home,
@@ -17,7 +18,6 @@ import {
   Moon,
   PenLine,
   PlusCircle,
-  Rocket,
   RotateCcw,
   Search,
   Sparkles,
@@ -75,8 +75,8 @@ const SpellingView = dynamic(
   () => import('./SpellingView').then((m) => ({ default: m.SpellingView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
-const AirCombatView = dynamic(
-  () => import('./AirCombatView').then((m) => ({ default: m.AirCombatView })),
+const VocabArcadeView = dynamic(
+  () => import('./VocabArcadeView').then((m) => ({ default: m.VocabArcadeView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
 const WordlistView = dynamic(
@@ -122,7 +122,7 @@ function prefetchTabView(tab: NavTab): void {
       void import('./SpellingView');
       break;
     case 'game':
-      void import('./AirCombatView');
+      void import('./VocabArcadeView');
       break;
     case 'wordlist':
       void import('./WordlistView');
@@ -973,7 +973,7 @@ export function AppShell() {
         },
         { id: 'quiz', label: 'Quiz Trắc Nghiệm', icon: Brain },
         { id: 'spelling', label: 'Luyện Chính Tả', icon: PenLine },
-        { id: 'game', label: 'Không Chiến Từ Vựng', icon: Rocket },
+        { id: 'game', label: 'Đấu Trường Game', icon: Gamepad2, badge: '6' },
       ],
     },
     {
@@ -1385,7 +1385,7 @@ export function AppShell() {
                   { id: 'flashcard', label: 'Thẻ', icon: Layers },
                   { id: 'quiz', label: 'Quiz', icon: Brain },
                   { id: 'spelling', label: 'Chính tả', icon: PenLine },
-                  { id: 'game', label: 'Game', icon: Rocket },
+                  { id: 'game', label: 'Game', icon: Gamepad2 },
                 ] as const
               ).map((m) => {
                 const Icon = m.icon;
@@ -1463,7 +1463,7 @@ export function AppShell() {
             {activeTab === 'flashcard' && <FlashcardView />}
             {activeTab === 'quiz' && <QuizView />}
             {activeTab === 'spelling' && <SpellingView />}
-            {activeTab === 'game' && <AirCombatView />}
+            {activeTab === 'game' && <VocabArcadeView />}
             {activeTab === 'wordlist' && <WordlistView />}
             {activeTab === 'add' && <AddWordView />}
             {activeTab === 'progress' && <ProgressView />}
