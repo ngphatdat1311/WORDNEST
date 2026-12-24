@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   disabled INTEGER NOT NULL DEFAULT 0,
   must_change_password INTEGER NOT NULL DEFAULT 0,
+  totp_enabled INTEGER NOT NULL DEFAULT 0,
+  totp_secret TEXT,
+  totp_recovery_hashes TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   last_login_at TEXT

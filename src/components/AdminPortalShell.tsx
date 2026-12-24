@@ -27,18 +27,22 @@ import {
   Save,
   Server,
   Shield,
+  ShieldCheck,
   Sparkles,
   Sun,
   Trash2,
   Unlock,
   Upload,
   Users,
+  Wand2,
   X,
 } from 'lucide-react';
 import type { AuditLogEntry, PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { AdminAiPromptPanel } from './admin/AdminAiPromptPanel';
+import { AdminTwoFactorModal } from './admin/AdminTwoFactorModal';
 
 interface AdminUserRow extends PublicAuthUser {
   stats: {
@@ -93,7 +97,7 @@ interface SystemHealthData {
   };
 }
 
-type AdminSection = 'overview' | 'users' | 'telemetry' | 'ai_keys' | 'database' | 'system';
+type AdminSection = 'overview' | 'users' | 'telemetry' | 'ai_keys' | 'prompts' | 'database' | 'system';
 
 interface AdminPortalShellProps {
   currentUser: PublicAuthUser;
@@ -151,6 +155,9 @@ export function AdminPortalShell({
   const [resetTarget, setResetTarget] = useState<AdminUserRow | null>(null);
   const [resetPasswordVal, setResetPasswordVal] = useState('');
   const [resetting, setResetting] = useState(false);
+
+  // Admin-only 2FA Authenticator modal
+  const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
 
   // Database explorer
   const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -551,6 +558,12 @@ npx wrangler deploy`;
   const learners = (overview?.users || []).filter((u) => u.role === 'learner');
   const admins = (overview?.users || []).filter((u) => u.role === 'admin');
   const adminRecord = admins.find((u) => u.id === currentUser.id);
+  const currentAdminTotpEnabled = Boolean(
+    adminRecord ? adminRecord.totpEnabled : currentUser.totpEnabled
+  );
+  const currentAdminRecoveryCount = adminRecord
+    ? adminRecord.totpRecoveryCount
+    : currentUser.totpRecoveryCount;
   const selectedUser = (overview?.users || []).find((u) => u.id === selectedUserId) || null;
 
   const navItems: Array<{ id: AdminSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -558,6 +571,7 @@ npx wrangler deploy`;
     { id: 'telemetry', label: 'Token AI & Dung lượng DB', icon: BarChart3 },
     { id: 'users', label: `Tài khoản (${overview?.totals.totalUsers ?? 0})`, icon: Users },
     { id: 'ai_keys', label: `Gemini AI Keys (${aiKeys.length})`, icon: Sparkles },
+    { id: 'prompts', label: 'Prompt Gen Đề AI', icon: Wand2 },
     { id: 'database', label: 'Dữ liệu Database', icon: FileJson },
     { id: 'system', label: 'Cloudflare D1 & Nhật ký', icon: Server },
   ];
@@ -637,6 +651,27 @@ npx wrangler deploy`;
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              data-testid="admin-2fa-header-btn"
+              onClick={() => setShowTwoFactorModal(true)}
+              className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              style={{
+                backgroundColor: currentAdminTotpEnabled
+                  ? 'rgba(22,163,74,0.10)'
+                  : 'var(--amber-soft)',
+                borderColor: currentAdminTotpEnabled
+                  ? 'rgba(22,163,74,0.35)'
+                  : 'rgba(217,119,6,0.35)',
+                color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)',
+              }}
+              title="Bảo mật 2 lớp (Authenticator 2FA) cho tài khoản Admin"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
+                {currentAdminTotpEnabled ? '2FA: Đang bật' : 'Bật 2FA'}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => void refreshAll()}
               disabled={loading || checkingHealth}
               className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
@@ -710,6 +745,35 @@ npx wrangler deploy`;
               style={{ backgroundColor: '#B45309' }}
             >
               Đổi mật khẩu Admin
+            </button>
+          </div>
+        )}
+
+        {/* Admin-only 2FA Authenticator Security Reminder */}
+        {!loading && !currentAdminTotpEnabled && (
+          <div
+            data-testid="admin-2fa-reminder-banner"
+            className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'rgba(217,119,6,0.35)',
+            }}
+          >
+            <div className="flex items-start sm:items-center gap-2.5 font-medium leading-relaxed">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--amber-text)' }} />
+              <span>
+                Tài khoản Admin <strong>@{currentUser.username}</strong> chưa bật{' '}
+                <strong>xác thực 2 lớp (Authenticator 2FA)</strong>. Bật ngay để yêu cầu mã 6 số mỗi khi đăng nhập Admin (học viên không bị ảnh hưởng).
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="admin-2fa-banner-setup-btn"
+              onClick={() => setShowTwoFactorModal(true)}
+              className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Thiết lập 2FA ngay
             </button>
           </div>
         )}
@@ -1013,6 +1077,15 @@ npx wrangler deploy`;
                               'Học viên'
                             )}
                           </span>
+                          {u.role === 'admin' && u.totpEnabled && (
+                            <span
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                              style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                            >
+                              <ShieldCheck className="w-2.5 h-2.5" />
+                              2FA
+                            </span>
+                          )}
                           {u.disabled && (
                             <span
                               className="text-[10px] font-bold px-2 py-0.5 rounded-full"
@@ -1547,6 +1620,11 @@ npx wrangler deploy`;
           </div>
         )}
 
+        {/* ═══ SECTION 2C: ADMIN AI EXAM PROMPTS (COPY QUICKLY) ═══ */}
+        {section === 'prompts' && (
+          <AdminAiPromptPanel onCopied={(msg) => showToast(msg, 'success')} />
+        )}
+
         {/* ═══ SECTION 3: DATABASE EXPLORER ═══ */}
         {section === 'database' && (
           <div
@@ -1655,6 +1733,46 @@ npx wrangler deploy`;
 
         {/* ═══ SECTION 4: CLOUDFLARE D1 & AUDIT LOGS ═══ */}
         {section === 'system' && (
+          <div className="space-y-4">
+            {/* Admin 2FA Security Card */}
+            <div
+              className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: currentAdminTotpEnabled ? 'rgba(22,163,74,0.12)' : 'var(--amber-soft)',
+                    color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)',
+                  }}
+                >
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold">
+                    Xác thực 2 lớp Admin (Authenticator 2FA) —{' '}
+                    <span style={{ color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)' }}>
+                      {currentAdminTotpEnabled ? 'Đang bật' : 'Chưa bật'}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    {currentAdminTotpEnabled
+                      ? `Tài khoản @${currentUser.username} đang yêu cầu mã 6 số từ Authenticator mỗi khi đăng nhập (còn ${currentAdminRecoveryCount}/8 mã dự phòng).`
+                      : 'Bảo vệ riêng tài khoản Quản trị viên bằng mã 6 số Google Authenticator / Microsoft Authenticator / Authy. Học viên không bị yêu cầu 2FA.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTwoFactorModal(true)}
+                className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer shrink-0 hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {currentAdminTotpEnabled ? 'Quản lý 2FA' : 'Thiết lập 2FA ngay'}
+              </button>
+            </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div
               className="rounded-2xl border p-4 sm:p-5 space-y-3"
@@ -1744,6 +1862,7 @@ npx wrangler deploy`;
                 )}
               </div>
             </div>
+          </div>
           </div>
         )}
       </main>
@@ -1968,6 +2087,19 @@ npx wrangler deploy`;
             </form>
           </div>
         </div>
+      )}
+
+      {/* ═══ ADMIN 2FA AUTHENTICATOR MODAL ═══ */}
+      {showTwoFactorModal && (
+        <AdminTwoFactorModal
+          open={showTwoFactorModal}
+          username={currentUser.username}
+          totpEnabled={currentAdminTotpEnabled}
+          recoveryCodesRemaining={currentAdminRecoveryCount}
+          onClose={() => setShowTwoFactorModal(false)}
+          onStatusChanged={refreshAll}
+          showToast={showToast}
+        />
       )}
 
       {/* ═══ TOAST NOTIFICATION ═══ */}

@@ -23,6 +23,23 @@ interface Env {
 
 let aiKeysTableReady = false;
 let aiUsageTableReady = false;
+let users2faColumnsReady = false;
+
+async function ensureUsers2faColumns(db: D1Database): Promise<void> {
+  if (users2faColumnsReady) return;
+  const { results } = await db.prepare('PRAGMA table_info(users)').all<{ name?: string }>();
+  const existing = new Set(results.map((r) => String(r.name || '')));
+  if (!existing.has('totp_enabled')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!existing.has('totp_secret')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN totp_secret TEXT').run();
+  }
+  if (!existing.has('totp_recovery_hashes')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN totp_recovery_hashes TEXT').run();
+  }
+  users2faColumnsReady = true;
+}
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   const enc = new TextEncoder();
@@ -43,6 +60,23 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
+function parseRecoveryHashes(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((item): item is string => typeof item === 'string');
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((item): item is string => typeof item === 'string');
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function mapUserRow(r: Record<string, unknown>) {
   return {
     id: String(r.id),
@@ -52,6 +86,9 @@ function mapUserRow(r: Record<string, unknown>) {
     passwordHash: String(r.password_hash),
     disabled: Boolean(Number(r.disabled)),
     mustChangePassword: Boolean(Number(r.must_change_password)),
+    totpEnabled: Boolean(Number(r.totp_enabled || 0)),
+    totpSecret: r.totp_secret ? String(r.totp_secret) : null,
+    totpRecoveryHashes: parseRecoveryHashes(r.totp_recovery_hashes),
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
     lastLoginAt: r.last_login_at ? String(r.last_login_at) : null,
@@ -102,6 +139,7 @@ const worker = {
     try {
       // GET /api/users
       if (request.method === 'GET' && url.pathname === '/api/users') {
+        await ensureUsers2faColumns(env.DB);
         const { results } = await env.DB.prepare(
           'SELECT * FROM users ORDER BY created_at ASC'
         ).all();
@@ -110,10 +148,14 @@ const worker = {
 
       // POST /api/users
       if (request.method === 'POST' && url.pathname === '/api/users') {
+        await ensureUsers2faColumns(env.DB);
         const u = (await request.json()) as Record<string, unknown>;
+        const recoveryHashesJson = Array.isArray(u.totpRecoveryHashes)
+          ? JSON.stringify(u.totpRecoveryHashes)
+          : null;
         await env.DB.prepare(
-          `INSERT INTO users (id, username, display_name, role, password_hash, disabled, must_change_password, created_at, updated_at, last_login_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO users (id, username, display_name, role, password_hash, disabled, must_change_password, totp_enabled, totp_secret, totp_recovery_hashes, created_at, updated_at, last_login_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             u.id,
@@ -123,6 +165,9 @@ const worker = {
             u.passwordHash,
             u.disabled ? 1 : 0,
             u.mustChangePassword ? 1 : 0,
+            u.totpEnabled ? 1 : 0,
+            u.totpSecret || null,
+            recoveryHashesJson,
             u.createdAt,
             u.updatedAt,
             u.lastLoginAt || null
@@ -134,11 +179,13 @@ const worker = {
       // GET / PATCH / DELETE /api/users/:id
       const userMatch = url.pathname.match(/^\/api\/users\/([^/]+)$/);
       if (userMatch && request.method === 'GET') {
+        await ensureUsers2faColumns(env.DB);
         const id = decodeURIComponent(userMatch[1]);
         const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
         return jsonResponse({ user: row ? mapUserRow(row) : null });
       }
       if (userMatch && request.method === 'PATCH') {
+        await ensureUsers2faColumns(env.DB);
         const id = decodeURIComponent(userMatch[1]);
         const patch = (await request.json()) as Record<string, unknown>;
         const existing = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
@@ -155,13 +202,26 @@ const worker = {
                 ? 1
                 : 0
               : existing.must_change_password,
+          totpEnabled:
+            typeof patch.totpEnabled === 'boolean'
+              ? patch.totpEnabled
+                ? 1
+                : 0
+              : Number(existing.totp_enabled || 0),
+          totpSecret: patch.totpSecret !== undefined ? patch.totpSecret : existing.totp_secret ?? null,
+          totpRecoveryHashes:
+            patch.totpRecoveryHashes !== undefined
+              ? Array.isArray(patch.totpRecoveryHashes)
+                ? JSON.stringify(patch.totpRecoveryHashes)
+                : null
+              : existing.totp_recovery_hashes ?? null,
           updatedAt: patch.updatedAt ?? new Date().toISOString(),
           lastLoginAt: patch.lastLoginAt !== undefined ? patch.lastLoginAt : existing.last_login_at,
         };
 
         await env.DB.prepare(
           `UPDATE users
-             SET display_name = ?, role = ?, password_hash = ?, disabled = ?, must_change_password = ?, updated_at = ?, last_login_at = ?
+             SET display_name = ?, role = ?, password_hash = ?, disabled = ?, must_change_password = ?, totp_enabled = ?, totp_secret = ?, totp_recovery_hashes = ?, updated_at = ?, last_login_at = ?
            WHERE id = ?`
         )
           .bind(
@@ -170,6 +230,9 @@ const worker = {
             next.passwordHash,
             next.disabled,
             next.mustChangePassword,
+            next.totpEnabled,
+            next.totpSecret,
+            next.totpRecoveryHashes,
             next.updatedAt,
             next.lastLoginAt,
             id
@@ -247,6 +310,7 @@ const worker = {
 
       // GET /api/admin/overview
       if (request.method === 'GET' && url.pathname === '/api/admin/overview') {
+        await ensureUsers2faColumns(env.DB);
         const [usersRes, progRes, auditRes] = await Promise.all([
           env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all(),
           env.DB.prepare(

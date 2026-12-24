@@ -6,6 +6,7 @@ import {
   clearLoginFailures,
   clearUsernameLoginFailures,
   createSessionToken,
+  createTwoFactorChallengeToken,
   dbFindUserByUsername,
   dbMarkUserLogin,
   getStorageMode,
@@ -95,6 +96,23 @@ export async function POST(req: NextRequest) {
 
     clearLoginFailures(rateKey);
     clearUsernameLoginFailures(username);
+
+    // Admin-only Two-Factor Authentication (TOTP Authenticator) challenge
+    if (user.role === 'admin' && user.totpEnabled && user.totpSecret) {
+      const challengeToken = createTwoFactorChallengeToken(user, rememberMe);
+      return NextResponse.json(
+        {
+          ok: true,
+          requiresTwoFactor: true,
+          challengeToken,
+          username: user.username,
+          displayName: user.displayName,
+          rememberMe,
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
     await dbMarkUserLogin(user.id, user.username);
 
     const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;

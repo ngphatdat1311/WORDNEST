@@ -13,6 +13,9 @@ export interface AuthUserRecord {
   passwordHash: string;
   disabled: boolean;
   mustChangePassword?: boolean;
+  totpEnabled?: boolean;
+  totpSecret?: string | null;
+  totpRecoveryHashes?: string[];
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string | null;
@@ -25,6 +28,8 @@ export interface PublicAuthUser {
   role: UserRole;
   disabled: boolean;
   mustChangePassword: boolean;
+  totpEnabled: boolean;
+  totpRecoveryCount: number;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
@@ -155,6 +160,8 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
+  const isAdmin = u.role === 'admin';
+  const totpEnabled = isAdmin && Boolean(u.totpEnabled && u.totpSecret);
   return {
     id: u.id,
     username: u.username,
@@ -162,6 +169,8 @@ export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
     role: u.role,
     disabled: Boolean(u.disabled),
     mustChangePassword: Boolean(u.mustChangePassword),
+    totpEnabled,
+    totpRecoveryCount: totpEnabled && Array.isArray(u.totpRecoveryHashes) ? u.totpRecoveryHashes.length : 0,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     lastLoginAt: u.lastLoginAt ?? null,
@@ -413,6 +422,119 @@ export interface SessionPayload {
   pv?: string;
 }
 
+export interface TwoFactorChallengePayload {
+  kind: '2fa_login';
+  uid: string;
+  u: string;
+  role: 'admin';
+  pv: string;
+  rememberMe: boolean;
+  exp: number;
+}
+
+export interface TwoFactorSetupPayload {
+  kind: '2fa_setup';
+  uid: string;
+  pv: string;
+  secret: string;
+  exp: number;
+}
+
+function signScopedPayload(payload: object): string {
+  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifyScopedPayload<T extends { exp?: number }>(token: string | undefined | null): T | null {
+  if (!token || typeof token !== 'string') return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const data = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!data || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as T;
+    if (!parsed || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function createTwoFactorChallengeToken(
+  user: AuthUserRecord,
+  rememberMe: boolean,
+  ttlSeconds = 300
+): string {
+  const payload: TwoFactorChallengePayload = {
+    kind: '2fa_login',
+    uid: user.id,
+    u: user.username,
+    role: 'admin',
+    pv: computePasswordVersion(user.passwordHash),
+    rememberMe: Boolean(rememberMe),
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  return signScopedPayload(payload);
+}
+
+export function verifyTwoFactorChallengeToken(
+  token: string | undefined | null
+): TwoFactorChallengePayload | null {
+  const parsed = verifyScopedPayload<TwoFactorChallengePayload>(token);
+  if (
+    !parsed ||
+    parsed.kind !== '2fa_login' ||
+    typeof parsed.uid !== 'string' ||
+    typeof parsed.u !== 'string' ||
+    parsed.role !== 'admin' ||
+    typeof parsed.pv !== 'string'
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function createTwoFactorSetupToken(
+  user: AuthUserRecord,
+  secret: string,
+  ttlSeconds = 600
+): string {
+  const payload: TwoFactorSetupPayload = {
+    kind: '2fa_setup',
+    uid: user.id,
+    pv: computePasswordVersion(user.passwordHash),
+    secret,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  return signScopedPayload(payload);
+}
+
+export function verifyTwoFactorSetupToken(
+  token: string | undefined | null
+): TwoFactorSetupPayload | null {
+  const parsed = verifyScopedPayload<TwoFactorSetupPayload>(token);
+  if (
+    !parsed ||
+    parsed.kind !== '2fa_setup' ||
+    typeof parsed.uid !== 'string' ||
+    typeof parsed.pv !== 'string' ||
+    typeof parsed.secret !== 'string' ||
+    !parsed.secret
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
 export function createSessionToken(
   user: AuthUserRecord | PublicAuthUser,
   ttlSeconds: number = SESSION_REMEMBER_TTL_SEC
@@ -546,7 +668,12 @@ export async function dbFindUserById(id: string): Promise<AuthUserRecord | null>
   return users.find((u) => u.id === id) || null;
 }
 
-export async function dbMarkUserLogin(userId: string, username: string): Promise<void> {
+export async function dbMarkUserLogin(
+  userId: string,
+  username: string,
+  detail = 'Đăng nhập thành công vào WordNest.',
+  action = 'login'
+): Promise<void> {
   const now = new Date().toISOString();
   if (getStorageMode() === 'cloudflare_d1') {
     await callD1Worker(`/api/users/${encodeURIComponent(userId)}`, {
@@ -558,9 +685,9 @@ export async function dbMarkUserLogin(userId: string, username: string): Promise
       body: JSON.stringify({
         id: `log_${crypto.randomBytes(6).toString('hex')}`,
         actor: username,
-        action: 'login',
+        action,
         target: username,
-        detail: 'Đăng nhập thành công vào WordNest.',
+        detail,
         createdAt: now,
       }),
     }).catch(() => {});
@@ -572,7 +699,7 @@ export async function dbMarkUserLogin(userId: string, username: string): Promise
     const u = db.users.find((x) => x.id === userId);
     if (u) {
       u.lastLoginAt = now;
-      appendLocalAudit(db, username, 'login', username, 'Đăng nhập thành công vào WordNest.');
+      appendLocalAudit(db, username, action, username, detail);
       writeLocalDb(db);
     }
   });
@@ -679,6 +806,13 @@ export async function dbUpdateUser(params: {
   if (params.role === 'admin' || params.role === 'learner') {
     patch.role = params.role;
     changes.push(`quyền=${params.role}`);
+    // 2FA Authenticator applies strictly to admin accounts; clear if demoted to learner
+    if (params.role === 'learner' && target.totpEnabled) {
+      patch.totpEnabled = false;
+      patch.totpSecret = null;
+      patch.totpRecoveryHashes = [];
+      changes.push('gỡ 2FA Admin');
+    }
   }
   if (typeof params.disabled === 'boolean') {
     patch.disabled = params.disabled;
@@ -772,6 +906,165 @@ export async function dbDeleteUser(params: { userId: string; actor: string; acto
       `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
     );
     writeLocalDb(db);
+  });
+}
+
+export async function dbEnableAdminTotp(params: {
+  userId: string;
+  actor: string;
+  secret: string;
+  recoveryHashes: string[];
+}): Promise<AuthUserRecord> {
+  const users = await dbListUsers(true);
+  const target = users.find((u) => u.id === params.userId);
+  if (!target || target.role !== 'admin') {
+    throw new Error('Chỉ tài khoản Quản trị viên (Admin) mới được bật xác thực 2FA.');
+  }
+  const now = new Date().toISOString();
+  const patch: Partial<AuthUserRecord> = {
+    totpEnabled: true,
+    totpSecret: params.secret,
+    totpRecoveryHashes: params.recoveryHashes,
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    invalidateD1UsersCache();
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: 'enable_2fa',
+        target: target.username,
+        detail: `Đã bật xác thực 2 lớp (Authenticator 2FA) cho Admin @${target.username}.`,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return res.user || { ...target, ...patch };
+  }
+
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    const idx = db.users.findIndex((u) => u.id === target.id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản Admin.');
+    db.users[idx] = { ...db.users[idx], ...patch };
+    appendLocalAudit(
+      db,
+      params.actor,
+      'enable_2fa',
+      target.username,
+      `Đã bật xác thực 2 lớp (Authenticator 2FA) cho Admin @${target.username}.`
+    );
+    writeLocalDb(db);
+    return db.users[idx];
+  });
+}
+
+export async function dbDisableAdminTotp(params: {
+  userId: string;
+  actor: string;
+}): Promise<AuthUserRecord> {
+  const users = await dbListUsers(true);
+  const target = users.find((u) => u.id === params.userId);
+  if (!target || target.role !== 'admin') {
+    throw new Error('Chỉ tài khoản Quản trị viên (Admin) mới có cài đặt 2FA.');
+  }
+  const now = new Date().toISOString();
+  const patch: Partial<AuthUserRecord> = {
+    totpEnabled: false,
+    totpSecret: null,
+    totpRecoveryHashes: [],
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    invalidateD1UsersCache();
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: 'disable_2fa',
+        target: target.username,
+        detail: `Đã tắt xác thực 2 lớp (Authenticator 2FA) cho Admin @${target.username}.`,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return res.user || { ...target, ...patch };
+  }
+
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    const idx = db.users.findIndex((u) => u.id === target.id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản Admin.');
+    db.users[idx] = { ...db.users[idx], ...patch };
+    appendLocalAudit(
+      db,
+      params.actor,
+      'disable_2fa',
+      target.username,
+      `Đã tắt xác thực 2 lớp (Authenticator 2FA) cho Admin @${target.username}.`
+    );
+    writeLocalDb(db);
+    return db.users[idx];
+  });
+}
+
+export async function dbUpdateAdminRecoveryHashes(params: {
+  userId: string;
+  actor: string;
+  recoveryHashes: string[];
+  action: 'regenerate_2fa_codes' | 'use_2fa_recovery_code';
+  detail: string;
+}): Promise<AuthUserRecord> {
+  const users = await dbListUsers(true);
+  const target = users.find((u) => u.id === params.userId);
+  if (!target || target.role !== 'admin') {
+    throw new Error('Chỉ tài khoản Quản trị viên (Admin) mới có mã dự phòng 2FA.');
+  }
+  const now = new Date().toISOString();
+  const patch: Partial<AuthUserRecord> = {
+    totpRecoveryHashes: params.recoveryHashes,
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    invalidateD1UsersCache();
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor: params.actor,
+        action: params.action,
+        target: target.username,
+        detail: params.detail,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+    return res.user || { ...target, ...patch };
+  }
+
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    const idx = db.users.findIndex((u) => u.id === target.id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản Admin.');
+    db.users[idx] = { ...db.users[idx], ...patch };
+    appendLocalAudit(db, params.actor, params.action, target.username, params.detail);
+    writeLocalDb(db);
+    return db.users[idx];
   });
 }
 
