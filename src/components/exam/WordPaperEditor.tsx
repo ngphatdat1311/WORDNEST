@@ -1058,14 +1058,14 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     const rect = range.getBoundingClientRect();
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-    // Flip below selection when too close to top header / audio bar so toolbar is NEVER obscured
-    const placement: 'top' | 'bottom' = rect.top < 145 && rect.bottom + 90 < vh ? 'bottom' : 'top';
+    // Flip below selection when near top header / sticky audio bar so toolbar is NEVER obscured
+    const placement: 'top' | 'bottom' = rect.top < 220 && rect.bottom + 90 < vh ? 'bottom' : 'top';
     const rawCenterX = rect.left + rect.width * 0.5;
-    const halfToolbar = Math.min(220, vw * 0.46);
+    const halfToolbar = Math.min(205, vw * 0.46);
     const clampedX = Math.max(halfToolbar + 10, Math.min(vw - halfToolbar - 10, rawCenterX));
     const clampedY =
       placement === 'top'
-        ? Math.max(68, rect.top - 10)
+        ? Math.max(72, rect.top - 10)
         : Math.min(vh - 70, rect.bottom + 10);
 
     const sentence =
@@ -1545,11 +1545,11 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 onClick={() =>
                   setFloatMenu((prev) => (prev ? { ...prev, showNoteInput: !prev.showNoteInput } : null))
                 }
-                className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                 title="Gắn ghi chú bên lề (Cô My sẽ đọc được)"
+                aria-label="Ghi chú"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
-                Note
               </button>
               <button
                 type="button"
@@ -1560,6 +1560,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 }}
                 className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                 title="Sao chép đoạn bôi đen"
+                aria-label="Sao chép"
               >
                 {copiedSelection ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1581,28 +1582,21 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 {quickTranslate.loading ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text3)' }}>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Đang dịch nhanh...
+                    Đang dịch...
                   </span>
                 ) : quickTranslate.error ? (
                   <span className="text-[11px] text-rose-600">{quickTranslate.error}</span>
                 ) : (
-                  <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-medium">{quickTranslate.vi}</p>
-                      <button
-                        type="button"
-                        onClick={() => setQuickTranslate(null)}
-                        className="p-0.5 rounded hover:bg-black/5 shrink-0 cursor-pointer"
-                        aria-label="Đóng bản dịch"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                    {typeof quickTranslate.ms === 'number' && (
-                      <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
-                        {quickTranslate.ms === 0 ? 'Tức thì (cache)' : `Phản hồi ${quickTranslate.ms}ms`}
-                      </div>
-                    )}
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium">{quickTranslate.vi}</p>
+                    <button
+                      type="button"
+                      onClick={() => setQuickTranslate(null)}
+                      className="p-0.5 rounded hover:bg-black/5 shrink-0 cursor-pointer"
+                      aria-label="Đóng bản dịch"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </div>
                 )}
               </div>

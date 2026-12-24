@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.14.2] - 2026-12-25
+
+- **Tinh Gọn Giao Diện Sạch Thoáng Toàn Ứng Dụng (Clean UI Polish) ([`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx), [`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`ExamView.tsx`](src/components/ExamView.tsx))**:
+  - **Nút loa từng câu Listening tối giản:** Thu gọn thành nút icon loa nhỏ `28×28px` tinh tế cạnh mỗi câu (bỏ chữ giờ/trạng thái dài dòng, hover hiện mốc thời gian `MM:SS`), giữ mặt giấy thi siêu thoáng.
+  - **Thanh công cụ bôi đen gọn 1 dòng & né hoàn toàn thanh Audio:** Thu gọn nút ghi chú thành icon, bỏ thông số `ms` kỹ thuật trong khung dịch nhanh, nâng ngưỡng tự lật xuống dưới (`top < 220px`) để không bao giờ che thanh Audio Player.
+  - **Màn hình chào "Chúc bạn làm bài thật tốt!" tối giản:** Bỏ khung hộp hướng dẫn dài dòng, giữ bố cục gọn sang với thanh progress mảnh.
+  - **Thẻ đề thi trong Thư viện sạch mắt hơn:** Bỏ badge lặp đôi trên đề AI biên soạn và chuyển trạng thái đáp án sang chữ meta nhẹ nhàng thay vì quá nhiều pill màu.
+
 ## [2.14.1] - 2026-12-25
 
 - **Nút Loa Nghe Từng Câu Listening, Thanh Công Cụ Bôi Đen Chống Khuất + Dịch Nhanh Tại Chỗ & Màn Hình Chào "Chúc Bạn Thi Tốt" ([`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx), [`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`globals.css`](src/app/globals.css))**:

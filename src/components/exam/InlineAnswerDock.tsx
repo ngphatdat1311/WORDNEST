@@ -331,28 +331,27 @@ export function InlineQuestionAnswerControls({
                   e.stopPropagation();
                   controls.onPlayQuestionAudio?.(question.number);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer"
+                className="w-7 h-7 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
                 style={{
-                  borderColor: isThisPlaying ? '#0F766E' : '#CBD5E1',
+                  borderColor: isThisPlaying ? '#0F766E' : '#E2E8F0',
                   backgroundColor: isThisPlaying ? '#0F766E' : '#FFFFFF',
                   color: isThisPlaying ? '#FFFFFF' : '#0F766E',
                 }}
+                aria-label={
+                  isThisPlaying
+                    ? `Tạm dừng Câu ${question.number}`
+                    : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
+                }
                 title={
                   isThisPlaying
                     ? `Tạm dừng Câu ${question.number}`
-                    : `Nghe ngay Câu ${question.number} (${formatAudioClock(cue.startSec)})`
+                    : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
                 }
               >
                 {isThisPlaying ? (
-                  <>
-                    <Pause className="w-3 h-3 animate-pulse" />
-                    <span>Đang phát</span>
-                  </>
+                  <Pause className="w-3.5 h-3.5 animate-pulse" />
                 ) : (
-                  <>
-                    <Volume2 className="w-3 h-3" />
-                    <span>{formatAudioClock(cue.startSec)}</span>
-                  </>
+                  <Volume2 className="w-3.5 h-3.5" />
                 )}
               </button>
             );

@@ -894,30 +894,31 @@ export function ExamView() {
 
                 {/* Structured Center Info */}
                 <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          paper.track === 'ielts_academic'
-                            ? 'var(--accent-soft)'
-                            : 'var(--green-soft)',
-                        color:
-                          paper.track === 'ielts_academic'
-                            ? 'var(--accent)'
-                            : 'var(--green)',
-                      }}
-                    >
-                      {paper.badge}
-                    </span>
-                    {paper.examOrigin === 'ai_generated' && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {paper.examOrigin === 'ai_generated' ? (
                       <span
                         data-testid="badge-ai-origin"
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
                         style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
                       >
                         <Sparkles className="w-2.5 h-2.5" />
                         AI · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Biên soạn'}
+                      </span>
+                    ) : (
+                      <span
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            paper.track === 'ielts_academic'
+                              ? 'var(--accent-soft)'
+                              : 'var(--green-soft)',
+                          color:
+                            paper.track === 'ielts_academic'
+                              ? 'var(--accent)'
+                              : 'var(--green)',
+                        }}
+                      >
+                        {paper.badge}
                       </span>
                     )}
                     {paper.audioUrl && (
@@ -925,24 +926,24 @@ export function ExamView() {
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                         style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
                       >
-                        🎧 Audio
+                        Audio
                       </span>
                     )}
                     {paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)) ? (
                       <span
                         data-testid="badge-has-key"
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                        className="text-[11px] font-medium"
+                        style={{ color: 'var(--green-text)' }}
                       >
-                        ✓ Đáp án sách
+                        · Có đáp án
                       </span>
                     ) : (
                       <span
                         data-testid="badge-no-key"
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
+                        className="text-[11px] font-medium"
+                        style={{ color: 'var(--text3)' }}
                       >
-                        Chưa có đáp án
+                        · Chưa có đáp án
                       </span>
                     )}
                     {!paper.latexUrl && !paper.isCustomPdf && (

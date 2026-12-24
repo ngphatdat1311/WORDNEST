@@ -2616,34 +2616,27 @@ export function ExamStudio({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="wn-splash-card w-full max-w-md rounded-3xl border p-6 sm:p-7 text-center shadow-2xl space-y-4"
+            className="wn-splash-card w-full max-w-sm rounded-3xl border p-6 text-center shadow-2xl space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
               {exam.badge}
             </div>
-            <div className="space-y-1.5">
-              <h2 className="font-serif-display text-xl sm:text-2xl font-bold leading-snug" style={{ color: 'var(--text)' }}>
+            <div className="space-y-1">
+              <h2 className="font-serif-display text-xl font-bold leading-snug" style={{ color: 'var(--text)' }}>
                 Chúc bạn làm bài thật tốt!
               </h2>
-              <p className="text-sm font-semibold" style={{ color: 'var(--text2)' }}>
+              <p className="text-sm font-medium" style={{ color: 'var(--text2)' }}>
                 {exam.title}
               </p>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+              <p className="text-xs" style={{ color: 'var(--text3)' }}>
                 {exam.questions.length} câu · {exam.durationMin} phút ·{' '}
-                {mode === 'mock' ? 'Chế độ Thi thử chuẩn giờ' : 'Chế độ Học kèm AI cùng Cô My'}
+                {mode === 'mock' ? 'Thi thử' : 'Học kèm AI'}
               </p>
-            </div>
-            <div
-              className="rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            >
-              {exam.skill === 'listening'
-                ? 'Mẹo nhanh: Bấm biểu tượng loa cạnh từng câu để nghe ngay đúng mốc, hoặc bôi đen chữ để tra từ & hỏi Cô My.'
-                : 'Mẹo nhanh: Bôi đen bất kỳ từ hoặc đoạn nào để tra từ điển, dịch nhanh tại chỗ hoặc hỏi Cô My giải thích.'}
             </div>
             <div className="space-y-2.5 pt-1">
               <button
@@ -2652,7 +2645,7 @@ export function ExamStudio({
                 className="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
-                Bắt đầu làm bài ngay
+                Bắt đầu ngay
               </button>
               <div className="h-1 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
                 <div
