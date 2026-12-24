@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.3] - 2026-12-24
+
+- **Theo Dõi Hạn Mức Token & Lượt AI Hàng Ngày Cho Admin (Chỉ Thông Báo · Không Chặn Học Viên — [`telemetry.server.ts`](src/lib/telemetry.server.ts), [`/api/admin/telemetry`](src/app/api/admin/telemetry/route.ts), [`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx), [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts))**:
+  - Bổ sung bảng **Hạn mức Token & Lượt AI trong ngày (giờ VN GMT+7)** hiển thị trực tiếp dạng **`đã dùng / mức ngày (%)`**, **số còn lại** và **đếm ngược giờ reset 00:00** cho cả **Token/ngày** lẫn **Lượt gọi/ngày** (tự tính theo số Gemini Key đang bật hoặc theo mức Admin đặt).
+  - Bổ sung **cảnh báo thông báo ngay trong Cổng Admin** (biểu ngữ cảnh báo trên Bảng điều khiển + badge ở Sidebar + danh sách cảnh báo chi tiết khi chạm ngưỡng cảnh báo sớm, vượt mức ngày hoặc có Gemini Key dính `429`) — **tuyệt đối không chặn học viên**.
+  - Bổ sung nút **Đặt mức cảnh báo** để Admin tự điều chỉnh mức Token/lượt toàn hệ thống, mức tham chiếu từng học viên và ngưỡng cảnh báo sớm (lưu đồng bộ trên Cloudflare D1), **biểu đồ cột tiêu thụ Token 7 ngày gần nhất**, và nâng cấp bảng từng tài khoản sang cột **`Hôm nay / Mức ngày (%)`** kèm thanh tiến độ trực quan.
+
 ## [2.13.2] - 2026-12-24
 
 - **Đăng Nhập Trực Tiếp Tài Khoản Cloud Trên Mọi Máy Mac / Windows / Linux Không Cần Cấu Hình Secret (Zero-Secret Cloud Gateway — [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts), [`auth-db.server.ts`](src/lib/auth-db.server.ts), [`gemini-key-pool.server.ts`](src/lib/gemini-key-pool.server.ts), [`electron/main.js`](electron/main.js))**:

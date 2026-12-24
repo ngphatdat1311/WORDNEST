@@ -251,5 +251,48 @@ describe('Admin Token Usage & Database Size Telemetry', () => {
     assert.equal(summary.tokens.byEndpoint[0]?.endpoint, 'exam-tutor');
     assert.ok(summary.database.totalBytes > 0);
     assert.ok(summary.database.byUser.length >= 1);
+    assert.equal(summary.dailyQuota.dailyHistory7d.length, 7);
+    assert.equal(summary.dailyQuota.config.enforceBlocking, false);
+    assert.equal(summary.dailyQuota.system.tokensUsed, 1800);
+    assert.equal(summary.dailyQuota.system.requestsUsed, 1);
+
+    // Lower soft daily limits to trigger notify-only alerts & verify enforceBlocking stays strictly false
+    const savedCfg = await telemetryMod.saveAiQuotaConfig(
+      {
+        dailyTokenLimit: 10_000,
+        perUserDailyTokenLimit: 5_000,
+        warnThresholdPct: 80,
+        // Even if forced, blocking must remain strictly false
+        enforceBlocking: false,
+      },
+      'admin'
+    );
+    assert.equal(savedCfg.dailyTokenLimit, 10_000);
+    assert.equal(savedCfg.perUserDailyTokenLimit, 5_000);
+    assert.equal(savedCfg.enforceBlocking, false);
+
+    await telemetryMod.recordAiTokenUsage({
+      userId: 'usr_learner_1',
+      username: 'hocvien1',
+      endpoint: 'exam-tutor',
+      model: 'gemini-3.5-flash-lite',
+      promptTokens: 7000,
+      completionTokens: 2500,
+      totalTokens: 9500,
+      latencyMs: 1400,
+    });
+
+    const alerted = await telemetryMod.getAdminTelemetrySummary();
+    assert.equal(alerted.dailyQuota.system.tokensUsed, 11_300);
+    assert.equal(alerted.dailyQuota.system.tokensStatus, 'exceeded');
+    assert.equal(alerted.dailyQuota.system.tokensRemaining, 0);
+    assert.ok(
+      alerted.dailyQuota.alerts.some((a) => a.id === 'sys-token-exceeded' && a.severity === 'critical'),
+      'Expected critical notify-only system token alert when exceeding daily target'
+    );
+    const hv1 = alerted.tokens.byUser.find((u) => u.username === 'hocvien1');
+    assert.ok(hv1);
+    assert.equal(hv1.todayQuotaStatus, 'exceeded');
+    assert.ok(hv1.todayTokenPct >= 100);
   });
 });

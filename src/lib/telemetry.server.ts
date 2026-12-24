@@ -10,6 +10,51 @@ import {
   getStorageMode,
   isCloudGatewayMode,
 } from './auth-db.server.ts';
+import { getSharedGeminiKeySummary } from './gemini-key-pool.server.ts';
+
+export type QuotaStatus = 'ok' | 'warning' | 'exceeded';
+
+export interface AiQuotaConfig {
+  /** System-wide daily token soft target (notify-only, NEVER blocks). Default: 1,000,000 */
+  dailyTokenLimit: number;
+  /** System-wide daily request soft target (0 = auto: max(1, enabledKeys) * 1500). Default: 0 */
+  dailyRequestLimit: number;
+  /** Per-account daily token soft target (notify-only, NEVER blocks). Default: 250,000 */
+  perUserDailyTokenLimit: number;
+  /** Per-account daily request soft target (notify-only, NEVER blocks). Default: 150 */
+  perUserDailyRequestLimit: number;
+  /** Warning threshold percentage (50–95%). Default: 80 */
+  warnThresholdPct: number;
+  /** Strictly false by design: monitor & alert only, NEVER auto-block learners */
+  enforceBlocking: false;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export const DEFAULT_AI_QUOTA_CONFIG: AiQuotaConfig = {
+  dailyTokenLimit: 1_000_000,
+  dailyRequestLimit: 0, // Auto = max(1, enabledKeys) * 1500 RPD
+  perUserDailyTokenLimit: 250_000,
+  perUserDailyRequestLimit: 150,
+  warnThresholdPct: 80,
+  enforceBlocking: false,
+};
+
+export interface AiQuotaAlert {
+  id: string;
+  severity: 'info' | 'warning' | 'critical';
+  scope: 'system' | 'user' | 'key';
+  title: string;
+  detail: string;
+}
+
+export interface DailyTokenHistoryPoint {
+  dateKey: string;
+  label: string;
+  tokens: number;
+  requests: number;
+  pctOfLimit: number;
+}
 
 export type AiFeatureEndpoint =
   | 'exam-tutor'
@@ -43,6 +88,7 @@ interface TelemetryStoreFile {
   version: number;
   events: AiTokenUsageEvent[];
   dbSnapshots: DbSizeSnapshot[];
+  quotaConfig?: AiQuotaConfig;
 }
 
 export interface UserTokenUsageRow {
@@ -55,6 +101,13 @@ export interface UserTokenUsageRow {
   completionTokens: number;
   totalTokens: number;
   todayTokens: number;
+  todayRequests: number;
+  todayTokenLimit: number;
+  todayTokenPct: number;
+  todayTokenRemaining: number;
+  todayRequestLimit: number;
+  todayRequestPct: number;
+  todayQuotaStatus: QuotaStatus;
   avgLatencyMs: number;
   lastModel: string | null;
   lastUsedAt: string | null;
@@ -107,6 +160,30 @@ export interface AdminTelemetrySummary {
     }>;
     recentEvents: AiTokenUsageEvent[];
   };
+  dailyQuota: {
+    dateKey: string;
+    timezoneLabel: string;
+    resetsAt: string;
+    secondsUntilReset: number;
+    config: AiQuotaConfig;
+    enabledKeysCount: number;
+    rateLimitedKeysCount: number;
+    system: {
+      tokensUsed: number;
+      tokensLimit: number;
+      tokensRemaining: number;
+      tokensPct: number;
+      tokensStatus: QuotaStatus;
+      requestsUsed: number;
+      requestsLimit: number;
+      requestsLimitIsAuto: boolean;
+      requestsRemaining: number;
+      requestsPct: number;
+      requestsStatus: QuotaStatus;
+    };
+    alerts: AiQuotaAlert[];
+    dailyHistory7d: DailyTokenHistoryPoint[];
+  };
   database: {
     quotaBytes: number;
     totalBytes: number;
@@ -123,6 +200,66 @@ export interface AdminTelemetrySummary {
 const MAX_LOCAL_EVENTS = 4000;
 const MAX_SNAPSHOTS = 60;
 const D1_FREE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
+const DEFAULT_RPD_PER_GEMINI_KEY = 1500;
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000; // GMT+7 (Vietnam)
+const QUOTA_SETTING_KEY = 'ai_daily_quota_v1';
+
+function clampInt(val: unknown, fallback: number, min: number, max: number): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+export function sanitizeAiQuotaConfig(raw: unknown, prev?: Partial<AiQuotaConfig>): AiQuotaConfig {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const base: AiQuotaConfig = {
+    ...DEFAULT_AI_QUOTA_CONFIG,
+    ...(prev || {}),
+    enforceBlocking: false,
+  };
+  return {
+    dailyTokenLimit: clampInt(obj.dailyTokenLimit, base.dailyTokenLimit, 10_000, 100_000_000),
+    dailyRequestLimit: clampInt(obj.dailyRequestLimit, base.dailyRequestLimit, 0, 500_000),
+    perUserDailyTokenLimit: clampInt(
+      obj.perUserDailyTokenLimit,
+      base.perUserDailyTokenLimit,
+      5_000,
+      50_000_000
+    ),
+    perUserDailyRequestLimit: clampInt(
+      obj.perUserDailyRequestLimit,
+      base.perUserDailyRequestLimit,
+      5,
+      100_000
+    ),
+    warnThresholdPct: clampInt(obj.warnThresholdPct, base.warnThresholdPct, 50, 95),
+    enforceBlocking: false,
+    updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : base.updatedAt,
+    updatedBy: typeof obj.updatedBy === 'string' ? obj.updatedBy : base.updatedBy,
+  };
+}
+
+function getVietnamDateKey(ms: number): string {
+  return new Date(ms + VN_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function formatDayMonthLabel(dateKey: string): string {
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return dateKey;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function getNextVietnamMidnightMs(nowMs: number): number {
+  const vnShifted = nowMs + VN_OFFSET_MS;
+  const dayStartShifted = Math.floor(vnShifted / 86_400_000) * 86_400_000;
+  return dayStartShifted + 86_400_000 - VN_OFFSET_MS;
+}
+
+function classifyQuotaStatus(pct: number, warnThresholdPct: number): QuotaStatus {
+  if (pct >= 100) return 'exceeded';
+  if (pct >= warnThresholdPct) return 'warning';
+  return 'ok';
+}
 
 const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
   'exam-tutor': 'Gia sư Luyện Đề AI',
@@ -176,6 +313,7 @@ function readLocalStore(): TelemetryStoreFile {
         version: 1,
         events: Array.isArray(parsed.events) ? parsed.events : [],
         dbSnapshots: Array.isArray(parsed.dbSnapshots) ? parsed.dbSnapshots : [],
+        quotaConfig: parsed.quotaConfig ? sanitizeAiQuotaConfig(parsed.quotaConfig) : undefined,
       };
     }
   } catch {
@@ -346,14 +484,94 @@ async function fetchRemoteD1UsageEvents(): Promise<AiTokenUsageEvent[] | null> {
   }
 }
 
+async function fetchRemoteD1QuotaConfig(): Promise<AiQuotaConfig | null> {
+  const authCfg = buildD1AuthHeaders();
+  if (!authCfg) return null;
+  try {
+    const res = await fetch(`${authCfg.url}/api/admin/settings/${encodeURIComponent(QUOTA_SETTING_KEY)}`, {
+      method: 'GET',
+      headers: authCfg.headers,
+      signal: AbortSignal.timeout(4000),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as { value?: unknown };
+    if (!data.value || typeof data.value !== 'object') return null;
+    return sanitizeAiQuotaConfig(data.value);
+  } catch {
+    return null;
+  }
+}
+
+export async function getAiQuotaConfig(): Promise<AiQuotaConfig> {
+  const remote = await fetchRemoteD1QuotaConfig();
+  if (remote) return remote;
+  const local = readLocalStore().quotaConfig;
+  return local ? sanitizeAiQuotaConfig(local) : { ...DEFAULT_AI_QUOTA_CONFIG };
+}
+
+export async function saveAiQuotaConfig(
+  patch: Partial<AiQuotaConfig>,
+  actor: string
+): Promise<AiQuotaConfig> {
+  const current = await getAiQuotaConfig();
+  const next = sanitizeAiQuotaConfig(
+    {
+      ...current,
+      ...patch,
+      enforceBlocking: false,
+      updatedAt: new Date().toISOString(),
+      updatedBy: actor,
+    },
+    current
+  );
+
+  // Persist locally first
+  await withLocalTelemetryLock(() => {
+    const store = readLocalStore();
+    store.quotaConfig = next;
+    writeLocalStore(store);
+  });
+
+  // Also persist to Cloudflare D1 if connected
+  const authCfg = buildD1AuthHeaders();
+  if (authCfg) {
+    try {
+      await fetch(`${authCfg.url}/api/admin/settings/${encodeURIComponent(QUOTA_SETTING_KEY)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authCfg.headers,
+        },
+        body: JSON.stringify({ value: next }),
+        signal: AbortSignal.timeout(6000),
+        cache: 'no-store',
+      });
+    } catch {
+      // Keep local copy even if Worker has not been upgraded yet
+    }
+  }
+
+  return next;
+}
+
 /**
- * Computes complete Admin Telemetry: Global + Per-Account AI Token usage AND
+ * Computes complete Admin Telemetry: Global + Per-Account AI Token usage,
+ * Daily Quota Tracking (Notify-Only, NEVER Blocks), 7-Day History, AND
  * Global + Per-Account Database storage size + growth delta!
  */
 export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary> {
-  const [overview, remoteEvents] = await Promise.all([
+  const [overview, remoteEvents, quotaConfig, keySummary] = await Promise.all([
     dbGetAdminOverview(),
     fetchRemoteD1UsageEvents(),
+    getAiQuotaConfig(),
+    getSharedGeminiKeySummary().catch(() => ({
+      total: 0,
+      enabled: 0,
+      healthy: 0,
+      source: 'env' as const,
+      keys: [],
+    })),
   ]);
 
   const store = readLocalStore();
@@ -368,10 +586,21 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     a.createdAt < b.createdAt ? 1 : -1
   );
 
-  // ── 1. Token Usage Aggregations ──
+  // ── 1. Token Usage & Daily Quota Aggregations (GMT+7 Vietnam day boundary) ──
   const now = Date.now();
-  const todayIsoPrefix = new Date(now).toISOString().slice(0, 10);
+  const todayDateKey = getVietnamDateKey(now);
+  const nextResetMs = getNextVietnamMidnightMs(now);
+  const secondsUntilReset = Math.max(0, Math.round((nextResetMs - now) / 1000));
   const sevenDaysAgoMs = now - 7 * 24 * 60 * 60 * 1000;
+
+  // Build 7-day calendar buckets (oldest -> today)
+  const dayBuckets = new Map<string, { tokens: number; requests: number }>();
+  const orderedDayKeys: string[] = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const k = getVietnamDateKey(now - offset * 86_400_000);
+    orderedDayKeys.push(k);
+    dayBuckets.set(k, { tokens: 0, requests: 0 });
+  }
 
   let allPrompt = 0;
   let allCompletion = 0;
@@ -392,6 +621,7 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       completionTokens: number;
       totalTokens: number;
       todayTokens: number;
+      todayRequests: number;
       latencySum: number;
       lastModel: string | null;
       lastUsedAt: string | null;
@@ -406,8 +636,10 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     allTotal += ev.totalTokens;
     allLatencySum += ev.latencyMs;
 
-    const isToday = ev.createdAt.startsWith(todayIsoPrefix);
     const evMs = Date.parse(ev.createdAt);
+    const evDateKey = Number.isFinite(evMs) ? getVietnamDateKey(evMs) : ev.createdAt.slice(0, 10);
+    const isToday = evDateKey === todayDateKey;
+
     if (isToday) {
       todayReqs++;
       todayPrompt += ev.promptTokens;
@@ -418,6 +650,11 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       weekReqs++;
       weekTotal += ev.totalTokens;
     }
+    const dayBucket = dayBuckets.get(evDateKey);
+    if (dayBucket) {
+      dayBucket.tokens += ev.totalTokens;
+      dayBucket.requests += 1;
+    }
 
     const uKey = ev.userId || ev.username;
     const cur = userTokenAcc.get(uKey) || {
@@ -426,6 +663,7 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       completionTokens: 0,
       totalTokens: 0,
       todayTokens: 0,
+      todayRequests: 0,
       latencySum: 0,
       lastModel: null,
       lastUsedAt: null,
@@ -434,7 +672,10 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     cur.promptTokens += ev.promptTokens;
     cur.completionTokens += ev.completionTokens;
     cur.totalTokens += ev.totalTokens;
-    if (isToday) cur.todayTokens += ev.totalTokens;
+    if (isToday) {
+      cur.todayTokens += ev.totalTokens;
+      cur.todayRequests += 1;
+    }
     cur.latencySum += ev.latencyMs;
     if (!cur.lastUsedAt || ev.createdAt > cur.lastUsedAt) {
       cur.lastUsedAt = ev.createdAt;
@@ -453,6 +694,14 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       const stat = userTokenAcc.get(u.id) || userTokenAcc.get(u.username);
       const total = stat?.totalTokens || 0;
       const reqs = stat?.requests || 0;
+      const uTodayTokens = stat?.todayTokens || 0;
+      const uTodayReqs = stat?.todayRequests || 0;
+      const uTokenLimit = quotaConfig.perUserDailyTokenLimit;
+      const uReqLimit = quotaConfig.perUserDailyRequestLimit;
+      const uTokenPct = uTokenLimit > 0 ? Number(((uTodayTokens / uTokenLimit) * 100).toFixed(1)) : 0;
+      const uReqPct = uReqLimit > 0 ? Number(((uTodayReqs / uReqLimit) * 100).toFixed(1)) : 0;
+      const worstPct = Math.max(uTokenPct, uReqPct);
+
       return {
         userId: u.id,
         username: u.username,
@@ -462,14 +711,123 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
         promptTokens: stat?.promptTokens || 0,
         completionTokens: stat?.completionTokens || 0,
         totalTokens: total,
-        todayTokens: stat?.todayTokens || 0,
+        todayTokens: uTodayTokens,
+        todayRequests: uTodayReqs,
+        todayTokenLimit: uTokenLimit,
+        todayTokenPct: uTokenPct,
+        todayTokenRemaining: Math.max(0, uTokenLimit - uTodayTokens),
+        todayRequestLimit: uReqLimit,
+        todayRequestPct: uReqPct,
+        todayQuotaStatus: classifyQuotaStatus(worstPct, quotaConfig.warnThresholdPct),
         avgLatencyMs: reqs > 0 ? Math.round((stat?.latencySum || 0) / reqs) : 0,
         lastModel: stat?.lastModel || null,
         lastUsedAt: stat?.lastUsedAt || null,
         sharePct: allTotal > 0 ? Number(((total / allTotal) * 100).toFixed(1)) : 0,
       };
     })
-    .sort((a, b) => b.totalTokens - a.totalTokens || b.requests - a.requests);
+    .sort((a, b) => b.todayTokens - a.todayTokens || b.totalTokens - a.totalTokens || b.requests - a.requests);
+
+  // ── Daily Quota System Rollup & Notify-Only Alerts (NEVER blocks) ──
+  const enabledKeysCount = keySummary.enabled;
+  const rateLimitedKeysCount = keySummary.keys.filter(
+    (k) => k.enabled && k.lastStatus === 'rate_limited'
+  ).length;
+  const requestsLimitIsAuto = quotaConfig.dailyRequestLimit === 0;
+  const effectiveRequestsLimit = requestsLimitIsAuto
+    ? Math.max(1, enabledKeysCount) * DEFAULT_RPD_PER_GEMINI_KEY
+    : quotaConfig.dailyRequestLimit;
+  const sysTokenPct =
+    quotaConfig.dailyTokenLimit > 0
+      ? Number(((todayTotal / quotaConfig.dailyTokenLimit) * 100).toFixed(1))
+      : 0;
+  const sysReqPct =
+    effectiveRequestsLimit > 0
+      ? Number(((todayReqs / effectiveRequestsLimit) * 100).toFixed(1))
+      : 0;
+  const sysTokenStatus = classifyQuotaStatus(sysTokenPct, quotaConfig.warnThresholdPct);
+  const sysReqStatus = classifyQuotaStatus(sysReqPct, quotaConfig.warnThresholdPct);
+
+  const alerts: AiQuotaAlert[] = [];
+  if (sysTokenStatus === 'exceeded') {
+    alerts.push({
+      id: 'sys-token-exceeded',
+      severity: 'critical',
+      scope: 'system',
+      title: `Hệ thống đã vượt mức Token mục tiêu hôm nay (${sysTokenPct}%)`,
+      detail: `Đã dùng ${todayTotal.toLocaleString('vi-VN')} / ${quotaConfig.dailyTokenLimit.toLocaleString('vi-VN')} token hôm nay. Hệ thống chỉ thông báo, KHÔNG chặn học viên.`,
+    });
+  } else if (sysTokenStatus === 'warning') {
+    alerts.push({
+      id: 'sys-token-warning',
+      severity: 'warning',
+      scope: 'system',
+      title: `Token toàn hệ thống đã chạm ${sysTokenPct}% mức ngày`,
+      detail: `Đã dùng ${todayTotal.toLocaleString('vi-VN')} / ${quotaConfig.dailyTokenLimit.toLocaleString('vi-VN')} token (còn ${Math.max(0, quotaConfig.dailyTokenLimit - todayTotal).toLocaleString('vi-VN')} token trước ngưỡng mục tiêu).`,
+    });
+  }
+
+  if (sysReqStatus === 'exceeded') {
+    alerts.push({
+      id: 'sys-req-exceeded',
+      severity: 'critical',
+      scope: 'system',
+      title: `Số lượt gọi AI hôm nay đã vượt mức mục tiêu (${sysReqPct}%)`,
+      detail: `Đã thực hiện ${todayReqs.toLocaleString('vi-VN')} / ${effectiveRequestsLimit.toLocaleString('vi-VN')} lượt hôm nay. Nên bổ sung thêm Gemini Key nếu gặp 429.`,
+    });
+  } else if (sysReqStatus === 'warning') {
+    alerts.push({
+      id: 'sys-req-warning',
+      severity: 'warning',
+      scope: 'system',
+      title: `Lượt gọi AI hôm nay đã đạt ${sysReqPct}% hạn mức ước tính`,
+      detail: `Đã gọi ${todayReqs.toLocaleString('vi-VN')} / ${effectiveRequestsLimit.toLocaleString('vi-VN')} lượt (còn ~${Math.max(0, effectiveRequestsLimit - todayReqs).toLocaleString('vi-VN')} lượt).`,
+    });
+  }
+
+  if (rateLimitedKeysCount > 0) {
+    alerts.push({
+      id: 'key-rate-limited',
+      severity: rateLimitedKeysCount >= Math.max(1, enabledKeysCount) ? 'critical' : 'warning',
+      scope: 'key',
+      title: `${rateLimitedKeysCount}/${Math.max(1, enabledKeysCount)} Gemini Key đang báo chạm trần Google (429)`,
+      detail:
+        'Hệ thống tự động xoay sang key dự phòng. Vào mục "Cụm Gemini API Keys" để kiểm tra hoặc thêm key mới.',
+    });
+  }
+
+  for (const row of byUserTokens) {
+    if (row.todayQuotaStatus === 'exceeded') {
+      alerts.push({
+        id: `user-exceeded-${row.userId}`,
+        severity: 'warning',
+        scope: 'user',
+        title: `@${row.username} đã vượt mức AI tham chiếu hôm nay`,
+        detail: `Hôm nay: ${row.todayTokens.toLocaleString('vi-VN')} / ${row.todayTokenLimit.toLocaleString('vi-VN')} token (${row.todayTokenPct}%) · ${row.todayRequests}/${row.todayRequestLimit} lượt. Chỉ cảnh báo — không chặn học viên.`,
+      });
+    } else if (row.todayQuotaStatus === 'warning') {
+      alerts.push({
+        id: `user-warn-${row.userId}`,
+        severity: 'info',
+        scope: 'user',
+        title: `@${row.username} sắp chạm mức AI tham chiếu hôm nay (${Math.max(row.todayTokenPct, row.todayRequestPct)}%)`,
+        detail: `Hôm nay: ${row.todayTokens.toLocaleString('vi-VN')} / ${row.todayTokenLimit.toLocaleString('vi-VN')} token · ${row.todayRequests}/${row.todayRequestLimit} lượt.`,
+      });
+    }
+  }
+
+  const dailyHistory7d: DailyTokenHistoryPoint[] = orderedDayKeys.map((dateKey) => {
+    const b = dayBuckets.get(dateKey) || { tokens: 0, requests: 0 };
+    return {
+      dateKey,
+      label: formatDayMonthLabel(dateKey),
+      tokens: b.tokens,
+      requests: b.requests,
+      pctOfLimit:
+        quotaConfig.dailyTokenLimit > 0
+          ? Number(((b.tokens / quotaConfig.dailyTokenLimit) * 100).toFixed(1))
+          : 0,
+    };
+  });
 
   const byEndpoint = (Object.keys(ENDPOINT_LABELS) as AiFeatureEndpoint[])
     .map((ep) => {
@@ -583,6 +941,30 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       byUser: byUserTokens,
       byEndpoint,
       recentEvents: allEvents.slice(0, 20),
+    },
+    dailyQuota: {
+      dateKey: todayDateKey,
+      timezoneLabel: 'GMT+7 (VN)',
+      resetsAt: new Date(nextResetMs).toISOString(),
+      secondsUntilReset,
+      config: quotaConfig,
+      enabledKeysCount,
+      rateLimitedKeysCount,
+      system: {
+        tokensUsed: todayTotal,
+        tokensLimit: quotaConfig.dailyTokenLimit,
+        tokensRemaining: Math.max(0, quotaConfig.dailyTokenLimit - todayTotal),
+        tokensPct: sysTokenPct,
+        tokensStatus: sysTokenStatus,
+        requestsUsed: todayReqs,
+        requestsLimit: effectiveRequestsLimit,
+        requestsLimitIsAuto,
+        requestsRemaining: Math.max(0, effectiveRequestsLimit - todayReqs),
+        requestsPct: sysReqPct,
+        requestsStatus: sysReqStatus,
+      },
+      alerts,
+      dailyHistory7d,
     },
     database: {
       quotaBytes: D1_FREE_QUOTA_BYTES,

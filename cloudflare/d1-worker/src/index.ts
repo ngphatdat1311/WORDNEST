@@ -105,6 +105,7 @@ const ALLOWED_GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{2,64}$/i;
 let aiKeysTableReady = false;
 let aiUsageTableReady = false;
 let users2faColumnsReady = false;
+let appSettingsTableReady = false;
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const lastUsedTotpStep = new Map<string, number>();
@@ -419,6 +420,20 @@ async function ensureAiUsageTable(db: D1Database): Promise<void> {
     )
     .run();
   aiUsageTableReady = true;
+}
+
+async function ensureAppSettingsTable(db: D1Database): Promise<void> {
+  if (appSettingsTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS app_settings (
+         key TEXT PRIMARY KEY,
+         value_json TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+       )`
+    )
+    .run();
+  appSettingsTableReady = true;
 }
 
 function parseRecoveryHashes(raw: unknown): string[] {
@@ -1466,6 +1481,44 @@ const worker = {
               createdAt: String(r.created_at),
             })),
           });
+        }
+      }
+
+      // GET / PUT /api/admin/settings/:key (Admin system settings, e.g. AI daily quota targets)
+      const settingMatch = url.pathname.match(/^\/api\/admin\/settings\/([a-zA-Z0-9_.-]{1,64})$/);
+      if (settingMatch) {
+        await ensureAppSettingsTable(env.DB);
+        const settingKey = decodeURIComponent(settingMatch[1]);
+        if (request.method === 'GET') {
+          const row = await env.DB.prepare('SELECT value_json, updated_at FROM app_settings WHERE key = ?')
+            .bind(settingKey)
+            .first<{ value_json?: string; updated_at?: string }>();
+          let value: unknown = null;
+          if (row?.value_json) {
+            try {
+              value = JSON.parse(String(row.value_json));
+            } catch {
+              value = null;
+            }
+          }
+          return jsonResponse({ ok: true, key: settingKey, value, updatedAt: row?.updated_at || null });
+        }
+        if (request.method === 'PUT') {
+          const body = (await request.json().catch(() => null)) as { value?: unknown } | null;
+          if (!body || body.value === undefined) {
+            return jsonResponse({ error: 'Missing setting value' }, 400);
+          }
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO app_settings (key, value_json, updated_at)
+             VALUES (?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET
+               value_json = excluded.value_json,
+               updated_at = excluded.updated_at`
+          )
+            .bind(settingKey, JSON.stringify(body.value), now)
+            .run();
+          return jsonResponse({ ok: true, key: settingKey, updatedAt: now });
         }
       }
 
