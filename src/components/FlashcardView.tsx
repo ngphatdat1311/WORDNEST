@@ -5,11 +5,9 @@ import { motion, PanInfo } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Headphones,
   RotateCcw,
   Shuffle,
   Volume2,
@@ -255,20 +253,46 @@ export function FlashcardView() {
       : 0;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      <div>
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Flashcard SRS</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-          Chạm thẻ để lật · Vuốt phải (Nhớ) / Vuốt trái (Quên) hoặc chấm 4 mức FSRS v5 chuẩn Anki.
-        </p>
+    <div className="max-w-2xl mx-auto space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-serif-display text-2xl font-semibold">Flashcard</h1>
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { id: 'en-vi', label: 'Anh → Việt' },
+              { id: 'vi-en', label: 'Việt → Anh' },
+              { id: 'audio', label: 'Chỉ nghe' },
+            ] as const
+          ).map((dir) => {
+            const active = studyDir === dir.id;
+            return (
+              <button
+                key={dir.id}
+                type="button"
+                onClick={() => {
+                  setStudyDir(dir.id);
+                  setFlipped(false);
+                }}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  color: active ? 'var(--accent)' : 'var(--text2)',
+                }}
+              >
+                {dir.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Auto-applying Controls */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Compact Filter Row */}
+      <div className="flex flex-wrap items-center gap-1.5">
         {(
           [
             { id: 'all', label: 'Tất cả' },
-            { id: 'srs', label: 'Đến hạn SRS' },
+            { id: 'srs', label: 'Đến hạn' },
             { id: 'new', label: 'Từ mới' },
             { id: 'review', label: 'Đang học' },
           ] as const
@@ -348,42 +372,9 @@ export function FlashcardView() {
         </div>
       </div>
 
-      {/* Study Direction Mode Switcher (Anh->Việt, Việt->Anh, Chỉ nghe âm thanh) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            { id: 'en-vi', label: 'Anh → Việt', icon: ArrowLeftRight },
-            { id: 'vi-en', label: 'Việt → Anh (Chủ động)', icon: ArrowLeftRight },
-            { id: 'audio', label: 'Chỉ nghe (Luyện tai)', icon: Headphones },
-          ] as const
-        ).map((dir) => {
-          const Icon = dir.icon;
-          const active = studyDir === dir.id;
-          return (
-            <button
-              key={dir.id}
-              type="button"
-              onClick={() => {
-                setStudyDir(dir.id);
-                setFlipped(false);
-              }}
-              className="px-3 py-1.5 rounded-xl text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              style={{
-                backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
-                borderColor: active ? 'var(--accent)' : 'var(--border)',
-                color: active ? 'var(--accent)' : 'var(--text2)',
-              }}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {dir.label}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Progress bar */}
       <div className="flex items-center gap-3">
-        <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+        <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
           <div
             className="h-full rounded-full transition-all duration-300"
             style={{
@@ -394,7 +385,7 @@ export function FlashcardView() {
         </div>
         <span className="text-xs font-medium tabular-nums" style={{ color: 'var(--text3)' }}>
           {deck.length ? `${sessionDone ? deck.length : safeIndex + 1} / ${deck.length}` : '0 / 0'}
-          {relearnCount > 0 ? ` · +${relearnCount} ôn lại` : ''}
+          {relearnCount > 0 ? ` · +${relearnCount}` : ''}
         </span>
       </div>
 
@@ -488,9 +479,9 @@ export function FlashcardView() {
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
             className="grid w-full min-h-[300px] sm:min-h-[320px] preserve-3d"
           >
-            {/* FRONT FACE */}
+            {/* FRONT FACE — Distraction-free focal word only */}
             <div
-              className="col-start-1 row-start-1 backface-hidden rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border"
+              className="relative col-start-1 row-start-1 backface-hidden rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center text-center border"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -498,37 +489,18 @@ export function FlashcardView() {
               }}
             >
               {isLeechWord(current) && (
-                <div className="mb-3 w-full max-w-md flex flex-col items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
-                    style={{
-                      backgroundColor: 'var(--gold-soft)',
-                      borderColor: 'var(--border2)',
-                      color: 'var(--gold)',
-                    }}
-                  >
-                    <AlertTriangle className="w-3 h-3" />
-                    Từ hay quên (Leech) · Bấm bên dưới để Cô My gỡ cùng bạn
-                  </span>
-                  <InlineTeacherCoachButton
-                    key={`leech_${current.id}`}
-                    mode="leech_coach"
-                    word={current.word}
-                    meaning={current.meaning}
-                  />
-                </div>
+                <span
+                  className="absolute top-4 right-4 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: 'var(--gold-soft)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  <AlertTriangle className="w-3 h-3" />
+                  Hay quên
+                </span>
               )}
-
-              <span
-                className="text-[11px] uppercase tracking-widest font-semibold mb-4"
-                style={{ color: 'var(--text3)' }}
-              >
-                {studyDir === 'vi-en'
-                  ? 'Nhớ từ tiếng Anh · Chạm để kiểm tra'
-                  : studyDir === 'audio'
-                    ? 'Nghe phát âm & đoán từ · Chạm để lật'
-                    : 'Chạm để xem nghĩa'}
-              </span>
 
               {studyDir === 'vi-en' ? (
                 <>
@@ -718,23 +690,35 @@ export function FlashcardView() {
                     return (
                       <span
                         className="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
                       >
-                        FSRS v5 · Thẻ mới
+                        FSRS · Mới
                       </span>
                     );
                   }
                   return (
                     <span
                       className="px-2 py-0.5 rounded-full text-[11px] font-medium tabular-nums"
-                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                      title="Thuật toán FSRS v5: Xác suất nhớ hiện tại và Độ bền trí nhớ (Stability)"
+                      style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
+                      title="Xác suất nhớ theo FSRS"
                     >
-                      FSRS · Nhớ {Math.round(ret * 100)}% · S={fsrs.stability.toFixed(1)}d
+                      FSRS · {Math.round(ret * 100)}%
                     </span>
                   );
                 })()}
               </div>
+
+              {isLeechWord(current) && (
+                <div className="mt-4 w-full max-w-md flex justify-center">
+                  <InlineTeacherCoachButton
+                    key={`leech_${current.id}`}
+                    mode="leech_coach"
+                    word={current.word}
+                    meaning={current.meaning}
+                    buttonLabel="Cô My gợi ý nhớ"
+                  />
+                </div>
+              )}
             </div>
           </motion.div>
         </motion.div>
@@ -785,7 +769,7 @@ export function FlashcardView() {
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="text-xs" style={{ color: 'var(--text3)' }}>
-            Phím Space để lật · S để phát âm
+            Space lật · S phát âm
           </span>
           <button
             type="button"

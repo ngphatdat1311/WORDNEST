@@ -345,7 +345,7 @@ export function TeacherControlPanel({
               <div>
                 <div className="text-xs font-semibold flex items-center gap-1.5">
                   <Volume2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                  Giọng giảng Cô My (Mặc định: Hoài My Tươi Sáng · Việt + Ava · Anh chậm)
+                  Giọng giảng Cô My (Mặc định: Aoede · Tự nhiên như người thật)
                 </div>
                 <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
                   Tự ngắt nhịp nhẹ khi chuyển Việt ↔ Anh. Giảng nói đồng thời khi bảng ghi hiện ra — không đọc lại bảng chat.

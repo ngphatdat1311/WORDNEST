@@ -18,7 +18,7 @@ export const LOCAL_EXAM_CATALOG_MANIFEST: ExamCatalogManifest = {
   highlights: [
     'Cắt lại chuẩn 100% ảnh Part 1 (Q1–Q6) từ PDF gốc cho ETS TOEIC 2024 LC, YBM Vol 3 LC & YBM Vol 2 LC (sửa triệt để ảnh bìa/lệch)',
     'Dọn sạch 8 giáo trình IELTS (bỏ trang bản quyền & hộp trống), hỗ trợ lệnh \\url{} và sửa chuẩn câu Part 3/Part 5 trên ETS 2026 LC, ETS 2024 LC & RC Test 1',
-    'Nâng cấp Bảng Trắng Thầy Tấn Tài AI (hỗ trợ bullet +, badge đáp án, trích dẫn nghiêng dễ đọc, bỏ khung lồng đôi) & tối ưu Phòng Thi Mobile',
+    'Nâng cấp Bảng Trắng Cô My AI (hỗ trợ bullet +, badge đáp án, trích dẫn nghiêng dễ đọc, bỏ khung lồng đôi) & tối ưu Phòng Thi Mobile',
   ],
 };
 

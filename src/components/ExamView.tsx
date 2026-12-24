@@ -328,16 +328,7 @@ export function ExamView() {
     );
   }
 
-  const isAiReady = Boolean(
-    connStatus?.geminiConfigured ||
-      connStatus?.activeProvider === 'gemini' ||
-      connStatus?.activeProvider === 'antigravity_local' ||
-      connStatus?.localOpenAiReachable
-  );
-
-  const keyedExamCount = allExams.filter((paper) =>
-    paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer))
-  ).length;
+  void connStatus;
 
   return (
     <div className="space-y-4">
@@ -386,7 +377,7 @@ export function ExamView() {
               )}
             </div>
             <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
-              {allBookCards.length} đầu sách · {allExams.length} đề · {keyedExamCount} có đáp án sách
+              {allBookCards.length} bộ sách · {allExams.length} đề
             </p>
           </div>
         </div>
@@ -414,25 +405,11 @@ export function ExamView() {
             <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
             Writing
           </button>
-          {isAiReady && (
-            <span
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border inline-flex items-center gap-1.5 select-none"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
-              title="Cô My đã sẵn sàng đồng hành"
-            >
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--green)' }} />
-              Gia sư trực tuyến
-            </span>
-          )}
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
-            title="Cài đặt Giáo viên"
-            aria-label="Cài đặt Giáo viên"
+            title="Cài đặt Cô My"
+            aria-label="Cài đặt Cô My"
             className="p-1.5 sm:p-2 rounded-xl border cursor-pointer hover:opacity-85"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >

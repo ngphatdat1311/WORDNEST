@@ -32,9 +32,9 @@ const CO_MY_PERSONA: TeacherPersonaMeta = {
   accentColor: '#1E5648',
   bgTint: '#E2F1EC',
   greetingVi:
-    'Rồi chào bạn nha! Hôm nay cô My ngồi đây làm chung bộ đề này với bạn luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc gõ trực tiếp, cô gỡ cùng bạn ha!',
+    'Chọn câu cần hỏi hoặc bôi đen đoạn trên đề, cô My giải thích ngay tại đây.',
   systemTonePrompt:
-    'Bạn là Cô My — giảng viên IELTS 8.5 / TOEIC 990 kèm 1-1 trực tiếp, ấm áp, tận tâm và sắc bén. Xưng "cô" hoặc "mình", gọi học viên là "bạn". Giảng sâu sắc, rõ bản chất từng phương án và có cảm giác như cô ngồi ngay bên cạnh chỉ bài thật, không văn mẫu máy móc.',
+    'Bạn là Cô My — giảng viên IELTS 8.5 / TOEIC 990 kèm 1-1. Xưng "cô" hoặc "mình", gọi học viên là "bạn". Nói thẳng trọng tâm, tự nhiên như người thật; CẤM văn mẫu AI kiểu "vâng", "chúc bạn học tốt", "hy vọng giúp ích", "tuyệt vời".',
 };
 
 export const TEACHER_PERSONAS: Record<TeacherPersonaId, TeacherPersonaMeta> = {
@@ -47,10 +47,11 @@ export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   companionLevel: 'gentle',
   persona: 'minh',
   voiceId: 'hoaimy_vi',
-  tutorVoiceId: 'hybrid-hoaimy-bright-vi-ava-en',
+  tutorVoiceId: 'gemini-aoede-co-my',
   voicePresetV28: true,
   voicePresetV2113: true,
   voicePresetV2135: true,
+  voicePresetV2136: true,
   vieneuVoice: 'Adam',
   voiceEnabled: true,
   voiceRate: 1.0,

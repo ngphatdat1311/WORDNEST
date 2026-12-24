@@ -88,17 +88,12 @@ export function HomeView() {
   const ringOffset = ringCircumference * (1 - goalPct / 100);
 
   return (
-    <div className="space-y-6">
-      {/* Greeting Header + Daily Goal Ring */}
+    <div className="space-y-5">
+      {/* Compact Greeting Header + Daily Goal */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
-            {greeting}!
-          </h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            Hôm nay bạn muốn nghe YouTube hay ôn lại kho từ vựng của mình?
-          </p>
-        </div>
+        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+          {greeting}
+        </h1>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
@@ -183,18 +178,15 @@ export function HomeView() {
             <h2 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
               {featuredLesson.title}
             </h2>
-            <p className="text-xs sm:text-sm text-white/80 line-clamp-2">
-              {featuredLesson.channel} · {getLessonSegmentCount(featuredLesson)} câu ngắn · Chế độ chạm chọn từ & gõ DOL
+            <p className="text-xs sm:text-sm text-white/80 line-clamp-1">
+              {featuredLesson.channel} · {getLessonSegmentCount(featuredLesson)} câu
             </p>
           </div>
 
           <div className="relative z-10 mt-5 w-full flex items-center justify-between">
             <span className="inline-flex items-center gap-2 bg-white text-[#2E2720] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm group-hover:translate-x-0.5 transition-transform">
               <Play className="w-3.5 h-3.5 fill-current" />
-              Nghe & Chép ngay
-            </span>
-            <span className="text-xs text-white/75 hidden sm:inline">
-              hoặc dán link YouTube bất kỳ →
+              Bắt đầu học
             </span>
           </div>
         </button>
@@ -221,7 +213,7 @@ export function HomeView() {
                 {srsDueCount}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-                từ cần ôn hôm nay (FSRS)
+                từ cần ôn hôm nay
               </p>
             </div>
             <div

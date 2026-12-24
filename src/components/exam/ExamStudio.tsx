@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
-import { DEFAULT_TUTOR_VOICE_ID } from '@/lib/tutor-voices';
+import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
 import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
@@ -757,7 +757,7 @@ export function ExamStudio({
           {
             id: 'greet',
             role: 'teacher',
-            text: 'Chào bạn! Mình là Cô My — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Cô My"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
+            text: 'Chọn câu cần hỏi hoặc bôi đen đoạn trên đề, cô My giải thích ngay tại đây.',
             replyChips: DEFAULT_STARTER_CHIPS,
             proactive: true,
             createdAt: new Date().toISOString(),
@@ -1017,12 +1017,23 @@ export function ExamStudio({
         stopTutorVoice();
         return;
       }
+      const activePreset = findTutorVoicePreset(teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID);
+      if (activePreset.provider === 'gemini' && clean.length <= 900) {
+        enqueueTutorVoiceClause(msgId, clean);
+        return;
+      }
       const clauses = splitSpokenScriptIntoClauses(clean);
       for (const clause of clauses) {
         enqueueTutorVoiceClause(msgId, clause);
       }
     },
-    [voicePlayingMsgId, voiceLoadingMsgId, stopTutorVoice, enqueueTutorVoiceClause]
+    [
+      voicePlayingMsgId,
+      voiceLoadingMsgId,
+      stopTutorVoice,
+      enqueueTutorVoiceClause,
+      teacherSettings.tutorVoiceId,
+    ]
   );
 
   // Natural blinking
@@ -1372,6 +1383,24 @@ export function ExamStudio({
             return streamMsgId;
           };
 
+          const activeVoicePreset = findTutorVoicePreset(
+            teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID
+          );
+          const isSingleShotGeminiVoice = activeVoicePreset.provider === 'gemini';
+          const bufferedGeminiClauses: string[] = [];
+          let flushedGeminiVoice = false;
+
+          const flushGeminiVoiceIfReady = () => {
+            if (flushedGeminiVoice || bufferedGeminiClauses.length === 0) return;
+            flushedGeminiVoice = true;
+            const targetId = ensureStreamMsgId();
+            const merged = bufferedGeminiClauses.join(' ').replace(/\s+/g, ' ').trim();
+            if (merged) {
+              streamedVoiceClauses += 1;
+              enqueueTutorVoiceClause(targetId, merged);
+            }
+          };
+
           const processNdLine = (line: string) => {
             const trimmed = line.trim();
             if (!trimmed) return;
@@ -1384,7 +1413,6 @@ export function ExamStudio({
             if (!mountedRef.current || controller.signal.aborted) return;
 
             if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
-              // Real-time streaming speech: start speaking Sentence 1 IMMEDIATELY while whiteboard notes stream!
               if (
                 params.recordInChat &&
                 teacherSettings.voiceEnabled &&
@@ -1392,11 +1420,18 @@ export function ExamStudio({
               ) {
                 setThinking(false);
                 setAvatarEmotion('explaining');
-                const targetId = ensureStreamMsgId();
-                streamedVoiceClauses += 1;
-                enqueueTutorVoiceClause(targetId, ev.text);
+                if (isSingleShotGeminiVoice) {
+                  bufferedGeminiClauses.push(ev.text.trim());
+                } else {
+                  const targetId = ensureStreamMsgId();
+                  streamedVoiceClauses += 1;
+                  enqueueTutorVoiceClause(targetId, ev.text);
+                }
               }
             } else if (ev.type === 'delta' && typeof ev.text === 'string' && ev.text) {
+              if (isSingleShotGeminiVoice) {
+                flushGeminiVoiceIfReady();
+              }
               streamedText += ev.text;
               setThinking(false);
               setAvatarEmotion('explaining');
@@ -1408,6 +1443,9 @@ export function ExamStudio({
                 );
               }
             } else if (ev.type === 'done') {
+              if (isSingleShotGeminiVoice) {
+                flushGeminiVoiceIfReady();
+              }
               finalData = {
                 actions: Array.isArray(ev.actions) ? (ev.actions as TeachingAction[]) : [],
                 summaryText: typeof ev.summaryText === 'string' ? ev.summaryText : '',
@@ -1588,6 +1626,7 @@ export function ExamStudio({
       teacherSettings.localEndpoint,
       teacherSettings.localModel,
       teacherSettings.voiceEnabled,
+      teacherSettings.tutorVoiceId,
       learnerProfile,
       activePdfPage,
       ocrPagesText,
@@ -2393,21 +2432,6 @@ export function ExamStudio({
     [exam.questions, answers]
   );
 
-  const statusDotColor =
-    connStatus?.activeProvider === 'gemini' ||
-    connStatus?.activeProvider === 'antigravity_local' ||
-    connStatus?.activeProvider === 'local_openai'
-      ? '#16A34A'
-      : '#D97706';
-
-  const statusShortLabel =
-    connStatus?.activeProvider === 'gemini'
-      ? 'Gemini AI'
-      : connStatus?.activeProvider === 'local_openai' ||
-          connStatus?.activeProvider === 'antigravity_local'
-        ? 'Local AI'
-        : 'Cài đặt AI';
-
   const handleExtractedInfo = useCallback((info: PdfExtractedInfo) => {
     setPdfInfo(info);
   }, []);
@@ -2416,7 +2440,6 @@ export function ExamStudio({
     setActivePdfPage(page);
   }, []);
 
-  const totalDeskMarks = wordAnnotations.length + studentHighlights.length;
   const latestTeacherMsg = useMemo(() => {
     for (let i = chatMessages.length - 1; i >= 0; i--) {
       if (chatMessages[i].role === 'teacher') return chatMessages[i];
@@ -2811,11 +2834,6 @@ export function ExamStudio({
                     <span className="text-xs font-bold block leading-tight" style={{ color: persona.accentColor }}>
                       {persona.name}
                     </span>
-                    {mode !== 'mock' && totalDeskMarks > 0 && (
-                      <span className="text-[10px]" style={{ color: 'var(--text3)' }}>
-                        Đang thấy {totalDeskMarks} dấu trên đề
-                      </span>
-                    )}
                   </div>
                 </div>
 
@@ -2849,17 +2867,6 @@ export function ExamStudio({
                     )}
                     {teacherSettings.voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}
                   </button>
-
-                  <span
-                    className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-1 rounded-lg border select-none"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                    title="Cô My đang trực tuyến"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
-                    {statusShortLabel === 'Cài đặt AI' || /Gemini|AI/i.test(statusShortLabel)
-                      ? 'Trực tuyến'
-                      : statusShortLabel}
-                  </span>
                 </div>
               </div>
 

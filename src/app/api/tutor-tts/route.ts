@@ -7,17 +7,31 @@ import {
 } from '@/lib/bilingual-voice-synth';
 import { synthesizeEdgeNeuralSpeech } from '@/lib/edge-tts-pool';
 import {
+  fetchGeminiApi,
+  markGeminiKeyCooldown,
+  resolveSharedGeminiApiKey,
+} from '@/lib/gemini-key-pool.server';
+import {
   getClientIp,
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { findTutorVoicePreset } from '@/lib/tutor-voices';
 
 export const runtime = 'nodejs';
-export const maxDuration = 25;
+export const maxDuration = 30;
 
-const tutorTtsCache = new TtlLruCache<Uint8Array>(220, 6 * 60 * 60 * 1000);
+const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+
+interface CachedTtsAudio {
+  bytes: Uint8Array;
+  contentType: string;
+  provider: 'gemini-tts' | 'edge-neural';
+}
+
+const tutorTtsCache = new TtlLruCache<CachedTtsAudio>(220, 6 * 60 * 60 * 1000);
 const segmentTtsCache = new TtlLruCache<Uint8Array>(400, 6 * 60 * 60 * 1000);
 const tutorTtsLimiter = new SlidingWindowRateLimiter(120, 60_000);
 
@@ -27,6 +41,132 @@ function cleanSpeechPreservingEnTags(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 1400);
+}
+
+function wrapPcm16MonoToWav(pcm: Uint8Array, sampleRate = 24000): Uint8Array {
+  const header = Buffer.alloc(44);
+  const dataSize = pcm.byteLength;
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + dataSize, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(dataSize, 40);
+  return new Uint8Array(Buffer.concat([header, Buffer.from(pcm)]));
+}
+
+async function synthesizeGeminiHumanVoice(params: {
+  text: string;
+  voiceName: string;
+  rate: number;
+  headers: Headers;
+  userId: string;
+  username: string;
+  signal: AbortSignal;
+}): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  const keyRes = await resolveSharedGeminiApiKey(params.headers);
+  if (!keyRes.apiKey || keyRes.invalidHeaderKey) return null;
+
+  const plainText = params.text.replace(/<\/?en>/gi, '').replace(/\s+/g, ' ').trim();
+  if (!plainText) return null;
+
+  const speedHint =
+    params.rate <= 0.94
+      ? 'nói chậm rãi, thong thả hơn bình thường'
+      : params.rate >= 1.06
+        ? 'nói gọn nhanh hơn một chút nhưng vẫn rõ chữ'
+        : 'nói tốc độ tự nhiên vừa phải';
+
+  const promptText =
+    `Đọc đúng nguyên văn nội dung dưới đây bằng giọng nữ giáo viên người Việt Nam nói chuyện tự nhiên như người thật, bình tĩnh, rõ chữ (${speedHint}); riêng các từ/cụm tiếng Anh thì đọc chậm rãi và rõ âm hơn tiếng Việt một chút, không thêm bớt chữ:\n${plainText}`;
+
+  const startedAt = Date.now();
+  const timeoutCtrl = new AbortController();
+  const timer = setTimeout(() => timeoutCtrl.abort(), 16_000);
+  const combinedSignal = AbortSignal.any([params.signal, timeoutCtrl.signal]);
+
+  try {
+    const res = await fetchGeminiApi({
+      model: GEMINI_TTS_MODEL,
+      apiKey: keyRes.apiKey,
+      bearerToken: keyRes.cloudBearerToken,
+      signal: combinedSignal,
+      body: {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: params.voiceName },
+            },
+          },
+        },
+      },
+    });
+
+    if (!res.ok) {
+      if (keyRes.keyId) markGeminiKeyCooldown(keyRes.keyId, res.status);
+      return null;
+    }
+
+    const json = (await res.json().catch(() => null)) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
+      usageMetadata?: unknown;
+    } | null;
+
+    const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    if (!inline?.data) return null;
+
+    const rawBytes = new Uint8Array(Buffer.from(inline.data, 'base64'));
+    if (rawBytes.byteLength < 1024) return null;
+
+    const mime = String(inline.mimeType || 'audio/wav').toLowerCase();
+    let finalBytes: Uint8Array = rawBytes;
+    let contentType = 'audio/wav';
+    if (mime.includes('audio/l16') || mime.includes('pcm')) {
+      const rateMatch = mime.match(/rate=(\d+)/);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+      finalBytes = wrapPcm16MonoToWav(rawBytes, sampleRate);
+      contentType = 'audio/wav';
+    } else if (mime.includes('mpeg') || mime.includes('mp3')) {
+      contentType = 'audio/mpeg';
+    } else if (mime.includes('wav')) {
+      contentType = 'audio/wav';
+    }
+
+    const usage = extractGeminiUsageMetadata(json);
+    if (usage) {
+      void recordAiTokenUsage({
+        userId: params.userId,
+        username: params.username,
+        endpoint: 'exam-tutor',
+        model: GEMINI_TTS_MODEL,
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+        totalTokens: usage.totalTokens,
+        latencyMs: Date.now() - startedAt,
+      });
+    }
+
+    return { bytes: finalBytes, contentType };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function synthSingleSegment(params: {
@@ -111,34 +251,64 @@ export async function POST(request: NextRequest) {
   const cacheKey = crypto
     .createHash('sha1')
     .update(
-      `${preset.id}|${numericRate}|${preset.defaultRateOffset}|${preset.enRateOffset ?? -10}|${preset.viPitchHz ?? 0}|${rawText}`
+      `${preset.id}|${preset.provider || 'edge'}|${preset.geminiVoiceName || ''}|${numericRate}|${preset.defaultRateOffset}|${preset.enRateOffset ?? -10}|${preset.viPitchHz ?? 0}|${rawText}`
     )
     .digest('hex');
 
-  const voiceHeaders = {
+  const baseVoiceHeaders = {
     'X-WordNest-Voice-Preset': preset.id,
-    'X-WordNest-Voice-VI': preset.viVoiceId || preset.id,
-    'X-WordNest-Voice-EN': preset.enVoiceId || preset.id,
+    'X-WordNest-Voice-VI': preset.geminiVoiceName || preset.viVoiceId || preset.id,
+    'X-WordNest-Voice-EN': preset.geminiVoiceName || preset.enVoiceId || preset.id,
     'X-WordNest-Voice-Pitch-VI': String(preset.viPitchHz ?? 0),
     'X-WordNest-Voice-Rate-EN': String(preset.enRateOffset ?? -10),
   };
 
   const cached = tutorTtsCache.get(cacheKey);
   if (cached) {
-    return new NextResponse(Buffer.from(cached), {
+    return new NextResponse(Buffer.from(cached.bytes), {
       status: 200,
       headers: {
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': cached.contentType,
         'Cache-Control': 'private, max-age=3600',
         'X-WordNest-TTS-Cache': 'HIT',
-        ...voiceHeaders,
+        'X-WordNest-TTS-Provider': cached.provider,
+        ...baseVoiceHeaders,
       },
     });
   }
 
-  let audioBytes: Uint8Array | null = null;
+  // 1. Primary path for Gemini 3.8 Flash Lite TTS human voices (e.g. Cô My · Aoede)
+  if (preset.provider === 'gemini' && preset.geminiVoiceName) {
+    const geminiAudio = await synthesizeGeminiHumanVoice({
+      text: rawText,
+      voiceName: preset.geminiVoiceName,
+      rate: numericRate,
+      headers: request.headers,
+      userId: auth.user.id,
+      username: auth.user.username,
+      signal: request.signal,
+    });
+    if (geminiAudio) {
+      tutorTtsCache.set(cacheKey, {
+        bytes: geminiAudio.bytes,
+        contentType: geminiAudio.contentType,
+        provider: 'gemini-tts',
+      });
+      return new NextResponse(Buffer.from(geminiAudio.bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': geminiAudio.contentType,
+          'Cache-Control': 'private, max-age=3600',
+          'X-WordNest-TTS-Cache': 'MISS',
+          'X-WordNest-TTS-Provider': 'gemini-tts',
+          ...baseVoiceHeaders,
+        },
+      });
+    }
+  }
 
-  // Dual-Voice Hybrid Mode (default: Cô My · Hoài My Tươi Sáng +5Hz VI + Ava -10% EN)
+  // 2. Edge Neural TTS (direct choice for 0-token presets OR automatic resilient fallback)
+  let audioBytes: Uint8Array | null = null;
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
     const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
@@ -147,7 +317,6 @@ export async function POST(request: NextRequest) {
       if (request.signal.aborted) break;
       const isEn = seg.lang === 'en';
       const voice = isEn ? preset.enVoiceId : preset.viVoiceId;
-      // CRITICAL: Pass xml:lang="vi-VN" for Vietnamese segments so multilingual voices NEVER slip into English phonetics!
       const bytes = await synthSingleSegment({
         text: seg.text,
         voice,
@@ -185,7 +354,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  tutorTtsCache.set(cacheKey, audioBytes);
+  tutorTtsCache.set(cacheKey, {
+    bytes: audioBytes,
+    contentType: 'audio/mpeg',
+    provider: 'edge-neural',
+  });
 
   return new NextResponse(Buffer.from(audioBytes), {
     status: 200,
@@ -193,7 +366,8 @@ export async function POST(request: NextRequest) {
       'Content-Type': 'audio/mpeg',
       'Cache-Control': 'private, max-age=3600',
       'X-WordNest-TTS-Cache': 'MISS',
-      ...voiceHeaders,
+      'X-WordNest-TTS-Provider': 'edge-neural',
+      ...baseVoiceHeaders,
     },
   });
 }

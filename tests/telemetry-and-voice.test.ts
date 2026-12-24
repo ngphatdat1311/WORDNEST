@@ -104,47 +104,47 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
     assert.equal(mergedSame.byteLength, a.byteLength + b.byteLength);
   });
 
-  it('defaults to Cô My (Hoài My Tươi Sáng +5Hz VI) + Ava (-10% EN slower than VI) and forcibly migrates legacy sessions & cloud backups', () => {
-    assert.equal(DEFAULT_TUTOR_VOICE_ID, 'hybrid-hoaimy-bright-vi-ava-en');
+  it('defaults to Cô My (Gemini 3.8 TTS Aoede natural voice + Hoài My/Ava fallback) and forcibly migrates legacy sessions & cloud backups', () => {
+    assert.equal(DEFAULT_TUTOR_VOICE_ID, 'gemini-aoede-co-my');
     const preset = findTutorVoicePreset(DEFAULT_TUTOR_VOICE_ID);
+    assert.equal(preset.provider, 'gemini');
+    assert.equal(preset.geminiVoiceName, 'Aoede');
     assert.equal(preset.viVoiceId, 'vi-VN-HoaiMyNeural');
-    assert.equal(preset.viPitchHz, 5);
     assert.equal(preset.enVoiceId, 'en-US-AvaMultilingualNeural');
-    assert.equal(preset.switchPauseMs, 85);
-    assert.equal(preset.defaultRateOffset, 14);
-    assert.equal(preset.enRateOffset, -10);
     assert.ok(
       (preset.enRateOffset ?? 0) < preset.defaultRateOffset,
-      'English speaking rate must be slower and clearer than Vietnamese'
+      'Fallback English speaking rate must be slower and clearer than Vietnamese'
     );
 
-    // Existing v2.13.4 localStorage session on Emma MUST migrate once to Cô My (Hoài My Tươi Sáng)
-    const migratedFromEmma = migrateTeacherSettingsVoice({
-      tutorVoiceId: 'hybrid-emma-vi-ava-en',
-      voiceEnabled: true,
-      voicePresetV2113: true,
-    });
-    assert.equal(migratedFromEmma.tutorVoiceId, 'hybrid-hoaimy-bright-vi-ava-en');
-    assert.equal(migratedFromEmma.voiceEnabled, true);
-    assert.equal(migratedFromEmma.voicePresetV2135, true);
-
-    // Post-migration manual choice is respected
-    const manualChoice = migrateTeacherSettingsVoice({
-      tutorVoiceId: 'hybrid-hoaimy-warm-vi-ava-en',
+    // Existing v2.13.5 localStorage session on Hoài My MUST migrate once to Cô My (Aoede)
+    const migrated = migrateTeacherSettingsVoice({
+      tutorVoiceId: 'hybrid-hoaimy-bright-vi-ava-en',
       voiceEnabled: true,
       voicePresetV2113: true,
       voicePresetV2135: true,
     });
-    assert.equal(manualChoice.tutorVoiceId, 'hybrid-hoaimy-warm-vi-ava-en');
+    assert.equal(migrated.tutorVoiceId, 'gemini-aoede-co-my');
+    assert.equal(migrated.voiceEnabled, true);
+    assert.equal(migrated.voicePresetV2136, true);
 
-    // Old Cloudflare D1 backup holding hybrid-brian-vi-ava-en or hybrid-emma-vi-ava-en must migrate to Cô My
+    // Post-migration manual choice is respected
+    const manualChoice = migrateTeacherSettingsVoice({
+      tutorVoiceId: 'gemini-sulafat-co-my',
+      voiceEnabled: true,
+      voicePresetV2113: true,
+      voicePresetV2135: true,
+      voicePresetV2136: true,
+    });
+    assert.equal(manualChoice.tutorVoiceId, 'gemini-sulafat-co-my');
+
+    // Old Cloudflare D1 backup must migrate to Cô My Aoede
     const mergedBackup = mergeWordNestBackups(
       {
-        version: '2.13.4',
+        version: '2.13.5',
         exportedAt: new Date().toISOString(),
         words: [],
         folders: [],
-        teacherSettings: { tutorVoiceId: 'hybrid-emma-vi-ava-en', voicePresetV2113: true },
+        teacherSettings: { tutorVoiceId: 'hybrid-hoaimy-bright-vi-ava-en', voicePresetV2135: true },
       },
       {
         version: '2.8.2',
@@ -154,8 +154,8 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
         teacherSettings: { tutorVoiceId: 'hybrid-brian-vi-ava-en' },
       }
     );
-    assert.equal(mergedBackup.teacherSettings?.tutorVoiceId, 'hybrid-hoaimy-bright-vi-ava-en');
-    assert.equal(mergedBackup.teacherSettings?.voicePresetV2135, true);
+    assert.equal(mergedBackup.teacherSettings?.tutorVoiceId, 'gemini-aoede-co-my');
+    assert.equal(mergedBackup.teacherSettings?.voicePresetV2136, true);
   });
 
   it('normalizes grammar shorthand, drops dangling particles after <en>, trims dead MPEG-2 padding, and never splits inside <en>', () => {

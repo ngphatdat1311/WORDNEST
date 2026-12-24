@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.6] - 2026-12-24
+
+- **Giọng Nữ Người Thật Cô My · Aoede (Gemini 3.8 TTS), Bỏ Câu Đệm Kiểu AI & Tối Ưu Giao Diện Không Gian Học Tập Trọng Tâm ([`tutor-voices.ts`](src/lib/tutor-voices.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`FlashcardView.tsx`](src/components/FlashcardView.tsx), [`HomeView.tsx`](src/components/HomeView.tsx), [`ExamView.tsx`](src/components/ExamView.tsx), [`QuizView.tsx`](src/components/QuizView.tsx), [`SpellingView.tsx`](src/components/SpellingView.tsx))**:
+  - **Giọng giảng mặc định mới `gemini-aoede-co-my` (Cô My · Aoede qua `gemini-3.8-flash-lite-tts`)**: ngữ điệu nữ tự nhiên như người thật, tiếng Anh đọc chậm và rõ âm hơn tiếng Việt, ghép phát liền mạch 1 lượt duy nhất (cache 6 giờ giúp nghe lại 0 token) và tự động dự phòng mượt về Edge Neural (`Hoài My +5Hz` / `Ava -10%`) khi cần; bổ sung thêm 4 giọng nữ tự nhiên (`Sulafat`, `Kore`, `Leda`, `Despina`) trong Cài đặt.
+  - **Lời giảng thẳng trọng tâm, bỏ hẳn văn mẫu AI**: cấm các câu đệm/chúc sáo rỗng ("vâng", "chúc bạn học tốt/năng suất", "tuyệt vời", "cố lên nhé"), chốt gọn 3–4 câu đúng ý rồi dừng dứt khoát.
+  - **Tinh gọn toàn bộ giao diện học tập**: dọn sạch 2 khung banner che mặt trước Flashcard (chỉ giữ từ vựng, phiên âm, loại từ và nút loa; đưa nút gợi ý Cô My sang mặt sau khi lật thẻ), bỏ các dòng hướng dẫn thừa và nhãn trạng thái rườm rà ở Trang chủ, Luyện đề, Phòng thi, Quiz và Chính tả.
+
 ## [2.13.5] - 2026-12-24
 
 - **Ra Mắt Cô My · Giọng Nữ Thuần Việt Hoài My Tươi Sáng + Tiếng Anh Ava Đọc Chậm Rõ & Tinh Chỉnh Độ Dài Giảng Gọn Vừa Tai ([`tutor-voices.ts`](src/lib/tutor-voices.ts), [`edge-tts-pool.ts`](src/lib/edge-tts-pool.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`TeacherAvatar.tsx`](src/components/exam/TeacherAvatar.tsx), [`exam-catalog.ts`](src/lib/exam-catalog.ts))**:

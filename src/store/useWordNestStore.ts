@@ -1059,6 +1059,7 @@ export const useWordNestStore = create<WordNestState>()(
             ...patch,
             voicePresetV2113: true,
             voicePresetV2135: true,
+            voicePresetV2136: true,
           },
         }));
       },

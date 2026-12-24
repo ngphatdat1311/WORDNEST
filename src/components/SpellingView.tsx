@@ -247,15 +247,9 @@ export function SpellingView() {
   const hasAvailableWords = words.some((w) => !w.suspended);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      {/* Header with dedicated Restart button (separated from stat cards!) */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Luyện Chính Tả</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            Nghe phát âm hoặc đọc gợi ý — từ trong câu ví dụ đã được tự động che kín.
-          </p>
-        </div>
+    <div className="max-w-2xl mx-auto space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-serif-display text-2xl font-semibold">Luyện Chính Tả</h1>
         <button
           type="button"
           onClick={() => {

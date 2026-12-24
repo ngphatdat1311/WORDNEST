@@ -29,7 +29,7 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
 
 ## 2. Quy Ước Cố Định Về Giáo Viên & Giao Diện
 
-- **Tên giáo viên & Giọng giảng:** Luôn là **Cô My** — giọng nữ mặc định **`hybrid-hoaimy-bright-vi-ava-en`** (Hoài My Tươi Sáng `+14%`, `+5Hz` tiếng Việt thuần rõ chữ + Ava Mỹ đọc chậm `-10%` cho tiếng Anh; lời giảng `<voice>` gọn vừa 4–5 câu ~20–30 giây), đồng thời giữ giọng đọc từ vựng chuẩn tại `/api/tts`.
+- **Tên giáo viên & Giọng giảng:** Luôn là **Cô My** — giọng nữ mặc định **`gemini-aoede-co-my`** (`Aoede` qua `gemini-3.8-flash-lite-tts` tự nhiên như người thật, tự động dự phòng về Hoài My Tươi Sáng `+5Hz` + Ava `-10%`; lời giảng `<voice>` gọn thẳng trọng tâm 3–4 câu ~18–25 giây, cấm các câu đệm kiểu AI như "vâng", "chúc bạn học tốt", "tuyệt vời"), đồng thời giữ giọng đọc từ vựng chuẩn tại `/api/tts`.
 - **Quyền thêm/xóa đề:** Chỉ Admin (qua chat với Antigravity) mới thêm/xóa đề thư viện; **không** hiện nút upload PDF hay nút xóa trên đề thư viện cho người dùng cuối.
 - **Tài liệu chi tiết:** Xem thêm `docs/EXAM_INTEGRATION_GUIDE.md`.
 
