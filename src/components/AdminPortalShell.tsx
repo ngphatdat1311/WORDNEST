@@ -159,6 +159,11 @@ export function AdminPortalShell({
   // Admin-only 2FA Authenticator modal
   const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
 
+  // Quick Cloudflare D1 Desktop Connector
+  const [d1UrlInput, setD1UrlInput] = useState('');
+  const [d1SecretInput, setD1SecretInput] = useState('');
+  const [connectingD1, setConnectingD1] = useState(false);
+
   // Database explorer
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [jsonLoading, setJsonLoading] = useState(false);
@@ -545,6 +550,34 @@ export function AdminPortalShell({
       await refreshAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi xóa Key.', 'error');
+    }
+  };
+
+  const handleConnectD1 = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!d1UrlInput.trim() || !d1SecretInput.trim()) return;
+    setConnectingD1(true);
+    try {
+      const res = await fetch('/api/admin/d1-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workerUrl: d1UrlInput.trim(),
+          workerSecret: d1SecretInput.trim(),
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; usersCount?: number; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Không thể kết nối Cloudflare D1.');
+      setD1SecretInput('');
+      showToast(
+        `Đã kết nối Cloudflare D1 thành công (${data.usersCount ?? 0} tài khoản)! Đang tải lại kho Key & DB...`,
+        'success'
+      );
+      await refreshAll();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Lỗi kết nối Cloudflare D1.', 'error');
+    } finally {
+      setConnectingD1(false);
     }
   };
 
@@ -1819,14 +1852,66 @@ npx wrangler deploy`;
               ) : (
                 <>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    Hiện đang chạy Local DB (data/wordnest-auth-db.json). Để chuyển sang Cloudflare D1 miễn phí 5GB không ngủ đông, chạy 6 lệnh dưới đây rồi thêm WORDNEST_D1_WORKER_URL &amp; WORDNEST_D1_API_SECRET vào .env.local:
+                    Ứng dụng Desktop đang chạy ở chế độ <strong>Local DB</strong> nên chưa thấy các tài khoản và cụm Gemini API Key trên Cloudflare D1. Dán <strong>Worker URL</strong> và <strong>Worker Secret</strong> bên dưới để kết nối trực tiếp vào Cloudflare D1 ngay lập tức:
                   </p>
-                  <pre
-                    className="rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  <form
+                    onSubmit={handleConnectD1}
+                    className="rounded-xl border p-3 space-y-2.5"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >
-                    {d1Commands}
-                  </pre>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Cloudflare D1 Worker URL
+                      </label>
+                      <input
+                        type="url"
+                        required
+                        value={d1UrlInput}
+                        onChange={(e) => setD1UrlInput(e.target.value)}
+                        placeholder="https://wordnest-d1-api.<subdomain>.workers.dev"
+                        className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
+                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Worker Secret (X-WordNest-Worker-Secret)
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        value={d1SecretInput}
+                        onChange={(e) => setD1SecretInput(e.target.value)}
+                        placeholder="Nhập WORDNEST_D1_API_SECRET"
+                        className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
+                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={connectingD1}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {connectingD1 ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Cloud className="w-3.5 h-3.5" />
+                      )}
+                      {connectingD1 ? 'Đang kiểm tra & kết nối...' : 'Kết nối Cloudflare D1 ngay'}
+                    </button>
+                  </form>
+                  <details className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    <summary className="cursor-pointer font-semibold hover:opacity-80">
+                      Hoặc xem hướng dẫn tạo mới Worker bằng Wrangler CLI
+                    </summary>
+                    <pre
+                      className="mt-2 rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {d1Commands}
+                    </pre>
+                  </details>
                 </>
               )}
             </div>

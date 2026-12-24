@@ -764,6 +764,58 @@ function waitForServer(url, timeoutMs = 20000, signal) {
   });
 }
 
+const RUNTIME_ENV_ALLOWLIST = new Set([
+  'WORDNEST_D1_WORKER_URL',
+  'WORDNEST_D1_API_SECRET',
+  'WORDNEST_SESSION_SECRET',
+  'WORDNEST_ADMIN_PASSWORD',
+  'GEMINI_API_KEY',
+  'TRUSTED_PROXY_HEADER',
+]);
+
+function parseRuntimeEnvFile(filePath) {
+  const out = {};
+  try {
+    if (!fs.existsSync(filePath)) return out;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq <= 0) continue;
+      const key = trimmed.slice(0, eq).trim();
+      if (!RUNTIME_ENV_ALLOWLIST.has(key)) continue;
+      let val = trimmed.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (val) out[key] = val;
+    }
+  } catch {
+    // Ignore unreadable runtime env file cleanly
+  }
+  return out;
+}
+
+function loadDesktopRuntimeEnv(userDataDir) {
+  const merged = {};
+  const candidates = [path.join(userDataDir, 'wordnest.env')];
+  if (!app.isPackaged) {
+    candidates.unshift(path.join(__dirname, '..', '.env.local'));
+  }
+  for (const candidate of candidates) {
+    Object.assign(merged, parseRuntimeEnvFile(candidate));
+  }
+  // Never override explicit process.env values (preserves test isolation & operator CLI overrides)
+  const effective = {};
+  for (const [k, v] of Object.entries(merged)) {
+    if (process.env[k] === undefined) {
+      effective[k] = v;
+    }
+  }
+  return effective;
+}
+
 async function startEmbeddedServer() {
   const safeDevUrl = getSafeDevUrl();
   if (safeDevUrl) {
@@ -797,19 +849,23 @@ async function startEmbeddedServer() {
     activeServerPort = port;
     const url = `http://127.0.0.1:${port}`;
 
+    const userDataDir = app.getPath('userData');
+    const desktopRuntimeEnv = loadDesktopRuntimeEnv(userDataDir);
+
     // Ignore stdout so an undrained stdout pipe can NEVER deadlock the embedded server
     // Use the LSUIElement Helper binary on macOS so no stray black `exec` icon appears in the Dock
     serverProcess = spawn(resolveEmbeddedNodeExecPath(), [serverEntry], {
       cwd: standaloneDir,
       windowsHide: true,
       env: {
+        ...desktopRuntimeEnv,
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
         NODE_ENV: 'production',
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
         WORDNEST_BRIDGE_TOKEN: BRIDGE_SESSION_TOKEN,
-        WORDNEST_DATA_DIR: path.join(app.getPath('userData'), 'auth-data'),
+        WORDNEST_DATA_DIR: path.join(userDataDir, 'auth-data'),
       },
       stdio: ['ignore', 'ignore', 'pipe'],
     });

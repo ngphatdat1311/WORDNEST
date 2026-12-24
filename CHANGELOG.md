@@ -10,6 +10,18 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.0] - 2026-12-24
+
+- **Bảo Mật 2 Lớp Admin (Authenticator 2FA) & Kho Prompt Gen Đề AI ([`admin-totp.server.ts`](src/lib/admin-totp.server.ts), [`AdminTwoFactorModal.tsx`](src/components/admin/AdminTwoFactorModal.tsx), [`AdminAiPromptPanel.tsx`](src/components/admin/AdminAiPromptPanel.tsx))**:
+  - Bổ sung xác thực 2 lớp **TOTP 6 số chuẩn RFC 6238** (tương thích Google Authenticator, Microsoft Authenticator, Authy) **dành riêng cho tài khoản Admin** — quét mã QR offline, kèm **8 mã dự phòng dùng 1 lần**, chống dùng lại mã và giới hạn tốc độ brute-force. Tài khoản học viên không bị ảnh hưởng.
+  - Thêm tab **`Prompt Gen Đề AI`** ngay trong Cổng Admin để chọn nhanh 4 mức Level TOEIC, số thứ tự bộ đề, phạm vi (LC/RC/Full) và copy prompt 1 chạm dán sang phiên Antigravity mới.
+- **Kết Nối Trực Tiếp Cloudflare D1 Trên Ứng Dụng Desktop ([`electron/main.js`](electron/main.js), [`/api/admin/d1-config`](src/app/api/admin/d1-config/route.ts))**:
+  - Ứng dụng Desktop tự nạp cấu hình bảo mật từ `<userData>/wordnest.env` (quyền `0600`) và cho phép Admin kết nối trực tiếp Cloudflare D1 ngay trong tab **Cloudflare D1 & Nhật ký** để đồng bộ ngay cụm Gemini Pro API Keys dùng chung và toàn bộ tài khoản học viên.
+- **Tách Rõ "Đề Sách Gốc" vs "Đề AI Biên Soạn" (4 Mức Level TOEIC) ([`ExamView.tsx`](src/components/ExamView.tsx), [`ai-generated-exams.ts`](src/lib/ai-generated-exams.ts))**:
+  - Thêm bộ chuyển nguồn **`Tất cả nguồn` · `Đề sách gốc` · `Đề AI biên soạn`** kèm lọc 4 mức Level (`450–550`, `600–700`, `750–850`, `850–990`), bộ công cụ xuất PDF duyệt đề chuẩn in ấn và tổng hợp Audio Listening 4 chất giọng Mỹ · Anh · Úc · Canada.
+- **Rà Soát & Gia Cố Toàn Diện 6 Đợt (Hệ Thống · AI · Kho Đề · Giao Diện)**:
+  - Nâng cấp độ tin cậy xoay vòng Gemini Key Pool, chống lỗi hiển thị markdown thô của Thầy Tấn Tài, khắc phục thanh tiêu đề Mobile bị cắt nút trong phòng thi, thay mới 13 ảnh Part 1 bị cắt sót của ETS 2024/YBM Vol 3 và làm sạch 100% file đề LaTeX (Kho đề `2026.12.24-2`).
+
 ## [2.12.0] - 2026-12-23
 
 - **Đấu Trường Game Từ Vựng — 6 Tựa Game Hot Trend Học Từ Vựng Chuyên Sâu ([`VocabArcadeView.tsx`](src/components/VocabArcadeView.tsx), [`vocab-arcade.ts`](src/lib/vocab-arcade.ts))**:
