@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.7] - 2026-12-24
+
+- **Sửa Triệt Để Lỗi Giọng Aoede Tự Giới Thiệu Đầu Câu, Tăng Tốc Phát Giọng Nhanh Gấp Đôi, Đọc Nguyên Câu Đáp Án Đề Nghe & Nâng Cấp Chat AI Tự Nhiên ([`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**:
+  - **Sửa lỗi giọng Aoede tự giới thiệu ở đầu clip**: gửi nguyên văn lời giảng thuần túy cho `gemini-3.8-flash-lite-tts` (bỏ hẳn câu lệnh hướng dẫn tiếng Việt bên trong `contents`), giúp Cô My vào thẳng chữ đầu tiên, giảm gần một nửa dung lượng WAV và thời gian tổng hợp.
+  - **Tối ưu tốc độ Chat & Voice (pipeline 2 chặng)**: tách phát ngay Câu 1 ngay khi vừa stream xong (~0,5 giây) trong khi phần còn lại tải trước song song (giảm thời gian chờ nghe từ ~7–9 giây xuống ~3 giây), thu gọn lời giảng `<voice>` xuống 2–3 câu tự nhiên đời thường (~12–18 giây), bổ sung nút **Dừng trả lời** ngay trên ô nhập chat.
+  - **Đề Nghe (Listening Part 1–4)**: bắt buộc Cô My đọc to nguyên câu/cụm tiếng Anh của đáp án đúng kèm nghĩa tiếng Việt ngay trong lời giảng nói để học viên nghe rõ đáp án nói gì.
+
 ## [2.13.6] - 2026-12-24
 
 - **Giọng Nữ Người Thật Cô My · Aoede (Gemini 3.8 TTS), Bỏ Câu Đệm Kiểu AI & Tối Ưu Giao Diện Không Gian Học Tập Trọng Tâm ([`tutor-voices.ts`](src/lib/tutor-voices.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`FlashcardView.tsx`](src/components/FlashcardView.tsx), [`HomeView.tsx`](src/components/HomeView.tsx), [`ExamView.tsx`](src/components/ExamView.tsx), [`QuizView.tsx`](src/components/QuizView.tsx), [`SpellingView.tsx`](src/components/SpellingView.tsx))**:

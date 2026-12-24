@@ -71,102 +71,106 @@ async function synthesizeGeminiHumanVoice(params: {
   username: string;
   signal: AbortSignal;
 }): Promise<{ bytes: Uint8Array; contentType: string } | null> {
-  const keyRes = await resolveSharedGeminiApiKey(params.headers);
-  if (!keyRes.apiKey || keyRes.invalidHeaderKey) return null;
-
-  const plainText = params.text.replace(/<\/?en>/gi, '').replace(/\s+/g, ' ').trim();
+  const plainText = params.text
+    .replace(/<\/?en>/gi, '')
+    .replace(/[*_`#~•]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!plainText) return null;
 
-  const speedHint =
-    params.rate <= 0.94
-      ? 'nói chậm rãi, thong thả hơn bình thường'
-      : params.rate >= 1.06
-        ? 'nói gọn nhanh hơn một chút nhưng vẫn rõ chữ'
-        : 'nói tốc độ tự nhiên vừa phải';
+  // CRITICAL: Send ONLY pure verbatim text to gemini-3.8-flash-lite-tts!
+  // Passing instruction prose inside `contents` causes the TTS model to speak/act out an intro.
+  // Retry up to 2 keys on HTTP 429 so a rate-limited key rotates immediately to the next healthy key.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (params.signal.aborted) return null;
+    const keyRes = await resolveSharedGeminiApiKey(params.headers);
+    if (!keyRes.apiKey || keyRes.invalidHeaderKey) return null;
 
-  const promptText =
-    `Đọc đúng nguyên văn nội dung dưới đây bằng giọng nữ giáo viên người Việt Nam nói chuyện tự nhiên như người thật, bình tĩnh, rõ chữ (${speedHint}); riêng các từ/cụm tiếng Anh thì đọc chậm rãi và rõ âm hơn tiếng Việt một chút, không thêm bớt chữ:\n${plainText}`;
+    const startedAt = Date.now();
+    const timeoutCtrl = new AbortController();
+    const timer = setTimeout(() => timeoutCtrl.abort(), 8_500);
+    const combinedSignal = AbortSignal.any([params.signal, timeoutCtrl.signal]);
 
-  const startedAt = Date.now();
-  const timeoutCtrl = new AbortController();
-  const timer = setTimeout(() => timeoutCtrl.abort(), 16_000);
-  const combinedSignal = AbortSignal.any([params.signal, timeoutCtrl.signal]);
-
-  try {
-    const res = await fetchGeminiApi({
-      model: GEMINI_TTS_MODEL,
-      apiKey: keyRes.apiKey,
-      bearerToken: keyRes.cloudBearerToken,
-      signal: combinedSignal,
-      body: {
-        contents: [{ parts: [{ text: promptText }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: params.voiceName },
+    try {
+      const res = await fetchGeminiApi({
+        model: GEMINI_TTS_MODEL,
+        apiKey: keyRes.apiKey,
+        bearerToken: keyRes.cloudBearerToken,
+        signal: combinedSignal,
+        body: {
+          contents: [{ parts: [{ text: plainText }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: params.voiceName },
+              },
             },
           },
         },
-      },
-    });
-
-    if (!res.ok) {
-      if (keyRes.keyId) markGeminiKeyCooldown(keyRes.keyId, res.status);
-      return null;
-    }
-
-    const json = (await res.json().catch(() => null)) as {
-      candidates?: Array<{
-        content?: {
-          parts?: Array<{
-            inlineData?: { mimeType?: string; data?: string };
-          }>;
-        };
-      }>;
-      usageMetadata?: unknown;
-    } | null;
-
-    const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-    if (!inline?.data) return null;
-
-    const rawBytes = new Uint8Array(Buffer.from(inline.data, 'base64'));
-    if (rawBytes.byteLength < 1024) return null;
-
-    const mime = String(inline.mimeType || 'audio/wav').toLowerCase();
-    let finalBytes: Uint8Array = rawBytes;
-    let contentType = 'audio/wav';
-    if (mime.includes('audio/l16') || mime.includes('pcm')) {
-      const rateMatch = mime.match(/rate=(\d+)/);
-      const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
-      finalBytes = wrapPcm16MonoToWav(rawBytes, sampleRate);
-      contentType = 'audio/wav';
-    } else if (mime.includes('mpeg') || mime.includes('mp3')) {
-      contentType = 'audio/mpeg';
-    } else if (mime.includes('wav')) {
-      contentType = 'audio/wav';
-    }
-
-    const usage = extractGeminiUsageMetadata(json);
-    if (usage) {
-      void recordAiTokenUsage({
-        userId: params.userId,
-        username: params.username,
-        endpoint: 'exam-tutor',
-        model: GEMINI_TTS_MODEL,
-        promptTokens: usage.promptTokens,
-        completionTokens: usage.completionTokens,
-        totalTokens: usage.totalTokens,
-        latencyMs: Date.now() - startedAt,
       });
-    }
 
-    return { bytes: finalBytes, contentType };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+      if (!res.ok) {
+        if (keyRes.keyId) markGeminiKeyCooldown(keyRes.keyId, res.status);
+        if (res.status === 429 && !keyRes.fromClientHeader && !keyRes.viaCloudProxy && attempt === 0) {
+          continue;
+        }
+        return null;
+      }
+
+      const json = (await res.json().catch(() => null)) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{
+              inlineData?: { mimeType?: string; data?: string };
+            }>;
+          };
+        }>;
+        usageMetadata?: unknown;
+      } | null;
+
+      const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline?.data) return null;
+
+      const rawBytes = new Uint8Array(Buffer.from(inline.data, 'base64'));
+      if (rawBytes.byteLength < 1024) return null;
+
+      const mime = String(inline.mimeType || 'audio/wav').toLowerCase();
+      let finalBytes: Uint8Array = rawBytes;
+      let contentType = 'audio/wav';
+      if (mime.includes('audio/l16') || mime.includes('pcm')) {
+        const rateMatch = mime.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+        finalBytes = wrapPcm16MonoToWav(rawBytes, sampleRate);
+        contentType = 'audio/wav';
+      } else if (mime.includes('mpeg') || mime.includes('mp3')) {
+        contentType = 'audio/mpeg';
+      } else if (mime.includes('wav')) {
+        contentType = 'audio/wav';
+      }
+
+      const usage = extractGeminiUsageMetadata(json);
+      if (usage) {
+        void recordAiTokenUsage({
+          userId: params.userId,
+          username: params.username,
+          endpoint: 'exam-tutor',
+          model: GEMINI_TTS_MODEL,
+          promptTokens: usage.promptTokens,
+          completionTokens: usage.completionTokens,
+          totalTokens: usage.totalTokens,
+          latencyMs: Date.now() - startedAt,
+        });
+      }
+
+      return { bytes: finalBytes, contentType };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return null;
 }
 
 async function synthSingleSegment(params: {

@@ -1018,11 +1018,18 @@ export function ExamStudio({
         return;
       }
       const activePreset = findTutorVoicePreset(teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID);
-      if (activePreset.provider === 'gemini' && clean.length <= 900) {
-        enqueueTutorVoiceClause(msgId, clean);
+      const clauses = splitSpokenScriptIntoClauses(clean);
+      if (activePreset.provider === 'gemini') {
+        if (clauses.length <= 1) {
+          enqueueTutorVoiceClause(msgId, clean);
+        } else {
+          // 2-chunk pipeline matches streaming order (Sentence 1 fast + rest merged) -> instant cache HIT!
+          enqueueTutorVoiceClause(msgId, clauses[0]);
+          const rest = clauses.slice(1).join(' ').replace(/\s+/g, ' ').trim();
+          if (rest) enqueueTutorVoiceClause(msgId, rest);
+        }
         return;
       }
-      const clauses = splitSpokenScriptIntoClauses(clean);
       for (const clause of clauses) {
         enqueueTutorVoiceClause(msgId, clause);
       }
@@ -1386,15 +1393,16 @@ export function ExamStudio({
           const activeVoicePreset = findTutorVoicePreset(
             teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID
           );
-          const isSingleShotGeminiVoice = activeVoicePreset.provider === 'gemini';
-          const bufferedGeminiClauses: string[] = [];
-          let flushedGeminiVoice = false;
+          const isTwoChunkGeminiVoice = activeVoicePreset.provider === 'gemini';
+          let sentFirstGeminiClause = false;
+          const restGeminiClauses: string[] = [];
+          let flushedRestGeminiVoice = false;
 
-          const flushGeminiVoiceIfReady = () => {
-            if (flushedGeminiVoice || bufferedGeminiClauses.length === 0) return;
-            flushedGeminiVoice = true;
+          const flushRestGeminiVoiceIfReady = () => {
+            if (flushedRestGeminiVoice || restGeminiClauses.length === 0) return;
+            flushedRestGeminiVoice = true;
             const targetId = ensureStreamMsgId();
-            const merged = bufferedGeminiClauses.join(' ').replace(/\s+/g, ' ').trim();
+            const merged = restGeminiClauses.join(' ').replace(/\s+/g, ' ').trim();
             if (merged) {
               streamedVoiceClauses += 1;
               enqueueTutorVoiceClause(targetId, merged);
@@ -1420,8 +1428,16 @@ export function ExamStudio({
               ) {
                 setThinking(false);
                 setAvatarEmotion('explaining');
-                if (isSingleShotGeminiVoice) {
-                  bufferedGeminiClauses.push(ev.text.trim());
+                if (isTwoChunkGeminiVoice) {
+                  if (!sentFirstGeminiClause) {
+                    // Fire Sentence 1 IMMEDIATELY so Aoede starts speaking ~3s sooner while rest prefetches!
+                    sentFirstGeminiClause = true;
+                    const targetId = ensureStreamMsgId();
+                    streamedVoiceClauses += 1;
+                    enqueueTutorVoiceClause(targetId, ev.text.trim());
+                  } else {
+                    restGeminiClauses.push(ev.text.trim());
+                  }
                 } else {
                   const targetId = ensureStreamMsgId();
                   streamedVoiceClauses += 1;
@@ -1429,8 +1445,8 @@ export function ExamStudio({
                 }
               }
             } else if (ev.type === 'delta' && typeof ev.text === 'string' && ev.text) {
-              if (isSingleShotGeminiVoice) {
-                flushGeminiVoiceIfReady();
+              if (isTwoChunkGeminiVoice) {
+                flushRestGeminiVoiceIfReady();
               }
               streamedText += ev.text;
               setThinking(false);
@@ -1443,8 +1459,8 @@ export function ExamStudio({
                 );
               }
             } else if (ev.type === 'done') {
-              if (isSingleShotGeminiVoice) {
-                flushGeminiVoiceIfReady();
+              if (isTwoChunkGeminiVoice) {
+                flushRestGeminiVoiceIfReady();
               }
               finalData = {
                 actions: Array.isArray(ev.actions) ? (ev.actions as TeachingAction[]) : [],
@@ -3045,10 +3061,11 @@ export function ExamStudio({
                   {thinking && (
                     <div className="flex justify-start">
                       <div
-                        className="rounded-2xl px-3.5 py-2 text-xs italic border"
+                        className="rounded-2xl px-3.5 py-2 text-xs border inline-flex items-center gap-2"
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
                       >
-                        Cô My đang phân tích đề &amp; soạn lời giải chi tiết...
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: persona.accentColor }} />
+                        <span>Đang xem câu hỏi...</span>
                       </div>
                     </div>
                   )}
@@ -3113,15 +3130,37 @@ export function ExamStudio({
                         color: 'var(--text)',
                       }}
                     />
-                    <button
-                      type="submit"
-                      disabled={thinking || !chatInput.trim()}
-                      className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
-                      style={{ backgroundColor: persona.accentColor }}
-                      aria-label="Gửi tin nhắn"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                    </button>
+                    {thinking ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          tutorAbortRef.current?.abort();
+                          stopTutorVoice();
+                          setThinking(false);
+                          setAvatarEmotion('idle');
+                        }}
+                        className="h-9 w-9 rounded-xl border shrink-0 inline-flex items-center justify-center cursor-pointer hover:opacity-85"
+                        style={{
+                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--card)',
+                          color: 'var(--red-text)',
+                        }}
+                        title="Dừng trả lời"
+                        aria-label="Dừng trả lời"
+                      >
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        disabled={!chatInput.trim()}
+                        className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
+                        style={{ backgroundColor: persona.accentColor }}
+                        aria-label="Gửi tin nhắn"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </form>
                 </div>
               </>
