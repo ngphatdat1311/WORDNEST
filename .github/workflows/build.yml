@@ -1,11 +1,15 @@
 name: Build Desktop App
 
-# Tự build app cho Windows (.exe), macOS (.dmg) và Linux (.AppImage/.deb) trên
+# Tự build app cho Windows (.exe), macOS (.dmg/.zip) và Linux (.AppImage/.deb) trên
 # máy ảo của GitHub — electron-builder chỉ build được bản cho ĐÚNG hệ điều hành
 # đang chạy nó (không cross-build được cả 3 từ 1 máy), nên phải nhờ CI chạy
-# song song trên 3 loại runner khác nhau. Đẩy tag dạng v1.0.0 sẽ tự đính file
-# cài vào GitHub Release; có thể bấm chạy tay (workflow_dispatch) để build thử
-# mà chưa cần tạo release.
+# song song trên 3 loại runner khác nhau.
+#
+# Kiến trúc Zero-Artifact-Quota cho tag release (`v*`):
+#   1. Job `prepare-release` tạo trước GitHub Release (kèm CHANGELOG & exams-manifest.json).
+#   2. Job `build` (3 OS song song) đính thẳng bộ cài lên Release đó bằng `gh release upload`
+#      -> KHÔNG dùng `actions/upload-artifact` trên tag release (0 MB Actions Artifact Storage),
+#      không bao giờ đụng trần 500MB của repo Private và không bao giờ race 422 tạo Release.
 on:
   push:
     tags: ['v*']
@@ -15,13 +19,74 @@ permissions:
   contents: read
 
 jobs:
+  prepare-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Chặn lệch phiên bản giữa Git Tag và package.json (tránh kẹt vòng lặp cập nhật vô hạn)
+      - name: Kiểm tra khớp phiên bản tag & package.json
+        run: |
+          node -e "const v=require('./package.json').version; const t=process.env.GITHUB_REF_NAME; if ('v'+v !== t) { console.error('Version mismatch', t, v); process.exit(1); }"
+
+      # Trích xuất đúng mục CHANGELOG.md của tag hiện tại để đính vào GitHub Release
+      - name: Trích xuất nhật ký thay đổi từ CHANGELOG.md
+        run: node scripts/extract-changelog.mjs "${GITHUB_REF_NAME}" > release-notes.md
+
+      - name: Kiểm tra cấu hình Public Release Mirror
+        id: mirror
+        env:
+          MIRROR_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          if [ -n "$MIRROR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Tạo/cập nhật trước Release + release notes + exams-manifest.json trên Public Mirror
+      - name: Tạo GitHub Release trên Public Mirror (WORDNEST-releases)
+        if: steps.mirror.outputs.enabled == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ngphatdat1311/WORDNEST-releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: WordNest ${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: public/exams-manifest.json
+
+      # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, tạo Release trên repo hiện tại
+      - name: Tạo GitHub Release (repo hiện tại)
+        if: steps.mirror.outputs.enabled != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: WordNest ${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: public/exams-manifest.json
+
   build:
+    needs: [prepare-release]
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +100,7 @@ jobs:
 
       - run: npm ci
 
-      # Chặn lệch phiên bản giữa Git Tag và package.json (tránh kẹt vòng lặp cập nhật vô hạn)
+      # Chặn lệch phiên bản giữa Git Tag và package.json
       - name: Kiểm tra khớp phiên bản tag & package.json
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -52,13 +117,57 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npm run test:e2e
 
-      # --publish never: chỉ build ra file, không để electron-builder tự upload
-      # (việc đính vào Release được gom vào 1 job `release` duy nhất ở dưới để tránh race 422).
+      # --publish never: build ra dist/, sau đó bước dưới đính trực tiếp lên Release đã tạo sẵn
       - run: npx electron-builder --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - uses: actions/upload-artifact@v4
+      # Đính thẳng bộ cài của hệ điều hành hiện tại lên GitHub Release (0 MB Actions Artifact Storage!)
+      - name: Đính bộ cài trực tiếp lên GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          MIRROR_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          DEFAULT_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          CURRENT_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          FILES=(
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
+          )
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No installer assets found in dist/" >&2
+            exit 1
+          fi
+          if [ -n "$MIRROR_TOKEN" ]; then
+            export GH_TOKEN="$MIRROR_TOKEN"
+            TARGET_REPO="ngphatdat1311/WORDNEST-releases"
+          else
+            export GH_TOKEN="$DEFAULT_TOKEN"
+            TARGET_REPO="$CURRENT_REPO"
+          fi
+          echo "Uploading ${#FILES[@]} assets to ${TARGET_REPO} (${TAG_NAME}): ${FILES[*]}"
+          for attempt in 1 2 3; do
+            if gh release upload "$TAG_NAME" "${FILES[@]}" --repo "$TARGET_REPO" --clobber; then
+              exit 0
+            fi
+            echo "Upload attempt ${attempt} failed, retrying in 5s..." >&2
+            sleep 5
+          done
+          exit 1
+
+      # Chỉ upload Actions Artifact khi chạy thử tay (workflow_dispatch), giữ tối đa 1 ngày
+      - name: Lưu Artifact tạm (chỉ cho workflow_dispatch)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@v4
         with:
           name: wordnest-${{ matrix.os }}
           path: |
@@ -70,89 +179,4 @@ jobs:
             dist/*.blockmap
             dist/latest*.yml
           if-no-files-found: error
-          retention-days: 7
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - uses: actions/download-artifact@v4
-        with:
-          path: release-assets
-          merge-multiple: true
-
-      # Trích xuất đúng mục CHANGELOG.md của tag hiện tại để đính vào GitHub Release
-      # -> Hộp thoại cập nhật trong app hiển thị đầy đủ danh sách tính năng mới!
-      - name: Trích xuất nhật ký thay đổi từ CHANGELOG.md
-        run: node scripts/extract-changelog.mjs "${GITHUB_REF_NAME}" > release-notes.md
-
-      # Đính kèm public/exams-manifest.json để app kiểm tra phiên bản kho đề
-      # công khai ngay cả khi repo mã nguồn chính WORDNEST được đặt Private.
-      - name: Sao chép exams-manifest.json vào release-assets
-        run: cp public/exams-manifest.json release-assets/exams-manifest.json
-
-      # GitHub Actions không cho dùng trực tiếp `secrets.*` trong biểu thức `if:`,
-      # nên kiểm tra qua biến env rồi xuất cờ `steps.mirror.outputs.enabled`.
-      - name: Kiểm tra cấu hình Public Release Mirror
-        id: mirror
-        env:
-          MIRROR_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-        run: |
-          if [ -n "$MIRROR_TOKEN" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Nếu đã cấu hình secret RELEASES_REPO_TOKEN (Fine-grained PAT chỉ cấp quyền
-      # Contents: Read & Write trên repo công khai WORDNEST-releases), CI sẽ tự động
-      # đăng toàn bộ bộ cài sang repo công khai WORDNEST-releases để Auto-Updater
-      # tải trực tiếp mà mã nguồn chính vẫn giữ Private 100%.
-      - name: Đính toàn bộ file cài vào Public Release Mirror (WORDNEST-releases)
-        if: steps.mirror.outputs.enabled == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: ngphatdat1311/WORDNEST-releases
-          token: ${{ secrets.RELEASES_REPO_TOKEN }}
-          tag_name: ${{ github.ref_name }}
-          name: WordNest ${{ github.ref_name }}
-          body_path: release-notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          files: |
-            release-assets/*.exe
-            release-assets/*.dmg
-            release-assets/*.zip
-            release-assets/*.AppImage
-            release-assets/*.deb
-            release-assets/*.blockmap
-            release-assets/latest*.yml
-            release-assets/exams-manifest.json
-
-      # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, vẫn đính lên repo hiện tại
-      - name: Đính toàn bộ file cài vào GitHub Release (repo hiện tại)
-        if: steps.mirror.outputs.enabled != 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          name: WordNest ${{ github.ref_name }}
-          body_path: release-notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          files: |
-            release-assets/*.exe
-            release-assets/*.dmg
-            release-assets/*.zip
-            release-assets/*.AppImage
-            release-assets/*.deb
-            release-assets/*.blockmap
-            release-assets/latest*.yml
-            release-assets/exams-manifest.json
+          retention-days: 1
