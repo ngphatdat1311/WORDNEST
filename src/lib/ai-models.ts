@@ -8,23 +8,23 @@
 
 export const GEMINI_FAST_MODELS = [
   'gemini-3.5-flash-lite',
-  'gemini-3.6-flash',
   'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
   'gemini-3.5-flash',
 ] as const;
 
 export const GEMINI_DEEP_MODELS = [
   'gemini-3.5-flash-lite',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
   'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
 ] as const;
 
 export const GEMINI_MULTIMODAL_MODELS = [
   'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
   'gemini-3.6-flash',
   'gemini-3.5-flash',
-  'gemini-flash-lite-latest',
 ] as const;
 
 /**

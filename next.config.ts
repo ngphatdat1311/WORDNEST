@@ -52,6 +52,18 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
         ],
       },
+      {
+        source: '/exams-transcripts/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
+        ],
+      },
+      {
+        source: '/exams-manifest.json',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
+        ],
+      },
     ];
   },
 };

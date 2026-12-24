@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { classifyWordCefr } from '@/lib/cefr';
-import { buildGeminiThinkingConfig, GEMINI_FAST_MODELS } from '@/lib/ai-models';
+import {
+  buildGeminiGenerateUrl,
+  buildGeminiThinkingConfig,
+  extractGeminiCandidateText,
+  GEMINI_FAST_MODELS,
+} from '@/lib/ai-models';
 import { markGeminiKeyCooldown, pickSharedGeminiKey } from '@/lib/gemini-key-pool.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
@@ -12,6 +17,7 @@ import {
 import { isValidMyMemoryTranslation } from '@/lib/vietsub-align';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { LookupResult, WordType } from '@/types/wordnest';
+import packageJson from '../../../../package.json';
 
 export const maxDuration = 20;
 
@@ -129,7 +135,7 @@ async function fetchTranslateVi(
       text
     )}&langpair=en|vi`;
     const res = await fetch(mmUrl, {
-      headers: { 'User-Agent': 'WordNest/2.8' },
+      headers: { 'User-Agent': `WordNest/${packageJson.version}` },
       signal: reqSignal
         ? AbortSignal.any([reqSignal, AbortSignal.timeout(2500)])
         : AbortSignal.timeout(2500),
@@ -276,23 +282,23 @@ async function enrichLookupWithGemini(
   for (const model of GEMINI_FAST_MODELS.slice(0, 3)) {
     try {
       const thinkingConfig = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(picked.apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(3500),
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 240,
-              responseMimeType: 'application/json',
-              ...(thinkingConfig ? { thinkingConfig } : {}),
-            },
-          }),
-        }
-      );
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': picked.apiKey,
+        },
+        signal: AbortSignal.timeout(3500),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 240,
+            responseMimeType: 'application/json',
+            ...(thinkingConfig ? { thinkingConfig } : {}),
+          },
+        }),
+      });
       if (res.status === 429 || res.status === 401 || res.status === 403) {
         markGeminiKeyCooldown(picked.id, res.status);
         return null;
@@ -311,7 +317,7 @@ async function enrichLookupWithGemini(
           totalTokens: usage.totalTokens,
         });
       }
-      const rawText = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts).trim();
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) continue;
       const parsed = JSON.parse(jsonMatch[0]) as {

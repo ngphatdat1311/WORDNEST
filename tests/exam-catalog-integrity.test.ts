@@ -5,8 +5,24 @@ import { describe, it } from 'node:test';
 import { DRIVE_LIBRARY_EXAMS } from '../src/lib/drive-exam-catalog.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from '../src/lib/exam-answer-keys.ts';
 import { ALLOWED_DRIVE_MEDIA } from '../src/lib/drive-media-allowlist.server.ts';
+import { parseLatexExamDocument, type LatexBlockNode, type LatexInlineNode } from '../src/lib/latex-exam.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+
+function collectParsedText(nodes: LatexBlockNode[] | LatexInlineNode[], out: string[] = []): string[] {
+  for (const n of nodes) {
+    if (n.kind === 'text') out.push(n.value);
+    else if (n.kind === 'bold' || n.kind === 'italic' || n.kind === 'underline') collectParsedText(n.children, out);
+    else if (n.kind === 'paragraph' || n.kind === 'center') collectParsedText(n.inlines, out);
+    else if (n.kind === 'list') {
+      for (const it of n.items) collectParsedText(it.inlines, out);
+    } else if (n.kind === 'box') collectParsedText(n.body, out);
+    else if (n.kind === 'table') {
+      for (const r of n.rows) for (const c of r) collectParsedText(c, out);
+    }
+  }
+  return out;
+}
 
 describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
   it('enforces isCustomPdf=false, valid <25KB covers, 0 watermarks, 0 duplicate items, and 100% qSpec alignment across all library exams', () => {
@@ -29,9 +45,26 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
         assert.ok(fs.existsSync(texPath), `${exam.id} LaTeX file missing: ${texPath}`);
         const tex = fs.readFileSync(texPath, 'utf8');
         assert.equal(
-          /qriosity|discord\.gg/i.test(tex),
+          /(qrios|riosity|griost|discord\.gg|nh[oóôeé]m\s+(?:discord|zalo)|\bqu[eé]s?t\s*[qo]r\b|hackers\.co\.kr|hackersingang|hackerscokr)/i.test(
+            tex
+          ),
           false,
           `${exam.id} contains watermark in ${exam.latexUrl}`
+        );
+        assert.equal(
+          /[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(tex),
+          false,
+          `${exam.id} contains ASCII control chars in ${exam.latexUrl}`
+        );
+        assert.equal(
+          /G[O0]\s+ON\s+TO\s+THE\s+NEXT/i.test(tex),
+          false,
+          `${exam.id} contains stray PDF page footer in ${exam.latexUrl}`
+        );
+        assert.equal(
+          /\\blank\[\d+\]\d|\d\\blank\[\d+\]/.test(tex),
+          false,
+          `${exam.id} contains digit-embedded \\blank[N] in ${exam.latexUrl}`
         );
 
         const nums = [...tex.matchAll(/\\item\[(\d{1,3})\.?\]/g)].map((m) => Number(m[1]));
@@ -50,9 +83,9 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
           const body = tex
             .slice(start, end)
             .split(/\\section\*|\\subsection\*|\\begin\{exambox\}|\\end\{enumerate\}/)[0];
-          const midNums = [...body.matchAll(/(?:^|\s)(\d{1,3})\.\s+[A-Z]/g)]
+          const midNums = [...body.matchAll(/(?:^|\s)(\d{1,3})[.,]\s+(?:[A-Z]|===|---|\\blank)/g)]
             .map((m) => Number(m[1]))
-            .filter((n) => n > qn && n <= qn + 15);
+            .filter((n) => n !== qn && ((n > qn && n <= qn + 15) || (n >= 101 && n <= 200 && Math.abs(n - qn) <= 10)));
           assert.equal(
             midNums.length,
             0,
@@ -142,14 +175,22 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
     }
   });
 
-  it('guarantees all 60 static LaTeX exam files are clean single-column with zero 2-column interleaved lines', () => {
+  it('guarantees all 59 static LaTeX exam files are clean single-column with zero orphan files and zero unparsed LaTeX environments', () => {
     const latexDir = path.join(ROOT, 'public', 'exams-latex');
     const files = fs.readdirSync(latexDir).filter((f) => f.endsWith('.tex')).sort();
-    assert.ok(files.length >= 60, `Expected >= 60 .tex files, found ${files.length}`);
+    const expectedFiles = new Set(
+      DRIVE_LIBRARY_EXAMS.map((e) => (e.latexUrl ? path.basename(e.latexUrl) : '')).filter(Boolean)
+    );
+    assert.equal(
+      files.length,
+      expectedFiles.size,
+      `Expected exact ${expectedFiles.size} referenced .tex files (0 orphans), found ${files.length}`
+    );
 
     const violations: string[] = [];
     for (const file of files) {
-      const lines = fs.readFileSync(path.join(latexDir, file), 'utf8').split('\n');
+      const tex = fs.readFileSync(path.join(latexDir, file), 'utf8');
+      const lines = tex.split('\n');
       lines.forEach((line, idx) => {
         const dupOpt = /(\(A\).*\(A\)|\(B\).*\(B\)|\(C\).*\(C\)|\(D\).*\(D\))/.test(line);
         const inlineQ = /\\item\[(\d+)\.\].*\b([1-9]\d|1\d\d|200)\.\s+[A-Z][a-z]/.test(line);
@@ -157,11 +198,34 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
           violations.push(`${file}:L${idx + 1}: ${line.slice(0, 100)}`);
         }
       });
+
+      const blocks = parseLatexExamDocument(tex);
+      const renderedTexts = collectParsedText(blocks);
+      for (const t of renderedTexts) {
+        if (/\\(?:begin|end|url)\{/.test(t)) {
+          violations.push(`${file}: unparsed LaTeX command -> ${t.slice(0, 80)}`);
+        }
+      }
+      if (file.startsWith('ielts-')) {
+        for (const b of blocks) {
+          if (b.kind === 'box' && b.body.length === 0) {
+            violations.push(`${file}: empty IELTS exambox [${b.title || 'untitled'}]`);
+          }
+        }
+      }
     }
     assert.equal(
       violations.length,
       0,
-      `Found 2-column interleaved LaTeX lines:\n${violations.slice(0, 10).join('\n')}`
+      `Found LaTeX violations:\n${violations.slice(0, 10).join('\n')}`
     );
+
+    // Explicitly verify tabular table parsing on ETS 2020 RC (Shuttle Bus Schedule)
+    const ets20Rc = fs.readFileSync(path.join(latexDir, 'toeic-ets-2020-rc.tex'), 'utf8');
+    const ets20Blocks = parseLatexExamDocument(ets20Rc);
+    const hasTable = ets20Blocks.some(
+      (b) => b.kind === 'table' || (b.kind === 'box' && b.body.some((inner) => inner.kind === 'table'))
+    );
+    assert.equal(hasTable, true, 'Expected ETS 2020 RC tabular schedule to parse as a structured table block');
   });
 });

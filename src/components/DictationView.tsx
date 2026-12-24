@@ -703,7 +703,7 @@ export function DictationView() {
         </div>
 
         {/* Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-fade-x pr-6 pb-1">
           {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
             const active = catFilter === key;
             const customCount = customLessons.length;
@@ -712,7 +712,7 @@ export function DictationView() {
                 key={key}
                 type="button"
                 onClick={() => setCatFilter(key)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-3.5 py-1.5 min-h-[34px] rounded-full text-xs font-medium border whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-1.5"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--card)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',

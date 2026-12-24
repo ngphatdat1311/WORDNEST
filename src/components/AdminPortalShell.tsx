@@ -687,24 +687,26 @@ npx wrangler deploy`;
         {/* Default Admin Password Security Reminder */}
         {adminRecord?.mustChangePassword && (
           <div
-            className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+            className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
             style={{
-              backgroundColor: 'rgba(217,119,6,0.09)',
-              borderColor: 'rgba(217,119,6,0.3)',
-              color: '#B45309',
+              backgroundColor: 'var(--amber-soft)',
+              borderColor: 'rgba(217,119,6,0.35)',
+              color: 'var(--amber-text)',
             }}
           >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              Tài khoản <strong>admin</strong> đang dùng mật khẩu khởi tạo mặc định. Bạn nên đổi mật khẩu riêng ngay.
-            </span>
+            <div className="flex items-start sm:items-center gap-2 font-medium leading-relaxed">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                Tài khoản <strong>admin</strong> đang dùng mật khẩu khởi tạo mặc định. Bạn nên đổi mật khẩu riêng ngay.
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => {
                 setResetTarget(adminRecord);
                 setResetPasswordVal('');
               }}
-              className="px-3 py-1 rounded-lg font-semibold text-white cursor-pointer"
+              className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
               style={{ backgroundColor: '#B45309' }}
             >
               Đổi mật khẩu Admin
@@ -713,9 +715,9 @@ npx wrangler deploy`;
         )}
 
         {/* Navigation Tabs + Quick Action */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div
-            className="p-1 rounded-2xl border inline-flex flex-wrap gap-1"
+            className="p-1 pr-6 rounded-2xl border flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x max-w-full"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {navItems.map((item) => {
@@ -726,13 +728,13 @@ npx wrangler deploy`;
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'transparent',
                     color: active ? '#fff' : 'var(--text2)',
                   }}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   {item.label}
                 </button>
               );
@@ -742,10 +744,10 @@ npx wrangler deploy`;
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 shadow-xs"
+            className="self-start lg:self-auto px-3.5 py-2 min-h-[36px] rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-90 shadow-xs"
             style={{ backgroundColor: 'var(--accent)' }}
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             Cấp tài khoản học viên
           </button>
         </div>
@@ -908,8 +910,8 @@ npx wrangler deploy`;
                 <button
                   type="button"
                   onClick={() => setSection('users')}
-                  className="text-xs font-semibold cursor-pointer hover:underline"
-                  style={{ color: 'var(--accent)' }}
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold inline-flex items-center cursor-pointer hover:underline transition-colors"
+                  style={{ color: 'var(--accent-text)' }}
                 >
                   Quản lý chi tiết →
                 </button>

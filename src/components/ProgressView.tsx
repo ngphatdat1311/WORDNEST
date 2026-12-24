@@ -475,33 +475,62 @@ export function ProgressView() {
       </div>
 
       {/* Activity Heatmap */}
-      <div className="bg-warm-card rounded-2xl p-5 space-y-3">
-        <h2 className="font-semibold text-sm">Hoạt động 20 tuần gần nhất</h2>
+      <div className="bg-warm-card rounded-2xl p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-sm">Hoạt động 20 tuần gần nhất</h2>
+          <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text3)' }}>
+            <span>Ít</span>
+            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--bg3)' }} title="0 lượt" />
+            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--border2)' }} title="1–2 lượt" />
+            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--gold)' }} title="3–7 lượt" />
+            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--accent)' }} title="8+ lượt" />
+            <span>Nhiều</span>
+            <span className="ml-2 inline-flex items-center gap-1">
+              <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--blue)' }} />
+              Khiên
+            </span>
+          </div>
+        </div>
         <div className="overflow-x-auto pb-1">
-          <div
-            className="grid grid-flow-col grid-rows-7 gap-1 w-max"
-            role="img"
-            aria-label="Biểu đồ nhiệt học tập 20 tuần gần nhất"
-          >
-            {heatmapDays.map((d) => {
-              let bg = 'var(--bg3)';
-              if (d.count >= 8) bg = 'var(--accent)';
-              else if (d.count >= 3) bg = 'var(--gold)';
-              else if (d.count >= 1) bg = 'var(--border2)';
-              else if (d.frozen) bg = 'var(--blue)';
-              return (
-                <div
-                  key={d.key}
-                  title={
-                    d.frozen && d.count === 0
-                      ? `${d.key}: Bảo vệ bằng Khiên Đóng Băng 🛡`
-                      : `${d.key}: ${d.count} lượt học`
-                  }
-                  className="w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125"
-                  style={{ backgroundColor: bg }}
-                />
-              );
-            })}
+          <div className="inline-flex items-start gap-2 min-w-max">
+            <div
+              className="grid grid-rows-7 gap-1 sm:gap-1.5 text-[10px] leading-none pt-0.5 select-none"
+              style={{ color: 'var(--text3)' }}
+              aria-hidden="true"
+            >
+              <span className="h-3.5 sm:h-4 flex items-center">T2</span>
+              <span className="h-3.5 sm:h-4" />
+              <span className="h-3.5 sm:h-4 flex items-center">T4</span>
+              <span className="h-3.5 sm:h-4" />
+              <span className="h-3.5 sm:h-4 flex items-center">T6</span>
+              <span className="h-3.5 sm:h-4" />
+              <span className="h-3.5 sm:h-4 flex items-center">CN</span>
+            </div>
+            <div
+              className="grid grid-flow-col grid-rows-7 gap-1 sm:gap-1.5 w-max"
+              role="img"
+              aria-label="Biểu đồ nhiệt học tập 20 tuần gần nhất"
+            >
+              {heatmapDays.map((d) => {
+                let bg = 'var(--bg3)';
+                if (d.count >= 8) bg = 'var(--accent)';
+                else if (d.count >= 3) bg = 'var(--gold)';
+                else if (d.count >= 1) bg = 'var(--border2)';
+                else if (d.frozen) bg = 'var(--blue)';
+                return (
+                  <div
+                    key={d.key}
+                    title={
+                      d.frozen && d.count === 0
+                        ? `${d.key}: Bảo vệ bằng Khiên Đóng Băng 🛡`
+                        : `${d.key}: ${d.count} lượt học`
+                    }
+                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[3px] transition-transform hover:scale-125"
+                    style={{ backgroundColor: bg }}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

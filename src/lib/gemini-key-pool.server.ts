@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildGeminiGenerateUrl, GEMINI_FAST_MODELS } from './ai-models';
 import { getD1Config, getStorageMode } from './auth-db.server';
 
 export type AiKeyHealthStatus = 'ok' | 'rate_limited' | 'invalid' | 'error' | 'unknown';
@@ -39,6 +40,22 @@ const KEY_CACHE_TTL_MS = 45_000;
 let cachedDbKeys: { keys: AiKeyRecord[]; fetchedAt: number } | null = null;
 let roundRobinCursor = 0;
 const cooldownUntilMs = new Map<string, number>();
+
+// Serialize local AI keys JSON read-modify-write mutations (prevents Promise.all probe overwrites)
+let localAiKeysWriteChain: Promise<void> = Promise.resolve();
+async function withLocalAiKeysLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const prev = localAiKeysWriteChain;
+  let release!: () => void;
+  localAiKeysWriteChain = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
 
 export function maskApiKey(raw: string): string {
   const k = String(raw || '').trim();
@@ -94,10 +111,15 @@ function readLocalAiKeys(): AiKeyRecord[] {
 
 function writeLocalAiKeys(keys: AiKeyRecord[]): void {
   const p = getLocalAiKeysPath();
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  const tmp = `${p}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(keys, null, 2), 'utf8');
+  fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
+  const tmp = `${p}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(keys, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmp, p);
+  try {
+    fs.chmodSync(p, 0o600);
+  } catch {
+    // Ignore on platforms without POSIX chmod
+  }
 }
 
 function readEnvFallbackKeys(): AiKeyRecord[] {
@@ -173,20 +195,23 @@ export async function listRawAiKeys(forceRefresh = false): Promise<{
       dbKeys = [];
     }
   } else {
-    dbKeys = readLocalAiKeys();
-    // Auto-seed local AI keys from env on first boot if local store is empty
-    if (dbKeys.length === 0) {
-      const envKeys = readEnvFallbackKeys();
-      if (envKeys.length > 0) {
-        const seeded = envKeys.map((k, i) => ({
-          ...k,
-          id: `key_pro_${i + 1}`,
-          label: `Gemini Pro #${i + 1}`,
-        }));
-        writeLocalAiKeys(seeded);
-        dbKeys = seeded;
+    dbKeys = await withLocalAiKeysLock(() => {
+      const existing = readLocalAiKeys();
+      // Auto-seed local AI keys from env on first boot if local store is empty
+      if (existing.length === 0) {
+        const envKeys = readEnvFallbackKeys();
+        if (envKeys.length > 0) {
+          const seeded = envKeys.map((k, i) => ({
+            ...k,
+            id: `key_pro_${i + 1}`,
+            label: `Gemini Pro #${i + 1}`,
+          }));
+          writeLocalAiKeys(seeded);
+          return seeded;
+        }
       }
-    }
+      return existing;
+    });
   }
 
   cachedDbKeys = { keys: dbKeys, fetchedAt: Date.now() };
@@ -235,9 +260,11 @@ export async function addAiKey(params: {
       }),
     }).catch(() => {});
   } else {
-    const keys = readLocalAiKeys();
-    keys.push(record);
-    writeLocalAiKeys(keys);
+    await withLocalAiKeysLock(() => {
+      const keys = readLocalAiKeys();
+      keys.push(record);
+      writeLocalAiKeys(keys);
+    });
   }
   invalidateAiKeyCache();
   return record;
@@ -274,24 +301,27 @@ export async function updateAiKey(params: {
     return res.key || null;
   }
 
-  const keys = readLocalAiKeys();
-  const idx = keys.findIndex((k) => k.id === params.id);
-  if (idx < 0) return null;
-  const cur = keys[idx];
-  keys[idx] = {
-    ...cur,
-    label: patch.label ?? cur.label,
-    enabled: patch.enabled ?? cur.enabled,
-    lastStatus: patch.lastStatus ?? cur.lastStatus,
-    lastLatencyMs: patch.lastLatencyMs !== undefined ? patch.lastLatencyMs : cur.lastLatencyMs,
-    lastError: patch.lastError !== undefined ? patch.lastError : cur.lastError,
-    lastCheckedAt: patch.lastCheckedAt !== undefined ? patch.lastCheckedAt : cur.lastCheckedAt,
-    usageCount: params.incrementUsage ? (cur.usageCount || 0) + 1 : cur.usageCount,
-    updatedAt: now,
-  };
-  writeLocalAiKeys(keys);
+  const updated = await withLocalAiKeysLock(() => {
+    const keys = readLocalAiKeys();
+    const idx = keys.findIndex((k) => k.id === params.id);
+    if (idx < 0) return null;
+    const cur = keys[idx];
+    keys[idx] = {
+      ...cur,
+      label: patch.label ?? cur.label,
+      enabled: patch.enabled ?? cur.enabled,
+      lastStatus: patch.lastStatus ?? cur.lastStatus,
+      lastLatencyMs: patch.lastLatencyMs !== undefined ? patch.lastLatencyMs : cur.lastLatencyMs,
+      lastError: patch.lastError !== undefined ? patch.lastError : cur.lastError,
+      lastCheckedAt: patch.lastCheckedAt !== undefined ? patch.lastCheckedAt : cur.lastCheckedAt,
+      usageCount: params.incrementUsage ? (cur.usageCount || 0) + 1 : cur.usageCount,
+      updatedAt: now,
+    };
+    writeLocalAiKeys(keys);
+    return keys[idx];
+  });
   invalidateAiKeyCache();
-  return keys[idx];
+  return updated;
 }
 
 export async function deleteAiKey(id: string, actor: string): Promise<void> {
@@ -309,8 +339,10 @@ export async function deleteAiKey(id: string, actor: string): Promise<void> {
       }),
     }).catch(() => {});
   } else {
-    const keys = readLocalAiKeys().filter((k) => k.id !== id);
-    writeLocalAiKeys(keys);
+    await withLocalAiKeysLock(() => {
+      const keys = readLocalAiKeys().filter((k) => k.id !== id);
+      writeLocalAiKeys(keys);
+    });
   }
   invalidateAiKeyCache();
 }
@@ -319,26 +351,23 @@ export async function probeSingleGeminiKey(rec: AiKeyRecord): Promise<AiKeyRecor
   const t0 = Date.now();
   let status: AiKeyHealthStatus = 'error';
   let errorMsg: string | null = null;
-  const probeModels = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-lite-latest'];
+  const probeModels = GEMINI_FAST_MODELS.slice(0, 3);
   try {
     let lastStatus = 500;
     let lastErrMsg: string | null = null;
     for (const model of probeModels) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': rec.apiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
-            generationConfig: { maxOutputTokens: 8 },
-          }),
-          signal: AbortSignal.timeout(10_000),
-        }
-      );
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': rec.apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
+          generationConfig: { maxOutputTokens: 8 },
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
       lastStatus = res.status;
       const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
       lastErrMsg = body?.error?.message || null;
@@ -449,16 +478,18 @@ export async function resolveSharedGeminiApiKey(
   fromClientHeader: boolean;
   invalidHeaderKey: boolean;
 }> {
-  const picked = await pickSharedGeminiKey();
-  if (picked) {
-    return { apiKey: picked.apiKey, keyId: picked.id, fromClientHeader: false, invalidHeaderKey: false };
-  }
+  // Always validate explicit client BYOK header first so invalid keys are rejected cleanly
+  // (instead of silently burning the shared server pool) and valid personal keys are honored.
   const userKey = (headers.get('x-gemini-key') || '').trim();
   if (userKey) {
     if (isValidGeminiKeyFormat(userKey)) {
       return { apiKey: userKey, fromClientHeader: true, invalidHeaderKey: false };
     }
     return { apiKey: '', fromClientHeader: true, invalidHeaderKey: true };
+  }
+  const picked = await pickSharedGeminiKey();
+  if (picked) {
+    return { apiKey: picked.apiKey, keyId: picked.id, fromClientHeader: false, invalidHeaderKey: false };
   }
   const envKey = (process.env.GEMINI_API_KEY || '').trim();
   if (envKey) {

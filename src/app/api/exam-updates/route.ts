@@ -4,6 +4,8 @@ import {
   LOCAL_EXAM_CATALOG_MANIFEST,
   type ExamCatalogManifest,
 } from '@/lib/exam-catalog-version';
+import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
+import packageJson from '../../../../package.json';
 
 export const runtime = 'nodejs';
 export const maxDuration = 10;
@@ -20,6 +22,9 @@ interface CachedRemoteCheck {
 
 let cachedRemote: CachedRemoteCheck | null = null;
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const FORCE_REFRESH_COOLDOWN_MS = 60_000;
+const examUpdateLimiter = new SlidingWindowRateLimiter(30, 60_000);
+let lastRemoteFetchAt = 0;
 
 function sanitizeManifest(raw: unknown): ExamCatalogManifest | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -46,20 +51,32 @@ function sanitizeManifest(raw: unknown): ExamCatalogManifest | null {
 }
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req.headers);
+  const limit = examUpdateLimiter.allow(ip);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Bạn kiểm tra cập nhật kho đề quá nhanh. Vui lòng thử lại sau vài giây.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec), 'Cache-Control': 'no-store' } }
+    );
+  }
+
   const force = req.nextUrl.searchParams.get('force') === '1';
   const now = Date.now();
+  const withinCooldown = now - lastRemoteFetchAt < FORCE_REFRESH_COOLDOWN_MS;
 
   let remoteManifest: ExamCatalogManifest | null =
-    !force && cachedRemote && now - cachedRemote.fetchedAt < CACHE_TTL_MS
+    (!force || withinCooldown) && cachedRemote && now - cachedRemote.fetchedAt < CACHE_TTL_MS
       ? cachedRemote.manifest
       : null;
 
   if (!remoteManifest) {
+    lastRemoteFetchAt = now;
+    const appVersion = String(packageJson.version || '2.12.1');
     for (const manifestUrl of REMOTE_MANIFEST_URLS) {
       try {
         const res = await fetch(manifestUrl, {
           headers: {
-            'User-Agent': 'WordNest-ExamCatalogChecker/2.10',
+            'User-Agent': `WordNest-ExamCatalogChecker/${appVersion}`,
             Accept: 'application/json',
           },
           signal: AbortSignal.any([req.signal, AbortSignal.timeout(4500)]),

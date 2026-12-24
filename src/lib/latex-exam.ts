@@ -15,6 +15,8 @@ export type LatexBlockNode =
   | { id: string; kind: 'subsection'; text: string }
   | { id: string; kind: 'box'; title?: string; body: LatexBlockNode[] }
   | { id: string; kind: 'paragraph'; label?: string; inlines: LatexInlineNode[]; anchorId?: string }
+  | { id: string; kind: 'center'; inlines: LatexInlineNode[] }
+  | { id: string; kind: 'table'; rows: LatexInlineNode[][][] }
   | { id: string; kind: 'list'; ordered: boolean; items: Array<{ label?: string; inlines: LatexInlineNode[] }> }
   | { id: string; kind: 'image'; src: string; caption?: string }
   | { id: string; kind: 'rule' };
@@ -278,7 +280,7 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
 
     if (raw[i] === '\\') {
       const rest = raw.slice(i);
-      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|blank|includegraphics)\b/);
+      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|url|blank|includegraphics)\b/);
       if (cmdMatch) {
         const cmd = cmdMatch[1];
         const afterCmd = i + cmdMatch[0].length;
@@ -334,10 +336,19 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
           const children = parseLatexInlines(content);
           if (cmd === 'textbf') nodes.push({ kind: 'bold', children });
           else if (cmd === 'textit' || cmd === 'emph') nodes.push({ kind: 'italic', children });
-          else if (cmd === 'underline') nodes.push({ kind: 'underline', children });
+          else if (cmd === 'underline' || cmd === 'url') nodes.push({ kind: 'underline', children });
           i = nextIdx;
           continue;
         }
+      }
+
+      // Inline \begin{center} / \end{center} inside list items -> clean line break
+      if (rest.startsWith('\\begin{center}') || rest.startsWith('\\end{center}')) {
+        const tagLen = rest.startsWith('\\begin{center}') ? '\\begin{center}'.length : '\\end{center}'.length;
+        flushBuf();
+        nodes.push({ kind: 'text', value: '\n' });
+        i += tagLen;
+        continue;
       }
 
       // Unknown escaped char or spacing command
@@ -429,6 +440,49 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       if (/^\\(hrule|hline|newpage|clearpage)\b/.test(line)) {
         flushPara();
         out.push({ id: nextId('hr'), kind: 'rule' });
+        continue;
+      }
+      if (/^\\begin\{tabular\}/.test(line)) {
+        flushPara();
+        const tblLines: string[] = [];
+        ci++;
+        while (ci < chunkLines.length && !chunkLines[ci].trim().startsWith('\\end{tabular}')) {
+          tblLines.push(chunkLines[ci].trim());
+          ci++;
+        }
+        const rows: LatexInlineNode[][][] = [];
+        const rawBody = tblLines.join('\n').replace(/\\hline/g, '');
+        for (const rawRow of rawBody.split(/\\\\|\n/)) {
+          const cleanRow = rawRow.trim();
+          if (!cleanRow) continue;
+          const cells = cleanRow.split(/(?<!\\)&/).map((c) => parseLatexInlines(c.trim()));
+          if (cells.length > 0) rows.push(cells);
+        }
+        if (rows.length > 0) {
+          out.push({ id: nextId('tbl'), kind: 'table', rows });
+        }
+        continue;
+      }
+      if (/^\\begin\{center\}/.test(line)) {
+        flushPara();
+        const ctrLines: string[] = [];
+        const afterOpen = line.replace(/^\\begin\{center\}/, '').trim();
+        if (afterOpen) ctrLines.push(afterOpen);
+        if (!line.includes('\\end{center}')) {
+          ci++;
+          while (ci < chunkLines.length && !chunkLines[ci].trim().startsWith('\\end{center}')) {
+            ctrLines.push(chunkLines[ci].trim());
+            ci++;
+          }
+        }
+        const joined = ctrLines
+          .join(' ')
+          .replace(/\\end\{center\}/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (joined) {
+          out.push({ id: nextId('ctr'), kind: 'center', inlines: parseLatexInlines(joined) });
+        }
         continue;
       }
       const nestedListStart = line.match(/^\\begin\{(enumerate|itemize)\}/);
@@ -605,6 +659,7 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
 
 export function extractPlainTextFromLatex(source: string): string {
   return String(source || '')
+    .replace(/\\begin\{tabular\}\{[^}]*\}/g, '\n')
     .replace(/\\begin\{[^}]+\}(?:\[[^\]]*\])?/g, '\n')
     .replace(/\\end\{[^}]+\}/g, '\n')
     .replace(/\\(?:title|subtitle|badge|section\*?|subsection\*?|paragraph|textbf|textit|emph|underline)\{([^{}]*)\}/g, '$1')
@@ -612,6 +667,7 @@ export function extractPlainTextFromLatex(source: string): string {
     .replace(/\\blank(?:\[([^\]]+)\])?/g, '______')
     .replace(/\\\\/g, '\n')
     .replace(/\\hrule|\\hline|\\quad|\\qquad|\\noindent/g, ' ')
+    .replace(/(?<!\\)\s&\s/g, ' | ')
     .replace(/\\([%$#&_{}])/g, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

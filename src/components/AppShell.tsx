@@ -22,6 +22,7 @@ import {
   Search,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { resolveSupabaseEndpoints, syncTwoWayWithSupabase } from '@/lib/cloud-sync';
@@ -1301,7 +1302,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
@@ -1312,22 +1313,24 @@ export function AppShell() {
             <Search className="w-4 h-4" />
           </button>
 
-          <div
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border"
-            style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            {effectiveStreak}
-          </div>
+          {activeTab !== 'home' && (
+            <div
+              className="inline-flex items-center gap-1 px-2.5 h-9 rounded-full text-xs font-semibold border"
+              style={{
+                backgroundColor: 'var(--bg2)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+              {effectiveStreak}
+            </div>
+          )}
 
           <button
             type="button"
             onClick={() => setActiveTab('progress')}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: activeTab === 'progress' ? 'var(--accent-soft)' : 'var(--bg2)',
               borderColor: activeTab === 'progress' ? 'var(--accent)' : 'var(--border)',
@@ -1341,7 +1344,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
@@ -1356,7 +1359,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
@@ -1381,12 +1384,11 @@ export function AppShell() {
           {/* Mobile Practice Mode Sub-Switcher (only visible when inside Practice tabs on mobile) */}
           {isPracticeTab && (
             <div
-              className="lg:hidden mb-4 p-1 rounded-2xl border grid grid-cols-5 gap-1"
+              className="lg:hidden mb-4 p-1 rounded-2xl border grid grid-cols-4 gap-1"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
               {(
                 [
-                  { id: 'exam', label: 'Đề AI', icon: GraduationCap },
                   { id: 'flashcard', label: 'Thẻ', icon: Layers },
                   { id: 'quiz', label: 'Quiz', icon: Brain },
                   { id: 'spelling', label: 'Chính tả', icon: PenLine },
@@ -1400,13 +1402,13 @@ export function AppShell() {
                     key={m.id}
                     type="button"
                     onClick={() => setActiveTab(m.id)}
-                    className="py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    className="py-2 px-1.5 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
                     style={{
                       backgroundColor: active ? 'var(--accent)' : 'transparent',
                       color: active ? '#fff' : 'var(--text2)',
                     }}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
                     {m.label}
                   </button>
                 );
@@ -1576,10 +1578,10 @@ export function AppShell() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 w-max max-w-[92vw]"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-50 px-4 lg:px-0 w-max max-w-[92vw] lg:max-w-md pointer-events-none"
         >
           <div
-            className="rounded-2xl px-4 py-2.5 shadow-xl border flex items-center gap-3 text-xs sm:text-sm font-medium"
+            className="pointer-events-auto rounded-2xl px-4 py-2.5 shadow-xl border flex items-center gap-2.5 text-xs sm:text-sm font-medium"
             style={{
               backgroundColor:
                 toast.tone === 'success'
@@ -1591,7 +1593,7 @@ export function AppShell() {
               color: toast.tone === 'default' ? 'var(--bg)' : '#fff',
             }}
           >
-            <span>{toast.message}</span>
+            <span className="leading-snug">{toast.message}</span>
             {toast.undoAction && (
               <button
                 type="button"
@@ -1606,6 +1608,15 @@ export function AppShell() {
                 Hoàn tác
               </button>
             )}
+            <button
+              type="button"
+              onClick={clearToast}
+              aria-label="Đóng thông báo"
+              title="Đóng"
+              className="p-1 -mr-1 rounded-lg opacity-75 hover:opacity-100 cursor-pointer shrink-0 transition-opacity"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}

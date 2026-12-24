@@ -129,7 +129,7 @@ function isValidIpv6(candidate: string): boolean {
   return doubleColonCount === 1 ? totalGroups < 8 : totalGroups === 8;
 }
 
-function sanitizeIpCandidate(raw?: string | null): string | null {
+export function sanitizeIpCandidate(raw?: string | null): string | null {
   if (!raw) return null;
   let candidate = raw.trim();
   if (!candidate || candidate.length > 45) return null;
@@ -178,8 +178,6 @@ export function getClientIp(headers: { get: (name: string) => string | null }): 
     if (vercelIp) return vercelIp;
   }
 
-  const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));
-  if (vercelIp) return vercelIp;
   const realIp = sanitizeIpCandidate(headers.get('x-real-ip'));
   if (realIp) return realIp;
   const xffIp = readRightmost(headers.get('x-forwarded-for'));

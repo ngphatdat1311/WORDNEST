@@ -61,6 +61,11 @@ exports.default = async function afterPack(context) {
   const lessonsDir = path.join(standaloneDir, 'public', 'lessons');
   const pdfWorkerFile = path.join(standaloneDir, 'public', 'pdf.worker.min.mjs');
   const sampleExamPdf = path.join(standaloneDir, 'public', 'exams', 'ielts-academic-sample-1.pdf');
+  const examsManifest = path.join(standaloneDir, 'public', 'exams-manifest.json');
+  const examsLatexDir = path.join(standaloneDir, 'public', 'exams-latex');
+  const examImagesDir = path.join(standaloneDir, 'public', 'exam-images');
+  const examCoversDir = path.join(standaloneDir, 'public', 'exam-covers');
+  const examsTranscriptsDir = path.join(standaloneDir, 'public', 'exams-transcripts');
   const tutorBridgeScript = path.join(resourcesDir, 'antigravity-tutor-bridge.py');
   for (const requiredPath of [
     nextPkg,
@@ -69,6 +74,11 @@ exports.default = async function afterPack(context) {
     lessonsDir,
     pdfWorkerFile,
     sampleExamPdf,
+    examsManifest,
+    examsLatexDir,
+    examImagesDir,
+    examCoversDir,
+    examsTranscriptsDir,
     tutorBridgeScript,
   ]) {
     if (!fs.existsSync(requiredPath)) {

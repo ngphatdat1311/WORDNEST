@@ -7,10 +7,12 @@ import {
   Award,
   Bookmark,
   BookmarkCheck,
+  BookOpen,
   BookOpenCheck,
   Clock,
   GitBranch,
   GraduationCap,
+  Headphones,
   Library,
   Loader2,
   Mic,
@@ -328,16 +330,10 @@ export function ExamView() {
             size={44}
           />
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
               <h1 className="font-serif-display text-lg font-bold leading-tight">
                 Luyện Đề
               </h1>
-              <span
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
-              >
-                {allExams.length} đề · {keyedExamCount} có đáp án sách
-              </span>
               {examUpdateInfo?.hasExamUpdate ? (
                 <button
                   type="button"
@@ -353,13 +349,17 @@ export function ExamView() {
                   disabled={checkingExamUpdates}
                   onClick={() => void handleCheckExamUpdates()}
                   title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Bấm để kiểm tra đề mới`}
-                  className="p-1 rounded-lg hover:bg-black/5 disabled:opacity-50 cursor-pointer"
+                  aria-label="Kiểm tra cập nhật kho đề"
+                  className="w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-black/5 disabled:opacity-50 cursor-pointer shrink-0"
                   style={{ color: 'var(--text3)' }}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
                 </button>
               )}
             </div>
+            <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+              {allBookCards.length} đầu sách · {allExams.length} đề · {keyedExamCount} có đáp án sách
+            </p>
           </div>
         </div>
 
@@ -424,8 +424,8 @@ export function ExamView() {
           [
             {
               id: 'library' as const,
-              shortLabel: `Thư viện (${allBookCards.length})`,
-              fullLabel: `Thư viện chung (${allBookCards.length})`,
+              shortLabel: `Thư viện (${allBookCards.length} bộ)`,
+              fullLabel: `Thư viện sách (${allBookCards.length} bộ)`,
               icon: Library,
               testId: 'shelf-tab-library',
             },
@@ -515,24 +515,26 @@ export function ExamView() {
 
             {(
               [
-                { id: 'all', label: 'Tất cả kỹ năng' },
-                { id: 'listening', label: '🎧 Nghe' },
-                { id: 'reading', label: '📖 Đọc' },
+                { id: 'all', label: 'Tất cả kỹ năng', icon: null },
+                { id: 'listening', label: 'Nghe', icon: Headphones },
+                { id: 'reading', label: 'Đọc', icon: BookOpen },
               ] as const
             ).map((s) => {
               const active = skillFilter === s.id;
+              const SkillIcon = s.icon;
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setSkillFilter(s.id)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   style={{
                     backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                     color: active ? 'var(--accent)' : 'var(--text2)',
                   }}
                 >
+                  {SkillIcon && <SkillIcon className="w-3.5 h-3.5 shrink-0" />}
                   {s.label}
                 </button>
               );

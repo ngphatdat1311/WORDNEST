@@ -69,7 +69,31 @@ const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 12;
 const MAX_USERNAME_LOGIN_FAILURES = 20;
+const MAX_IP_LOGIN_FAILURES = 24;
 const MAX_LOGIN_RATE_KEYS = 5000;
+
+// In-process async mutex to serialize local JSON DB read-modify-write mutations (prevents lost updates)
+let localDbWriteChain: Promise<void> = Promise.resolve();
+async function withLocalDbLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const prev = localDbWriteChain;
+  let release!: () => void;
+  localDbWriteChain = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
+// Short-TTL cache for Cloudflare D1 user list to avoid full-table HTTP fetch on every authenticated request
+const D1_USERS_CACHE_TTL_MS = 15_000;
+let cachedD1Users: { users: AuthUserRecord[]; fetchedAt: number } | null = null;
+export function invalidateD1UsersCache(): void {
+  cachedD1Users = null;
+}
 
 export function computePasswordVersion(passwordHash: string): string {
   return crypto.createHash('sha256').update(`wn-pv::${passwordHash}`).digest('base64url').slice(0, 12);
@@ -246,13 +270,18 @@ function readLocalDb(): LocalDbFile {
     try {
       const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')) as Partial<LocalDbFile>;
       if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
-        return {
+        const missingSecret = !parsed.sessionSecret || typeof parsed.sessionSecret !== 'string';
+        const loaded: LocalDbFile = {
           version: parsed.version || 1,
-          sessionSecret: parsed.sessionSecret || crypto.randomBytes(32).toString('hex'),
+          sessionSecret: missingSecret ? crypto.randomBytes(32).toString('hex') : parsed.sessionSecret!,
           users: parsed.users,
           progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
         };
+        if (missingSecret) {
+          writeLocalDb(loaded);
+        }
+        return loaded;
       }
     } catch {
       // Fall through and re-seed cleanly if corrupted
@@ -280,10 +309,15 @@ function readLocalDb(): LocalDbFile {
 
 function writeLocalDb(db: LocalDbFile): void {
   const dbPath = getLocalDbPath();
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const tmpPath = `${dbPath}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
+  const tmpPath = `${dbPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, dbPath);
+  try {
+    fs.chmodSync(dbPath, 0o600);
+  } catch {
+    // Ignore chmod errors on platforms without POSIX permissions (e.g. Windows)
+  }
 }
 
 function appendLocalAudit(db: LocalDbFile, actor: string, action: string, target: string, detail: string) {
@@ -451,6 +485,10 @@ export function checkUsernameLoginRateLimit(username: string): { allowed: boolea
   return checkLoginRateLimit(`user::${normalizeUsername(username)}`, MAX_USERNAME_LOGIN_FAILURES);
 }
 
+export function checkIpLoginRateLimit(ip: string): { allowed: boolean; retryAfterSec?: number } {
+  return checkLoginRateLimit(`ip::${ip}`, MAX_IP_LOGIN_FAILURES);
+}
+
 export function recordLoginFailure(key: string): void {
   const now = Date.now();
   const entry = loginAttempts.get(key);
@@ -469,6 +507,10 @@ export function recordUsernameLoginFailure(username: string): void {
   recordLoginFailure(`user::${normalizeUsername(username)}`);
 }
 
+export function recordIpLoginFailure(ip: string): void {
+  recordLoginFailure(`ip::${ip}`);
+}
+
 export function clearLoginFailures(key: string): void {
   loginAttempts.delete(key);
 }
@@ -479,11 +521,16 @@ export function clearUsernameLoginFailures(username: string): void {
 
 // ═══ DATA ACCESS LAYER (DUAL-MODE: CLOUDFLARE D1 OR LOCAL FILE DB) ═══
 
-export async function dbListUsers(): Promise<AuthUserRecord[]> {
+export async function dbListUsers(forceRefresh = false): Promise<AuthUserRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
+    if (!forceRefresh && cachedD1Users && Date.now() - cachedD1Users.fetchedAt < D1_USERS_CACHE_TTL_MS) {
+      return cachedD1Users.users;
+    }
     await ensureD1Seeded();
     const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
-    return Array.isArray(res.users) ? res.users : [];
+    const users = Array.isArray(res.users) ? res.users : [];
+    cachedD1Users = { users, fetchedAt: Date.now() };
+    return users;
   }
   return readLocalDb().users;
 }
@@ -517,15 +564,18 @@ export async function dbMarkUserLogin(userId: string, username: string): Promise
         createdAt: now,
       }),
     }).catch(() => {});
+    invalidateD1UsersCache();
     return;
   }
-  const db = readLocalDb();
-  const u = db.users.find((x) => x.id === userId);
-  if (u) {
-    u.lastLoginAt = now;
-    appendLocalAudit(db, username, 'login', username, 'Đăng nhập thành công vào WordNest.');
-    writeLocalDb(db);
-  }
+  await withLocalDbLock(() => {
+    const db = readLocalDb();
+    const u = db.users.find((x) => x.id === userId);
+    if (u) {
+      u.lastLoginAt = now;
+      appendLocalAudit(db, username, 'login', username, 'Đăng nhập thành công vào WordNest.');
+      writeLocalDb(db);
+    }
+  });
 }
 
 export async function dbCreateUser(params: {
@@ -543,10 +593,6 @@ export async function dbCreateUser(params: {
     throw new Error('Mật khẩu phải từ 6 đến 128 ký tự.');
   }
   const displayName = String(params.displayName || '').trim().slice(0, 60) || username;
-  const existing = await dbFindUserByUsername(username);
-  if (existing) {
-    throw new Error(`Tài khoản "${username}" đã tồn tại.`);
-  }
   const now = new Date().toISOString();
   const record: AuthUserRecord = {
     id: `usr_${crypto.randomBytes(6).toString('hex')}`,
@@ -562,7 +608,12 @@ export async function dbCreateUser(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
+    const existing = await dbFindUserByUsername(username);
+    if (existing) {
+      throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+    }
     await callD1Worker('/api/users', { method: 'POST', body: JSON.stringify(record) });
+    invalidateD1UsersCache();
     await callD1Worker('/api/audit', {
       method: 'POST',
       body: JSON.stringify({
@@ -577,11 +628,16 @@ export async function dbCreateUser(params: {
     return record;
   }
 
-  const db = readLocalDb();
-  db.users.push(record);
-  appendLocalAudit(db, params.actor, 'create_user', username, `Cấp tài khoản mới (${record.role}) cho ${displayName}.`);
-  writeLocalDb(db);
-  return record;
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    if (db.users.some((u) => u.username === username)) {
+      throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+    }
+    db.users.push(record);
+    appendLocalAudit(db, params.actor, 'create_user', username, `Cấp tài khoản mới (${record.role}) cho ${displayName}.`);
+    writeLocalDb(db);
+    return record;
+  });
 }
 
 export async function dbUpdateUser(params: {
@@ -644,6 +700,7 @@ export async function dbUpdateUser(params: {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
+    invalidateD1UsersCache();
     await callD1Worker('/api/audit', {
       method: 'POST',
       body: JSON.stringify({
@@ -658,12 +715,15 @@ export async function dbUpdateUser(params: {
     return res.user || { ...target, ...patch };
   }
 
-  const db = readLocalDb();
-  const idx = db.users.findIndex((u) => u.id === target.id);
-  db.users[idx] = { ...db.users[idx], ...patch };
-  appendLocalAudit(db, params.actor, patch.passwordHash ? 'reset_password' : 'update_user', target.username, detail);
-  writeLocalDb(db);
-  return db.users[idx];
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    const idx = db.users.findIndex((u) => u.id === target.id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản.');
+    db.users[idx] = { ...db.users[idx], ...patch };
+    appendLocalAudit(db, params.actor, patch.passwordHash ? 'reset_password' : 'update_user', target.username, detail);
+    writeLocalDb(db);
+    return db.users[idx];
+  });
 }
 
 export async function dbDeleteUser(params: { userId: string; actor: string; actorId: string }): Promise<void> {
@@ -685,6 +745,7 @@ export async function dbDeleteUser(params: { userId: string; actor: string; acto
   const now = new Date().toISOString();
   if (getStorageMode() === 'cloudflare_d1') {
     await callD1Worker(`/api/users/${encodeURIComponent(target.id)}`, { method: 'DELETE' });
+    invalidateD1UsersCache();
     await callD1Worker('/api/audit', {
       method: 'POST',
       body: JSON.stringify({
@@ -699,17 +760,19 @@ export async function dbDeleteUser(params: { userId: string; actor: string; acto
     return;
   }
 
-  const db = readLocalDb();
-  db.users = db.users.filter((u) => u.id !== target.id);
-  delete db.progress[target.id];
-  appendLocalAudit(
-    db,
-    params.actor,
-    'delete_user',
-    target.username,
-    `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
-  );
-  writeLocalDb(db);
+  await withLocalDbLock(() => {
+    const db = readLocalDb();
+    db.users = db.users.filter((u) => u.id !== target.id);
+    delete db.progress[target.id];
+    appendLocalAudit(
+      db,
+      params.actor,
+      'delete_user',
+      target.username,
+      `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
+    );
+    writeLocalDb(db);
+  });
 }
 
 export async function dbGetUserProgress(userId: string): Promise<UserProgressRecord | null> {
@@ -760,20 +823,22 @@ export async function dbSaveUserProgress(params: {
     return record;
   }
 
-  const db = readLocalDb();
-  db.progress[params.userId] = record;
-  if (params.isAdminEdit && params.actor) {
-    const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
-    appendLocalAudit(
-      db,
-      params.actor,
-      'admin_edit_data',
-      targetUser,
-      `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`
-    );
-  }
-  writeLocalDb(db);
-  return record;
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    db.progress[params.userId] = record;
+    if (params.isAdminEdit && params.actor) {
+      const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
+      appendLocalAudit(
+        db,
+        params.actor,
+        'admin_edit_data',
+        targetUser,
+        `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`
+      );
+    }
+    writeLocalDb(db);
+    return record;
+  });
 }
 
 export async function dbDeleteUserProgress(params: { userId: string; actor: string }): Promise<void> {
@@ -794,17 +859,19 @@ export async function dbDeleteUserProgress(params: { userId: string; actor: stri
     return;
   }
 
-  const db = readLocalDb();
-  const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
-  delete db.progress[params.userId];
-  appendLocalAudit(
-    db,
-    params.actor,
-    'admin_reset_data',
-    targetUser,
-    'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.'
-  );
-  writeLocalDb(db);
+  await withLocalDbLock(() => {
+    const db = readLocalDb();
+    const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
+    delete db.progress[params.userId];
+    appendLocalAudit(
+      db,
+      params.actor,
+      'admin_reset_data',
+      targetUser,
+      'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.'
+    );
+    writeLocalDb(db);
+  });
 }
 
 export async function dbGetAdminOverview(): Promise<{
@@ -897,19 +964,46 @@ export async function dbGetAdminOverview(): Promise<{
 export async function dbExportFullSnapshot(actor: string): Promise<Record<string, unknown>> {
   const overview = await dbGetAdminOverview();
   const progressByUsername: Record<string, unknown> = {};
-  for (const u of overview.users) {
-    const rec = await dbGetUserProgress(u.id);
-    if (rec?.payloadJson) {
-      try {
-        progressByUsername[u.username] = JSON.parse(rec.payloadJson);
-      } catch {
-        progressByUsername[u.username] = null;
+  const BATCH_SIZE = 5;
+  for (let i = 0; i < overview.users.length; i += BATCH_SIZE) {
+    const batch = overview.users.slice(i, i + BATCH_SIZE);
+    const records = await Promise.all(batch.map((u) => dbGetUserProgress(u.id)));
+    batch.forEach((u, idx) => {
+      const rec = records[idx];
+      if (rec?.payloadJson) {
+        try {
+          progressByUsername[u.username] = JSON.parse(rec.payloadJson);
+        } catch {
+          progressByUsername[u.username] = null;
+        }
       }
-    }
+    });
   }
+
+  const now = new Date().toISOString();
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1Worker('/api/audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor,
+        action: 'export_db',
+        target: 'database',
+        detail: `Xuất bản sao lưu toàn bộ DB (${overview.users.length} tài khoản).`,
+        createdAt: now,
+      }),
+    }).catch(() => {});
+  } else {
+    await withLocalDbLock(() => {
+      const db = readLocalDb();
+      appendLocalAudit(db, actor, 'export_db', 'database', `Xuất bản sao lưu toàn bộ DB (${overview.users.length} tài khoản).`);
+      writeLocalDb(db);
+    });
+  }
+
   return {
     schema: 'wordnest-admin-db-snapshot-v1',
-    exportedAt: new Date().toISOString(),
+    exportedAt: now,
     exportedBy: actor,
     storageMode: overview.storageMode,
     totals: overview.totals,

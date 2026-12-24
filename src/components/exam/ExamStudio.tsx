@@ -82,7 +82,7 @@ const DEFAULT_STARTER_CHIPS = [
 ];
 
 function renderInlineChatFormatting(line: string): React.ReactNode {
-  const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
+  const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\([A-D]\))/g);
   return parts.map((part, pIdx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
@@ -99,18 +99,53 @@ function renderInlineChatFormatting(line: string): React.ReactNode {
       );
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      const inner = part.slice(1, -1);
+      // Long English sentences inside backticks look cramped in 11px monospace; render them as soft serif quotes!
+      if (inner.length > 28) {
+        return (
+          <span
+            key={pIdx}
+            className="inline-block my-0.5 px-2 py-0.5 rounded-lg italic font-serif text-[13px] leading-relaxed border"
+            style={{
+              backgroundColor: 'var(--bg2)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            “{inner}”
+          </span>
+        );
+      }
       return (
         <code
           key={pIdx}
-          className="px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold"
+          className="px-1.5 py-0.5 rounded font-mono text-[11.5px] font-semibold"
           style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
         >
-          {part.slice(1, -1)}
+          {inner}
         </code>
+      );
+    }
+    if (/^\([A-D]\)$/.test(part)) {
+      return (
+        <span
+          key={pIdx}
+          className="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-md text-[11px] font-extrabold align-baseline"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            color: 'var(--accent-text)',
+          }}
+        >
+          {part}
+        </span>
       );
     }
     return <React.Fragment key={pIdx}>{part}</React.Fragment>;
   });
+}
+
+function isStructuredWhiteboardMessage(text: string): boolean {
+  return /^#{1,4}\s+.+$/m.test(text);
 }
 
 function renderRichChatText(text: string): React.ReactNode {
@@ -161,15 +196,31 @@ function renderRichChatText(text: string): React.ReactNode {
             />
           );
         }
-        if (/^[•\-*]\s+/.test(line)) {
+        if (/^[•\-*+]\s+/.test(line)) {
           return (
             <div key={lIdx} className="flex items-start gap-2 pl-0.5">
               <span
-                className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0"
+                className="mt-2 w-1.5 h-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: 'var(--accent)' }}
               />
               <span className="flex-1 leading-relaxed text-[13px]">
-                {renderInlineChatFormatting(line.replace(/^[•\-*]\s+/, ''))}
+                {renderInlineChatFormatting(line.replace(/^[•\-*+]\s+/, ''))}
+              </span>
+            </div>
+          );
+        }
+        const numMatch = line.match(/^(\d{1,2})[.)]\s+(.+)$/);
+        if (numMatch) {
+          return (
+            <div key={lIdx} className="flex items-start gap-2 pl-0.5">
+              <span
+                className="mt-0.5 text-[11px] font-bold tabular-nums shrink-0 min-w-[16px]"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                {numMatch[1]}.
+              </span>
+              <span className="flex-1 leading-relaxed text-[13px]">
+                {renderInlineChatFormatting(numMatch[2])}
               </span>
             </div>
           );
@@ -572,12 +623,15 @@ export function ExamStudio({
     return '';
   }, [exam]);
 
+  const isIeltsTextbookPdf = Boolean(
+    exam.pdfUrl && /^ielts-(?:mindset|complete)-/i.test(exam.id)
+  );
   const [latexSource, setLatexSource] = useState<string>(initialLatex);
   const [paperMode, setPaperMode] = useState<'word' | 'pdf'>(() =>
-    initialLatex || exam.latexUrl ? 'word' : 'pdf'
+    isIeltsTextbookPdf ? 'pdf' : initialLatex || exam.latexUrl ? 'word' : 'pdf'
   );
   const [typesettingLatex, setTypesettingLatex] = useState(() =>
-    Boolean(exam.latexUrl && !initialLatex)
+    Boolean(!isIeltsTextbookPdf && exam.latexUrl && !initialLatex)
   );
   const preloadedTranscriptRef = useRef<string>('');
   const preloadedSegmentsRef = useRef<
@@ -596,7 +650,7 @@ export function ExamStudio({
         if (cancelled) return;
         if (tex && tex.trim().length > 30) {
           setLatexSource(tex);
-          setPaperMode('word');
+          if (!isIeltsTextbookPdf) setPaperMode('word');
         } else {
           setPaperMode('pdf');
         }
@@ -611,7 +665,7 @@ export function ExamStudio({
       cancelled = true;
       controller.abort();
     };
-  }, [exam.latexUrl, latexSource]);
+  }, [exam.latexUrl, latexSource, isIeltsTextbookPdf]);
 
   // Preload static Listening transcript text & timecoded segments so Thầy Tấn Tài immediately knows exact spoken lines at any timestamp (e.g. 14:30)!
   useEffect(() => {
@@ -731,7 +785,6 @@ export function ExamStudio({
 
   const tutorAbortRef = useRef<AbortController | null>(null);
   const typesetAbortRef = useRef<AbortController | null>(null);
-  const scanAbortRef = useRef<AbortController | null>(null);
   const sttAbortRef = useRef<AbortController | null>(null);
   const speechRecRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -792,7 +845,6 @@ export function ExamStudio({
         tutorAudioUrlRef.current = null;
       }
       typesetAbortRef.current?.abort();
-      scanAbortRef.current?.abort();
       sttAbortRef.current?.abort();
       try {
         speechRecRef.current?.abort?.();
@@ -1517,8 +1569,11 @@ export function ExamStudio({
     },
     [
       exam.id,
+      exam.durationMin,
       exam.isCustomPdf,
       exam.isLibraryDriveExam,
+      exam.questions.length,
+      exam.skill,
       exam.title,
       exam.track,
       exam.pdfIsScanned,
@@ -1528,6 +1583,7 @@ export function ExamStudio({
       teacherSettings.speedProfile,
       teacherSettings.localEndpoint,
       teacherSettings.localModel,
+      teacherSettings.voiceEnabled,
       learnerProfile,
       activePdfPage,
       ocrPagesText,
@@ -1537,6 +1593,8 @@ export function ExamStudio({
       buildStudentWorkspaceSnapshot,
       applyTeachingActions,
       appendTeacherMessage,
+      enqueueTutorVoiceClause,
+      playTutorVoice,
       showToast,
     ]
   );
@@ -2377,10 +2435,10 @@ export function ExamStudio({
     >
       {/* ═══ MINIMAL 1-LINE HEADER ═══ */}
       <div
-        className="rounded-2xl border px-3 py-2 flex items-center justify-between gap-2.5 shrink-0"
+        className="rounded-2xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
           <button
             type="button"
             onClick={() => {
@@ -2389,7 +2447,7 @@ export function ExamStudio({
               }
               onBack();
             }}
-            className="p-1.5 rounded-xl border hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-xl border inline-flex items-center justify-center hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
             aria-label="Quay lại danh sách đề"
             title="Quay lại kho đề"
@@ -2402,12 +2460,12 @@ export function ExamStudio({
           >
             {exam.badge}
           </span>
-          <h1 className="font-semibold text-sm truncate" title={exam.title}>
+          <h1 className="font-semibold text-xs sm:text-sm truncate" title={exam.title}>
             {exam.title}
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap justify-end w-full sm:w-auto shrink-0">
           {/* Compact segmented LaTeX / PDF switch directly in Top Bar (reclaims full toolbar row!) */}
           {hasPdfSource && (
             <div
@@ -2469,7 +2527,7 @@ export function ExamStudio({
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
             style={{
               borderColor: isFullscreen ? 'var(--accent)' : 'var(--border)',
               backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'var(--bg)',
@@ -2496,10 +2554,11 @@ export function ExamStudio({
             <button
               type="button"
               onClick={() => handleSubmitExam(false)}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              Nộp bài ({answeredCount}/{exam.questions.length})
+              <span className="sm:hidden">Nộp ({answeredCount}/{exam.questions.length})</span>
+              <span className="hidden sm:inline">Nộp bài ({answeredCount}/{exam.questions.length})</span>
             </button>
           ) : (
             <span
@@ -2867,18 +2926,29 @@ export function ExamStudio({
             ) : (
               <>
                 <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5">
-                  {chatMessages.map((msg) => (
+                  {chatMessages.map((msg) => {
+                    const isStructuredBoard =
+                      msg.role === 'teacher' && isStructuredWhiteboardMessage(msg.text);
+                    return (
                     <div
                       key={msg.id}
                       className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed"
-                        style={{
-                          backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
-                          color: msg.role === 'student' ? '#fff' : 'var(--text)',
-                          border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
-                        }}
+                        className={
+                          isStructuredBoard
+                            ? 'w-full text-sm leading-relaxed'
+                            : 'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed'
+                        }
+                        style={
+                          isStructuredBoard
+                            ? { color: 'var(--text)' }
+                            : {
+                                backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
+                                color: msg.role === 'student' ? '#fff' : 'var(--text)',
+                                border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                              }
+                        }
                       >
                         <div className="break-words">{renderRichChatText(msg.text)}</div>
                         {msg.role === 'teacher' && (msg.spokenText || voicePlayingMsgId === msg.id || voiceLoadingMsgId === msg.id || msg.latencyMs) ? (
@@ -2924,7 +2994,8 @@ export function ExamStudio({
                         ) : null}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
 
                   {/* Theory Formula Card right inside Chat */}
                   {theoryCard && (
@@ -2978,7 +3049,7 @@ export function ExamStudio({
                   className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
                 >
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x pr-6 pb-0.5">
                     {activeReplyChips.slice(0, 2).map((chip) => (
                       <button
                         key={chip}

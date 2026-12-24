@@ -350,7 +350,7 @@ export function VocabArcadeView() {
         <div className="flex flex-wrap items-center gap-2 relative">
           {/* Compact Inline Source Selector */}
           <div
-            className="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5"
+            className="inline-flex items-center gap-1.5 rounded-xl border pl-2.5 pr-1 min-h-[36px]"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
@@ -361,7 +361,7 @@ export function VocabArcadeView() {
                 setSourceFilter(e.target.value);
                 playArcadeSfx('pop');
               }}
-              className="bg-transparent text-xs font-semibold outline-none cursor-pointer pr-1"
+              className="bg-transparent text-xs font-semibold outline-none cursor-pointer py-1.5 min-h-[34px]"
               style={{ color: 'var(--text)' }}
             >
               <option value="all" disabled={personalActiveWords.length < 4}>
@@ -465,7 +465,7 @@ export function VocabArcadeView() {
             onClick={toggleBgm}
             title={bgmOn ? 'Tắt nhạc nền nhẹ' : 'Bật nhạc nền nhẹ'}
             aria-label={bgmOn ? 'Tắt nhạc nền nhẹ' : 'Bật nhạc nền nhẹ'}
-            className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+            className="inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 min-h-[36px] min-w-[36px] text-xs font-bold cursor-pointer transition-colors"
             style={{
               backgroundColor: bgmOn ? 'var(--amber-soft)' : 'var(--card)',
               borderColor: bgmOn ? '#D97706' : 'var(--border)',
@@ -482,7 +482,7 @@ export function VocabArcadeView() {
             onClick={toggleMute}
             title={muted ? 'Bật hiệu ứng âm thanh' : 'Tắt hiệu ứng âm thanh'}
             aria-label={muted ? 'Bật hiệu ứng âm thanh' : 'Tắt hiệu ứng âm thanh'}
-            className="rounded-xl border p-2 cursor-pointer transition-colors"
+            className="rounded-xl border p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center cursor-pointer transition-colors"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: '#22C55E' }} />}

@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractGeminiCandidateText, GEMINI_FAST_MODELS } from '@/lib/ai-models';
+import {
+  buildGeminiGenerateUrl,
+  buildGeminiThinkingConfig,
+  extractGeminiCandidateText,
+  GEMINI_FAST_MODELS,
+} from '@/lib/ai-models';
 import {
   getClientIp,
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
-import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { isValidMyMemoryTranslation, sanitizeTranslateText } from '@/lib/vietsub-align';
 import type { VietsubSource } from '@/types/wordnest';
+import packageJson from '../../../../package.json';
 
 export const maxDuration = 20;
 
@@ -84,7 +91,7 @@ async function translateWithMyMemorySingle(text: string, reqSignal?: AbortSignal
       text
     )}&langpair=en|vi`;
     const res = await fetch(mmUrl, {
-      headers: { 'User-Agent': 'WordNest/2.6' },
+      headers: { 'User-Agent': `WordNest/${packageJson.version}` },
       signal: combineSignal(reqSignal, 4000),
     });
     if (!res.ok) return '';
@@ -189,9 +196,11 @@ async function translateBatchWithGemini(
   channel?: string,
   prevContext: string[] = [],
   reqSignal?: AbortSignal,
-  deadlineMs = Date.now() + 17_000
+  deadlineMs = Date.now() + 17_000,
+  opts?: { keyId?: string; actor?: { id: string; username: string } }
 ): Promise<Record<string, CachedTranslation> | null> {
   if (!apiKey || !segments.length || reqSignal?.aborted) return null;
+  const startedAt = Date.now();
 
   const systemInstruction = `You are a professional English-to-Vietnamese YouTube subtitle translator (Netflix / TED Talks / DOL English quality).
 Rules:
@@ -218,33 +227,37 @@ Rules:
     const remainingMs = deadlineMs - Date.now();
     if (remainingMs < 2500) return null;
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
+      const thinkingCfg = buildGeminiThinkingConfig(model, false);
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+            ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: 'application/json',
-            },
-          }),
-          signal: combineSignal(reqSignal, Math.min(10_000, remainingMs)),
-        }
-      );
+        }),
+        signal: combineSignal(reqSignal, Math.min(10_000, remainingMs)),
+      });
 
       // Short-circuit immediately on invalid key / auth / quota errors instead of wasting retries
-      if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 429) {
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        markGeminiKeyCooldown(opts?.keyId, res.status);
+        return null;
+      }
+      if (res.status === 400) {
         return null;
       }
       if (!res.ok) continue;
 
       const data = await res.json();
+      const usage = extractGeminiUsageMetadata(data);
       const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts);
       if (!rawText || typeof rawText !== 'string') continue;
 
@@ -267,6 +280,18 @@ Rules:
       }
 
       if (Object.keys(out).length > 0) {
+        if (opts?.actor && usage) {
+          void recordAiTokenUsage({
+            userId: opts.actor.id,
+            username: opts.actor.username,
+            endpoint: 'translate',
+            model,
+            promptTokens: usage.promptTokens,
+            completionTokens: usage.completionTokens,
+            totalTokens: usage.totalTokens,
+            latencyMs: Date.now() - startedAt,
+          });
+        }
         return out;
       }
     } catch {
@@ -459,7 +484,11 @@ export async function POST(request: NextRequest) {
       channel,
       prevContext,
       request.signal,
-      deadlineMs
+      deadlineMs,
+      {
+        keyId: keyInfo.keyId,
+        actor: { id: auth.user.id, username: auth.user.username },
+      }
     );
     if (aiMap) {
       for (const seg of remaining) {

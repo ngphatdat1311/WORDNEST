@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbExportFullSnapshot } from '@/lib/auth-db.server';
-import { requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 
@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(JSON.stringify(snapshot, null, 2), {
       status: 200,
       headers: {
+        ...PRIVATE_NO_STORE_HEADERS,
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Disposition': `attachment; filename="wordnest-db-backup-${stamp}.json"`,
       },
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Không thể xuất toàn bộ Database.' },
-      { status: 500 }
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

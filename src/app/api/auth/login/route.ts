@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  checkIpLoginRateLimit,
   checkLoginRateLimit,
   checkUsernameLoginRateLimit,
   clearLoginFailures,
@@ -9,6 +10,7 @@ import {
   dbMarkUserLogin,
   getStorageMode,
   normalizeUsername,
+  recordIpLoginFailure,
   recordLoginFailure,
   recordUsernameLoginFailure,
   SESSION_COOKIE_NAME,
@@ -17,20 +19,34 @@ import {
   toPublicUser,
   verifyPassword,
 } from '@/lib/auth-db.server';
-import { getClientIp, verifySameOriginRequest } from '@/lib/auth-session.server';
+import {
+  getClientIp,
+  PRIVATE_NO_STORE_HEADERS,
+  verifySameOriginRequest,
+} from '@/lib/auth-session.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
+const MAX_LOGIN_BODY_BYTES = 16 * 1024;
 
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
 
   try {
-    const body = (await req.json().catch(() => null)) as {
-      username?: string;
-      password?: string;
-      rememberMe?: boolean;
-    } | null;
+    const rawBody = await readRequestTextWithByteLimit(req, MAX_LOGIN_BODY_BYTES);
+    if (!rawBody.ok) {
+      return NextResponse.json(
+        { error: rawBody.status === 413 ? 'Yêu cầu đăng nhập quá lớn.' : 'Dữ liệu đăng nhập không hợp lệ.' },
+        { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    let body: { username?: string; password?: string; rememberMe?: boolean } | null = null;
+    try {
+      body = JSON.parse(rawBody.text) as { username?: string; password?: string; rememberMe?: boolean };
+    } catch {
+      body = null;
+    }
     const username = normalizeUsername(body?.username || '');
     const password = typeof body?.password === 'string' ? body.password : '';
     const rememberMe = body?.rememberMe !== false;
@@ -38,35 +54,42 @@ export async function POST(req: NextRequest) {
     if (!username || !password) {
       return NextResponse.json(
         { error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' },
-        { status: 400 }
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 
-    const rateKey = `${getClientIp(req)}::${username}`;
+    const clientIp = getClientIp(req);
+    const rateKey = `${clientIp}::${username}`;
     const rate = checkLoginRateLimit(rateKey);
+    const ipRate = checkIpLoginRateLimit(clientIp);
     const userRate = checkUsernameLoginRateLimit(username);
-    if (!rate.allowed || !userRate.allowed) {
-      const waitSec = Math.max(rate.retryAfterSec || 0, userRate.retryAfterSec || 0);
+    if (!rate.allowed || !ipRate.allowed || !userRate.allowed) {
+      const waitSec = Math.max(
+        rate.retryAfterSec || 0,
+        ipRate.retryAfterSec || 0,
+        userRate.retryAfterSec || 0
+      );
       return NextResponse.json(
         { error: `Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau ${waitSec} giây.` },
-        { status: 429 }
+        { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(waitSec) } }
       );
     }
 
     const user = await dbFindUserByUsername(username);
     if (!user || !verifyPassword(password, user.passwordHash)) {
       recordLoginFailure(rateKey);
+      recordIpLoginFailure(clientIp);
       recordUsernameLoginFailure(username);
       return NextResponse.json(
         { error: 'Tên đăng nhập hoặc mật khẩu không đúng.' },
-        { status: 401 }
+        { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 
     if (user.disabled) {
       return NextResponse.json(
         { error: 'Tài khoản này đang bị Admin tạm khóa. Vui lòng liên hệ quản trị viên.' },
-        { status: 403 }
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 
@@ -76,12 +99,15 @@ export async function POST(req: NextRequest) {
 
     const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
     const token = createSessionToken(user, tokenTtl);
-    const res = NextResponse.json({
-      ok: true,
-      user: toPublicUser({ ...user, lastLoginAt: new Date().toISOString() }),
-      storageMode: getStorageMode(),
-      rememberMe,
-    });
+    const res = NextResponse.json(
+      {
+        ok: true,
+        user: toPublicUser({ ...user, lastLoginAt: new Date().toISOString() }),
+        storageMode: getStorageMode(),
+        rememberMe,
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS }
+    );
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -93,8 +119,8 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[POST /api/auth/login]', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Lỗi máy chủ khi đăng nhập.' },
-      { status: 500 }
+      { error: 'Lỗi máy chủ khi đăng nhập. Vui lòng thử lại sau.' },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

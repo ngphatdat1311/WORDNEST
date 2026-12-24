@@ -10,14 +10,30 @@ import type { ExamPaper } from '../types/exam.ts';
 const DRIVE_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+interface TimedTranscriptSegment {
+  qStart?: number;
+  qEnd?: number;
+  part?: number;
+  startSec?: number;
+  endSec?: number;
+  text?: string;
+}
+
+interface TimedTranscriptFile {
+  examId?: string;
+  totalDurationSec?: number;
+  segments?: TimedTranscriptSegment[];
+}
+
 // Server-side LRU caches so repeated questions on the same exam/track/user take 0ms
 const latexTextCache = new TtlLruCache<string>(80, 60 * 60 * 1000);
+const transcriptJsonCache = new TtlLruCache<TimedTranscriptFile>(40, 60 * 60 * 1000);
 const audioClipCache = new TtlLruCache<{ base64: string; mimeType: string; label: string; bytes: number }>(
   48,
   45 * 60 * 1000
 );
 const driveSizeCache = new TtlLruCache<number>(200, 6 * 60 * 60 * 1000);
-const userDbCache = new TtlLruCache<Record<string, unknown> | null>(60, 20 * 1000);
+const userDbCache = new TtlLruCache<{ data: Record<string, unknown> | null }>(60, 20 * 1000);
 
 const MAX_INLINE_AUDIO_BYTES = 5_800_000; // ~5.8 MB raw (~7.7 MB base64) — fast & well inside Gemini inlineData 20MB limit
 const RANGE_SLICE_BYTES = 2_400_000; // ~2.4 MB (~2.5 minutes at 128kbps MP3)
@@ -43,8 +59,12 @@ export function stripLatexToReadableText(tex: string): string {
     .replace(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g, '[Hình ảnh: $1]')
     .replace(/\\begin\{exambox\}(?:\[([^\]]*)\])?/g, '\n=== $1 ===\n')
     .replace(/\\end\{exambox\}/g, '\n===========\n')
+    .replace(/\\begin\{tabular\}\{[^}]*\}/g, '\n')
+    .replace(/\\end\{tabular\}/g, '\n')
     .replace(/\\begin\{(?:enumerate|itemize|quote|center|minipage)\}(?:\[[^\]]*\])?/g, '\n')
     .replace(/\\end\{(?:enumerate|itemize|quote|center|minipage)\}/g, '\n')
+    .replace(/\\hline\b/g, '')
+    .replace(/(?<!\\)\s&\s/g, ' | ')
     .replace(/\\section\*?\{([^}]+)\}/g, '\n\n## $1\n')
     .replace(/\\subsection\*?\{([^}]+)\}/g, '\n### $1\n')
     .replace(/\\(?:title|subtitle|badge)\{([^}]+)\}/g, '$1\n')
@@ -159,6 +179,100 @@ export function loadExamLatexContext(
   return {
     examTextExcerpt: chunks.join('\n\n').slice(0, 9000),
     questionImagePaths: Array.from(new Set(imagePaths)),
+  };
+}
+
+function formatClockSec(sec: number | undefined): string {
+  if (typeof sec !== 'number' || !Number.isFinite(sec) || sec < 0) return '00:00';
+  const s = Math.floor(sec);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Loads pre-built timecoded Listening transcript segments from `public/exams-transcripts/<id>.json`
+ * matching the requested question number(s) or active playback timestamp (`currentSec`).
+ * Eliminates 8-9s MP3 download + ~15k audio-token upload latency when an exact transcript is already on disk!
+ */
+export function loadExamTranscriptContext(
+  exam: ExamPaper,
+  targetQuestionNumbers: number[],
+  activeAudioContext?: { currentSec?: number; durationSec?: number }
+): { transcriptExcerpt: string; matchedSegmentCount: number } {
+  const relUrl = exam.transcriptSegmentsUrl;
+  const fullPath = resolvePublicFileSafe(relUrl);
+  if (!fullPath) return { transcriptExcerpt: '', matchedSegmentCount: 0 };
+
+  let parsed = transcriptJsonCache.get(fullPath);
+  if (!parsed) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ fullPath, 'utf8')) as TimedTranscriptFile;
+      if (raw && Array.isArray(raw.segments)) {
+        parsed = raw;
+        transcriptJsonCache.set(fullPath, parsed);
+      }
+    } catch {
+      return { transcriptExcerpt: '', matchedSegmentCount: 0 };
+    }
+  }
+  const segments = parsed?.segments;
+  if (!Array.isArray(segments) || segments.length === 0) {
+    return { transcriptExcerpt: '', matchedSegmentCount: 0 };
+  }
+
+  const matched: TimedTranscriptSegment[] = [];
+  const seenIdx = new Set<number>();
+
+  // 1. Match by explicit question number(s)
+  for (const qNum of targetQuestionNumbers.slice(0, 3)) {
+    segments.forEach((seg, idx) => {
+      if (seenIdx.has(idx)) return;
+      const qs = typeof seg.qStart === 'number' ? seg.qStart : -1;
+      const qe = typeof seg.qEnd === 'number' ? seg.qEnd : qs;
+      if (qs > 0 && qNum >= qs && qNum <= qe) {
+        seenIdx.add(idx);
+        matched.push(seg);
+      }
+    });
+  }
+
+  // 2. Also match by active audio playback timestamp if student paused/asked at a specific timecode
+  const curSec = activeAudioContext?.currentSec;
+  if (typeof curSec === 'number' && Number.isFinite(curSec) && curSec > 0) {
+    segments.forEach((seg, idx) => {
+      if (seenIdx.has(idx)) return;
+      const s0 = typeof seg.startSec === 'number' ? seg.startSec : -1;
+      const s1 = typeof seg.endSec === 'number' ? seg.endSec : s0;
+      if (s0 >= 0 && curSec >= s0 - 3 && curSec <= s1 + 3) {
+        seenIdx.add(idx);
+        matched.push(seg);
+      }
+    });
+  }
+
+  if (matched.length === 0) {
+    return { transcriptExcerpt: '', matchedSegmentCount: 0 };
+  }
+
+  const formatted = matched.slice(0, 4).map((seg) => {
+    const qRange =
+      seg.qStart && seg.qEnd && seg.qEnd !== seg.qStart
+        ? `Câu ${seg.qStart}–${seg.qEnd}`
+        : seg.qStart
+          ? `Câu ${seg.qStart}`
+          : 'Đoạn nghe';
+    const timeRange =
+      typeof seg.startSec === 'number' && typeof seg.endSec === 'number'
+        ? ` [${formatClockSec(seg.startSec)}–${formatClockSec(seg.endSec)}]`
+        : '';
+    return `${qRange}${timeRange}:\n${String(seg.text || '').trim()}`;
+  });
+
+  return {
+    transcriptExcerpt: `[TRANSCRIPT BĂNG NGHE CHÍNH THỨC THEO MỐC GIỜ ĐÃ NẠP SẴN]:\n${formatted.join('\n\n')}`.slice(
+      0,
+      4500
+    ),
+    matchedSegmentCount: matched.length,
   };
 }
 
@@ -492,8 +606,11 @@ export async function buildLearnerDatabaseBriefing(params: {
 }): Promise<string> {
   const { userId, displayName, studentMessage = '', clientSnapshot } = params;
 
-  let dbObj: Record<string, unknown> | null = userDbCache.get(userId) ?? null;
-  if (dbObj === undefined || !userDbCache.get(userId)) {
+  let dbObj: Record<string, unknown> | null = null;
+  const cachedEntry = userDbCache.get(userId);
+  if (cachedEntry !== undefined) {
+    dbObj = cachedEntry.data;
+  } else {
     try {
       const rec = await dbGetUserProgress(userId);
       if (rec?.payloadJson) {
@@ -501,7 +618,7 @@ export async function buildLearnerDatabaseBriefing(params: {
       } else {
         dbObj = null;
       }
-      userDbCache.set(userId, dbObj);
+      userDbCache.set(userId, { data: dbObj });
     } catch {
       dbObj = null;
     }

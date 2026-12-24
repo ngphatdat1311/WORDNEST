@@ -4,6 +4,7 @@ import { DRIVE_LIBRARY_EXAMS } from '../src/lib/drive-exam-catalog.ts';
 import {
   extractReferencedQuestionNumbers,
   loadExamLatexContext,
+  loadExamTranscriptContext,
   loadLocalExamImageBase64,
   pickAudioTrackForQuestion,
   stripLatexToReadableText,
@@ -61,5 +62,18 @@ describe('Omniscient Server Exam Knowledge & Audio Mapping Engine', () => {
     );
     assert.ok(out.includes('PART 5'));
     assert.ok(out.includes('Câu 101. The manager will approve the budget.'));
+  });
+
+  it('loads pre-built timecoded transcript JSON by question number and playback timestamp (currentSec)', () => {
+    const ets20 = DRIVE_LIBRARY_EXAMS.find((e) => e.id === 'toeic-ets-2020-p1');
+    assert.ok(ets20);
+
+    const byQ = loadExamTranscriptContext(ets20, [7]);
+    assert.ok(byQ.matchedSegmentCount >= 1);
+    assert.ok(byQ.transcriptExcerpt.includes('Who wants to organize the patient files?'));
+
+    const byTime = loadExamTranscriptContext(ets20, [999], { currentSec: 360, durationSec: 2700 });
+    assert.ok(byTime.matchedSegmentCount >= 1);
+    assert.ok(byTime.transcriptExcerpt.includes('Miranda'));
   });
 });

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora } from 'next/font/google';
+import packageJson from '../../package.json';
 import './globals.css';
 
 const inter = Inter({
@@ -58,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`${inter.variable} ${lora.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="wordnest-app" content="2.8.2" />
+        <meta name="wordnest-app" content={packageJson.version} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased selection:bg-[#8B6F47]/20">{children}</body>

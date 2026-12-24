@@ -6,7 +6,12 @@ import {
   splitBilingualVoiceSegments,
 } from '@/lib/bilingual-voice-synth';
 import { synthesizeEdgeNeuralSpeech } from '@/lib/edge-tts-pool';
-import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
+import {
+  getClientIp,
+  readRequestTextWithByteLimit,
+  SlidingWindowRateLimiter,
+  TtlLruCache,
+} from '@/lib/server-cache';
 import { findTutorVoicePreset } from '@/lib/tutor-voices';
 
 export const runtime = 'nodejs';
@@ -75,9 +80,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const rawBody = await readRequestTextWithByteLimit(request, 16 * 1024);
+  if (!rawBody.ok) {
+    return NextResponse.json(
+      { error: rawBody.status === 413 ? 'Nội dung lời giảng quá dài.' : 'Yêu cầu không hợp lệ.' },
+      { status: rawBody.status }
+    );
+  }
   let body: { text?: unknown; voiceId?: unknown; rate?: unknown };
   try {
-    body = (await request.json()) as { text?: unknown; voiceId?: unknown; rate?: unknown };
+    body = JSON.parse(rawBody.text) as { text?: unknown; voiceId?: unknown; rate?: unknown };
   } catch {
     return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 400 });
   }

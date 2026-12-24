@@ -8,6 +8,8 @@ export type AiFeatureEndpoint =
   | 'tutor-companion'
   | 'ai-coach'
   | 'lookup'
+  | 'translate'
+  | 'tutor-stt'
   | 'youtube-transcript';
 
 export interface AiTokenUsageEvent {
@@ -119,10 +121,27 @@ const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
   'tutor-companion': 'Chấm Speaking / Writing & Nghe chép',
   'ai-coach': 'Huấn luyện Từ vựng AI',
   lookup: 'Tra từ điển (IPA & Ví dụ AI)',
+  translate: 'Dịch phụ đề Vietsub AI',
+  'tutor-stt': 'Nhận diện giọng nói câu hỏi AI',
   'youtube-transcript': 'Nghe & tạo phụ đề YouTube AI',
 };
 
 let d1TelemetrySupported: boolean | null = null;
+let localTelemetryWriteChain: Promise<void> = Promise.resolve();
+
+async function withLocalTelemetryLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const prev = localTelemetryWriteChain;
+  let release!: () => void;
+  localTelemetryWriteChain = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
 
 function getTelemetryFilePath(): string {
   const custom = (process.env.WORDNEST_TELEMETRY_DB_PATH || '').trim();
@@ -132,8 +151,9 @@ function getTelemetryFilePath(): string {
     return path.join(path.dirname(authPath), 'wordnest-telemetry.json');
   }
   const baseDir =
+    (process.env.WORDNEST_DATA_DIR || '').trim() ||
     (process.env.WORDNEST_USER_DATA_DIR || '').trim() ||
-    path.join(process.cwd(), '.wordnest-data');
+    path.join(process.cwd(), 'data');
   return path.join(baseDir, 'wordnest-telemetry.json');
 }
 
@@ -159,10 +179,15 @@ function readLocalStore(): TelemetryStoreFile {
 function writeLocalStore(store: TelemetryStoreFile): void {
   const filePath = getTelemetryFilePath();
   try {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(store), 'utf8');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
+    const tmpPath = `${filePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(store), { encoding: 'utf8', mode: 0o600 });
     fs.renameSync(tmpPath, filePath);
+    try {
+      fs.chmodSync(filePath, 0o600);
+    } catch {
+      // Ignore on non-POSIX platforms
+    }
   } catch {
     // Non-fatal telemetry write error
   }
@@ -230,14 +255,16 @@ export async function recordAiTokenUsage(params: {
     createdAt: new Date().toISOString(),
   };
 
-  // Persist locally immediately for fast local reads & fallback
+  // Persist locally immediately for fast local reads & fallback (serialized to prevent concurrent overwrites)
   try {
-    const store = readLocalStore();
-    store.events.push(event);
-    if (store.events.length > MAX_LOCAL_EVENTS) {
-      store.events = store.events.slice(-MAX_LOCAL_EVENTS);
-    }
-    writeLocalStore(store);
+    await withLocalTelemetryLock(() => {
+      const store = readLocalStore();
+      store.events.push(event);
+      if (store.events.length > MAX_LOCAL_EVENTS) {
+        store.events = store.events.slice(-MAX_LOCAL_EVENTS);
+      }
+      writeLocalStore(store);
+    });
   } catch {
     // Non-fatal
   }
@@ -459,15 +486,19 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     now - Date.parse(lastSnap.ts) >= 30 * 60 * 1000;
 
   if (shouldRecordSnapshot) {
-    store.dbSnapshots.push({
-      ts: new Date(now).toISOString(),
-      totalBytes,
-      perUserBytes: perUserCurrentBytes,
+    await withLocalTelemetryLock(() => {
+      const freshStore = readLocalStore();
+      freshStore.dbSnapshots.push({
+        ts: new Date(now).toISOString(),
+        totalBytes,
+        perUserBytes: perUserCurrentBytes,
+      });
+      if (freshStore.dbSnapshots.length > MAX_SNAPSHOTS) {
+        freshStore.dbSnapshots = freshStore.dbSnapshots.slice(-MAX_SNAPSHOTS);
+      }
+      writeLocalStore(freshStore);
+      store.dbSnapshots = freshStore.dbSnapshots;
     });
-    if (store.dbSnapshots.length > MAX_SNAPSHOTS) {
-      store.dbSnapshots = store.dbSnapshots.slice(-MAX_SNAPSHOTS);
-    }
-    writeLocalStore(store);
   }
 
   const growthDeltaBytes = baselineSnap ? totalBytes - baselineSnap.totalBytes : 0;

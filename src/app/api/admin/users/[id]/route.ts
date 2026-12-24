@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbDeleteUser, dbUpdateUser, toPublicUser, UserRole } from '@/lib/auth-db.server';
-import { requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
+const MAX_ADMIN_BODY_BYTES = 64 * 1024;
 
 export async function PATCH(
   req: NextRequest,
@@ -12,12 +14,24 @@ export async function PATCH(
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const { id } = await context.params;
-    const body = (await req.json().catch(() => null)) as {
+    const rawBody = await readRequestTextWithByteLimit(req, MAX_ADMIN_BODY_BYTES);
+    if (!rawBody.ok) {
+      return NextResponse.json(
+        { error: rawBody.status === 413 ? 'Dữ liệu yêu cầu quá lớn.' : 'Dữ liệu JSON không hợp lệ.' },
+        { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    let body: {
       displayName?: string;
       role?: UserRole;
       disabled?: boolean;
       newPassword?: string;
-    } | null;
+    } | null = null;
+    try {
+      body = JSON.parse(rawBody.text);
+    } catch {
+      body = null;
+    }
 
     const updated = await dbUpdateUser({
       userId: id,
@@ -28,11 +42,11 @@ export async function PATCH(
       disabled: body?.disabled,
       newPassword: body?.newPassword,
     });
-    return NextResponse.json({ ok: true, user: toPublicUser(updated) });
+    return NextResponse.json({ ok: true, user: toPublicUser(updated) }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Không thể cập nhật tài khoản.' },
-      { status: 400 }
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -50,11 +64,11 @@ export async function DELETE(
       actor: auth.user.username,
       actorId: auth.user.id,
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Không thể xóa tài khoản.' },
-      { status: 400 }
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

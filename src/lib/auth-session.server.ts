@@ -9,6 +9,11 @@ import {
   toPublicUser,
   verifySessionToken,
 } from './auth-db.server';
+import { sanitizeIpCandidate } from './server-cache';
+
+export const PRIVATE_NO_STORE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+} as const;
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -114,16 +119,32 @@ export async function requireAdminUser(
 }
 
 export function getClientIp(req: NextRequest): string {
+  // Security (W1-02): Only trust a reverse-proxy header explicitly configured by the operator
+  // via TRUSTED_PROXY_HEADER, or Vercel's platform-set x-vercel-forwarded-for when running on Vercel.
+  // Never trust client-spoofable cf-ray / cf-connecting-ip / x-forwarded-for on standalone servers.
   const trustedHeader = (process.env.TRUSTED_PROXY_HEADER || '').trim().toLowerCase();
   if (trustedHeader) {
     const val = req.headers.get(trustedHeader);
-    if (val) return val.split(',')[0].trim();
+    if (val) {
+      const parts = val
+        .split(',')
+        .map((s) => sanitizeIpCandidate(s))
+        .filter((s): s is string => Boolean(s));
+      const picked = parts[parts.length - 1];
+      if (picked) return picked;
+    }
+    return 'direct-client';
   }
-  // Only trust Cloudflare IP header when genuine Cloudflare edge ray header is also present
-  if (req.headers.get('cf-ray')) {
-    const cfIp = req.headers.get('cf-connecting-ip');
-    if (cfIp) return cfIp.split(',')[0].trim();
+  if (process.env.VERCEL) {
+    const vercelVal = req.headers.get('x-vercel-forwarded-for');
+    if (vercelVal) {
+      const parts = vercelVal
+        .split(',')
+        .map((s) => sanitizeIpCandidate(s))
+        .filter((s): s is string => Boolean(s));
+      const picked = parts[parts.length - 1];
+      if (picked) return picked;
+    }
   }
-  // Do NOT blindly trust spoofable x-forwarded-for / x-real-ip without TRUSTED_PROXY_HEADER
   return 'direct-client';
 }

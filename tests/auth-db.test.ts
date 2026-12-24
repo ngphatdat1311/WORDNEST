@@ -171,4 +171,46 @@ describe('Invite-Only Auth & Dual-Mode Database Engine (Cloudflare D1 / Local DB
     authDb.clearUsernameLoginFailures('victim_user');
     assert.equal(authDb.checkUsernameLoginRateLimit('victim_user').allowed, true);
   });
+
+  it('enforces IP-wide credential-stuffing rate limit, serializes concurrent local writes, and protects DB file permissions (0600)', async () => {
+    // IP-wide rate limit across rotating usernames
+    const ipKey = '198.51.100.42';
+    authDb.clearLoginFailures(`ip::${ipKey}`);
+    for (let i = 0; i < 24; i++) {
+      assert.equal(authDb.checkIpLoginRateLimit(ipKey).allowed, true);
+      authDb.recordIpLoginFailure(ipKey);
+    }
+    assert.equal(authDb.checkIpLoginRateLimit(ipKey).allowed, false);
+    authDb.clearLoginFailures(`ip::${ipKey}`);
+
+    // Concurrent local progress writes must not overwrite/drop each other
+    const users = await authDb.dbListUsers();
+    const learners = users.filter((u) => u.role === 'learner').slice(0, 3);
+    assert.equal(learners.length, 3);
+    await Promise.all(
+      learners.map((u, idx) =>
+        authDb.dbSaveUserProgress({
+          userId: u.id,
+          payload: { words: Array.from({ length: idx + 1 }, (_, i) => ({ id: `w_${i}` })) },
+          actor: u.username,
+        })
+      )
+    );
+    for (let idx = 0; idx < learners.length; idx++) {
+      const rec = await authDb.dbGetUserProgress(learners[idx].id);
+      assert.equal(rec?.wordsCount, idx + 1);
+    }
+
+    // Export records audit log
+    const snap = await authDb.dbExportFullSnapshot('admin');
+    assert.equal(snap.schema, 'wordnest-admin-db-snapshot-v1');
+    const ov = await authDb.dbGetAdminOverview();
+    assert.ok(ov.auditLogs.some((l) => l.action === 'export_db'));
+
+    // POSIX file permissions must be 0600 on Linux/macOS
+    if (process.platform !== 'win32') {
+      const mode = fs.statSync(dbFile).mode & 0o777;
+      assert.equal(mode, 0o600);
+    }
+  });
 });

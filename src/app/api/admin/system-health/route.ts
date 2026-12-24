@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getD1Config, getStorageMode } from '@/lib/auth-db.server';
-import { requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { getSharedGeminiKeySummary } from '@/lib/gemini-key-pool.server';
@@ -22,7 +22,10 @@ export async function GET(req: NextRequest) {
   if (storageMode === 'cloudflare_d1' && d1) {
     const t0 = Date.now();
     try {
-      const res = await fetch(`${d1.url}/health`, { cache: 'no-store' });
+      const res = await fetch(`${d1.url}/health`, {
+        cache: 'no-store',
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(5000)]),
+      });
       const latencyMs = Date.now() - t0;
       d1Status = {
         reachable: res.ok,
@@ -47,31 +50,34 @@ export async function GET(req: NextRequest) {
 
   const aiSummary = await getSharedGeminiKeySummary();
   const mem = process.memoryUsage();
-  return NextResponse.json({
-    ok: true,
-    checkedAt: new Date().toISOString(),
-    storageMode,
-    d1WorkerUrl: d1?.url || null,
-    d1Status,
-    ai: {
-      serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
-      totalKeys: aiSummary.total,
-      enabledKeys: aiSummary.enabled,
-      healthyKeys: aiSummary.healthy,
+  return NextResponse.json(
+    {
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      storageMode,
+      d1WorkerUrl: d1?.url || null,
+      d1Status,
+      ai: {
+        serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
+        totalKeys: aiSummary.total,
+        enabledKeys: aiSummary.enabled,
+        healthyKeys: aiSummary.healthy,
+      },
+      catalog: {
+        version: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
+        totalExams,
+        keyedExams,
+        unkeyedExams: totalExams - keyedExams,
+        latexExams,
+        audioExams,
+      },
+      runtime: {
+        nodeVersion: process.version,
+        uptimeSec: Math.round(process.uptime()),
+        rssMb: Math.round(mem.rss / (1024 * 1024)),
+        heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
+      },
     },
-    catalog: {
-      version: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
-      totalExams,
-      keyedExams,
-      unkeyedExams: totalExams - keyedExams,
-      latexExams,
-      audioExams,
-    },
-    runtime: {
-      nodeVersion: process.version,
-      uptimeSec: Math.round(process.uptime()),
-      rssMb: Math.round(mem.rss / (1024 * 1024)),
-      heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
-    },
-  });
+    { headers: PRIVATE_NO_STORE_HEADERS }
+  );
 }

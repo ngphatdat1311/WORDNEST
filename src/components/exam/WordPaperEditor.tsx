@@ -122,7 +122,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
         <figure
           key={key}
           data-wn-ui="true"
-          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[580px]"
+          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[520px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -130,7 +130,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
             alt={node.caption || 'Hình minh họa đề thi'}
             loading="lazy"
             decoding="async"
-            className="w-full h-auto rounded-lg object-contain"
+            className="mx-auto max-h-[300px] sm:max-h-[340px] max-w-full w-auto h-auto rounded-lg object-contain"
           />
           {node.caption && (
             <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
@@ -202,7 +202,7 @@ function renderBlockNodes(
         <figure
           key={block.id}
           data-wn-ui="true"
-          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[620px]"
+          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[540px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -210,7 +210,7 @@ function renderBlockNodes(
             alt={block.caption || 'Hình minh họa đề thi'}
             loading="lazy"
             decoding="async"
-            className="w-full h-auto rounded-lg object-contain"
+            className="mx-auto max-h-[300px] sm:max-h-[340px] max-w-full w-auto h-auto rounded-lg object-contain"
           />
           {block.caption && (
             <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
@@ -246,6 +246,43 @@ function renderBlockNodes(
           <div className="space-y-2">
             {renderBlockNodes(block.body, interactiveExam, hideListeningScript)}
           </div>
+        </div>
+      );
+    }
+
+    if (block.kind === 'center') {
+      return (
+        <div key={block.id} className="my-2.5 text-center font-medium text-neutral-900">
+          {renderInlineNodes(block.inlines, block.id)}
+        </div>
+      );
+    }
+
+    if (block.kind === 'table') {
+      return (
+        <div key={block.id} className="my-3 overflow-x-auto">
+          <table className="w-full border-collapse text-[0.92em] font-sans">
+            <tbody>
+              {block.rows.map((row, rIdx) => (
+                <tr
+                  key={`${block.id}_r${rIdx}`}
+                  className={rIdx === 0 ? 'bg-neutral-200/70 font-semibold text-neutral-900' : 'odd:bg-white even:bg-neutral-50/70'}
+                >
+                  {row.map((cell, cIdx) => {
+                    const Tag = rIdx === 0 ? 'th' : 'td';
+                    return (
+                      <Tag
+                        key={`${block.id}_r${rIdx}_c${cIdx}`}
+                        className="border border-neutral-400 px-2.5 py-1.5 text-left align-top"
+                      >
+                        {renderInlineNodes(cell, `${block.id}_r${rIdx}_c${cIdx}`)}
+                      </Tag>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       );
     }
@@ -791,7 +828,9 @@ function highlightTeacherQuotesInPaper(
       let tNode = seg.node;
       if (localEnd < tNode.length) tNode.splitText(localEnd);
       if (localStart > 0) tNode = tNode.splitText(localStart);
-      if (!tNode.nodeValue || !tNode.nodeValue.trim()) continue;
+      const val = (tNode.nodeValue || '').trim();
+      // Skip tiny stray punctuation/blank slivers (e.g. "[", ".", "___") so highlights stay crisp
+      if (!val || /^[\s.,;:!?()[\]{}_\-–—]+$/.test(val)) continue;
 
       const mark = document.createElement('mark');
       mark.dataset.wnTeacherMark = 'true';

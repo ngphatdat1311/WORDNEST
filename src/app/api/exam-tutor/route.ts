@@ -23,6 +23,7 @@ import {
   extractReferencedQuestionNumbers,
   loadExamAudioClipForGemini,
   loadExamLatexContext,
+  loadExamTranscriptContext,
   loadLocalExamImageBase64,
 } from '@/lib/exam-knowledge.server';
 import { SpeechFirstStreamParser } from '@/lib/tutor-stream-parser';
@@ -529,7 +530,7 @@ QUY TẮC TRÌNH BÀY SIÊU DỄ HIỂU & MẠCH LẠC:
 Các action hợp lệ trong mảng "actions":
 - {"type":"scroll_to","anchorId":"..."}
 - {"type":"move_avatar","anchorId":"...","emotion":"explaining|encouraging|thinking|celebrating"}
-- {"type":"highlight","anchorId":"...","quote":"cụm từ gốc chính xác trong đề","color":"gold|green|blue|red","label":"nhãn ngắn"}
+- {"type":"highlight","anchorId":"...","quote":"cụm từ khóa quyết định ngắn gọn 3–8 từ chính xác trong đề (KHÔNG trích cả câu dài hoặc dấu gạch trống ______)","color":"gold|green|blue|red","label":"nhãn ngắn"}
 - {"type":"underline","anchorId":"...","quote":"cụm từ bẫy","style":"wavy|solid","color":"red|accent|blue"}
 - {"type":"strikethrough","anchorId":"q_<id>_opt_<ID>"}
 - {"type":"circle","anchorId":"q_<id>_opt_<ID>","color":"green|accent"}
@@ -940,11 +941,23 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // ═══ OMNISCIENT SERVER KNOWLEDGE LOADER: Full Exam LaTeX + Part 1 Photo + Listening MP3 + Full Learner DB ═══
+  // ═══ OMNISCIENT SERVER KNOWLEDGE LOADER: Full Exam LaTeX + Timed Transcript + Part 1 Photo + Listening MP3 + Full Learner DB ═══
   const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
     referencedQNums.find((n) => n !== question.number) ?? question.number;
-  const { examTextExcerpt, questionImagePaths } = loadExamLatexContext(exam, referencedQNums);
+  const { examTextExcerpt: baseExamTextExcerpt, questionImagePaths } = loadExamLatexContext(
+    exam,
+    referencedQNums
+  );
+  const { transcriptExcerpt, matchedSegmentCount } = loadExamTranscriptContext(
+    exam,
+    referencedQNums,
+    activeAudioContext
+  );
+  const examTextExcerpt = [baseExamTextExcerpt, transcriptExcerpt]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 12_000);
 
   // If client didn't attach a scanned PDF page image, automatically attach the real Part 1 Photograph / Diagram!
   let attachedImageBase64 = pdfImageRawBase64;
@@ -957,14 +970,16 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Load actual Listening Audio MP3 clip AND full Learner Database (Cloudflare D1 / Local DB) in parallel!
+  // Skip downloading/uploading 2.4MB MP3 audio slice when exact timecoded transcript is already on disk!
   const [audioClip, learnerDbBriefing] = await Promise.all([
-    loadExamAudioClipForGemini({
-      exam,
-      questionNumber: primaryTargetQNum,
-      activeAudioContext,
-      signal: request.signal,
-    }).catch(() => null),
+    matchedSegmentCount > 0
+      ? Promise.resolve(null)
+      : loadExamAudioClipForGemini({
+          exam,
+          questionNumber: primaryTargetQNum,
+          activeAudioContext,
+          signal: request.signal,
+        }).catch(() => null),
     buildLearnerDatabaseBriefing({
       userId: auth.user.id,
       displayName: auth.user.displayName,
@@ -1224,7 +1239,7 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
 
 ### Mở rộng ăn điểm
 - Nêu 2–3 cụm từ vựng / cấu trúc / paraphrase đắt giá (kèm nghĩa Việt ngắn) thường xuất hiện lặp lại trong đề thi thật ETS/Cambridge.</reply>
-<actions>[{"type":"highlight","anchorId":"...","quote":"cụm từ gốc in trong đoạn văn (nếu có)","color":"gold","label":"Dẫn chứng"}]</actions>
+<actions>[{"type":"highlight","anchorId":"...","quote":"cụm từ khóa quyết định ngắn 3–8 từ trong đề (KHÔNG bôi cả câu hay dấu ______)","color":"gold","label":"Dẫn chứng"}]</actions>
 <chips>["Câu hỏi tiếp 1","Câu hỏi tiếp 2"]</chips>`;
 
         const streamUserPrompt = multimodalPrompts.userPrompt.replace(
@@ -1304,7 +1319,39 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                 const reader = res.body.getReader();
                 const decoder = new TextDecoder();
                 let sseBuf = '';
-                let streamUsage: { promptTokens: number; completionTokens: number; totalTokens: number } | null = null;
+                const streamUsageRef: {
+                  value: { promptTokens: number; completionTokens: number; totalTokens: number } | null;
+                } = { value: null };
+
+                const processSseLine = (line: string) => {
+                  if (!line.startsWith('data:')) return;
+                  const dataStr = line.slice(5).trim();
+                  if (!dataStr || dataStr === '[DONE]') return;
+                  try {
+                    const chunkJson = JSON.parse(dataStr) as {
+                      candidates?: Array<{
+                        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+                      }>;
+                      usageMetadata?: Record<string, unknown>;
+                    };
+                    const maybeUsage = extractGeminiUsageMetadata(chunkJson);
+                    if (maybeUsage) streamUsageRef.value = maybeUsage;
+                    const piece = extractGeminiCandidateText(
+                      chunkJson.candidates?.[0]?.content?.parts
+                    );
+                    if (!piece) return;
+                    const ev = parser.push(piece);
+                    for (const d of ev.deltas) {
+                      emittedAnyDelta = true;
+                      sendEvent({ type: 'delta', text: d });
+                    }
+                    for (const c of ev.clauses) {
+                      sendEvent({ type: 'clause', text: c });
+                    }
+                  } catch {
+                    // Ignore malformed partial SSE frame
+                  }
+                };
 
                 while (true) {
                   const { done, value } = await reader.read();
@@ -1314,33 +1361,14 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                   sseBuf = lines.pop() || '';
 
                   for (const line of lines) {
-                    if (!line.startsWith('data:')) continue;
-                    const dataStr = line.slice(5).trim();
-                    if (!dataStr || dataStr === '[DONE]') continue;
-                    try {
-                      const chunkJson = JSON.parse(dataStr) as {
-                        candidates?: Array<{
-                          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-                        }>;
-                        usageMetadata?: Record<string, unknown>;
-                      };
-                      const maybeUsage = extractGeminiUsageMetadata(chunkJson);
-                      if (maybeUsage) streamUsage = maybeUsage;
-                      const piece = extractGeminiCandidateText(
-                        chunkJson.candidates?.[0]?.content?.parts
-                      );
-                      if (!piece) continue;
-                      const ev = parser.push(piece);
-                      for (const d of ev.deltas) {
-                        emittedAnyDelta = true;
-                        sendEvent({ type: 'delta', text: d });
-                      }
-                      for (const c of ev.clauses) {
-                        sendEvent({ type: 'clause', text: c });
-                      }
-                    } catch {
-                      // Ignore malformed partial SSE frame
-                    }
+                    processSseLine(line);
+                  }
+                }
+                // Flush trailing decoder bytes and final SSE line without trailing newline
+                sseBuf += decoder.decode();
+                if (sseBuf.trim()) {
+                  for (const tailLine of sseBuf.split(/\r?\n/)) {
+                    processSseLine(tailLine);
                   }
                 }
 
@@ -1359,10 +1387,11 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                   sanitizedActions.push({ type: 'speak', text: fin.replyText.slice(0, 8000) });
                 }
 
-                if (sanitizedActions.length > 0 || fin.replyText) {
+                if (sanitizedActions.length > 0 || fin.replyText || emittedAnyDelta) {
                   const elapsedMs = Math.max(1, Date.now() - startedAt);
                   const fallbackPromptToks = estimateTokensRough(streamSystemPrompt + streamUserPrompt);
                   const fallbackCompToks = estimateTokensRough(fin.replyText + fin.voiceScript);
+                  const streamUsage = streamUsageRef.value;
                   void recordAiTokenUsage({
                     userId: auth.user.id,
                     username: auth.user.username,
@@ -1383,10 +1412,6 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                     provider: `gemini-stream:${model}`,
                     latencyMs: elapsedMs,
                   });
-                  succeeded = true;
-                  break;
-                }
-                if (emittedAnyDelta) {
                   succeeded = true;
                   break;
                 }
@@ -1482,15 +1507,21 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
             ]),
           });
           if (isNonRetryableGeminiStatus(res.status)) {
+            markGeminiKeyCooldown(geminiKeyRes.keyId, res.status);
             fallbackReason = `gemini-auth-or-bad-request-${res.status}`;
             break;
+          }
+          if (res.status === 429) {
+            markGeminiKeyCooldown(geminiKeyRes.keyId, 429);
           }
           if (res.ok) {
             const json = (await res.json()) as {
               candidates?: Array<{
                 content?: { parts?: Array<{ text?: string; thought?: boolean }> };
               }>;
+              usageMetadata?: Record<string, unknown>;
             };
+            const usage = extractGeminiUsageMetadata(json);
             const rawText = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts);
             const parsed = parseJsonFromModelText(rawText);
             const actions = sanitizeTeachingActions(
@@ -1500,6 +1531,21 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
               suppressAnswerReveal
             );
             if (actions.length > 0) {
+              const elapsedMs = Math.max(1, Date.now() - startedAt);
+              const fallbackPromptToks = estimateTokensRough(
+                multimodalPrompts.systemPrompt + multimodalPrompts.userPrompt
+              );
+              const fallbackCompToks = estimateTokensRough(rawText);
+              void recordAiTokenUsage({
+                userId: auth.user.id,
+                username: auth.user.username,
+                endpoint: 'exam-tutor',
+                model,
+                promptTokens: usage?.promptTokens ?? fallbackPromptToks,
+                completionTokens: usage?.completionTokens ?? fallbackCompToks,
+                totalTokens: usage?.totalTokens ?? fallbackPromptToks + fallbackCompToks,
+                latencyMs: elapsedMs,
+              });
               const speakJoin = actions
                 .filter((a): a is Extract<TeachingAction, { type: 'speak' }> => a.type === 'speak')
                 .map((a) => a.text)
@@ -1509,7 +1555,7 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                 summaryText: parsed?.summaryText || speakJoin,
                 replyChips: sanitizeReplyChips(parsed?.replyChips),
                 provider: `gemini:${model}`,
-                latencyMs: Math.max(1, Date.now() - startedAt),
+                latencyMs: elapsedMs,
               });
             }
             fallbackReason = 'gemini-invalid-json';

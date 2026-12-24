@@ -84,6 +84,7 @@ async function run() {
       ...process.env,
       HOSTNAME: '127.0.0.1',
       PORT: String(port),
+      WORDNEST_DATA_DIR: tmpAuthDir,
       WORDNEST_AUTH_DB_PATH: tmpAuthDb,
       WORDNEST_D1_WORKER_URL: '',
       WORDNEST_D1_API_SECRET: '',
@@ -175,7 +176,7 @@ async function run() {
     await page.fill('#wn-login-password', 'wordnest123');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
-    console.log('PASS [0/9] Cinematic Splash Intro, Dedicated Admin Portal & Learner Login Gate verified');
+    console.log('PASS [1/9] Cinematic Splash Intro, Dedicated Admin Portal & Learner Login Gate verified');
 
     // 1. Fresh load -> Onboarding Wizard appears
     await page.getByText('Chào mừng đến WordNest · Bước 1/3').waitFor({ timeout: 10000 });
@@ -185,7 +186,7 @@ async function run() {
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: 'Vào Trang chủ' }).click();
     await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS [1/9] Onboarding Wizard 3-step flow & starter pack import');
+    console.log('PASS [2/9] Onboarding Wizard 3-step flow & starter pack import');
 
     // 2. Navigate across all core tabs on Desktop
     await page.getByRole('button', { name: /Flashcard/i }).first().click();
@@ -197,7 +198,7 @@ async function run() {
     const goodBtn = page.getByRole('button', { name: /^Tốt/ });
     await goodBtn.waitFor({ timeout: 5000 });
     await goodBtn.click();
-    console.log('PASS [2/8] Flashcard FSRS v5 flip, retrievability badge & rating');
+    console.log('PASS [3/9] Flashcard FSRS v5 flip, retrievability badge & rating');
 
     // Check EVERY secondary tab renders cleanly (no silent skips!)
     for (const label of [
@@ -216,7 +217,7 @@ async function run() {
     }
     // Verify Onboarding re-launcher exists in Progress view
     await page.getByRole('button', { name: 'Thiết lập lại lộ trình' }).waitFor({ timeout: 8000 });
-    console.log('PASS [3/8] All secondary code-split tabs render cleanly');
+    console.log('PASS [4/9] All secondary code-split tabs render cleanly');
 
     // 4. Command Palette (Ctrl+K) — also verify typing "1" in Quiz does not leak through modal
     await page.getByRole('button', { name: /Quiz Trắc Nghiệm/i }).first().click();
@@ -231,7 +232,7 @@ async function run() {
       0,
       'Typing "1" in CommandPalette must NOT answer Quiz behind the modal'
     );
-    console.log('PASS [4/8] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
+    console.log('PASS [5/9] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
 
     // 5. Dictation Library -> Lazy-load curated lesson JSON -> Studio + Per-Word Editable Inline Typing + Unikey Guard
     await page.getByRole('button', { name: /Nghe YouTube/i }).first().click();
@@ -252,7 +253,7 @@ async function run() {
     await word0.click();
     await word0.fill('on');
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
-    console.log('PASS [5/8] Dictation per-word inline editing & Unikey Auto-English Guard');
+    console.log('PASS [6/9] Dictation per-word inline editing & Unikey Auto-English Guard');
 
     // 6. Word · LaTeX Exam Studio (ETS 2024 RC Test 1) + (A)-(D) option text + unkeyed honest banner
     await page.getByRole('button', { name: /Luyện Đề/i }).first().click();
@@ -290,7 +291,7 @@ async function run() {
     await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).click();
     await page.getByText(/Đúng\s*1\/100/i).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
-    console.log('PASS [6/8] Word/LaTeX Paper + (A)-(D) options + real official book key grading pass cleanly');
+    console.log('PASS [7/9] Word/LaTeX Paper + (A)-(D) options + real official book key grading pass cleanly');
 
     // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
     await page.getByRole('button', { name: /Speaking/i }).first().click();
@@ -300,7 +301,7 @@ async function run() {
     await page.getByText(/IELTS Writing Task 2/i).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Quay lại Phòng Đề/i }).click();
     await page.locator('[data-testid="exam-card"]').first().waitFor({ timeout: 5000 });
-    console.log('PASS [7/8] IELTS Speaking & Writing 1-1 Studio renders & switches cleanly');
+    console.log('PASS [8/9] IELTS Speaking & Writing 1-1 Studio renders & switches cleanly');
 
     // 8. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
@@ -324,11 +325,11 @@ async function run() {
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [8/8] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [9/9] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);
-    console.log('\nALL 8 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
+    console.log('\nALL 9 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');

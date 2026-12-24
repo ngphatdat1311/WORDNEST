@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractGeminiCandidateText, GEMINI_MULTIMODAL_MODELS } from '@/lib/ai-models';
+import {
+  buildGeminiGenerateUrl,
+  buildGeminiThinkingConfig,
+  extractGeminiCandidateText,
+  GEMINI_MULTIMODAL_MODELS,
+} from '@/lib/ai-models';
 import { extractYoutubeId } from '@/lib/dictation-engine';
 import {
   getClientIp,
@@ -7,8 +12,9 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
-import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
   alignVietnameseCaptions,
   cleanCaptionText,
@@ -400,11 +406,13 @@ async function transcribeYoutubeWithGemini(
   apiKey: string,
   knownDurationSec: number | undefined,
   reqSignal?: AbortSignal,
-  deadlineMs = Date.now() + 52_000
+  deadlineMs = Date.now() + 52_000,
+  opts?: { keyId?: string; actor?: { id: string; username: string } }
 ): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean }> {
   if (!apiKey || reqSignal?.aborted) {
     return { segments: [], truncatedTo15m: false };
   }
+  const startedAt = Date.now();
 
   const hasKnownDuration =
     typeof knownDurationSec === 'number' && Number.isFinite(knownDurationSec) && knownDurationSec > 5;
@@ -447,76 +455,79 @@ Rules:
     if (remainingMs < 3500) break;
     const callTimeoutMs = Math.min(28_000, remainingMs);
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  videoPart,
-                  {
-                    text: truncatedTo15m
-                      ? `Transcribe EVERY spoken sentence in the first 15 minutes (00:00 to ${targetClock}) without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`
-                      : `Transcribe EVERY spoken sentence in the entire video from 00:00 all the way to ${targetClock} without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`,
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.1,
-              maxOutputTokens: 16384,
-              responseMimeType: 'application/json',
-              responseSchema: {
-                type: 'OBJECT',
-                properties: {
-                  segments: {
-                    type: 'ARRAY',
-                    items: {
-                      type: 'OBJECT',
-                      properties: {
-                        start: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:06' },
-                        end: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:12' },
-                        text: { type: 'STRING' },
-                        vi: { type: 'STRING' },
-                      },
-                      required: ['start', 'end', 'text', 'vi'],
+      const thinkingCfg = buildGeminiThinkingConfig(model, false);
+      const res = await fetch(buildGeminiGenerateUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                videoPart,
+                {
+                  text: truncatedTo15m
+                    ? `Transcribe EVERY spoken sentence in the first 15 minutes (00:00 to ${targetClock}) without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`
+                    : `Transcribe EVERY spoken sentence in the entire video from 00:00 all the way to ${targetClock} without skipping or stopping early, with accurate MM:SS timestamps and natural Vietnamese translation.`,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 16384,
+            responseMimeType: 'application/json',
+            ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                segments: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      start: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:06' },
+                      end: { type: 'STRING', description: 'MM:SS timestamp e.g. 00:12' },
+                      text: { type: 'STRING' },
+                      vi: { type: 'STRING' },
                     },
+                    required: ['start', 'end', 'text', 'vi'],
                   },
                 },
-                required: ['segments'],
               },
+              required: ['segments'],
             },
-          }),
-          signal: combineSignal(reqSignal, callTimeoutMs),
-        }
-      );
+          },
+        }),
+        signal: combineSignal(reqSignal, callTimeoutMs),
+      });
 
       if (res.status === 401 || res.status === 403) {
+        markGeminiKeyCooldown(opts?.keyId, res.status);
         return { segments: [], truncatedTo15m, authError: true };
       }
       // Google Gemini returns HTTP 400 with API_KEY_INVALID for invalid/revoked API keys
       if (res.status === 400) {
         const errText = await res.text().catch(() => '');
         if (/API_KEY_INVALID|API key not valid|API key expired/i.test(errText)) {
+          markGeminiKeyCooldown(opts?.keyId, 401);
           return { segments: [], truncatedTo15m, authError: true };
         }
         continue;
       }
       if (res.status === 429) {
+        markGeminiKeyCooldown(opts?.keyId, 429);
         // Rate limited on this model — try next fallback alias
         continue;
       }
       if (!res.ok) continue;
 
       const data = await res.json();
+      const usage = extractGeminiUsageMetadata(data);
       const rawText = extractGeminiCandidateText(data?.candidates?.[0]?.content?.parts);
       if (!rawText || typeof rawText !== 'string') continue;
 
@@ -530,6 +541,18 @@ Rules:
         truncatedTo15m ? MAX_AI_VIDEO_WINDOW_SEC : hasKnownDuration ? knownDurationSec : undefined
       );
       if (segments.length > 0) {
+        if (opts?.actor && usage) {
+          void recordAiTokenUsage({
+            userId: opts.actor.id,
+            username: opts.actor.username,
+            endpoint: 'youtube-transcript',
+            model,
+            promptTokens: usage.promptTokens,
+            completionTokens: usage.completionTokens,
+            totalTokens: usage.totalTokens,
+            latencyMs: Date.now() - startedAt,
+          });
+        }
         return { segments, truncatedTo15m };
       }
     } catch {
@@ -546,12 +569,16 @@ async function resolveYoutubeTranscript({
   videoId,
   forceAi,
   geminiKey,
+  geminiKeyId,
+  actor,
   reqSignal,
   onProgress,
 }: {
   videoId: string;
   forceAi: boolean;
   geminiKey: string;
+  geminiKeyId?: string;
+  actor?: { id: string; username: string };
   reqSignal?: AbortSignal;
   onProgress?: ProgressEmitter;
 }): Promise<{ payload: TranscriptApiResponse; cacheStatus: 'HIT' | 'MISS' | 'NONE' }> {
@@ -712,7 +739,8 @@ async function resolveYoutubeTranscript({
         geminiKey,
         knownDurationSec,
         reqSignal,
-        deadlineMs
+        deadlineMs,
+        { keyId: geminiKeyId, actor }
       );
       if (aiRes.segments.length > 0) {
         emit(96, 'Đang hoàn thiện câu thoại & mốc thời gian...');
@@ -871,6 +899,8 @@ export async function GET(request: NextRequest) {
             videoId,
             forceAi,
             geminiKey,
+            geminiKeyId: keyInfo.keyId,
+            actor: { id: auth.user.id, username: auth.user.username },
             reqSignal: linkedSignal,
             onProgress: (percent, stage) => {
               pushLine({ type: 'progress', percent, stage });
@@ -912,6 +942,8 @@ export async function GET(request: NextRequest) {
     videoId,
     forceAi,
     geminiKey,
+    geminiKeyId: keyInfo.keyId,
+    actor: { id: auth.user.id, username: auth.user.username },
     reqSignal: request.signal,
   });
 

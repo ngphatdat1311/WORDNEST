@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiGenerateUrl,
+  buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
   isNonRetryableGeminiStatus,
@@ -11,8 +12,8 @@ import {
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
-import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
-import { requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 
 export const maxDuration = 25;
@@ -142,7 +143,8 @@ async function callGeminiCoach(
   apiKey: string,
   req: AiCoachRequest,
   reqSignal?: AbortSignal,
-  actor?: { id: string; username: string }
+  actor?: { id: string; username: string },
+  keyId?: string
 ): Promise<AiCoachResponse | null> {
   const startedAt = Date.now();
   const systemText =
@@ -171,6 +173,7 @@ Return STRICT JSON with keys:
   for (const model of GEMINI_FAST_MODELS) {
     if (reqSignal?.aborted) return null;
     try {
+      const thinkingCfg = buildGeminiThinkingConfig(model, false);
       const res = await fetch(buildGeminiGenerateUrl(model), {
         method: 'POST',
         headers: {
@@ -183,6 +186,7 @@ Return STRICT JSON with keys:
           generationConfig: {
             temperature: 0.3,
             responseMimeType: 'application/json',
+            ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
         }),
         signal: reqSignal
@@ -190,8 +194,13 @@ Return STRICT JSON with keys:
           : AbortSignal.timeout(8000),
       });
       if (isNonRetryableGeminiStatus(res.status)) {
+        markGeminiKeyCooldown(keyId, res.status);
         // Invalid/unauthorized API key or rejected payload — don't waste retries across models
         return null;
+      }
+      if (res.status === 429) {
+        markGeminiKeyCooldown(keyId, 429);
+        continue;
       }
       if (!res.ok) continue;
 
@@ -318,14 +327,20 @@ export async function POST(request: NextRequest) {
   const apiKey = keyInfo.apiKey;
 
   if (apiKey) {
-    const aiResult = await callGeminiCoach(apiKey, cleanReq, request.signal, {
-      id: auth.user.id,
-      username: auth.user.username,
-    });
+    const aiResult = await callGeminiCoach(
+      apiKey,
+      cleanReq,
+      request.signal,
+      {
+        id: auth.user.id,
+        username: auth.user.username,
+      },
+      keyInfo.keyId
+    );
     if (aiResult) {
-      return NextResponse.json(aiResult);
+      return NextResponse.json(aiResult, { headers: PRIVATE_NO_STORE_HEADERS });
     }
   }
 
-  return NextResponse.json(buildLocalFallback(cleanReq));
+  return NextResponse.json(buildLocalFallback(cleanReq), { headers: PRIVATE_NO_STORE_HEADERS });
 }

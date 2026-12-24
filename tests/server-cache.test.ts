@@ -91,6 +91,16 @@ describe('getLemmaCandidates', () => {
     const hGoodV6 = new Headers({ 'x-forwarded-for': '2001:db8::1' });
     assert.equal(getClientIp(hGoodV6), '2001:db8::1');
 
+    // Spoofed x-vercel-forwarded-for must be ignored when not running on Vercel
+    const prevVercel = process.env.VERCEL;
+    delete process.env.VERCEL;
+    try {
+      const hSpoofVercel = new Headers({ 'x-vercel-forwarded-for': '203.0.113.77' });
+      assert.equal(getClientIp(hSpoofVercel), 'local');
+    } finally {
+      if (prevVercel !== undefined) process.env.VERCEL = prevVercel;
+    }
+
     // Explicit invalid client key must NOT fall back to server key
     const badKey = resolveGeminiApiKey(new Headers({ 'x-gemini-key': 'short' }), 'AIzaServerKey123456789012345');
     assert.equal(badKey.invalidHeaderKey, true);

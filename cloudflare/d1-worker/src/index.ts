@@ -13,12 +13,16 @@ interface D1PreparedStatement {
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
 }
 
 interface Env {
   DB: D1Database;
   WORKER_SECRET: string;
 }
+
+let aiKeysTableReady = false;
+let aiUsageTableReady = false;
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   const enc = new TextEncoder();
@@ -67,6 +71,22 @@ function mapProgressRow(r: Record<string, unknown>) {
   };
 }
 
+function mapAiKeyRow(r: Record<string, unknown>) {
+  return {
+    id: String(r.id),
+    label: String(r.label),
+    apiKey: String(r.api_key),
+    enabled: Boolean(Number(r.enabled)),
+    lastStatus: String(r.last_status || 'unknown'),
+    lastLatencyMs: r.last_latency_ms !== null && r.last_latency_ms !== undefined ? Number(r.last_latency_ms) : null,
+    lastError: r.last_error ? String(r.last_error) : null,
+    lastCheckedAt: r.last_checked_at ? String(r.last_checked_at) : null,
+    usageCount: Number(r.usage_count) || 0,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
+}
+
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -111,8 +131,13 @@ const worker = {
         return jsonResponse({ ok: true }, 201);
       }
 
-      // PATCH /api/users/:id
+      // GET / PATCH / DELETE /api/users/:id
       const userMatch = url.pathname.match(/^\/api\/users\/([^/]+)$/);
+      if (userMatch && request.method === 'GET') {
+        const id = decodeURIComponent(userMatch[1]);
+        const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+        return jsonResponse({ user: row ? mapUserRow(row) : null });
+      }
       if (userMatch && request.method === 'PATCH') {
         const id = decodeURIComponent(userMatch[1]);
         const patch = (await request.json()) as Record<string, unknown>;
@@ -155,11 +180,13 @@ const worker = {
         return jsonResponse({ ok: true, user: updated ? mapUserRow(updated) : null });
       }
 
-      // DELETE /api/users/:id
+      // DELETE /api/users/:id (atomic batch)
       if (userMatch && request.method === 'DELETE') {
         const id = decodeURIComponent(userMatch[1]);
-        await env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
+        await env.DB.batch([
+          env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(id),
+          env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
+        ]);
         return jsonResponse({ ok: true });
       }
 
@@ -250,22 +277,121 @@ const worker = {
         });
       }
 
+      // GET / POST / PATCH / DELETE /api/ai-keys (Shared Gemini API Key Pool)
+      if (url.pathname === '/api/ai-keys' || /^\/api\/ai-keys\/([^/]+)$/.test(url.pathname)) {
+        if (!aiKeysTableReady) {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS ai_keys (
+               id TEXT PRIMARY KEY,
+               label TEXT NOT NULL,
+               api_key TEXT NOT NULL,
+               enabled INTEGER NOT NULL DEFAULT 1,
+               last_status TEXT NOT NULL DEFAULT 'unknown',
+               last_latency_ms INTEGER,
+               last_error TEXT,
+               last_checked_at TEXT,
+               usage_count INTEGER NOT NULL DEFAULT 0,
+               created_at TEXT NOT NULL,
+               updated_at TEXT NOT NULL
+             )`
+          ).run();
+          aiKeysTableReady = true;
+        }
+
+        if (request.method === 'GET' && url.pathname === '/api/ai-keys') {
+          const { results } = await env.DB.prepare(
+            'SELECT * FROM ai_keys ORDER BY created_at ASC'
+          ).all();
+          return jsonResponse({ keys: results.map(mapAiKeyRow) });
+        }
+
+        if (request.method === 'POST' && url.pathname === '/api/ai-keys') {
+          const k = (await request.json()) as Record<string, unknown>;
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO ai_keys (id, label, api_key, enabled, last_status, last_latency_ms, last_error, last_checked_at, usage_count, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              k.id,
+              k.label,
+              k.apiKey,
+              k.enabled === false ? 0 : 1,
+              k.lastStatus || 'unknown',
+              k.lastLatencyMs ?? null,
+              k.lastError ?? null,
+              k.lastCheckedAt ?? null,
+              Number(k.usageCount) || 0,
+              k.createdAt || now,
+              k.updatedAt || now
+            )
+            .run();
+          return jsonResponse({ ok: true }, 201);
+        }
+
+        const keyMatch = url.pathname.match(/^\/api\/ai-keys\/([^/]+)$/);
+        if (keyMatch && request.method === 'PATCH') {
+          const id = decodeURIComponent(keyMatch[1]);
+          const existing = await env.DB.prepare('SELECT * FROM ai_keys WHERE id = ?').bind(id).first();
+          if (!existing) return jsonResponse({ error: 'AI key not found' }, 404);
+          const patch = (await request.json()) as Record<string, unknown>;
+          const next = {
+            label: patch.label !== undefined ? patch.label : existing.label,
+            enabled: typeof patch.enabled === 'boolean' ? (patch.enabled ? 1 : 0) : existing.enabled,
+            lastStatus: patch.lastStatus !== undefined ? patch.lastStatus : existing.last_status,
+            lastLatencyMs: patch.lastLatencyMs !== undefined ? patch.lastLatencyMs : existing.last_latency_ms,
+            lastError: patch.lastError !== undefined ? patch.lastError : existing.last_error,
+            lastCheckedAt: patch.lastCheckedAt !== undefined ? patch.lastCheckedAt : existing.last_checked_at,
+            usageCount: patch.incrementUsage ? (Number(existing.usage_count) || 0) + 1 : Number(existing.usage_count) || 0,
+            updatedAt: patch.updatedAt ?? new Date().toISOString(),
+          };
+          await env.DB.prepare(
+            `UPDATE ai_keys
+               SET label = ?, enabled = ?, last_status = ?, last_latency_ms = ?, last_error = ?, last_checked_at = ?, usage_count = ?, updated_at = ?
+             WHERE id = ?`
+          )
+            .bind(
+              next.label,
+              next.enabled,
+              next.lastStatus,
+              next.lastLatencyMs,
+              next.lastError,
+              next.lastCheckedAt,
+              next.usageCount,
+              next.updatedAt,
+              id
+            )
+            .run();
+          const updated = await env.DB.prepare('SELECT * FROM ai_keys WHERE id = ?').bind(id).first();
+          return jsonResponse({ ok: true, key: updated ? mapAiKeyRow(updated) : null });
+        }
+
+        if (keyMatch && request.method === 'DELETE') {
+          const id = decodeURIComponent(keyMatch[1]);
+          await env.DB.prepare('DELETE FROM ai_keys WHERE id = ?').bind(id).run();
+          return jsonResponse({ ok: true });
+        }
+      }
+
       // POST / GET /api/ai-usage (Token usage telemetry)
       if (url.pathname === '/api/ai-usage') {
-        await env.DB.prepare(
-          `CREATE TABLE IF NOT EXISTS ai_usage_logs (
-             id TEXT PRIMARY KEY,
-             user_id TEXT NOT NULL,
-             username TEXT NOT NULL,
-             endpoint TEXT NOT NULL,
-             model TEXT NOT NULL,
-             prompt_tokens INTEGER NOT NULL DEFAULT 0,
-             completion_tokens INTEGER NOT NULL DEFAULT 0,
-             total_tokens INTEGER NOT NULL DEFAULT 0,
-             latency_ms INTEGER NOT NULL DEFAULT 0,
-             created_at TEXT NOT NULL
-           )`
-        ).run();
+        if (!aiUsageTableReady) {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS ai_usage_logs (
+               id TEXT PRIMARY KEY,
+               user_id TEXT NOT NULL,
+               username TEXT NOT NULL,
+               endpoint TEXT NOT NULL,
+               model TEXT NOT NULL,
+               prompt_tokens INTEGER NOT NULL DEFAULT 0,
+               completion_tokens INTEGER NOT NULL DEFAULT 0,
+               total_tokens INTEGER NOT NULL DEFAULT 0,
+               latency_ms INTEGER NOT NULL DEFAULT 0,
+               created_at TEXT NOT NULL
+             )`
+          ).run();
+          aiUsageTableReady = true;
+        }
 
         if (request.method === 'POST') {
           const ev = (await request.json()) as Record<string, unknown>;
