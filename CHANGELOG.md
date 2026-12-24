@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.8] - 2026-12-25
+
+- **Phát Hành Bộ Đề Đầu Tiên Mục "Đề AI Biên Soạn" — WordNest AI TOEIC 450–550 · Bộ 1 (LC + RC) & Cải Tiến Nhãn Chọn Đề ([`ai-generated-exams.ts`](src/lib/ai-generated-exams.ts), [`exam-answer-keys.ts`](src/lib/exam-answer-keys.ts), [`ExamView.tsx`](src/components/ExamView.tsx), [`exam-catalog-version.ts`](src/lib/exam-catalog-version.ts))**:
+  - **WordNest AI TOEIC 450–550 · Bộ 1 (Level Nền tảng A2+–B1 · 200 câu chuẩn form ETS)**: tách riêng **Listening (LC · 100 câu · 45 phút)** với 6 ảnh chụp đen trắng thực tế Part 1, Audio liền mạch 45:58 đa giọng chuẩn quốc tế (Mỹ US · Anh UK · Úc AU · Canada CA tốc độ `-4%` chậm rõ), 4 bảng biểu Part 3–4, Transcript mốc từng giây cho Cô My; và **Reading (RC · 100 câu · 75 phút)** đủ Part 5–6–7 (10 Single + 2 Double + 3 Triple Passages, 6 bảng biểu, đáp án cân bằng A/B/C/D 22–28%).
+  - **Cải tiến hiển thị nút chọn bài trên thẻ bộ đề**: khi 1 bộ sách gom chung cả Listening & Reading, tự động hiển thị rõ nhãn **`Listening (LC)`** và **`Reading (RC)`** thay vì lặp `Test 1 | Test 1`.
+  - **Cập nhật phiên bản Kho Đề lên `2026.12.25-1`** (`61` đề thi chính thức & AI biên soạn).
+
 ## [2.13.7] - 2026-12-24
 
 - **Sửa Triệt Để Lỗi Giọng Aoede Tự Giới Thiệu Đầu Câu, Tăng Tốc Phát Giọng Nhanh Gấp Đôi, Đọc Nguyên Câu Đáp Án Đề Nghe & Nâng Cấp Chat AI Tự Nhiên ([`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx))**:
