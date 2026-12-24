@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { dbGetUserProgress } from './auth-db.server.ts';
+import {
+  buildD1AuthHeaders,
+  dbGetUserProgress,
+  getCloudGatewayUrl,
+  getD1Config,
+  getRequestBearerToken,
+  isCloudGatewayMode,
+} from './auth-db.server.ts';
 import { DRIVE_LIBRARY_EXAMS } from './drive-exam-catalog.ts';
 import { ALLOWED_DRIVE_MEDIA } from './drive-media-allowlist.server.ts';
 import { TtlLruCache } from './server-cache.ts';
@@ -34,9 +41,161 @@ const audioClipCache = new TtlLruCache<{ base64: string; mimeType: string; label
 );
 const driveSizeCache = new TtlLruCache<number>(200, 6 * 60 * 60 * 1000);
 const userDbCache = new TtlLruCache<{ data: Record<string, unknown> | null }>(60, 20 * 1000);
+const dbTranscriptMemo = new TtlLruCache<string>(240, 6 * 60 * 60 * 1000);
 
-const MAX_INLINE_AUDIO_BYTES = 5_800_000; // ~5.8 MB raw (~7.7 MB base64) — fast & well inside Gemini inlineData 20MB limit
-const RANGE_SLICE_BYTES = 2_400_000; // ~2.4 MB (~2.5 minutes at 128kbps MP3)
+// Token-efficient audio slicing: ~800 KB (~50s at 128kbps ≈ 1,500 tokens instead of 2.4MB ≈ 5,000+ tokens!)
+// Anything > 1.8 MB is range-sliced around the exact question position to prevent 10k+ token spikes.
+const MAX_INLINE_AUDIO_BYTES = 1_800_000;
+const RANGE_SLICE_BYTES = 800_000;
+
+function getLocalTranscriptCachePath(): string {
+  const baseDir =
+    (process.env.WORDNEST_DATA_DIR || '').trim() || path.join(process.cwd(), 'data');
+  return path.join(baseDir, 'wordnest-transcript-cache.json');
+}
+
+function readLocalTranscriptCache(): Record<string, { text: string; updatedAt: string }> {
+  try {
+    const p = getLocalTranscriptCachePath();
+    if (fs.existsSync(/*turbopackIgnore: true*/ p)) {
+      const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ p, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return {};
+}
+
+function writeLocalTranscriptCache(map: Record<string, { text: string; updatedAt: string }>): void {
+  try {
+    const p = getLocalTranscriptCachePath();
+    fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(p, JSON.stringify(map), { encoding: 'utf8', mode: 0o600 });
+  } catch {
+    // non-fatal
+  }
+}
+
+/**
+ * Loads a previously extracted Listening transcript from Cloudflare D1 (5GB free DB) or local DB cache
+ * so repeated / follow-up questions use ~150 text tokens instead of re-sending ~1,500–5,000 audio tokens!
+ */
+export async function loadCachedDbTranscript(
+  examId: string,
+  questionNumber: number,
+  bearerToken?: string
+): Promise<string | null> {
+  const cacheKey = `transcript:${examId}:q${questionNumber}`;
+  const memHit = dbTranscriptMemo.get(cacheKey);
+  if (memHit) return memHit;
+
+  // 1. Check local file cache first (0ms)
+  const localMap = readLocalTranscriptCache();
+  if (localMap[cacheKey]?.text) {
+    dbTranscriptMemo.set(cacheKey, localMap[cacheKey].text);
+    return localMap[cacheKey].text;
+  }
+
+  // 2. Check shared Cloudflare D1 `exam_ai_cache` table
+  try {
+    let endpointUrl: string | null = null;
+    let headers: Record<string, string> | null = null;
+    const direct = getD1Config();
+    if (direct) {
+      endpointUrl = `${direct.url}/api/cache/exam-knowledge?key=${encodeURIComponent(cacheKey)}`;
+      headers = { 'X-WordNest-Worker-Secret': direct.secret };
+    } else if (isCloudGatewayMode()) {
+      const cloudUrl = getCloudGatewayUrl();
+      const token = bearerToken || getRequestBearerToken();
+      if (cloudUrl && token) {
+        endpointUrl = `${cloudUrl}/public/cache/exam-knowledge?key=${encodeURIComponent(cacheKey)}`;
+        headers = { Authorization: `Bearer ${token}` };
+      }
+    }
+    if (!endpointUrl || !headers) return null;
+
+    const res = await fetch(endpointUrl, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(3000),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as { value?: { text?: string } | null };
+    const text = typeof data.value?.text === 'string' ? data.value.text.trim() : '';
+    if (text.length >= 30) {
+      dbTranscriptMemo.set(cacheKey, text);
+      localMap[cacheKey] = { text, updatedAt: new Date().toISOString() };
+      writeLocalTranscriptCache(localMap);
+      return text;
+    }
+  } catch {
+    // Non-fatal fallback to audio clip
+  }
+  return null;
+}
+
+/**
+ * Extracts and permanently saves a Listening transcript snippet to Cloudflare D1 + local DB cache
+ * right after Gemini transcribes an audio clip for the first time.
+ */
+export async function saveCachedDbTranscript(params: {
+  examId: string;
+  questionNumber: number;
+  replyText: string;
+  bearerToken?: string;
+}): Promise<void> {
+  const { examId, questionNumber, replyText, bearerToken } = params;
+  const cleanReply = String(replyText || '').trim();
+  if (cleanReply.length < 80) return;
+
+  // Extract the Transcript block (or compact first 1200 chars containing A/B/C/D lines)
+  const transcriptSectionMatch = cleanReply.match(
+    /(?:transcript|nội dung băng nghe|lời thoại)[\s\S]{0,1600}?(?=\n#{2,3}\s|\n\*\*(?:Mẹo|Chiến thuật|Mở rộng|Từ vựng)|$)/i
+  );
+  const extracted = (transcriptSectionMatch?.[0] || cleanReply.slice(0, 1100)).trim().slice(0, 1500);
+  if (extracted.length < 50) return;
+
+  const cacheKey = `transcript:${examId}:q${questionNumber}`;
+  dbTranscriptMemo.set(cacheKey, extracted);
+
+  const localMap = readLocalTranscriptCache();
+  localMap[cacheKey] = { text: extracted, updatedAt: new Date().toISOString() };
+  writeLocalTranscriptCache(localMap);
+
+  try {
+    let endpointUrl: string | null = null;
+    let headers: Record<string, string> | null = null;
+    const authCfg = buildD1AuthHeaders(bearerToken);
+    if (getD1Config() && authCfg) {
+      endpointUrl = `${authCfg.url}/api/cache/exam-knowledge`;
+      headers = authCfg.headers;
+    } else if (isCloudGatewayMode()) {
+      const cloudUrl = getCloudGatewayUrl();
+      const token = bearerToken || getRequestBearerToken();
+      if (cloudUrl && token) {
+        endpointUrl = `${cloudUrl}/public/cache/exam-knowledge`;
+        headers = { Authorization: `Bearer ${token}` };
+      }
+    }
+    if (!endpointUrl || !headers) return;
+
+    await fetch(endpointUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        key: cacheKey,
+        kind: 'transcript',
+        value: { examId, questionNumber, text: extracted },
+      }),
+      signal: AbortSignal.timeout(4000),
+      cache: 'no-store',
+    });
+  } catch {
+    // Non-fatal
+  }
+}
 
 function resolvePublicFileSafe(publicRelUrl: string | undefined): string | null {
   if (!publicRelUrl || typeof publicRelUrl !== 'string') return null;
@@ -147,20 +306,22 @@ export function loadExamLatexContext(
     }
   }
 
-  // Build concise, high-signal excerpt around each requested question number (preserving passages!)
+  // Build concise, high-signal excerpt around each requested question number (preserving passages without token bloat!)
   const chunks: string[] = [];
-  const headerSlice = readable.slice(0, 420);
-  if (headerSlice) chunks.push(`[THÔNG TIN ĐỀ THI NẠP SẴN]:\n${headerSlice}`);
+  const headerSlice = readable.slice(0, 200);
+  if (headerSlice) chunks.push(`[ĐỀ THI]: ${headerSlice}`);
 
-  for (const qNum of targetQuestionNumbers.slice(0, 3)) {
+  for (const qNum of targetQuestionNumbers.slice(0, 2)) {
     const qRe = new RegExp(`(?:^|\\n)Câu\\s+${qNum}\\.?\\s+`, 'i');
     const idx = readable.search(qRe);
     if (idx >= 0) {
-      // Grab generous context before (for Part 3/4/6/7 passages & directions!) and after (for all options A-D)
-      const beforeChars = qNum >= 32 ? 2200 : 350;
-      const afterChars = qNum >= 32 ? 1500 : 520;
+      const isPassagePart =
+        (exam.track === 'toeic_lr' && ((qNum >= 32 && qNum <= 100) || (qNum >= 131 && qNum <= 200))) ||
+        exam.track === 'ielts_academic';
+      const beforeChars = isPassagePart ? 1400 : 140;
+      const afterChars = isPassagePart ? 850 : 340;
       const slice = readable.slice(Math.max(0, idx - beforeChars), idx + afterChars).trim();
-      chunks.push(`[NỘI DUNG ĐỀ QUANH CÂU ${qNum}]:\n${slice}`);
+      chunks.push(`[CÂU ${qNum}]:\n${slice}`);
     }
   }
 
@@ -173,11 +334,11 @@ export function loadExamLatexContext(
     }
   }
   if (keyLines.length > 0) {
-    chunks.push(`[ĐÁP ÁN CHÍNH THỨC TỪ SÁCH GỐC]:\n${keyLines.join(' | ')}`);
+    chunks.push(`[ĐÁP ÁN CHÍNH THỨC]: ${keyLines.join(' | ')}`);
   }
 
   return {
-    examTextExcerpt: chunks.join('\n\n').slice(0, 9000),
+    examTextExcerpt: chunks.join('\n\n').slice(0, 4200),
     questionImagePaths: Array.from(new Set(imagePaths)),
   };
 }
@@ -673,39 +834,49 @@ export async function buildLearnerDatabaseBriefing(params: {
   }).length;
   const newCount = Math.max(0, rawWords.length - masteredCount - learningCount);
 
+  const msgLower = studentMessage.toLowerCase();
+  const wantsPersonalDb =
+    /từ vựng|thư mục|folder|đã lưu|kho từ|ôn tập|mastery|từ mới|chưa thuộc|lịch sử|tiến độ|điểm số|lỗi sai|sổ tay|lộ trình|chuỗi|streak|của tôi|kệ đề|hồ sơ/i.test(
+      msgLower
+    );
+
+  // Token-saving fast path: for normal exam-question turns, send ONLY a 1-line summary (~35 tokens instead of ~1,500 tokens!)
   const lines: string[] = [
-    `Học viên: ${displayName} | Chuỗi học: ${streakCount} ngày | Kho từ vựng: ${rawWords.length} từ (${masteredCount} đã thuộc, ${learningCount} đang ôn, ${newCount} từ mới) | Đề đã lưu "Của tôi": ${rawSavedExams.length} bộ | Tổng thư viện đề hệ thống: ${DRIVE_LIBRARY_EXAMS.length} bộ đề (ETS 2019–2026, YBM 550–750 & Vol 1–3, Hackers 2023–2025 & Book 2–3, Sinagong 850–950, Cambridge Mindset & Complete IELTS).`,
+    `Học viên: ${displayName} | Chuỗi học: ${streakCount} ngày | Kho từ: ${rawWords.length} từ (${masteredCount} thuộc, ${learningCount} đang ôn, ${newCount} mới) | Đề đã lưu: ${rawSavedExams.length} | Lịch sử thi: ${rawHistory.length} lượt.`,
   ];
+  if (!wantsPersonalDb) {
+    return lines[0];
+  }
+
   if (rawSavedExams.length > 0) {
-    lines.push(`Các bộ đề học viên đang lưu trong kệ "Của tôi": ${rawSavedExams.slice(0, 15).join(', ')}`);
+    lines.push(`Kệ đề "Của tôi": ${rawSavedExams.slice(0, 12).join(', ')} (Tổng thư viện: ${DRIVE_LIBRARY_EXAMS.length} bộ đề).`);
   }
 
   // Folder breakdown + auto-expand any folder mentioned by the student!
-  const msgLower = studentMessage.toLowerCase();
   const folderMap = new Map<string, string>();
   for (const f of rawFolders) {
     if (f?.id && f?.name) folderMap.set(String(f.id), String(f.name));
   }
 
   if (rawFolders.length > 0) {
-    const folderSummaries = rawFolders.slice(0, 20).map((f) => {
+    const folderSummaries = rawFolders.slice(0, 15).map((f) => {
       const fWords = rawWords.filter((w) => Array.isArray(w?.folderIds) && f?.id && w.folderIds.includes(f.id));
       const preview = fWords
-        .slice(0, 8)
+        .slice(0, 6)
         .map((w) => `${w.word} (${w.meaning})`)
         .join(', ');
-      return `• Thư mục "${f.name}" (${fWords.length} từ)${preview ? `: ${preview}${fWords.length > 8 ? '...' : ''}` : ''}`;
+      return `• Thư mục "${f.name}" (${fWords.length} từ)${preview ? `: ${preview}${fWords.length > 6 ? '...' : ''}` : ''}`;
     });
     lines.push(`Danh sách thư mục từ vựng:\n${folderSummaries.join('\n')}`);
 
-    // If student explicitly mentions a folder name, include ALL words in that folder (up to 120)
+    // If student explicitly mentions a folder name, include words in that folder (up to 60)
     for (const f of rawFolders) {
       if (f?.name && f.name.length >= 2 && msgLower.includes(f.name.toLowerCase())) {
         const fWords = rawWords.filter((w) => Array.isArray(w?.folderIds) && f.id && w.folderIds.includes(f.id));
         if (fWords.length > 0) {
           lines.push(
-            `Chi tiết đầy đủ thư mục "${f.name}": ${fWords
-              .slice(0, 120)
+            `Chi tiết thư mục "${f.name}": ${fWords
+              .slice(0, 60)
               .map((w) => `${w.word}=${w.meaning}[m:${w.mastery ?? 0}]`)
               .join('; ')}`
           );
@@ -714,9 +885,6 @@ export async function buildLearnerDatabaseBriefing(params: {
     }
   }
 
-  // Vocabulary lookup matches + recent vocabulary snapshot (so teacher knows student's real vocab!)
-  const wantsVocabInfo = /từ vựng|thư mục|folder|đã lưu|kho từ|ôn tập|mastery|từ mới|chưa thuộc/i.test(msgLower);
-  const vocabLimit = wantsVocabInfo ? 80 : 30;
   if (rawWords.length > 0) {
     const matchedWords = rawWords.filter((w) => {
       const wd = String(w?.word || '').toLowerCase();
@@ -724,34 +892,34 @@ export async function buildLearnerDatabaseBriefing(params: {
     });
     if (matchedWords.length > 0) {
       lines.push(
-        `Từ trong kho trùng câu hỏi học viên: ${matchedWords
-          .slice(0, 15)
-          .map((w) => `${w.word} (${w.meaning}, độ thuộc ${w.mastery ?? 0}/3)`)
+        `Từ trong kho trùng câu hỏi: ${matchedWords
+          .slice(0, 10)
+          .map((w) => `${w.word} (${w.meaning}, m:${w.mastery ?? 0}/3)`)
           .join('; ')}`
       );
     }
     const sampleVocab = rawWords
-      .slice(0, vocabLimit)
+      .slice(0, 35)
       .map((w) => `${w.word}: ${w.meaning}`)
       .join(' | ');
-    lines.push(`Từ vựng tiêu biểu trong kho (${Math.min(vocabLimit, rawWords.length)}/${rawWords.length}): ${sampleVocab}`);
+    lines.push(`Từ vựng tiêu biểu (${Math.min(35, rawWords.length)}/${rawWords.length}): ${sampleVocab}`);
   }
 
   if (rawHistory.length > 0) {
     const hist = rawHistory
-      .slice(0, 8)
+      .slice(0, 6)
       .map((h) => `${h.examTitle || 'Đề'} (${h.scoreLabel || '?'})`)
       .join(' | ');
-    lines.push(`Lịch sử luyện đề gần đây: ${hist}`);
+    lines.push(`Lịch sử luyện đề: ${hist}`);
   }
 
   if (rawMistakes.length > 0) {
     const mList = rawMistakes
-      .slice(0, 8)
-      .map((m) => `Câu #${m.questionNumber} ${m.examTitle || ''}: ${(m.explanationVi || '').slice(0, 90)}`)
+      .slice(0, 6)
+      .map((m) => `Câu #${m.questionNumber} ${m.examTitle || ''}: ${(m.explanationVi || '').slice(0, 80)}`)
       .join(' | ');
-    lines.push(`Sổ tay lỗi sai gần đây (${rawMistakes.length} lỗi): ${mList}`);
+    lines.push(`Sổ tay lỗi sai (${rawMistakes.length} lỗi): ${mList}`);
   }
 
-  return lines.join('\n').slice(0, 6000);
+  return lines.join('\n').slice(0, 2600);
 }

@@ -56,6 +56,7 @@ import type {
   WordPaperAnnotation,
 } from '@/types/exam';
 import { WordLookupPopover } from '../WordLookupPopover';
+import { splitSpokenScriptIntoClauses } from '@/lib/tutor-stream-parser';
 import { AntigravityConnectionModal } from './AntigravityConnectionModal';
 import type { InteractiveExamControls } from './InlineAnswerDock';
 import {
@@ -1016,7 +1017,10 @@ export function ExamStudio({
         stopTutorVoice();
         return;
       }
-      enqueueTutorVoiceClause(msgId, clean);
+      const clauses = splitSpokenScriptIntoClauses(clean);
+      for (const clause of clauses) {
+        enqueueTutorVoiceClause(msgId, clause);
+      }
     },
     [voicePlayingMsgId, voiceLoadingMsgId, stopTutorVoice, enqueueTutorVoiceClause]
   );

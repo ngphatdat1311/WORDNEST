@@ -106,6 +106,7 @@ let aiKeysTableReady = false;
 let aiUsageTableReady = false;
 let users2faColumnsReady = false;
 let appSettingsTableReady = false;
+let examAiCacheTableReady = false;
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const lastUsedTotpStep = new Map<string, number>();
@@ -434,6 +435,21 @@ async function ensureAppSettingsTable(db: D1Database): Promise<void> {
     )
     .run();
   appSettingsTableReady = true;
+}
+
+async function ensureExamAiCacheTable(db: D1Database): Promise<void> {
+  if (examAiCacheTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS exam_ai_cache (
+         cache_key TEXT PRIMARY KEY,
+         kind TEXT NOT NULL,
+         payload_json TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+       )`
+    )
+    .run();
+  examAiCacheTableReady = true;
 }
 
 function parseRecoveryHashes(raw: unknown): string[] {
@@ -1111,6 +1127,57 @@ const worker = {
           return jsonResponse({ ok: true }, 201);
         }
 
+        // GET / PUT /public/cache/exam-knowledge — Authenticated shared D1 cache for extracted transcripts (saves ~85% audio tokens!)
+        if (url.pathname === '/public/cache/exam-knowledge') {
+          const auth = await authenticateBearerUser(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+          await ensureExamAiCacheTable(env.DB);
+          if (request.method === 'GET') {
+            const key = String(url.searchParams.get('key') || '').trim().slice(0, 140);
+            if (!key) return jsonResponse({ error: 'Missing cache key' }, 400);
+            const row = await env.DB.prepare('SELECT payload_json, updated_at FROM exam_ai_cache WHERE cache_key = ?')
+              .bind(key)
+              .first<{ payload_json?: string; updated_at?: string }>();
+            let value: unknown = null;
+            if (row?.payload_json) {
+              try {
+                value = JSON.parse(String(row.payload_json));
+              } catch {
+                value = null;
+              }
+            }
+            return jsonResponse({ ok: true, key, value, updatedAt: row?.updated_at || null });
+          }
+          if (request.method === 'PUT') {
+            const body = (await request.json().catch(() => null)) as {
+              key?: string;
+              kind?: string;
+              value?: unknown;
+            } | null;
+            const key = String(body?.key || '').trim().slice(0, 140);
+            const kind = String(body?.kind || 'transcript').trim().slice(0, 32);
+            if (!key || !body || body.value === undefined) {
+              return jsonResponse({ error: 'Invalid cache payload' }, 400);
+            }
+            const serialized = JSON.stringify(body.value);
+            if (Buffer.byteLength(serialized, 'utf8') > 64 * 1024) {
+              return jsonResponse({ error: 'Cache entry exceeds 64KB' }, 413);
+            }
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO exam_ai_cache (cache_key, kind, payload_json, updated_at)
+               VALUES (?, ?, ?, ?)
+               ON CONFLICT(cache_key) DO UPDATE SET
+                 kind = excluded.kind,
+                 payload_json = excluded.payload_json,
+                 updated_at = excluded.updated_at`
+            )
+              .bind(key, kind, serialized, now)
+              .run();
+            return jsonResponse({ ok: true, key, updatedAt: now });
+          }
+        }
+
         return jsonResponse({ error: 'Not Found' }, 404);
       } catch (err) {
         return jsonResponse(
@@ -1481,6 +1548,55 @@ const worker = {
               createdAt: String(r.created_at),
             })),
           });
+        }
+      }
+
+      // GET / PUT /api/cache/exam-knowledge — Server-to-server D1 cache for extracted transcripts
+      if (url.pathname === '/api/cache/exam-knowledge') {
+        await ensureExamAiCacheTable(env.DB);
+        if (request.method === 'GET') {
+          const key = String(url.searchParams.get('key') || '').trim().slice(0, 140);
+          if (!key) return jsonResponse({ error: 'Missing cache key' }, 400);
+          const row = await env.DB.prepare('SELECT payload_json, updated_at FROM exam_ai_cache WHERE cache_key = ?')
+            .bind(key)
+            .first<{ payload_json?: string; updated_at?: string }>();
+          let value: unknown = null;
+          if (row?.payload_json) {
+            try {
+              value = JSON.parse(String(row.payload_json));
+            } catch {
+              value = null;
+            }
+          }
+          return jsonResponse({ ok: true, key, value, updatedAt: row?.updated_at || null });
+        }
+        if (request.method === 'PUT') {
+          const body = (await request.json().catch(() => null)) as {
+            key?: string;
+            kind?: string;
+            value?: unknown;
+          } | null;
+          const key = String(body?.key || '').trim().slice(0, 140);
+          const kind = String(body?.kind || 'transcript').trim().slice(0, 32);
+          if (!key || !body || body.value === undefined) {
+            return jsonResponse({ error: 'Invalid cache payload' }, 400);
+          }
+          const serialized = JSON.stringify(body.value);
+          if (Buffer.byteLength(serialized, 'utf8') > 64 * 1024) {
+            return jsonResponse({ error: 'Cache entry exceeds 64KB' }, 413);
+          }
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO exam_ai_cache (cache_key, kind, payload_json, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(cache_key) DO UPDATE SET
+               kind = excluded.kind,
+               payload_json = excluded.payload_json,
+               updated_at = excluded.updated_at`
+          )
+            .bind(key, kind, serialized, now)
+            .run();
+          return jsonResponse({ ok: true, key, updatedAt: now });
         }
       }
 

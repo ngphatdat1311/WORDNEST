@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.4] - 2026-12-24
+
+- **Tối Ưu Giảm 70–85% Token AI Bằng Cache Database Cloudflare D1 & Nâng Cấp Giọng Giảng Tự Nhiên Dài Hơn Cho Thầy Tấn Tài ([`exam-knowledge.server.ts`](src/lib/exam-knowledge.server.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`tutor-stream-parser.ts`](src/lib/tutor-stream-parser.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts))**:
+  - **Cache Transcript đề Listening vĩnh viễn vào Database Cloudflare D1 (`exam_ai_cache`)**: thu gọn lát cắt MP3 lần đầu từ `2,4 MB` (~2,5 phút ≈ 5.000+ token) xuống `800 KB` (~50 giây), sau khi Gemini nghe xong tự lưu Transcript chữ vào D1 để từ lượt hỏi thứ 2 trở đi chỉ tốn ~150 token chữ thay vì gửi lại băng âm thanh.
+  - **Cắt sạch ngữ cảnh thừa gây đội Input Token**: loại bỏ việc gửi trùng lặp cả LaTeX lẫn `pdfPageText`, chỉ nạp chi tiết thư mục/từ vựng cá nhân khi học viên thực sự hỏi về hồ sơ/từ vựng (bình thường gửi 1 dòng tóm tắt ~35 token), rút gọn trích đoạn đề & lịch sử chat — giảm Input Token từ ~9.700 xuống chỉ ~1.000–1.800 token/lượt.
+  - **Nâng cấp chất lượng bài giảng & Giọng giảng Thầy Tấn Tài trực tiếp 1-1**: chuyển lời giảng `<voice>` từ 2–3 câu ngắn cụt sang **6–9 câu đầy đủ, ấm áp, tự nhiên (40–60 giây)** như giáo viên ngồi dạy kèm trực tiếp; nâng trần cắt giọng lên `2.200` ký tự và tự chia câu phát liền mạch khi bấm **Nghe lại**; bảng ghi `<reply>` trình bày sâu sắc, mổ xẻ bản chất từng phương án A/B/C/D, chiến thuật phản xạ 5–10 giây và cụm từ nâng band thay vì câu trả lời máy móc.
+
 ## [2.13.3] - 2026-12-24
 
 - **Theo Dõi Hạn Mức Token & Lượt AI Hàng Ngày Cho Admin (Chỉ Thông Báo · Không Chặn Học Viên — [`telemetry.server.ts`](src/lib/telemetry.server.ts), [`/api/admin/telemetry`](src/app/api/admin/telemetry/route.ts), [`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx), [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts))**:

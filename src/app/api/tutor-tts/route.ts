@@ -26,7 +26,7 @@ function cleanSpeechPreservingEnTags(raw: string): string {
     .replace(/[*_`#~•]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 720);
+    .slice(0, 1400);
 }
 
 async function synthSingleSegment(params: {

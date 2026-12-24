@@ -230,11 +230,33 @@ export function sanitizeSpokenVoiceScript(raw: string): string {
     .replace(/^\s*\d+\.\s+/gm, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 680);
+    .slice(0, 2200);
 }
 
 /**
- * Distills a concise, natural spoken summary from a longer chat board reply
+ * Splits a full spoken voice lecture into natural sentence clauses (never breaking inside `<en>...</en>`)
+ * so replay starts playing within <1s and never truncates long 40-60s mentor explanations.
+ */
+export function splitSpokenScriptIntoClauses(script: string): string[] {
+  const clean = sanitizeSpokenVoiceScript(script);
+  if (!clean) return [];
+  const clauses: string[] = [];
+  let remaining = clean;
+  while (remaining.length > 0) {
+    const boundary = findClauseBoundary(remaining);
+    if (boundary === -1) {
+      if (remaining.trim().length >= 4) clauses.push(remaining.trim());
+      break;
+    }
+    const piece = remaining.slice(0, boundary).trim();
+    remaining = remaining.slice(boundary).trimStart();
+    if (piece.length >= 6) clauses.push(piece);
+  }
+  return clauses.length > 0 ? clauses : [clean];
+}
+
+/**
+ * Distills a rich, natural spoken explanation from a chat board reply
  * if the model omits the dedicated <voice>...</voice> tag.
  */
 export function distillSpokenVoiceFallback(replyText: string): string {
@@ -247,17 +269,17 @@ export function distillSpokenVoiceFallback(replyText: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return '';
-  if (clean.length <= 360) return clean;
+  if (clean.length <= 1200) return clean;
   const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
   const picked: string[] = [];
   let len = 0;
   for (const s of sentences) {
-    if (len + s.length > 420 && picked.length >= 2) break;
+    if (len + s.length > 1350 && picked.length >= 5) break;
     picked.push(s);
     len += s.length + 1;
-    if (picked.length >= 4) break;
+    if (picked.length >= 9) break;
   }
-  return picked.join(' ').slice(0, 480).trim();
+  return picked.join(' ').slice(0, 1450).trim();
 }
 
 function safeParseJsonArray(raw: string): unknown[] {
