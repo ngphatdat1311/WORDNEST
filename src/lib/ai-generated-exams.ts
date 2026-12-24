@@ -82,7 +82,44 @@ export interface AiGeneratedExamSpec {
  *
  * Each TOEIC set is split into LC (100 Qs · 45 min) + RC (100 Qs · 75 min) sharing `bookGroup`.
  */
-export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [];
+export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
+  {
+    id: 'toeic-ai-450-t1-lc',
+    track: 'toeic_lr',
+    skill: 'listening',
+    targetLevel: '450-550',
+    bookGroup: 'WordNest AI TOEIC 450–550 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest AI TOEIC 450–550 · Bộ 1 — Listening (LC)',
+    subtitle: 'Đề thi thử TOEIC Listening chuẩn form ETS · Level 450–550 Nền tảng (100 câu · 45 phút)',
+    badge: 'TOEIC AI · 450–550 LC',
+    durationMin: 45,
+    description:
+      'Bộ đề AI biên soạn chuẩn form ETS 100% (Part 1–4) dành cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp đen trắng thực tế Part 1, 4 chất giọng US/UK/AU/CA tốc độ -4% chậm rõ, có bảng biểu Part 3–4 & Transcript mốc từng giây cho Cô My.',
+    latexUrl: '/exams-latex/toeic-ai-450-t1-lc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-450-t1.jpg',
+    audioUrl: '/exam-audio/toeic-ai-450-t1-lc.mp3',
+    transcriptSegmentsUrl: '/exams-transcripts/toeic-ai-450-t1-lc.json',
+    qSpec: { startNum: 1, count: 100, track: 'toeic_lr', skill: 'listening' },
+  },
+  {
+    id: 'toeic-ai-450-t1-rc',
+    track: 'toeic_lr',
+    skill: 'reading',
+    targetLevel: '450-550',
+    bookGroup: 'WordNest AI TOEIC 450–550 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest AI TOEIC 450–550 · Bộ 1 — Reading (RC)',
+    subtitle: 'Đề thi thử TOEIC Reading chuẩn form ETS · Level 450–550 Nền tảng (100 câu · 75 phút)',
+    badge: 'TOEIC AI · 450–550 RC',
+    durationMin: 75,
+    description:
+      'Bộ đề AI biên soạn chuẩn form ETS 100% (Part 5–7) dành cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 văn bản Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages Part 7 kèm bảng biểu trực quan.',
+    latexUrl: '/exams-latex/toeic-ai-450-t1-rc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-450-t1.jpg',
+    qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
+  },
+];
 
 export function buildAiGeneratedExams(
   buildQuestions: (

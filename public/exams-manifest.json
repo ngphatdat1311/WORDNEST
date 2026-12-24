@@ -1,11 +1,11 @@
 {
-  "catalogVersion": "2026.12.24-2",
-  "updatedAt": "2026-12-24",
-  "totalExams": 59,
-  "totalMediaFiles": 1140,
+  "catalogVersion": "2026.12.25-1",
+  "updatedAt": "2026-12-25",
+  "totalExams": 61,
+  "totalMediaFiles": 1148,
   "highlights": [
-    "Cắt lại chuẩn 100% ảnh Part 1 (Q1–Q6) từ PDF gốc cho ETS TOEIC 2024 LC, YBM Vol 3 LC & YBM Vol 2 LC (sửa triệt để ảnh bìa/lệch)",
-    "Dọn sạch 8 giáo trình IELTS (bỏ trang bản quyền & hộp trống), hỗ trợ lệnh \\url{} và sửa chuẩn câu Part 3/Part 5 trên ETS 2026 LC, ETS 2024 LC & RC Test 1",
-    "Nâng cấp Bảng Trắng Thầy Tấn Tài AI (hỗ trợ bullet +, badge đáp án, trích dẫn nghiêng dễ đọc, bỏ khung lồng đôi) & tối ưu Phòng Thi Mobile"
+    "Phát hành bộ đề đầu tiên mục \"Đề AI biên soạn\": WordNest AI TOEIC 450–550 · Bộ 1 (LC 100 câu 4 giọng US/UK/AU/CA tốc độ -4% + 6 ảnh Part 1 + Transcript mốc từng giây & RC 100 câu chuẩn form ETS)",
+    "Cắt lại chuẩn 100% ảnh Part 1 (Q1–Q6) từ PDF gốc cho ETS TOEIC 2024 LC, YBM Vol 3 LC & YBM Vol 2 LC",
+    "Nâng cấp Bảng Trắng Cô My AI & tối ưu Phòng Thi Mobile"
   ]
 }

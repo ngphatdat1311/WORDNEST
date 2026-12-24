@@ -944,26 +944,41 @@ export function ExamView() {
 
                   {isMultiTestBook && (
                     <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                      {tests.map((t, idx) => {
-                        const active = t.id === paper.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
-                            }
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
-                            style={{
-                              backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
-                              borderColor: active ? 'var(--accent)' : 'var(--border)',
-                              color: active ? '#fff' : 'var(--text2)',
-                            }}
-                          >
-                            Test {t.testNumber || idx + 1}
-                          </button>
-                        );
-                      })}
+                      {(() => {
+                        const hasMixedSkills =
+                          tests.some((x) => x.skill === 'listening') &&
+                          tests.some((x) => x.skill === 'reading');
+                        const sameTestNum =
+                          tests.length === 2 &&
+                          tests[0].testNumber === tests[1].testNumber;
+                        return tests.map((t, idx) => {
+                          const active = t.id === paper.id;
+                          const label = hasMixedSkills
+                            ? sameTestNum
+                              ? t.skill === 'listening'
+                                ? 'Listening (LC)'
+                                : 'Reading (RC)'
+                              : `Test ${t.testNumber || idx + 1} · ${t.skill === 'listening' ? 'LC' : 'RC'}`
+                            : `Test ${t.testNumber || idx + 1}`;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() =>
+                                setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
+                              }
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                                borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                color: active ? '#fff' : 'var(--text2)',
+                              }}
+                            >
+                              {label}
+                            </button>
+                          );
+                        });
+                      })()}
                     </div>
                   )}
                 </div>
