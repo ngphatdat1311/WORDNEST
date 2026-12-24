@@ -1,5 +1,6 @@
 import type { ExamPaper, ExamQuestion, ExamSkill, ExamTrack } from '../types/exam.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
+import { buildAiGeneratedExams } from './ai-generated-exams.ts';
 
 interface RawDriveExamSpec {
   id: string;
@@ -6637,6 +6638,7 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
         track: spec.track,
         skill: spec.skill,
         sourceGroup: spec.sourceGroup,
+        examOrigin: 'official_book',
         bookGroup: splitCfg.bookGroup,
         testNumber: t,
         isLibraryDriveExam: true,
@@ -6672,6 +6674,7 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
         track: 'toeic_lr',
         skill: 'listening',
         sourceGroup: spec.sourceGroup,
+        examOrigin: 'official_book',
         bookGroup: 'ETS TOEIC 2020 — Listening (LC · 10 Đề LaTeX)',
         testNumber: tNum,
         isLibraryDriveExam: true,
@@ -6719,6 +6722,7 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
       track: spec.track,
       skill: spec.skill,
       sourceGroup: spec.sourceGroup,
+      examOrigin: 'official_book',
       isLibraryDriveExam: true,
       isCustomPdf: false,
       title: spec.title,
@@ -6745,6 +6749,11 @@ export const DRIVE_LIBRARY_EXAMS: ExamPaper[] = RAW_DRIVE_EXAMS.flatMap((spec): 
     },
   ];
 });
+
+const AI_GENERATED_LIBRARY_EXAMS: ExamPaper[] = buildAiGeneratedExams(buildPlaceholderQuestions);
+if (AI_GENERATED_LIBRARY_EXAMS.length > 0) {
+  DRIVE_LIBRARY_EXAMS.push(...AI_GENERATED_LIBRARY_EXAMS);
+}
 
 export function getDriveExamById(id: string): ExamPaper | undefined {
   return DRIVE_LIBRARY_EXAMS.find((e) => e.id === id);

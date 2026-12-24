@@ -20,9 +20,11 @@ import {
   Play,
   RefreshCw,
   Settings2,
+  Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react';
+import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import {
@@ -34,7 +36,13 @@ import {
   listCustomPdfExams,
 } from '@/lib/pdf-exam-storage';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import type { ExamPaper, ExamTrack, TutorConnectionStatus } from '@/types/exam';
+import type {
+  AiExamTargetLevel,
+  ExamOrigin,
+  ExamPaper,
+  ExamTrack,
+  TutorConnectionStatus,
+} from '@/types/exam';
 import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 
 function StudioLoadingFallback() {
@@ -78,11 +86,13 @@ export function ExamView() {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const [shelfMode, setShelfMode] = useState<'library' | 'mine' | 'roadmap'>('library');
+  const [originFilter, setOriginFilter] = useState<'all' | ExamOrigin>('all');
+  const [aiLevelFilter, setAiLevelFilter] = useState<'all' | AiExamTargetLevel>('all');
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const filterKey = `${shelfMode}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
+  const filterKey = `${shelfMode}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
   const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
     key: filterKey,
     count: 12,
@@ -194,29 +204,47 @@ export function ExamView() {
 
   const allExams = useMemo(() => [...DRIVE_LIBRARY_EXAMS, ...customExams], [customExams]);
 
+  const officialBookCount = useMemo(
+    () => allExams.filter((e) => (e.examOrigin || 'official_book') === 'official_book').length,
+    [allExams]
+  );
+  const aiGeneratedCount = useMemo(
+    () => allExams.filter((e) => e.examOrigin === 'ai_generated').length,
+    [allExams]
+  );
+
   const sourceGroups = useMemo(() => {
     const set = new Set<string>();
     for (const e of allExams) {
+      if (originFilter === 'official_book' && e.examOrigin === 'ai_generated') continue;
+      if (originFilter === 'ai_generated' && e.examOrigin !== 'ai_generated') continue;
       if (e.sourceGroup) set.add(e.sourceGroup);
     }
     return Array.from(set);
-  }, [allExams]);
+  }, [allExams, originFilter]);
 
   const [selectedTestByGroup, setSelectedTestByGroup] = useState<Record<string, string>>({});
 
   const filteredExams = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allExams.filter((e) => {
+      const origin: ExamOrigin = e.examOrigin || 'official_book';
+      if (originFilter !== 'all' && origin !== originFilter) return false;
+      if (originFilter === 'ai_generated' && aiLevelFilter !== 'all' && e.targetLevel !== aiLevelFilter) {
+        return false;
+      }
       if (trackFilter !== 'all' && e.track !== trackFilter) return false;
       if (skillFilter !== 'all' && (e.skill || 'reading') !== skillFilter) return false;
-      if (groupFilter !== 'all' && e.sourceGroup !== groupFilter) return false;
+      if (originFilter !== 'ai_generated' && groupFilter !== 'all' && e.sourceGroup !== groupFilter) {
+        return false;
+      }
       if (q) {
-        const hay = `${e.title} ${e.subtitle} ${e.badge} ${e.sourceGroup || ''} ${e.bookGroup || ''}`.toLowerCase();
+        const hay = `${e.title} ${e.subtitle} ${e.badge} ${e.levelLabel || ''} ${e.targetLevel || ''} ${e.sourceGroup || ''} ${e.bookGroup || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [trackFilter, skillFilter, groupFilter, searchQuery, allExams]);
+  }, [originFilter, aiLevelFilter, trackFilter, skillFilter, groupFilter, searchQuery, allExams]);
 
   const allBookCards = useMemo(() => {
     const grouped = new Map<string, ExamPaper[]>();
@@ -482,8 +510,75 @@ export function ExamView() {
         />
       ) : (
         <>
-      {/* ═══ CLEAN FILTER BAR ═══ */}
-      <div className="space-y-2">
+      {/* ═══ CLEAN FILTER BAR (2-ORIGIN SWITCHER: SÁCH GỐC ↔ ĐỀ AI BIÊN SOẠN) ═══ */}
+      <div className="space-y-2.5">
+        {/* Origin Category Switcher */}
+        <div
+          className="flex items-center gap-1.5 flex-wrap"
+          role="group"
+          aria-label="Phân loại nguồn đề thi"
+        >
+          {(
+            [
+              {
+                id: 'all' as const,
+                label: `Tất cả nguồn (${allExams.length})`,
+                icon: Library,
+                testId: 'origin-filter-all',
+              },
+              {
+                id: 'official_book' as const,
+                label: `Đề sách gốc (${officialBookCount})`,
+                icon: BookOpenCheck,
+                testId: 'origin-filter-official',
+              },
+              {
+                id: 'ai_generated' as const,
+                label: `Đề AI biên soạn (${aiGeneratedCount})`,
+                icon: Sparkles,
+                testId: 'origin-filter-ai',
+              },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = originFilter === item.id;
+            const isAiTab = item.id === 'ai_generated';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={item.testId}
+                onClick={() => {
+                  setOriginFilter(item.id);
+                  setGroupFilter('all');
+                  if (item.id !== 'ai_generated') setAiLevelFilter('all');
+                }}
+                className="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                style={{
+                  backgroundColor: active
+                    ? isAiTab
+                      ? 'var(--amber-soft)'
+                      : 'var(--accent-soft)'
+                    : 'var(--card)',
+                  borderColor: active
+                    ? isAiTab
+                      ? '#D97706'
+                      : 'var(--accent)'
+                    : 'var(--border)',
+                  color: active
+                    ? isAiTab
+                      ? 'var(--amber-text)'
+                      : 'var(--accent-text)'
+                    : 'var(--text2)',
+                }}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             {(
@@ -555,39 +650,75 @@ export function ExamView() {
           />
         </div>
 
-        {/* Publisher Chips */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setGroupFilter('all')}
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
-            style={{
-              backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
-              borderColor: groupFilter === 'all' ? 'var(--accent)' : 'var(--border)',
-              color: groupFilter === 'all' ? 'var(--accent)' : 'var(--text3)',
-            }}
-          >
-            Tất cả ({filteredExams.length})
-          </button>
-          {sourceGroups.map((grp) => {
-            const active = groupFilter === grp;
-            return (
-              <button
-                key={grp}
-                type="button"
-                onClick={() => setGroupFilter(grp)}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
-                style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? 'var(--accent)' : 'var(--text2)',
-                }}
-              >
-                {grp}
-              </button>
-            );
-          })}
-        </div>
+        {/* Publisher Chips OR 4-Level AI Filter Bar */}
+        {originFilter === 'ai_generated' ? (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setAiLevelFilter('all')}
+              className="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-semibold border cursor-pointer"
+              style={{
+                backgroundColor: aiLevelFilter === 'all' ? 'var(--amber-soft)' : 'transparent',
+                borderColor: aiLevelFilter === 'all' ? '#D97706' : 'var(--border)',
+                color: aiLevelFilter === 'all' ? 'var(--amber-text)' : 'var(--text3)',
+              }}
+            >
+              Tất cả Level ({filteredExams.length})
+            </button>
+            {AI_EXAM_LEVELS.map((lv) => {
+              const active = aiLevelFilter === lv.id;
+              return (
+                <button
+                  key={lv.id}
+                  type="button"
+                  onClick={() => setAiLevelFilter(lv.id)}
+                  title={lv.description}
+                  className="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--amber-soft)' : 'transparent',
+                    borderColor: active ? '#D97706' : 'var(--border)',
+                    color: active ? 'var(--amber-text)' : 'var(--text2)',
+                  }}
+                >
+                  {lv.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setGroupFilter('all')}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
+              style={{
+                backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
+                borderColor: groupFilter === 'all' ? 'var(--accent)' : 'var(--border)',
+                color: groupFilter === 'all' ? 'var(--accent)' : 'var(--text3)',
+              }}
+            >
+              Tất cả ({filteredExams.length})
+            </button>
+            {sourceGroups.map((grp) => {
+              const active = groupFilter === grp;
+              return (
+                <button
+                  key={grp}
+                  type="button"
+                  onClick={() => setGroupFilter(grp)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent)' : 'var(--text2)',
+                  }}
+                >
+                  {grp}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* ═══ PROFESSIONAL BOOK-LIST LAYOUT (LARGE COVERS, ZERO UNEVEN GAPS) ═══ */}
@@ -596,17 +727,43 @@ export function ExamView() {
           className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
-          <Bookmark className="w-8 h-8 mx-auto opacity-35" style={{ color: 'var(--accent-text)' }} />
+          {originFilter === 'ai_generated' ? (
+            <Sparkles className="w-8 h-8 mx-auto opacity-65" style={{ color: 'var(--amber-text)' }} />
+          ) : (
+            <Bookmark className="w-8 h-8 mx-auto opacity-35" style={{ color: 'var(--accent-text)' }} />
+          )}
           <div className="space-y-1">
             <h3 className="font-serif-display font-semibold text-base">
-              {shelfMode === 'mine' ? 'Kệ đề Của tôi đang trống' : 'Không tìm thấy đầu sách phù hợp'}
+              {shelfMode === 'mine'
+                ? 'Kệ đề Của tôi đang trống'
+                : originFilter === 'ai_generated'
+                  ? 'Chưa có Đề AI biên soạn ở mục này'
+                  : 'Không tìm thấy đầu sách phù hợp'}
             </h3>
-            <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text3)' }}>
+            <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text3)' }}>
               {shelfMode === 'mine'
                 ? 'Hãy bấm nút "Lưu" trên các đầu sách trong Thư viện chung hoặc chọn theo Lộ trình Mind Map để kéo về kệ riêng của bạn.'
-                : 'Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.'}
+                : originFilter === 'ai_generated'
+                  ? 'Các bộ đề TOEIC chuẩn form 7 Part do AI biên soạn theo 4 mức Level (450–550, 600–700, 750–850, 850–990) kèm Audio 4 giọng Mỹ·Anh·Úc·Canada sẽ hiển thị tại đây ngay sau khi Admin duyệt và xuất bản.'
+                  : 'Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.'}
             </p>
           </div>
+          {originFilter === 'ai_generated' && shelfMode !== 'mine' && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setOriginFilter('official_book');
+                  setAiLevelFilter('all');
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <BookOpenCheck className="w-3.5 h-3.5" />
+                Xem {officialBookCount} đề sách gốc
+              </button>
+            </div>
+          )}
           {shelfMode === 'mine' && (
             <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
               <button
@@ -640,15 +797,17 @@ export function ExamView() {
           const bookLabel = groupName || paper.title;
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
           const coverPalette =
-            paper.sourceGroup === 'ETS'
-              ? { from: '#1E3A8A', to: '#1D4ED8', tag: 'ETS' }
-              : paper.sourceGroup === 'YBM'
-                ? { from: '#581C87', to: '#7E22CE', tag: 'YBM' }
-                : paper.sourceGroup === 'Hackers'
-                  ? { from: '#9A3412', to: '#EA580C', tag: 'HACKERS' }
-                  : paper.sourceGroup === 'Sinagong'
-                    ? { from: '#0F766E', to: '#0D9488', tag: 'SINAGONG' }
-                    : { from: '#881337', to: '#BE123C', tag: 'IELTS' };
+            paper.examOrigin === 'ai_generated'
+              ? { from: '#7C2D12', to: '#B45309', tag: 'AI TOEIC' }
+              : paper.sourceGroup === 'ETS'
+                ? { from: '#1E3A8A', to: '#1D4ED8', tag: 'ETS' }
+                : paper.sourceGroup === 'YBM'
+                  ? { from: '#581C87', to: '#7E22CE', tag: 'YBM' }
+                  : paper.sourceGroup === 'Hackers'
+                    ? { from: '#9A3412', to: '#EA580C', tag: 'HACKERS' }
+                    : paper.sourceGroup === 'Sinagong'
+                      ? { from: '#0F766E', to: '#0D9488', tag: 'SINAGONG' }
+                      : { from: '#881337', to: '#BE123C', tag: 'IELTS' };
           return (
             <article
               key={key}
@@ -711,6 +870,16 @@ export function ExamView() {
                     >
                       {paper.badge}
                     </span>
+                    {paper.examOrigin === 'ai_generated' && (
+                      <span
+                        data-testid="badge-ai-origin"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                        style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        AI · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Biên soạn'}
+                      </span>
+                    )}
                     {paper.audioUrl && (
                       <span
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"

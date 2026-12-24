@@ -39,3 +39,14 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
   1. **Test Live API & AI thật:** Gọi trực tiếp endpoint (`/api/exam-tutor`, `/api/ai-coach`, `/api/tutor-companion`, `/api/lookup`, `/api/translate`, `/api/tts`, ...) với API Key thực tế để kiểm chứng HTTP 200, model thật (`⚡ Flash` / `🧠 Pro`), tốc độ TTFT, streaming NDJSON, lọc `part.thought`, và chất lượng nội dung trả lời (không âm thầm rơi về Offline).
   2. **Test Live Giao diện & Tương tác trên trình duyệt thật (Playwright Chromium):** Kiểm tra cả Desktop (`1440×900`) và Mobile (`390×844`), chụp ảnh màn hình thực tế để soi trực tiếp lỗi hiển thị, tràn ngang, nút trùng lặp, chữ bị cắt, markdown thô (`*...*`), ảnh bìa/ảnh Part 1 (`naturalWidth > 0`), 0 lỗi console & 0 lỗi page.
   3. **Test Toàn vẹn Kho Đề `.tex`:** Đảm bảo 0 lỗi trộn 2 cột OCR, 0 trùng lặp `(A)`/đáp án 8 nút, 0 trùng `Directions:`, đủ ảnh Part 1 và khớp `qSpec` 100%.
+
+## 4. Quy Trình 5 Đợt Khi Chủ Dự Án Yêu Cầu Gen Đề TOEIC Do AI Biên Soạn
+
+Thư viện đề WordNest phân tách rõ **2 loại đề**: **Đề sách gốc (`official_book`)** và **Đề AI biên soạn (`ai_generated`)** kèm **4 mức Level chuẩn TOEIC** (`450-550`, `600-700`, `750-850`, `850-990`).
+
+Khi chủ dự án mở phiên mới yêu cầu Antigravity biên soạn đề TOEIC AI, AI bắt buộc đọc `docs/AI_EXAM_GENERATION_PLAYBOOK.md` và làm đúng **5 đợt**:
+1. **Đợt 1 (Blueprint):** Lập ma trận chủ đề 200 câu (tách riêng `LC 100 câu · 45p` & `RC 100 câu · 75p` gom chung `bookGroup`), đúng độ khó Level, cân bằng đáp án `A/B/C/D` (22–28%) → trình chủ dự án duyệt nhanh.
+2. **Đợt 2 (LaTeX + Đáp án + Ảnh Part 1):** Soạn 2 file nháp `drafts/<id>-lc.tex` & `drafts/<id>-rc.tex` chuẩn cú pháp WordNest LaTeX, tạo **6 ảnh chụp thực tế Part 1** + **ảnh bìa** bằng `image-generator`, và xuất bảng đáp án `drafts/<id>-answers.json`.
+3. **Đợt 3 (Audio 4 Giọng US/UK/AU/CA + Transcript mốc giây):** Soạn kịch bản đa giọng Mỹ (`US`), Anh (`UK`), Úc (`AU`), Canada (`CA`) đổi vai nam/nữ chuẩn nhịp thi ETS thật, chạy `node scripts/build-toeic-audio.mjs` để tạo file MP3 liền mạch + Transcript JSON chuẩn từng giây.
+4. **Đợt 4 (Xuất PDF để Chủ Dự Án Xem Duyệt):** Chạy `node --experimental-strip-types scripts/render-exam-pdf.mjs` xuất PDF in ấn (kèm trang kiểm duyệt đáp án ở cuối) gửi chủ dự án xem PDF & nghe thử MP3. **KHÔNG push trước khi chủ dự án duyệt.**
+5. **Đợt 5 (Xuất Bản vào "Đề AI biên soạn"):** Sau khi chủ dự án duyệt (và cung cấp Google Drive ID của file MP3 đã upload), nạp tĩnh `.tex`, ảnh Part 1, ảnh bìa, transcript JSON, đăng ký Drive ID vào `ALLOWED_DRIVE_MEDIA`, thêm đáp án vào `src/lib/exam-answer-keys.ts`, khai báo vào `AI_GENERATED_EXAM_SPECS` trong `src/lib/ai-generated-exams.ts`, tăng `catalogVersion`, chạy `tsc + lint + test + build:electron + test:e2e` + Test Live Playwright, rồi `git commit && git push origin main`.

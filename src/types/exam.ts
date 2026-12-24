@@ -1,6 +1,8 @@
 export type ExamTrack = 'ielts_academic' | 'toeic_lr';
 export type ExamSkill = 'reading' | 'listening';
 export type ExamMode = 'tutor' | 'mock' | 'review';
+export type ExamOrigin = 'official_book' | 'ai_generated';
+export type AiExamTargetLevel = '450-550' | '600-700' | '750-850' | '850-990';
 
 export type ExamQuestionType = 'mcq' | 'tfng' | 'gap_fill';
 
@@ -108,6 +110,8 @@ export interface ExamPaper {
   transcriptSegmentsUrl?: string;
   answerKeyPdfUrl?: string;
   sourceGroup?: string;
+  examOrigin?: ExamOrigin;
+  targetLevel?: AiExamTargetLevel;
   isLibraryDriveExam?: boolean;
   title: string;
   subtitle: string;
