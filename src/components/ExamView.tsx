@@ -126,6 +126,8 @@ export function ExamView() {
     highlights: string[];
   } | null>(null);
   const [checkingExamUpdates, setCheckingExamUpdates] = useState(false);
+  const [syncingExamOta, setSyncingExamOta] = useState(false);
+  const [otaExams, setOtaExams] = useState<ExamPaper[]>([]);
   const showToast = useWordNestStore((s) => s.showToast);
 
   // Load saved custom PDF / scanned PDF exams from IndexedDB
@@ -164,6 +166,15 @@ export function ExamView() {
       })
       .catch(() => {});
 
+    fetch('/api/exam-catalog', { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.otaExams)) {
+          setOtaExams(data.otaExams);
+        }
+      })
+      .catch(() => {});
+
     fetch('/api/exam-updates', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -177,6 +188,49 @@ export function ExamView() {
     };
   }, [geminiApiKey, teacherSettings.localEndpoint]);
 
+  const reloadOtaCatalog = async () => {
+    try {
+      const catRes = await fetch('/api/exam-catalog', { cache: 'no-store' });
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        if (Array.isArray(catData.otaExams)) setOtaExams(catData.otaExams);
+      }
+    } catch {
+      // non-fatal
+    }
+  };
+
+  const handleSyncExamOta = async () => {
+    setSyncingExamOta(true);
+    try {
+      const res = await fetch('/api/exam-updates', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'sync failed');
+      }
+      await reloadOtaCatalog();
+      setExamUpdateInfo((prev) =>
+        prev
+          ? {
+              ...prev,
+              localVersion: data.localVersion || data.catalogVersion || prev.latestVersion,
+              latestVersion: data.catalogVersion || prev.latestVersion,
+              hasExamUpdate: false,
+              latestTotalExams: data.localTotalExams || prev.latestTotalExams,
+            }
+          : null
+      );
+      showToast(
+        `Đã tải kho đề mới v${data.catalogVersion} (${data.localTotalExams} đề) — không cần cập nhật App!`,
+        'success'
+      );
+    } catch {
+      showToast('Không thể tải gói đề mới lúc này. Bạn thử lại sau nhé.', 'error');
+    } finally {
+      setSyncingExamOta(false);
+    }
+  };
+
   const handleCheckExamUpdates = async () => {
     setCheckingExamUpdates(true);
     try {
@@ -185,13 +239,11 @@ export function ExamView() {
       const data = await res.json();
       setExamUpdateInfo(data);
       if (data.hasExamUpdate) {
-        showToast(
-          `Admin vừa cập nhật bộ đề mới v${data.latestVersion} (${data.latestTotalExams} bộ đề)!`,
-          'success'
-        );
+        await handleSyncExamOta();
       } else {
+        await reloadOtaCatalog();
         showToast(
-          `Kho đề đã ở phiên bản mới nhất (v${data.localVersion} · ${data.localTotalExams} bộ đề)!`,
+          `Kho đề đã ở phiên bản mới nhất (v${data.localVersion} · ${data.localTotalExams} đề)!`,
           'default'
         );
       }
@@ -202,7 +254,15 @@ export function ExamView() {
     }
   };
 
-  const allExams = useMemo(() => [...DRIVE_LIBRARY_EXAMS, ...customExams], [customExams]);
+  const allExams = useMemo(() => {
+    const otaById = new Map(otaExams.map((e) => [e.id, e]));
+    const mergedLibrary = DRIVE_LIBRARY_EXAMS.map((e) => otaById.get(e.id) || e);
+    const libraryIds = new Set(DRIVE_LIBRARY_EXAMS.map((e) => e.id));
+    for (const e of otaExams) {
+      if (!libraryIds.has(e.id)) mergedLibrary.push(e);
+    }
+    return [...mergedLibrary, ...customExams];
+  }, [otaExams, customExams]);
 
   const officialBookCount = useMemo(
     () => allExams.filter((e) => (e.examOrigin || 'official_book') === 'official_book').length,
@@ -356,11 +416,14 @@ export function ExamView() {
               {examUpdateInfo?.hasExamUpdate ? (
                 <button
                   type="button"
-                  onClick={() => window.location.reload()}
-                  className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+                  disabled={syncingExamOta}
+                  onClick={() => void handleSyncExamOta()}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
                   style={{ backgroundColor: '#16A34A' }}
                 >
-                  Có đề mới v{examUpdateInfo.latestVersion} · Đồng bộ
+                  {syncingExamOta
+                    ? 'Đang tải đề mới...'
+                    : `Có đề mới v${examUpdateInfo.latestVersion} · Tải ngay`}
                 </button>
               ) : (
                 <button

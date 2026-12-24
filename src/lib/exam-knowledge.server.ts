@@ -10,6 +10,7 @@ import {
 } from './auth-db.server.ts';
 import { DRIVE_LIBRARY_EXAMS } from './drive-exam-catalog.ts';
 import { ALLOWED_DRIVE_MEDIA } from './drive-media-allowlist.server.ts';
+import { resolveOtaLocalFilePath } from './exam-ota-store.server.ts';
 import { TtlLruCache } from './server-cache.ts';
 import { groupTracksIntoUnifiedTests } from './unified-exam-audio.ts';
 import type { ExamPaper } from '../types/exam.ts';
@@ -199,6 +200,12 @@ export async function saveCachedDbTranscript(params: {
 
 function resolvePublicFileSafe(publicRelUrl: string | undefined): string | null {
   if (!publicRelUrl || typeof publicRelUrl !== 'string') return null;
+  // 1. Check locally synced OTA exam-packs storage first (supports /api/exam-pack-asset?path=... or /exams-...)
+  const otaPath = resolveOtaLocalFilePath(publicRelUrl);
+  if (otaPath && fs.existsSync(/*turbopackIgnore: true*/ otaPath)) {
+    return otaPath;
+  }
+  // 2. Fallback to bundled public/ directory
   const cleanRel = publicRelUrl.split('?')[0].replace(/^\/+/, '');
   if (!cleanRel || cleanRel.includes('..') || cleanRel.includes('\0')) return null;
   const publicRoot = path.resolve(process.cwd(), 'public');

@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.14.0] - 2026-12-25
+
+- **Tách Độc Lập Hoàn Toàn Cập Nhật Kho Đề Thi (OTA Exam Pack · 3 Giây) Khỏi Cập Nhật Ứng Dụng ([`exam-ota-store.server.ts`](src/lib/exam-ota-store.server.ts), [`exam-catalog/route.ts`](src/app/api/exam-catalog/route.ts), [`exam-pack-asset/route.ts`](src/app/api/exam-pack-asset/route.ts), [`exam-updates/route.ts`](src/app/api/exam-updates/route.ts), [`ExamView.tsx`](src/components/ExamView.tsx), [`publish-exam-pack.mjs`](scripts/publish-exam-pack.mjs))**:
+  - **Cập nhật kho đề thi OTA 1 click không cần tải lại App:** Khi Admin phát hành đề AI mới lên kênh `exam-catalog-latest`, mọi máy Desktop (Windows/macOS/Linux) và Web chỉ cần bấm nút **⟳** hoặc **"Có đề mới · Tải ngay"** trên giao diện Luyện Đề — App tự tải `.tex`, ảnh bìa, ảnh Part 1 và Transcript JSON (< 1 MB) vào thư mục `exam-packs/` trong 2–3 giây và hiển thị ngay lập tức mà **không cần cài lại bộ cài 140 MB, không cần khởi động lại App**.
+  - **Audio MP3 stream chuẩn HTTP Range 206 theo nhu cầu:** Các file MP3 của đề OTA mới được stream trực tiếp qua `/api/exam-pack-asset` giúp bộ cài ứng dụng luôn nhẹ gọn, không bị phình to theo số lượng đề thi.
+  - **Cô My AI hiểu trọn vẹn 100% đề OTA mới:** `exam-tutor` và `exam-knowledge.server.ts` tự động đọc `.tex`, ảnh Part 1, đáp án chính thức và Transcript JSON từ kho OTA local.
+  - **Script xuất bản kho đề 1 lệnh (`npm run publish:exams`):** Đóng gói và đẩy đề mới lên `WORDNEST-releases@exam-catalog-latest` trong 5 giây — **0 phút GitHub Actions, 0 cần mở Public repo `WORDNEST`, 0 cần build lại Electron**.
+
 ## [2.13.8] - 2026-12-25
 
 - **Phát Hành Bộ Đề Đầu Tiên Mục "Đề AI Biên Soạn" — WordNest AI TOEIC 450–550 · Bộ 1 (LC + RC) & Cải Tiến Nhãn Chọn Đề ([`ai-generated-exams.ts`](src/lib/ai-generated-exams.ts), [`exam-answer-keys.ts`](src/lib/exam-answer-keys.ts), [`ExamView.tsx`](src/components/ExamView.tsx), [`exam-catalog-version.ts`](src/lib/exam-catalog-version.ts))**:

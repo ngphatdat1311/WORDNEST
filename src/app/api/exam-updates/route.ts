@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import {
   compareCatalogVersions,
   LOCAL_EXAM_CATALOG_MANIFEST,
   type ExamCatalogManifest,
 } from '@/lib/exam-catalog-version';
+import {
+  getEffectiveLocalCatalogVersion,
+  mergeWithOtaExams,
+  OTA_RELEASE_BASE_URL,
+  syncOtaExamPackFromRemote,
+} from '@/lib/exam-ota-store.server';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 import packageJson from '../../../../package.json';
 
 export const runtime = 'nodejs';
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 const REMOTE_MANIFEST_URLS = [
+  `${OTA_RELEASE_BASE_URL}/exams-manifest.json`,
   'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest/download/exams-manifest.json',
   'https://raw.githubusercontent.com/ngphatdat1311/WORDNEST/main/public/exams-manifest.json',
 ];
@@ -95,25 +103,60 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const effectiveLocalVersion = getEffectiveLocalCatalogVersion();
+  const effectiveLocalTotal = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS).length;
   const effectiveLatest = remoteManifest || LOCAL_EXAM_CATALOG_MANIFEST;
   const hasExamUpdate =
     compareCatalogVersions(
       effectiveLatest.catalogVersion,
-      LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion
+      effectiveLocalVersion
     ) > 0;
 
   return NextResponse.json(
     {
-      localVersion: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
+      localVersion: effectiveLocalVersion,
       latestVersion: effectiveLatest.catalogVersion,
       hasExamUpdate,
-      localTotalExams: LOCAL_EXAM_CATALOG_MANIFEST.totalExams,
-      latestTotalExams: effectiveLatest.totalExams,
+      canOtaSync: true,
+      localTotalExams: effectiveLocalTotal,
+      latestTotalExams: Math.max(effectiveLocalTotal, effectiveLatest.totalExams),
       updatedAt: effectiveLatest.updatedAt,
       highlights: effectiveLatest.highlights,
       source: remoteManifest ? 'remote' : 'local',
       checkedAt: new Date(now).toISOString(),
     },
     { headers: { 'Cache-Control': 'no-store' } }
+  );
+}
+
+/**
+ * POST /api/exam-updates
+ * Downloads and installs the latest OTA Exam Pack directly into local userData (`exam-packs/`)
+ * so all Desktop/Web apps receive new exams immediately without rebuilding or reinstalling the app.
+ */
+export async function POST(req: NextRequest) {
+  const ip = getClientIp(req.headers);
+  const limit = examUpdateLimiter.allow(ip);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Thao tác quá nhanh. Vui lòng thử lại sau vài giây.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec), 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  const result = await syncOtaExamPackFromRemote(req.signal);
+  cachedRemote = null;
+  const effectiveTotal = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS).length;
+
+  return NextResponse.json(
+    {
+      ...result,
+      localVersion: getEffectiveLocalCatalogVersion(),
+      localTotalExams: effectiveTotal,
+    },
+    {
+      status: result.ok ? 200 : 502,
+      headers: { 'Cache-Control': 'no-store' },
+    }
   );
 }

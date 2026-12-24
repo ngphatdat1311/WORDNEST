@@ -1,6 +1,6 @@
 {
   "name": "wordnest",
-  "version": "2.13.8",
+  "version": "2.14.0",
   "description": "WordNest 2.0 – Ứng dụng học từ vựng SRS & Nghe chép chính tả YouTube chuẩn DOL (Desktop App & Web/PWA).",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
@@ -19,7 +19,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "node scripts/e2e-verify.mjs",
     "dist": "npm run build:electron && electron-builder",
-    "dist:dir": "npm run build:electron && electron-builder --dir"
+    "dist:dir": "npm run build:electron && electron-builder --dir",
+    "publish:exams": "node --experimental-strip-types scripts/publish-exam-pack.mjs --upload"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

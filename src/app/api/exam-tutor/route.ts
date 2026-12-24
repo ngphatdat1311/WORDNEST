@@ -9,6 +9,7 @@ import {
   shouldRouteToProModel,
 } from '@/lib/ai-models';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
+import { getOtaExamById } from '@/lib/exam-ota-store.server';
 import {
   buildOfflineTeachingActions,
   extractQueriedEnglishTerm,
@@ -718,7 +719,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  let exam = getExamById(examId) || getDriveExamById(examId);
+  let exam = getExamById(examId) || getDriveExamById(examId) || getOtaExamById(examId);
   let question = exam?.questions.find((q) => q.id === questionId);
   let isCustomPdf = false;
 
