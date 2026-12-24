@@ -20,6 +20,7 @@ import {
   PlusCircle,
   RotateCcw,
   Search,
+  Shield,
   Sparkles,
   Sun,
   X,
@@ -298,12 +299,13 @@ export function AppShell() {
     user: PublicAuthUser | null;
     storageMode: StorageBackendMode;
   }>({ checking: true, user: null, storageMode: 'local_file' });
+  // Admin lands in Admin Portal by default, and can switch into full Learner Workspace anytime
+  const [adminWorkspaceMode, setAdminWorkspaceMode] = useState<'admin' | 'learner'>('admin');
   const authSyncedUserIdRef = useRef<string | null>(null);
   const dbSyncTimerRef = useRef<number | null>(null);
 
-  const hydrateUserProgressFromDb = React.useCallback(async (user: PublicAuthUser) => {
-    // Admin is a dedicated system-administration account, never a learner account
-    if (user.role === 'admin') return;
+  const hydrateUserProgressFromDb = React.useCallback(async (user: PublicAuthUser, allowAdmin = false) => {
+    if (user.role === 'admin' && !allowAdmin) return;
     if (authSyncedUserIdRef.current === user.id) return;
     authSyncedUserIdRef.current = user.id;
     try {
@@ -410,12 +412,12 @@ export function AppShell() {
     };
   }, [hydrateUserProgressFromDb]);
 
-  // Auto-save authenticated learner progress to shared DB (Cloudflare D1 / Local DB)
-  // Strictly skip for Admin accounts since Admin is not a learning account!
+  // Auto-save authenticated progress to shared DB (Cloudflare D1 / Local DB)
+  // For Admin, syncs when Admin is actively using the Learner Workspace mode
   useEffect(() => {
     const userId = authState.user?.id;
     const role = authState.user?.role;
-    if (!hydrated || !userId || role === 'admin') return;
+    if (!hydrated || !userId || (role === 'admin' && adminWorkspaceMode !== 'learner')) return;
     const unsub = useWordNestStore.subscribe(() => {
       if (dbSyncTimerRef.current) window.clearTimeout(dbSyncTimerRef.current);
       dbSyncTimerRef.current = window.setTimeout(() => {
@@ -434,7 +436,7 @@ export function AppShell() {
         dbSyncTimerRef.current = null;
       }
     };
-  }, [hydrated, authState.user?.id, authState.user?.role]);
+  }, [hydrated, authState.user?.id, authState.user?.role, adminWorkspaceMode]);
 
   // Prevent non-admin users from landing on /?tab=admin
   useEffect(() => {
@@ -445,6 +447,7 @@ export function AppShell() {
 
   const handleLoginSuccess = React.useCallback(
     (user: PublicAuthUser, storageMode: StorageBackendMode) => {
+      setAdminWorkspaceMode('admin');
       setAuthState({ checking: false, user, storageMode });
       void hydrateUserProgressFromDb(user);
       showToast(`Chào mừng ${user.displayName} quay lại WordNest!`, 'success');
@@ -454,8 +457,8 @@ export function AppShell() {
 
   const handleLogout = React.useCallback(async () => {
     try {
-      // Flush latest learner progress before logging out (skip for Admin accounts)
-      if (authState.user?.role !== 'admin') {
+      // Flush latest progress before logging out (when learner, or when Admin used Learner mode)
+      if (authState.user?.role !== 'admin' || adminWorkspaceMode === 'learner') {
         const payload = useWordNestStore.getState().exportBackup();
         await fetch('/api/auth/progress', {
           method: 'PUT',
@@ -469,7 +472,7 @@ export function AppShell() {
       setAuthState((prev) => ({ ...prev, checking: false, user: null }));
       if (activeTab === 'admin') setActiveTab('home');
     }
-  }, [activeTab, authState.user?.role, setActiveTab]);
+  }, [activeTab, adminWorkspaceMode, authState.user?.role, setActiveTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1052,8 +1055,8 @@ export function AppShell() {
 
   const currentUser = authState.user;
 
-  // Dedicated Admin Workspace (NOT a learning account — zero learner UI/sidebar/onboarding!)
-  if (currentUser.role === 'admin') {
+  // Dedicated Admin Workspace (default for Admin; can toggle into full Learner Workspace anytime)
+  if (currentUser.role === 'admin' && adminWorkspaceMode === 'admin') {
     return (
       <MotionConfig reducedMotion="user">
         <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
@@ -1062,6 +1065,10 @@ export function AppShell() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onLogout={handleLogout}
+          onEnterLearnerMode={() => {
+            setAdminWorkspaceMode('learner');
+            void hydrateUserProgressFromDb(currentUser, true);
+          }}
         />
       </MotionConfig>
     );
@@ -1096,6 +1103,22 @@ export function AppShell() {
             </div>
           </div>
         </button>
+
+        {/* Admin Return-to-Console Switcher (when Admin is using Learner Workspace) */}
+        {currentUser.role === 'admin' && (
+          <div className="px-3 pt-3">
+            <button
+              type="button"
+              data-testid="back-to-admin-portal-btn"
+              onClick={() => setAdminWorkspaceMode('admin')}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90 shadow-xs"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Shield className="w-3.5 h-3.5 shrink-0" />
+              <span>Quay lại Cổng Admin</span>
+            </button>
+          </div>
+        )}
 
         {/* Quick Search Trigger (Ctrl+K) */}
         <div className="px-3 pt-3">
@@ -1212,7 +1235,7 @@ export function AppShell() {
             <div className="min-w-0">
               <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
               <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
-                @{currentUser.username} · Học viên
+                @{currentUser.username} · {currentUser.role === 'admin' ? 'Admin (Chế độ học)' : 'Học viên'}
               </div>
             </div>
             <button
@@ -1282,6 +1305,18 @@ export function AppShell() {
         </button>
 
         <div className="flex items-center gap-2">
+          {currentUser.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => setAdminWorkspaceMode('admin')}
+              className="px-2.5 h-8 rounded-xl text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+              style={{ backgroundColor: 'var(--accent)' }}
+              aria-label="Quay lại Cổng Admin"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              Admin
+            </button>
+          )}
           {updater.hasAvailableUpdate && !updater.modalOpen && (
             <button
               type="button"
@@ -1493,7 +1528,7 @@ export function AppShell() {
         />
       )}
 
-      {shouldShowOnboarding && (
+      {shouldShowOnboarding && currentUser.role !== 'admin' && (
         <OnboardingWizard
           open={shouldShowOnboarding}
           onClose={() => {

@@ -774,6 +774,7 @@ export async function dbUpdateUser(params: {
   displayName?: string;
   role?: UserRole;
   disabled?: boolean;
+  mustChangePassword?: boolean;
   newPassword?: string;
 }): Promise<AuthUserRecord> {
   const users = await dbListUsers();
@@ -818,12 +819,18 @@ export async function dbUpdateUser(params: {
     patch.disabled = params.disabled;
     changes.push(params.disabled ? 'đã khóa' : 'mở khóa');
   }
+  if (typeof params.mustChangePassword === 'boolean') {
+    patch.mustChangePassword = params.mustChangePassword;
+    changes.push(params.mustChangePassword ? 'yêu cầu đổi MK' : 'tắt yêu cầu đổi MK');
+  }
   if (typeof params.newPassword === 'string' && params.newPassword.length > 0) {
     if (!isValidPassword(params.newPassword)) {
       throw new Error('Mật khẩu mới phải từ 6 đến 128 ký tự.');
     }
     patch.passwordHash = hashPassword(params.newPassword);
-    patch.mustChangePassword = false;
+    if (typeof params.mustChangePassword !== 'boolean') {
+      patch.mustChangePassword = false;
+    }
     changes.push('đổi mật khẩu');
   }
 

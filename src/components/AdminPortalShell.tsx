@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -13,19 +13,24 @@ import {
   Cpu,
   Database,
   Download,
+  ExternalLink,
   FileJson,
   GraduationCap,
   HardDrive,
   KeyRound,
+  LayoutDashboard,
   Loader2,
   Lock,
   LogOut,
+  Menu,
   Moon,
+  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
-  Server,
+  Search,
+  Settings,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -42,6 +47,7 @@ import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { AdminAiPromptPanel } from './admin/AdminAiPromptPanel';
+import { AdminEditUserModal } from './admin/AdminEditUserModal';
 import { AdminTwoFactorModal } from './admin/AdminTwoFactorModal';
 
 interface AdminUserRow extends PublicAuthUser {
@@ -104,7 +110,39 @@ interface AdminPortalShellProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onLogout: () => Promise<void>;
+  onEnterLearnerMode?: () => void;
 }
+
+const SECTION_META: Record<AdminSection, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Bảng điều khiển',
+    subtitle: 'Giám sát tổng quan hệ thống, sức khỏe dịch vụ và hoạt động học viên',
+  },
+  telemetry: {
+    title: 'Thống kê AI & Database',
+    subtitle: 'Theo dõi lượng Token Gemini tiêu thụ và tốc độ tăng trưởng dung lượng lưu trữ',
+  },
+  users: {
+    title: 'Quản lý tài khoản',
+    subtitle: 'Cấp mới, chỉnh sửa thông tin, phân quyền, đổi mật khẩu, khóa và quản lý dữ liệu người dùng',
+  },
+  database: {
+    title: 'Dữ liệu & Sao lưu',
+    subtitle: 'Xem trực tiếp, chỉnh sửa JSON, nhập/xuất hoặc đặt lại dữ liệu của từng tài khoản',
+  },
+  ai_keys: {
+    title: 'Cụm Gemini AI Keys',
+    subtitle: 'Quản lý kho API Key dùng chung, kiểm tra độ trễ trực tiếp và xoay vòng tự động',
+  },
+  prompts: {
+    title: 'Prompt Gen Đề AI',
+    subtitle: 'Tạo nhanh prompt chuẩn 5 đợt theo 4 mức Level TOEIC để copy dán sang Antigravity',
+  },
+  system: {
+    title: 'Cài đặt hệ thống',
+    subtitle: 'Bảo mật 2FA Admin, kết nối Cloudflare D1, thông tin máy chủ và nhật ký vận hành',
+  },
+};
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -127,21 +165,48 @@ function formatDateTime(iso: string | null): string {
   }
 }
 
+function formatUptime(sec: number): string {
+  if (!sec || sec < 60) return `${Math.max(0, Math.round(sec || 0))} giây`;
+  const hours = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  if (hours > 0) return `${hours} giờ ${mins} phút`;
+  return `${mins} phút`;
+}
+
+function getInitials(name: string): string {
+  const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return String(name || 'U').slice(0, 2).toUpperCase();
+}
+
 export function AdminPortalShell({
   currentUser,
   theme,
   onToggleTheme,
   onLogout,
+  onEnterLearnerMode,
 }: AdminPortalShellProps) {
   const gradId = `wnAdminLogo-${useId().replace(/:/g, '')}`;
   const showToast = useWordNestStore((s) => s.showToast);
   const toast = useWordNestStore((s) => s.toast);
 
   const [section, setSection] = useState<AdminSection>('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [health, setHealth] = useState<SystemHealthData | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
+
+  // User search & filter
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'learner' | 'admin'>('all');
+  const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
+
+  // Audit log filter
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditCategory, setAuditCategory] = useState<'all' | 'auth' | 'users' | 'data'>('all');
 
   // Create account modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -151,7 +216,10 @@ export function AdminPortalShell({
   const [newRole, setNewRole] = useState<'learner' | 'admin'>('learner');
   const [creating, setCreating] = useState(false);
 
-  // Reset password modal
+  // Edit user modal
+  const [editTarget, setEditTarget] = useState<AdminUserRow | null>(null);
+
+  // Quick Reset password modal
   const [resetTarget, setResetTarget] = useState<AdminUserRow | null>(null);
   const [resetPasswordVal, setResetPasswordVal] = useState('');
   const [resetting, setResetting] = useState(false);
@@ -160,6 +228,7 @@ export function AdminPortalShell({
   const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
 
   // Quick Cloudflare D1 Desktop Connector
+  const [showD1Form, setShowD1Form] = useState(false);
   const [d1UrlInput, setD1UrlInput] = useState('');
   const [d1SecretInput, setD1SecretInput] = useState('');
   const [connectingD1, setConnectingD1] = useState(false);
@@ -171,7 +240,6 @@ export function AdminPortalShell({
   const [jsonEditorText, setJsonEditorText] = useState('');
   const [jsonMeta, setJsonMeta] = useState<{ updatedAt: string | null; payloadBytes: number } | null>(null);
   const fileImportRef = useRef<HTMLInputElement | null>(null);
-
   const [copiedD1, setCopiedD1] = useState(false);
 
   // Shared Gemini AI Key Pool & Token/DB Telemetry state
@@ -569,8 +637,9 @@ export function AdminPortalShell({
       const data = (await res.json()) as { ok?: boolean; usersCount?: number; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error || 'Không thể kết nối Cloudflare D1.');
       setD1SecretInput('');
+      setShowD1Form(false);
       showToast(
-        `Đã kết nối Cloudflare D1 thành công (${data.usersCount ?? 0} tài khoản)! Đang tải lại kho Key & DB...`,
+        `Đã kết nối Cloudflare D1 thành công (${data.usersCount ?? 0} tài khoản)! Đang đồng bộ dữ liệu...`,
         'success'
       );
       await refreshAll();
@@ -588,8 +657,9 @@ npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
 npx wrangler secret put WORKER_SECRET
 npx wrangler deploy`;
 
-  const learners = (overview?.users || []).filter((u) => u.role === 'learner');
-  const admins = (overview?.users || []).filter((u) => u.role === 'admin');
+  const allUsers = useMemo(() => overview?.users || [], [overview]);
+  const learners = useMemo(() => allUsers.filter((u) => u.role === 'learner'), [allUsers]);
+  const admins = useMemo(() => allUsers.filter((u) => u.role === 'admin'), [allUsers]);
   const adminRecord = admins.find((u) => u.id === currentUser.id);
   const currentAdminTotpEnabled = Boolean(
     adminRecord ? adminRecord.totpEnabled : currentUser.totpEnabled
@@ -597,87 +667,358 @@ npx wrangler deploy`;
   const currentAdminRecoveryCount = adminRecord
     ? adminRecord.totpRecoveryCount
     : currentUser.totpRecoveryCount;
-  const selectedUser = (overview?.users || []).find((u) => u.id === selectedUserId) || null;
+  const selectedUser = allUsers.find((u) => u.id === selectedUserId) || null;
 
-  const navItems: Array<{ id: AdminSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: 'Tổng quan & Hệ thống', icon: Activity },
-    { id: 'telemetry', label: 'Token AI & Dung lượng DB', icon: BarChart3 },
-    { id: 'users', label: `Tài khoản (${overview?.totals.totalUsers ?? 0})`, icon: Users },
-    { id: 'ai_keys', label: `Gemini AI Keys (${aiKeys.length})`, icon: Sparkles },
-    { id: 'prompts', label: 'Prompt Gen Đề AI', icon: Wand2 },
-    { id: 'database', label: 'Dữ liệu Database', icon: FileJson },
-    { id: 'system', label: 'Cloudflare D1 & Nhật ký', icon: Server },
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return allUsers.filter((u) => {
+      if (userRoleFilter !== 'all' && u.role !== userRoleFilter) return false;
+      if (userStatusFilter === 'active' && u.disabled) return false;
+      if (userStatusFilter === 'disabled' && !u.disabled) return false;
+      if (q && !u.username.toLowerCase().includes(q) && !u.displayName.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [allUsers, userRoleFilter, userSearch, userStatusFilter]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    return (overview?.auditLogs || []).filter((log) => {
+      if (auditCategory === 'auth' && !/login|2fa|password/i.test(log.action)) return false;
+      if (auditCategory === 'users' && !/user|password/i.test(log.action)) return false;
+      if (auditCategory === 'data' && !/data|export|db/i.test(log.action)) return false;
+      if (
+        q &&
+        !log.actor.toLowerCase().includes(q) &&
+        !log.action.toLowerCase().includes(q) &&
+        !log.detail.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [auditCategory, auditSearch, overview]);
+
+  const sidebarGroups: Array<{
+    title: string;
+    items: Array<{
+      id: AdminSection;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: string;
+    }>;
+  }> = [
+    {
+      title: 'Tổng quan',
+      items: [
+        { id: 'overview', label: 'Bảng điều khiển', icon: LayoutDashboard },
+        { id: 'telemetry', label: 'Thống kê AI & DB', icon: BarChart3 },
+      ],
+    },
+    {
+      title: 'Người dùng & Dữ liệu',
+      items: [
+        {
+          id: 'users',
+          label: 'Quản lý tài khoản',
+          icon: Users,
+          badge: overview ? String(overview.totals.totalUsers) : undefined,
+        },
+        { id: 'database', label: 'Dữ liệu & Sao lưu', icon: FileJson },
+      ],
+    },
+    {
+      title: 'Trí tuệ nhân tạo',
+      items: [
+        {
+          id: 'ai_keys',
+          label: 'Cụm Gemini AI Keys',
+          icon: Sparkles,
+          badge: String(aiKeys.length),
+        },
+        { id: 'prompts', label: 'Prompt Gen Đề AI', icon: Wand2 },
+      ],
+    },
+    {
+      title: 'Hệ thống',
+      items: [{ id: 'system', label: 'Cài đặt hệ thống', icon: Settings }],
+    },
   ];
+
+  const selectSection = (next: AdminSection) => {
+    setSection(next);
+    setMobileMenuOpen(false);
+  };
+
+  const renderSidebarContent = (variant: 'desktop' | 'mobile') => {
+    const logoGradId = `${gradId}-${variant}`;
+    return (
+    <div className="flex flex-col h-full">
+      {/* Brand Block */}
+      <div
+        className="h-16 px-4 flex items-center justify-between gap-2 border-b shrink-0"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <button
+          type="button"
+          onClick={() => selectSection('overview')}
+          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+        >
+          <svg
+            width={34}
+            height={34}
+            viewBox="0 0 100 100"
+            xmlns="http://www.w3.org/2000/svg"
+            className="shrink-0 rounded-[9px] shadow-xs"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={logoGradId} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#9C7F57" />
+                <stop offset="1" stopColor="#6E5538" />
+              </linearGradient>
+            </defs>
+            <rect width="100" height="100" rx="24" fill={`url(#${logoGradId})`} />
+            <path
+              d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
+              fill="#FDFAF5"
+            />
+            <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
+            <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
+          </svg>
+          <div className="min-w-0">
+            <div className="font-serif-display font-bold text-base leading-none truncate">
+              WordNest Admin
+            </div>
+            <div className="mt-1">
+              <span
+                data-testid="admin-storage-badge"
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                style={{
+                  backgroundColor:
+                    overview?.storageMode === 'cloudflare_d1'
+                      ? 'rgba(22,163,74,0.12)'
+                      : 'var(--bg2)',
+                  color: overview?.storageMode === 'cloudflare_d1' ? '#15803D' : 'var(--text2)',
+                }}
+              >
+                {overview?.storageMode === 'cloudflare_d1' ? (
+                  <>
+                    <Cloud className="w-2.5 h-2.5" /> Cloudflare D1
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="w-2.5 h-2.5" /> Local DB
+                  </>
+                )}
+              </span>
+            </div>
+          </div>
+        </button>
+
+        {mobileMenuOpen && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg cursor-pointer"
+            style={{ color: 'var(--text3)' }}
+            aria-label="Đóng menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Grouped Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {sidebarGroups.map((group) => (
+          <div key={group.title}>
+            <div
+              className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider"
+              style={{ color: 'var(--text3)' }}
+            >
+              {group.title}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`admin-nav-${item.id}`}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => selectSection(item.id)}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                      color: active ? 'var(--accent)' : 'var(--text2)',
+                      fontWeight: active ? 600 : 500,
+                    }}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && (
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: active ? 'var(--accent)' : 'var(--bg2)',
+                          color: active ? '#fff' : 'var(--text3)',
+                        }}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Workspace Switcher + Account Footer */}
+      <div className="p-3 border-t space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
+        {onEnterLearnerMode && (
+          <button
+            type="button"
+            data-testid="admin-enter-learner-mode"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onEnterLearnerMode();
+            }}
+            className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors hover:opacity-90"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span className="truncate">Mở giao diện Học tập</span>
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-65" />
+          </button>
+        )}
+
+        <div
+          className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {getInitials(currentUser.displayName)}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
+              <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
+                @{currentUser.username} · Admin
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--accent-text)',
+              }}
+              aria-label="Đổi giao diện sáng/tối"
+              title="Đổi giao diện sáng/tối"
+            >
+              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void onLogout()}
+              className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+              aria-label="Đăng xuất"
+              title="Đăng xuất"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    );
+  };
+
+  const activeMeta = SECTION_META[section];
 
   return (
     <div
       data-testid="admin-portal"
-      className="min-h-dvh flex flex-col"
+      className="min-h-dvh flex"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
-      {/* ═══ DEDICATED ADMIN TOP NAVIGATION BAR ═══ */}
-      <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--card) 94%, transparent)',
-          borderColor: 'var(--border)',
-        }}
+      {/* ═══ DESKTOP FIXED LEFT SIDEBAR (>= lg) ═══ */}
+      <aside
+        className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {renderSidebarContent('desktop')}
+      </aside>
+
+      {/* ═══ MOBILE DRAWER OVERLAY (< lg) ═══ */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/45 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside
+            className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            {renderSidebarContent('mobile')}
+          </aside>
+        </div>
+      )}
+
+      {/* ═══ RIGHT MAIN CONTENT SHELL ═══ */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Clean Minimal Sticky Top Header */}
+        <header
+          className="sticky top-0 z-20 h-16 border-b backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--card) 94%, transparent)',
+            borderColor: 'var(--border)',
+          }}
+        >
           <div className="flex items-center gap-3 min-w-0">
-            <svg
-              width={34}
-              height={34}
-              viewBox="0 0 100 100"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0 rounded-[9px] shadow-xs"
-              aria-hidden="true"
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              aria-label="Mở menu quản trị"
             >
-              <defs>
-                <linearGradient id={gradId} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#9C7F57" />
-                  <stop offset="1" stopColor="#6E5538" />
-                </linearGradient>
-              </defs>
-              <rect width="100" height="100" rx="24" fill={`url(#${gradId})`} />
-              <path
-                d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
-                fill="#FDFAF5"
-              />
-              <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
-              <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
-            </svg>
+              <Menu className="w-4 h-4" />
+            </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-serif-display font-bold text-base sm:text-lg leading-none">
-                  WordNest Admin
-                </span>
-                <span
-                  data-testid="admin-storage-badge"
-                  className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      overview?.storageMode === 'cloudflare_d1'
-                        ? 'rgba(22,163,74,0.12)'
-                        : 'var(--bg2)',
-                    color:
-                      overview?.storageMode === 'cloudflare_d1' ? '#15803D' : 'var(--text2)',
-                  }}
-                >
-                  {overview?.storageMode === 'cloudflare_d1' ? (
-                    <>
-                      <Cloud className="w-3 h-3" /> Cloudflare D1
-                    </>
-                  ) : (
-                    <>
-                      <HardDrive className="w-3 h-3" /> Local DB
-                    </>
-                  )}
-                </span>
-              </div>
-              <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                Bảng điều khiển hệ thống · @{currentUser.username}
-              </div>
+              <h1 className="font-serif-display font-bold text-base sm:text-lg leading-tight truncate">
+                {activeMeta.title}
+              </h1>
+              <p className="hidden sm:block text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                {activeMeta.subtitle}
+              </p>
             </div>
           </div>
 
@@ -703,1261 +1044,1487 @@ npx wrangler deploy`;
                 {currentAdminTotpEnabled ? '2FA: Đang bật' : 'Bật 2FA'}
               </span>
             </button>
+
             <button
               type="button"
               onClick={() => void refreshAll()}
               disabled={loading || checkingHealth}
-              className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              className="w-9 sm:w-auto sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-              title="Kiểm tra & làm mới toàn hệ thống"
+              title="Làm mới dữ liệu & kiểm tra sức khỏe hệ thống"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading || checkingHealth ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Kiểm tra</span>
+              <span className="hidden md:inline">Làm mới</span>
             </button>
-            <a
-              href="/api/admin/export-all"
-              className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              title="Sao lưu toàn bộ Database (.json)"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Sao lưu DB</span>
-            </a>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--accent-text)',
-              }}
-              aria-label="Đổi giao diện sáng/tối"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => void onLogout()}
-              className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-              aria-label="Đăng xuất"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Đăng xuất</span>
-            </button>
-          </div>
-        </div>
-      </header>
 
-      {/* ═══ MAIN ADMIN CANVAS ═══ */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
-        {/* Default Admin Password Security Reminder */}
-        {adminRecord?.mustChangePassword && (
-          <div
-            className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
-            style={{
-              backgroundColor: 'var(--amber-soft)',
-              borderColor: 'rgba(217,119,6,0.35)',
-              color: 'var(--amber-text)',
-            }}
-          >
-            <div className="flex items-start sm:items-center gap-2 font-medium leading-relaxed">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
-              <span>
-                Tài khoản <strong>admin</strong> đang dùng mật khẩu khởi tạo mặc định. Bạn nên đổi mật khẩu riêng ngay.
-              </span>
-            </div>
             <button
               type="button"
-              onClick={() => {
-                setResetTarget(adminRecord);
-                setResetPasswordVal('');
-              }}
-              className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
-              style={{ backgroundColor: '#B45309' }}
-            >
-              Đổi mật khẩu Admin
-            </button>
-          </div>
-        )}
-
-        {/* Admin-only 2FA Authenticator Security Reminder */}
-        {!loading && !currentAdminTotpEnabled && (
-          <div
-            data-testid="admin-2fa-reminder-banner"
-            className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'rgba(217,119,6,0.35)',
-            }}
-          >
-            <div className="flex items-start sm:items-center gap-2.5 font-medium leading-relaxed">
-              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--amber-text)' }} />
-              <span>
-                Tài khoản Admin <strong>@{currentUser.username}</strong> chưa bật{' '}
-                <strong>xác thực 2 lớp (Authenticator 2FA)</strong>. Bật ngay để yêu cầu mã 6 số mỗi khi đăng nhập Admin (học viên không bị ảnh hưởng).
-              </span>
-            </div>
-            <button
-              type="button"
-              data-testid="admin-2fa-banner-setup-btn"
-              onClick={() => setShowTwoFactorModal(true)}
-              className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
+              onClick={() => setShowCreateModal(true)}
+              className="px-3 sm:px-3.5 h-9 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 shadow-xs"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              Thiết lập 2FA ngay
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Cấp tài khoản</span>
             </button>
           </div>
-        )}
+        </header>
 
-        {/* Navigation Tabs + Quick Action */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div
-            className="p-1 pr-6 rounded-2xl border flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x max-w-full"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSection(item.id)}
-                  className="px-3 py-2 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: active ? 'var(--accent)' : 'transparent',
-                    color: active ? '#fff' : 'var(--text2)',
-                  }}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="self-start lg:self-auto px-3.5 py-2 min-h-[36px] rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-90 shadow-xs"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            Cấp tài khoản học viên
-          </button>
-        </div>
-
-        {/* ═══ SECTION 1: SYSTEM OVERVIEW & HEALTH DIAGNOSTICS ═══ */}
-        {section === 'overview' && (
-          <div className="space-y-5">
-            {/* Top 4 KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {[
-                {
-                  label: 'Học viên hoạt động',
-                  value: overview
-                    ? `${learners.filter((u) => !u.disabled).length}/${learners.length}`
-                    : '—',
-                  sub: `${admins.length} tài khoản Admin`,
-                  icon: Users,
-                },
-                {
-                  label: 'Kho đề thi chung',
-                  value: health ? `${health.catalog.totalExams} bộ đề` : '—',
-                  sub: health
-                    ? `${health.catalog.keyedExams} có đáp án · ${health.catalog.latexExams} LaTeX`
-                    : 'Đang kiểm tra...',
-                  icon: GraduationCap,
-                },
-                {
-                  label: 'Dữ liệu học đã đồng bộ',
-                  value: overview
-                    ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ`
-                    : '—',
-                  sub: `${overview?.totals.totalExams || 0} lượt thi · ${overview?.totals.totalLessons || 0} bài nghe`,
-                  icon: BookOpen,
-                },
-                {
-                  label: 'Dung lượng Database',
-                  value: overview ? formatBytes(overview.totals.totalBytes) : '—',
-                  sub:
-                    overview?.storageMode === 'cloudflare_d1'
-                      ? 'Cloudflare D1 · Hạn mức 5 GB'
-                      : 'Local JSON DB',
-                  icon: Database,
-                },
-              ].map((card) => {
-                const Icon = card.icon;
-                return (
-                  <div
-                    key={card.label}
-                    className="rounded-2xl border p-4"
-                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
-                        {card.label}
-                      </span>
-                      <Icon className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                    </div>
-                    <div className="font-serif-display text-xl sm:text-2xl font-bold">{card.value}</div>
-                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                      {card.sub}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Live System Health Checks */}
+        {/* ═══ MAIN CONTENT CANVAS ═══ */}
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+          {/* Default Admin Password Reminder */}
+          {adminRecord?.mustChangePassword && (
             <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-4"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'rgba(217,119,6,0.35)',
+                color: 'var(--amber-text)',
+              }}
             >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h2 className="font-semibold text-sm inline-flex items-center gap-2">
-                  <Activity className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  Kiểm tra sức khỏe hệ thống (Live Diagnostics)
-                </h2>
-                <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Kiểm tra lúc: {formatDateTime(health?.checkedAt || null)}
+              <div className="flex items-start sm:items-center gap-2 font-medium leading-relaxed">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Tài khoản <strong>admin</strong> đang được đánh dấu cần đổi mật khẩu bảo mật.
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetTarget(adminRecord);
+                  setResetPasswordVal('');
+                }}
+                className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90"
+                style={{ backgroundColor: '#B45309' }}
+              >
+                Đổi mật khẩu Admin
+              </button>
+            </div>
+          )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Compact 2FA Reminder Banner (only on Overview when 2FA not yet enabled) */}
+          {section === 'overview' && !loading && !currentAdminTotpEnabled && (
+            <div
+              data-testid="admin-2fa-reminder-banner"
+              className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'rgba(217,119,6,0.35)',
+              }}
+            >
+              <div className="flex items-start sm:items-center gap-2.5 font-medium leading-relaxed">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--amber-text)' }} />
+                <span>
+                  Tài khoản Admin <strong>@{currentUser.username}</strong> chưa bật{' '}
+                  <strong>xác thực 2 lớp (Authenticator 2FA)</strong>. Bật ngay để bảo vệ cổng quản trị (học viên không bị ảnh hưởng).
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="admin-2fa-banner-setup-btn"
+                onClick={() => setShowTwoFactorModal(true)}
+                className="self-start sm:self-auto px-3.5 py-2 min-h-[36px] rounded-xl font-semibold text-white cursor-pointer shrink-0 hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Thiết lập 2FA ngay
+              </button>
+            </div>
+          )}
+
+          {/* ═══ SECTION 1: OVERVIEW & LIVE DIAGNOSTICS ═══ */}
+          {section === 'overview' && (
+            <div className="space-y-5">
+              {/* Top 4 KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {[
                   {
-                    title: 'Database chung',
-                    ok:
-                      health?.storageMode === 'cloudflare_d1'
-                        ? Boolean(health.d1Status.reachable)
-                        : Boolean(health),
-                    status:
-                      health?.storageMode === 'cloudflare_d1'
-                        ? health.d1Status.detail
-                        : 'Local DB hoạt động',
-                    icon: Database,
+                    label: 'Học viên hoạt động',
+                    value: overview
+                      ? `${learners.filter((u) => !u.disabled).length}/${learners.length}`
+                      : '—',
+                    sub: `${admins.length} Admin · ${overview?.totals.totalUsers ?? 0} tổng tài khoản`,
+                    icon: Users,
+                    onClick: () => selectSection('users'),
                   },
                   {
-                    title: 'Động cơ Gemini AI',
-                    ok: Boolean(health?.ai.serverGeminiConfigured),
-                    status:
-                      health?.ai.totalKeys && health.ai.totalKeys > 0
-                        ? `${health.ai.healthyKeys ?? health.ai.enabledKeys}/${health.ai.totalKeys} Gemini Pro Key sẵn sàng`
-                        : health?.ai.serverGeminiConfigured
-                          ? 'Đã cấu hình GEMINI_API_KEY'
-                          : 'Chưa có Gemini API Key dùng chung',
+                    label: 'Cụm Gemini Pro AI',
+                    value: `${aiKeys.filter((k) => k.enabled && k.lastStatus === 'ok').length}/${aiKeys.length} Key`,
+                    sub: health?.ai.serverGeminiConfigured ? 'Đang xoay vòng tự động' : 'Chưa có Key hoạt động',
                     icon: Sparkles,
+                    onClick: () => selectSection('ai_keys'),
                   },
                   {
-                    title: 'Kho đề & Đáp án sách',
-                    ok: Boolean(health && health.catalog.latexExams === health.catalog.totalExams),
-                    status: health
-                      ? `v${health.catalog.version} · ${health.catalog.keyedExams}/${health.catalog.totalExams} có key`
+                    label: 'Kho đề & Dữ liệu học',
+                    value: health ? `${health.catalog.totalExams} bộ đề` : '—',
+                    sub: overview
+                      ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ · ${overview.totals.totalExams} lượt thi`
                       : 'Đang kiểm tra...',
                     icon: GraduationCap,
+                    onClick: () => selectSection('database'),
                   },
                   {
-                    title: 'Máy chủ ứng dụng',
-                    ok: Boolean(health),
-                    status: health
-                      ? `${health.runtime.nodeVersion} · RAM ${health.runtime.rssMb}MB`
-                      : 'Đang kiểm tra...',
-                    icon: Cpu,
+                    label: 'Dung lượng Database',
+                    value: overview ? formatBytes(overview.totals.totalBytes) : '—',
+                    sub:
+                      overview?.storageMode === 'cloudflare_d1'
+                        ? `Cloudflare D1${health?.d1Status.latencyMs ? ` · ${health.d1Status.latencyMs}ms` : ''}`
+                        : 'Local JSON DB',
+                    icon: Database,
+                    onClick: () => selectSection('telemetry'),
                   },
-                ].map((item) => {
-                  const Icon = item.icon;
+                ].map((card) => {
+                  const Icon = card.icon;
                   return (
-                    <div
-                      key={item.title}
-                      className="rounded-xl border p-3.5 space-y-1.5"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    <button
+                      key={card.label}
+                      type="button"
+                      onClick={card.onClick}
+                      className="rounded-2xl border p-4 text-left transition-all hover:shadow-sm cursor-pointer"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold inline-flex items-center gap-1.5">
-                          <Icon className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                          {item.title}
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
+                          {card.label}
                         </span>
-                        <CheckCircle2
-                          className="w-4 h-4 shrink-0"
-                          style={{ color: item.ok ? '#15803D' : '#B45309' }}
-                        />
+                        <div
+                          className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
                       </div>
-                      <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                        {item.status}
-                      </p>
-                    </div>
+                      <div className="font-serif-display text-xl sm:text-2xl font-bold tabular-nums">
+                        {card.value}
+                      </div>
+                      <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
+                        {card.sub}
+                      </div>
+                    </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Quick Learner Snapshot Table */}
+              {/* Live System Health + Quick Shortcuts */}
+              <div
+                className="rounded-2xl border p-4 sm:p-5 space-y-4"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="font-semibold text-sm inline-flex items-center gap-2">
+                    <Activity className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    Sức khỏe hệ thống (Live Diagnostics)
+                  </h2>
+                  <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Cập nhật lúc: {formatDateTime(health?.checkedAt || null)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    {
+                      title: 'Database chung',
+                      ok:
+                        health?.storageMode === 'cloudflare_d1'
+                          ? Boolean(health.d1Status.reachable)
+                          : Boolean(health),
+                      status:
+                        health?.storageMode === 'cloudflare_d1'
+                          ? health.d1Status.detail
+                          : 'Local DB hoạt động',
+                      icon: Database,
+                    },
+                    {
+                      title: 'Động cơ Gemini AI',
+                      ok: Boolean(health?.ai.serverGeminiConfigured),
+                      status:
+                        health?.ai.totalKeys && health.ai.totalKeys > 0
+                          ? `${health.ai.healthyKeys ?? health.ai.enabledKeys}/${health.ai.totalKeys} Gemini Pro Key sẵn sàng`
+                          : health?.ai.serverGeminiConfigured
+                            ? 'Đã cấu hình GEMINI_API_KEY'
+                            : 'Chưa có Gemini API Key dùng chung',
+                      icon: Sparkles,
+                    },
+                    {
+                      title: 'Kho đề & Đáp án sách',
+                      ok: Boolean(health && health.catalog.latexExams === health.catalog.totalExams),
+                      status: health
+                        ? `v${health.catalog.version} · ${health.catalog.keyedExams}/${health.catalog.totalExams} có key`
+                        : 'Đang kiểm tra...',
+                      icon: BookOpen,
+                    },
+                    {
+                      title: 'Máy chủ ứng dụng',
+                      ok: Boolean(health),
+                      status: health
+                        ? `${health.runtime.nodeVersion} · RAM ${health.runtime.rssMb}MB`
+                        : 'Đang kiểm tra...',
+                      icon: Cpu,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.title}
+                        className="rounded-xl border p-3.5 space-y-1.5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold inline-flex items-center gap-1.5">
+                            <Icon className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                            {item.title}
+                          </span>
+                          <CheckCircle2
+                            className="w-4 h-4 shrink-0"
+                            style={{ color: item.ok ? '#15803D' : '#B45309' }}
+                          />
+                        </div>
+                        <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                          {item.status}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Learner Snapshot Table */}
+              <div
+                className="rounded-2xl border overflow-hidden"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div
+                  className="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div>
+                    <h2 className="font-semibold text-sm">Tiến độ các tài khoản học viên</h2>
+                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                      Bấm Sửa hoặc Mở DB để thao tác trực tiếp trên từng tài khoản
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectSection('users')}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center cursor-pointer hover:underline"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    Quản lý tất cả ({allUsers.length}) →
+                  </button>
+                </div>
+                <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  {learners.map((u) => (
+                    <div
+                      key={u.id}
+                      data-testid={`admin-user-row-${u.username}`}
+                      className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0"
+                          style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                        >
+                          {getInitials(u.displayName)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm">{u.displayName}</span>
+                            <code
+                              className="text-[11px] px-1.5 py-0.5 rounded font-mono"
+                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                            >
+                              @{u.username}
+                            </code>
+                            {u.disabled && (
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: 'var(--red)' }}
+                              >
+                                Đã khóa
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                            {u.stats.wordsCount} từ vựng · {u.stats.examsCount} đề đã nộp · Streak{' '}
+                            {u.stats.streakCount} ngày · DB {formatBytes(u.stats.payloadBytes)} · Đăng nhập:{' '}
+                            {formatDateTime(u.lastLoginAt)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditTarget(u)}
+                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedUserId(u.id);
+                            selectSection('database');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                          Mở DB
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══ SECTION 2: FULL USER MANAGEMENT (PRO TABLE + FILTERS) ═══ */}
+          {section === 'users' && (
+            <div className="space-y-4">
+              {/* Filter Toolbar */}
+              <div
+                className="rounded-2xl border p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="relative flex-1 min-w-0">
+                  <Search
+                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--text3)' }}
+                  />
+                  <input
+                    type="search"
+                    data-testid="admin-user-search"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Tìm tài khoản theo tên hiển thị hoặc @username..."
+                    className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="inline-flex rounded-xl border p-0.5" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+                    {(
+                      [
+                        { id: 'all', label: `Tất cả (${allUsers.length})` },
+                        { id: 'learner', label: `Học viên (${learners.length})` },
+                        { id: 'admin', label: `Admin (${admins.length})` },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setUserRoleFilter(opt.id)}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: userRoleFilter === opt.id ? 'var(--accent)' : 'transparent',
+                          color: userRoleFilter === opt.id ? '#fff' : 'var(--text2)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    value={userStatusFilter}
+                    onChange={(e) => setUserStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
+                    className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    aria-label="Lọc trạng thái tài khoản"
+                  >
+                    <option value="all">Mọi trạng thái</option>
+                    <option value="active">Đang hoạt động</option>
+                    <option value="disabled">Đang bị khóa</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Users List */}
+              <div
+                className="rounded-2xl border overflow-hidden"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                {loading && !overview ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Đang tải danh sách tài khoản...
+                  </div>
+                ) : filteredUsers.length === 0 ? (
+                  <div className="py-12 text-center text-xs" style={{ color: 'var(--text3)' }}>
+                    Không tìm thấy tài khoản nào khớp bộ lọc hiện tại.
+                  </div>
+                ) : (
+                  <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    {filteredUsers.map((u) => {
+                      const isSelf = u.id === currentUser.id;
+                      return (
+                        <div
+                          key={u.id}
+                          data-testid={`admin-user-row-${u.username}`}
+                          className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                          style={{ borderColor: 'var(--border)' }}
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div
+                              className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0"
+                              style={{
+                                backgroundColor: u.role === 'admin' ? 'var(--accent)' : 'var(--bg2)',
+                                color: u.role === 'admin' ? '#fff' : 'var(--accent-text)',
+                              }}
+                            >
+                              {getInitials(u.displayName)}
+                            </div>
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-sm">{u.displayName}</span>
+                                <code
+                                  className="text-xs px-2 py-0.5 rounded-md font-mono"
+                                  style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                                >
+                                  @{u.username}
+                                </code>
+                                <span
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                                  style={{
+                                    backgroundColor:
+                                      u.role === 'admin' ? 'var(--accent-soft)' : 'var(--green-soft)',
+                                    color: u.role === 'admin' ? 'var(--accent)' : 'var(--green)',
+                                  }}
+                                >
+                                  {u.role === 'admin' ? (
+                                    <>
+                                      <Shield className="w-3 h-3" /> Quản trị viên
+                                    </>
+                                  ) : (
+                                    'Học viên'
+                                  )}
+                                </span>
+                                {u.role === 'admin' && u.totpEnabled && (
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                                    style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                                  >
+                                    <ShieldCheck className="w-2.5 h-2.5" />
+                                    2FA
+                                  </span>
+                                )}
+                                {u.mustChangePassword && (
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
+                                  >
+                                    Cần đổi MK
+                                  </span>
+                                )}
+                                {u.disabled && (
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: 'var(--red)' }}
+                                  >
+                                    Đã khóa
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] flex items-center gap-2.5 flex-wrap" style={{ color: 'var(--text3)' }}>
+                                <span>{u.stats.wordsCount} từ vựng</span>
+                                <span>·</span>
+                                <span>{u.stats.examsCount} đề đã nộp</span>
+                                <span>·</span>
+                                <span>Streak {u.stats.streakCount} ngày</span>
+                                <span>·</span>
+                                <span>DB {formatBytes(u.stats.payloadBytes)}</span>
+                                <span>·</span>
+                                <span>Đăng nhập: {formatDateTime(u.lastLoginAt)}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              data-testid={`admin-edit-user-${u.username}`}
+                              onClick={() => setEditTarget(u)}
+                              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedUserId(u.id);
+                                selectSection('database');
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                            >
+                              <Database className="w-3.5 h-3.5" />
+                              Dữ liệu
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResetTarget(u);
+                                setResetPasswordVal('');
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                              Đổi MK
+                            </button>
+                            {!isSelf && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleToggleDisable(u)}
+                                  className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                                >
+                                  {u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                                  {u.disabled ? 'Mở' : 'Khóa'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteUser(u)}
+                                  className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
+                                  style={{
+                                    backgroundColor: 'var(--bg)',
+                                    borderColor: 'var(--border)',
+                                    color: 'var(--red)',
+                                  }}
+                                  title={`Xóa tài khoản ${u.username}`}
+                                  aria-label={`Xóa tài khoản ${u.username}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ═══ SECTION 2B: SHARED GEMINI PRO AI KEY POOL ═══ */}
+          {section === 'ai_keys' && (
             <div
+              data-testid="admin-ai-keys-panel"
               className="rounded-2xl border overflow-hidden"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div
-                className="px-4 py-3 border-b flex items-center justify-between"
+                className="p-4 sm:p-5 border-b flex flex-wrap items-center justify-between gap-3"
                 style={{ borderColor: 'var(--border)' }}
               >
-                <h2 className="font-semibold text-sm">Tiến độ các tài khoản học viên</h2>
-                <button
-                  type="button"
-                  onClick={() => setSection('users')}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold inline-flex items-center cursor-pointer hover:underline transition-colors"
-                  style={{ color: 'var(--accent-text)' }}
-                >
-                  Quản lý chi tiết →
-                </button>
-              </div>
-              <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {learners.map((u) => (
-                  <div
-                    key={u.id}
-                    data-testid={`admin-user-row-${u.username}`}
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                    style={{ borderColor: 'var(--border)' }}
+                <div>
+                  <h2 className="font-semibold text-sm inline-flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    Cụm Gemini Pro API Key Dùng Chung ({aiKeys.filter((k) => k.enabled).length}/{aiKeys.length} đang bật)
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    Tất cả học viên dùng chung và tự động xoay vòng qua các key đang bật (tự chuyển dự phòng khi chạm hạn mức).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={checkingKeys || aiKeys.length === 0}
+                    onClick={() => void handleCheckAllAiKeys()}
+                    className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm">{u.displayName}</span>
-                        <code
-                          className="text-[11px] px-1.5 py-0.5 rounded font-mono"
-                          style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
-                        >
-                          @{u.username}
-                        </code>
-                        {u.disabled && (
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                            style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: 'var(--red)' }}
-                          >
-                            Đã khóa
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                        {u.stats.wordsCount} từ vựng · {u.stats.examsCount} đề đã nộp · Streak{' '}
-                        {u.stats.streakCount} ngày · DB {formatBytes(u.stats.payloadBytes)} · Đăng nhập:{' '}
-                        {formatDateTime(u.lastLoginAt)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedUserId(u.id);
-                        setSection('database');
-                      }}
-                      className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                    >
-                      <Database className="w-3.5 h-3.5" />
-                      Mở DB
-                    </button>
-                  </div>
-                ))}
+                    <RefreshCw className={`w-3.5 h-3.5 ${checkingKeys ? 'animate-spin' : ''}`} />
+                    {checkingKeys ? 'Đang kiểm tra...' : 'Kiểm tra toàn bộ Key'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddKeyModal(true)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Thêm Key mới
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
 
-        {/* ═══ SECTION 2: FULL USER MANAGEMENT ═══ */}
-        {section === 'users' && (
-          <div
-            className="rounded-2xl border overflow-hidden"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {loading && !overview ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
-                <Loader2 className="w-4 h-4 animate-spin" /> Đang tải danh sách tài khoản...
-              </div>
-            ) : (
-              <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {(overview?.users || []).map((u) => {
-                  const isSelf = u.id === currentUser.id;
-                  return (
-                    <div
-                      key={u.id}
-                      data-testid={`admin-user-row-${u.username}`}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      style={{ borderColor: 'var(--border)' }}
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm">{u.displayName}</span>
-                          <code
-                            className="text-xs px-2 py-0.5 rounded-md font-mono"
-                            style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
-                          >
-                            @{u.username}
-                          </code>
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
-                            style={{
-                              backgroundColor:
-                                u.role === 'admin' ? 'var(--accent-soft)' : 'var(--green-soft)',
-                              color: u.role === 'admin' ? 'var(--accent)' : 'var(--green)',
-                            }}
-                          >
-                            {u.role === 'admin' ? (
-                              <>
-                                <Shield className="w-3 h-3" /> Quản trị hệ thống
-                              </>
-                            ) : (
-                              'Học viên'
-                            )}
-                          </span>
-                          {u.role === 'admin' && u.totpEnabled && (
-                            <span
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
-                              style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+              {aiKeys.length === 0 ? (
+                <div className="py-12 text-center text-xs" style={{ color: 'var(--text3)' }}>
+                  Chưa có Gemini API Key nào trong kho dùng chung. Bấm &ldquo;Thêm Key mới&rdquo; để nạp ngay.
+                </div>
+              ) : (
+                <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  {aiKeys.map((k) => {
+                    const isCheckingThis = checkingSingleKeyId === k.id || checkingKeys;
+                    const statusBadge =
+                      k.lastStatus === 'ok'
+                        ? {
+                            label: `✓ Hoạt động${k.lastLatencyMs ? ` · ${k.lastLatencyMs}ms` : ''}`,
+                            bg: 'rgba(22,163,74,0.12)',
+                            color: '#15803D',
+                          }
+                        : k.lastStatus === 'rate_limited'
+                          ? { label: '⚠ Hết hạn mức (429)', bg: 'rgba(217,119,6,0.12)', color: '#B45309' }
+                          : k.lastStatus === 'invalid' || k.lastStatus === 'error'
+                            ? { label: '✕ Key lỗi / Hết hạn', bg: 'rgba(220,38,38,0.12)', color: 'var(--red)' }
+                            : { label: 'Chưa kiểm tra', bg: 'var(--bg2)', color: 'var(--text3)' };
+                    return (
+                      <div
+                        key={k.id}
+                        data-testid={`admin-ai-key-${k.id}`}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        style={{ borderColor: 'var(--border)', opacity: k.enabled ? 1 : 0.6 }}
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm">{k.label}</span>
+                            <code
+                              className="text-xs px-2 py-0.5 rounded-md font-mono"
+                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
                             >
-                              <ShieldCheck className="w-2.5 h-2.5" />
-                              2FA
-                            </span>
-                          )}
-                          {u.disabled && (
+                              {k.maskedKey}
+                            </code>
                             <span
                               className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: 'var(--red)' }}
+                              style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
                             >
-                              Đã khóa
+                              {statusBadge.label}
                             </span>
-                          )}
+                            {!k.enabled && (
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
+                              >
+                                Đang tắt
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] flex items-center gap-3 flex-wrap" style={{ color: 'var(--text3)' }}>
+                            <span>Định dạng: {k.keyFormat}</span>
+                            <span>·</span>
+                            <span>Kiểm tra gần nhất: {formatDateTime(k.lastCheckedAt)}</span>
+                            {k.lastError && (
+                              <>
+                                <span>·</span>
+                                <span style={{ color: 'var(--red)' }}>{k.lastError.slice(0, 90)}</span>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-[11px] flex items-center gap-3 flex-wrap" style={{ color: 'var(--text3)' }}>
-                          {u.role === 'learner' ? (
-                            <>
-                              <span>{u.stats.wordsCount} từ vựng</span>
-                              <span>·</span>
-                              <span>{u.stats.examsCount} đề đã nộp</span>
-                              <span>·</span>
-                              <span>Streak {u.stats.streakCount} ngày</span>
-                              <span>·</span>
-                              <span>DB {formatBytes(u.stats.payloadBytes)}</span>
-                              <span>·</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>Tài khoản vận hành &amp; cấu hình hệ thống</span>
-                              <span>·</span>
-                            </>
-                          )}
-                          <span>Đăng nhập: {formatDateTime(u.lastLoginAt)}</span>
-                        </div>
-                      </div>
 
-                      <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                        {u.role === 'learner' && (
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedUserId(u.id);
-                              setSection('database');
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                            disabled={isCheckingThis}
+                            onClick={() => void handleCheckSingleAiKey(k.id)}
+                            className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
                             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                           >
-                            <Database className="w-3.5 h-3.5" />
-                            Xem DB
+                            <RefreshCw className={`w-3 h-3 ${isCheckingThis ? 'animate-spin' : ''}`} />
+                            Test
                           </button>
-                        )}
+                          {k.source === 'database' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleAiKey(k)}
+                                className="px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:opacity-85"
+                                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                              >
+                                {k.enabled ? 'Tắt' : 'Bật'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteAiKey(k)}
+                                className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
+                                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                                aria-label={`Xóa ${k.label}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══ SECTION: TOKEN AI & DATABASE SIZE / GROWTH MONITOR ═══ */}
+          {section === 'telemetry' && (
+            <div data-testid="admin-telemetry-section" className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div
+                  className="rounded-2xl border p-4 space-y-1"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                    Tổng Token AI toàn hệ thống
+                  </div>
+                  <div className="font-serif-display text-2xl font-bold tabular-nums">
+                    {(telemetry?.tokens.allTime.totalTokens || 0).toLocaleString('vi-VN')}
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Hôm nay: <strong>{(telemetry?.tokens.today.totalTokens || 0).toLocaleString('vi-VN')}</strong> · 7 ngày:{' '}
+                    <strong>{(telemetry?.tokens.last7Days.totalTokens || 0).toLocaleString('vi-VN')}</strong>
+                  </div>
+                </div>
+
+                <div
+                  className="rounded-2xl border p-4 space-y-1"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                    Input / Output · Lượt gọi AI
+                  </div>
+                  <div className="font-serif-display text-2xl font-bold tabular-nums">
+                    {(telemetry?.tokens.allTime.requests || 0).toLocaleString('vi-VN')} lượt
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    In: {(telemetry?.tokens.allTime.promptTokens || 0).toLocaleString('vi-VN')} · Out:{' '}
+                    {(telemetry?.tokens.allTime.completionTokens || 0).toLocaleString('vi-VN')}
+                    {telemetry?.tokens.allTime.avgLatencyMs ? ` · ~${(telemetry.tokens.allTime.avgLatencyMs / 1000).toFixed(1)}s` : ''}
+                  </div>
+                </div>
+
+                <div
+                  className="rounded-2xl border p-4 space-y-1.5"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                    Tổng kích thước Database
+                  </div>
+                  <div className="font-serif-display text-2xl font-bold tabular-nums">
+                    {formatBytes(telemetry?.database.totalBytes || 0)}
+                  </div>
+                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(1, Math.min(100, telemetry?.database.quotaPct || 0))}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
+                    />
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Hạn mức Cloudflare D1: <strong>5 GB</strong> ({(telemetry?.database.quotaPct || 0).toFixed(4)}%)
+                  </div>
+                </div>
+
+                <div
+                  className="rounded-2xl border p-4 space-y-1"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                    Biến động dung lượng (24h)
+                  </div>
+                  <div
+                    className="font-serif-display text-2xl font-bold tabular-nums"
+                    style={{
+                      color:
+                        telemetry?.database.growthStatus === 'high'
+                          ? 'var(--red)'
+                          : telemetry?.database.growthStatus === 'growing'
+                            ? 'var(--amber-text)'
+                            : 'var(--green-text)',
+                    }}
+                  >
+                    {(telemetry?.database.growthDeltaBytes || 0) >= 0 ? '+' : ''}
+                    {formatBytes(Math.abs(telemetry?.database.growthDeltaBytes || 0))}
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Trạng thái:{' '}
+                    <strong>
+                      {telemetry?.database.growthStatus === 'high'
+                        ? 'Tăng nhanh (cần kiểm tra)'
+                        : telemetry?.database.growthStatus === 'growing'
+                          ? 'Đang tăng nhẹ bình thường'
+                          : 'Ổn định'}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Per-Account Token Usage Table */}
+              <div
+                className="rounded-2xl border p-4 sm:p-5 space-y-3"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="font-serif-display font-bold text-base">
+                      Đo Token AI theo từng tài khoản
+                    </h3>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                      Ghi nhận trực tiếp từ usageMetadata của Google Gemini cho từng lượt hỏi đề, chấm bài &amp; tra từ.
+                    </p>
+                  </div>
+                  <span
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    {telemetry?.tokens.byUser.length || 0} tài khoản
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                        <th className="py-2 pr-3 font-semibold">Tài khoản</th>
+                        <th className="py-2 px-2 font-semibold text-right">Lượt AI</th>
+                        <th className="py-2 px-2 font-semibold text-right">Input</th>
+                        <th className="py-2 px-2 font-semibold text-right">Output</th>
+                        <th className="py-2 px-2 font-semibold text-right">Tổng Token</th>
+                        <th className="py-2 px-2 font-semibold text-right">Hôm nay</th>
+                        <th className="py-2 pl-2 font-semibold">Tỷ trọng &amp; Model</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(telemetry?.tokens.byUser || []).map((row) => (
+                        <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-semibold">{row.displayName}</div>
+                            <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                              @{row.username}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-2 text-right tabular-nums">{row.requests.toLocaleString('vi-VN')}</td>
+                          <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                            {row.promptTokens.toLocaleString('vi-VN')}
+                          </td>
+                          <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                            {row.completionTokens.toLocaleString('vi-VN')}
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-bold tabular-nums">
+                            {row.totalTokens.toLocaleString('vi-VN')}
+                          </td>
+                          <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                            {row.todayTokens.toLocaleString('vi-VN')}
+                          </td>
+                          <td className="py-2.5 pl-2 min-w-[160px]">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${Math.min(100, row.sharePct)}%`,
+                                    backgroundColor: 'var(--accent)',
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
+                            </div>
+                            {row.lastModel && (
+                              <div className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+                                {row.lastModel} · {formatDateTime(row.lastUsedAt)}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Per-Account Database Storage Size & Growth Table */}
+              <div
+                className="rounded-2xl border p-4 sm:p-5 space-y-3"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="font-serif-display font-bold text-base">
+                      Kích thước &amp; Tăng trưởng Database theo từng tài khoản
+                    </h3>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                      Dữ liệu người dùng: <strong>{formatBytes(telemetry?.database.userProgressBytes || 0)}</strong> · Metadata &amp; Nhật ký:{' '}
+                      <strong>{formatBytes(telemetry?.database.metadataEstimateBytes || 0)}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                        <th className="py-2 pr-3 font-semibold">Tài khoản</th>
+                        <th className="py-2 px-2 font-semibold text-right">Từ vựng / Đề / Nghe</th>
+                        <th className="py-2 px-2 font-semibold text-right">Dung lượng hiện tại</th>
+                        <th className="py-2 px-2 font-semibold text-right">Biến động (24h)</th>
+                        <th className="py-2 pl-2 font-semibold">Tỷ trọng DB</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(telemetry?.database.byUser || []).map((row) => (
+                        <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-semibold">{row.displayName}</div>
+                            <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                              @{row.username} · {row.role === 'admin' ? 'Admin' : 'Học viên'}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
+                            {row.wordsCount} từ · {row.examsCount} đề · {row.lessonsCount} bài
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-bold tabular-nums">
+                            {formatBytes(row.payloadBytes)}
+                          </td>
+                          <td
+                            className="py-2.5 px-2 text-right font-semibold tabular-nums"
+                            style={{
+                              color:
+                                row.deltaBytes > 50 * 1024
+                                  ? 'var(--amber-text)'
+                                  : row.deltaBytes > 0
+                                    ? 'var(--green-text)'
+                                    : 'var(--text3)',
+                            }}
+                          >
+                            {row.deltaBytes === 0
+                              ? '0 B (Ổn định)'
+                              : `${row.deltaBytes > 0 ? '+' : '-'}${formatBytes(Math.abs(row.deltaBytes))}`}
+                          </td>
+                          <td className="py-2.5 pl-2 min-w-[150px]">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${Math.min(100, row.sharePct)}%`,
+                                    backgroundColor: '#0F766E',
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
+                            </div>
+                            {row.updatedAt && (
+                              <div className="text-[10px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                                Đồng bộ: {formatDateTime(row.updatedAt)}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {(telemetry?.tokens.byEndpoint || []).length > 0 && (
+                <div
+                  className="rounded-2xl border p-4 sm:p-5 space-y-2.5"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <h3 className="font-serif-display font-bold text-sm">Phân bổ Token theo tính năng AI</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {telemetry!.tokens.byEndpoint.map((ep) => (
+                      <div
+                        key={ep.endpoint}
+                        className="rounded-xl border p-3 space-y-1"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-xs font-semibold">{ep.label}</div>
+                        <div className="text-sm font-bold tabular-nums">
+                          {ep.totalTokens.toLocaleString('vi-VN')} tokens
+                        </div>
+                        <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                          {ep.requests} lượt · chiếm {ep.sharePct}%
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══ SECTION: ADMIN AI EXAM PROMPTS (COPY QUICKLY) ═══ */}
+          {section === 'prompts' && (
+            <AdminAiPromptPanel onCopied={(msg) => showToast(msg, 'success')} />
+          )}
+
+          {/* ═══ SECTION 3: DATABASE EXPLORER & BACKUP ═══ */}
+          {section === 'database' && (
+            <div className="space-y-4">
+              {/* Full DB Snapshot Backup Bar */}
+              <div
+                className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div>
+                  <div className="text-sm font-semibold">Sao lưu toàn bộ cơ sở dữ liệu hệ thống</div>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    Tải 1 file JSON duy nhất chứa toàn bộ {allUsers.length} tài khoản và tiến độ học để lưu trữ an toàn.
+                  </p>
+                </div>
+                <a
+                  href="/api/admin/export-all"
+                  className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 shrink-0"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Tải bản sao lưu toàn hệ thống (.json)
+                </a>
+              </div>
+
+              {/* Per-Account Inspector & Editor */}
+              <div
+                className="rounded-2xl border p-4 sm:p-5 space-y-4"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label htmlFor="admin-db-user-select" className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                      Tài khoản đang xem:
+                    </label>
+                    <select
+                      id="admin-db-user-select"
+                      value={selectedUserId}
+                      onChange={(e) => {
+                        setJsonLoading(true);
+                        setSelectedUserId(e.target.value);
+                      }}
+                      className="h-9 px-3 rounded-xl border text-xs font-semibold outline-none"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {allUsers.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.displayName} (@{u.username} · {u.role === 'admin' ? 'Admin' : 'Học viên'}) — {u.stats.wordsCount} từ, {u.stats.examsCount} đề
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <input
+                      ref={fileImportRef}
+                      type="file"
+                      accept="application/json,.json"
+                      onChange={handleImportJsonFile}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileImportRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Nạp JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadUserJson}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Tải JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleResetUserProgress()}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Reset tiến độ
+                    </button>
+                    <button
+                      type="button"
+                      disabled={jsonSaving || jsonLoading}
+                      onClick={() => void handleSaveUserJson()}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {jsonSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      Lưu vào DB
+                    </button>
+                  </div>
+                </div>
+
+                {selectedUser && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      { label: 'Từ vựng SRS', value: `${selectedUser.stats.wordsCount} từ` },
+                      { label: 'Bài thi đã nộp', value: `${selectedUser.stats.examsCount} đề` },
+                      { label: 'Chuỗi Streak', value: `${selectedUser.stats.streakCount} ngày` },
+                      { label: 'Dung lượng bản ghi', value: formatBytes(jsonMeta?.payloadBytes || selectedUser.stats.payloadBytes) },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="rounded-xl border px-3 py-2.5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                          {stat.label}
+                        </div>
+                        <div className="text-sm font-bold mt-0.5 tabular-nums">{stat.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {selectedUser && (
+                  <div className="text-[11px] flex items-center gap-3 flex-wrap" style={{ color: 'var(--text3)' }}>
+                    <span>User ID: <code className="font-mono">{selectedUser.id}</code></span>
+                    <span>·</span>
+                    <span>Cập nhật gần nhất: {formatDateTime(jsonMeta?.updatedAt || selectedUser.stats.syncedAt)}</span>
+                  </div>
+                )}
+
+                {jsonLoading ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Đang tải bản ghi JSON...
+                  </div>
+                ) : (
+                  <textarea
+                    data-testid="admin-json-editor"
+                    value={jsonEditorText}
+                    onChange={(e) => setJsonEditorText(e.target.value)}
+                    spellCheck={false}
+                    rows={16}
+                    className="w-full rounded-xl border p-3.5 font-mono text-xs leading-relaxed outline-none resize-y"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ═══ SECTION 4: SYSTEM SETTINGS & AUDIT LOGS ═══ */}
+          {section === 'system' && (
+            <div data-testid="admin-system-settings" className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Card 1: Admin Security & 2FA */}
+                <div
+                  className="rounded-2xl border p-4 sm:p-5 space-y-4"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-semibold text-sm inline-flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                      Bảo mật tài khoản Quản trị viên
+                    </h2>
+                    <span
+                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: currentAdminTotpEnabled ? 'rgba(22,163,74,0.12)' : 'var(--amber-soft)',
+                        color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)',
+                      }}
+                    >
+                      {currentAdminTotpEnabled ? '2FA Đang bật' : '2FA Chưa bật'}
+                    </span>
+                  </div>
+
+                  <div
+                    className="rounded-xl border p-3.5 space-y-3"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      {currentAdminTotpEnabled
+                        ? `Tài khoản @${currentUser.username} đang yêu cầu mã 6 số Authenticator khi đăng nhập. Còn ${currentAdminRecoveryCount}/8 mã dự phòng dùng 1 lần.`
+                        : 'Bật xác thực 2 lớp (Google Authenticator / Microsoft Authenticator / Authy) riêng cho tài khoản Admin. Tài khoản học viên không bị ảnh hưởng.'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowTwoFactorModal(true)}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        {currentAdminTotpEnabled ? 'Quản lý 2FA & Mã dự phòng' : 'Thiết lập 2FA ngay'}
+                      </button>
+                      {adminRecord && (
                         <button
                           type="button"
                           onClick={() => {
-                            setResetTarget(u);
+                            setResetTarget(adminRecord);
                             setResetPasswordVal('');
                           }}
-                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                          className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
                         >
                           <KeyRound className="w-3.5 h-3.5" />
-                          Đổi MK
+                          Đổi mật khẩu Admin
                         </button>
-                        {!isSelf && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleDisable(u)}
-                              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                            >
-                              {u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                              {u.disabled ? 'Mở' : 'Khóa'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteUser(u)}
-                              className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
-                              style={{
-                                backgroundColor: 'var(--bg)',
-                                borderColor: 'var(--border)',
-                                color: 'var(--red)',
-                              }}
-                              title={`Xóa tài khoản ${u.username}`}
-                              aria-label={`Xóa tài khoản ${u.username}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Runtime & Catalog Info */}
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+                      <div className="text-[10px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
+                        Phiên bản Kho Đề
+                      </div>
+                      <div className="font-bold mt-0.5">v{health?.catalog.version || '—'}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        {health ? `${health.catalog.totalExams} đề · ${health.catalog.keyedExams} có key` : '—'}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+                    <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+                      <div className="text-[10px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
+                        Máy chủ &amp; Uptime
+                      </div>
+                      <div className="font-bold mt-0.5">{health?.runtime.nodeVersion || '—'}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        {health ? `RAM ${health.runtime.rssMb}MB · ${formatUptime(health.runtime.uptimeSec)}` : '—'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-        {/* ═══ SECTION 2B: SHARED GEMINI PRO AI KEY POOL ═══ */}
-        {section === 'ai_keys' && (
-          <div
-            data-testid="admin-ai-keys-panel"
-            className="rounded-2xl border overflow-hidden"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div
-              className="p-4 sm:p-5 border-b flex flex-wrap items-center justify-between gap-3"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              <div>
-                <h2 className="font-semibold text-sm inline-flex items-center gap-2">
-                  <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  Cụm Gemini Pro API Key Dùng Chung ({aiKeys.filter((k) => k.enabled).length}/{aiKeys.length} đang bật)
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Tất cả học viên dùng chung và tự động xoay vòng qua các key đang bật (tự chuyển dự phòng khi chạm hạn mức).
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  disabled={checkingKeys || aiKeys.length === 0}
-                  onClick={() => void handleCheckAllAiKeys()}
-                  className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                {/* Card 2: Database & Cloudflare D1 Connection */}
+                <div
+                  className="rounded-2xl border p-4 sm:p-5 space-y-3"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${checkingKeys ? 'animate-spin' : ''}`} />
-                  {checkingKeys ? 'Đang kiểm tra...' : 'Kiểm tra toàn bộ Key'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddKeyModal(true)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Thêm Key mới
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-semibold text-sm inline-flex items-center gap-2">
+                      <Cloud className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                      Cơ sở dữ liệu &amp; Cloudflare D1
+                    </h2>
+                    {overview?.storageMode === 'cloudflare_d1' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setD1UrlInput(overview.d1WorkerUrl || '');
+                          setShowD1Form((v) => !v);
+                        }}
+                        className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                      >
+                        {showD1Form ? 'Đóng cấu hình' : 'Đổi kết nối'}
+                      </button>
+                    )}
+                  </div>
 
-            {aiKeys.length === 0 ? (
-              <div className="py-12 text-center text-xs" style={{ color: 'var(--text3)' }}>
-                Chưa có Gemini API Key nào trong kho dùng chung. Bấm &ldquo;Thêm Key mới&rdquo; để nạp ngay.
-              </div>
-            ) : (
-              <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {aiKeys.map((k) => {
-                  const isCheckingThis = checkingSingleKeyId === k.id || checkingKeys;
-                  const statusBadge =
-                    k.lastStatus === 'ok'
-                      ? {
-                          label: `✓ Hoạt động${k.lastLatencyMs ? ` · ${k.lastLatencyMs}ms` : ''}`,
-                          bg: 'rgba(22,163,74,0.12)',
+                  {overview?.storageMode === 'cloudflare_d1' && !showD1Form ? (
+                    <div className="space-y-3">
+                      <div
+                        className="rounded-xl border p-3.5 text-xs space-y-1.5"
+                        style={{
+                          backgroundColor: 'rgba(22,163,74,0.08)',
+                          borderColor: 'rgba(22,163,74,0.25)',
                           color: '#15803D',
-                        }
-                      : k.lastStatus === 'rate_limited'
-                        ? { label: '⚠ Hết hạn mức (429)', bg: 'rgba(217,119,6,0.12)', color: '#B45309' }
-                        : k.lastStatus === 'invalid' || k.lastStatus === 'error'
-                          ? { label: '✕ Key lỗi / Hết hạn', bg: 'rgba(220,38,38,0.12)', color: 'var(--red)' }
-                          : { label: 'Chưa kiểm tra', bg: 'var(--bg2)', color: 'var(--text3)' };
-                  return (
-                    <div
-                      key={k.id}
-                      data-testid={`admin-ai-key-${k.id}`}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      style={{ borderColor: 'var(--border)', opacity: k.enabled ? 1 : 0.6 }}
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm">{k.label}</span>
-                          <code
-                            className="text-xs px-2 py-0.5 rounded-md font-mono"
-                            style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
-                          >
-                            {k.maskedKey}
-                          </code>
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                            style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
-                          >
-                            {statusBadge.label}
-                          </span>
-                          {!k.enabled && (
-                            <span
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
-                            >
-                              Đang tắt
-                            </span>
-                          )}
+                        }}
+                      >
+                        <div className="font-semibold">
+                          ✓ Đang kết nối ổn định với Cloudflare D1
+                          {health?.d1Status.latencyMs ? ` (${health.d1Status.latencyMs}ms)` : ''}
                         </div>
-                        <div className="text-[11px] flex items-center gap-3 flex-wrap" style={{ color: 'var(--text3)' }}>
-                          <span>Định dạng: {k.keyFormat}</span>
-                          <span>·</span>
-                          <span>Kiểm tra gần nhất: {formatDateTime(k.lastCheckedAt)}</span>
-                          {k.lastError && (
-                            <>
-                              <span>·</span>
-                              <span style={{ color: 'var(--red)' }}>{k.lastError.slice(0, 90)}</span>
-                            </>
-                          )}
+                        <div className="text-[11px] opacity-90 break-all">
+                          Endpoint: <code className="font-mono">{overview.d1WorkerUrl}</code>
+                        </div>
+                        <div className="text-[11px] opacity-85">
+                          Đồng bộ tự động tài khoản, tiến độ học, cụm Gemini AI Keys &amp; Telemetry (hạn mức 5 GB miễn phí).
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={isCheckingThis}
-                          onClick={() => void handleCheckSingleAiKey(k.id)}
-                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href="/api/admin/export-all"
+                          className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                         >
-                          <RefreshCw className={`w-3 h-3 ${isCheckingThis ? 'animate-spin' : ''}`} />
-                          Test
-                        </button>
-                        {k.source === 'database' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleAiKey(k)}
-                              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:opacity-85"
-                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                            >
-                              {k.enabled ? 'Tắt' : 'Bật'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteAiKey(k)}
-                              className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
-                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
-                              aria-label={`Xóa ${k.label}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ═══ SECTION: TOKEN AI & DATABASE SIZE / GROWTH MONITOR ═══ */}
-        {section === 'telemetry' && (
-          <div data-testid="admin-telemetry-section" className="space-y-5">
-            {/* Top 4 Telemetry KPIs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div
-                className="rounded-2xl border p-4 space-y-1"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
-                  Tổng Token AI toàn hệ thống
-                </div>
-                <div className="font-serif-display text-2xl font-bold tabular-nums">
-                  {(telemetry?.tokens.allTime.totalTokens || 0).toLocaleString('vi-VN')}
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Hôm nay: <strong>{(telemetry?.tokens.today.totalTokens || 0).toLocaleString('vi-VN')}</strong> · 7 ngày:{' '}
-                  <strong>{(telemetry?.tokens.last7Days.totalTokens || 0).toLocaleString('vi-VN')}</strong>
-                </div>
-              </div>
-
-              <div
-                className="rounded-2xl border p-4 space-y-1"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
-                  Input / Output · Lượt gọi AI
-                </div>
-                <div className="font-serif-display text-2xl font-bold tabular-nums">
-                  {(telemetry?.tokens.allTime.requests || 0).toLocaleString('vi-VN')} lượt
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  In: {(telemetry?.tokens.allTime.promptTokens || 0).toLocaleString('vi-VN')} · Out:{' '}
-                  {(telemetry?.tokens.allTime.completionTokens || 0).toLocaleString('vi-VN')}
-                  {telemetry?.tokens.allTime.avgLatencyMs ? ` · ~${(telemetry.tokens.allTime.avgLatencyMs / 1000).toFixed(1)}s` : ''}
-                </div>
-              </div>
-
-              <div
-                className="rounded-2xl border p-4 space-y-1.5"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
-                  Tổng kích thước Database
-                </div>
-                <div className="font-serif-display text-2xl font-bold tabular-nums">
-                  {formatBytes(telemetry?.database.totalBytes || 0)}
-                </div>
-                <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.max(1, Math.min(100, telemetry?.database.quotaPct || 0))}%`,
-                      backgroundColor: 'var(--accent)',
-                    }}
-                  />
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Hạn mức Cloudflare D1: <strong>5 GB</strong> ({(telemetry?.database.quotaPct || 0).toFixed(4)}%)
-                </div>
-              </div>
-
-              <div
-                className="rounded-2xl border p-4 space-y-1"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
-                  Biến động dung lượng (24h)
-                </div>
-                <div
-                  className="font-serif-display text-2xl font-bold tabular-nums"
-                  style={{
-                    color:
-                      telemetry?.database.growthStatus === 'high'
-                        ? 'var(--red)'
-                        : telemetry?.database.growthStatus === 'growing'
-                          ? 'var(--amber-text)'
-                          : 'var(--green-text)',
-                  }}
-                >
-                  {(telemetry?.database.growthDeltaBytes || 0) >= 0 ? '+' : ''}
-                  {formatBytes(Math.abs(telemetry?.database.growthDeltaBytes || 0))}
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Trạng thái:{' '}
-                  <strong>
-                    {telemetry?.database.growthStatus === 'high'
-                      ? 'Tăng nhanh (cần kiểm tra)'
-                      : telemetry?.database.growthStatus === 'growing'
-                        ? 'Đang tăng nhẹ bình thường'
-                        : 'Ổn định'}
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            {/* Per-Account Token Usage Table */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <h3 className="font-serif-display font-bold text-base">
-                    Đo Token AI theo từng tài khoản
-                  </h3>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                    Ghi nhận trực tiếp từ usageMetadata của Google Gemini cho từng lượt hỏi đề, chấm bài &amp; tra từ.
-                  </p>
-                </div>
-                <span
-                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                >
-                  {telemetry?.tokens.byUser.length || 0} tài khoản
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
-                      <th className="py-2 pr-3 font-semibold">Tài khoản</th>
-                      <th className="py-2 px-2 font-semibold text-right">Lượt AI</th>
-                      <th className="py-2 px-2 font-semibold text-right">Input</th>
-                      <th className="py-2 px-2 font-semibold text-right">Output</th>
-                      <th className="py-2 px-2 font-semibold text-right">Tổng Token</th>
-                      <th className="py-2 px-2 font-semibold text-right">Hôm nay</th>
-                      <th className="py-2 pl-2 font-semibold">Tỷ trọng &amp; Model</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(telemetry?.tokens.byUser || []).map((row) => (
-                      <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
-                        <td className="py-2.5 pr-3">
-                          <div className="font-semibold">{row.displayName}</div>
-                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                            @{row.username}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-2 text-right tabular-nums">{row.requests.toLocaleString('vi-VN')}</td>
-                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
-                          {row.promptTokens.toLocaleString('vi-VN')}
-                        </td>
-                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
-                          {row.completionTokens.toLocaleString('vi-VN')}
-                        </td>
-                        <td className="py-2.5 px-2 text-right font-bold tabular-nums">
-                          {row.totalTokens.toLocaleString('vi-VN')}
-                        </td>
-                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--accent-text)' }}>
-                          {row.todayTokens.toLocaleString('vi-VN')}
-                        </td>
-                        <td className="py-2.5 pl-2 min-w-[160px]">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-                              <div
-                                className="h-full rounded-full"
-                                style={{
-                                  width: `${Math.min(100, row.sharePct)}%`,
-                                  backgroundColor: 'var(--accent)',
-                                }}
-                              />
-                            </div>
-                            <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
-                          </div>
-                          {row.lastModel && (
-                            <div className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
-                              {row.lastModel} · {formatDateTime(row.lastUsedAt)}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Per-Account Database Storage Size & Growth Table */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <h3 className="font-serif-display font-bold text-base">
-                    Kích thước &amp; Tăng trưởng Database theo từng tài khoản
-                  </h3>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                    Dữ liệu học viên: <strong>{formatBytes(telemetry?.database.userProgressBytes || 0)}</strong> · Metadata &amp; Nhật ký:{' '}
-                    <strong>{formatBytes(telemetry?.database.metadataEstimateBytes || 0)}</strong>
-                  </p>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
-                      <th className="py-2 pr-3 font-semibold">Tài khoản</th>
-                      <th className="py-2 px-2 font-semibold text-right">Từ vựng / Đề / Nghe</th>
-                      <th className="py-2 px-2 font-semibold text-right">Dung lượng hiện tại</th>
-                      <th className="py-2 px-2 font-semibold text-right">Biến động (24h)</th>
-                      <th className="py-2 pl-2 font-semibold">Tỷ trọng DB</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(telemetry?.database.byUser || []).map((row) => (
-                      <tr key={row.userId} className="border-b last:border-b-0" style={{ borderColor: 'var(--border)' }}>
-                        <td className="py-2.5 pr-3">
-                          <div className="font-semibold">{row.displayName}</div>
-                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                            @{row.username} · {row.role === 'admin' ? 'Admin' : 'Học viên'}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-2 text-right tabular-nums" style={{ color: 'var(--text2)' }}>
-                          {row.wordsCount} từ · {row.examsCount} đề · {row.lessonsCount} bài
-                        </td>
-                        <td className="py-2.5 px-2 text-right font-bold tabular-nums">
-                          {formatBytes(row.payloadBytes)}
-                        </td>
-                        <td
-                          className="py-2.5 px-2 text-right font-semibold tabular-nums"
-                          style={{
-                            color:
-                              row.deltaBytes > 50 * 1024
-                                ? 'var(--amber-text)'
-                                : row.deltaBytes > 0
-                                  ? 'var(--green-text)'
-                                  : 'var(--text3)',
-                          }}
+                          <Download className="w-3.5 h-3.5" />
+                          Xuất sao lưu toàn bộ DB (.json)
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void refreshAll()}
+                          className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
                         >
-                          {row.deltaBytes === 0
-                            ? '0 B (Ổn định)'
-                            : `${row.deltaBytes > 0 ? '+' : '-'}${formatBytes(Math.abs(row.deltaBytes))}`}
-                        </td>
-                        <td className="py-2.5 pl-2 min-w-[150px]">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-                              <div
-                                className="h-full rounded-full"
-                                style={{
-                                  width: `${Math.min(100, row.sharePct)}%`,
-                                  backgroundColor: '#0F766E',
-                                }}
-                              />
-                            </div>
-                            <span className="text-[11px] tabular-nums w-10 text-right">{row.sharePct}%</span>
-                          </div>
-                          {row.updatedAt && (
-                            <div className="text-[10px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                              Đồng bộ: {formatDateTime(row.updatedAt)}
-                            </div>
+                          <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
+                          Kiểm tra kết nối D1
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        Nhập <strong>Cloudflare D1 Worker URL</strong> và <strong>Worker Secret</strong> để kết nối ứng dụng trực tiếp với cơ sở dữ liệu chung trên Cloudflare D1:
+                      </p>
+                      <form
+                        onSubmit={handleConnectD1}
+                        className="rounded-xl border p-3 space-y-2.5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Cloudflare D1 Worker URL
+                          </label>
+                          <input
+                            type="url"
+                            required
+                            value={d1UrlInput}
+                            onChange={(e) => setD1UrlInput(e.target.value)}
+                            placeholder="https://wordnest-d1-api.<subdomain>.workers.dev"
+                            className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
+                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Worker Secret (X-WordNest-Worker-Secret)
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            value={d1SecretInput}
+                            onChange={(e) => setD1SecretInput(e.target.value)}
+                            placeholder="Nhập WORDNEST_D1_API_SECRET"
+                            className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
+                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={connectingD1}
+                          className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          {connectingD1 ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Cloud className="w-3.5 h-3.5" />
                           )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          {connectingD1 ? 'Đang kiểm tra & kết nối...' : 'Lưu & Kết nối Cloudflare D1'}
+                        </button>
+                      </form>
+                      <details className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        <summary className="cursor-pointer font-semibold hover:opacity-80 inline-flex items-center gap-2">
+                          Xem lệnh khởi tạo Worker mới bằng Wrangler CLI
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void navigator.clipboard.writeText(d1Commands);
+                              setCopiedD1(true);
+                              setTimeout(() => setCopiedD1(false), 1800);
+                            }}
+                            className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                          >
+                            {copiedD1 ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                            {copiedD1 ? 'Đã copy' : 'Copy lệnh'}
+                          </button>
+                          <pre
+                            className="rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                          >
+                            {d1Commands}
+                          </pre>
+                        </div>
+                      </details>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Per-Feature Token Breakdown */}
-            {(telemetry?.tokens.byEndpoint || []).length > 0 && (
+              {/* Full-Width Searchable Audit Log */}
               <div
-                className="rounded-2xl border p-4 sm:p-5 space-y-2.5"
+                className="rounded-2xl border p-4 sm:p-5 space-y-3"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <h3 className="font-serif-display font-bold text-sm">Phân bổ Token theo tính năng AI</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {telemetry!.tokens.byEndpoint.map((ep) => (
-                    <div
-                      key={ep.endpoint}
-                      className="rounded-xl border p-3 space-y-1"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                    >
-                      <div className="text-xs font-semibold">{ep.label}</div>
-                      <div className="text-sm font-bold tabular-nums">
-                        {ep.totalTokens.toLocaleString('vi-VN')} tokens
-                      </div>
-                      <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                        {ep.requests} lượt · chiếm {ep.sharePct}%
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ═══ SECTION 2C: ADMIN AI EXAM PROMPTS (COPY QUICKLY) ═══ */}
-        {section === 'prompts' && (
-          <AdminAiPromptPanel onCopied={(msg) => showToast(msg, 'success')} />
-        )}
-
-        {/* ═══ SECTION 3: DATABASE EXPLORER ═══ */}
-        {section === 'database' && (
-          <div
-            className="rounded-2xl border p-4 sm:p-5 space-y-4"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <label htmlFor="admin-db-user-select" className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
-                  Bản ghi dữ liệu riêng của học viên:
-                </label>
-                <select
-                  id="admin-db-user-select"
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                  className="h-9 px-3 rounded-xl border text-xs font-semibold outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                >
-                  {learners.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.displayName} (@{u.username}) — {u.stats.wordsCount} từ, {u.stats.examsCount} đề
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <input
-                  ref={fileImportRef}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleImportJsonFile}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileImportRef.current?.click()}
-                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  Nạp file JSON
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadUserJson}
-                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Tải JSON
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleResetUserProgress()}
-                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Reset tiến độ
-                </button>
-                <button
-                  type="button"
-                  disabled={jsonSaving || jsonLoading}
-                  onClick={() => void handleSaveUserJson()}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {jsonSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  Lưu vào DB
-                </button>
-              </div>
-            </div>
-
-            {selectedUser && (
-              <div className="text-[11px] flex items-center gap-3 flex-wrap" style={{ color: 'var(--text3)' }}>
-                <span>User ID: <code>{selectedUser.id}</code></span>
-                <span>·</span>
-                <span>Dung lượng: {formatBytes(jsonMeta?.payloadBytes || 0)}</span>
-                <span>·</span>
-                <span>Cập nhật gần nhất: {formatDateTime(jsonMeta?.updatedAt || null)}</span>
-              </div>
-            )}
-
-            {jsonLoading ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
-                <Loader2 className="w-4 h-4 animate-spin" /> Đang tải bản ghi JSON...
-              </div>
-            ) : (
-              <textarea
-                data-testid="admin-json-editor"
-                value={jsonEditorText}
-                onChange={(e) => setJsonEditorText(e.target.value)}
-                spellCheck={false}
-                rows={16}
-                className="w-full rounded-xl border p-3.5 font-mono text-xs leading-relaxed outline-none resize-y"
-                style={{
-                  backgroundColor: 'var(--bg)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text)',
-                }}
-              />
-            )}
-          </div>
-        )}
-
-        {/* ═══ SECTION 4: CLOUDFLARE D1 & AUDIT LOGS ═══ */}
-        {section === 'system' && (
-          <div className="space-y-4">
-            {/* Admin 2FA Security Card */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor: currentAdminTotpEnabled ? 'rgba(22,163,74,0.12)' : 'var(--amber-soft)',
-                    color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)',
-                  }}
-                >
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div className="space-y-0.5">
-                  <div className="text-sm font-semibold">
-                    Xác thực 2 lớp Admin (Authenticator 2FA) —{' '}
-                    <span style={{ color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)' }}>
-                      {currentAdminTotpEnabled ? 'Đang bật' : 'Chưa bật'}
-                    </span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div>
+                    <h2 className="font-semibold text-sm">Nhật ký hoạt động hệ thống (Audit Log)</h2>
+                    <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      Ghi nhận mọi thao tác đăng nhập, xác thực 2FA, quản lý tài khoản và sao lưu dữ liệu
+                    </p>
                   </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    {currentAdminTotpEnabled
-                      ? `Tài khoản @${currentUser.username} đang yêu cầu mã 6 số từ Authenticator mỗi khi đăng nhập (còn ${currentAdminRecoveryCount}/8 mã dự phòng).`
-                      : 'Bảo vệ riêng tài khoản Quản trị viên bằng mã 6 số Google Authenticator / Microsoft Authenticator / Authy. Học viên không bị yêu cầu 2FA.'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTwoFactorModal(true)}
-                className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer shrink-0 hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                {currentAdminTotpEnabled ? 'Quản lý 2FA' : 'Thiết lập 2FA ngay'}
-              </button>
-            </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold text-sm inline-flex items-center gap-2">
-                  <Cloud className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  Kết nối Cloudflare D1 (5GB Miễn phí)
-                </h2>
-                {overview?.storageMode !== 'cloudflare_d1' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(d1Commands);
-                      setCopiedD1(true);
-                      setTimeout(() => setCopiedD1(false), 1800);
-                    }}
-                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                  >
-                    {copiedD1 ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    {copiedD1 ? 'Đã copy' : 'Copy lệnh'}
-                  </button>
-                )}
-              </div>
-              {overview?.storageMode === 'cloudflare_d1' ? (
-                <div
-                  className="rounded-xl border p-3.5 text-xs space-y-1.5"
-                  style={{
-                    backgroundColor: 'rgba(22,163,74,0.08)',
-                    borderColor: 'rgba(22,163,74,0.25)',
-                    color: '#15803D',
-                  }}
-                >
-                  <div className="font-semibold">✓ Đang hoạt động ổn định trên Cloudflare D1</div>
-                  <div className="text-[11px] opacity-90 break-all">
-                    Worker Endpoint: <code className="font-mono">{overview.d1WorkerUrl}</code>
-                  </div>
-                  <div className="text-[11px] opacity-85">
-                    1 Database chung của Admin · Tách riêng dữ liệu từng học viên · 5GB miễn phí không ngủ đông.
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    Ứng dụng Desktop đang chạy ở chế độ <strong>Local DB</strong> nên chưa thấy các tài khoản và cụm Gemini API Key trên Cloudflare D1. Dán <strong>Worker URL</strong> và <strong>Worker Secret</strong> bên dưới để kết nối trực tiếp vào Cloudflare D1 ngay lập tức:
-                  </p>
-                  <form
-                    onSubmit={handleConnectD1}
-                    className="rounded-xl border p-3 space-y-2.5"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  >
-                    <div>
-                      <label className="block text-[11px] font-semibold mb-1">
-                        Cloudflare D1 Worker URL
-                      </label>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="relative">
+                      <Search
+                        className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        style={{ color: 'var(--text3)' }}
+                      />
                       <input
-                        type="url"
-                        required
-                        value={d1UrlInput}
-                        onChange={(e) => setD1UrlInput(e.target.value)}
-                        placeholder="https://wordnest-d1-api.<subdomain>.workers.dev"
-                        className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
-                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                        type="search"
+                        value={auditSearch}
+                        onChange={(e) => setAuditSearch(e.target.value)}
+                        placeholder="Lọc nhật ký..."
+                        className="h-8 pl-8 pr-2.5 rounded-lg border text-xs outline-none w-44"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold mb-1">
-                        Worker Secret (X-WordNest-Worker-Secret)
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        value={d1SecretInput}
-                        onChange={(e) => setD1SecretInput(e.target.value)}
-                        placeholder="Nhập WORDNEST_D1_API_SECRET"
-                        className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
-                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={connectingD1}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                    <select
+                      value={auditCategory}
+                      onChange={(e) => setAuditCategory(e.target.value as 'all' | 'auth' | 'users' | 'data')}
+                      className="h-8 px-2.5 rounded-lg border text-xs outline-none"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
                     >
-                      {connectingD1 ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Cloud className="w-3.5 h-3.5" />
-                      )}
-                      {connectingD1 ? 'Đang kiểm tra & kết nối...' : 'Kết nối Cloudflare D1 ngay'}
-                    </button>
-                  </form>
-                  <details className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                    <summary className="cursor-pointer font-semibold hover:opacity-80">
-                      Hoặc xem hướng dẫn tạo mới Worker bằng Wrangler CLI
-                    </summary>
-                    <pre
-                      className="mt-2 rounded-xl border p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                    >
-                      {d1Commands}
-                    </pre>
-                  </details>
-                </>
-              )}
-            </div>
+                      <option value="all">Tất cả sự kiện</option>
+                      <option value="auth">Đăng nhập &amp; 2FA</option>
+                      <option value="users">Quản lý tài khoản</option>
+                      <option value="data">Dữ liệu &amp; DB</option>
+                    </select>
+                  </div>
+                </div>
 
-            <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <h2 className="font-semibold text-sm">Nhật ký hoạt động hệ thống (Audit Log)</h2>
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {(overview?.auditLogs || []).length === 0 ? (
-                  <p className="text-xs" style={{ color: 'var(--text3)' }}>Chưa có nhật ký.</p>
-                ) : (
-                  (overview?.auditLogs || []).map((log) => (
-                    <div
-                      key={log.id}
-                      className="rounded-xl border px-3 py-2 text-xs space-y-0.5"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">
-                          @{log.actor} · <code className="font-mono text-[11px]">{log.action}</code>
-                        </span>
-                        <span className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {filteredAuditLogs.length === 0 ? (
+                    <p className="text-xs py-6 text-center" style={{ color: 'var(--text3)' }}>
+                      Chưa có nhật ký nào khớp bộ lọc.
+                    </p>
+                  ) : (
+                    filteredAuditLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-xl border px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold">@{log.actor}</span>
+                            <code
+                              className="font-mono text-[10px] px-1.5 py-0.5 rounded"
+                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                            >
+                              {log.action}
+                            </code>
+                          </div>
+                          <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                            {log.detail}
+                          </p>
+                        </div>
+                        <span className="text-[10px] shrink-0 tabular-nums" style={{ color: 'var(--text3)' }}>
                           {formatDateTime(log.createdAt)}
                         </span>
                       </div>
-                      <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                        {log.detail}
-                      </p>
-                    </div>
-                  ))
-                )}
+                    ))
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
 
       {/* ═══ CREATE USER MODAL ═══ */}
       {showCreateModal && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
           <div
             className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
@@ -1970,6 +2537,7 @@ npx wrangler deploy`;
                 onClick={() => setShowCreateModal(false)}
                 className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
                 style={{ color: 'var(--text3)' }}
+                aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2007,7 +2575,7 @@ npx wrangler deploy`;
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu cấp cho học viên"
+                  placeholder="Nhập mật khẩu cấp cho tài khoản"
                   className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 />
@@ -2047,12 +2615,23 @@ npx wrangler deploy`;
         </div>
       )}
 
+      {/* ═══ FULL EDIT USER MODAL ═══ */}
+      {editTarget && (
+        <AdminEditUserModal
+          user={editTarget}
+          isSelf={editTarget.id === currentUser.id}
+          onClose={() => setEditTarget(null)}
+          onSaved={refreshAll}
+          showToast={showToast}
+        />
+      )}
+
       {/* ═══ RESET PASSWORD MODAL ═══ */}
       {resetTarget && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
           <div
             className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4"
@@ -2067,6 +2646,7 @@ npx wrangler deploy`;
                 onClick={() => setResetTarget(null)}
                 className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
                 style={{ color: 'var(--text3)' }}
+                aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2110,7 +2690,7 @@ npx wrangler deploy`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
           <div
             className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
@@ -2123,6 +2703,7 @@ npx wrangler deploy`;
                 onClick={() => setShowAddKeyModal(false)}
                 className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
                 style={{ color: 'var(--text3)' }}
+                aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>

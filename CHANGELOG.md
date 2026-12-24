@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.1] - 2026-12-24
+
+- **Tái Thiết Kế Giao Diện Cổng Admin Chuyên Nghiệp Chuẩn Doanh Nghiệp ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx), [`AdminEditUserModal.tsx`](src/components/admin/AdminEditUserModal.tsx), [`AppShell.tsx`](src/components/AppShell.tsx))**:
+  - Chuyển sang bố cục **Sidebar trái cố định theo 4 nhóm rõ ràng** (*Tổng quan*, *Người dùng & Dữ liệu*, *Trí tuệ nhân tạo*, *Hệ thống*) + Drawer mượt trên Mobile, loại bỏ hoàn toàn tình trạng cắt chữ thanh tab ngang.
+  - **Đầy đủ thao tác trên tài khoản người dùng:** Thêm tìm kiếm, lọc theo vai trò/trạng thái, hộp thoại **Sửa tài khoản toàn diện** (đổi tên hiển thị, phân quyền Học viên/Admin, bật/tắt yêu cầu đổi mật khẩu, khóa/mở khóa, đặt lại mật khẩu) và mở xem/sao lưu/nhập-xuất dữ liệu cho mọi tài khoản (kể cả Admin).
+  - **Chuyển 1 chạm sang Chế độ Học tập (`Mở giao diện Học tập` ↔ `Quay lại Cổng Admin`):** Tài khoản Admin có thể sử dụng đầy đủ 100% tính năng như người dùng thông thường (Luyện đề, Nghe YouTube, Flashcard, Game, Từ điển, Thầy Tấn Tài) mà không cần đăng xuất.
+  - **Trung tâm Cài đặt Hệ thống:** Gom gọn bảo mật 2FA Admin, đổi mật khẩu Admin, kết nối/đổi cấu hình Cloudflare D1, thông tin Kho đề & Máy chủ và Nhật ký hoạt động (Audit Log) có ô tìm kiếm & lọc sự kiện.
+
 ## [2.13.0] - 2026-12-24
 
 - **Bảo Mật 2 Lớp Admin (Authenticator 2FA) & Kho Prompt Gen Đề AI ([`admin-totp.server.ts`](src/lib/admin-totp.server.ts), [`AdminTwoFactorModal.tsx`](src/components/admin/AdminTwoFactorModal.tsx), [`AdminAiPromptPanel.tsx`](src/components/admin/AdminAiPromptPanel.tsx))**:

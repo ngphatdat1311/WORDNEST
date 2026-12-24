@@ -25,6 +25,7 @@ export async function PATCH(
       displayName?: string;
       role?: UserRole;
       disabled?: boolean;
+      mustChangePassword?: boolean;
       newPassword?: string;
     } | null = null;
     try {
@@ -40,6 +41,7 @@ export async function PATCH(
       displayName: body?.displayName,
       role: body?.role,
       disabled: body?.disabled,
+      mustChangePassword: body?.mustChangePassword,
       newPassword: body?.newPassword,
     });
     return NextResponse.json({ ok: true, user: toPublicUser(updated) }, { headers: PRIVATE_NO_STORE_HEADERS });
