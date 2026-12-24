@@ -104,40 +104,47 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
     assert.equal(mergedSame.byteLength, a.byteLength + b.byteLength);
   });
 
-  it('defaults to Emma (#4 female VI) + Ava (#2 female EN) and forcibly migrates legacy Brian (#3) sessions & cloud backups', () => {
-    assert.equal(DEFAULT_TUTOR_VOICE_ID, 'hybrid-emma-vi-ava-en');
+  it('defaults to Cô My (Hoài My Tươi Sáng +5Hz VI) + Ava (-10% EN slower than VI) and forcibly migrates legacy sessions & cloud backups', () => {
+    assert.equal(DEFAULT_TUTOR_VOICE_ID, 'hybrid-hoaimy-bright-vi-ava-en');
     const preset = findTutorVoicePreset(DEFAULT_TUTOR_VOICE_ID);
-    assert.equal(preset.viVoiceId, 'en-US-EmmaMultilingualNeural');
+    assert.equal(preset.viVoiceId, 'vi-VN-HoaiMyNeural');
+    assert.equal(preset.viPitchHz, 5);
     assert.equal(preset.enVoiceId, 'en-US-AvaMultilingualNeural');
-    assert.equal(preset.switchPauseMs, 72);
-    assert.ok(preset.defaultRateOffset >= 14, 'Default Vietnamese speaking cadence should be brisk and natural');
+    assert.equal(preset.switchPauseMs, 85);
+    assert.equal(preset.defaultRateOffset, 14);
+    assert.equal(preset.enRateOffset, -10);
+    assert.ok(
+      (preset.enRateOffset ?? 0) < preset.defaultRateOffset,
+      'English speaking rate must be slower and clearer than Vietnamese'
+    );
 
-    // Existing v2.11.1 localStorage session stuck on Brian (#3 male) MUST migrate to Emma (#4 female) + Ava (#2 female)
-    const migrated = migrateTeacherSettingsVoice({
-      tutorVoiceId: 'hybrid-brian-vi-ava-en',
-      voiceEnabled: true,
-      voicePresetV28: true,
-    });
-    assert.equal(migrated.tutorVoiceId, 'hybrid-emma-vi-ava-en');
-    assert.equal(migrated.voiceEnabled, true);
-    assert.equal(migrated.voicePresetV2113, true);
-
-    // Post-migration manual choice is respected
-    const manualChoice = migrateTeacherSettingsVoice({
-      tutorVoiceId: 'en-US-AndrewMultilingualNeural',
+    // Existing v2.13.4 localStorage session on Emma MUST migrate once to Cô My (Hoài My Tươi Sáng)
+    const migratedFromEmma = migrateTeacherSettingsVoice({
+      tutorVoiceId: 'hybrid-emma-vi-ava-en',
       voiceEnabled: true,
       voicePresetV2113: true,
     });
-    assert.equal(manualChoice.tutorVoiceId, 'en-US-AndrewMultilingualNeural');
+    assert.equal(migratedFromEmma.tutorVoiceId, 'hybrid-hoaimy-bright-vi-ava-en');
+    assert.equal(migratedFromEmma.voiceEnabled, true);
+    assert.equal(migratedFromEmma.voicePresetV2135, true);
 
-    // Old Cloudflare D1 backup holding hybrid-brian-vi-ava-en must NEVER revert a migrated user back to Brian
+    // Post-migration manual choice is respected
+    const manualChoice = migrateTeacherSettingsVoice({
+      tutorVoiceId: 'hybrid-hoaimy-warm-vi-ava-en',
+      voiceEnabled: true,
+      voicePresetV2113: true,
+      voicePresetV2135: true,
+    });
+    assert.equal(manualChoice.tutorVoiceId, 'hybrid-hoaimy-warm-vi-ava-en');
+
+    // Old Cloudflare D1 backup holding hybrid-brian-vi-ava-en or hybrid-emma-vi-ava-en must migrate to Cô My
     const mergedBackup = mergeWordNestBackups(
       {
-        version: '2.8.2',
+        version: '2.13.4',
         exportedAt: new Date().toISOString(),
         words: [],
         folders: [],
-        teacherSettings: { tutorVoiceId: 'hybrid-brian-vi-ava-en' },
+        teacherSettings: { tutorVoiceId: 'hybrid-emma-vi-ava-en', voicePresetV2113: true },
       },
       {
         version: '2.8.2',
@@ -147,8 +154,8 @@ describe('Board-vs-Voice Stream Parser (<reply> + <voice>)', () => {
         teacherSettings: { tutorVoiceId: 'hybrid-brian-vi-ava-en' },
       }
     );
-    assert.equal(mergedBackup.teacherSettings?.tutorVoiceId, 'hybrid-emma-vi-ava-en');
-    assert.equal(mergedBackup.teacherSettings?.voicePresetV2113, true);
+    assert.equal(mergedBackup.teacherSettings?.tutorVoiceId, 'hybrid-hoaimy-bright-vi-ava-en');
+    assert.equal(mergedBackup.teacherSettings?.voicePresetV2135, true);
   });
 
   it('normalizes grammar shorthand, drops dangling particles after <en>, trims dead MPEG-2 padding, and never splits inside <en>', () => {

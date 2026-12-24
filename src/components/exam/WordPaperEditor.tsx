@@ -1286,7 +1286,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
           <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
-            <span>Đánh dấu &amp; Ghi chú trên bài ({annotations.length}) · Thầy Tấn Tài đang thấy tất cả</span>
+            <span>Đánh dấu &amp; Ghi chú trên bài ({annotations.length}) · Cô My đang thấy tất cả</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1346,7 +1346,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     className="text-[10px] font-bold px-1.5 py-0.5 rounded hover:opacity-85 cursor-pointer"
                     style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
-                    Hỏi thầy
+                    Hỏi Cô My
                   </button>
                 )}
                 <button
@@ -1429,7 +1429,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                   setFloatMenu((prev) => (prev ? { ...prev, showNoteInput: !prev.showNoteInput } : null))
                 }
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
-                title="Gắn ghi chú bên lề (Thầy Tấn Tài sẽ đọc được)"
+                title="Gắn ghi chú bên lề (Cô My sẽ đọc được)"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
                 Note
@@ -1460,7 +1460,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <Sparkles className="w-3 h-3" />
-                  Hỏi thầy
+                  Hỏi Cô My
                 </button>
               )}
             </div>
@@ -1477,7 +1477,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                       applyFormatToRange('note', activeHlColor, noteInput);
                     }
                   }}
-                  placeholder="Ghi chú của bạn (Thầy Tấn Tài thấy ngay)..."
+                  placeholder="Ghi chú của bạn (Cô My thấy ngay)..."
                   className="flex-1 min-w-[200px] px-2 py-1 rounded-lg border text-[11px] outline-none"
                   style={{
                     borderColor: 'var(--border)',

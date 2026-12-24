@@ -1498,7 +1498,7 @@ export const PdfExamViewer = React.memo(
         {/* Top Misclick-Proof Answer Bar (placed right below Toolbar, away from OS Taskbar!) */}
         {interactiveExam && <PdfInlineAnswerDock controls={interactiveExam} />}
 
-        {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Thầy Tấn Tài just marked! */}
+        {/* Live AI Teacher Marks Navigator Strip — always visible so student knows exactly what Cô My just marked! */}
         {teacherResolved.summary.length > 0 && (
           <div
             data-teacher-marks-bar="true"
@@ -1514,7 +1514,7 @@ export const PdfExamViewer = React.memo(
                 style={{ color: '#92400E' }}
               >
                 <PenTool className="w-3 h-3" />
-                Thầy Tấn Tài đã đánh dấu ({teacherResolved.summary.length}):
+                Cô My đã đánh dấu ({teacherResolved.summary.length}):
               </span>
               {teacherResolved.summary.map((item) => {
                 const pal = HIGHLIGHT_FILL[item.focus.color];
@@ -1550,7 +1550,7 @@ export const PdfExamViewer = React.memo(
                 onClick={onClearTeacherMarks}
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer shrink-0"
                 style={{ backgroundColor: 'rgba(17,24,39,0.08)', color: '#374151' }}
-                title="Xóa các nét bút của Thầy Tấn Tài trên đề"
+                title="Xóa các nét bút của Cô My trên đề"
               >
                 <X className="w-3 h-3" />
                 Xóa dấu
@@ -1847,7 +1847,7 @@ export const PdfExamViewer = React.memo(
                       );
                     })}
 
-                    {/* Scanned / Unmatched Quote Callout Banner so student ALWAYS sees Thầy Tấn Tài's note on the page */}
+                    {/* Scanned / Unmatched Quote Callout Banner so student ALWAYS sees Cô My's note on the page */}
                     {pageTeacherUnmatched.length > 0 && (
                       <div className="absolute top-2.5 left-2.5 right-2.5 z-20 space-y-1.5 pointer-events-none">
                         {pageTeacherUnmatched.map(({ focus }) => {
@@ -1872,7 +1872,7 @@ export const PdfExamViewer = React.memo(
                                 style={{ color: palette.border }}
                               >
                                 <PenTool className="w-3 h-3" />
-                                {focus.label || 'Thầy Tấn Tài chỉ điểm trên trang này'}
+                                {focus.label || 'Cô My chỉ điểm trên trang này'}
                               </div>
                               {focus.quote && (
                                 <p className="text-[11px] font-medium text-neutral-900 line-clamp-2">

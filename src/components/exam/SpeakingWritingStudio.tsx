@@ -313,7 +313,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   const handleEvaluateSpeaking = async () => {
     if (!recordedBlob && !spDraftText.trim()) {
-      showToast('Hãy bấm Micro trả lời (hoặc gõ nháp) trước khi nhờ Thầy Tấn Tài chấm nhé!', 'default');
+      showToast('Hãy bấm Micro trả lời (hoặc gõ nháp) trước khi nhờ Cô My chấm nhé!', 'default');
       return;
     }
     abortRef.current?.abort();
@@ -368,7 +368,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   const handleEvaluateWriting = async () => {
     if (essayWordCount < 15) {
-      showToast('Viết tối thiểu 15 từ để Thầy Tấn Tài chấm & sửa từng câu cho bạn nhé!', 'default');
+      showToast('Viết tối thiểu 15 từ để Cô My chấm & sửa từng câu cho bạn nhé!', 'default');
       return;
     }
     abortRef.current?.abort();
@@ -431,7 +431,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           </button>
           <div>
             <h1 className="font-serif-display text-lg sm:text-xl font-bold">
-              Kèm 1-1 IELTS Speaking &amp; Writing cùng Thầy Tấn Tài
+              Kèm 1-1 IELTS Speaking &amp; Writing cùng Cô My
             </h1>
             <p className="text-xs" style={{ color: 'var(--text3)' }}>
               Nghe âm thanh thật chấm phát âm · Chấm chuẩn 4 tiêu chí IELTS · Nâng cấp câu trả lời Band 8.0+
@@ -570,14 +570,14 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
-                {spLoading ? 'Thầy Tấn Tài đang nghe & chấm...' : 'Gửi Thầy Tấn Tài chấm Band'}
+                {spLoading ? 'Cô My đang nghe & chấm...' : 'Gửi Cô My chấm Band'}
               </button>
             </div>
 
             {recordedUrl && (
               <div className="rounded-2xl p-3 border space-y-1.5" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}>
                 <div className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
-                  Bản thu âm của bạn ({recordSec}s) — Thầy Tấn Tài sẽ nghe trực tiếp file này:
+                  Bản thu âm của bạn ({recordSec}s) — Cô My sẽ nghe trực tiếp file này:
                 </div>
                 <audio controls src={recordedUrl} className="w-full h-9" />
               </div>
@@ -598,7 +598,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             </div>
           </div>
 
-          {/* Right: Thầy Tấn Tài Speaking Band Scorecard & Feedback */}
+          {/* Right: Cô My Speaking Band Scorecard & Feedback */}
           <div
             className="lg:col-span-6 rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -610,7 +610,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   Phòng chấm IELTS Speaking 1-1
                 </div>
                 <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Bấm <strong>Micro</strong> trả lời tự nhiên trong 30–90 giây rồi gửi. Thầy Tấn Tài sẽ nghe trực tiếp giọng nói của bạn để chấm 4 tiêu chí IELTS, chỉ lỗi phát âm/âm cuối và nâng cấp câu trả lời lên Band 8.0+.
+                  Bấm <strong>Micro</strong> trả lời tự nhiên trong 30–90 giây rồi gửi. Cô My sẽ nghe trực tiếp giọng nói của bạn để chấm 4 tiêu chí IELTS, chỉ lỗi phát âm/âm cuối và nâng cấp câu trả lời lên Band 8.0+.
                 </p>
               </div>
             ) : (
@@ -651,7 +651,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 >
                   <div className="font-bold text-[11px]" style={{ color: 'var(--teal-text)' }}>
-                    Nhận xét trực tiếp của Thầy Tấn Tài:
+                    Nhận xét trực tiếp của Cô My:
                   </div>
                   <p>{stripSpeechMarkup(spResult.mentorReplyVi)}</p>
                 </div>
@@ -788,7 +788,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 rows={11}
                 value={essay}
                 onChange={(e) => setEssay(e.target.value)}
-                placeholder="Viết bài luận (hoặc 1 đoạn thân bài để Thầy Tấn Tài sửa chi tiết)..."
+                placeholder="Viết bài luận (hoặc 1 đoạn thân bài để Cô My sửa chi tiết)..."
                 className="w-full rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed outline-none"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
               />
@@ -802,7 +802,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               style={{ backgroundColor: '#1E5648' }}
             >
               {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GraduationCap className="w-4 h-4" />}
-              {wrLoading ? 'Thầy Tấn Tài đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Thầy Tấn Tài'}
+              {wrLoading ? 'Cô My đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Cô My'}
             </button>
           </div>
 
@@ -818,7 +818,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   Phòng chấm &amp; nâng cấp IELTS Writing 1-1
                 </div>
                 <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Viết thử 1 đoạn hoặc nguyên bài ở khung bên trái. Thầy Tấn Tài sẽ chấm 4 tiêu chí (TR, CC, LR, GRA), chỉ từng câu lỗi kèm bản sửa Band 8.0+ và giải thích chi tiết từng lỗi diễn đạt.
+                  Viết thử 1 đoạn hoặc nguyên bài ở khung bên trái. Cô My sẽ chấm 4 tiêu chí (TR, CC, LR, GRA), chỉ từng câu lỗi kèm bản sửa Band 8.0+ và giải thích chi tiết từng lỗi diễn đạt.
                 </p>
               </div>
             ) : (
@@ -859,7 +859,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 >
                   <div className="font-bold text-[11px] mb-1" style={{ color: 'var(--teal-text)' }}>
-                    Nhận xét tổng quan của Thầy Tấn Tài:
+                    Nhận xét tổng quan của Cô My:
                   </div>
                   {stripSpeechMarkup(wrResult.mentorReplyVi)}
                 </div>

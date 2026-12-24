@@ -22,34 +22,35 @@ export interface TeacherPersonaMeta {
   systemTonePrompt: string;
 }
 
-const TAN_TAI_PERSONA: TeacherPersonaMeta = {
+const CO_MY_PERSONA: TeacherPersonaMeta = {
   id: 'minh',
-  name: 'Thầy Tấn Tài',
+  name: 'Cô My',
   roleVi: 'Mentor IELTS / TOEIC Thực Chiến (1-1 Trực Tiếp)',
   taglineVi: 'Trò chuyện tự nhiên như ngồi kèm đối diện, soi bẫy nhanh, không văn mẫu',
-  viVoice: 'en-US-AndrewMultilingualNeural',
-  enVoice: 'en-US-AndrewMultilingualNeural',
+  viVoice: 'vi-VN-HoaiMyNeural',
+  enVoice: 'en-US-AvaMultilingualNeural',
   accentColor: '#1E5648',
   bgTint: '#E2F1EC',
   greetingVi:
-    'Rồi chào bạn nha! Hôm nay mình ngồi đây làm chung bộ đề này luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc gõ trực tiếp với mình, mình gỡ cùng bạn ha!',
+    'Rồi chào bạn nha! Hôm nay cô My ngồi đây làm chung bộ đề này với bạn luôn. Đang làm câu nào thấy cấn hay phân vân giữa hai đáp án, cứ bôi đen trên đề hoặc gõ trực tiếp, cô gỡ cùng bạn ha!',
   systemTonePrompt:
-    'Bạn là Thầy Tấn Tài — giảng viên IELTS 8.5 / TOEIC 990 kèm 1-1 trực tiếp, ấm áp, tận tâm và sắc bén. Xưng "mình" hoặc "thầy", gọi học viên là "bạn". Giảng sâu sắc, rõ bản chất từng phương án và có cảm giác như thầy ngồi ngay bên cạnh chỉ bài thật, không văn mẫu máy móc.',
+    'Bạn là Cô My — giảng viên IELTS 8.5 / TOEIC 990 kèm 1-1 trực tiếp, ấm áp, tận tâm và sắc bén. Xưng "cô" hoặc "mình", gọi học viên là "bạn". Giảng sâu sắc, rõ bản chất từng phương án và có cảm giác như cô ngồi ngay bên cạnh chỉ bài thật, không văn mẫu máy móc.',
 };
 
 export const TEACHER_PERSONAS: Record<TeacherPersonaId, TeacherPersonaMeta> = {
-  mai: TAN_TAI_PERSONA,
-  minh: TAN_TAI_PERSONA,
-  alex: TAN_TAI_PERSONA,
+  mai: CO_MY_PERSONA,
+  minh: CO_MY_PERSONA,
+  alex: CO_MY_PERSONA,
 };
 
 export const DEFAULT_TEACHER_SETTINGS: TeacherSettings = {
   companionLevel: 'gentle',
   persona: 'minh',
-  voiceId: 'namminh_vi',
-  tutorVoiceId: 'hybrid-emma-vi-ava-en',
+  voiceId: 'hoaimy_vi',
+  tutorVoiceId: 'hybrid-hoaimy-bright-vi-ava-en',
   voicePresetV28: true,
   voicePresetV2113: true,
+  voicePresetV2135: true,
   vieneuVoice: 'Adam',
   voiceEnabled: true,
   voiceRate: 1.0,
@@ -1229,7 +1230,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: huyTip,
-        replyChips: ['Thầy chỉ mình vùng dẫn chứng đi', 'Câu này có bẫy gì không thầy?', 'Để mình tự làm thử'],
+        replyChips: ['Cô chỉ mình vùng dẫn chứng đi', 'Câu này có bẫy gì không cô?', 'Để mình tự làm thử'],
       };
     }
     if (question.trapQuote) {
@@ -1246,7 +1247,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: tip,
-        replyChips: ['Gài chỗ nào vậy thầy?', 'À mình thấy rồi!', 'Chữa kỹ câu này đi'],
+        replyChips: ['Gài chỗ nào vậy cô?', 'À mình thấy rồi!', 'Chữa kỹ câu này đi'],
       };
     }
     return { actions: [], summaryText: '', replyChips: [] };
@@ -1273,7 +1274,7 @@ export function buildOfflineTeachingActions(params: {
     return {
       actions,
       summaryText: text,
-      replyChips: ['À mình hiểu hướng rồi!', 'Vẫn hơi cấn, giải thích thêm đi thầy', 'Chốt đáp án luôn đi'],
+      replyChips: ['À mình hiểu hướng rồi!', 'Vẫn hơi cấn, giải thích thêm đi cô', 'Chốt đáp án luôn đi'],
     };
   }
 
@@ -1286,7 +1287,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: discuss,
-        replyChips: ['Thầy đọc đề phân tích giúp mình!', 'Mình chỉ đang phân vân thôi'],
+        replyChips: ['Cô đọc đề phân tích giúp mình!', 'Mình chỉ đang phân vân thôi'],
       };
     }
 
@@ -1303,7 +1304,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: praise,
-        replyChips: ['Nói kỹ hơn lý do đi thầy', 'Ok chốt, qua câu tiếp!'],
+        replyChips: ['Nói kỹ hơn lý do đi cô', 'Ok chốt, qua câu tiếp!'],
       };
     }
 
@@ -1331,7 +1332,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: nudge,
-        replyChips: ['À mình thấy bẫy rồi, để chọn lại!', 'Ủa sao lại sai vậy thầy?', 'Thầy chốt đáp án luôn đi'],
+        replyChips: ['À mình thấy bẫy rồi, để chọn lại!', 'Ủa sao lại sai vậy cô?', 'Cô chốt đáp án luôn đi'],
       };
     }
   }
@@ -1361,7 +1362,7 @@ export function buildOfflineTeachingActions(params: {
     // 1. Greeting / acknowledgement / social chat
     const isPureGreeting =
       Boolean(msg) &&
-      /^(chào|hello|hi|hey|alo|thầy ơi|ê thầy|cảm ơn|cam on|thanks|thank you|ok|oke|okay|được rồi|hiểu rồi|rõ rồi|tuyệt|hay quá|sang câu sau|qua câu tiếp)\b/i.test(
+      /^(chào|hello|hi|hey|alo|cô ơi|cô my ơi|thầy ơi|ê cô|ê thầy|cảm ơn|cam on|thanks|thank you|ok|oke|okay|được rồi|hiểu rồi|rõ rồi|tuyệt|hay quá|sang câu sau|qua câu tiếp)\b/i.test(
         msgLower
       ) && msg.length <= 45;
     if (isPureGreeting) {
@@ -1404,7 +1405,7 @@ export function buildOfflineTeachingActions(params: {
             `• **Passage 1 (Câu 1–13 · ~15 phút):** Dễ nhất, tập trung ăn trọn điểm bằng Scanning từ khóa (tên riêng, năm, con số).`,
             `• **Passage 2 (Câu 14–26 · ~20 phút):** Độ khó trung bình — ưu tiên làm Gap Fill / MCQ trước, Matching Headings làm sau khi đã đọc lướt.`,
             `• **Passage 3 (Câu 27–40 · ~25 phút):** Học thuật sâu nhất — chú ý bẫy cực đoan (\`all\`, \`only\`, \`never\`) ở câu TFNG / YNNG.`,
-            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Bấm nút Cài đặt AI ở góc trên phải để gắn Gemini API Key miễn phí cho Thầy trả lời tự do mọi câu hỏi nhé!)*`,
+            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Bấm nút Cài đặt AI ở góc trên phải để gắn Gemini API Key miễn phí cho Cô My trả lời tự do mọi câu hỏi nhé!)*`,
           ].join('\n\n')
         : isListening
           ? [
@@ -1413,14 +1414,14 @@ export function buildOfflineTeachingActions(params: {
               `• **Part 2 (Câu 7–31 · ~9 phút):** Hỏi–Đáp 3 lựa chọn (A/B/C) — bắt ngay từ để hỏi đầu câu (\`Who/Where/When/Why/How\`), cẩn thận bẫy lặp từ đồng âm.`,
               `• **Part 3 (Câu 32–70 · ~17 phút):** 13 đoạn hội thoại (3 câu/đoạn) — **tận dụng thời gian đọc Directions & khoảng nghỉ 8 giây để đọc trước 3 câu hỏi tiếp theo!**`,
               `• **Part 4 (Câu 71–100 · ~16 phút):** 10 bài nói ngắn (3 câu/bài) — áp dụng y hệt kỹ thuật đọc trước câu hỏi và bắt từ paraphrase.`,
-              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Thầy trò chuyện AI đầy đủ nhé!)*`,
+              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Cô My trò chuyện AI đầy đủ nhé!)*`,
             ].join('\n\n')
           : [
               `📖 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút):`,
               `• **Part 5 (Câu 101–130 · 10–12 phút):** 30 câu Ngữ pháp & Từ vựng — trung bình ~20 giây/câu; câu từ loại nhìn 4 đáp án chốt trong 5 giây.`,
               `• **Part 6 (Câu 131–146 · 8–10 phút):** 4 bài điền đoạn văn — đọc cả câu trước & sau chỗ trống, đặc biệt là 4 câu điền cả câu.`,
               `• **Part 7 (Câu 147–200 · 53–55 phút):** 54 câu Đọc hiểu (đoạn đơn → đoạn đôi → đoạn ba) — trung bình ~1 phút/câu; đọc câu hỏi trước rồi Scan từ khóa trong bài.`,
-              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Thầy phân tích sâu từng câu nhé!)*`,
+              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Cô My phân tích sâu từng câu nhé!)*`,
             ].join('\n\n');
 
       actions.push({ type: 'speak', text: overviewReply });
@@ -1429,7 +1430,7 @@ export function buildOfflineTeachingActions(params: {
         summaryText: overviewReply,
         replyChips: [
           'Mẹo ăn điểm nhanh Part 1–2',
-          'Bắt đầu làm câu 1 luôn thầy!',
+          'Bắt đầu làm câu 1 luôn cô!',
           'Dịch câu hỏi giúp mình',
         ],
       };
@@ -1457,7 +1458,7 @@ export function buildOfflineTeachingActions(params: {
         return {
           actions,
           summaryText: reply,
-          replyChips: ['À hiểu nghĩa rồi!', 'Dịch luôn cả câu hỏi đi thầy', 'Chốt đáp án câu này'],
+          replyChips: ['À hiểu nghĩa rồi!', 'Dịch luôn cả câu hỏi đi cô', 'Chốt đáp án câu này'],
         };
       }
       if (translatedTerm?.term && translatedTerm.vi) {
@@ -1466,7 +1467,7 @@ export function buildOfflineTeachingActions(params: {
         return {
           actions,
           summaryText: reply,
-          replyChips: ['Dịch cả câu dẫn chứng đi thầy', 'Chốt đáp án luôn đi'],
+          replyChips: ['Dịch cả câu dẫn chứng đi cô', 'Chốt đáp án luôn đi'],
         };
       }
       const fallbackVocab = question.trapQuote || question.evidenceQuote;
@@ -1516,7 +1517,7 @@ export function buildOfflineTeachingActions(params: {
       return {
         actions,
         summaryText: reply,
-        replyChips: ['À mình thấy rồi!', 'Chỉ rõ bẫy câu này đi thầy', 'Chốt đáp án luôn đi'],
+        replyChips: ['À mình thấy rồi!', 'Chỉ rõ bẫy câu này đi cô', 'Chốt đáp án luôn đi'],
       };
     }
 
@@ -1548,7 +1549,7 @@ export function buildOfflineTeachingActions(params: {
         return {
           actions,
           summaryText: reply,
-          replyChips: ['Thử áp vào câu này đi thầy', 'Chốt đáp án luôn cho mình'],
+          replyChips: ['Thử áp vào câu này đi cô', 'Chốt đáp án luôn cho mình'],
         };
       }
     }
@@ -1628,14 +1629,14 @@ export function buildOfflineTeachingActions(params: {
               `🔍 ${question.socraticHintVi}`,
               question.evidenceQuote ? `🟡 **Vùng dẫn chứng tô vàng:** "${question.evidenceQuote}"` : '',
               question.trapQuote ? `🔴 **Cụm dễ dính bẫy gạch đỏ:** "${question.trapQuote}"` : '',
-              `👉 Bạn đọc kỹ vị trí thầy vừa gạch trên đề rồi thử chọn đáp án xem nhé!`,
+              `👉 Bạn đọc kỹ vị trí cô vừa gạch trên đề rồi thử chọn đáp án xem nhé!`,
             ]
               .filter(Boolean)
               .join('\n\n')
           : [
               `📍 **Gợi ý nhanh Câu ${question.number}** *(đang ở chế độ Offline)*:`,
               `🔍 ${question.socraticHintVi}`,
-              `💡 Hiện Thầy đang chạy chế độ **Offline** (chưa kết nối AI) nên chỉ hỗ trợ giới thiệu cấu trúc đề, phân bổ thời gian, tra từ & dịch câu cơ bản. Bạn bấm nút **🟠 Offline** ở góc trên phải để gắn **Gemini API Key miễn phí** (hoặc bật Antigravity Local) — lúc đó Thầy sẽ đọc toàn bộ đề và trò chuyện tự do 100% nhé!`,
+              `💡 Hiện Cô My đang chạy chế độ **Offline** (chưa kết nối AI) nên chỉ hỗ trợ giới thiệu cấu trúc đề, phân bổ thời gian, tra từ & dịch câu cơ bản. Bạn bấm nút **🟠 Offline** ở góc trên phải để gắn **Gemini API Key miễn phí** (hoặc bật Antigravity Local) — lúc đó Cô My sẽ đọc toàn bộ đề và trò chuyện tự do 100% nhé!`,
             ].join('\n\n');
         actions.push({ type: 'speak', text: hint });
         return {
@@ -1682,8 +1683,8 @@ export function buildOfflineTeachingActions(params: {
   if (question.hasAnswerKey === false || !question.correctAnswer.trim()) {
     actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'thinking' });
     const unkeyedOffline = [
-      `⚠️ **Thầy đang ở chế độ Offline (chưa kết nối AI)** và bộ đề này chưa có đáp án tĩnh cho Câu ${question.number}.`,
-      `🔑 Để Thầy đọc trực tiếp đề thi / đoạn bạn vừa bôi đen rồi giải thích, dịch nghĩa và phân tích đáp án chính xác:`,
+      `⚠️ **Cô My đang ở chế độ Offline (chưa kết nối AI)** và bộ đề này chưa có đáp án tĩnh cho Câu ${question.number}.`,
+      `🔑 Để Cô My đọc trực tiếp đề thi / đoạn bạn vừa bôi đen rồi giải thích, dịch nghĩa và phân tích đáp án chính xác:`,
       `• **Bước 1:** Bấm vào nút **🟠 Offline** ở góc trên bên phải khung chat này.`,
       `• **Bước 2:** Dán **Gemini API Key** (miễn phí tại Google AI Studio) hoặc kết nối Antigravity Local → đèn chuyển sang xanh/dương là chat AI tự do 100% nhé!`,
     ].join('\n\n');

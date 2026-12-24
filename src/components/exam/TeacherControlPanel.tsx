@@ -45,13 +45,13 @@ const COMPANION_LEVELS: Array<{
   {
     id: 'silent',
     title: 'Im lặng tuyệt đối',
-    desc: 'Thu gọn thầy vào nút tròn góc dưới phải, không tự nhắn gợi ý — tập trung 100% như phòng thi.',
+    desc: 'Thu gọn cô My vào nút tròn góc dưới phải, không tự nhắn gợi ý — tập trung 100% như phòng thi.',
     icon: BellOff,
   },
   {
     id: 'on_demand',
     title: 'Chỉ trả lời khi em hỏi',
-    desc: 'Thầy ngồi yên quan sát bàn học, chỉ gạch đề & giải thích chi tiết khi em bấm mở ô chat hỏi.',
+    desc: 'Cô My ngồi yên quan sát bàn học, chỉ gạch đề & giải thích chi tiết khi bạn bấm mở ô chat hỏi.',
     icon: Hand,
   },
   {
@@ -204,7 +204,7 @@ export function TeacherControlPanel({
           {/* 1. 4-Level Companion Control */}
           <div className="space-y-2.5">
             <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-              1. Mức độ chủ động của Thầy Tấn Tài trong lúc làm bài
+              1. Mức độ chủ động của Cô My trong lúc làm bài
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {COMPANION_LEVELS.map((lvl) => {
@@ -247,7 +247,7 @@ export function TeacherControlPanel({
                     Tự động gạch chân &amp; tô sáng đề
                   </span>
                   <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
-                    Thầy tự tô nhẹ dẫn chứng ngay trên văn bản đề LaTeX (không ghim lên PDF)
+                    Cô My tự tô nhẹ dẫn chứng ngay trên văn bản đề LaTeX (không ghim lên PDF)
                   </span>
                 </span>
                 <input
@@ -345,7 +345,7 @@ export function TeacherControlPanel({
               <div>
                 <div className="text-xs font-semibold flex items-center gap-1.5">
                   <Volume2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                  Giọng giảng trực tiếp (Mặc định: Emma tiếng Việt + Ava tiếng Anh)
+                  Giọng giảng Cô My (Mặc định: Hoài My Tươi Sáng · Việt + Ava · Anh chậm)
                 </div>
                 <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
                   Tự ngắt nhịp nhẹ khi chuyển Việt ↔ Anh. Giảng nói đồng thời khi bảng ghi hiện ra — không đọc lại bảng chat.

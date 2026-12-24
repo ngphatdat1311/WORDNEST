@@ -392,10 +392,10 @@ export function OnboardingWizard({ open, onClose }: OnboardingWizardProps) {
                   >
                     <div className="flex items-center gap-2 font-semibold text-sm">
                       <GraduationCap className="w-4 h-4 shrink-0" />
-                      Luyện Đề &amp; Thầy AI 1-1
+                      Luyện Đề &amp; Cô My AI 1-1
                     </div>
                     <p className="text-xs opacity-90 leading-relaxed">
-                      Thầy Tấn Tài kèm trực tiếp IELTS/TOEIC, Speaking &amp; Writing bằng giọng song ngữ.
+                      Cô My kèm trực tiếp IELTS/TOEIC, Speaking &amp; Writing bằng giọng song ngữ.
                     </p>
                   </button>
 

@@ -181,6 +181,7 @@ export interface TeacherSettings {
   tutorVoiceId?: string;
   voicePresetV28?: boolean;
   voicePresetV2113?: boolean;
+  voicePresetV2135?: boolean;
   vieneuVoice?: string;
   voiceEnabled: boolean;
   voiceRate: number; // 0.85..1.25

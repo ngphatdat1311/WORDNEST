@@ -1054,7 +1054,12 @@ export const useWordNestStore = create<WordNestState>()(
 
       updateTeacherSettings: (patch) => {
         set((s) => ({
-          teacherSettings: { ...s.teacherSettings, ...patch, voicePresetV2113: true },
+          teacherSettings: {
+            ...s.teacherSettings,
+            ...patch,
+            voicePresetV2113: true,
+            voicePresetV2135: true,
+          },
         }));
       },
 

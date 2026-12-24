@@ -7,7 +7,7 @@
 Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi mới** (TOEIC / IELTS), AI trong phiên phải **tự động thực hiện trọn gói từ đầu đến cuối** (không hỏi vòng vo, không tạo tool upload cho người dùng cuối):
 
 1. **Không dùng API Gemini để gen đề:**
-   - API Gemini **chỉ** dùng cho **Thầy Tấn Tài** chat và chỉ bài 1-1 trong phòng thi.
+   - API Gemini **chỉ** dùng cho **Cô My** chat và chỉ bài 1-1 trong phòng thi.
    - Toàn bộ đề LaTeX (`.tex`), tách từng Test lẻ, cắt ảnh bìa sách thật, và nạp Transcript Listening theo mốc giờ đều do **chính AI (Antigravity) trong phiên tự xử lý offline và nạp tĩnh vào mã nguồn**.
 2. **Tách từng Test riêng & Soạn LaTeX chuẩn (`public/exams-latex/<id>.tex`):**
    - Nếu 1 cuốn sách có nhiều đề (VD: 5 đề hoặc 10 đề), bắt buộc **tách riêng từng Test** (`Test 1`, `Test 2`, ..., `Test N`) và gom cùng `bookGroup` để trong Thư viện đề thi hiện **1 thẻ bìa sách + hàng nút chọn `Test 1..N`**.
@@ -19,7 +19,7 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
 4. **Audio phát liền mạch & Nạp sẵn Transcript theo mốc giờ (`public/exams-transcripts/<id>.json`):**
    - Đăng ký mọi Google Drive PDF/MP3 ID vào `ALLOWED_DRIVE_MEDIA` trong `src/lib/drive-exam-catalog.ts` (stream qua `/api/drive-media` chuẩn HTTP Range 206).
    - Audio Listening phát 1 lèo liên tục.
-   - Nạp sẵn Transcript JSON có mốc thời gian (`{ examId, totalDurationSec, segments: [{ qStart, qEnd, part, startSec, endSec, text }] }`) để khi đang phát tới bất kỳ mốc nào (VD: `14:30`), **Thầy Tấn Tài** biết ngay khúc đó đang nói gì mà không cần đợi gen.
+   - Nạp sẵn Transcript JSON có mốc thời gian (`{ examId, totalDurationSec, segments: [{ qStart, qEnd, part, startSec, endSec, text }] }`) để khi đang phát tới bất kỳ mốc nào (VD: `14:30`), **Cô My** biết ngay khúc đó đang nói gì mà không cần đợi gen.
 5. **Cập nhật phiên bản Kho Đề (tách riêng với phiên bản App):**
    - Tăng `catalogVersion`, `updatedAt`, `totalExams`, `highlights` đồng thời ở cả `src/lib/exam-catalog-version.ts` và `public/exams-manifest.json`.
 6. **Kiểm thử, Build, Commit & Push lên GitHub (`origin main`):**
@@ -29,7 +29,7 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
 
 ## 2. Quy Ước Cố Định Về Giáo Viên & Giao Diện
 
-- **Tên giáo viên:** Luôn là **Thầy Tấn Tài** (không dùng giọng nói TTS cho thầy; chỉ giữ giọng đọc từ vựng chuẩn Google Translate TTS tại `/api/tts`).
+- **Tên giáo viên & Giọng giảng:** Luôn là **Cô My** — giọng nữ mặc định **`hybrid-hoaimy-bright-vi-ava-en`** (Hoài My Tươi Sáng `+14%`, `+5Hz` tiếng Việt thuần rõ chữ + Ava Mỹ đọc chậm `-10%` cho tiếng Anh; lời giảng `<voice>` gọn vừa 4–5 câu ~20–30 giây), đồng thời giữ giọng đọc từ vựng chuẩn tại `/api/tts`.
 - **Quyền thêm/xóa đề:** Chỉ Admin (qua chat với Antigravity) mới thêm/xóa đề thư viện; **không** hiện nút upload PDF hay nút xóa trên đề thư viện cho người dùng cuối.
 - **Tài liệu chi tiết:** Xem thêm `docs/EXAM_INTEGRATION_GUIDE.md`.
 

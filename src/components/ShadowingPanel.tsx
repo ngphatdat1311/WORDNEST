@@ -454,7 +454,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       // Teacher TTS disabled per AGENTS.md (text-only coaching feedback)
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
-      if (mountedRef.current) setErrorMsg('Lỗi kết nối khi gửi audio cho Thầy Tấn Tài.');
+      if (mountedRef.current) setErrorMsg('Lỗi kết nối khi gửi audio cho Cô My.');
     } finally {
       if (mountedRef.current && aiAbortRef.current === controller) {
         aiAbortRef.current = null;
@@ -654,10 +654,10 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               onClick={() => void handleAskAiPronunciationCoach()}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               style={{ backgroundColor: '#1E5648' }}
-              title="Gửi file thu âm thật cho Thầy Tấn Tài nghe & chấm phát âm, nối âm, âm cuối"
+              title="Gửi file thu âm thật cho Cô My nghe & chấm phát âm, nối âm, âm cuối"
             >
               {aiCoaching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              {aiCoaching ? 'Thầy đang nghe...' : 'Thầy Tấn Tài chấm phát âm'}
+              {aiCoaching ? 'Cô đang nghe...' : 'Cô My chấm phát âm'}
             </button>
           </div>
         </div>
@@ -671,7 +671,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--teal-text)' }}>
               <Sparkles className="w-3.5 h-3.5" />
-              Thầy Tấn Tài chấm phát âm: {aiFeedback.score}/100
+              Cô My chấm phát âm: {aiFeedback.score}/100
             </span>
             <button
               type="button"

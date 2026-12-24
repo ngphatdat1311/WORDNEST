@@ -674,7 +674,7 @@ export function extractPlainTextFromLatex(source: string): string {
 }
 
 /**
- * Extracts a targeted plain-text window centered around `questionNumber` so Thầy Tấn Tài
+ * Extracts a targeted plain-text window centered around `questionNumber` so Cô My
  * always sees 100% of the active question AND its preceding reading passage/conversation
  * even in 270 KB TOEIC/IELTS .tex files (fixing the 76.2% blind-spot of .slice(0, 7200)!).
  */

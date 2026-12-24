@@ -441,7 +441,7 @@ function extractTeachingStateUpdate(
           quote: a.quote,
           color: a.color,
           kind: 'highlight',
-          label: a.label || 'Thầy Tấn Tài · Dẫn chứng',
+          label: a.label || 'Cô My · Dẫn chứng',
           anchorId: a.anchorId,
           questionNumber: parseFocusQuestionNumber(a.anchorId, a.label),
         });
@@ -463,7 +463,7 @@ function extractTeachingStateUpdate(
           quote: a.quote,
           color: a.color === 'blue' ? 'blue' : 'red',
           kind: 'underline',
-          label: 'Thầy Tấn Tài · Chú ý bẫy',
+          label: 'Cô My · Chú ý bẫy',
           anchorId: a.anchorId,
           questionNumber: parseFocusQuestionNumber(a.anchorId),
         });
@@ -564,7 +564,7 @@ export function ExamStudio({
   const words = useWordNestStore((s) => s.words);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
 
-  // Compact persistent Learner Profile fed to Thầy Tấn Tài so he remembers student weaknesses & FSRS leeches
+  // Compact persistent Learner Profile fed to Cô My so he remembers student weaknesses & FSRS leeches
   const learnerProfile = useMemo(() => {
     const leechWords = words
       .filter((w) => isLeechWord(w))
@@ -668,7 +668,7 @@ export function ExamStudio({
     };
   }, [exam.latexUrl, latexSource, isIeltsTextbookPdf]);
 
-  // Preload static Listening transcript text & timecoded segments so Thầy Tấn Tài immediately knows exact spoken lines at any timestamp (e.g. 14:30)!
+  // Preload static Listening transcript text & timecoded segments so Cô My immediately knows exact spoken lines at any timestamp (e.g. 14:30)!
   useEffect(() => {
     preloadedTranscriptRef.current = '';
     preloadedSegmentsRef.current = [];
@@ -705,7 +705,7 @@ export function ExamStudio({
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [userStruckOpts, setUserStruckOpts] = useState<Record<string, boolean>>({});
 
-  // Word & PDF annotations (both fed live into Thầy Tấn Tài's desk awareness!)
+  // Word & PDF annotations (both fed live into Cô My's desk awareness!)
   const pdfViewerRef = useRef<PdfExamViewerHandle | null>(null);
   const [pdfInfo, setPdfInfo] = useState<PdfExtractedInfo | null>(null);
   const [ocrPagesText] = useState<Record<number, string>>(
@@ -743,7 +743,7 @@ export function ExamStudio({
   } | null>(null);
   const [vocabImported, setVocabImported] = useState(false);
 
-  // Live AI Teacher state (Thầy Tấn Tài 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
+  // Live AI Teacher state (Cô My 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
   const persona = TEACHER_PERSONAS.minh;
   const [annotations, setAnnotations] = useState<PaperAnnotation[]>([]);
   const [theoryCard, setTheoryCard] = useState<ActiveTheoryCard | null>(null);
@@ -757,7 +757,7 @@ export function ExamStudio({
           {
             id: 'greet',
             role: 'teacher',
-            text: 'Chào bạn! Mình là Thầy Tấn Tài — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Thầy"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
+            text: 'Chào bạn! Mình là Cô My — trợ giảng kèm 1-1 ngay bên cạnh đề thi.\n\nBạn cứ làm bài bình thường, cần soi câu nào thì bấm **"Hỏi Cô My"** hoặc bôi đen chữ trên đề PDF/Word rồi bấm **"Hỏi AI"**, mình sẽ gạch dẫn chứng + từ bẫy trực tiếp lên đề và giải thích chi tiết ngay tại đây nhé!',
             replyChips: DEFAULT_STARTER_CHIPS,
             proactive: true,
             createdAt: new Date().toISOString(),
@@ -1257,7 +1257,7 @@ export function ExamStudio({
                 )}`
               : `[TRÍCH ĐOẠN TRANSCRIPT]:\n${fullTr.slice(0, 1800)}`;
         }
-        // Always include printed question stem/options alongside Listening transcript so Thầy sees both!
+        // Always include printed question stem/options alongside Listening transcript so Cô My sees both!
         const paperContext =
           ocrPagesText[currentPageNum] || pdfInfo?.pagesText?.[currentPageNum] || latexPlainText || '';
         const pageText = [transcriptExcerpt, paperContext].filter(Boolean).join('\n\n').slice(0, 7800);
@@ -1523,7 +1523,7 @@ export function ExamStudio({
 
         if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok || !data || !Array.isArray(data.actions)) {
-          showToast(data?.error || 'Thầy Tấn Tài tạm thời bận, bạn thử lại nhé.', 'error');
+          showToast(data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.', 'error');
           setAvatarEmotion('idle');
           return;
         }
@@ -1680,14 +1680,14 @@ export function ExamStudio({
   const handleAskTeacherSelection = useCallback(
     (payload: { page?: number; quote: string; note?: string }) => {
       if (mode === 'mock') {
-        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
+        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Cô My nhé!', 'default');
         return;
       }
       const userPrompt = payload.note
-        ? `Thầy ơi mình vừa đánh dấu đoạn "${payload.quote}" và ghi chú "${payload.note}". Theo thầy suy luận này ổn cho câu ${currentQuestion.number} không?`
-        : `Thầy ơi mình vừa bôi đen đoạn "${payload.quote}" trên đề. Chỗ này liên quan sao tới câu ${currentQuestion.number} vậy thầy?`;
+        ? `Cô ơi mình vừa đánh dấu đoạn "${payload.quote}" và ghi chú "${payload.note}". Theo cô suy luận này ổn cho câu ${currentQuestion.number} không?`
+        : `Cô ơi mình vừa bôi đen đoạn "${payload.quote}" trên đề. Chỗ này liên quan sao tới câu ${currentQuestion.number} vậy cô?`;
 
-      pushStudentAction(`Hỏi thầy về "${payload.quote.slice(0, 45)}"`);
+      pushStudentAction(`Hỏi Cô My về "${payload.quote.slice(0, 45)}"`);
       setMobilePane('sheet');
       setChatMessages((prev) => [
         ...prev,
@@ -1817,7 +1817,7 @@ export function ExamStudio({
 
       const wrapMsg = hasKeyed
         ? autoSubmitted
-          ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Thầy"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
+          ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Cô My"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
           : `🎉 **Hoàn thành bài làm!** Bạn đúng **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nMuốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó để xem dẫn chứng tô vàng & bẫy gạch đỏ ngay trên đề nhé!`
         : `✅ **Đã lưu phiếu trả lời (${summary.scoreLabel})!** Bấm vào câu nào bạn muốn chữa để mình phân tích trực tiếp trên đề nhé!`;
 
@@ -2039,7 +2039,7 @@ export function ExamStudio({
       const text = (overrideText ?? chatInput).trim();
       if (!text) return;
       if (mode === 'mock') {
-        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Thầy Tấn Tài nhé!', 'default');
+        showToast('Đang ở chế độ Thi Thử chuẩn — nộp bài để trò chuyện cùng Cô My nhé!', 'default');
         return;
       }
 
@@ -2114,7 +2114,7 @@ export function ExamStudio({
           ? ` (đang nghe ${listeningStateRef.current.trackTitle} ở mốc ${formatClock(listeningStateRef.current.currentSec)})`
           : '';
         handleSendStudentChat(
-          `Hướng dẫn chi tiết câu ${q.number}${audioNote}: khúc này trong đề/băng nghe nói gì và chọn đáp án nào vậy thầy?`,
+          `Hướng dẫn chi tiết câu ${q.number}${audioNote}: khúc này trong đề/băng nghe nói gì và chọn đáp án nào vậy cô?`,
           q
         );
       },
@@ -2215,7 +2215,7 @@ export function ExamStudio({
     // use MediaRecorder -> /api/tutor-stt (Gemini Bilingual VI+EN audio transcription)!
     if (!SpeechRec) {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Thầy Tấn Tài nhé!', 'default');
+        showToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Cô My nhé!', 'default');
         return;
       }
       try {
@@ -2303,7 +2303,7 @@ export function ExamStudio({
 
         setListeningMic(true);
         setAvatarEmotion('listening');
-        showToast('Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Thầy Tấn Tài!', 'default');
+        showToast('Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Cô My!', 'default');
         recorder.start();
       } catch {
         setListeningMic(false);
@@ -2588,7 +2588,7 @@ export function ExamStudio({
             <span className="text-xs" style={{ color: 'var(--text2)' }}>
               {attemptResult.summary.unkeyed ? (
                 <>
-                  Chưa có bộ đáp án tự chấm — mở PDF Đáp án hoặc hỏi Thầy Tấn Tài đối chiếu ·{' '}
+                  Chưa có bộ đáp án tự chấm — mở PDF Đáp án hoặc hỏi Cô My đối chiếu ·{' '}
                   {formatClock(attemptResult.summary.durationSec)}
                 </>
               ) : (
@@ -2666,7 +2666,7 @@ export function ExamStudio({
           }}
         >
           <MessageCircle className="w-3.5 h-3.5" />
-          Chat Thầy Tấn Tài ({answeredCount}/{exam.questions.length})
+          Chat Cô My ({answeredCount}/{exam.questions.length})
         </button>
       </div>
 
@@ -2776,7 +2776,7 @@ export function ExamStudio({
           />
         </div>
 
-        {/* RIGHT PANE: FULL-HEIGHT 1-ON-1 CHAT WITH THẦY TẤN TÀI (Answers ticked directly on Paper/PDF!) */}
+        {/* RIGHT PANE: FULL-HEIGHT 1-ON-1 CHAT WITH CÔ MY (Answers ticked directly on Paper/PDF!) */}
         <section
           data-teacher-chat-pane="true"
           className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
@@ -2853,7 +2853,7 @@ export function ExamStudio({
                   <span
                     className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-1 rounded-lg border select-none"
                     style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                    title="Thầy Tấn Tài đang trực tuyến"
+                    title="Cô My đang trực tuyến"
                   >
                     <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusDotColor }} />
                     {statusShortLabel === 'Cài đặt AI' || /Gemini|AI/i.test(statusShortLabel)
@@ -2925,7 +2925,7 @@ export function ExamStudio({
                 <p className="font-semibold" style={{ color: 'var(--text2)' }}>
                   Đang ở chế độ Thi Thử chuẩn phòng thi
                 </p>
-                <p>Chọn đáp án trực tiếp trên đề bên trái. Nộp bài xong để chữa từng câu cùng Thầy Tấn Tài nhé!</p>
+                <p>Chọn đáp án trực tiếp trên đề bên trái. Nộp bài xong để chữa từng câu cùng Cô My nhé!</p>
               </div>
             ) : (
               <>
@@ -2971,7 +2971,7 @@ export function ExamStudio({
                                   backgroundColor: voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--card)',
                                   color: voicePlayingMsgId === msg.id ? '#fff' : 'var(--text2)',
                                 }}
-                                title="Nghe lời thầy giảng trực tiếp (không đọc lại bảng ghi)"
+                                title="Nghe lời cô My giảng trực tiếp (không đọc lại bảng ghi)"
                               >
                                 {voiceLoadingMsgId === msg.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -2984,7 +2984,7 @@ export function ExamStudio({
                                   ? 'Đang giảng · Dừng'
                                   : voiceLoadingMsgId === msg.id
                                     ? 'Đang vào giọng...'
-                                    : 'Nghe thầy giảng'}
+                                    : 'Nghe cô giảng'}
                               </button>
                             ) : (
                               <span />
@@ -3041,7 +3041,7 @@ export function ExamStudio({
                         className="rounded-2xl px-3.5 py-2 text-xs italic border"
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
                       >
-                        Thầy Tấn Tài đang phân tích đề &amp; soạn lời giải chi tiết...
+                        Cô My đang phân tích đề &amp; soạn lời giải chi tiết...
                       </div>
                     </div>
                   )}
@@ -3098,7 +3098,7 @@ export function ExamStudio({
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                      placeholder={`Hỏi Thầy Tấn Tài về câu ${currentQuestion.number}...`}
+                      placeholder={`Hỏi Cô My về câu ${currentQuestion.number}...`}
                       className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
                       style={{
                         borderColor: 'var(--border)',

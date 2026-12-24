@@ -34,7 +34,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật ETS TOEIC 2026 (Full Đề & Audio) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2026 (Full Đề & Audio) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1ja_9GqUYAW3rqVTFfS54Ajlh0wl6HgS6",
     "audioUrl": "/api/drive-media?id=1TmM1BqoAf6xyOgLjVAqeAM_MEbrCe4L4",
     "audioTracks": [
@@ -2857,7 +2857,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2026 (Full Đề & Audio) mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2026 (Full Đề & Audio) mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=18gVuOmPObZ38nNKn4DVCq-_UWgpGRd5k",
     "qSpec": {
       "startNum": 101,
@@ -2876,7 +2876,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật ETS TOEIC 2024 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2024 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1kSuXr5tKpMLMSLO7cxSF5IOggxzbVoVJ",
     "audioUrl": "/api/drive-media?id=1k1UWHqmh8jP0V4Ay5NRv7rzU3EbUPqiE",
     "audioTracks": [
@@ -2950,7 +2950,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2024 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2024 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1i1ND-XTF4jxS63sOzDlxLqiVbJtA3Vb6",
     "answerKeyPdfUrl": "/api/drive-media?id=1mbRjki7PiyCx6lwCEYt2TVNgSIYPfLYY",
     "qSpec": {
@@ -2971,7 +2971,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật ETS TOEIC 2022 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2022 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=12ctXr1BbqQRupmg838ZYVtjV58HfsfPr",
     "audioUrl": "/api/drive-media?id=1sBPsf5nV7xUjhtT4DStn6cs4MnSGlG1Y",
     "audioTracks": [
@@ -3023,7 +3023,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2022 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2022 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1lTGpObEoiUWcI5JTk1DrvQ1qmckMpvxI",
     "qSpec": {
       "startNum": 101,
@@ -3043,7 +3043,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật ETS TOEIC 2021 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2021 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1TmXPe3q8notTRd8qweElJBAXptBDIRWd",
     "audioUrl": "/api/drive-media?id=1cRHAV6NFtnpFZkEGTnjOanA2gjJbeS0k",
     "audioTracks": [
@@ -3092,7 +3092,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2021 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2021 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1c4smeffzB5h_ERUMHdNsW348HVjt0v81",
     "answerKeyPdfUrl": "/api/drive-media?id=1R2bfJWqXOEq5t0eMYf-O3Z7WxQpNpbFE",
     "qSpec": {
@@ -3112,7 +3112,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề nghe thật ETS TOEIC 2020 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2020 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1f-rECGoIDqhHoEvItxJBlVFqKO78XdAg",
     "audioUrl": "/api/drive-media?id=1myKLhGt758DFu4vDpL7anzWX9_UbNHi1",
     "audioTracks": [
@@ -3184,7 +3184,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2020 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2020 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=10Eqiuu-P1gbxdEt_SY1Ctzb2FmZDtRzp",
     "qSpec": {
       "startNum": 101,
@@ -3204,7 +3204,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Full Audio",
     "durationMin": 120,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1BCeruCWZlxgIBHmkCgkDP2iDoaYJ5h2f",
     "audioUrl": "/api/drive-media?id=1myKLhGt758DFu4vDpL7anzWX9_UbNHi1",
     "audioTracks": [
@@ -3277,7 +3277,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1Sc71ljhfoLOUPRsHa4KlA6R73XiFhH3g",
     "qSpec": {
       "startNum": 1,
@@ -3297,7 +3297,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1KkVkWOXZS0P-KR16GsOJe1p4aJikyA4P",
     "qSpec": {
       "startNum": 1,
@@ -3317,7 +3317,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1QRtjJPqvjfATDflJx2oEUaDU_TWzPbcz",
     "qSpec": {
       "startNum": 1,
@@ -3337,7 +3337,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1eiKMz3KSLf3Sg0Z40lWscI0afD7u2PMw",
     "qSpec": {
       "startNum": 1,
@@ -3357,7 +3357,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1BqTbGsJt7QlsGjxKoSRuvCjRJLEVMfPF",
     "qSpec": {
       "startNum": 1,
@@ -3377,7 +3377,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1M1YoOePhnotSfY85XIM5KmyOpyA52b1y",
     "qSpec": {
       "startNum": 1,
@@ -3397,7 +3397,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=11k8YCK1QY8XtF9QqHW-X9jgfzGu-X-Xr",
     "qSpec": {
       "startNum": 1,
@@ -3417,7 +3417,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1_pRJIt_r2_xIEkM2rdCyT4MmHtqKQDq-",
     "qSpec": {
       "startNum": 1,
@@ -3437,7 +3437,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện ETS TOEIC 2020 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1tdKMHWpXEwd9M1VeaoBNmchCZL3Y11h2",
     "qSpec": {
       "startNum": 1,
@@ -3457,7 +3457,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề nghe thật ETS TOEIC 2019 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật ETS TOEIC 2019 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1ZsfO6k_N4_0TgcIHtdeRhHfUC_NPydnI",
     "audioUrl": "/api/drive-media?id=1BIF4C4L6KOowgoTY5mqPryiVdx4JYU7g",
     "audioTracks": [
@@ -4291,7 +4291,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "ETS · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề đọc hiểu thật ETS TOEIC 2019 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật ETS TOEIC 2019 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1IhLwN4O8CO2tJKk8lfETS-jPYiOmV-eP",
     "answerKeyPdfUrl": "/api/drive-media?id=1cSksvX6nHmyzKD1DncHOgIVAuX85iHAo",
     "qSpec": {
@@ -4312,7 +4312,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Sinagong · Full Audio",
     "durationMin": 120,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 850 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 850 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1BrlYTsICI58N53O0ubj39KwkG8XtWQwg",
     "audioUrl": "/api/drive-media?id=1wDmyZbvDMNvhrzZDsYl9pt3VvHPSzQYU",
     "audioTracks": [
@@ -4384,7 +4384,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Sinagong · Full Audio",
     "durationMin": 120,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 950 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 950 kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1gku_55UDJcjKVi1ucerJei0U1qFPe2XG",
     "audioUrl": "/api/drive-media?id=1w_-DRNCR3kVXRX4MmxOvBr28FPsmLZFy",
     "audioTracks": [
@@ -4466,7 +4466,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Sinagong · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 950 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Sinagong TOEIC 950 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1MVQgvbliFoRKVTS3pnpzCOnCH7C4OMse",
     "qSpec": {
       "startNum": 100,
@@ -4485,7 +4485,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2025 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2025 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1ZBPfb446OJlK1EwPz5-tfYqRdst9IiOz",
     "answerKeyPdfUrl": "/api/drive-media?id=1SjK-iSOnvYCRz8vG_jughKZoW-2grhEM",
     "qSpec": {
@@ -4505,7 +4505,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2024 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2024 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1O4DGMMVI3kUeU_GuQVERbXw_evE9lxt2",
     "answerKeyPdfUrl": "/api/drive-media?id=1zHhTuKzQpkkqyvGEt6ZDSywcWE6eXca-",
     "qSpec": {
@@ -4525,7 +4525,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2023 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Hackers Practical 2023 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1D07cyLf3Um5RwI69y7O36RRM6mBHCjul",
     "answerKeyPdfUrl": "/api/drive-media?id=1U3OyTAdfZ5bUMhmXjxzv0hxGltAsWnPT",
     "qSpec": {
@@ -4545,7 +4545,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề nghe thật Hackers 1000 Book 2 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật Hackers 1000 Book 2 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1lurS3PV4pUMOW-CRmbtbti7NfhiJtmfg",
     "audioUrl": "/api/drive-media?id=16Ly_P3Z6wcnNox_26CJ_f-zmT_050veA",
     "audioTracks": [
@@ -4618,7 +4618,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề đọc hiểu thật Hackers 1000 Book 2 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật Hackers 1000 Book 2 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1qtB7SBQiZD7qQnqBZry6FaeWy5KMkIYR",
     "qSpec": {
       "startNum": 101,
@@ -4638,7 +4638,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề nghe thật Hackers 1000 Book 3 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật Hackers 1000 Book 3 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1W8tyborGej-Zl_DLY6VgbABrhQz_PNap",
     "audioUrl": "/api/drive-media?id=1_WmwpDSet59WVAzXRZxgS3zF-ZFiSvC9",
     "audioTracks": [
@@ -4711,7 +4711,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Hackers · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề đọc hiểu thật Hackers 1000 Book 3 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật Hackers 1000 Book 3 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1rMs3h2DQEKKos-JMKySGlbCVKcJlVOh7",
     "qSpec": {
       "startNum": 101,
@@ -4731,7 +4731,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật YBM TOEIC Vol 1 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM TOEIC Vol 1 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1piEZKbHHPzxYHGvKaelO-97Wfu9pNzOJ",
     "audioUrl": "/api/drive-media?id=1PfkwVPRNfidQXnn6bZ-aBJgrdL-tief_",
     "audioTracks": [
@@ -4803,7 +4803,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật YBM TOEIC Vol 1 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật YBM TOEIC Vol 1 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=19uDHlFwdZc3_1zn9NuXa44FzzylFYPfx",
     "qSpec": {
       "startNum": 101,
@@ -4822,7 +4822,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật YBM TOEIC Vol 2 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM TOEIC Vol 2 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1Vh-CG3ZFDq71hhfFLBesxM814MEK3BA6",
     "audioUrl": "/api/drive-media?id=13wCgyqXZvXUeyKJdGSR1Dy8dK0i0ETfN",
     "audioTracks": [
@@ -4894,7 +4894,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề đọc hiểu thật YBM TOEIC Vol 2 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật YBM TOEIC Vol 2 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=16mnkNaiPzmR3vwwg0IWVgw4-05JY7dAt",
     "qSpec": {
       "startNum": 101,
@@ -4914,7 +4914,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề nghe thật YBM TOEIC Vol 3 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM TOEIC Vol 3 phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1qkbN56k2HO5NMxqhQoXF2p2teYeT6Qj1",
     "audioUrl": "/api/drive-media?id=1-tyafOg7f9u3X2I4MUUmjnMPd_RMt-ll",
     "audioTracks": [
@@ -5057,7 +5057,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Reading",
     "durationMin": 75,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề đọc hiểu thật YBM TOEIC Vol 3 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Thầy Tấn Tài.",
+    "description": "Đề đọc hiểu thật YBM TOEIC Vol 3 mở trực tiếp trong phòng thi, chọn đáp án ngay trên đề và chữa từng câu chi tiết cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=18MuqeVIh7zjlyk1feBXbQySxaJed5hYc",
     "answerKeyPdfUrl": "/api/drive-media?id=134I8XCaBYN1mdFk86KmPKBzqcL_H-GSo",
     "qSpec": {
@@ -5077,7 +5077,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề nghe thật YBM 550 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM 550 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1cdi8JBVjkDUGJ7rJFbsx8n1IUOWtAx_s",
     "audioUrl": "/api/drive-media?id=1XwEmQE6Jj9QKw_jW-EK94Smnu5s6yWDW",
     "audioTracks": [
@@ -5105,7 +5105,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề nghe thật YBM 650 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM 650 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1e46Jow3KqHR3kxB7TYUw87KDGoFSBTHJ",
     "audioUrl": "/api/drive-media?id=1KcJndO_PclGZStImy5l2Szn4acnD3bec",
     "audioTracks": [
@@ -5133,7 +5133,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "YBM · Listening",
     "durationMin": 45,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề nghe thật YBM 750 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Thầy Tấn Tài bất kỳ câu nào.",
+    "description": "Đề nghe thật YBM 750 (Đề lẻ) phát audio liên tục một lèo trực tiếp từ thư viện, chọn đáp án ngay trên đề và hỏi Cô My bất kỳ câu nào.",
     "pdfUrl": "/api/drive-media?id=1kZ1I0WmyjFNjmSCxLc854nqDTOG2H1zN",
     "audioUrl": "/api/drive-media?id=1qY09XV-kDo5EkUNHtdfyVAoCzcztF1L0",
     "audioTracks": [
@@ -5161,7 +5161,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · IELTS",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 5.0 – 6.5 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 5.0 – 6.5 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1cUQd7cR5RQdrkQpOqOuvFphqG2m-XpMJ",
     "qSpec": {
       "startNum": 1,
@@ -5181,7 +5181,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · IELTS",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 5.0 – 6.5 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 5.0 – 6.5 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1f-gIStB9E2IGRyVOSDLUpKH0K2xcBz7V",
     "qSpec": {
       "startNum": 1,
@@ -5200,7 +5200,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · IELTS",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 6.5 – 7.5 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 6.5 – 7.5 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1h77QvRxyVRde2OIpw9Dc6TLOKgQNiwJt",
     "qSpec": {
       "startNum": 1,
@@ -5220,7 +5220,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · IELTS",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 6.5 – 7.5 và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Complete IELTS Band 6.5 – 7.5 và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1FN-DrsHDXPubjCbc9BpkejhV2uN5jVq2",
     "qSpec": {
       "startNum": 1,
@@ -5239,7 +5239,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · Full Audio",
     "durationMin": 60,
     "levelLabel": "Mục tiêu beginner",
-    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS — Foundation kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS — Foundation kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1UR16c2zAyoZIpAgG5ydjADlXhCcFI7ut",
     "audioUrl": "/api/drive-media?id=127fYe7s5cIVDFvqaa_mR6iWs8YEmJhsn",
     "audioTracks": [
@@ -5362,7 +5362,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · Full Audio",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 300+",
-    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 1 (Band 5.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 1 (Band 5.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1YY_0DaKN9GrfeMQ9w5GRYDLEaLFyJ0t6",
     "audioUrl": "/api/drive-media?id=1WNfk2yHilUvzNgoaDPsaq0O-4q-dqsrI",
     "audioTracks": [
@@ -5735,7 +5735,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · Full Audio",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 500+",
-    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 2 (Band 6.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 2 (Band 6.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1EEZpISkrU7estlJcO4gwJxChammOkD3P",
     "audioUrl": "/api/drive-media?id=1DiSDXU1L9hV8jf1j_NT6h9W5e3NFD7_g",
     "audioTracks": [
@@ -6133,7 +6133,7 @@ const RAW_DRIVE_EXAMS: RawDriveExamSpec[] = [
     "badge": "Cambridge IELTS · Full Audio",
     "durationMin": 60,
     "levelLabel": "Mục tiêu 700+",
-    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 3 (Band 7.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Thầy Tấn Tài.",
+    "description": "Đề luyện trực tiếp từ thư viện Mindset for IELTS 3 (Band 7.5) kèm Audio phát liên tục một lèo và hỗ trợ giải thích chi tiết từng câu cùng Cô My.",
     "pdfUrl": "/api/drive-media?id=1ghu0ZZ13V-fMD8AQKfmhCA0sZ2EcxUyJ",
     "audioUrl": "/api/drive-media?id=1ZFwtRk2Rm6vuchAesX91L4Zii_-eZpW9",
     "audioTracks": [
@@ -6526,7 +6526,7 @@ function buildPlaceholderQuestions(
       number: num,
       partLabel,
       type: 'mcq',
-      prompt: `Câu ${num} (Xem trực tiếp trên đề PDF & hỏi Thầy Tấn Tài bất kỳ lúc nào)`,
+      prompt: `Câu ${num} (Xem trực tiếp trên đề PDF & hỏi Cô My bất kỳ lúc nào)`,
       options: isPart2
         ? [
             { id: 'A', label: 'A', text: 'A' },
@@ -6542,10 +6542,10 @@ function buildPlaceholderQuestions(
       correctAnswer: officialKey,
       hasAnswerKey: Boolean(officialKey),
       skillTags: [spec.track === 'toeic_lr' ? (spec.skill === 'listening' ? 'detail_comprehension' : 'toeic_part5') : 'ielts_mcq'],
-      socraticHintVi: `Hãy đọc kỹ nội dung Câu ${num} trên trang PDF (hoặc bôi đen đoạn văn rồi bấm Hỏi AI) để Thầy Tấn Tài phân tích chi tiết nhé!`,
+      socraticHintVi: `Hãy đọc kỹ nội dung Câu ${num} trên trang PDF (hoặc bôi đen đoạn văn rồi bấm Hỏi AI) để Cô My phân tích chi tiết nhé!`,
       explanationVi: officialKey
-        ? `Đáp án chính thức từ sách: (${officialKey}). Bấm Hỏi Thầy hoặc bôi đen câu ${num} để Thầy Tấn Tài giải thích chi tiết từng phương án & từ bẫy nhé!`
-        : `Bôi đen câu ${num} trên trang PDF hoặc gõ câu hỏi để Thầy Tấn Tài giải thích chi tiết, dịch nghĩa và phân tích bẫy ngay tại đây.`,
+        ? `Đáp án chính thức từ sách: (${officialKey}). Bấm Hỏi Cô My hoặc bôi đen câu ${num} để Cô My giải thích chi tiết từng phương án & từ bẫy nhé!`
+        : `Bôi đen câu ${num} trên trang PDF hoặc gõ câu hỏi để Cô My giải thích chi tiết, dịch nghĩa và phân tích bẫy ngay tại đây.`,
     });
   }
   return out;

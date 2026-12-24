@@ -33,6 +33,12 @@ export function formatEdgeRate(rate: number, baseOffset = 0): string {
   return pct > 0 ? `+${pct}%` : `${pct}%`;
 }
 
+export function formatEdgePitch(pitchHz = 0): string {
+  const rounded = Math.max(-20, Math.min(20, Math.round(pitchHz || 0)));
+  if (rounded === 0) return '+0Hz';
+  return rounded > 0 ? `+${rounded}Hz` : `${rounded}Hz`;
+}
+
 function resetIdleTimer() {
   if (idleCloseTimer) clearTimeout(idleCloseTimer);
   idleCloseTimer = setTimeout(() => {
@@ -175,6 +181,7 @@ function synthesizeTurnOnSocket(
   voice: string,
   xmlLang: string,
   rateStr: string,
+  pitchStr: string,
   text: string,
   timeoutMs = 8000,
   signal?: AbortSignal
@@ -249,7 +256,7 @@ function synthesizeTurnOnSocket(
     const ssml =
       `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xmlLang}">` +
       `<voice name="${voice}">` +
-      `<prosody rate="${rateStr}" pitch="+0Hz">${escapeXml(text)}</prosody>` +
+      `<prosody rate="${rateStr}" pitch="${pitchStr}">${escapeXml(text)}</prosody>` +
       `</voice></speak>`;
 
     ws.send(
@@ -269,10 +276,12 @@ export function synthesizeEdgeNeuralSpeech(params: {
   xmlLang: string;
   rate?: number;
   baseRateOffset?: number;
+  pitchHz?: number;
   timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<Buffer> {
   const rateStr = formatEdgeRate(params.rate ?? 1.0, params.baseRateOffset ?? 0);
+  const pitchStr = formatEdgePitch(params.pitchHz ?? 0);
   const timeoutMs = params.timeoutMs ?? 8000;
 
   const task = turnQueue.then(async () => {
@@ -286,6 +295,7 @@ export function synthesizeEdgeNeuralSpeech(params: {
         params.voice,
         params.xmlLang,
         rateStr,
+        pitchStr,
         params.text,
         timeoutMs,
         params.signal
@@ -308,6 +318,7 @@ export function synthesizeEdgeNeuralSpeech(params: {
         params.voice,
         params.xmlLang,
         rateStr,
+        pitchStr,
         params.text,
         timeoutMs,
         params.signal

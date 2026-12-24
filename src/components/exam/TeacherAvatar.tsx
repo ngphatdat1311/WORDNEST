@@ -59,22 +59,22 @@ export function EducatorPortraitSvg({
   blinking?: boolean;
   size?: number;
 }) {
-  // Unified Thầy Tấn Tài (Huy Forum style) modern male mentor visual regardless of legacy stored persona key
+  // Unified Cô My modern female mentor visual regardless of legacy stored persona key
   void persona;
 
-  // Color palette tailored for Thầy Tấn Tài (Warm Academia theme)
+  // Color palette tailored for Cô My (Warm Academia theme)
   const palette = {
-    bgFrom: '#E7F3EE',
-    bgTo: '#C7E2D6',
-    hair: '#222026',
-    hairHighlight: '#474350',
-    skin: '#F6D7BF',
-    skinShade: '#E2B493',
+    bgFrom: '#EAF5F0',
+    bgTo: '#CBE5DA',
+    hair: '#262028',
+    hairHighlight: '#504457',
+    skin: '#F9DEC9',
+    skinShade: '#E4B79B',
     blazer: '#26594B',
     blazerDark: '#1A3F35',
-    shirt: '#F9FBF9',
-    glasses: '#33413D',
-    lip: '#B86A5B',
+    shirt: '#FFFDF8',
+    accent: '#D9A34A',
+    lip: '#C86D67',
   };
 
   const clampedMouth = Math.max(0, Math.min(1, mouthLevel));
@@ -122,22 +122,29 @@ export function EducatorPortraitSvg({
         {/* Subtle decorative halo rings */}
         <circle cx="60" cy="60" r="46" stroke="white" strokeOpacity="0.45" strokeWidth="1" />
 
-        {/* Shoulders & Academic Blazer */}
+        {/* Back hair (shoulder-length warm dark waves behind neck & shoulders) */}
+        <path
+          d="M27 56 C25 32, 39 18, 60 18 C81 18, 95 32, 93 56 C94 74, 91 90, 86 100 L34 100 C29 90, 26 74, 27 56 Z"
+          fill={palette.hair}
+        />
+
+        {/* Shoulders & Academic Blazer over Cream Blouse */}
         <g>
           <path
-            d="M16 122 C18 94, 34 86, 60 86 C86 86, 102 94, 104 122 Z"
+            d="M17 122 C20 95, 35 87, 60 87 C85 87, 100 95, 103 122 Z"
             fill={palette.blazer}
           />
-          {/* Lapels */}
-          <path d="M44 87 L60 112 L76 87 Z" fill={palette.shirt} />
-          <path d="M41 88 L56 112 L48 116 L36 93 Z" fill={palette.blazerDark} />
-          <path d="M79 88 L64 112 L72 116 L84 93 Z" fill={palette.blazerDark} />
-          {/* Tie accent */}
-          <path d="M57 93 L63 93 L62 115 L60 119 L58 115 Z" fill={palette.glasses} opacity="0.85" />
+          {/* Cream V-neck blouse & blazer lapels */}
+          <path d="M44 88 Q60 112 76 88 Z" fill={palette.shirt} />
+          <path d="M41 89 L55 111 L47 115 L36 94 Z" fill={palette.blazerDark} />
+          <path d="M79 89 L65 111 L73 115 L84 94 Z" fill={palette.blazerDark} />
+          {/* Delicate gold pendant necklace */}
+          <path d="M51 90 Q60 98 69 90" stroke={palette.accent} strokeWidth="1.2" fill="none" opacity="0.85" />
+          <circle cx="60" cy="96.5" r="2.1" fill={palette.accent} />
         </g>
 
         {/* Neck */}
-        <rect x="52" y="74" width="16" height="16" rx="6" fill={palette.skinShade} />
+        <rect x="53" y="74" width="14" height="16" rx="6" fill={palette.skinShade} />
 
         {/* Head with subtle expressive tilt */}
         <g
@@ -151,29 +158,34 @@ export function EducatorPortraitSvg({
                   : undefined
           }
         >
-          {/* Ears */}
-          <circle cx="33" cy="57" r="5.5" fill={palette.skinShade} />
-          <circle cx="87" cy="57" r="5.5" fill={palette.skinShade} />
+          {/* Ears + delicate pearl studs */}
+          <circle cx="34" cy="57" r="4.8" fill={palette.skinShade} />
+          <circle cx="86" cy="57" r="4.8" fill={palette.skinShade} />
+          <circle cx="34.5" cy="61.5" r="2.1" fill="#FFFDF9" stroke={palette.accent} strokeWidth="0.7" />
+          <circle cx="85.5" cy="61.5" r="2.1" fill="#FFFDF9" stroke={palette.accent} strokeWidth="0.7" />
 
           {/* Face oval */}
-          <rect x="35" y="28" width="50" height="54" rx="24" fill={palette.skin} />
+          <rect x="36" y="28" width="48" height="53" rx="23" fill={palette.skin} />
 
           {/* Soft rosy cheeks */}
-          <ellipse cx="44" cy="61" rx="5.5" ry="3" fill="#F29C8E" opacity={emotion === 'celebrating' ? 0.5 : 0.28} />
-          <ellipse cx="76" cy="61" rx="5.5" ry="3" fill="#F29C8E" opacity={emotion === 'celebrating' ? 0.5 : 0.28} />
+          <ellipse cx="44" cy="61" rx="5.5" ry="3" fill="#F29C8E" opacity={emotion === 'celebrating' ? 0.55 : 0.34} />
+          <ellipse cx="76" cy="61" rx="5.5" ry="3" fill="#F29C8E" opacity={emotion === 'celebrating' ? 0.55 : 0.34} />
 
-          {/* Front Hair */}
+          {/* Side-swept feminine bangs & framing strands */}
           <path
-            d="M34 49 C33 28, 45 20, 61 20 C77 20, 88 29, 86 49 C83 37, 74 33, 60 34 C48 34, 40 38, 34 49 Z"
+            d="M34 52 C33 28, 45 20, 60 20 C76 20, 87 29, 86 52 C83 39, 75 33, 64 33 C55 33, 46 37, 38 45 C36 47, 35 50, 34 52 Z"
             fill={palette.hair}
           />
+          {/* Subtle framing hair strands */}
+          <path d="M35 46 C33 57, 34 69, 38 77 C36 67, 36 57, 38 48 Z" fill={palette.hair} />
+          <path d="M85 46 C87 57, 86 69, 82 77 C84 67, 84 57, 82 48 Z" fill={palette.hair} />
           {/* Hair shine arc */}
           <path
             d="M46 28 Q60 23 73 29"
             stroke={palette.hairHighlight}
             strokeWidth="2.5"
             strokeLinecap="round"
-            opacity="0.55"
+            opacity="0.58"
           />
 
           {/* Eyebrows */}

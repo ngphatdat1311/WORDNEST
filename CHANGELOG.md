@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.5] - 2026-12-24
+
+- **Ra Mắt Cô My · Giọng Nữ Thuần Việt Hoài My Tươi Sáng + Tiếng Anh Ava Đọc Chậm Rõ & Tinh Chỉnh Độ Dài Giảng Gọn Vừa Tai ([`tutor-voices.ts`](src/lib/tutor-voices.ts), [`edge-tts-pool.ts`](src/lib/edge-tts-pool.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`TeacherAvatar.tsx`](src/components/exam/TeacherAvatar.tsx), [`exam-catalog.ts`](src/lib/exam-catalog.ts))**:
+  - **Đổi nhân vật gia sư AI sang Cô My** đồng bộ trên toàn bộ giao diện, chân dung SVG hoạt họa lip-sync mới, câu chào, khung chat phòng thi, chấm Speaking/Writing, Shadowing và từ vựng.
+  - **Giọng giảng mặc định mới (`hybrid-hoaimy-bright-vi-ava-en` — Cô My · Hoài My Tươi Sáng)**: dùng giọng nữ thuần Việt 100% (`vi-VN-HoaiMyNeural`, `+14%`, `+5Hz` sáng rõ tròn chữ) kết hợp giọng nữ chuẩn Mỹ (`en-US-AvaMultilingualNeural`) hạ chậm **`-10%`** (chậm và rõ hơn tiếng Việt); bổ sung thêm các tùy chọn nữ Hoài My Chuẩn, Hoài My Trầm Ấm, Ava Song Ngữ, Vivienne, Seraphina và tự động chuyển đổi 1 lần cho mọi tài khoản cũ (`voicePresetV2135`).
+  - **Tinh chỉnh độ dài lời giảng nói `<voice>`**: rút gọn từ 6–9 câu (~45–60 giây) xuống mức gọn vừa **4–5 câu tự nhiên (~20–30 giây)** — giữ trọn cảm giác cô giáo ngồi chỉ bài trực tiếp, rõ ý, không dài dòng, song song bảng ghi `<reply>` chuyên sâu 3 mục.
+
 ## [2.13.4] - 2026-12-24
 
 - **Tối Ưu Giảm 70–85% Token AI Bằng Cache Database Cloudflare D1 & Nâng Cấp Giọng Giảng Tự Nhiên Dài Hơn Cho Thầy Tấn Tài ([`exam-knowledge.server.ts`](src/lib/exam-knowledge.server.ts), [`exam-tutor/route.ts`](src/app/api/exam-tutor/route.ts), [`tutor-stream-parser.ts`](src/lib/tutor-stream-parser.ts), [`tutor-tts/route.ts`](src/app/api/tutor-tts/route.ts), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts))**:

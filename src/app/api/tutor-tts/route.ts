@@ -35,11 +35,13 @@ async function synthSingleSegment(params: {
   xmlLang: string;
   rate: number;
   baseRateOffset: number;
+  pitchHz?: number;
   signal: AbortSignal;
 }): Promise<Uint8Array | null> {
+  const pitchHz = params.pitchHz ?? 0;
   const segKey = crypto
     .createHash('sha1')
-    .update(`${params.voice}|${params.xmlLang}|${params.rate}|${params.baseRateOffset}|${params.text}`)
+    .update(`${params.voice}|${params.xmlLang}|${params.rate}|${params.baseRateOffset}|${pitchHz}|${params.text}`)
     .digest('hex');
   const hit = segmentTtsCache.get(segKey);
   if (hit) return hit;
@@ -53,6 +55,7 @@ async function synthSingleSegment(params: {
         xmlLang: params.xmlLang,
         rate: params.rate,
         baseRateOffset: params.baseRateOffset,
+        pitchHz,
         signal: params.signal,
         timeoutMs: 12000,
       });
@@ -107,13 +110,17 @@ export async function POST(request: NextRequest) {
 
   const cacheKey = crypto
     .createHash('sha1')
-    .update(`${preset.id}|${numericRate}|${preset.defaultRateOffset}|${rawText}`)
+    .update(
+      `${preset.id}|${numericRate}|${preset.defaultRateOffset}|${preset.enRateOffset ?? -10}|${preset.viPitchHz ?? 0}|${rawText}`
+    )
     .digest('hex');
 
   const voiceHeaders = {
     'X-WordNest-Voice-Preset': preset.id,
     'X-WordNest-Voice-VI': preset.viVoiceId || preset.id,
     'X-WordNest-Voice-EN': preset.enVoiceId || preset.id,
+    'X-WordNest-Voice-Pitch-VI': String(preset.viPitchHz ?? 0),
+    'X-WordNest-Voice-Rate-EN': String(preset.enRateOffset ?? -10),
   };
 
   const cached = tutorTtsCache.get(cacheKey);
@@ -131,7 +138,7 @@ export async function POST(request: NextRequest) {
 
   let audioBytes: Uint8Array | null = null;
 
-  // Dual-Voice Hybrid Mode (default: Emma #4 female VI + trimmed crisp micro-pause + Ava #2 female EN)
+  // Dual-Voice Hybrid Mode (default: Cô My · Hoài My Tươi Sáng +5Hz VI + Ava -10% EN)
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
     const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
@@ -146,7 +153,8 @@ export async function POST(request: NextRequest) {
         voice,
         xmlLang: isEn ? 'en-US' : 'vi-VN',
         rate: numericRate,
-        baseRateOffset: isEn ? (preset.enRateOffset ?? 10) : preset.defaultRateOffset,
+        baseRateOffset: isEn ? (preset.enRateOffset ?? -10) : preset.defaultRateOffset,
+        pitchHz: isEn ? 0 : (preset.viPitchHz ?? 0),
         signal: request.signal,
       });
       if (bytes) {
@@ -155,7 +163,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (rendered.length > 0) {
-      audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 72);
+      audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 85);
     }
   } else {
     const plainText = rawText.replace(/<\/?en>/gi, '').replace(/\s+/g, ' ').trim();
@@ -165,6 +173,7 @@ export async function POST(request: NextRequest) {
       xmlLang: preset.lang,
       rate: numericRate,
       baseRateOffset: preset.defaultRateOffset,
+      pitchHz: preset.viPitchHz ?? 0,
       signal: request.signal,
     });
   }

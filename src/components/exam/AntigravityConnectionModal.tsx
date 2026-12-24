@@ -151,12 +151,12 @@ export function AntigravityConnectionModal({
     } else if (res?.geminiConfigured) {
       setFeedback({
         tone: 'ok',
-        text: 'Kết nối thành công! Thầy Tấn Tài đã sẵn sàng tự động chạy Flash ↔ Pro.',
+        text: 'Kết nối thành công! Cô My đã sẵn sàng tự động chạy Flash ↔ Pro.',
       });
     } else {
       setFeedback({
         tone: 'ok',
-        text: 'Đã lưu API Key. Bạn có thể chat trực tiếp với Thầy Tấn Tài ngay bây giờ.',
+        text: 'Đã lưu API Key. Bạn có thể chat trực tiếp với Cô My ngay bây giờ.',
       });
     }
   };

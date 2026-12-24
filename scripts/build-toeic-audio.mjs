@@ -6,7 +6,7 @@
  * (US, UK, AU, CA — Male & Female speakers via Microsoft Neural Edge TTS), inserts
  * exam-authentic silence pauses via ffmpeg, concatenates into 1 seamless MP3, and
  * emits an exact second-accurate Transcript JSON (`public/exams-transcripts/<examId>.json`)
- * so Thầy Tấn Tài immediately knows what is spoken at every timestamp.
+ * so Cô My immediately knows what is spoken at every timestamp.
  *
  * Usage:
  *   node scripts/build-toeic-audio.mjs <script.json> <output.mp3> <output-transcript.json>

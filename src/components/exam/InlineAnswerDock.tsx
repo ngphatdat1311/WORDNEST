@@ -328,10 +328,10 @@ export function InlineQuestionAnswerControls({
             }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
-            title={`Hỏi Thầy Tấn Tài giải thích & gạch đề Câu ${question.number}`}
+            title={`Hỏi Cô My giải thích & gạch đề Câu ${question.number}`}
           >
             <GraduationCap className="w-3 h-3" />
-            Hỏi Thầy
+            Hỏi Cô My
           </button>
         )}
       </div>
@@ -341,7 +341,7 @@ export function InlineQuestionAnswerControls({
 
 /**
  * Continuous Listening Audio Bar — streams full authentic MP3 tracks back-to-back without interrupting,
- * supports playback speed, track switching, and reports live timestamp to Thầy Tấn Tài!
+ * supports playback speed, track switching, and reports live timestamp to Cô My!
  */
 export function ListeningAudioBar({
   controls,
@@ -944,7 +944,7 @@ export function PdfInlineAnswerDock({
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <GraduationCap className="w-3.5 h-3.5" />
-          Hỏi Thầy câu {q.number}
+          Hỏi Cô My câu {q.number}
         </button>
       )}
     </div>

@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
   const deadlineMs = Date.now() + 17_000;
 
   const instruction = `Transcribe the learner's short spoken question/reply faithfully.
-The speaker is a Vietnamese student discussing an English IELTS/TOEIC exam with their tutor and naturally code-switches between Vietnamese and English words (e.g. "Thầy ơi câu 3 chọn FALSE hay NOT GIVEN vì từ resilient...").
+The speaker is a Vietnamese student discussing an English IELTS/TOEIC exam with their tutor and naturally code-switches between Vietnamese and English words (e.g. "Cô ơi câu 3 chọn FALSE hay NOT GIVEN vì từ resilient...").
 Rules:
 1. Preserve exact Vietnamese with proper diacritics AND exact English terms/letters (TRUE, FALSE, NOT GIVEN, A, B, C, D, English vocabulary).
 2. Return ONLY the clean plain-text transcript with zero commentary, quotes, or timestamps.

@@ -422,7 +422,7 @@ export function ExamView() {
                 borderColor: 'var(--border)',
                 color: 'var(--text2)',
               }}
-              title="Thầy Tấn Tài đã sẵn sàng đồng hành"
+              title="Cô My đã sẵn sàng đồng hành"
             >
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--green)' }} />
               Gia sư trực tuyến
@@ -1117,7 +1117,7 @@ export function ExamView() {
                           style={{ backgroundColor: persona.accentColor }}
                         >
                           <GraduationCap className="w-2.5 h-2.5" />
-                          Ôn lại cùng Thầy Tấn Tài
+                          Ôn lại cùng Cô My
                         </button>
                       );
                     })()}
