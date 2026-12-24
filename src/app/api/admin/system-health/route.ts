@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getD1Config, getStorageMode } from '@/lib/auth-db.server';
+import { getD1EndpointUrl, getStorageMode } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
@@ -12,17 +12,17 @@ export async function GET(req: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   const storageMode = getStorageMode();
-  const d1 = getD1Config();
+  const d1Url = getD1EndpointUrl();
   let d1Status: { reachable: boolean; latencyMs: number | null; detail: string } = {
     reachable: false,
     latencyMs: null,
     detail: 'Đang chạy chế độ Local DB cục bộ',
   };
 
-  if (storageMode === 'cloudflare_d1' && d1) {
+  if (storageMode === 'cloudflare_d1' && d1Url) {
     const t0 = Date.now();
     try {
-      const res = await fetch(`${d1.url}/health`, {
+      const res = await fetch(`${d1Url}/health`, {
         cache: 'no-store',
         signal: AbortSignal.any([req.signal, AbortSignal.timeout(5000)]),
       });
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       checkedAt: new Date().toISOString(),
       storageMode,
-      d1WorkerUrl: d1?.url || null,
+      d1WorkerUrl: d1Url,
       d1Status,
       ai: {
         serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),

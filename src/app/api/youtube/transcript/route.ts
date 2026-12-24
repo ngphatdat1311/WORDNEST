@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_MULTIMODAL_MODELS,
@@ -12,7 +11,7 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
@@ -456,13 +455,10 @@ Rules:
     const callTimeoutMs = Math.min(28_000, remainingMs);
     try {
       const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
+      const res = await fetchGeminiApi({
+        model,
+        apiKey,
+        body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [
             {
@@ -502,7 +498,7 @@ Rules:
               required: ['segments'],
             },
           },
-        }),
+        },
         signal: combineSignal(reqSignal, callTimeoutMs),
       });
 

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
@@ -11,7 +10,7 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { isValidMyMemoryTranslation, sanitizeTranslateText } from '@/lib/vietsub-align';
@@ -228,13 +227,10 @@ Rules:
     if (remainingMs < 2500) return null;
     try {
       const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
+      const res = await fetchGeminiApi({
+        model,
+        apiKey,
+        body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
           generationConfig: {
@@ -242,7 +238,7 @@ Rules:
             responseMimeType: 'application/json',
             ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
-        }),
+        },
         signal: combineSignal(reqSignal, Math.min(10_000, remainingMs)),
       });
 

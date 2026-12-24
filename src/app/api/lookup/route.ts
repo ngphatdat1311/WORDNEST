@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { classifyWordCefr } from '@/lib/cefr';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
 } from '@/lib/ai-models';
-import { markGeminiKeyCooldown, pickSharedGeminiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
   getClientIp,
@@ -264,7 +263,8 @@ async function enrichLookupWithGemini(
   word: string,
   needPhonetic: boolean,
   needExamples: boolean,
-  actor?: { id: string; username: string }
+  actor?: { id: string; username: string },
+  headers?: Headers
 ): Promise<{
   phonetic?: string;
   meaning?: string;
@@ -273,8 +273,8 @@ async function enrichLookupWithGemini(
   pos?: string;
 } | null> {
   if (!needPhonetic && !needExamples) return null;
-  const picked = await pickSharedGeminiKey();
-  if (!picked?.apiKey) return null;
+  const resolved = await resolveSharedGeminiApiKey(headers || new Headers());
+  if (!resolved.apiKey) return null;
 
   const prompt = `Provide concise English-Vietnamese dictionary entry for "${word}" as JSON only (no markdown):
 {"phonetic":"/US IPA/","pos":"noun|verb|adjective|adverb|phrase","meaning":"nghĩa tiếng Việt tự nhiên ngắn gọn","examples":["1 natural TOEIC/IELTS example sentence using the word."],"exampleVi":"Dịch tiếng Việt tự nhiên của câu ví dụ."}`;
@@ -282,14 +282,12 @@ async function enrichLookupWithGemini(
   for (const model of GEMINI_FAST_MODELS.slice(0, 3)) {
     try {
       const thinkingConfig = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': picked.apiKey,
-        },
+      const res = await fetchGeminiApi({
+        model,
+        apiKey: resolved.apiKey,
+        bearerToken: resolved.cloudBearerToken,
         signal: AbortSignal.timeout(3500),
-        body: JSON.stringify({
+        body: {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.2,
@@ -297,10 +295,10 @@ async function enrichLookupWithGemini(
             responseMimeType: 'application/json',
             ...(thinkingConfig ? { thinkingConfig } : {}),
           },
-        }),
+        },
       });
       if (res.status === 429 || res.status === 401 || res.status === 403) {
-        markGeminiKeyCooldown(picked.id, res.status);
+        markGeminiKeyCooldown(resolved.keyId, res.status);
         return null;
       }
       if (!res.ok) continue;
@@ -414,10 +412,13 @@ export async function GET(request: NextRequest) {
       let posHint = trans.posHint;
 
       if (!phonetic || examples.length === 0) {
-        const enriched = await enrichLookupWithGemini(cleanWord, !phonetic, examples.length === 0, {
-          id: auth.user.id,
-          username: auth.user.username,
-        });
+        const enriched = await enrichLookupWithGemini(
+          cleanWord,
+          !phonetic,
+          examples.length === 0,
+          { id: auth.user.id, username: auth.user.username },
+          request.headers
+        );
         if (enriched) {
           if (!phonetic && enriched.phonetic) phonetic = enriched.phonetic;
           if (examples.length === 0 && enriched.examples && enriched.examples.length > 0) {

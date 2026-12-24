@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_MULTIMODAL_MODELS,
@@ -10,7 +9,7 @@ import {
   getClientIp,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 
@@ -108,13 +107,11 @@ Rules:
 
     try {
       const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': keyInfo.apiKey,
-        },
-        body: JSON.stringify({
+      const res = await fetchGeminiApi({
+        model,
+        apiKey: keyInfo.apiKey,
+        bearerToken: keyInfo.cloudBearerToken,
+        body: {
           contents: [
             {
               role: 'user',
@@ -129,7 +126,7 @@ Rules:
             maxOutputTokens: 256,
             ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
-        }),
+        },
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
       });
 

@@ -3,12 +3,15 @@ import {
   checkIpLoginRateLimit,
   checkLoginRateLimit,
   clearLoginFailures,
+  CloudGatewayHttpError,
+  cloudGatewayVerify2fa,
   computePasswordVersion,
   createSessionToken,
   dbFindUserById,
   dbMarkUserLogin,
   dbUpdateAdminRecoveryHashes,
   getStorageMode,
+  isCloudGatewayMode,
   recordIpLoginFailure,
   recordLoginFailure,
   SESSION_COOKIE_NAME,
@@ -59,6 +62,30 @@ export async function POST(req: NextRequest) {
         { error: 'Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng).' },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
+    }
+
+    // Zero-Secret Cloud Gateway mode: verify Admin 2FA directly on Cloudflare Worker
+    if (isCloudGatewayMode()) {
+      const cloudRes = await cloudGatewayVerify2fa({ challengeToken, code });
+      const res = NextResponse.json(
+        {
+          ok: true,
+          user: cloudRes.user,
+          storageMode: cloudRes.storageMode,
+          rememberMe: cloudRes.rememberMe,
+          usedRecoveryCode: cloudRes.usedRecoveryCode,
+          remainingRecoveryCodes: cloudRes.remainingRecoveryCodes,
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+      );
+      res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        path: '/',
+        ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+      });
+      return res;
     }
 
     const challenge = verifyTwoFactorChallengeToken(challengeToken);
@@ -182,6 +209,18 @@ export async function POST(req: NextRequest) {
     });
     return res;
   } catch (err) {
+    if (err instanceof CloudGatewayHttpError) {
+      return NextResponse.json(
+        { error: err.message },
+        {
+          status: err.status,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            ...(err.retryAfter ? { 'Retry-After': err.retryAfter } : {}),
+          },
+        }
+      );
+    }
     console.error('[POST /api/auth/login/verify-2fa]', err);
     return NextResponse.json(
       { error: 'Lỗi máy chủ khi xác thực 2FA. Vui lòng thử lại sau.' },

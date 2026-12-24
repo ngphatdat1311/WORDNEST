@@ -1,8 +1,20 @@
 /**
- * WordNest Cloudflare Worker + D1 Database Bridge
+ * WordNest Cloudflare Worker + D1 Database & Public Cloud Gateway
  * - Free tier: 5GB SQLite storage, 5M reads/day, 100k writes/day, never pauses.
- * - Protected by shared secret header `X-WordNest-Worker-Secret` (configured via `wrangler secret put WORKER_SECRET`).
+ * - Dual-access security model:
+ *   1. Server-to-server / Admin API (`/api/*`): protected by `X-WordNest-Worker-Secret`
+ *      OR verified Admin Bearer JWT (`Authorization: Bearer <token>` with `role === 'admin'`).
+ *   2. Zero-Secret Public Cloud Gateway (`/public/*`) for packaged Desktop Apps (Mac/Win/Linux):
+ *      - `POST /public/auth/login` & `POST /public/auth/verify-2fa`: verifies scrypt password + Admin TOTP 2FA,
+ *        mints HMAC-SHA256 signed session token (signed with `env.WORKER_SECRET` which NEVER leaves Cloudflare).
+ *      - `GET /public/auth/me`: validates Bearer session token against live D1 user status & password version (`pv`).
+ *      - `GET / PUT /public/progress`: strictly scoped to authenticated `user.id`.
+ *      - `POST /public/ai/gemini`: authenticated streaming Gemini proxy rotating shared D1 `ai_keys`
+ *        entirely server-side (Gemini API keys NEVER leave Cloudflare).
+ *      - `POST /public/ai/usage`: authenticated token telemetry ingestion bound to `auth.user.id`.
  */
+
+import crypto from 'node:crypto';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -16,14 +28,339 @@ interface D1Database {
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
 }
 
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 interface Env {
   DB: D1Database;
   WORKER_SECRET: string;
+  SESSION_SECRET?: string;
+  GEMINI_API_KEY?: string;
 }
 
+interface UserRow {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'learner';
+  passwordHash: string;
+  disabled: boolean;
+  mustChangePassword: boolean;
+  totpEnabled: boolean;
+  totpSecret: string | null;
+  totpRecoveryHashes: string[];
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string | null;
+}
+
+interface AiKeyRow {
+  id: string;
+  label: string;
+  apiKey: string;
+  enabled: boolean;
+  lastStatus: string;
+  lastLatencyMs: number | null;
+  lastError: string | null;
+  lastCheckedAt: string | null;
+  usageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface SessionPayload {
+  uid: string;
+  u: string;
+  role: 'admin' | 'learner';
+  pv: string;
+  exp: number;
+}
+
+interface TwoFactorChallengePayload {
+  kind: '2fa_login';
+  uid: string;
+  u: string;
+  role: 'admin';
+  pv: string;
+  rememberMe: boolean;
+  exp: number;
+}
+
+const SESSION_REMEMBER_TTL_SEC = 60 * 60 * 24 * 90; // 90 days
+const SESSION_SHORT_TTL_SEC = 60 * 60 * 12; // 12 hours
+const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5 MB
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const MAX_LOGIN_FAILURES = 12;
+const MAX_USERNAME_LOGIN_FAILURES = 20;
+const MAX_IP_LOGIN_FAILURES = 24;
+const MAX_2FA_FAILURES = 6;
+const MAX_RATE_KEYS = 5000;
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const TOTP_STEP_SECONDS = 30;
+const TOTP_DIGITS = 6;
+const ALLOWED_GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{2,64}$/i;
+
+// Per-isolate schema flags & short-TTL caches (no cross-request user leakage)
 let aiKeysTableReady = false;
 let aiUsageTableReady = false;
 let users2faColumnsReady = false;
+
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const lastUsedTotpStep = new Map<string, number>();
+const aiKeyCooldownUntil = new Map<string, number>();
+let cachedAiKeys: { keys: AiKeyRow[]; fetchedAt: number } | null = null;
+let aiKeyRoundRobinCursor = 0;
+
+function jsonResponse(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  });
+}
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const ab = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  if (ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
+}
+
+function normalizeUsername(raw: unknown): string {
+  return String(raw || '').trim().toLowerCase();
+}
+
+function computePasswordVersion(passwordHash: string): string {
+  return crypto.createHash('sha256').update(`wn-pv::${passwordHash}`).digest('base64url').slice(0, 12);
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || typeof password !== 'string') return false;
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const actualBuf = crypto.scryptSync(password, salt, 64);
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  } catch {
+    return false;
+  }
+}
+
+function getSessionSigningSecret(env: Env): string {
+  const custom = (env.SESSION_SECRET || '').trim();
+  if (custom.length >= 16) return custom;
+  return crypto.createHash('sha256').update(`wn-session::${env.WORKER_SECRET}`).digest('hex');
+}
+
+function signScopedPayload(payload: object, env: Env): string {
+  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSigningSecret(env))
+    .update(data)
+    .digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifyScopedPayload<T extends { exp?: number }>(token: string | undefined | null, env: Env): T | null {
+  if (!token || typeof token !== 'string') return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const data = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!data || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSigningSecret(env))
+    .update(data)
+    .digest('base64url');
+  if (!timingSafeEqualStr(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as T;
+    if (!parsed || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function createSessionToken(user: UserRow, ttlSeconds: number, env: Env): string {
+  const payload: SessionPayload = {
+    uid: user.id,
+    u: user.username,
+    role: user.role,
+    pv: computePasswordVersion(user.passwordHash),
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  return signScopedPayload(payload, env);
+}
+
+function createTwoFactorChallengeToken(user: UserRow, rememberMe: boolean, env: Env): string {
+  const payload: TwoFactorChallengePayload = {
+    kind: '2fa_login',
+    uid: user.id,
+    u: user.username,
+    role: 'admin',
+    pv: computePasswordVersion(user.passwordHash),
+    rememberMe: Boolean(rememberMe),
+    exp: Math.floor(Date.now() / 1000) + 300,
+  };
+  return signScopedPayload(payload, env);
+}
+
+// ═══ TOTP 2FA & RECOVERY CODE VERIFICATION (Matches admin-totp.server.ts) ═══
+
+function decodeBase32(raw: string): Buffer {
+  const cleaned = String(raw || '')
+    .toUpperCase()
+    .replace(/[\s=-]+/g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(cleaned[i]);
+    if (idx < 0) throw new Error('Invalid Base32 secret');
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function computeHotp(secret: string, counter: number): string {
+  const key = decodeBase32(secret);
+  const counterBuf = Buffer.alloc(8);
+  const high = Math.floor(counter / 0x100000000);
+  const low = counter >>> 0;
+  counterBuf.writeUInt32BE(high, 0);
+  counterBuf.writeUInt32BE(low, 4);
+  const hmac = crypto.createHmac('sha1', key).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(binary % 10 ** TOTP_DIGITS).padStart(TOTP_DIGITS, '0');
+}
+
+function verifyTotpCode(secret: string, rawInput: string, userId: string): { valid: boolean; replayed?: boolean } {
+  const code = String(rawInput || '').replace(/[\s-]+/g, '').trim();
+  if (!/^\d{6}$/.test(code) || !secret) return { valid: false };
+  const currentStep = Math.floor(Date.now() / 1000 / TOTP_STEP_SECONDS);
+  for (let delta = -1; delta <= 1; delta++) {
+    const step = currentStep + delta;
+    if (step < 0) continue;
+    let candidate: string;
+    try {
+      candidate = computeHotp(secret, step);
+    } catch {
+      return { valid: false };
+    }
+    if (timingSafeEqualStr(candidate, code)) {
+      const prevStep = lastUsedTotpStep.get(userId);
+      if (prevStep !== undefined && step <= prevStep) {
+        return { valid: false, replayed: true };
+      }
+      lastUsedTotpStep.delete(userId);
+      lastUsedTotpStep.set(userId, step);
+      if (lastUsedTotpStep.size > 1000) {
+        const oldest = lastUsedTotpStep.keys().next().value;
+        if (oldest !== undefined) lastUsedTotpStep.delete(oldest);
+      }
+      return { valid: true };
+    }
+  }
+  return { valid: false };
+}
+
+function verifyRecoveryCodeHash(inputCode: string, storedHash: string): boolean {
+  const norm = String(inputCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (norm.length < 6 || !storedHash) return false;
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'rec') return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const actualBuf = crypto.scryptSync(norm, salt, 32);
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  } catch {
+    return false;
+  }
+}
+
+function verifyAndConsumeRecoveryCode(
+  inputCode: string,
+  storedHashes: string[]
+): { valid: boolean; remainingHashes: string[] } {
+  if (!Array.isArray(storedHashes) || storedHashes.length === 0) {
+    return { valid: false, remainingHashes: storedHashes || [] };
+  }
+  let matchedIdx = -1;
+  for (let i = 0; i < storedHashes.length; i++) {
+    if (verifyRecoveryCodeHash(inputCode, storedHashes[i]) && matchedIdx === -1) {
+      matchedIdx = i;
+    }
+  }
+  if (matchedIdx === -1) return { valid: false, remainingHashes: storedHashes };
+  return {
+    valid: true,
+    remainingHashes: storedHashes.filter((_, idx) => idx !== matchedIdx),
+  };
+}
+
+// ═══ RATE LIMITING ═══
+
+function getClientIp(request: Request): string {
+  const cfIp = (request.headers.get('CF-Connecting-IP') || '').trim();
+  return cfIp || 'unknown-client';
+}
+
+function checkRateLimit(key: string, maxFailures: number): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) return { allowed: true };
+  if (entry.count >= maxFailures) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true };
+}
+
+function recordRateFailure(key: string): void {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    entry.count += 1;
+    loginAttempts.delete(key);
+    loginAttempts.set(key, entry);
+  }
+  if (loginAttempts.size > MAX_RATE_KEYS) {
+    for (const [k, v] of loginAttempts) {
+      if (v.resetAt <= now) loginAttempts.delete(k);
+    }
+    while (loginAttempts.size > MAX_RATE_KEYS) {
+      const oldest = loginAttempts.keys().next().value;
+      if (oldest === undefined) break;
+      loginAttempts.delete(oldest);
+    }
+  }
+}
+
+// ═══ SCHEMA & ROW MAPPERS ═══
 
 async function ensureUsers2faColumns(db: D1Database): Promise<void> {
   if (users2faColumnsReady) return;
@@ -41,23 +378,47 @@ async function ensureUsers2faColumns(db: D1Database): Promise<void> {
   users2faColumnsReady = true;
 }
 
-function timingSafeEqualStr(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ab.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < ab.length; i++) {
-    diff |= ab[i] ^ bb[i];
-  }
-  return diff === 0;
+async function ensureAiKeysTable(db: D1Database): Promise<void> {
+  if (aiKeysTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ai_keys (
+         id TEXT PRIMARY KEY,
+         label TEXT NOT NULL,
+         api_key TEXT NOT NULL,
+         enabled INTEGER NOT NULL DEFAULT 1,
+         last_status TEXT NOT NULL DEFAULT 'unknown',
+         last_latency_ms INTEGER,
+         last_error TEXT,
+         last_checked_at TEXT,
+         usage_count INTEGER NOT NULL DEFAULT 0,
+         created_at TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+       )`
+    )
+    .run();
+  aiKeysTableReady = true;
 }
 
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  });
+async function ensureAiUsageTable(db: D1Database): Promise<void> {
+  if (aiUsageTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ai_usage_logs (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL,
+         username TEXT NOT NULL,
+         endpoint TEXT NOT NULL,
+         model TEXT NOT NULL,
+         prompt_tokens INTEGER NOT NULL DEFAULT 0,
+         completion_tokens INTEGER NOT NULL DEFAULT 0,
+         total_tokens INTEGER NOT NULL DEFAULT 0,
+         latency_ms INTEGER NOT NULL DEFAULT 0,
+         created_at TEXT NOT NULL
+       )`
+    )
+    .run();
+  aiUsageTableReady = true;
 }
 
 function parseRecoveryHashes(raw: unknown): string[] {
@@ -77,7 +438,7 @@ function parseRecoveryHashes(raw: unknown): string[] {
   return [];
 }
 
-function mapUserRow(r: Record<string, unknown>) {
+function mapUserRow(r: Record<string, unknown>): UserRow {
   return {
     id: String(r.id),
     username: String(r.username),
@@ -95,6 +456,24 @@ function mapUserRow(r: Record<string, unknown>) {
   };
 }
 
+function toPublicUser(u: UserRow) {
+  const isAdmin = u.role === 'admin';
+  const totpEnabled = isAdmin && Boolean(u.totpEnabled && u.totpSecret);
+  return {
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    disabled: Boolean(u.disabled),
+    mustChangePassword: Boolean(u.mustChangePassword),
+    totpEnabled,
+    totpRecoveryCount: totpEnabled ? u.totpRecoveryHashes.length : 0,
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+    lastLoginAt: u.lastLoginAt ?? null,
+  };
+}
+
 function mapProgressRow(r: Record<string, unknown>) {
   return {
     userId: String(r.user_id),
@@ -108,14 +487,15 @@ function mapProgressRow(r: Record<string, unknown>) {
   };
 }
 
-function mapAiKeyRow(r: Record<string, unknown>) {
+function mapAiKeyRow(r: Record<string, unknown>): AiKeyRow {
   return {
     id: String(r.id),
     label: String(r.label),
     apiKey: String(r.api_key),
     enabled: Boolean(Number(r.enabled)),
     lastStatus: String(r.last_status || 'unknown'),
-    lastLatencyMs: r.last_latency_ms !== null && r.last_latency_ms !== undefined ? Number(r.last_latency_ms) : null,
+    lastLatencyMs:
+      r.last_latency_ms !== null && r.last_latency_ms !== undefined ? Number(r.last_latency_ms) : null,
     lastError: r.last_error ? String(r.last_error) : null,
     lastCheckedAt: r.last_checked_at ? String(r.last_checked_at) : null,
     usageCount: Number(r.usage_count) || 0,
@@ -124,16 +504,614 @@ function mapAiKeyRow(r: Record<string, unknown>) {
   };
 }
 
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  return token || null;
+}
+
+async function authenticateBearerUser(
+  request: Request,
+  env: Env
+): Promise<{ ok: true; user: UserRow; payload: SessionPayload } | { ok: false; status: number; error: string }> {
+  const token = extractBearerToken(request);
+  if (!token) {
+    return { ok: false, status: 401, error: 'Chưa đăng nhập hoặc thiếu mã phiên.' };
+  }
+  const payload = verifyScopedPayload<SessionPayload>(token, env);
+  if (!payload || typeof payload.uid !== 'string' || (payload.role !== 'admin' && payload.role !== 'learner')) {
+    return { ok: false, status: 401, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
+  }
+  await ensureUsers2faColumns(env.DB);
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(payload.uid).first();
+  if (!row) {
+    return { ok: false, status: 401, error: 'Tài khoản không còn tồn tại.' };
+  }
+  const user = mapUserRow(row);
+  if (user.disabled) {
+    return { ok: false, status: 403, error: 'Tài khoản đã bị Admin tạm khóa.' };
+  }
+  const expectedPv = computePasswordVersion(user.passwordHash);
+  if (!payload.pv || payload.pv !== expectedPv) {
+    return { ok: false, status: 401, error: 'Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.' };
+  }
+  return { ok: true, user, payload };
+}
+
+async function authorizeAdminRequest(
+  request: Request,
+  env: Env
+): Promise<
+  | { ok: true; mode: 'secret'; user?: undefined }
+  | { ok: true; mode: 'admin_bearer'; user: UserRow }
+  | { ok: false; status: number; error: string }
+> {
+  const secret = request.headers.get('X-WordNest-Worker-Secret') || '';
+  if (secret && env.WORKER_SECRET && timingSafeEqualStr(secret, env.WORKER_SECRET)) {
+    return { ok: true, mode: 'secret' };
+  }
+  const bearer = extractBearerToken(request);
+  if (bearer) {
+    const auth = await authenticateBearerUser(request, env);
+    if (!auth.ok) return auth;
+    if (auth.user.role !== 'admin') {
+      return { ok: false, status: 403, error: 'Chỉ tài khoản Quản trị viên (Admin) mới có quyền truy cập.' };
+    }
+    return { ok: true, mode: 'admin_bearer', user: auth.user };
+  }
+  return { ok: false, status: 401, error: 'Unauthorized worker secret' };
+}
+
+async function getEnabledAiKeysPool(env: Env): Promise<AiKeyRow[]> {
+  const now = Date.now();
+  if (cachedAiKeys && now - cachedAiKeys.fetchedAt < 30_000) {
+    return cachedAiKeys.keys;
+  }
+  await ensureAiKeysTable(env.DB);
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM ai_keys WHERE enabled = 1 ORDER BY created_at ASC'
+  ).all();
+  const keys = results.map(mapAiKeyRow).filter((k) => k.enabled && Boolean(k.apiKey));
+  cachedAiKeys = { keys, fetchedAt: now };
+  return keys;
+}
+
+function summarizeProgressPayload(raw: unknown): {
+  payloadJson: string;
+  wordsCount: number;
+  examsCount: number;
+  lessonsCount: number;
+  streakCount: number;
+  payloadBytes: number;
+} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Dữ liệu tiến độ học không hợp lệ (phải là JSON object).');
+  }
+  const obj = raw as Record<string, unknown>;
+  const payloadJson = JSON.stringify(obj);
+  const payloadBytes = Buffer.byteLength(payloadJson, 'utf8');
+  if (payloadBytes > MAX_PROGRESS_BYTES) {
+    throw new Error('Dữ liệu tiến độ vượt quá giới hạn 5MB.');
+  }
+  const wordsCount = Array.isArray(obj.words) ? obj.words.length : 0;
+  const examsCount = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;
+  const lessonsCount = Array.isArray(obj.customLessons)
+    ? obj.customLessons.length
+    : Array.isArray(obj.dictationLessons)
+      ? obj.dictationLessons.length
+      : 0;
+  const streakObj =
+    obj.streak && typeof obj.streak === 'object' ? (obj.streak as Record<string, unknown>) : null;
+  const streakCount =
+    streakObj && typeof streakObj.count === 'number' && Number.isFinite(streakObj.count)
+      ? Math.max(0, Math.round(streakObj.count))
+      : 0;
+  return { payloadJson, wordsCount, examsCount, lessonsCount, streakCount, payloadBytes };
+}
+
+async function writeAuditLogSafe(
+  db: D1Database,
+  actor: string,
+  action: string,
+  target: string,
+  detail: string
+): Promise<void> {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO audit_logs (id, actor, action, target, detail, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        `log_${crypto.randomBytes(6).toString('hex')}`,
+        actor,
+        action,
+        target,
+        detail,
+        new Date().toISOString()
+      )
+      .run();
+  } catch {
+    // Non-fatal audit insert
+  }
+}
+
 const worker = {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/health') {
-      return jsonResponse({ ok: true, engine: 'cloudflare-d1' });
+
+    // ═══ 0. PUBLIC HEALTH CHECK ═══
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return jsonResponse({ ok: true, engine: 'cloudflare-d1', cloudGateway: true });
     }
 
-    const secret = request.headers.get('X-WordNest-Worker-Secret') || '';
-    if (!env.WORKER_SECRET || !timingSafeEqualStr(secret, env.WORKER_SECRET)) {
-      return jsonResponse({ error: 'Unauthorized worker secret' }, 401);
+    if (!env.WORKER_SECRET) {
+      return jsonResponse({ error: 'Worker secret is not configured.' }, 500);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 1. ZERO-SECRET PUBLIC CLOUD GATEWAY (`/public/*`) FOR PACKAGED DESKTOP APPS
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    if (url.pathname.startsWith('/public/')) {
+      try {
+        // POST /public/auth/login
+        if (request.method === 'POST' && url.pathname === '/public/auth/login') {
+          const body = (await request.json().catch(() => null)) as {
+            username?: string;
+            password?: string;
+            rememberMe?: boolean;
+          } | null;
+          const username = normalizeUsername(body?.username);
+          const password = typeof body?.password === 'string' ? body.password : '';
+          const rememberMe = body?.rememberMe !== false;
+
+          if (!username || !password) {
+            return jsonResponse({ error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' }, 400);
+          }
+
+          const ip = getClientIp(request);
+          const rateKey = `${ip}::${username}`;
+          const r1 = checkRateLimit(rateKey, MAX_LOGIN_FAILURES);
+          const r2 = checkRateLimit(`ip::${ip}`, MAX_IP_LOGIN_FAILURES);
+          const r3 = checkRateLimit(`user::${username}`, MAX_USERNAME_LOGIN_FAILURES);
+          if (!r1.allowed || !r2.allowed || !r3.allowed) {
+            const waitSec = Math.max(r1.retryAfterSec || 0, r2.retryAfterSec || 0, r3.retryAfterSec || 0);
+            return jsonResponse(
+              { error: `Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau ${waitSec} giây.` },
+              429,
+              { 'Retry-After': String(waitSec) }
+            );
+          }
+
+          await ensureUsers2faColumns(env.DB);
+          const row = await env.DB.prepare('SELECT * FROM users WHERE username = ?')
+            .bind(username)
+            .first();
+          const user = row ? mapUserRow(row) : null;
+
+          if (!user || !verifyPassword(password, user.passwordHash)) {
+            recordRateFailure(rateKey);
+            recordRateFailure(`ip::${ip}`);
+            recordRateFailure(`user::${username}`);
+            return jsonResponse({ error: 'Tên đăng nhập hoặc mật khẩu không đúng.' }, 401);
+          }
+
+          if (user.disabled) {
+            return jsonResponse(
+              { error: 'Tài khoản này đang bị Admin tạm khóa. Vui lòng liên hệ quản trị viên.' },
+              403
+            );
+          }
+
+          loginAttempts.delete(rateKey);
+          loginAttempts.delete(`user::${username}`);
+
+          // Admin-only 2FA Authenticator challenge
+          if (user.role === 'admin' && user.totpEnabled && user.totpSecret) {
+            const challengeToken = createTwoFactorChallengeToken(user, rememberMe, env);
+            return jsonResponse({
+              ok: true,
+              requiresTwoFactor: true,
+              challengeToken,
+              username: user.username,
+              displayName: user.displayName,
+              rememberMe,
+            });
+          }
+
+          const now = new Date().toISOString();
+          const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+          const sessionToken = createSessionToken(user, tokenTtl, env);
+
+          ctx.waitUntil(
+            Promise.all([
+              env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now, user.id).run(),
+              writeAuditLogSafe(
+                env.DB,
+                user.username,
+                'login',
+                user.username,
+                'Đăng nhập thành công vào WordNest (Cloud Gateway).'
+              ),
+            ]).catch(() => {})
+          );
+
+          return jsonResponse({
+            ok: true,
+            user: toPublicUser({ ...user, lastLoginAt: now }),
+            sessionToken,
+            rememberMe,
+            storageMode: 'cloudflare_d1',
+          });
+        }
+
+        // POST /public/auth/verify-2fa
+        if (request.method === 'POST' && url.pathname === '/public/auth/verify-2fa') {
+          const body = (await request.json().catch(() => null)) as {
+            challengeToken?: string;
+            code?: string;
+          } | null;
+          const challengeToken = typeof body?.challengeToken === 'string' ? body.challengeToken.trim() : '';
+          const code = typeof body?.code === 'string' ? body.code.trim() : '';
+          if (!challengeToken || !code) {
+            return jsonResponse(
+              { error: 'Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng).' },
+              400
+            );
+          }
+
+          const challenge = verifyScopedPayload<TwoFactorChallengePayload>(challengeToken, env);
+          if (
+            !challenge ||
+            challenge.kind !== '2fa_login' ||
+            typeof challenge.uid !== 'string' ||
+            challenge.role !== 'admin' ||
+            typeof challenge.pv !== 'string'
+          ) {
+            return jsonResponse(
+              { error: 'Phiên xác nhận 2FA đã hết hạn (quá 5 phút). Vui lòng đăng nhập lại.' },
+              401
+            );
+          }
+
+          const ip = getClientIp(request);
+          const rateKey = `2fa::${ip}::${challenge.uid}`;
+          const user2faKey = `2fa-user::${challenge.uid}`;
+          const r1 = checkRateLimit(rateKey, MAX_2FA_FAILURES);
+          const r2 = checkRateLimit(user2faKey, MAX_2FA_FAILURES * 2);
+          const r3 = checkRateLimit(`ip::${ip}`, MAX_IP_LOGIN_FAILURES);
+          if (!r1.allowed || !r2.allowed || !r3.allowed) {
+            const waitSec = Math.max(r1.retryAfterSec || 0, r2.retryAfterSec || 0, r3.retryAfterSec || 0);
+            return jsonResponse(
+              { error: `Nhập sai mã 2FA quá nhiều lần. Vui lòng thử lại sau ${waitSec} giây.` },
+              429,
+              { 'Retry-After': String(waitSec) }
+            );
+          }
+
+          await ensureUsers2faColumns(env.DB);
+          const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(challenge.uid).first();
+          const user = row ? mapUserRow(row) : null;
+          if (
+            !user ||
+            user.disabled ||
+            user.role !== 'admin' ||
+            !user.totpEnabled ||
+            !user.totpSecret ||
+            computePasswordVersion(user.passwordHash) !== challenge.pv
+          ) {
+            return jsonResponse(
+              { error: 'Trạng thái tài khoản Admin đã thay đổi. Vui lòng đăng nhập lại từ đầu.' },
+              401
+            );
+          }
+
+          const totpCheck = verifyTotpCode(user.totpSecret, code, user.id);
+          let usedRecoveryCode = false;
+          let remainingRecoveryHashes = user.totpRecoveryHashes;
+
+          if (!totpCheck.valid) {
+            if (totpCheck.replayed) {
+              return jsonResponse(
+                { error: 'Mã 6 số này vừa được sử dụng. Vui lòng đợi chu kỳ 30 giây tiếp theo để nhập mã mới.' },
+                401
+              );
+            }
+            const recoveryCheck = verifyAndConsumeRecoveryCode(code, user.totpRecoveryHashes);
+            if (!recoveryCheck.valid) {
+              recordRateFailure(rateKey);
+              recordRateFailure(user2faKey);
+              recordRateFailure(`ip::${ip}`);
+              return jsonResponse(
+                { error: 'Mã Authenticator hoặc mã dự phòng không đúng. Kiểm tra lại đồng hồ thiết bị và thử lại.' },
+                401
+              );
+            }
+            usedRecoveryCode = true;
+            remainingRecoveryHashes = recoveryCheck.remainingHashes;
+            await env.DB.prepare('UPDATE users SET totp_recovery_hashes = ?, updated_at = ? WHERE id = ?')
+              .bind(JSON.stringify(remainingRecoveryHashes), new Date().toISOString(), user.id)
+              .run();
+          }
+
+          loginAttempts.delete(rateKey);
+          loginAttempts.delete(user2faKey);
+
+          const now = new Date().toISOString();
+          const tokenTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+          const sessionToken = createSessionToken(user, tokenTtl, env);
+
+          ctx.waitUntil(
+            Promise.all([
+              env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now, user.id).run(),
+              writeAuditLogSafe(
+                env.DB,
+                user.username,
+                usedRecoveryCode ? 'login_2fa_recovery' : 'login_2fa',
+                user.username,
+                usedRecoveryCode
+                  ? `Đăng nhập Admin thành công bằng mã dự phòng 2FA (còn ${remainingRecoveryHashes.length} mã).`
+                  : 'Đăng nhập Admin thành công (đã xác thực 2FA Authenticator · Cloud Gateway).'
+              ),
+            ]).catch(() => {})
+          );
+
+          return jsonResponse({
+            ok: true,
+            user: toPublicUser({
+              ...user,
+              totpRecoveryHashes: remainingRecoveryHashes,
+              lastLoginAt: now,
+            }),
+            sessionToken,
+            rememberMe: challenge.rememberMe,
+            usedRecoveryCode,
+            remainingRecoveryCodes: remainingRecoveryHashes.length,
+            storageMode: 'cloudflare_d1',
+          });
+        }
+
+        // GET /public/auth/me
+        if (request.method === 'GET' && url.pathname === '/public/auth/me') {
+          const auth = await authenticateBearerUser(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+          return jsonResponse({
+            ok: true,
+            user: toPublicUser(auth.user),
+            storageMode: 'cloudflare_d1',
+          });
+        }
+
+        // GET / PUT /public/progress (Strictly scoped to authenticated user!)
+        if (url.pathname === '/public/progress') {
+          const auth = await authenticateBearerUser(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
+          if (request.method === 'GET') {
+            const row = await env.DB.prepare('SELECT * FROM user_progress WHERE user_id = ?')
+              .bind(auth.user.id)
+              .first();
+            return jsonResponse({ ok: true, progress: row ? mapProgressRow(row) : null });
+          }
+
+          if (request.method === 'PUT') {
+            const body = (await request.json().catch(() => null)) as { payload?: unknown } | null;
+            if (!body || !body.payload) {
+              return jsonResponse({ error: 'Thiếu dữ liệu payload để đồng bộ.' }, 400);
+            }
+            let summary;
+            try {
+              summary = summarizeProgressPayload(body.payload);
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : 'Dữ liệu tiến độ không hợp lệ.';
+              return jsonResponse({ error: msg }, msg.includes('5MB') ? 413 : 400);
+            }
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 payload_json = excluded.payload_json,
+                 words_count = excluded.words_count,
+                 exams_count = excluded.exams_count,
+                 lessons_count = excluded.lessons_count,
+                 streak_count = excluded.streak_count,
+                 payload_bytes = excluded.payload_bytes,
+                 updated_at = excluded.updated_at`
+            )
+              .bind(
+                auth.user.id,
+                summary.payloadJson,
+                summary.wordsCount,
+                summary.examsCount,
+                summary.lessonsCount,
+                summary.streakCount,
+                summary.payloadBytes,
+                now
+              )
+              .run();
+
+            return jsonResponse({
+              ok: true,
+              progress: {
+                userId: auth.user.id,
+                ...summary,
+                updatedAt: now,
+              },
+            });
+          }
+        }
+
+        // POST /public/ai/gemini — Authenticated server-side Gemini proxy (keys NEVER leave Cloudflare)
+        if (request.method === 'POST' && url.pathname === '/public/ai/gemini') {
+          const auth = await authenticateBearerUser(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
+          const body = (await request.json().catch(() => null)) as {
+            model?: string;
+            stream?: boolean;
+            payload?: Record<string, unknown>;
+          } | null;
+
+          const model = String(body?.model || '').trim();
+          const stream = Boolean(body?.stream);
+          const payload = body?.payload;
+
+          if (!ALLOWED_GEMINI_MODEL_RE.test(model)) {
+            return jsonResponse({ error: 'Tên model Gemini không hợp lệ.' }, 400);
+          }
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            return jsonResponse({ error: 'Thiếu nội dung payload cho Gemini API.' }, 400);
+          }
+
+          const dbPool = await getEnabledAiKeysPool(env);
+          const now = Date.now();
+          const readyKeys = dbPool.filter((k) => {
+            const until = aiKeyCooldownUntil.get(k.id) || 0;
+            return until <= now && k.lastStatus !== 'invalid';
+          });
+          let candidateKeys: Array<{ id: string; apiKey: string; fromDb: boolean }> = (
+            readyKeys.length > 0 ? readyKeys : dbPool
+          ).map((k) => ({ id: k.id, apiKey: k.apiKey, fromDb: true }));
+
+          if (candidateKeys.length === 0 && env.GEMINI_API_KEY?.trim()) {
+            candidateKeys = [{ id: 'env_worker_key', apiKey: env.GEMINI_API_KEY.trim(), fromDb: false }];
+          }
+
+          if (candidateKeys.length === 0) {
+            return jsonResponse(
+              { error: 'Hệ thống chưa cấu hình Gemini API Key dùng chung trên Cloudflare D1.' },
+              503
+            );
+          }
+
+          // Round-robin rotation across healthy pool, retrying up to 3 keys on 429/503
+          const startIdx = aiKeyRoundRobinCursor % candidateKeys.length;
+          aiKeyRoundRobinCursor = (aiKeyRoundRobinCursor + 1) % 1_000_000;
+          const ordered = [
+            ...candidateKeys.slice(startIdx),
+            ...candidateKeys.slice(0, startIdx),
+          ].slice(0, Math.min(3, candidateKeys.length));
+
+          const encodedModel = encodeURIComponent(model);
+          const targetUrl = stream
+            ? `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:streamGenerateContent?alt=sse`
+            : `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent`;
+          const serializedPayload = JSON.stringify(payload);
+
+          let lastRes: Response | null = null;
+          for (let i = 0; i < ordered.length; i++) {
+            const chosen = ordered[i];
+            const upstream = await fetch(targetUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': chosen.apiKey,
+              },
+              body: serializedPayload,
+            });
+
+            if (upstream.ok) {
+              if (chosen.fromDb) {
+                ctx.waitUntil(
+                  env.DB.prepare(
+                    'UPDATE ai_keys SET usage_count = COALESCE(usage_count, 0) + 1, updated_at = ? WHERE id = ?'
+                  )
+                    .bind(new Date().toISOString(), chosen.id)
+                    .run()
+                    .catch(() => {})
+                );
+              }
+              return new Response(upstream.body, {
+                status: upstream.status,
+                headers: {
+                  'Content-Type':
+                    upstream.headers.get('Content-Type') ||
+                    (stream ? 'text/event-stream; charset=utf-8' : 'application/json; charset=utf-8'),
+                  'Cache-Control': 'no-store',
+                },
+              });
+            }
+
+            if (upstream.status === 429) {
+              aiKeyCooldownUntil.set(chosen.id, Date.now() + 60_000);
+            } else if (upstream.status === 401 || upstream.status === 403) {
+              aiKeyCooldownUntil.set(chosen.id, Date.now() + 600_000);
+            }
+
+            lastRes = upstream;
+            const retryable = upstream.status === 429 || upstream.status === 503 || upstream.status === 401 || upstream.status === 403;
+            if (!retryable || i === ordered.length - 1) {
+              return new Response(upstream.body, {
+                status: upstream.status,
+                headers: {
+                  'Content-Type': upstream.headers.get('Content-Type') || 'application/json; charset=utf-8',
+                  'Cache-Control': 'no-store',
+                },
+              });
+            }
+            // Drain unused error body before trying next key
+            await upstream.body?.cancel().catch(() => {});
+          }
+
+          return lastRes || jsonResponse({ error: 'Gemini proxy upstream error' }, 502);
+        }
+
+        // POST /public/ai/usage — Authenticated token telemetry bound to caller's userId
+        if (request.method === 'POST' && url.pathname === '/public/ai/usage') {
+          const auth = await authenticateBearerUser(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
+          await ensureAiUsageTable(env.DB);
+          const ev = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+          if (!ev) return jsonResponse({ error: 'Invalid telemetry payload' }, 400);
+
+          const id =
+            typeof ev.id === 'string' && ev.id.trim()
+              ? ev.id.trim().slice(0, 64)
+              : `tok_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+          const endpoint = String(ev.endpoint || 'exam-tutor').slice(0, 48);
+          const model = String(ev.model || 'gemini').slice(0, 64);
+
+          await env.DB.prepare(
+            `INSERT OR REPLACE INTO ai_usage_logs
+             (id, user_id, username, endpoint, model, prompt_tokens, completion_tokens, total_tokens, latency_ms, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              id,
+              auth.user.id,
+              auth.user.username,
+              endpoint,
+              model,
+              Math.max(0, Number(ev.promptTokens) || 0),
+              Math.max(0, Number(ev.completionTokens) || 0),
+              Math.max(0, Number(ev.totalTokens) || 0),
+              Math.max(0, Number(ev.latencyMs) || 0),
+              typeof ev.createdAt === 'string' ? ev.createdAt : new Date().toISOString()
+            )
+            .run();
+          return jsonResponse({ ok: true }, 201);
+        }
+
+        return jsonResponse({ error: 'Not Found' }, 404);
+      } catch (err) {
+        return jsonResponse(
+          { error: err instanceof Error ? err.message : 'Internal Cloud Gateway error' },
+          500
+        );
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 2. ADMIN / SERVER-TO-SERVER API (`/api/*`) — SECRET OR ADMIN BEARER TOKEN
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    const adminAuth = await authorizeAdminRequest(request, env);
+    if (!adminAuth.ok) {
+      return jsonResponse({ error: adminAuth.error }, adminAuth.status);
     }
 
     try {
@@ -239,8 +1217,23 @@ const worker = {
           )
           .run();
 
-        const updated = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
-        return jsonResponse({ ok: true, user: updated ? mapUserRow(updated) : null });
+        const updatedRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+        const updatedUser = updatedRow ? mapUserRow(updatedRow) : null;
+        // If an Admin logged in via Bearer token changed their own password, issue a fresh session token
+        const refreshedSessionToken =
+          adminAuth.mode === 'admin_bearer' &&
+          adminAuth.user &&
+          adminAuth.user.id === id &&
+          typeof patch.passwordHash === 'string' &&
+          updatedUser
+            ? createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env)
+            : undefined;
+
+        return jsonResponse({
+          ok: true,
+          user: updatedUser,
+          ...(refreshedSessionToken ? { refreshedSessionToken } : {}),
+        });
       }
 
       // DELETE /api/users/:id (atomic batch)
@@ -341,26 +1334,9 @@ const worker = {
         });
       }
 
-      // GET / POST / PATCH / DELETE /api/ai-keys (Shared Gemini API Key Pool)
+      // GET / POST / PATCH / DELETE /api/ai-keys (Shared Gemini API Key Pool — Admin only)
       if (url.pathname === '/api/ai-keys' || /^\/api\/ai-keys\/([^/]+)$/.test(url.pathname)) {
-        if (!aiKeysTableReady) {
-          await env.DB.prepare(
-            `CREATE TABLE IF NOT EXISTS ai_keys (
-               id TEXT PRIMARY KEY,
-               label TEXT NOT NULL,
-               api_key TEXT NOT NULL,
-               enabled INTEGER NOT NULL DEFAULT 1,
-               last_status TEXT NOT NULL DEFAULT 'unknown',
-               last_latency_ms INTEGER,
-               last_error TEXT,
-               last_checked_at TEXT,
-               usage_count INTEGER NOT NULL DEFAULT 0,
-               created_at TEXT NOT NULL,
-               updated_at TEXT NOT NULL
-             )`
-          ).run();
-          aiKeysTableReady = true;
-        }
+        await ensureAiKeysTable(env.DB);
 
         if (request.method === 'GET' && url.pathname === '/api/ai-keys') {
           const { results } = await env.DB.prepare(
@@ -390,6 +1366,7 @@ const worker = {
               k.updatedAt || now
             )
             .run();
+          cachedAiKeys = null;
           return jsonResponse({ ok: true }, 201);
         }
 
@@ -406,7 +1383,9 @@ const worker = {
             lastLatencyMs: patch.lastLatencyMs !== undefined ? patch.lastLatencyMs : existing.last_latency_ms,
             lastError: patch.lastError !== undefined ? patch.lastError : existing.last_error,
             lastCheckedAt: patch.lastCheckedAt !== undefined ? patch.lastCheckedAt : existing.last_checked_at,
-            usageCount: patch.incrementUsage ? (Number(existing.usage_count) || 0) + 1 : Number(existing.usage_count) || 0,
+            usageCount: patch.incrementUsage
+              ? (Number(existing.usage_count) || 0) + 1
+              : Number(existing.usage_count) || 0,
             updatedAt: patch.updatedAt ?? new Date().toISOString(),
           };
           await env.DB.prepare(
@@ -426,6 +1405,7 @@ const worker = {
               id
             )
             .run();
+          cachedAiKeys = null;
           const updated = await env.DB.prepare('SELECT * FROM ai_keys WHERE id = ?').bind(id).first();
           return jsonResponse({ ok: true, key: updated ? mapAiKeyRow(updated) : null });
         }
@@ -433,29 +1413,14 @@ const worker = {
         if (keyMatch && request.method === 'DELETE') {
           const id = decodeURIComponent(keyMatch[1]);
           await env.DB.prepare('DELETE FROM ai_keys WHERE id = ?').bind(id).run();
+          cachedAiKeys = null;
           return jsonResponse({ ok: true });
         }
       }
 
       // POST / GET /api/ai-usage (Token usage telemetry)
       if (url.pathname === '/api/ai-usage') {
-        if (!aiUsageTableReady) {
-          await env.DB.prepare(
-            `CREATE TABLE IF NOT EXISTS ai_usage_logs (
-               id TEXT PRIMARY KEY,
-               user_id TEXT NOT NULL,
-               username TEXT NOT NULL,
-               endpoint TEXT NOT NULL,
-               model TEXT NOT NULL,
-               prompt_tokens INTEGER NOT NULL DEFAULT 0,
-               completion_tokens INTEGER NOT NULL DEFAULT 0,
-               total_tokens INTEGER NOT NULL DEFAULT 0,
-               latency_ms INTEGER NOT NULL DEFAULT 0,
-               created_at TEXT NOT NULL
-             )`
-          ).run();
-          aiUsageTableReady = true;
-        }
+        await ensureAiUsageTable(env.DB);
 
         if (request.method === 'POST') {
           const ev = (await request.json()) as Record<string, unknown>;

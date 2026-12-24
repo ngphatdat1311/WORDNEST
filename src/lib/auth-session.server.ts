@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  cloudGatewayGetMe,
   computePasswordVersion,
   dbFindUserById,
   dbListUsers,
   getStorageMode,
+  isCloudGatewayMode,
   PublicAuthUser,
   SESSION_COOKIE_NAME,
+  setRequestBearerToken,
   toPublicUser,
   verifySessionToken,
 } from './auth-db.server';
@@ -63,6 +66,19 @@ export function isLocalDevAutoLoginEnabled(): boolean {
 
 export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuthUser | null> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (isCloudGatewayMode()) {
+    // Enter AsyncLocalStorage synchronously BEFORE the first `await` so caller continuations
+    // (after `await requireAuthenticatedUser(req)`) reliably inherit the Bearer token.
+    setRequestBearerToken(token);
+    if (!token) return null;
+    const cloudUser = await cloudGatewayGetMe(token);
+    if (!cloudUser || cloudUser.disabled) {
+      setRequestBearerToken(undefined);
+      return null;
+    }
+    return cloudUser;
+  }
+
   const payload = verifySessionToken(token);
   if (!payload) {
     // Strictly local-dev opt-in preview bypass: impossible in production builds (`NODE_ENV === 'production'`)
@@ -86,12 +102,21 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuth
 
 export async function requireAuthenticatedUser(
   req: NextRequest
-): Promise<{ user: PublicAuthUser; errorResponse?: never } | { user?: never; errorResponse: NextResponse }> {
+): Promise<
+  | { user: PublicAuthUser; sessionToken?: string; errorResponse?: never }
+  | { user?: never; sessionToken?: never; errorResponse: NextResponse }
+> {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return { errorResponse: csrfErr };
 
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (isCloudGatewayMode()) {
+    setRequestBearerToken(token);
+  }
+
   const user = await getAuthenticatedUser(req);
   if (!user) {
+    if (isCloudGatewayMode()) setRequestBearerToken(undefined);
     return {
       errorResponse: NextResponse.json(
         { error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập.' },
@@ -99,12 +124,15 @@ export async function requireAuthenticatedUser(
       ),
     };
   }
-  return { user };
+  return { user, sessionToken: token };
 }
 
 export async function requireAdminUser(
   req: NextRequest
-): Promise<{ user: PublicAuthUser; errorResponse?: never } | { user?: never; errorResponse: NextResponse }> {
+): Promise<
+  | { user: PublicAuthUser; sessionToken?: string; errorResponse?: never }
+  | { user?: never; sessionToken?: never; errorResponse: NextResponse }
+> {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth;
   if (auth.user.role !== 'admin') {

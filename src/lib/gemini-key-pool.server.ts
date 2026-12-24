@@ -1,8 +1,17 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildGeminiGenerateUrl, GEMINI_FAST_MODELS } from './ai-models';
-import { getD1Config, getStorageMode } from './auth-db.server';
+import { buildGeminiGenerateUrl, buildGeminiStreamUrl, GEMINI_FAST_MODELS } from './ai-models.ts';
+import {
+  buildD1AuthHeaders,
+  extractSessionTokenFromCookieHeader,
+  getCloudGatewayUrl,
+  getRequestBearerToken,
+  getStorageMode,
+  isCloudGatewayMode,
+} from './auth-db.server.ts';
+
+export const CLOUD_PROXY_KEY_SENTINEL = '__wordnest_cloud_proxy__';
 
 export type AiKeyHealthStatus = 'ok' | 'rate_limited' | 'invalid' | 'error' | 'unknown';
 
@@ -147,17 +156,17 @@ function readEnvFallbackKeys(): AiKeyRecord[] {
 }
 
 async function callD1KeysApi<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
-  const cfg = getD1Config();
-  if (!cfg) throw new Error('Cloudflare D1 Worker chưa được cấu hình.');
+  const authCfg = buildD1AuthHeaders();
+  if (!authCfg) throw new Error('Cloudflare D1 Worker chưa được cấu hình.');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
-    const res = await fetch(`${cfg.url}${endpoint}`, {
+    const res = await fetch(`${authCfg.url}${endpoint}`, {
       ...init,
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-WordNest-Worker-Secret': cfg.secret,
+        ...authCfg.headers,
         ...(init.headers || {}),
       },
       cache: 'no-store',
@@ -477,6 +486,8 @@ export async function resolveSharedGeminiApiKey(
   keyId?: string;
   fromClientHeader: boolean;
   invalidHeaderKey: boolean;
+  viaCloudProxy?: boolean;
+  cloudBearerToken?: string;
 }> {
   // Always validate explicit client BYOK header first so invalid keys are rejected cleanly
   // (instead of silently burning the shared server pool) and valid personal keys are honored.
@@ -487,6 +498,25 @@ export async function resolveSharedGeminiApiKey(
     }
     return { apiKey: '', fromClientHeader: true, invalidHeaderKey: true };
   }
+  // In Zero-Secret Cloud Gateway mode, proxy Gemini calls through Cloudflare Worker using user's Bearer session
+  // so raw Gemini API keys never leave Cloudflare or touch learner machines.
+  if (isCloudGatewayMode()) {
+    const token = getRequestBearerToken() || extractSessionTokenFromCookieHeader(headers.get('cookie'));
+    if (getCloudGatewayUrl() && token) {
+      return {
+        apiKey: CLOUD_PROXY_KEY_SENTINEL,
+        fromClientHeader: false,
+        invalidHeaderKey: false,
+        viaCloudProxy: true,
+        cloudBearerToken: token,
+      };
+    }
+    const envKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (envKey) {
+      return { apiKey: envKey, fromClientHeader: false, invalidHeaderKey: false };
+    }
+    return { apiKey: '', fromClientHeader: false, invalidHeaderKey: false };
+  }
   const picked = await pickSharedGeminiKey();
   if (picked) {
     return { apiKey: picked.apiKey, keyId: picked.id, fromClientHeader: false, invalidHeaderKey: false };
@@ -496,4 +526,50 @@ export async function resolveSharedGeminiApiKey(
     return { apiKey: envKey, fromClientHeader: false, invalidHeaderKey: false };
   }
   return { apiKey: '', fromClientHeader: false, invalidHeaderKey: false };
+}
+
+/**
+ * Unified Gemini HTTP caller supporting both direct API keys and Zero-Secret Cloud Gateway streaming proxy.
+ */
+export async function fetchGeminiApi(params: {
+  model: string;
+  body: Record<string, unknown>;
+  apiKey: string;
+  stream?: boolean;
+  signal?: AbortSignal;
+  bearerToken?: string;
+}): Promise<Response> {
+  if (params.apiKey === CLOUD_PROXY_KEY_SENTINEL) {
+    const cloudUrl = getCloudGatewayUrl();
+    const token = params.bearerToken || getRequestBearerToken();
+    if (!cloudUrl || !token) {
+      return new Response(
+        JSON.stringify({ error: { message: 'Thiếu phiên đăng nhập WordNest Cloud để gọi AI.' } }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    return fetch(`${cloudUrl}/public/ai/gemini`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        model: params.model,
+        stream: Boolean(params.stream),
+        payload: params.body,
+      }),
+      signal: params.signal,
+    });
+  }
+
+  return fetch(params.stream ? buildGeminiStreamUrl(params.model) : buildGeminiGenerateUrl(params.model), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': params.apiKey,
+    },
+    body: JSON.stringify(params.body),
+    signal: params.signal,
+  });
 }

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_DEEP_MODELS,
@@ -14,7 +13,7 @@ import {
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 
@@ -268,13 +267,10 @@ async function callGeminiJson(params: {
     if (remaining < 1800) break;
     try {
       const thinkingCfg = buildGeminiThinkingConfig(model, Boolean(params.isDeep));
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': params.apiKey,
-        },
-        body: JSON.stringify({
+      const res = await fetchGeminiApi({
+        model,
+        apiKey: params.apiKey,
+        body: {
           systemInstruction: { parts: [{ text: params.systemPrompt }] },
           contents: [{ role: 'user', parts: params.parts }],
           generationConfig: {
@@ -283,7 +279,7 @@ async function callGeminiJson(params: {
             responseMimeType: 'application/json',
             ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
-        }),
+        },
         signal: params.signal
           ? AbortSignal.any([params.signal, AbortSignal.timeout(Math.min(perModelTimeoutMs, remaining))])
           : AbortSignal.timeout(Math.min(perModelTimeoutMs, remaining)),

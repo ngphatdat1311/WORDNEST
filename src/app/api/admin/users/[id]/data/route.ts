@@ -27,7 +27,7 @@ export async function GET(
         { status: 404, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const rec = await dbGetUserProgress(id);
+    const rec = await dbGetUserProgress(id, { isAdminRead: true });
     let payload: unknown = null;
     if (rec?.payloadJson) {
       try {

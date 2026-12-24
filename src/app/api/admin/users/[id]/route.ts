@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { dbDeleteUser, dbUpdateUser, toPublicUser, UserRole } from '@/lib/auth-db.server';
+import {
+  dbDeleteUser,
+  dbUpdateUser,
+  SESSION_COOKIE_NAME,
+  SESSION_REMEMBER_TTL_SEC,
+  toPublicUser,
+  UserRole,
+} from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -44,7 +51,17 @@ export async function PATCH(
       mustChangePassword: body?.mustChangePassword,
       newPassword: body?.newPassword,
     });
-    return NextResponse.json({ ok: true, user: toPublicUser(updated) }, { headers: PRIVATE_NO_STORE_HEADERS });
+    const res = NextResponse.json({ ok: true, user: toPublicUser(updated) }, { headers: PRIVATE_NO_STORE_HEADERS });
+    if (updated._refreshedSessionToken) {
+      res.cookies.set(SESSION_COOKIE_NAME, updated._refreshedSessionToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        path: '/',
+        maxAge: SESSION_REMEMBER_TTL_SEC,
+      });
+    }
+    return res;
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Không thể cập nhật tài khoản.' },

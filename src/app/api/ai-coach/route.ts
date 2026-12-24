@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
@@ -12,7 +11,7 @@ import {
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 
@@ -174,13 +173,10 @@ Return STRICT JSON with keys:
     if (reqSignal?.aborted) return null;
     try {
       const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetch(buildGeminiGenerateUrl(model), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
+      const res = await fetchGeminiApi({
+        model,
+        apiKey,
+        body: {
           systemInstruction: { parts: [{ text: systemText }] },
           contents: [{ role: 'user', parts: [{ text: userPayload }] }],
           generationConfig: {
@@ -188,7 +184,7 @@ Return STRICT JSON with keys:
             responseMimeType: 'application/json',
             ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
           },
-        }),
+        },
         signal: reqSignal
           ? AbortSignal.any([reqSignal, AbortSignal.timeout(8000)])
           : AbortSignal.timeout(8000),

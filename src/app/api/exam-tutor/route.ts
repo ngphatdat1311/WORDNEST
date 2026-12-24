@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildGeminiGenerateUrl,
-  buildGeminiStreamUrl,
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_DEEP_MODELS,
@@ -37,7 +35,7 @@ import {
   readRequestTextWithByteLimit,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
-import { markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import type {
   AvatarEmotion,
@@ -1277,13 +1275,12 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                   model === 'gemini-3.5-flash' || model.includes('pro')
                     ? 18_000
                     : Math.max(perStepTimeoutMs + 4000, 11_000);
-                const res = await fetch(buildGeminiStreamUrl(model), {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': apiKey,
-                  },
-                  body: JSON.stringify({
+                const res = await fetchGeminiApi({
+                  model,
+                  apiKey,
+                  stream: true,
+                  bearerToken: geminiKeyRes.cloudBearerToken,
+                  body: {
                     systemInstruction: { parts: [{ text: streamSystemPrompt }] },
                     contents: [
                       {
@@ -1296,7 +1293,7 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                       maxOutputTokens: useProRoute || audioClip ? 4096 : 2048,
                       ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
                     },
-                  }),
+                  },
                   signal: AbortSignal.any([
                     request.signal,
                     AbortSignal.timeout(Math.min(modelStepTimeoutMs, budget)),
@@ -1480,13 +1477,11 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
             model === 'gemini-3.5-flash' || model.includes('pro')
               ? 18_000
               : Math.max(perStepTimeoutMs + 2000, 10_000);
-          const res = await fetch(buildGeminiGenerateUrl(model), {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': geminiKeyRes.apiKey,
-            },
-            body: JSON.stringify({
+          const res = await fetchGeminiApi({
+            model,
+            apiKey: geminiKeyRes.apiKey,
+            bearerToken: geminiKeyRes.cloudBearerToken,
+            body: {
               systemInstruction: { parts: [{ text: multimodalPrompts.systemPrompt }] },
               contents: [
                 {
@@ -1500,7 +1495,7 @@ PHONG CÁCH GIA SƯ CHUYÊN GIA 1-1 THỰC THỤ (QUAN TRỌNG):
                 responseMimeType: 'application/json',
                 ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
               },
-            }),
+            },
             signal: AbortSignal.any([
               request.signal,
               AbortSignal.timeout(Math.min(modelStepTimeoutMs, budget)),

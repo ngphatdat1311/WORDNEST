@@ -10,6 +10,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.13.2] - 2026-12-24
+
+- **Đăng Nhập Trực Tiếp Tài Khoản Cloud Trên Mọi Máy Mac / Windows / Linux Không Cần Cấu Hình Secret (Zero-Secret Cloud Gateway — [`cloudflare/d1-worker/src/index.ts`](cloudflare/d1-worker/src/index.ts), [`auth-db.server.ts`](src/lib/auth-db.server.ts), [`gemini-key-pool.server.ts`](src/lib/gemini-key-pool.server.ts), [`electron/main.js`](electron/main.js))**:
+  - Khắc phục triệt để lỗi học viên cài bản Desktop (`.dmg` macOS, `.exe` Windows, `.deb`/`.AppImage` Linux) bị rơi về DB cục bộ và không đăng nhập được tài khoản Admin đã cấp trên Cloudflare D1.
+  - Nâng cấp **Cloudflare D1 Worker** thêm cổng **Zero-Secret Cloud Gateway (`/public/auth/*`, `/public/progress`, `/public/ai/gemini`, `/public/ai/usage`)**: xác thực mật khẩu `scrypt` + Admin 2FA (TOTP/mã dự phòng) trực tiếp trên Cloudflare, cấp phiên ký `HMAC-SHA256` theo từng người dùng, phân quyền chặt học viên chỉ đọc/ghi đúng dữ liệu của mình (chặn tuyệt đối truy cập `/api/*` quản trị), và **thu hồi ngay phiên cũ** khi Admin đặt lại mật khẩu hoặc khóa tài khoản.
+  - **Proxy Gemini AI dùng chung an toàn phía máy chủ (`/public/ai/gemini`)**: hỗ trợ luồng streaming SSE tức thì cho Thầy Tấn Tài, tra từ, dịch phụ đề Vietsub, AI Coach, chấm Speaking/Writing và tạo phụ đề YouTube trên mọi máy học viên mà **tuyệt đối không để lộ `WORKER_SECRET` hay `GEMINI_API_KEY` xuống máy người dùng**.
+  - Cho phép tài khoản Admin đăng nhập bằng mật khẩu + 2FA trên bất kỳ máy Mac/Win/Linux nào để quản trị Cổng Admin mà không cần chép file `wordnest.env`.
+
 ## [2.13.1] - 2026-12-24
 
 - **Tái Thiết Kế Giao Diện Cổng Admin Chuyên Nghiệp Chuẩn Doanh Nghiệp ([`AdminPortalShell.tsx`](src/components/AdminPortalShell.tsx), [`AdminEditUserModal.tsx`](src/components/admin/AdminEditUserModal.tsx), [`AppShell.tsx`](src/components/AppShell.tsx))**:

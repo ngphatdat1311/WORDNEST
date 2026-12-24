@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,6 +94,38 @@ async function withLocalDbLock<T>(fn: () => T | Promise<T>): Promise<T> {
   }
 }
 
+// Per-request Bearer session token store for zero-secret Cloud Gateway mode.
+// Stored on globalThis so Turbopack/Next.js server chunks always share one singleton store.
+const BEARER_STORE_SYMBOL = Symbol.for('wordnest.requestBearerTokenStore');
+const globalForBearer = globalThis as unknown as Record<symbol, AsyncLocalStorage<string | undefined> | undefined>;
+const requestBearerTokenStore =
+  globalForBearer[BEARER_STORE_SYMBOL] ??
+  (globalForBearer[BEARER_STORE_SYMBOL] = new AsyncLocalStorage<string | undefined>());
+export function setRequestBearerToken(token: string | undefined): void {
+  requestBearerTokenStore.enterWith(token || undefined);
+}
+export function getRequestBearerToken(): string | undefined {
+  return requestBearerTokenStore.getStore();
+}
+export function extractSessionTokenFromCookieHeader(cookieHeader: string | null | undefined): string | undefined {
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      const val = part.slice(idx + 1).trim();
+      if (!val) return undefined;
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return undefined;
+}
+
 // Short-TTL cache for Cloudflare D1 user list to avoid full-table HTTP fetch on every authenticated request
 const D1_USERS_CACHE_TTL_MS = 15_000;
 let cachedD1Users: { users: AuthUserRecord[]; fetchedAt: number } | null = null;
@@ -100,29 +133,73 @@ export function invalidateD1UsersCache(): void {
   cachedD1Users = null;
 }
 
+// Short-TTL cache for Cloud Gateway `/public/auth/me` verification (keyed by SHA-256 of session token)
+const CLOUD_ME_CACHE_TTL_MS = 15_000;
+const MAX_CLOUD_ME_CACHE_ENTRIES = 500;
+const cloudMeCache = new Map<string, { user: PublicAuthUser; fetchedAt: number }>();
+function hashTokenKey(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+export function invalidateCloudMeCache(token?: string | null): void {
+  if (!token) {
+    cloudMeCache.clear();
+    return;
+  }
+  cloudMeCache.delete(hashTokenKey(token));
+}
+
+function validateSafeWorkerUrl(raw: string): string | null {
+  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
 export function computePasswordVersion(passwordHash: string): string {
   return crypto.createHash('sha256').update(`wn-pv::${passwordHash}`).digest('base64url').slice(0, 12);
 }
 
-export function getStorageMode(): StorageBackendMode {
-  const url = (process.env.WORDNEST_D1_WORKER_URL || '').trim();
-  const secret = (process.env.WORDNEST_D1_API_SECRET || '').trim();
-  return url && secret ? 'cloudflare_d1' : 'local_file';
-}
-
 export function getD1Config(): { url: string; secret: string } | null {
-  const url = (process.env.WORDNEST_D1_WORKER_URL || '').trim().replace(/\/+$/, '');
+  const url = validateSafeWorkerUrl(process.env.WORDNEST_D1_WORKER_URL || '');
   const secret = (process.env.WORDNEST_D1_API_SECRET || '').trim();
   if (!url || !secret) return null;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
-      return null;
-    }
-    return { url, secret };
-  } catch {
+  return { url, secret };
+}
+
+export function getCloudGatewayUrl(): string | null {
+  if ((process.env.WORDNEST_AUTH_MODE || '').trim().toLowerCase() === 'local_file') {
     return null;
   }
+  if (getD1Config()) {
+    return null;
+  }
+  const explicitCloud = validateSafeWorkerUrl(process.env.WORDNEST_CLOUD_URL || '');
+  if (explicitCloud) return explicitCloud;
+  // Preserve isolated local_file tests when WORDNEST_AUTH_DB_PATH is set without explicit WORDNEST_CLOUD_URL
+  if ((process.env.WORDNEST_AUTH_DB_PATH || '').trim()) {
+    return null;
+  }
+  const workerOnly = validateSafeWorkerUrl(process.env.WORDNEST_D1_WORKER_URL || '');
+  return workerOnly;
+}
+
+export function isCloudGatewayMode(): boolean {
+  return !getD1Config() && Boolean(getCloudGatewayUrl());
+}
+
+export function getD1EndpointUrl(): string | null {
+  return getD1Config()?.url || getCloudGatewayUrl();
+}
+
+export function getStorageMode(): StorageBackendMode {
+  return getD1Config() || getCloudGatewayUrl() ? 'cloudflare_d1' : 'local_file';
 }
 
 export function normalizeUsername(raw: string): string {
@@ -343,20 +420,43 @@ function appendLocalAudit(db: LocalDbFile, actor: string, action: string, target
   }
 }
 
-async function callD1Worker<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
-  const cfg = getD1Config();
-  if (!cfg) {
-    throw new Error('Cloudflare D1 Worker chưa được cấu hình.');
+export function buildD1AuthHeaders(bearerToken?: string): { url: string; headers: Record<string, string> } | null {
+  const direct = getD1Config();
+  if (direct) {
+    return {
+      url: direct.url,
+      headers: { 'X-WordNest-Worker-Secret': direct.secret },
+    };
+  }
+  const cloudUrl = getCloudGatewayUrl();
+  const token = bearerToken || getRequestBearerToken();
+  if (cloudUrl && token) {
+    return {
+      url: cloudUrl,
+      headers: { Authorization: `Bearer ${token}` },
+    };
+  }
+  return null;
+}
+
+async function callD1Worker<T>(
+  endpoint: string,
+  init: RequestInit = {},
+  opts?: { bearerToken?: string }
+): Promise<T> {
+  const authCfg = buildD1AuthHeaders(opts?.bearerToken);
+  if (!authCfg) {
+    throw new Error('Cloudflare D1 Worker chưa được cấu hình hoặc thiếu phiên đăng nhập.');
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const res = await fetch(`${cfg.url}${endpoint}`, {
+    const res = await fetch(`${authCfg.url}${endpoint}`, {
       ...init,
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-WordNest-Worker-Secret': cfg.secret,
+        ...authCfg.headers,
         ...(init.headers || {}),
       },
       cache: 'no-store',
@@ -371,9 +471,224 @@ async function callD1Worker<T>(endpoint: string, init: RequestInit = {}): Promis
   }
 }
 
+export class CloudGatewayHttpError extends Error {
+  status: number;
+  retryAfter?: string;
+  constructor(message: string, status: number, retryAfter?: string) {
+    super(message);
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+export async function cloudGatewayLogin(params: {
+  username: string;
+  password: string;
+  rememberMe: boolean;
+}): Promise<
+  | {
+      ok: true;
+      requiresTwoFactor: true;
+      challengeToken: string;
+      username: string;
+      displayName: string;
+      rememberMe: boolean;
+    }
+  | {
+      ok: true;
+      requiresTwoFactor?: false;
+      user: PublicAuthUser;
+      sessionToken: string;
+      rememberMe: boolean;
+      storageMode: StorageBackendMode;
+    }
+> {
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl) {
+    throw new CloudGatewayHttpError('Chưa cấu hình máy chủ WordNest Cloud.', 503);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${cloudUrl}/public/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new CloudGatewayHttpError(
+      'Không thể kết nối máy chủ tài khoản WordNest Cloud. Vui lòng kiểm tra kết nối Internet và thử lại.',
+      503
+    );
+  }
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const errMsg =
+      typeof body.error === 'string'
+        ? body.error
+        : res.status === 404
+          ? 'Máy chủ WordNest Cloud chưa được cập nhật cổng đăng nhập mới. Liên hệ Admin để cập nhật Worker.'
+          : `Đăng nhập thất bại (HTTP ${res.status}).`;
+    throw new CloudGatewayHttpError(errMsg, res.status, res.headers.get('Retry-After') || undefined);
+  }
+  if (body.requiresTwoFactor && typeof body.challengeToken === 'string') {
+    return {
+      ok: true,
+      requiresTwoFactor: true,
+      challengeToken: body.challengeToken,
+      username: String(body.username || params.username),
+      displayName: String(body.displayName || params.username),
+      rememberMe: body.rememberMe !== false,
+    };
+  }
+  if (!body.user || typeof body.sessionToken !== 'string') {
+    throw new CloudGatewayHttpError('Phản hồi đăng nhập từ máy chủ không hợp lệ.', 502);
+  }
+  return {
+    ok: true,
+    user: body.user as PublicAuthUser,
+    sessionToken: body.sessionToken,
+    rememberMe: body.rememberMe !== false,
+    storageMode: 'cloudflare_d1',
+  };
+}
+
+export async function cloudGatewayVerify2fa(params: {
+  challengeToken: string;
+  code: string;
+}): Promise<{
+  ok: true;
+  user: PublicAuthUser;
+  sessionToken: string;
+  rememberMe: boolean;
+  usedRecoveryCode: boolean;
+  remainingRecoveryCodes: number;
+  storageMode: StorageBackendMode;
+}> {
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl) {
+    throw new CloudGatewayHttpError('Chưa cấu hình máy chủ WordNest Cloud.', 503);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${cloudUrl}/public/auth/verify-2fa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new CloudGatewayHttpError(
+      'Không thể kết nối máy chủ xác thực 2FA WordNest Cloud. Kiểm tra kết nối Internet và thử lại.',
+      503
+    );
+  }
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new CloudGatewayHttpError(
+      typeof body.error === 'string' ? body.error : `Xác thực 2FA thất bại (HTTP ${res.status}).`,
+      res.status,
+      res.headers.get('Retry-After') || undefined
+    );
+  }
+  if (!body.user || typeof body.sessionToken !== 'string') {
+    throw new CloudGatewayHttpError('Phản hồi xác thực 2FA từ máy chủ không hợp lệ.', 502);
+  }
+  return {
+    ok: true,
+    user: body.user as PublicAuthUser,
+    sessionToken: body.sessionToken,
+    rememberMe: body.rememberMe !== false,
+    usedRecoveryCode: Boolean(body.usedRecoveryCode),
+    remainingRecoveryCodes: Number(body.remainingRecoveryCodes) || 0,
+    storageMode: 'cloudflare_d1',
+  };
+}
+
+export async function cloudGatewayGetMe(token: string): Promise<PublicAuthUser | null> {
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl || !token) return null;
+  const cacheKey = hashTokenKey(token);
+  const cached = cloudMeCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < CLOUD_ME_CACHE_TTL_MS) {
+    return cached.user;
+  }
+  try {
+    const res = await fetch(`${cloudUrl}/public/auth/me`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      cloudMeCache.delete(cacheKey);
+      return null;
+    }
+    const body = (await res.json().catch(() => ({}))) as { user?: PublicAuthUser };
+    if (!body.user || typeof body.user.id !== 'string') return null;
+    if (cloudMeCache.size >= MAX_CLOUD_ME_CACHE_ENTRIES) {
+      const oldest = cloudMeCache.keys().next().value;
+      if (oldest !== undefined) cloudMeCache.delete(oldest);
+    }
+    cloudMeCache.set(cacheKey, { user: body.user, fetchedAt: Date.now() });
+    return body.user;
+  } catch {
+    // If temporarily offline but recently verified (< 5 min), avoid kicking user out abruptly
+    if (cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
+      return cached.user;
+    }
+    return null;
+  }
+}
+
+export async function cloudGatewayGetProgress(bearerToken?: string): Promise<UserProgressRecord | null> {
+  const cloudUrl = getCloudGatewayUrl();
+  const token = bearerToken || getRequestBearerToken();
+  if (!cloudUrl || !token) return null;
+  const res = await fetch(`${cloudUrl}/public/progress`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(12_000),
+    cache: 'no-store',
+  });
+  const body = (await res.json().catch(() => ({}))) as { progress?: UserProgressRecord | null; error?: string };
+  if (!res.ok) {
+    throw new Error(typeof body.error === 'string' ? body.error : `Cloud progress GET HTTP ${res.status}`);
+  }
+  return body.progress || null;
+}
+
+export async function cloudGatewaySaveProgress(
+  payload: unknown,
+  bearerToken?: string
+): Promise<UserProgressRecord> {
+  const cloudUrl = getCloudGatewayUrl();
+  const token = bearerToken || getRequestBearerToken();
+  if (!cloudUrl || !token) {
+    throw new Error('Thiếu phiên đăng nhập WordNest Cloud để đồng bộ tiến độ.');
+  }
+  const res = await fetch(`${cloudUrl}/public/progress`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ payload }),
+    signal: AbortSignal.timeout(15_000),
+    cache: 'no-store',
+  });
+  const body = (await res.json().catch(() => ({}))) as { progress?: UserProgressRecord; error?: string };
+  if (!res.ok || !body.progress) {
+    throw new Error(typeof body.error === 'string' ? body.error : `Cloud progress PUT HTTP ${res.status}`);
+  }
+  return body.progress;
+}
+
 let d1SeededOnce = false;
 async function ensureD1Seeded(): Promise<void> {
-  if (d1SeededOnce || getStorageMode() !== 'cloudflare_d1') return;
+  if (d1SeededOnce || !getD1Config()) return;
   try {
     const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
     if (Array.isArray(res.users) && res.users.length === 0) {
@@ -404,12 +719,19 @@ async function ensureD1Seeded(): Promise<void> {
 
 // ═══ SESSION SIGNING & VERIFICATION ═══
 
+let ephemeralCloudSessionSecret: string | null = null;
 function getSessionSecret(): string {
   const envSecret = (process.env.WORDNEST_SESSION_SECRET || '').trim();
   if (envSecret.length >= 16) return envSecret;
   const d1 = getD1Config();
   if (d1) {
     return crypto.createHash('sha256').update(`wn-session::${d1.secret}`).digest('hex');
+  }
+  if (isCloudGatewayMode()) {
+    if (!ephemeralCloudSessionSecret) {
+      ephemeralCloudSessionSecret = crypto.randomBytes(32).toString('hex');
+    }
+    return ephemeralCloudSessionSecret;
   }
   return readLocalDb().sessionSecret;
 }
@@ -776,7 +1098,7 @@ export async function dbUpdateUser(params: {
   disabled?: boolean;
   mustChangePassword?: boolean;
   newPassword?: string;
-}): Promise<AuthUserRecord> {
+}): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
   const users = await dbListUsers();
   const target = users.find((u) => u.id === params.userId);
   if (!target) {
@@ -837,11 +1159,15 @@ export async function dbUpdateUser(params: {
   const detail = changes.length ? `Cập nhật ${target.username}: ${changes.join(', ')}` : `Cập nhật ${target.username}`;
 
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
+    const res = await callD1Worker<{ user: AuthUserRecord; refreshedSessionToken?: string }>(
+      `/api/users/${encodeURIComponent(target.id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }
+    );
     invalidateD1UsersCache();
+    invalidateCloudMeCache();
     await callD1Worker('/api/audit', {
       method: 'POST',
       body: JSON.stringify({
@@ -853,7 +1179,11 @@ export async function dbUpdateUser(params: {
         createdAt: now,
       }),
     }).catch(() => {});
-    return res.user || { ...target, ...patch };
+    const merged: AuthUserRecord & { _refreshedSessionToken?: string } = res.user || { ...target, ...patch };
+    if (res.refreshedSessionToken) {
+      merged._refreshedSessionToken = res.refreshedSessionToken;
+    }
+    return merged;
   }
 
   return withLocalDbLock(() => {
@@ -1075,12 +1405,19 @@ export async function dbUpdateAdminRecoveryHashes(params: {
   });
 }
 
-export async function dbGetUserProgress(userId: string): Promise<UserProgressRecord | null> {
+export async function dbGetUserProgress(
+  userId: string,
+  opts?: { isAdminRead?: boolean; bearerToken?: string }
+): Promise<UserProgressRecord | null> {
   if (getStorageMode() === 'cloudflare_d1') {
+    if (isCloudGatewayMode() && !opts?.isAdminRead) {
+      return cloudGatewayGetProgress(opts?.bearerToken);
+    }
     await ensureD1Seeded();
     const res = await callD1Worker<{ progress: UserProgressRecord | null }>(
       `/api/progress/${encodeURIComponent(userId)}`,
-      { method: 'GET' }
+      { method: 'GET' },
+      { bearerToken: opts?.bearerToken }
     );
     return res.progress || null;
   }
@@ -1093,6 +1430,7 @@ export async function dbSaveUserProgress(params: {
   payload: unknown;
   actor?: string;
   isAdminEdit?: boolean;
+  bearerToken?: string;
 }): Promise<UserProgressRecord> {
   const summary = summarizeProgressPayload(params.payload);
   const now = new Date().toISOString();
@@ -1103,10 +1441,17 @@ export async function dbSaveUserProgress(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1Worker(`/api/progress/${encodeURIComponent(params.userId)}`, {
-      method: 'PUT',
-      body: JSON.stringify(record),
-    });
+    if (isCloudGatewayMode() && !params.isAdminEdit) {
+      return cloudGatewaySaveProgress(params.payload, params.bearerToken);
+    }
+    await callD1Worker(
+      `/api/progress/${encodeURIComponent(params.userId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(record),
+      },
+      { bearerToken: params.bearerToken }
+    );
     if (params.isAdminEdit && params.actor) {
       await callD1Worker('/api/audit', {
         method: 'POST',
@@ -1247,7 +1592,7 @@ export async function dbGetAdminOverview(): Promise<{
 
   return {
     storageMode: mode,
-    d1WorkerUrl: getD1Config()?.url || null,
+    d1WorkerUrl: getD1EndpointUrl(),
     users: enriched,
     totals: {
       totalUsers: enriched.length,
@@ -1267,7 +1612,7 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
   const BATCH_SIZE = 5;
   for (let i = 0; i < overview.users.length; i += BATCH_SIZE) {
     const batch = overview.users.slice(i, i + BATCH_SIZE);
-    const records = await Promise.all(batch.map((u) => dbGetUserProgress(u.id)));
+    const records = await Promise.all(batch.map((u) => dbGetUserProgress(u.id, { isAdminRead: true })));
     batch.forEach((u, idx) => {
       const rec = records[idx];
       if (rec?.payloadJson) {

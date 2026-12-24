@@ -5,11 +5,14 @@ import {
   checkUsernameLoginRateLimit,
   clearLoginFailures,
   clearUsernameLoginFailures,
+  CloudGatewayHttpError,
+  cloudGatewayLogin,
   createSessionToken,
   createTwoFactorChallengeToken,
   dbFindUserByUsername,
   dbMarkUserLogin,
   getStorageMode,
+  isCloudGatewayMode,
   normalizeUsername,
   recordIpLoginFailure,
   recordLoginFailure,
@@ -57,6 +60,31 @@ export async function POST(req: NextRequest) {
         { error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
+    }
+
+    // Zero-Secret Cloud Gateway mode (packaged Desktop App): authenticate directly against Cloudflare Worker
+    if (isCloudGatewayMode()) {
+      const cloudRes = await cloudGatewayLogin({ username, password, rememberMe });
+      if (cloudRes.requiresTwoFactor) {
+        return NextResponse.json(cloudRes, { headers: PRIVATE_NO_STORE_HEADERS });
+      }
+      const res = NextResponse.json(
+        {
+          ok: true,
+          user: cloudRes.user,
+          storageMode: cloudRes.storageMode,
+          rememberMe: cloudRes.rememberMe,
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+      );
+      res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        path: '/',
+        ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+      });
+      return res;
     }
 
     const clientIp = getClientIp(req);
@@ -135,6 +163,18 @@ export async function POST(req: NextRequest) {
     });
     return res;
   } catch (err) {
+    if (err instanceof CloudGatewayHttpError) {
+      return NextResponse.json(
+        { error: err.message },
+        {
+          status: err.status,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            ...(err.retryAfter ? { 'Retry-After': err.retryAfter } : {}),
+          },
+        }
+      );
+    }
     console.error('[POST /api/auth/login]', err);
     return NextResponse.json(
       { error: 'Lỗi máy chủ khi đăng nhập. Vui lòng thử lại sau.' },

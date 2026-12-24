@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
   try {
-    const rec = await dbGetUserProgress(auth.user.id);
+    const rec = await dbGetUserProgress(auth.user.id, { bearerToken: auth.sessionToken });
     let payload: unknown = null;
     if (rec?.payloadJson) {
       try {
@@ -70,6 +70,7 @@ export async function PUT(req: NextRequest) {
       payload: body.payload,
       actor: auth.user.username,
       isAdminEdit: false,
+      bearerToken: auth.sessionToken,
     });
     return NextResponse.json(
       {

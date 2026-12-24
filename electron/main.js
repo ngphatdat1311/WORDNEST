@@ -764,7 +764,14 @@ function waitForServer(url, timeoutMs = 20000, signal) {
   });
 }
 
+// Public Zero-Secret Cloud Gateway URL for packaged Desktop Apps (Mac/Windows/Linux).
+// Contains NO secret keys: authentication uses per-user password + HMAC-signed Bearer session
+// minted inside Cloudflare Worker, and AI calls are proxied server-side without exposing API keys.
+const DEFAULT_CLOUD_GATEWAY_URL = 'https://wordnest-d1-api.wordnest-phatdat.workers.dev';
+
 const RUNTIME_ENV_ALLOWLIST = new Set([
+  'WORDNEST_CLOUD_URL',
+  'WORDNEST_AUTH_MODE',
   'WORDNEST_D1_WORKER_URL',
   'WORDNEST_D1_API_SECRET',
   'WORDNEST_SESSION_SECRET',
@@ -851,6 +858,22 @@ async function startEmbeddedServer() {
 
     const userDataDir = app.getPath('userData');
     const desktopRuntimeEnv = loadDesktopRuntimeEnv(userDataDir);
+    const explicitLocalMode =
+      (process.env.WORDNEST_AUTH_MODE || desktopRuntimeEnv.WORDNEST_AUTH_MODE || '').toLowerCase() ===
+        'local_file' || Boolean(process.env.WORDNEST_AUTH_DB_PATH);
+    const hasDirectD1 = Boolean(
+      (process.env.WORDNEST_D1_WORKER_URL || desktopRuntimeEnv.WORDNEST_D1_WORKER_URL) &&
+        (process.env.WORDNEST_D1_API_SECRET || desktopRuntimeEnv.WORDNEST_D1_API_SECRET)
+    );
+    const defaultCloudEnv =
+      !explicitLocalMode && !hasDirectD1
+        ? {
+            WORDNEST_CLOUD_URL:
+              process.env.WORDNEST_CLOUD_URL ||
+              desktopRuntimeEnv.WORDNEST_CLOUD_URL ||
+              DEFAULT_CLOUD_GATEWAY_URL,
+          }
+        : {};
 
     // Ignore stdout so an undrained stdout pipe can NEVER deadlock the embedded server
     // Use the LSUIElement Helper binary on macOS so no stray black `exec` icon appears in the Dock
@@ -858,6 +881,7 @@ async function startEmbeddedServer() {
       cwd: standaloneDir,
       windowsHide: true,
       env: {
+        ...defaultCloudEnv,
         ...desktopRuntimeEnv,
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',

@@ -1,7 +1,15 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dbGetAdminOverview, getD1Config, getStorageMode } from './auth-db.server.ts';
+import {
+  buildD1AuthHeaders,
+  dbGetAdminOverview,
+  getCloudGatewayUrl,
+  getD1Config,
+  getRequestBearerToken,
+  getStorageMode,
+  isCloudGatewayMode,
+} from './auth-db.server.ts';
 
 export type AiFeatureEndpoint =
   | 'exam-tutor'
@@ -269,7 +277,7 @@ export async function recordAiTokenUsage(params: {
     // Non-fatal
   }
 
-  // Also forward to Cloudflare D1 Worker when configured & supported
+  // Also forward to Cloudflare D1 Worker when configured & supported (both direct secret & zero-secret Cloud Gateway)
   const d1 = getD1Config();
   if (d1 && d1TelemetrySupported !== false) {
     try {
@@ -290,18 +298,39 @@ export async function recordAiTokenUsage(params: {
     } catch {
       // Non-fatal
     }
+  } else if (isCloudGatewayMode() && d1TelemetrySupported !== false) {
+    const cloudUrl = getCloudGatewayUrl();
+    const token = getRequestBearerToken();
+    if (cloudUrl && token) {
+      try {
+        const res = await fetch(`${cloudUrl}/public/ai/usage`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(event),
+          signal: AbortSignal.timeout(4000),
+        });
+        if (res.status === 404) {
+          d1TelemetrySupported = false;
+        } else if (res.ok) {
+          d1TelemetrySupported = true;
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
   }
 }
 
 async function fetchRemoteD1UsageEvents(): Promise<AiTokenUsageEvent[] | null> {
-  const d1 = getD1Config();
-  if (!d1 || d1TelemetrySupported === false) return null;
+  const authCfg = buildD1AuthHeaders();
+  if (!authCfg || d1TelemetrySupported === false) return null;
   try {
-    const res = await fetch(`${d1.url}/api/ai-usage?limit=2000`, {
+    const res = await fetch(`${authCfg.url}/api/ai-usage?limit=2000`, {
       method: 'GET',
-      headers: {
-        'X-WordNest-Worker-Secret': d1.secret,
-      },
+      headers: authCfg.headers,
       signal: AbortSignal.timeout(5000),
     });
     if (res.status === 404) {
