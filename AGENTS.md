@@ -30,6 +30,10 @@ Chỉ cần người dùng gửi **link Google Drive** hoặc **file đề thi m
 ## 2. Quy Ước Cố Định Về Giáo Viên & Giao Diện
 
 - **Tên giáo viên & Giọng giảng:** Luôn là **Cô My** — giọng nữ mặc định **`gemini-aoede-co-my`** (`Aoede` qua `gemini-3.8-flash-lite-tts` tự nhiên như người thật, tự động dự phòng về Hoài My Tươi Sáng `+5Hz` + Ava `-10%`; lời giảng `<voice>` gọn thẳng trọng tâm 3–4 câu ~18–25 giây, cấm các câu đệm kiểu AI như "vâng", "chúc bạn học tốt", "tuyệt vời"), đồng thời giữ giọng đọc từ vựng chuẩn tại `/api/tts`.
+- **Trải nghiệm Phòng Thi chuẩn UX:**
+  - **Nút loa từng câu Listening:** Mỗi câu trong đề Listening (khi có Transcript mốc giờ, ở chế độ Học kèm AI / Xem lại) hiển thị nút loa nhảy & phát đúng mốc `startSec` của câu/đoạn đó.
+  - **Chọn chữ tự nhiên như Word & Thanh công cụ nổi chống khuất:** **Không** tự động dịch khi bấm đúp (`dblclick`); chỉ khi người dùng bôi đen chọn chữ mới hiện Floating Selection Toolbar tự né mép viewport (flip/clamp) với các nút Tra từ/Dịch nhanh, Hỏi Cô My, Tô sáng, Sao chép.
+  - **Hiệu ứng nhẹ nhàng 60fps:** Có màn hình chào "Chúc bạn thi tốt" ngắn gọn khi mở đề + micro-animations GPU-accelerated (tôn trọng `prefers-reduced-motion`), tuyệt đối không gây nặng/giật lag.
 - **Quyền thêm/xóa đề:** Chỉ Admin (qua chat với Antigravity) mới thêm/xóa đề thư viện; **không** hiện nút upload PDF hay nút xóa trên đề thư viện cho người dùng cuối.
 - **Tài liệu chi tiết:** Xem thêm `docs/EXAM_INTEGRATION_GUIDE.md`.
 

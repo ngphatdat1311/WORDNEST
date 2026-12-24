@@ -668,6 +668,19 @@ export function ExamStudio({
     };
   }, [exam.latexUrl, latexSource, isIeltsTextbookPdf]);
 
+  const [timedSegments, setTimedSegments] = useState<
+    Array<{ qStart?: number; qEnd?: number; startSec?: number; endSec?: number }>
+  >([]);
+  const [audioSeekRequest, setAudioSeekRequest] = useState<{
+    seq: number;
+    startSec: number;
+    questionNumber: number;
+    autoPlay: boolean;
+  } | null>(null);
+  const [playingQuestionNumber, setPlayingQuestionNumber] = useState<number | null>(null);
+  const isAudioPlayingRef = useRef(false);
+  const seekSeqRef = useRef(0);
+
   // Preload static Listening transcript text & timecoded segments so Cô My immediately knows exact spoken lines at any timestamp (e.g. 14:30)!
   useEffect(() => {
     preloadedTranscriptRef.current = '';
@@ -687,6 +700,9 @@ export function ExamStudio({
         .then((data) => {
           if (Array.isArray(data?.segments)) {
             preloadedSegmentsRef.current = data.segments;
+            setTimedSegments(data.segments);
+          } else {
+            setTimedSegments([]);
           }
         })
         .catch(() => {});
@@ -694,7 +710,99 @@ export function ExamStudio({
     return () => controller.abort();
   }, [exam.transcriptTextUrl, exam.transcriptSegmentsUrl]);
 
+  // Build exact per-question audio timestamp map (preferring narrowest segment so Part Directions never override individual questions)
+  const questionAudioMap = useMemo(() => {
+    const map: Record<number, { startSec: number; endSec: number; span: number }> = {};
+    for (const seg of timedSegments) {
+      const qStart = Number(seg.qStart);
+      const qEnd = Number(seg.qEnd);
+      const startSec = Number(seg.startSec);
+      const endSec = Number(seg.endSec);
+      if (
+        !Number.isFinite(qStart) ||
+        !Number.isFinite(qEnd) ||
+        !Number.isFinite(startSec) ||
+        !Number.isFinite(endSec) ||
+        qEnd < qStart
+      ) {
+        continue;
+      }
+      const span = qEnd - qStart;
+      // Skip broad Part Directions blocks (span >= 5) when mapping individual questions
+      if (span >= 5) continue;
+      for (let q = qStart; q <= qEnd; q++) {
+        if (!map[q] || span < map[q].span) {
+          map[q] = { startSec, endSec, span };
+        }
+      }
+    }
+    const clean: Record<number, { startSec: number; endSec: number }> = {};
+    for (const [k, v] of Object.entries(map)) {
+      clean[Number(k)] = { startSec: v.startSec, endSec: v.endSec };
+    }
+    return clean;
+  }, [timedSegments]);
+
+  const handlePlayQuestionAudio = useCallback(
+    (questionNumber: number) => {
+      const cue = questionAudioMap[questionNumber];
+      if (!cue) return;
+      const isCurrentlyPlayingThis =
+        isAudioPlayingRef.current && playingQuestionNumber === questionNumber;
+      seekSeqRef.current += 1;
+      if (isCurrentlyPlayingThis) {
+        setAudioSeekRequest({
+          seq: seekSeqRef.current,
+          startSec: cue.startSec,
+          questionNumber,
+          autoPlay: false,
+        });
+        setPlayingQuestionNumber(null);
+      } else {
+        setAudioSeekRequest({
+          seq: seekSeqRef.current,
+          startSec: cue.startSec,
+          questionNumber,
+          autoPlay: true,
+        });
+        setPlayingQuestionNumber(questionNumber);
+      }
+    },
+    [questionAudioMap, playingQuestionNumber]
+  );
+
+  const handleAudioPlayStateChange = useCallback((playing: boolean) => {
+    isAudioPlayingRef.current = playing;
+    if (!playing) {
+      setPlayingQuestionNumber(null);
+    }
+  }, []);
+
   const [mode, setMode] = useState<ExamMode>(initialMode);
+  const [showExamWelcome, setShowExamWelcome] = useState<boolean>(true);
+  const [welcomeFading, setWelcomeFading] = useState<boolean>(false);
+
+  // Auto-dismiss the lightweight "Chúc bạn thi tốt" welcome splash smoothly after 2.2s
+  useEffect(() => {
+    if (!showExamWelcome) return;
+    const fadeTimer = window.setTimeout(() => setWelcomeFading(true), 2000);
+    const hideTimer = window.setTimeout(() => {
+      setShowExamWelcome(false);
+      setWelcomeFading(false);
+    }, 2320);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [showExamWelcome]);
+
+  const dismissExamWelcome = useCallback(() => {
+    setWelcomeFading(true);
+    window.setTimeout(() => {
+      setShowExamWelcome(false);
+      setWelcomeFading(false);
+    }, 180);
+  }, []);
   const [qIndex, setQIndex] = useState(() => {
     if (!initialQuestionId) return 0;
     const found = exam.questions.findIndex((q) => q.id === initialQuestionId);
@@ -2155,8 +2263,23 @@ export function ExamStudio({
       audioTracks: exam.audioTracks,
       transcriptPdfUrl: exam.transcriptPdfUrl,
       answerKeyPdfUrl: exam.answerKeyPdfUrl,
+      questionAudioMap,
+      audioSeekRequest,
+      playingQuestionNumber,
+      onPlayQuestionAudio: handlePlayQuestionAudio,
+      onAudioPlayStateChange: handleAudioPlayStateChange,
       onAudioTimeUpdate: (info) => {
         listeningStateRef.current = info;
+        if (!isAudioPlayingRef.current) return;
+        const sec = info.currentSec;
+        let matchedQ: number | null = null;
+        for (const [qStr, cue] of Object.entries(questionAudioMap)) {
+          if (sec >= cue.startSec - 0.2 && sec < cue.endSec) {
+            matchedQ = Number(qStr);
+            break;
+          }
+        }
+        setPlayingQuestionNumber((prev) => (prev === matchedQ ? prev : matchedQ));
       },
       onSelectQuestion: (idx) => selectQuestionRow(idx),
       onSelectAnswer: handleSelectAnswer,
@@ -2181,6 +2304,11 @@ export function ExamStudio({
       exam.audioTracks,
       exam.transcriptPdfUrl,
       exam.answerKeyPdfUrl,
+      questionAudioMap,
+      audioSeekRequest,
+      playingQuestionNumber,
+      handlePlayQuestionAudio,
+      handleAudioPlayStateChange,
       answers,
       mode,
       qIndex,
@@ -2476,6 +2604,67 @@ export function ExamStudio({
       }
       style={{ backgroundColor: 'var(--bg)' }}
     >
+      {/* ═══ LIGHTWEIGHT EXAM WELCOME SPLASH ("CHÚC BẠN THI TỐT") ═══ */}
+      {showExamWelcome && (
+        <div
+          data-exam-welcome="true"
+          onClick={dismissExamWelcome}
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-200 cursor-pointer ${
+            welcomeFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.42)' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="wn-splash-card w-full max-w-md rounded-3xl border p-6 sm:p-7 text-center shadow-2xl space-y-4"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {exam.badge}
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-serif-display text-xl sm:text-2xl font-bold leading-snug" style={{ color: 'var(--text)' }}>
+                Chúc bạn làm bài thật tốt!
+              </h2>
+              <p className="text-sm font-semibold" style={{ color: 'var(--text2)' }}>
+                {exam.title}
+              </p>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                {exam.questions.length} câu · {exam.durationMin} phút ·{' '}
+                {mode === 'mock' ? 'Chế độ Thi thử chuẩn giờ' : 'Chế độ Học kèm AI cùng Cô My'}
+              </p>
+            </div>
+            <div
+              className="rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            >
+              {exam.skill === 'listening'
+                ? 'Mẹo nhanh: Bấm biểu tượng loa cạnh từng câu để nghe ngay đúng mốc, hoặc bôi đen chữ để tra từ & hỏi Cô My.'
+                : 'Mẹo nhanh: Bôi đen bất kỳ từ hoặc đoạn nào để tra từ điển, dịch nhanh tại chỗ hoặc hỏi Cô My giải thích.'}
+            </div>
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={dismissExamWelcome}
+                className="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Bắt đầu làm bài ngay
+              </button>
+              <div className="h-1 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                <div
+                  className="h-full w-full rounded-full wn-splash-progress"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ═══ MINIMAL 1-LINE HEADER ═══ */}
       <div
         className="rounded-2xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0"

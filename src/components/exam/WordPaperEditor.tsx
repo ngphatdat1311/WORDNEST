@@ -3,9 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bold,
+  BookOpen,
+  Check,
+  Copy,
   Download,
   Eraser,
   Highlighter,
+  Languages,
   Loader2,
   MessageSquarePlus,
   Minus,
@@ -890,14 +894,25 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const [showTranscript, setShowTranscript] = useState(false);
   useDialogA11y(showLatexModal, latexModalRef);
 
-  // Floating Word mini-toolbar anchored above current text selection
+  // Floating Word mini-toolbar anchored smartly inside viewport (never clipped by scroll/header)
   const [floatMenu, setFloatMenu] = useState<{
     text: string;
+    sentence: string;
     x: number;
     y: number;
+    placement: 'top' | 'bottom';
     showNoteInput: boolean;
   } | null>(null);
   const [noteInput, setNoteInput] = useState('');
+  const [copiedSelection, setCopiedSelection] = useState(false);
+  const [quickTranslate, setQuickTranslate] = useState<{
+    loading: boolean;
+    vi?: string;
+    ms?: number;
+    error?: string;
+  } | null>(null);
+  const quickTranslateCacheRef = useRef<Map<string, string>>(new Map());
+  const quickTranslateAbortRef = useRef<AbortController | null>(null);
 
   const blocks = useMemo(() => parseLatexExamDocument(latexSource), [latexSource]);
   const hideListeningScript = Boolean(interactiveExam?.isListening && !showTranscript);
@@ -1041,30 +1056,80 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     }
 
     const rect = range.getBoundingClientRect();
-    const wrapRect = wrap.getBoundingClientRect();
-    const relX = rect.left - wrapRect.left + rect.width * 0.5;
-    const relY = rect.top - wrapRect.top + wrap.scrollTop;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+    // Flip below selection when too close to top header / audio bar so toolbar is NEVER obscured
+    const placement: 'top' | 'bottom' = rect.top < 145 && rect.bottom + 90 < vh ? 'bottom' : 'top';
+    const rawCenterX = rect.left + rect.width * 0.5;
+    const halfToolbar = Math.min(220, vw * 0.46);
+    const clampedX = Math.max(halfToolbar + 10, Math.min(vw - halfToolbar - 10, rawCenterX));
+    const clampedY =
+      placement === 'top'
+        ? Math.max(68, rect.top - 10)
+        : Math.min(vh - 70, rect.bottom + 10);
 
+    const sentence =
+      sel.anchorNode?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 260) || text;
+
+    quickTranslateAbortRef.current?.abort();
+    setQuickTranslate(null);
+    setCopiedSelection(false);
     setFloatMenu({
       text,
-      x: Math.max(150, Math.min(wrap.clientWidth - 170, relX)),
-      y: Math.max(46, relY - 10),
+      sentence,
+      x: clampedX,
+      y: clampedY,
+      placement,
       showNoteInput: false,
     });
     setNoteInput('');
   };
 
-  const handlePaperDoubleClick = () => {
-    setFloatMenu(null);
-    savedRangeRef.current = null;
-    if (!onWordLookup) return;
-    const sel = window.getSelection();
-    const word = sel?.toString().trim().replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '') || '';
-    if (word.length >= 2 && /^[a-zA-Z-]+$/.test(word)) {
-      const sentence = sel?.anchorNode?.textContent?.trim() || word;
-      onWordLookup(word, sentence);
+  const handleQuickTranslateSelection = useCallback(async (textToTranslate: string) => {
+    const clean = textToTranslate.replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!clean) return;
+    const cacheKey = clean.toLowerCase();
+    const cached = quickTranslateCacheRef.current.get(cacheKey);
+    if (cached) {
+      setQuickTranslate({ loading: false, vi: cached, ms: 0 });
+      return;
     }
-  };
+    quickTranslateAbortRef.current?.abort();
+    const controller = new AbortController();
+    quickTranslateAbortRef.current = controller;
+    setQuickTranslate({ loading: true });
+    const t0 = performance.now();
+    try {
+      const res = await fetch(`/api/translate?text=${encodeURIComponent(clean)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error('translate failed');
+      const data = (await res.json()) as { vi?: string };
+      const vi = (data.vi || '').trim();
+      if (!vi) throw new Error('empty');
+      if (quickTranslateCacheRef.current.size > 120) {
+        const firstKey = quickTranslateCacheRef.current.keys().next().value;
+        if (firstKey) quickTranslateCacheRef.current.delete(firstKey);
+      }
+      quickTranslateCacheRef.current.set(cacheKey, vi);
+      setQuickTranslate({ loading: false, vi, ms: Math.round(performance.now() - t0) });
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      setQuickTranslate({ loading: false, error: 'Chưa dịch được lúc này. Thử lại nhé!' });
+    }
+  }, []);
+
+  // Dismiss floating toolbar cleanly on scroll so it never floats over the sticky audio/header bar
+  useEffect(() => {
+    const wrap = scrollWrapRef.current;
+    if (!wrap || !floatMenu) return;
+    const onScroll = () => {
+      setFloatMenu(null);
+      setQuickTranslate(null);
+    };
+    wrap.addEventListener('scroll', onScroll, { passive: true });
+    return () => wrap.removeEventListener('scroll', onScroll);
+  }, [floatMenu]);
 
   const handleUndoLast = () => {
     if (annotations.length === 0) return;
@@ -1373,19 +1438,71 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           if (e.target === scrollWrapRef.current) setFloatMenu(null);
         }}
       >
-        {/* Floating Microsoft Word Mini-Toolbar on Text Selection */}
+        {/* Floating Viewport-Aware Selection Toolbar (Never Obscured · Word-like Selection) */}
         {floatMenu && (
           <div
+            data-wn-selection-toolbar="true"
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute z-30 -translate-x-1/2 -translate-y-full rounded-xl border shadow-xl px-2 py-1.5 space-y-1.5"
+            className="fixed z-60 rounded-2xl border shadow-2xl px-2.5 py-2 space-y-2 backdrop-blur-md wn-pop-in"
             style={{
               left: `${floatMenu.x}px`,
               top: `${floatMenu.y}px`,
-              backgroundColor: 'var(--card)',
+              transform:
+                floatMenu.placement === 'top'
+                  ? 'translate(-50%, -100%)'
+                  : 'translate(-50%, 0)',
+              maxWidth: 'min(440px, calc(100vw - 20px))',
+              backgroundColor: 'color-mix(in srgb, var(--card) 96%, transparent)',
               borderColor: 'var(--border)',
+              boxShadow: '0 14px 36px -8px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08)',
             }}
           >
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
+              {onWordLookup && wordCountSelection <= 2 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanWord = floatMenu.text.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '') || floatMenu.text;
+                    onWordLookup(cleanWord, floatMenu.sentence);
+                    setFloatMenu(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#1D4ED8' }}
+                  title="Tra từ điển & phát âm"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Tra từ
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleQuickTranslateSelection(floatMenu.text)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#1D4ED8' }}
+                  title="Dịch nhanh đoạn vừa bôi đen"
+                >
+                  <Languages className="w-3.5 h-3.5" />
+                  Dịch nhanh
+                </button>
+              )}
+
+              {onAskTeacherSelection && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAskTeacherSelection({ quote: floatMenu.text });
+                    setFloatMenu(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  Hỏi Cô My
+                </button>
+              )}
+
+              <span className="h-4 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
+
               {(['gold', 'green', 'red', 'blue'] as HighlightColor[]).map((c) => (
                 <button
                   key={c}
@@ -1402,7 +1519,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               <button
                 type="button"
                 onClick={() => applyFormatToRange('bold')}
-                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                 title="In đậm"
               >
                 <Bold className="w-3.5 h-3.5" />
@@ -1410,7 +1527,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               <button
                 type="button"
                 onClick={() => applyFormatToRange('underline')}
-                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                 title="Gạch chân"
               >
                 <Underline className="w-3.5 h-3.5" />
@@ -1418,7 +1535,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               <button
                 type="button"
                 onClick={() => applyFormatToRange('strike')}
-                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
                 title="Gạch ngang"
               >
                 <Strikethrough className="w-3.5 h-3.5" />
@@ -1428,42 +1545,68 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 onClick={() =>
                   setFloatMenu((prev) => (prev ? { ...prev, showNoteInput: !prev.showNoteInput } : null))
                 }
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
                 title="Gắn ghi chú bên lề (Cô My sẽ đọc được)"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
                 Note
               </button>
-
-              {onWordLookup && wordCountSelection <= 2 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onWordLookup(floatMenu.text, floatMenu.text);
-                    setFloatMenu(null);
-                  }}
-                  className="px-1.5 py-0.5 rounded text-[11px] font-semibold hover:bg-black/5 cursor-pointer"
-                  style={{ color: '#2563EB' }}
-                >
-                  Tra từ
-                </button>
-              )}
-
-              {onAskTeacherSelection && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAskTeacherSelection({ quote: floatMenu.text });
-                    setFloatMenu(null);
-                  }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold text-white cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Sparkles className="w-3 h-3" />
-                  Hỏi Cô My
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(floatMenu.text).catch(() => {});
+                  setCopiedSelection(true);
+                  window.setTimeout(() => setCopiedSelection(false), 1200);
+                }}
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                title="Sao chép đoạn bôi đen"
+              >
+                {copiedSelection ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
             </div>
+
+            {quickTranslate && (
+              <div
+                className="rounded-xl border px-2.5 py-2 text-xs leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              >
+                {quickTranslate.loading ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text3)' }}>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Đang dịch nhanh...
+                  </span>
+                ) : quickTranslate.error ? (
+                  <span className="text-[11px] text-rose-600">{quickTranslate.error}</span>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium">{quickTranslate.vi}</p>
+                      <button
+                        type="button"
+                        onClick={() => setQuickTranslate(null)}
+                        className="p-0.5 rounded hover:bg-black/5 shrink-0 cursor-pointer"
+                        aria-label="Đóng bản dịch"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                    {typeof quickTranslate.ms === 'number' && (
+                      <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                        {quickTranslate.ms === 0 ? 'Tức thì (cache)' : `Phản hồi ${quickTranslate.ms}ms`}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {floatMenu.showNoteInput && (
               <div className="flex items-center gap-1 pt-0.5">
@@ -1499,11 +1642,10 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           </div>
         )}
 
-        {/* The A4 White Paper Sheet */}
+        {/* The A4 White Paper Sheet (natural Word-style selection; no forced lookup on double-click) */}
         <article
           ref={paperRef}
           onMouseUp={handlePaperMouseUp}
-          onDoubleClick={handlePaperDoubleClick}
           className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text"
           style={{
             fontSize: `${fontSize}px`,

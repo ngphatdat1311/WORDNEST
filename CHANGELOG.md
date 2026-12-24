@@ -10,6 +10,13 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.14.1] - 2026-12-25
+
+- **Nút Loa Nghe Từng Câu Listening, Thanh Công Cụ Bôi Đen Chống Khuất + Dịch Nhanh Tại Chỗ & Màn Hình Chào "Chúc Bạn Thi Tốt" ([`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx), [`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`globals.css`](src/app/globals.css))**:
+  - **Loa phát đúng mốc từng câu Listening:** Mỗi câu trong đề Nghe (khi có Transcript mốc giờ, ở chế độ Học kèm AI / Xem lại) hiển thị nút loa kèm mốc thời gian (`MM:SS`) — bấm là nhảy thẳng tới đúng câu đó và tự phát ngay, bấm lại để tạm dừng, không cần tự tua thủ công.
+  - **Chọn chữ tự nhiên như Word & Thanh nổi chống khuất 100%:** Tắt hoàn toàn tự động dịch khi bấm đúp (`dblclick`); khi bôi đen từ/đoạn mới hiện Floating Selection Toolbar dùng `position: fixed` tự động lật trên/dưới và căn lề trong viewport (không bao giờ bị thanh Audio hay mép màn hình che khuất), hỗ trợ **Tra từ** (≤2 từ), **Dịch nhanh tại chỗ** (≥3 từ, có cache client `< 1ms`), **Hỏi Cô My**, **Tô sáng 4 màu**, **Ghi chú** và **Sao chép**.
+  - **Màn hình chào "Chúc bạn làm bài thật tốt!" & hiệu ứng 60fps:** Overlay giới thiệu nhẹ nhàng khi vào phòng thi (tự mờ sau 2,2 giây hoặc bấm Bắt đầu ngay) cùng micro-animations CSS GPU-accelerated tôn trọng `prefers-reduced-motion`.
+
 ## [2.14.0] - 2026-12-25
 
 - **Tách Độc Lập Hoàn Toàn Cập Nhật Kho Đề Thi (OTA Exam Pack · 3 Giây) Khỏi Cập Nhật Ứng Dụng ([`exam-ota-store.server.ts`](src/lib/exam-ota-store.server.ts), [`exam-catalog/route.ts`](src/app/api/exam-catalog/route.ts), [`exam-pack-asset/route.ts`](src/app/api/exam-pack-asset/route.ts), [`exam-updates/route.ts`](src/app/api/exam-updates/route.ts), [`ExamView.tsx`](src/components/ExamView.tsx), [`publish-exam-pack.mjs`](scripts/publish-exam-pack.mjs))**:

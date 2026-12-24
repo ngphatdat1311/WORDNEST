@@ -43,6 +43,19 @@ export interface InteractiveExamControls {
   audioTracks?: Array<{ id: string; title: string; url: string }>;
   transcriptPdfUrl?: string;
   answerKeyPdfUrl?: string;
+  /** Exact per-question timestamp ranges (from preloaded timed transcript JSON) */
+  questionAudioMap?: Record<number, { startSec: number; endSec: number }>;
+  /** Imperative seek/play request triggered when learner clicks a question's speaker button */
+  audioSeekRequest?: {
+    seq: number;
+    startSec: number;
+    questionNumber: number;
+    autoPlay: boolean;
+  } | null;
+  /** Question number currently being played (or null if paused) */
+  playingQuestionNumber?: number | null;
+  onPlayQuestionAudio?: (questionNumber: number) => void;
+  onAudioPlayStateChange?: (playing: boolean) => void;
   onAudioTimeUpdate?: (info: {
     trackTitle: string;
     currentSec: number;
@@ -302,6 +315,48 @@ export function InlineQuestionAnswerControls({
       </div>
 
       <div className="flex items-center gap-1.5">
+        {controls.isListening &&
+          mode !== 'mock' &&
+          controls.onPlayQuestionAudio &&
+          (controls.audioUrl || (controls.audioTracks && controls.audioTracks.length > 0)) &&
+          (() => {
+            const cue = controls.questionAudioMap?.[question.number];
+            if (!cue) return null;
+            const isThisPlaying = controls.playingQuestionNumber === question.number;
+            return (
+              <button
+                type="button"
+                data-question-audio-btn={question.number}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  controls.onPlayQuestionAudio?.(question.number);
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer"
+                style={{
+                  borderColor: isThisPlaying ? '#0F766E' : '#CBD5E1',
+                  backgroundColor: isThisPlaying ? '#0F766E' : '#FFFFFF',
+                  color: isThisPlaying ? '#FFFFFF' : '#0F766E',
+                }}
+                title={
+                  isThisPlaying
+                    ? `Tạm dừng Câu ${question.number}`
+                    : `Nghe ngay Câu ${question.number} (${formatAudioClock(cue.startSec)})`
+                }
+              >
+                {isThisPlaying ? (
+                  <>
+                    <Pause className="w-3 h-3 animate-pulse" />
+                    <span>Đang phát</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3 h-3" />
+                    <span>{formatAudioClock(cue.startSec)}</span>
+                  </>
+                )}
+              </button>
+            );
+          })()}
         {mode !== 'review' && (
           <button
             type="button"
@@ -415,6 +470,50 @@ export function ListeningAudioBar({
       });
     }
   }, [activeSegment?.url, rate, muted]);
+
+  // Handle per-question speaker button seek & play requests
+  const lastSeekSeqRef = useRef<number>(0);
+  useEffect(() => {
+    const req = controls.audioSeekRequest;
+    if (!req || req.seq === lastSeekSeqRef.current) return;
+    lastSeekSeqRef.current = req.seq;
+    const el = audioRef.current;
+    if (!el) return;
+    if (!req.autoPlay) {
+      el.pause();
+      return;
+    }
+    const clamped = Math.max(0, Math.min(globalDurationSec, req.startSec));
+    if (!isMergedStream) {
+      el.currentTime = clamped;
+      el.playbackRate = rate;
+      el.muted = muted;
+      el.play().catch(() => setIsPlaying(false));
+      return;
+    }
+    const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
+      clamped,
+      timeline.offsets,
+      timeline.durations
+    );
+    if (nextSeg === safeSegIdx) {
+      el.currentTime = localSec;
+      el.playbackRate = rate;
+      el.muted = muted;
+      el.play().catch(() => setIsPlaying(false));
+    } else {
+      pendingSeekLocalSecRef.current = localSec;
+      autoPlayNextRef.current = true;
+      queueMicrotask(() => {
+        setLocalCurrentSec(localSec);
+        setSegIdx(nextSeg);
+      });
+    }
+  }, [controls.audioSeekRequest, globalDurationSec, isMergedStream, muted, rate, safeSegIdx, timeline.durations, timeline.offsets]);
+
+  useEffect(() => {
+    controls.onAudioPlayStateChange?.(isPlaying);
+  }, [isPlaying, controls]);
 
   // Release decoded audio buffer cleanly on segment change & unmount
   useEffect(() => {
