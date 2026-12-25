@@ -15,6 +15,7 @@ import { maskWordInExample } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { EmptyVocabState } from './EmptyVocabState';
 import { WordItem } from '@/types/wordnest';
 
 function normalizeSpelling(s: string): string {
@@ -336,15 +337,18 @@ export function SpellingView() {
       </div>
 
       {!current ? (
-        <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
-          <p className="text-sm font-medium">
-            {isFilteredEmpty
-              ? 'Không có từ nào khớp với bộ lọc hiện tại!'
-              : hasAvailableWords
-                ? 'Danh sách luyện hiện tại đã trống. Bấm bên dưới để tải kho từ mới!'
-                : 'Chưa có từ nào để luyện chính tả!'}
-          </p>
-          {(isFilteredEmpty || hasAvailableWords) && (
+        !hasAvailableWords ? (
+          <EmptyVocabState
+            title="Chưa có từ nào để luyện Chính tả"
+            description="Chọn một bộ từ khởi đầu hoặc tự thêm từ bạn đang học để luyện nghe phát âm và gõ chuẩn từng chữ cái."
+          />
+        ) : (
+          <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
+            <p className="text-sm font-medium">
+              {isFilteredEmpty
+                ? 'Không có từ nào khớp với bộ lọc hiện tại!'
+                : 'Danh sách luyện hiện tại đã trống. Bấm bên dưới để tải kho từ mới!'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -357,8 +361,8 @@ export function SpellingView() {
             >
               {isFilteredEmpty ? 'Xem tất cả từ' : 'Bắt đầu lại'}
             </button>
-          )}
-        </div>
+          </div>
+        )
       ) : (
         <div className="bg-warm-card rounded-3xl p-5 sm:p-8 space-y-6">
           <div className="text-center space-y-2">

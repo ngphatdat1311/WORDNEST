@@ -1031,7 +1031,7 @@ export function AppShell() {
         st.examHistory.length > 0 ||
         st.customLessons.length > 0 ||
         st.streak.count > 0 ||
-        st.words.length > 15 ||
+        st.words.length > 0 ||
         st.words.some((w) => w.seen > 0));
     const legacySummary = hasRealLegacyProgress
       ? {

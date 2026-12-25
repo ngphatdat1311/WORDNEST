@@ -27,6 +27,7 @@ import {
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { InlineTeacherCoachButton } from './exam/InlineTeacherCoachButton';
+import { EmptyVocabState } from './EmptyVocabState';
 import { SrsRating, WordItem } from '@/types/wordnest';
 
 const TYPE_VI: Record<string, string> = {
@@ -428,26 +429,33 @@ export function FlashcardView() {
           </div>
         </div>
       ) : !current ? (
-        <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
-          <p className="font-serif-display text-lg font-medium">Không có thẻ nào trong bộ lọc này</p>
-          <p className="text-xs" style={{ color: 'var(--text3)' }}>
-            Thử chuyển sang &ldquo;Tất cả&rdquo; hoặc thêm từ mới từ video YouTube!
-          </p>
-          {words.some((w) => !w.suspended) && (
-            <button
-              type="button"
-              onClick={() => {
-                setModeFilter('all');
-                setFolderFilter('all');
-                startSession('all', 'all', shuffleSeed);
-              }}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              Tải bộ thẻ
-            </button>
-          )}
-        </div>
+        words.length === 0 ? (
+          <EmptyVocabState
+            title="Chưa có thẻ từ nào để ôn hôm nay"
+            description="Hãy chọn một bộ từ vựng khởi đầu hoặc lưu từ mới khi luyện đề / nghe video — thẻ ôn FSRS sẽ tự động sắp lịch cho bạn."
+          />
+        ) : (
+          <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
+            <p className="font-serif-display text-lg font-medium">Không có thẻ nào trong bộ lọc này</p>
+            <p className="text-xs" style={{ color: 'var(--text3)' }}>
+              Thử chuyển sang &ldquo;Tất cả&rdquo; hoặc thêm từ mới từ bài luyện đề và video!
+            </p>
+            {words.some((w) => !w.suspended) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModeFilter('all');
+                  setFolderFilter('all');
+                  startSession('all', 'all', shuffleSeed);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Tải bộ thẻ
+              </button>
+            )}
+          </div>
+        )
       ) : (
         <motion.div
           key={`${current.id}-${safeIndex}`}

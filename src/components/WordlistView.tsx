@@ -34,6 +34,7 @@ import {
   EditWordModal,
   WORD_TYPE_VI as TYPE_VI,
 } from './wordlist/WordlistModals';
+import { EmptyVocabState } from './EmptyVocabState';
 
 const VocabMindMap = dynamic(
   () => import('./wordlist/VocabMindMap').then((m) => ({ default: m.VocabMindMap })),
@@ -612,9 +613,16 @@ export function WordlistView() {
               onToast={showToast}
             />
           ) : pagedWords.length === 0 ? (
-            <div className="bg-warm-card rounded-2xl p-10 text-center">
-              <p className="text-sm font-medium">Không tìm thấy từ nào phù hợp</p>
-            </div>
+            words.length === 0 ? (
+              <EmptyVocabState
+                title="Sổ từ của bạn chưa có từ nào"
+                description="Chọn ngay một bộ từ có sẵn theo mục tiêu Giao tiếp, TOEIC hoặc IELTS để bắt đầu ôn nhớ lâu bằng thẻ FSRS, hoặc tự thêm từ bạn muốn học."
+              />
+            ) : (
+              <div className="bg-warm-card rounded-2xl p-10 text-center">
+                <p className="text-sm font-medium">Không tìm thấy từ nào phù hợp với bộ lọc hiện tại</p>
+              </div>
+            )
           ) : (
             <>
               {/* MOBILE CARD LIST (< md) */}

@@ -1,7 +1,7 @@
 {
   "name": "wordnest",
   "version": "2.14.3",
-  "description": "WordNest 2.0 – Ứng dụng học từ vựng SRS & Nghe chép chính tả YouTube chuẩn DOL (Desktop App & Web/PWA).",
+  "description": "WordNest – Nền tảng luyện đề TOEIC/IELTS thực chiến, từ vựng FSRS v5, luyện nghe video & gia sư AI Cô My.",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
   "license": "MIT",

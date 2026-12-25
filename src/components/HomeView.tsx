@@ -266,7 +266,13 @@ export function HomeView() {
             <button
               type="button"
               data-testid="home-card-review"
-              onClick={() => setActiveTab('flashcard')}
+              onClick={() => {
+                if (words.length === 0 && typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('wordnest:open-onboarding'));
+                } else {
+                  setActiveTab('flashcard');
+                }
+              }}
               className="rounded-2xl border p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-all hover:shadow-sm group"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
@@ -274,37 +280,58 @@ export function HomeView() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
                     <Layers className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                    Ôn thẻ từ hôm nay
+                    {words.length === 0 ? 'Bắt đầu sổ từ vựng' : 'Ôn thẻ từ hôm nay'}
                   </span>
                   <ChevronRight
                     className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
                     style={{ color: 'var(--text3)' }}
                   />
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="font-serif-display text-3xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
-                    {dueCount}
-                  </span>
-                  <span className="text-xs" style={{ color: 'var(--text3)' }}>
-                    từ đến lịch ôn lại
-                  </span>
-                </div>
+                {words.length === 0 ? (
+                  <div className="space-y-1">
+                    <h3 className="font-serif-display text-base font-semibold leading-snug" style={{ color: 'var(--text)' }}>
+                      Chọn bộ từ khởi đầu theo trình độ
+                    </h3>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp, TOEIC hoặc IELTS chỉ trong 1 chạm.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-serif-display text-3xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
+                      {dueCount}
+                    </span>
+                    <span className="text-xs" style={{ color: 'var(--text3)' }}>
+                      từ đến lịch ôn lại
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5 w-full">
-                <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                  <span>Đã nhớ vững</span>
-                  <span className="font-medium tabular-nums">
-                    {masteredCount}/{words.length} từ ({masteryPct}%)
-                  </span>
+              {words.length === 0 ? (
+                <div
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <span>Chọn bộ từ ngay</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </div>
-                <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${masteryPct}%`, backgroundColor: 'var(--green)' }}
-                  />
+              ) : (
+                <div className="space-y-1.5 w-full">
+                  <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
+                    <span>Đã nhớ vững</span>
+                    <span className="font-medium tabular-nums">
+                      {masteredCount}/{words.length} từ ({masteryPct}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${masteryPct}%`, backgroundColor: 'var(--green)' }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </button>
 
             {/* Video Listening Practice */}

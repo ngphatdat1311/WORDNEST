@@ -248,7 +248,7 @@ export function AddWordView() {
                   if (!touched.level) setLevel('medium');
                 }
               }}
-              placeholder="vd: serendipity"
+              placeholder="vd: deadline"
               className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none"
               style={{
                 backgroundColor: 'var(--bg)',
@@ -380,7 +380,7 @@ export function AddWordView() {
                 touchedFieldsRef.current.example = e.target.value.trim().length > 0;
                 setExample(e.target.value);
               }}
-              placeholder="vd: It was serendipity that we met."
+              placeholder="vd: We need to submit the report before the deadline."
               className="flex-1 rounded-xl px-3.5 py-2.5 text-sm border outline-none"
               style={{
                 backgroundColor: 'var(--bg)',

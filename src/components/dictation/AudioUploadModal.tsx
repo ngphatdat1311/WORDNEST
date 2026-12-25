@@ -151,7 +151,7 @@ export function AudioUploadModal({
         <div className="flex items-center justify-between">
           <h3 className="font-serif-display font-semibold text-lg flex items-center gap-2">
             <FileAudio className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
-            Nạp Audio MP3 + Phụ đề (IELTS / DOL)
+            Nạp Audio MP3 + Phụ đề cá nhân
           </h3>
           <button
             type="button"

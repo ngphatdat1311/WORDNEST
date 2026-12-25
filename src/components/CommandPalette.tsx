@@ -72,16 +72,16 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
     const list: PaletteEntry[] = [];
 
     const navActions: Array<{ id: NavTab; title: string; subtitle: string; icon: React.ReactNode }> = [
-      { id: 'home', title: 'Trang chủ', subtitle: 'Tổng quan mục tiêu & bài nghe hôm nay', icon: <Home className="w-4 h-4" /> },
-      { id: 'dictation', title: 'Nghe YouTube (DOL Studio)', subtitle: 'Thư viện video & dán link bất kỳ', icon: <Headphones className="w-4 h-4" /> },
-      { id: 'exam', title: 'Luyện Đề IELTS & TOEIC (Giáo viên AI)', subtitle: 'Phòng thi chuẩn kèm gia sư Gemini AI 1-1', icon: <GraduationCap className="w-4 h-4" /> },
-      { id: 'flashcard', title: 'Flashcard SRS', subtitle: 'Ôn thẻ đến hạn theo thuật toán FSRS v5', icon: <Layers className="w-4 h-4" /> },
-      { id: 'quiz', title: 'Quiz Trắc Nghiệm', subtitle: 'Kiểm tra nhanh 4 đáp án', icon: <Brain className="w-4 h-4" /> },
-      { id: 'spelling', title: 'Luyện Chính Tả', subtitle: 'Nghe phát âm & gõ từ điền khuyết', icon: <PenLine className="w-4 h-4" /> },
-      { id: 'game', title: 'Đấu Trường Game Từ Vựng (6 Game)', subtitle: 'Wordle, Match Rush 60s, Xếp Chữ, Đấu Trùm RPG, Gỡ Bom & Không Chiến', icon: <Rocket className="w-4 h-4" /> },
-      { id: 'wordlist', title: 'Từ Điển Cá Nhân', subtitle: `Quản lý ${words.length} từ & thư mục`, icon: <BookOpen className="w-4 h-4" /> },
-      { id: 'add', title: 'Thêm Từ Mới', subtitle: 'Tra tự động IPA + nghĩa hoặc nhập hàng loạt', icon: <PlusCircle className="w-4 h-4" /> },
-      { id: 'progress', title: 'Tiến Độ & Đồng Bộ', subtitle: 'Heatmap 20 tuần, sao lưu & Supabase Sync', icon: <BarChart3 className="w-4 h-4" /> },
+      { id: 'home', title: 'Trang chủ', subtitle: 'Tổng quan mục tiêu & bài học hôm nay', icon: <Home className="w-4 h-4" /> },
+      { id: 'dictation', title: 'Nghe chép từ video', subtitle: 'Thư viện bài nghe ngắn & dán link YouTube', icon: <Headphones className="w-4 h-4" /> },
+      { id: 'exam', title: 'Luyện đề thực chiến & Cô My', subtitle: 'Đề Thực Chiến WordNest kèm lời giải & Cô My 1-1', icon: <GraduationCap className="w-4 h-4" /> },
+      { id: 'flashcard', title: 'Ôn thẻ từ FSRS', subtitle: 'Ôn thẻ đến hạn theo lịch nhớ lâu FSRS v5', icon: <Layers className="w-4 h-4" /> },
+      { id: 'quiz', title: 'Trắc nghiệm nhanh', subtitle: 'Kiểm tra phản xạ nghĩa 4 đáp án', icon: <Brain className="w-4 h-4" /> },
+      { id: 'spelling', title: 'Luyện chính tả', subtitle: 'Nghe phát âm & gõ lại chính xác từng chữ', icon: <PenLine className="w-4 h-4" /> },
+      { id: 'game', title: 'Trò chơi từ vựng', subtitle: '6 mini-game ôn từ nhẹ nhàng chống chán', icon: <Rocket className="w-4 h-4" /> },
+      { id: 'wordlist', title: 'Sổ từ của tôi', subtitle: `Quản lý ${words.length} từ & thư mục cá nhân`, icon: <BookOpen className="w-4 h-4" /> },
+      { id: 'add', title: 'Thêm từ mới', subtitle: 'Tra tự động phiên âm, nghĩa hoặc nạp bộ từ sẵn', icon: <PlusCircle className="w-4 h-4" /> },
+      { id: 'progress', title: 'Kết quả học', subtitle: 'Nhịp học 7 ngày, mục tiêu & khóa Gemini cá nhân', icon: <BarChart3 className="w-4 h-4" /> },
     ];
 
     // 1. Direct lookup suggestion if user typed an English-looking query

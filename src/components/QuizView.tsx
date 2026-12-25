@@ -5,6 +5,7 @@ import confetti from 'canvas-confetti';
 import { ArrowRight, CheckCircle2, RotateCcw, Volume2, XCircle } from 'lucide-react';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { EmptyVocabState } from './EmptyVocabState';
 import { WordItem } from '@/types/wordnest';
 
 interface QuizQuestion {
@@ -250,29 +251,34 @@ export function QuizView() {
       </div>
 
       {activePool.length < 2 || questions.length === 0 ? (
-        <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
-          <p className="text-sm font-medium">
-            {isFilteredEmpty
-              ? 'Không có từ nào khớp với bộ lọc hiện tại!'
-              : canGenerateFresh
-                ? 'Chưa tạo bộ câu hỏi cho kho từ hiện tại.'
-                : 'Cần ít nhất 2 từ vựng có nghĩa khác nhau để bắt đầu Quiz!'}
-          </p>
-          {canGenerateFresh && (
-            <button
-              type="button"
-              onClick={() => {
-                setLevel('all');
-                setFolderId('all');
-                startQuiz('all', 'all', count);
-              }}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              {isFilteredEmpty ? 'Xem tất cả từ' : 'Tạo đề ngay'}
-            </button>
-          )}
-        </div>
+        activePool.length < 2 ? (
+          <EmptyVocabState
+            title="Cần ít nhất 2 từ vựng để bắt đầu Trắc nghiệm"
+            description="Nạp nhanh một bộ từ khởi đầu (15–20 từ chuẩn CEFR) chỉ trong 1 chạm để luyện phản xạ nghĩa ngay lập tức."
+          />
+        ) : (
+          <div className="bg-warm-card rounded-2xl p-10 text-center space-y-3">
+            <p className="text-sm font-medium">
+              {isFilteredEmpty
+                ? 'Không có từ nào khớp với bộ lọc hiện tại!'
+                : 'Chưa tạo bộ câu hỏi cho kho từ hiện tại.'}
+            </p>
+            {canGenerateFresh && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLevel('all');
+                  setFolderId('all');
+                  startQuiz('all', 'all', count);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {isFilteredEmpty ? 'Xem tất cả từ' : 'Tạo đề ngay'}
+              </button>
+            )}
+          </div>
+        )
       ) : finished ? (
         <div className="bg-warm-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
           <div>

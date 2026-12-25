@@ -40,23 +40,15 @@ function genId(prefix = 'w'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-const DEFAULT_WORDS: WordItem[] = [
-  { id: 'w_def_1', word: 'serendipity', phonetic: '/ˌser.ənˈdɪp.ɪ.ti/', meaning: 'sự tình cờ may mắn', example: 'It was serendipity that we met.', type: 'noun', category: 'Cuộc sống', level: 'hard', mastery: 0, known: 0, seen: 0, folderIds: [], addedAt: '2026-01-01' },
-  { id: 'w_def_2', word: 'ephemeral', phonetic: '/ɪˈfem.ər.əl/', meaning: 'ngắn ngủi, thoáng qua', example: 'Youth is ephemeral.', type: 'adj', category: 'Triết học', level: 'hard', mastery: 0, known: 0, seen: 0, folderIds: [], addedAt: '2026-01-01' },
-  { id: 'w_def_3', word: 'resilient', phonetic: '/rɪˈzɪl.i.ənt/', meaning: 'kiên cường, đàn hồi', example: 'She is a resilient person.', type: 'adj', category: 'Tính cách', level: 'medium', mastery: 1, known: 2, seen: 4, folderIds: [], addedAt: '2026-01-02' },
-  { id: 'w_def_4', word: 'abundant', phonetic: '/əˈbʌn.dənt/', meaning: 'dồi dào, phong phú', example: 'Fish are abundant in this river.', type: 'adj', category: 'Thiên nhiên', level: 'medium', mastery: 0, known: 1, seen: 3, folderIds: [], addedAt: '2026-01-02' },
-  { id: 'w_def_5', word: 'meticulous', phonetic: '/məˈtɪk.jʊ.ləs/', meaning: 'tỉ mỉ, cẩn thận', example: 'She is meticulous about details.', type: 'adj', category: 'Tính cách', level: 'hard', mastery: 0, known: 0, seen: 1, folderIds: [], addedAt: '2026-01-03' },
-  { id: 'w_def_6', word: 'collaborate', phonetic: '/kəˈlæb.ə.reɪt/', meaning: 'hợp tác, cộng tác', example: 'We need to collaborate on this project.', type: 'verb', category: 'Công việc', level: 'medium', mastery: 2, known: 5, seen: 7, folderIds: [], addedAt: '2026-01-03' },
-  { id: 'w_def_7', word: 'genuine', phonetic: '/ˈdʒen.jʊ.ɪn/', meaning: 'thật sự, chân thành', example: 'She gave a genuine smile.', type: 'adj', category: 'Tính cách', level: 'easy', mastery: 3, known: 8, seen: 9, folderIds: [], addedAt: '2026-01-04' },
-  { id: 'w_def_8', word: 'eloquent', phonetic: '/ˈel.ə.kwənt/', meaning: 'hùng hồn, lưu loát', example: 'He is an eloquent speaker.', type: 'adj', category: 'Giao tiếp', level: 'hard', mastery: 0, known: 0, seen: 2, folderIds: [], addedAt: '2026-01-04' },
-  { id: 'w_def_9', word: 'persist', phonetic: '/pəˈsɪst/', meaning: 'kiên trì, tiếp tục', example: 'She persisted despite the difficulties.', type: 'verb', category: 'Cuộc sống', level: 'medium', mastery: 1, known: 3, seen: 5, folderIds: [], addedAt: '2026-01-05' },
-  { id: 'w_def_10', word: 'inevitable', phonetic: '/ɪnˈev.ɪ.tə.bəl/', meaning: 'không thể tránh khỏi', example: 'Change is inevitable.', type: 'adj', category: 'Triết học', level: 'medium', mastery: 0, known: 1, seen: 4, folderIds: [], addedAt: '2026-01-05' },
-  { id: 'w_def_11', word: 'innovative', phonetic: '/ˈɪn.ə.veɪ.tɪv/', meaning: 'sáng tạo, đổi mới', example: 'We need innovative solutions.', type: 'adj', category: 'Công việc', level: 'medium', mastery: 2, known: 4, seen: 6, folderIds: [], addedAt: '2026-01-06' },
-  { id: 'w_def_12', word: 'gratitude', phonetic: '/ˈɡræt.ɪ.tjuːd/', meaning: 'lòng biết ơn', example: 'She expressed her gratitude.', type: 'noun', category: 'Cảm xúc', level: 'easy', mastery: 3, known: 10, seen: 12, folderIds: [], addedAt: '2026-01-06' },
-  { id: 'w_def_13', word: 'confession', phonetic: '/kənˈfeʃ.ən/', meaning: 'lời thú nhận', example: 'I have a confession to make.', type: 'noun', category: 'YouTube', level: 'medium', mastery: 0, known: 0, seen: 1, folderIds: [], addedAt: '2026-01-07' },
-  { id: 'w_def_14', word: 'perseverance', phonetic: '/ˌpɜː.sɪˈvɪə.rəns/', meaning: 'sự kiên trì, bền bỉ', example: 'Success requires passion and perseverance.', type: 'noun', category: 'YouTube', level: 'hard', mastery: 0, known: 0, seen: 1, folderIds: [], addedAt: '2026-01-07' },
-  { id: 'w_def_15', word: 'procrastinate', phonetic: '/prəˈkræs.tɪ.neɪt/', meaning: 'trì hoãn, chần chừ', example: 'I tend to procrastinate before big deadlines.', type: 'verb', category: 'YouTube', level: 'medium', mastery: 0, known: 0, seen: 1, folderIds: [], addedAt: '2026-01-07' },
-];
+// Fresh accounts start completely clean (zero fake/demo vocabulary or fabricated review history).
+const INITIAL_EMPTY_WORDS: WordItem[] = [];
+
+function isUntouchedLegacySeedWords(words: WordItem[]): boolean {
+  return (
+    words.length > 0 &&
+    words.every((w) => typeof w.id === 'string' && w.id.startsWith('w_def_'))
+  );
+}
 
 export interface ToastState {
   id: number;
@@ -252,7 +244,7 @@ export const useWordNestStore = create<WordNestState>()(
       activeTab: 'home',
       activeDictationLessonId: null,
       theme: 'light',
-      words: DEFAULT_WORDS,
+      words: INITIAL_EMPTY_WORDS,
       folders: [],
       trash: [],
       deletedItems: [],
@@ -1442,13 +1434,21 @@ export const useWordNestStore = create<WordNestState>()(
             : currentState.airCombatStats;
         const hasExistingHistory =
           mergedWords.some((w) => typeof w.id === 'string' && !w.id.startsWith('w_def_')) ||
-          Object.keys(mergedProgress).length > 0;
+          Object.keys(mergedProgress).length > 0 ||
+          (Array.isArray(persisted.examHistory) && persisted.examHistory.length > 0) ||
+          (safeStreak.count || 0) > 0;
+
+        // Auto-clean untouched legacy demo seed words (w_def_1..15) so fresh accounts never see fake progress
+        const cleanedMergedWords =
+          !hasExistingHistory && !persisted.onboardingCompleted && isUntouchedLegacySeedWords(mergedWords)
+            ? []
+            : mergedWords;
 
         // Explicitly pick only persisted data slices (never spread arbitrary keys over store actions)
         return {
           ...currentState,
           theme: persisted.theme === 'dark' || persisted.theme === 'light' ? persisted.theme : currentState.theme,
-          words: mergedWords,
+          words: cleanedMergedWords,
           folders: safeFolders,
           trash: safeTrash,
           deletedItems: Array.isArray(persisted.deletedItems)

@@ -18,9 +18,9 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: 'WordNest – Học Tiếng Anh & Nghe Chép YouTube',
+  title: 'WordNest — Luyện Đề TOEIC/IELTS Thực Chiến, Từ Vựng FSRS & Gia Sư AI Cô My',
   description:
-    'Luyện nghe chép chính tả từ YouTube chuẩn DOL, học từ vựng Flashcard FSRS v5, Quiz, Chính tả — tối ưu hoàn hảo cho điện thoại và máy tính.',
+    'Nền tảng tự học tiếng Anh toàn diện: Đề Thực Chiến WordNest kèm lời giải chi tiết, ôn từ vựng thông minh FSRS v5, luyện nghe chép video và gia sư 1-1 Cô My.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -42,7 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F6F2EA' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F0E6' },
     { media: '(prefers-color-scheme: dark)', color: '#161310' },
   ],
 };

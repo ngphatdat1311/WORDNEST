@@ -6,6 +6,23 @@
 
 ---
 
+## Đợt 1 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Dọn Sạch Dữ Liệu Giả & Chuẩn Hóa Thương Hiệu Gốc
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Gỡ bỏ hoàn toàn 15 từ mặc định giả có sẵn tiến độ ảo (`serendipity`, `ephemeral`, `seen: 12`, `mastery: 3`...) trong `src/store/useWordNestStore.ts` để tài khoản mới bắt đầu sạch sẽ từ `0 từ`, kèm cơ chế tự dọn sạch nếu tài khoản cũ chưa học gì mà vẫn dính 15 từ mẫu cũ.
+  - [x] Chuẩn hóa toàn bộ nhận diện thương hiệu WordNest gốc — xóa sạch tên đối thủ cũ (`DOL` / `chuẩn DOL` / `Supabase Sync`) khỏi `src/app/layout.tsx`, `public/manifest.json`, `package.json`, `src/components/CommandPalette.tsx`, `src/components/dictation/AudioUploadModal.tsx`, và thay ví dụ gợi ý trong `src/components/AddWordView.tsx` bằng từ thực tế (`deadline`).
+  - [x] Tạo khung trạng thái trống thân thiện dùng chung (`src/components/EmptyVocabState.tsx`) và tích hợp đồng bộ vào Trang chủ (`HomeView.tsx`), Sổ từ (`WordlistView.tsx`), Thẻ lật (`FlashcardView.tsx`), Trắc nghiệm (`QuizView.tsx`) và Chính tả (`SpellingView.tsx`) với 2 nút rõ ràng: **Chọn bộ từ khởi đầu** và **Tự thêm từ mới**.
+  - [x] Đồng bộ màu nền PWA/Theme Light (`#F5F0E6`) & kiểm chứng độ tương phản cả Chế độ Sáng và Chế độ Tối; lưu bản Kế hoạch 30 Đợt đã duyệt vào `docs/launch-playbook/ROADMAP_30_PHASES.md`.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/store/useWordNestStore.ts`, `src/components/EmptyVocabState.tsx`, `src/components/HomeView.tsx`, `src/components/WordlistView.tsx`, `src/components/FlashcardView.tsx`, `src/components/QuizView.tsx`, `src/components/SpellingView.tsx`, `src/components/AppShell.tsx`, `src/components/CommandPalette.tsx`, `src/components/AddWordView.tsx`, `src/components/dictation/AudioUploadModal.tsx`
+  - `src/app/layout.tsx`, `public/manifest.json`, `package.json`, `tests/phase1-brand-clean-state.test.ts`, `docs/launch-playbook/ROADMAP_30_PHASES.md`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **182/182 PASS** · `npm run build`: **PASS 100%**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`) ở tài khoản sạch 0 từ (cả Chế độ Sáng & Tối, Trang chủ, Flashcard, Sổ từ, Trắc nghiệm, Chính tả, mở modal bộ từ khởi đầu, `/manifest.json`): **PASS 100%**, 0 lỗi console, 0 lỗi trang, 0 tràn ngang, đã soi trực tiếp ảnh chụp màn hình.
+- **Ghi chú bàn giao cho Đợt 2 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 1 rồi chuyển sang **Đợt 2**: Tái cấu trúc Thanh Điều Hướng từ 10 mục xuống đúng **5 mục cốt lõi** (`Hôm nay` · `Từ vựng` · `Luyện đề` · `Nghe video` · `Tiến độ`) + **Trung tâm Từ vựng hợp nhất (`VocabHubView`)** + Thanh đáy điện thoại chuẩn 1 tay.
+
+---
+
 ## Phiên Tinh Chỉnh App #3 — 26/12/2026 — Đại Tu Toàn Diện Giao Diện 3 Đợt (Học Viên · Trang Giới Thiệu · Cổng Admin)
 - **Nhiệm vụ đã hoàn thành (trọn gói cả 3 đợt):**
   - [x] **Đợt 1 (Không gian Học viên & Dọn sạch yếu tố kỹ thuật):** Thiết kế lại Bàn học Trang chủ (`HomeView.tsx`) 2 cột thoáng mắt, thanh điều hướng (`AppShell.tsx`) tiếng Việt đời thường, đại tu toàn bộ bố cục **Luyện đề (`ExamView.tsx`)** gọn từ 5 thanh công cụ rối mắt xuống còn 1 tiêu đề + 4 tab gạch chân + 1 hàng lọc gọn + thẻ đề sạch 1 nút chính (`Sổ lỗi & Lịch sử` tách sang tab riêng). Gỡ sạch toàn bộ mục xuất/nhập JSON, Supabase, Ollama, Vault AES-256 khỏi giao diện học viên (`ProgressView.tsx`, `WordlistView.tsx`, `AntigravityConnectionModal.tsx`), chỉ giữ ô **Khóa Gemini cá nhân (Tùy chọn)**.
