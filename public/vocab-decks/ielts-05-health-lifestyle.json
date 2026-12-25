@@ -1,0 +1,405 @@
+{
+  "id": "ielts-05-health-lifestyle",
+  "words": [
+    {
+      "word": "sedentary",
+      "phonetic": "/ˈsed.ən.tər.i/",
+      "meaning": "ít vận động, ngồi nhiều",
+      "example": "A sedentary office lifestyle elevates the risk of cardiovascular illness.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "obesity",
+      "phonetic": "/əʊˈbiː.sə.ti/",
+      "meaning": "bệnh béo phì",
+      "example": "Public campaigns promote home cooking to curb childhood obesity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "malnutrition",
+      "phonetic": "/ˌmæl.njuːˈtrɪʃ.ən/",
+      "meaning": "suy dinh dưỡng",
+      "example": "School breakfast schemes help combat malnutrition in rural districts.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "longevity",
+      "phonetic": "/lɒnˈdʒev.ə.ti/",
+      "meaning": "tuổi thọ cao, sự sống lâu",
+      "example": "Strong social ties contribute as much to longevity as balanced nutrition.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "life expectancy",
+      "phonetic": "/ˈlaɪf ɪkˌspek.tən.si/",
+      "meaning": "tuổi thọ trung bình",
+      "example": "Clean water and vaccines doubled global life expectancy within a century.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "preventive care",
+      "phonetic": "/prɪˈven.tɪv keər/",
+      "meaning": "chăm sóc y tế dự phòng",
+      "example": "Investing in preventive care spares hospitals from costly emergencies.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "chronic",
+      "phonetic": "/ˈkrɒn.ɪk/",
+      "meaning": "mãn tính, kéo dài",
+      "example": "Regular aerobic exercise eases symptoms of chronic joint inflammation.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "contagious",
+      "phonetic": "/kənˈteɪ.dʒəs/",
+      "meaning": "dễ lây lan",
+      "example": "Early isolation helps contain highly contagious respiratory viruses.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "immunization",
+      "phonetic": "/ˌɪm.jə.naɪˈzeɪ.ʃən/",
+      "meaning": "tiêm chủng tạo miễn dịch",
+      "example": "Widespread immunization nearly eradicated polio worldwide.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "epidemic",
+      "phonetic": "/ˌep.ɪˈdem.ɪk/",
+      "meaning": "dịch bệnh bùng phát diện rộng",
+      "example": "Public health agencies monitor wastewater for early signs of an epidemic.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "pandemic",
+      "phonetic": "/pænˈdem.ɪk/",
+      "meaning": "đại dịch toàn cầu",
+      "example": "The pandemic accelerated remote consultations across primary clinics.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "mental resilience",
+      "phonetic": "/ˈmen.təl rɪˈzɪl.jəns/",
+      "meaning": "sức bền tinh thần",
+      "example": "Mindfulness practices build mental resilience during high-pressure exams.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sleep deprivation",
+      "phonetic": "/sliːp ˌdep.rɪˈveɪ.ʃən/",
+      "meaning": "thiếu ngủ kéo dài",
+      "example": "Chronic sleep deprivation impairs memory consolidation and reaction time.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "cardiovascular",
+      "phonetic": "/ˌkɑː.di.əʊˈvæs.kjə.lər/",
+      "meaning": "thuộc hệ tim mạch",
+      "example": "Brisk walking thirty minutes a day strengthens cardiovascular health.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "metabolism",
+      "phonetic": "/məˈtæb.əl.ɪ.zəm/",
+      "meaning": "quá trình trao đổi chất",
+      "example": "Adequate protein and strength training support a healthy metabolism.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "nutritional",
+      "phonetic": "/njuːˈtrɪʃ.ən.əl/",
+      "meaning": "thuộc về dinh dưỡng",
+      "example": "Front-of-pack labels clarify the nutritional value of packaged snacks.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "processed food",
+      "phonetic": "/ˈprəʊ.sest fuːd/",
+      "meaning": "thực phẩm chế biến sẵn",
+      "example": "Ultra-processed food often hides excessive sodium and refined sugar.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sanitary",
+      "phonetic": "/ˈsæn.ɪ.tər.i/",
+      "meaning": "đạt chuẩn vệ sinh an toàn",
+      "example": "Access to sanitary drinking fountains is mandatory in public schools.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "rehabilitation",
+      "phonetic": "/ˌriː.əˌbɪl.ɪˈteɪ.ʃən/",
+      "meaning": "phục hồi chức năng",
+      "example": "Physical rehabilitation helped the athlete regain full knee mobility.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "therapeutic",
+      "phonetic": "/ˌθer.əˈpjuː.tɪk/",
+      "meaning": "có tác dụng trị liệu",
+      "example": "Gardening offers a therapeutic break from constant digital notifications.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "holistic",
+      "phonetic": "/həʊˈlɪs.tɪk/",
+      "meaning": "toàn diện (thể chất lẫn tinh thần)",
+      "example": "A holistic wellness plan addresses diet, movement, sleep, and stress.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "addictive",
+      "phonetic": "/əˈdɪk.tɪv/",
+      "meaning": "gây nghiện",
+      "example": "Infinite video feeds are engineered to trigger addictive scrolling.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "substance abuse",
+      "phonetic": "/ˈsʌb.stəns əˈbjuːs/",
+      "meaning": "lạm dụng chất kích thích",
+      "example": "Community counseling reduces relapse rates in substance abuse recovery.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "work-life balance",
+      "phonetic": "/ˌwɜːk.laɪf ˈbæl.əns/",
+      "meaning": "cân bằng công việc và cuộc sống",
+      "example": "Predictable working hours are key to sustainable work-life balance.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "burnout syndrome",
+      "phonetic": "/ˈbɜːn.aʊt ˈsɪn.drəʊm/",
+      "meaning": "hội chứng kiệt sức nghề nghiệp",
+      "example": "Unclear boundaries between office and home fuel burnout syndrome.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "diagnostic",
+      "phonetic": "/ˌdaɪ.əɡˈnɒs.tɪk/",
+      "meaning": "thuộc chẩn đoán y khoa",
+      "example": "Portable diagnostic scanners bring lab tests to remote mountain towns.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "pharmaceutical",
+      "phonetic": "/ˌfɑː.məˈsuː.tɪ.kəl/",
+      "meaning": "thuộc ngành dược phẩm",
+      "example": "Strict clinical trials govern every new pharmaceutical approval.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "placebo",
+      "phonetic": "/pləˈsiː.bəʊ/",
+      "meaning": "giả dược",
+      "example": "Researchers compare the active medicine against a harmless placebo.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "pathogen",
+      "phonetic": "/ˈpæθ.ə.dʒən/",
+      "meaning": "mầm bệnh",
+      "example": "Antibiotics target bacterial pathogens rather than common cold viruses.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "immunity",
+      "phonetic": "/ɪˈmjuː.nə.ti/",
+      "meaning": "khả năng miễn dịch",
+      "example": "Balanced micronutrients and rest help maintain strong natural immunity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "antioxidant",
+      "phonetic": "/ˌæn.tiˈɒk.sɪ.dənt/",
+      "meaning": "chất chống oxy hóa",
+      "example": "Berries and leafy greens are rich in protective antioxidants.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "fluid intake",
+      "phonetic": "/ˈfluː.ɪd ˈɪn.teɪk/",
+      "meaning": "lượng nước nạp vào cơ thể",
+      "example": "Athletes track daily fluid intake closely during humid summer matches.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "postnatal",
+      "phonetic": "/ˌpəʊstˈneɪ.təl/",
+      "meaning": "sau sinh",
+      "example": "Home-visit nurses provide vital postnatal support for new mothers.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "geriatric",
+      "phonetic": "/ˌdʒer.iˈæt.rɪk/",
+      "meaning": "thuộc lão khoa (người cao tuổi)",
+      "example": "Aging societies face rising demand for specialized geriatric clinics.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "telemedicine",
+      "phonetic": "/ˌtel.iˈmed.ɪ.sɪn/",
+      "meaning": "khám chữa bệnh từ xa",
+      "example": "Telemedicine saves rural patients hours of travel for routine follow-ups.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "outbreak",
+      "phonetic": "/ˈaʊt.breɪk/",
+      "meaning": "sự bùng phát dịch bệnh",
+      "example": "Rapid contact tracing halted the localized measles outbreak.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "mitigate pain",
+      "phonetic": "/ˈmɪt.ɪ.ɡeɪt peɪn/",
+      "meaning": "giảm nhẹ cơn đau / triệu chứng",
+      "example": "Targeted physical therapy helps mitigate pain without heavy medication.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "deteriorate",
+      "phonetic": "/dɪˈtɪə.ri.ə.reɪt/",
+      "meaning": "xấu đi, suy giảm nghiêm trọng",
+      "example": "Without treatment, untreated eyesight problems gradually deteriorate.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "detrimental",
+      "phonetic": "/ˌdet.rɪˈmen.təl/",
+      "meaning": "gây hại nghiêm trọng",
+      "example": "Excessive late-night caffeine is detrimental to deep restorative sleep.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "wholesome",
+      "phonetic": "/ˈhəʊl.səm/",
+      "meaning": "lành mạnh, bổ dưỡng",
+      "example": "Wholesome cafeteria lunches improve afternoon concentration in class.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "stamina",
+      "phonetic": "/ˈstæm.ɪ.nə/",
+      "meaning": "sức bền thể lực",
+      "example": "Interval swimming steadily builds lung capacity and physical stamina.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "well-being",
+      "phonetic": "/ˌwelˈbiː.ɪŋ/",
+      "meaning": "trạng thái khỏe mạnh hạnh phúc toàn diện",
+      "example": "Access to urban parks measurably boosts residents’ psychological well-being.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "susceptible",
+      "phonetic": "/səˈsep.tə.bəl/",
+      "meaning": "dễ bị tổn thương, dễ mắc phải",
+      "example": "Infants and elderly adults are more susceptible to winter influenza.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "hereditary",
+      "phonetic": "/həˈred.ɪ.tər.i/",
+      "meaning": "có tính di truyền",
+      "example": "Screening early helps manage hereditary heart conditions effectively.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "sedative",
+      "phonetic": "/ˈsed.ə.tɪv/",
+      "meaning": "thuốc an thần",
+      "example": "Doctors avoid prescribing strong sedatives for mild temporary insomnia.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "prognosis",
+      "phonetic": "/prɒɡˈnəʊ.sɪs/",
+      "meaning": "tiên lượng bệnh",
+      "example": "Early detection dramatically improves a patient’s long-term prognosis.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "clinical trial",
+      "phonetic": "/ˈklɪn.ɪ.kəl ˈtraɪ.əl/",
+      "meaning": "thử nghiệm lâm sàng",
+      "example": "Thousands of volunteers joined the final clinical trial for the vaccine.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "ergonomics",
+      "phonetic": "/ˌɜː.ɡəˈnɒm.ɪks/",
+      "meaning": "khoa học công thái học",
+      "example": "Good desk ergonomics protects neck alignment during long study blocks.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "debilitating",
+      "phonetic": "/dɪˈbɪl.ɪ.teɪ.tɪŋ/",
+      "meaning": "làm suy nhược nghiêm trọng",
+      "example": "Severe migraines can be debilitating without timely medical care.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "convalescence",
+      "phonetic": "/ˌkɒn.vəˈles.əns/",
+      "meaning": "giai đoạn dưỡng bệnh phục hồi",
+      "example": "Quiet rest and nutritious soup sped up his post-surgery convalescence.",
+      "type": "noun",
+      "level": "hard"
+    }
+  ]
+}

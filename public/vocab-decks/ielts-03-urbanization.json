@@ -1,0 +1,405 @@
+{
+  "id": "ielts-03-urbanization",
+  "words": [
+    {
+      "word": "urbanization",
+      "phonetic": "/ˌɜː.bən.aɪˈzeɪ.ʃən/",
+      "meaning": "quá trình đô thị hóa",
+      "example": "Rapid urbanization brings job opportunities alongside severe housing pressure.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "metropolis",
+      "phonetic": "/məˈtrɒp.əl.ɪs/",
+      "meaning": "đô thị lớn, đại đô thị",
+      "example": "Managing transit in a sprawling metropolis demands integrated planning.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "megacity",
+      "phonetic": "/ˈmeɡ.ə.sɪt.i/",
+      "meaning": "siêu đô thị (trên 10 triệu dân)",
+      "example": "Asian megacities invest heavily in underground rail networks.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "suburban",
+      "phonetic": "/səˈbɜː.bən/",
+      "meaning": "thuộc vùng ngoại ô",
+      "example": "Low-density suburban sprawl increases dependence on private automobiles.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "urban sprawl",
+      "phonetic": "/ˈɜː.bən sprɔːl/",
+      "meaning": "đô thị hóa tràn lan thiếu quy hoạch",
+      "example": "Compact zoning laws aim to curb urban sprawl onto fertile farmland.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "gentrification",
+      "phonetic": "/ˌdʒen.trɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "tái thiết đô thị làm đẩy giá sống",
+      "example": "Gentrification revitalized old warehouses but displaced long-time renters.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "infrastructure",
+      "phonetic": "/ˈɪn.frə.strʌk.tʃər/",
+      "meaning": "cơ sở hạ tầng",
+      "example": "Aging water infrastructure requires urgent modernization in older districts.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "congestion",
+      "phonetic": "/kənˈdʒes.tʃən/",
+      "meaning": "tắc nghẽn giao thông",
+      "example": "Congestion pricing in central London reduced peak-hour car volume.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "commuter",
+      "phonetic": "/kəˈmjuː.tər/",
+      "meaning": "người đi làm hằng ngày từ xa",
+      "example": "Express trains cut daily travel times for suburban commuters in half.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "pedestrian",
+      "phonetic": "/pəˈdes.tri.ən/",
+      "meaning": "người đi bộ; dành cho người đi bộ",
+      "example": "Pedestrian-only streets boost foot traffic for independent cafes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "zoning",
+      "phonetic": "/ˈzəʊ.nɪŋ/",
+      "meaning": "quy hoạch phân khu đô thị",
+      "example": "Mixed-use zoning allows apartments above ground-floor grocery shops.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "density",
+      "phonetic": "/ˈden.sə.ti/",
+      "meaning": "mật độ (dân số / xây dựng)",
+      "example": "Higher population density makes frequent bus service financially viable.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "affordable housing",
+      "phonetic": "/əˈfɔː.də.bəl ˈhaʊ.zɪŋ/",
+      "meaning": "nhà ở giá phải chăng",
+      "example": "Expanding affordable housing near transit hubs eases living costs.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "skyline",
+      "phonetic": "/ˈskaɪ.laɪn/",
+      "meaning": "đường chân trời (nhà cao tầng)",
+      "example": "Glass towers have dramatically reshaped the riverfront skyline.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "revitalize",
+      "phonetic": "/ˌriːˈvaɪ.təl.aɪz/",
+      "meaning": "hồi sinh, làm sống lại (khu phố)",
+      "example": "Public art parks helped revitalize the neglected harbor district.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "municipal",
+      "phonetic": "/mjuːˈnɪs.ɪ.pəl/",
+      "meaning": "thuộc chính quyền thành phố",
+      "example": "Municipal authorities allocated funds to expand protected bike lanes.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "sanitation",
+      "phonetic": "/ˌsæn.ɪˈteɪ.ʃən/",
+      "meaning": "hệ thống vệ sinh công cộng",
+      "example": "Reliable sanitation networks are fundamental to public health in cities.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "slum",
+      "phonetic": "/slʌm/",
+      "meaning": "khu ổ chuột, khu nhà tạm",
+      "example": "Upgrading informal slums with clean water transforms resident safety.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "overcrowding",
+      "phonetic": "/ˌəʊ.vəˈkraʊ.dɪŋ/",
+      "meaning": "tình trạng quá tải đông đúc",
+      "example": "Severe overcrowding strains hospitals, classrooms, and commuter rail.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "livability",
+      "phonetic": "/ˌlɪv.əˈbɪl.ə.ti/",
+      "meaning": "mức độ đáng sống của đô thị",
+      "example": "Green canopies and quiet plazas rank high in global livability indices.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "walkability",
+      "phonetic": "/ˌwɔː.kəˈbɪl.ə.ti/",
+      "meaning": "mức độ thuận tiện đi bộ",
+      "example": "Neighborhoods with strong walkability foster healthier daily habits.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "greenbelt",
+      "phonetic": "/ˈɡriːn.belt/",
+      "meaning": "vành đai xanh quanh đô thị",
+      "example": "A protected greenbelt preserves woodland and cools summer air.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "transit hub",
+      "phonetic": "/ˈtræn.zɪt hʌb/",
+      "meaning": "đầu mối giao thông công cộng",
+      "example": "The central station acts as a regional transit hub linking rail and buses.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "arterial road",
+      "phonetic": "/ɑːˈtɪə.ri.əl rəʊd/",
+      "meaning": "trục đường huyết mạch",
+      "example": "Widening arterial roads often attracts even more private vehicles.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "gridlock",
+      "phonetic": "/ˈɡrɪd.lɒk/",
+      "meaning": "kẹt xe cứng hoàn toàn",
+      "example": "Heavy downpours triggered evening gridlock across downtown bridges.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "heritage",
+      "phonetic": "/ˈher.ɪ.tɪdʒ/",
+      "meaning": "di sản kiến trúc / văn hóa",
+      "example": "Preserving colonial heritage facades maintains a city’s unique identity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "demolish",
+      "phonetic": "/dɪˈmɒl.ɪʃ/",
+      "meaning": "phá dỡ công trình",
+      "example": "Activists campaigned against plans to demolish the historic theater.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "repurpose",
+      "phonetic": "/ˌriːˈpɜː.pəs/",
+      "meaning": "tái sử dụng chuyển đổi công năng công trình cũ",
+      "example": "Architects repurposed the abandoned textile mill into student studios.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "civic",
+      "phonetic": "/ˈsɪv.ɪk/",
+      "meaning": "thuộc công dân, đô thị công cộng",
+      "example": "Libraries serve as welcoming civic spaces where no purchase is required.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "recreational facility",
+      "phonetic": "/ˌrek.riˈeɪ.ʃən.əl fəˈsɪl.ə.ti/",
+      "meaning": "tiện ích giải trí công cộng",
+      "example": "Every new district must reserve land for public parks and recreational facilities.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hinterland",
+      "phonetic": "/ˈhɪn.tə.lænd/",
+      "meaning": "vùng phụ cận, vùng nội địa cung ứng",
+      "example": "Port cities rely closely on agricultural goods from their rural hinterland.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "rural exodus",
+      "phonetic": "/ˈrʊə.rəl ˈek.sə.dəs/",
+      "meaning": "làn sóng di cư rời nông thôn lên phố",
+      "example": "Rural exodus leaves remote villages with aging populations and empty schools.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "population shift",
+      "phonetic": "/ˌpɒp.jəˈleɪ.ʃən ʃɪft/",
+      "meaning": "sự dịch chuyển cơ cấu dân số",
+      "example": "Regional population shifts force transit agencies to redraw bus routes.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cosmopolitan",
+      "phonetic": "/ˌkɒz.məˈpɒl.ɪ.tən/",
+      "meaning": "đa văn hóa, mang tính quốc tế",
+      "example": "Toronto is celebrated for its cosmopolitan neighborhoods and cuisine.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "enclave",
+      "phonetic": "/ˈen.kleɪv/",
+      "meaning": "khu dân cư đặc trưng khép kín",
+      "example": "The riverside enclave retains quiet cobblestone alleys amidst skyscrapers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "precinct",
+      "phonetic": "/ˈpriː.sɪŋkt/",
+      "meaning": "khu vực quy hoạch chuyên biệt",
+      "example": "The cultural precinct brings museums and concert halls within walking reach.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "dilapidated",
+      "phonetic": "/dɪˈlæp.ɪ.deɪ.tɪd/",
+      "meaning": "xuống cấp, đổ nát",
+      "example": "Grants helped restore dilapidated storefronts along the main avenue.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "sprawling",
+      "phonetic": "/ˈsprɔː.lɪŋ/",
+      "meaning": "trải rộng mênh mông",
+      "example": "Commuting across a sprawling urban area consumes hours every week.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "congregate",
+      "phonetic": "/ˈkɒŋ.ɡrɪ.ɡeɪt/",
+      "meaning": "tụ họp đông người",
+      "example": "Residents congregate in the shaded square during summer evenings.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "noise abatement",
+      "phonetic": "/nɔɪz əˈbeɪt.mənt/",
+      "meaning": "giảm thiểu tiếng ồn đô thị",
+      "example": "Acoustic barriers form part of the highway noise abatement strategy.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "heat island",
+      "phonetic": "/hiːt ˈaɪ.lənd/",
+      "meaning": "hiệu ứng đảo nhiệt đô thị",
+      "example": "Dark asphalt absorbs sunlight and intensifies the urban heat island effect.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "drainage",
+      "phonetic": "/ˈdreɪ.nɪdʒ/",
+      "meaning": "hệ thống thoát nước",
+      "example": "Permeable pavements ease pressure on underground storm drainage pipes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "micro-mobility",
+      "phonetic": "/ˌmaɪ.krəʊ məʊˈbɪl.ə.ti/",
+      "meaning": "phương tiện di chuyển chặng ngắn (xe đạp/e-bike)",
+      "example": "Shared bicycles and micro-mobility options solve the last-mile gap.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "commuting",
+      "phonetic": "/kəˈmjuː.tɪŋ/",
+      "meaning": "việc đi lại giữa nhà và nơi làm việc",
+      "example": "Hybrid schedules have lowered stress linked to daily commuting.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "occupant",
+      "phonetic": "/ˈɒk.jʊ.pənt/",
+      "meaning": "cư dân đang sinh sống trong căn hộ",
+      "example": "Smart thermostats adjust cooling automatically when occupants leave home.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "eviction",
+      "phonetic": "/ɪˈvɪk.ʃən/",
+      "meaning": "việc buộc rời khỏi nhà thuê",
+      "example": "Emergency legal aid prevented thousands of unfair evictions.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "urban renewal",
+      "phonetic": "/ˈɜː.bən rɪˈnjuː.əl/",
+      "meaning": "chỉnh trang tái thiết đô thị",
+      "example": "Inclusive urban renewal consults local residents before breaking ground.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "high-rise",
+      "phonetic": "/ˈhaɪ.raɪz/",
+      "meaning": "nhà cao tầng, chung cư cao tầng",
+      "example": "High-rise apartments maximize living space on scarce downtown land.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "public realm",
+      "phonetic": "/ˈpʌb.lɪk relm/",
+      "meaning": "không gian công cộng chung",
+      "example": "Thoughtful benches and lighting elevate the quality of the public realm.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "blueprint plan",
+      "phonetic": "/ˈbluː.prɪnt plæn/",
+      "meaning": "quy hoạch tổng thể chi tiết",
+      "example": "The twenty-year blueprint plan prioritizes rail links over ring roads.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

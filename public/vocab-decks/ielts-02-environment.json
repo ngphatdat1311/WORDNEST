@@ -1,0 +1,405 @@
+{
+  "id": "ielts-02-environment",
+  "words": [
+    {
+      "word": "biodiversity",
+      "phonetic": "/ˌbaɪ.əʊ.daɪˈvɜː.sə.ti/",
+      "meaning": "đa dạng sinh học",
+      "example": "Tropical rainforests harbor over half of the planet’s biodiversity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ecosystem",
+      "phonetic": "/ˈiː.kəʊˌsɪs.təm/",
+      "meaning": "hệ sinh thái",
+      "example": "Coral reefs form a delicate marine ecosystem threatened by warming seas.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "deforestation",
+      "phonetic": "/diːˌfɒr.ɪˈsteɪ.ʃən/",
+      "meaning": "nạn phá rừng",
+      "example": "Unchecked deforestation accelerates soil erosion and carbon release.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reforestation",
+      "phonetic": "/ˌriː.fɒr.ɪˈsteɪ.ʃən/",
+      "meaning": "trồng rừng phủ xanh lại",
+      "example": "Community reforestation efforts restored degraded watersheds within a decade.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "desertification",
+      "phonetic": "/dɪˌzɜː.tɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "sa mạc hóa",
+      "example": "Overgrazing and prolonged drought intensify desertification in arid zones.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "emissions",
+      "phonetic": "/ɪˈmɪʃ.ənz/",
+      "meaning": "lượng khí thải",
+      "example": "Electrifying public transit sharply lowers urban greenhouse emissions.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "carbon footprint",
+      "phonetic": "/ˈkɑː.bən ˈfʊt.prɪnt/",
+      "meaning": "dấu chân các-bon (lượng phát thải)",
+      "example": "Buying seasonal local produce helps reduce a household’s carbon footprint.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "renewable",
+      "phonetic": "/rɪˈnjuː.ə.bəl/",
+      "meaning": "có thể tái tạo (năng lượng)",
+      "example": "Falling battery prices make renewable wind and solar power more viable.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "fossil fuel",
+      "phonetic": "/ˈfɒs.əl fjʊəl/",
+      "meaning": "nhiên liệu hóa thạch",
+      "example": "Transitioning away from fossil fuels demands massive grid investment.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "mitigate",
+      "phonetic": "/ˈmɪt.ɪ.ɡeɪt/",
+      "meaning": "giảm nhẹ, làm dịu tác động",
+      "example": "Coastal mangroves help mitigate flood damage during severe storms.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "exacerbate",
+      "phonetic": "/ɪɡˈzæs.ə.beɪt/",
+      "meaning": "làm trầm trọng thêm",
+      "example": "Prolonged heatwaves exacerbate seasonal water shortages in farming regions.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "exhaust",
+      "phonetic": "/ɪɡˈzɔːst/",
+      "meaning": "làm cạn kiệt hoàn toàn",
+      "example": "Unregulated drilling could exhaust regional oil reserves within decades.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "habitat",
+      "phonetic": "/ˈhæb.ɪ.tæt/",
+      "meaning": "môi trường sống tự nhiên",
+      "example": "Highway construction often fragments wildlife habitat into isolated patches.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "extinction",
+      "phonetic": "/ɪkˈstɪŋk.ʃən/",
+      "meaning": "sự tuyệt chủng",
+      "example": "Poaching and climate shifts have pushed several amphibian species toward extinction.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "conservation",
+      "phonetic": "/ˌkɒn.səˈveɪ.ʃən/",
+      "meaning": "bảo tồn thiên nhiên",
+      "example": "Marine conservation zones allow depleted fish stocks to rebound naturally.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "contaminate",
+      "phonetic": "/kənˈtæm.ɪ.neɪt/",
+      "meaning": "làm ô nhiễm, gây nhiễm bẩn",
+      "example": "Untreated chemical runoff can contaminate downstream drinking water.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "biodegradable",
+      "phonetic": "/ˌbaɪ.əʊ.dɪˈɡreɪ.də.bəl/",
+      "meaning": "phân hủy sinh học được",
+      "example": "Switching to biodegradable packaging cuts persistent plastic waste.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "landfill",
+      "phonetic": "/ˈlænd.fɪl/",
+      "meaning": "bãi chôn lấp rác thải",
+      "example": "Composting food scraps diverts organic waste away from overflowing landfills.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "incineration",
+      "phonetic": "/ɪnˌsɪn.əˈreɪ.ʃən/",
+      "meaning": "đốt xử lý rác thải",
+      "example": "Waste incineration requires strict filtration to avoid toxic air pollutants.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "erosion",
+      "phonetic": "/ɪˈrəʊ.ʒən/",
+      "meaning": "sự xói mòn đất/bờ biển",
+      "example": "Deep tree roots stabilize hillsides and prevent severe soil erosion.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "drought",
+      "phonetic": "/draʊt/",
+      "meaning": "hạn hán kéo dài",
+      "example": "Three consecutive years of drought devastated grain harvests across the valley.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "glacier",
+      "phonetic": "/ˈɡlæs.i.ər/",
+      "meaning": "sông băng",
+      "example": "Retreating mountain glaciers threaten dry-season water supplies for millions.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "permafrost",
+      "phonetic": "/ˈpɜː.mə.frɒst/",
+      "meaning": "tầng đất đóng băng vĩnh cửu",
+      "example": "Thawing Arctic permafrost releases trapped methane into the atmosphere.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "ozone",
+      "phonetic": "/ˈəʊ.zəʊn/",
+      "meaning": "tầng ô-zôn",
+      "example": "International treaties successfully curbed chemicals that damaged the ozone layer.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "pollutant",
+      "phonetic": "/pəˈluː.tənt/",
+      "meaning": "chất gây ô nhiễm",
+      "example": "Fine airborne pollutants penetrate deep into human lungs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ecological",
+      "phonetic": "/ˌiː.kəˈlɒdʒ.ɪ.kəl/",
+      "meaning": "thuộc về sinh thái",
+      "example": "Dams can alter river flow and disrupt delicate ecological balances.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "irreversible",
+      "phonetic": "/ˌɪr.ɪˈvɜː.sə.bəl/",
+      "meaning": "không thể đảo ngược",
+      "example": "Scientists warn that crossing tipping points may cause irreversible ice loss.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "catastrophic",
+      "phonetic": "/ˌkæt.əˈstrɒf.ɪk/",
+      "meaning": "mang tính thảm họa",
+      "example": "Rising sea levels pose catastrophic risks to low-lying island nations.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "precarious",
+      "phonetic": "/prɪˈkeə.ri.əs/",
+      "meaning": "bấp bênh, mong manh",
+      "example": "Migratory birds face a precarious future as coastal wetlands disappear.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "sustainable",
+      "phonetic": "/səˈsteɪ.nə.bəl/",
+      "meaning": "bền vững lâu dài",
+      "example": "Sustainable forestry harvests timber while preserving canopy regeneration.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "stewardship",
+      "phonetic": "/ˈstjuː.əd.ʃɪp/",
+      "meaning": "trách nhiệm gìn giữ quản lý tài nguyên",
+      "example": "Environmental stewardship requires balancing economic growth with nature.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "geothermal",
+      "phonetic": "/ˌdʒiː.əʊˈθɜː.məl/",
+      "meaning": "địa nhiệt",
+      "example": "Iceland generates most of its heating from clean geothermal springs.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "hydroelectric",
+      "phonetic": "/ˌhaɪ.drəʊ.ɪˈlek.trɪk/",
+      "meaning": "thủy điện",
+      "example": "Hydroelectric reservoirs supply steady electricity without burning coal.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "photovoltaic",
+      "phonetic": "/ˌfəʊ.təʊ.vɒlˈteɪ.ɪk/",
+      "meaning": "quang điện (pin mặt trời)",
+      "example": "Rooftop photovoltaic panels allow homes to feed surplus power to the grid.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "aquifer",
+      "phonetic": "/ˈæk.wɪ.fər/",
+      "meaning": "tầng chứa nước ngầm",
+      "example": "Farmers adopted drip irrigation to protect the regional aquifer.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "watershed",
+      "phonetic": "/ˈwɔː.tə.ʃed/",
+      "meaning": "lưu vực sông; bước ngoặt lớn",
+      "example": "Protecting upland forests keeps the entire city watershed clean.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "pesticide",
+      "phonetic": "/ˈpes.tɪ.saɪd/",
+      "meaning": "thuốc trừ sâu hóa học",
+      "example": "Excessive pesticide spraying harms pollinators such as honeybees.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "organic farming",
+      "phonetic": "/ɔːˈɡæn.ɪk ˈfɑː.mɪŋ/",
+      "meaning": "nông nghiệp hữu cơ",
+      "example": "Organic farming relies on crop rotation rather than synthetic fertilizers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "circular economy",
+      "phonetic": "/ˈsɜː.kjə.lər ɪˈkɒn.ə.mi/",
+      "meaning": "kinh tế tuần hoàn",
+      "example": "A circular economy designs products to be repaired and reused indefinitely.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "zero-emission",
+      "phonetic": "/ˌzɪə.rəʊ ɪˈmɪʃ.ən/",
+      "meaning": "không phát thải",
+      "example": "Several European capitals plan to mandate zero-emission city buses.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "poaching",
+      "phonetic": "/ˈpəʊ.tʃɪŋ/",
+      "meaning": "săn bắt trái phép",
+      "example": "Drone patrols have helped park rangers curb ivory poaching.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "endangered",
+      "phonetic": "/ɪnˈdeɪn.dʒəd/",
+      "meaning": "có nguy cơ tuyệt chủng",
+      "example": "Strict breeding sanctuaries brought the endangered crane back from collapse.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "flora and fauna",
+      "phonetic": "/ˈflɔː.rə ənd ˈfɔː.nə/",
+      "meaning": "hệ động thực vật",
+      "example": "Remote islands often host unique flora and fauna found nowhere else.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "overexploitation",
+      "phonetic": "/ˌəʊ.vər.ek.splɔɪˈteɪ.ʃən/",
+      "meaning": "khai thác quá mức",
+      "example": "Overexploitation of coastal fisheries threatens local livelihoods.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "climate resilience",
+      "phonetic": "/ˈklaɪ.mət rɪˈzɪl.jəns/",
+      "meaning": "khả năng chống chịu biến đổi khí hậu",
+      "example": "Sponge parks enhance urban climate resilience during torrential rains.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "ambient",
+      "phonetic": "/ˈæm.bi.ənt/",
+      "meaning": "xung quanh, thuộc môi trường xung quanh",
+      "example": "Sensors continuously record ambient noise and particulate levels.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "smog",
+      "phonetic": "/smɒɡ/",
+      "meaning": "sương khói ô nhiễm đô thị",
+      "example": "Winter temperature inversions trap dense smog over industrial basins.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "acidification",
+      "phonetic": "/əˌsɪd.ɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "sự axit hóa (đại dương/đất)",
+      "example": "Ocean acidification weakens the calcium shells of oysters and corals.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "biodiverse",
+      "phonetic": "/ˌbaɪ.əʊ.daɪˈvɜːs/",
+      "meaning": "giàu đa dạng sinh học",
+      "example": "Wetlands are among the most biodiverse landscapes on Earth.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "anthropogenic",
+      "phonetic": "/ˌæn.θrə.pəˈdʒen.ɪk/",
+      "meaning": "do hoạt động của con người gây ra",
+      "example": "Ice-core data clearly distinguishes natural cycles from anthropogenic warming.",
+      "type": "adj",
+      "level": "hard"
+    }
+  ]
+}

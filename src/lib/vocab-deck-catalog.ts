@@ -422,6 +422,105 @@ export const CURATED_PHRASAL_DECKS: readonly VocabDeckCatalogItem[] = [
   },
 ] as const;
 
+export const CURATED_IELTS_DECKS: readonly VocabDeckCatalogItem[] = [
+  {
+    id: 'ielts-01-education',
+    shelf: 'ielts',
+    title: 'IELTS Giáo Dục, Đại Học & Nghiên Cứu',
+    subtitle: '50 từ học thuật Band 6.5–8.5 về sư phạm, chương trình học, đại học và phương pháp nghiên cứu.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Giáo dục & Nghiên cứu',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['pedagogy', 'vocational', 'cognitive', 'rote learning', 'lifelong learning'],
+    jsonUrl: '/vocab-decks/ielts-01-education.json',
+  },
+  {
+    id: 'ielts-02-environment',
+    shelf: 'ielts',
+    title: 'IELTS Môi Trường, Khí Hậu & Năng Lượng',
+    subtitle: '50 từ ăn điểm cho bài đọc & Task 2 về đa dạng sinh học, phát thải, năng lượng tái tạo và bảo tồn.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Môi trường & Khí hậu',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['biodiversity', 'carbon footprint', 'contaminate', 'ecological', 'circular economy'],
+    jsonUrl: '/vocab-decks/ielts-02-environment.json',
+  },
+  {
+    id: 'ielts-03-urbanization',
+    shelf: 'ielts',
+    title: 'IELTS Đô Thị Hóa, Nhà Ở & Quy Hoạch',
+    subtitle: '50 từ học thuật về hạ tầng giao thông, khu đô thị, nhà ở, mật độ dân số và không gian công cộng.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Đô thị hóa & Quy hoạch',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['urbanization', 'infrastructure', 'municipal', 'heritage', 'congregate'],
+    jsonUrl: '/vocab-decks/ielts-03-urbanization.json',
+  },
+  {
+    id: 'ielts-04-technology-ai',
+    shelf: 'ielts',
+    title: 'IELTS Công Nghệ, AI & Khoa Học Hiện Đại',
+    subtitle: '50 từ nâng Band về trí tuệ nhân tạo, an ninh mạng, công nghệ sinh học và đạo đức công nghệ.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Công nghệ & AI',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['neural network', 'cybersecurity', 'genetic engineering', 'cyberattack', 'burgeon'],
+    jsonUrl: '/vocab-decks/ielts-04-technology-ai.json',
+  },
+  {
+    id: 'ielts-05-health-lifestyle',
+    shelf: 'ielts',
+    title: 'IELTS Y Tế, Tâm Lý & Đời Sống Cộng Đồng',
+    subtitle: '50 từ sắc nét về y tế dự phòng, lối sống ít vận động, dinh dưỡng, tuổi thọ và sức khỏe tinh thần.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Y tế & Đời sống',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['sedentary', 'chronic', 'nutritional', 'diagnostic', 'detrimental'],
+    jsonUrl: '/vocab-decks/ielts-05-health-lifestyle.json',
+  },
+  {
+    id: 'ielts-06-economy-society',
+    shelf: 'ielts',
+    title: 'IELTS Kinh Tế, Chính Sách & Xã Hội Học',
+    subtitle: '50 từ cốt lõi cho bài luận Task 2 về bất bình đẳng, phúc lợi, toàn cầu hóa, dân số già và chính sách.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Kinh tế & Xã hội',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['inequality', 'globalization', 'accountability', 'social mobility', 'monopoly'],
+    jsonUrl: '/vocab-decks/ielts-06-economy-society.json',
+  },
+  {
+    id: 'ielts-07-culture-media',
+    shelf: 'ielts',
+    title: 'IELTS Văn Hóa, Nghệ Thuật & Truyền Thông',
+    subtitle: '50 từ học thuật về bản sắc văn hóa, di sản, truyền thông đại chúng, phản biện tin tức và nghệ thuật.',
+    badge: 'Band 6.5 – 8.5',
+    folderName: 'IELTS · Văn hóa & Truyền thông',
+    category: 'IELTS',
+    wordCount: 50,
+    previewWords: ['cultural heritage', 'artifact', 'mainstream', 'nostalgia', 'discourse'],
+    jsonUrl: '/vocab-decks/ielts-07-culture-media.json',
+  },
+  {
+    id: 'ielts-08-academic-linking',
+    shelf: 'ielts',
+    title: 'Từ Nối & Cụm Lập Luận Writing / Speaking',
+    subtitle: '50 từ nối, động từ mô tả biểu đồ Task 1 và cụm lập luận phản biện giúp nâng mạch lạc Band 7.5+.',
+    badge: 'Writing / Speaking',
+    folderName: 'IELTS · Từ nối & Lập luận Band 7.5+',
+    category: 'Học thuật',
+    wordCount: 50,
+    previewWords: ['furthermore', 'albeit', 'with respect to', 'substantially', 'a compelling case'],
+    jsonUrl: '/vocab-decks/ielts-08-academic-linking.json',
+  },
+] as const;
+
 const LEGACY_STARTER_CATALOG_ITEMS: VocabDeckCatalogItem[] = VOCAB_STARTER_PACKS.map((pack) => {
   const shelf: VocabDeckShelf =
     pack.id === 'pack-toeic-office'
@@ -448,8 +547,63 @@ export const ALL_VOCAB_DECKS: readonly VocabDeckCatalogItem[] = [
   ...CURATED_DAILY_DECKS,
   ...CURATED_TOEIC_DECKS,
   ...CURATED_PHRASAL_DECKS,
+  ...CURATED_IELTS_DECKS,
   ...LEGACY_STARTER_CATALOG_ITEMS,
 ];
+
+export function getVocabDeckById(deckId: string): VocabDeckCatalogItem | undefined {
+  return ALL_VOCAB_DECKS.find((deck) => deck.id === deckId);
+}
+
+export type WarmupWordStatus = 'mastered' | 'in_book' | 'new';
+
+export interface WarmupReadinessSummary {
+  total: number;
+  inBookCount: number;
+  masteredCount: number;
+  statusByWord: Record<string, WarmupWordStatus>;
+}
+
+export function getWarmupVocabReadiness(
+  warmupWords: ReadonlyArray<{ word: string }>,
+  userWords: ReadonlyArray<{ word: string; mastery?: number; fsrs?: { state?: number; stability?: number } }>
+): WarmupReadinessSummary {
+  const userMap = new Map<string, WarmupWordStatus>();
+  for (const uw of userWords) {
+    const key = uw.word.trim().toLowerCase();
+    const isMastered =
+      (typeof uw.mastery === 'number' && uw.mastery >= 3) ||
+      (uw.fsrs?.state === 2 && typeof uw.fsrs?.stability === 'number' && uw.fsrs.stability >= 14);
+    const nextStatus: WarmupWordStatus = isMastered ? 'mastered' : 'in_book';
+    const prev = userMap.get(key);
+    if (!prev || nextStatus === 'mastered') {
+      userMap.set(key, nextStatus);
+    }
+  }
+
+  const statusByWord: Record<string, WarmupWordStatus> = {};
+  let inBookCount = 0;
+  let masteredCount = 0;
+
+  for (const item of warmupWords) {
+    const key = item.word.trim().toLowerCase();
+    const status = userMap.get(key) || 'new';
+    statusByWord[key] = status;
+    if (status === 'mastered') {
+      masteredCount += 1;
+      inBookCount += 1;
+    } else if (status === 'in_book') {
+      inBookCount += 1;
+    }
+  }
+
+  return {
+    total: warmupWords.length,
+    inBookCount,
+    masteredCount,
+    statusByWord,
+  };
+}
 
 export const TOTAL_CURATED_VOCAB_WORDS = ALL_VOCAB_DECKS.reduce(
   (sum, deck) => sum + deck.wordCount,

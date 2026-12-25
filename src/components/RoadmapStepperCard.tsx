@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -11,6 +11,7 @@ import {
   Flag,
   GraduationCap,
   Headphones,
+  Loader2,
 } from 'lucide-react';
 import { STUDY_GOAL_TRACKS } from '@/lib/placement-test';
 import {
@@ -18,6 +19,7 @@ import {
   getRoadmapForTrack,
   type RoadmapWeekPlan,
 } from '@/lib/study-roadmaps';
+import { getVocabDeckById, loadVocabDeckWords } from '@/lib/vocab-deck-catalog';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { StudyGoalTrack } from '@/types/wordnest';
 
@@ -32,6 +34,9 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
   const setCurrentRoadmapWeek = useWordNestStore((s) => s.setCurrentRoadmapWeek);
   const completeRoadmapWeek = useWordNestStore((s) => s.completeRoadmapWeek);
   const importStarterPack = useWordNestStore((s) => s.importStarterPack);
+  const importCuratedDeck = useWordNestStore((s) => s.importCuratedDeck);
+  const words = useWordNestStore((s) => s.words);
+  const folders = useWordNestStore((s) => s.folders);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
 
@@ -42,6 +47,23 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
 
   const [expandedWeek, setExpandedWeek] = useState<number>(currentWeekNum);
   const [showAllWeeks, setShowAllWeeks] = useState(!compact);
+  const [loadingWeekVocab, setLoadingWeekVocab] = useState<number | null>(null);
+
+  const folderWordCountByName = useMemo(() => {
+    const idByName = new Map<string, string>();
+    for (const f of folders) {
+      idByName.set(f.name.trim().toLowerCase(), f.id);
+    }
+    const counts = new Map<string, number>();
+    for (const [nameKey, fid] of idByName.entries()) {
+      let c = 0;
+      for (const w of words) {
+        if (w.folderIds.includes(fid)) c++;
+      }
+      counts.set(nameKey, c);
+    }
+    return counts;
+  }, [folders, words]);
 
   const completionPct = Math.round((completedSet.size / roadmap.totalWeeks) * 100);
 
@@ -54,7 +76,35 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
           w.week === currentWeekNum + 1
       );
 
-  const handleOpenWeekVocab = (week: RoadmapWeekPlan) => {
+  const handleOpenWeekVocab = async (week: RoadmapWeekPlan) => {
+    const deckMeta = getVocabDeckById(week.vocabPackId);
+    if (deckMeta?.jsonUrl) {
+      setLoadingWeekVocab(week.week);
+      try {
+        const items = await loadVocabDeckWords(deckMeta.id);
+        const res = importCuratedDeck(
+          { folderName: deckMeta.folderName, category: deckMeta.category },
+          items,
+          15
+        );
+        if (res.added > 0) {
+          const rest = res.remaining > 0 ? ` (còn ${res.remaining} từ để nạp tiếp)` : ' — đã nạp trọn bộ!';
+          showToast(
+            `Đã nạp ${res.added} từ Tuần ${week.week} vào "${res.folderName}"${rest}`,
+            'success'
+          );
+        } else {
+          showToast(`Bộ từ Tuần ${week.week} đã có đủ trong sổ ôn của bạn!`, 'default');
+        }
+      } catch {
+        showToast('Không tải được bộ từ tuần này, bạn có thể chọn trong Kho bộ từ sẵn.', 'error');
+      } finally {
+        setLoadingWeekVocab(null);
+      }
+      setActiveTab('flashcard');
+      return;
+    }
+
     const res = importStarterPack(week.vocabPackId);
     if (res.added > 0) {
       showToast(`Đã nạp ${res.added} từ mới cho Tuần ${week.week} vào sổ ôn!`, 'success');
@@ -233,20 +283,57 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenWeekVocab(week)}
-                      className="rounded-xl border p-2.5 text-left cursor-pointer hover:opacity-90 space-y-1"
-                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                    >
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>1. Từ vựng</span>
-                      </div>
-                      <p className="text-[11px] leading-snug" style={{ color: 'var(--text2)' }}>
-                        {week.vocabFocusLabel}
-                      </p>
-                    </button>
+                    {(() => {
+                      const deckMeta = getVocabDeckById(week.vocabPackId);
+                      const haveInFolder = deckMeta
+                        ? Math.min(
+                            deckMeta.wordCount,
+                            folderWordCountByName.get(deckMeta.folderName.trim().toLowerCase()) || 0
+                          )
+                        : 0;
+                      const isVocabLoading = loadingWeekVocab === week.week;
+                      return (
+                        <button
+                          type="button"
+                          data-testid={`roadmap-week-${week.week}-vocab-btn`}
+                          disabled={isVocabLoading}
+                          onClick={() => void handleOpenWeekVocab(week)}
+                          className="rounded-xl border p-2.5 text-left cursor-pointer hover:opacity-90 space-y-1 disabled:opacity-65"
+                          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div
+                              className="flex items-center gap-1.5 text-[11px] font-semibold"
+                              style={{ color: 'var(--accent-text)' }}
+                            >
+                              {isVocabLoading ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <BookOpen className="w-3.5 h-3.5" />
+                              )}
+                              <span>1. Từ vựng</span>
+                            </div>
+                            {deckMeta && (
+                              <span
+                                className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
+                                style={{
+                                  backgroundColor:
+                                    haveInFolder > 0 ? 'rgba(22,163,74,0.12)' : 'var(--accent-soft)',
+                                  color: haveInFolder > 0 ? '#15803D' : 'var(--accent-text)',
+                                }}
+                              >
+                                {haveInFolder > 0
+                                  ? `${haveInFolder}/${deckMeta.wordCount}`
+                                  : '+15 từ'}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] leading-snug" style={{ color: 'var(--text2)' }}>
+                            {week.vocabFocusLabel}
+                          </p>
+                        </button>
+                      );
+                    })()}
 
                     <button
                       type="button"

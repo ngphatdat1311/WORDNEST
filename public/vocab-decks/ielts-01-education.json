@@ -1,0 +1,405 @@
+{
+  "id": "ielts-01-education",
+  "words": [
+    {
+      "word": "pedagogy",
+      "phonetic": "/ˈped.ə.ɡɒdʒ.i/",
+      "meaning": "phương pháp sư phạm",
+      "example": "Modern pedagogy encourages active inquiry rather than rote memorization.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "curriculum",
+      "phonetic": "/kəˈrɪk.jə.ləm/",
+      "meaning": "chương trình giảng dạy",
+      "example": "Schools should integrate financial literacy into the national curriculum.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "syllabus",
+      "phonetic": "/ˈsɪl.ə.bəs/",
+      "meaning": "đề cương môn học",
+      "example": "The revised syllabus places greater emphasis on laboratory research.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "literacy",
+      "phonetic": "/ˈlɪt.ər.ə.si/",
+      "meaning": "trình độ đọc viết, năng lực cốt lõi",
+      "example": "Digital literacy has become as essential as reading and numeracy.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "numeracy",
+      "phonetic": "/ˈnjuː.mə.rə.si/",
+      "meaning": "năng lực tính toán cơ bản",
+      "example": "Early numeracy programs significantly improve secondary school outcomes.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "tuition",
+      "phonetic": "/tjuˈɪʃ.ən/",
+      "meaning": "học phí, sự giảng dạy",
+      "example": "Rising university tuition forces many graduates into long-term debt.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "vocational",
+      "phonetic": "/vəʊˈkeɪ.ʃən.əl/",
+      "meaning": "thuộc đào tạo nghề",
+      "example": "Vocational training offers a practical pathway into skilled trades.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "tertiary",
+      "phonetic": "/ˈtɜː.ʃər.i/",
+      "meaning": "bậc đại học và sau đại học",
+      "example": "Access to tertiary education has expanded rapidly over two decades.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "postgraduate",
+      "phonetic": "/ˌpəʊstˈɡrædʒ.u.ət/",
+      "meaning": "sau đại học",
+      "example": "She received a research grant for her postgraduate studies in biology.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "dissertation",
+      "phonetic": "/ˌdɪs.əˈteɪ.ʃən/",
+      "meaning": "luận văn tốt nghiệp, luận án",
+      "example": "Final-year students must defend their dissertation before a panel.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "plagiarism",
+      "phonetic": "/ˈpleɪ.dʒər.ɪ.zəm/",
+      "meaning": "đạo văn",
+      "example": "Universities impose strict penalties for plagiarism in academic writing.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "citation",
+      "phonetic": "/saɪˈteɪ.ʃən/",
+      "meaning": "trích dẫn học thuật",
+      "example": "Every statistical claim in an essay requires an accurate citation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "empirical",
+      "phonetic": "/ɪmˈpɪr.ɪ.kəl/",
+      "meaning": "dựa trên thực nghiệm",
+      "example": "The professor presented empirical evidence to support her hypothesis.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "hypothesis",
+      "phonetic": "/haɪˈpɒθ.ə.sɪs/",
+      "meaning": "giả thuyết nghiên cứu",
+      "example": "Scientists designed an experiment to test the initial hypothesis.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "methodology",
+      "phonetic": "/ˌmeθ.əˈdɒl.ə.dʒi/",
+      "meaning": "phương pháp luận nghiên cứu",
+      "example": "A flawed research methodology can undermine the entire study.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "cognitive",
+      "phonetic": "/ˈkɒɡ.nə.tɪv/",
+      "meaning": "thuộc về nhận thức",
+      "example": "Bilingualism is linked to stronger cognitive flexibility in adulthood.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "acumen",
+      "phonetic": "/ˈæk.jʊ.mən/",
+      "meaning": "sự nhạy bén trí tuệ",
+      "example": "Case competitions sharpen students’ analytical acumen under pressure.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "fluency",
+      "phonetic": "/ˈfluː.ən.si/",
+      "meaning": "độ trôi chảy, lưu loát",
+      "example": "Daily speaking practice builds natural fluency faster than silent reading.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "compulsory",
+      "phonetic": "/kəmˈpʌl.sər.i/",
+      "meaning": "bắt buộc (theo quy định)",
+      "example": "Primary schooling is compulsory for children across the country.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "extracurricular",
+      "phonetic": "/ˌek.strə.kəˈrɪk.jə.lər/",
+      "meaning": "ngoại khóa",
+      "example": "Extracurricular clubs foster teamwork and leadership outside class.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "meritocracy",
+      "phonetic": "/ˌmer.ɪˈtɒk.rə.si/",
+      "meaning": "chế độ trọng dụng nhân tài",
+      "example": "Supporters argue that standardized testing promotes a fair meritocracy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "disparity",
+      "phonetic": "/dɪˈspær.ə.ti/",
+      "meaning": "sự chênh lệch, bất bình đẳng",
+      "example": "Funding disparity between urban and rural schools remains a concern.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "foster",
+      "phonetic": "/ˈfɒs.tər/",
+      "meaning": "nuôi dưỡng, thúc đẩy phát triển",
+      "example": "Open classroom discussions foster critical thinking among teenagers.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "cultivate",
+      "phonetic": "/ˈkʌl.tɪ.veɪt/",
+      "meaning": "trau dồi, bồi đắp",
+      "example": "Mentors help young learners cultivate lifelong curiosity.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "instill",
+      "phonetic": "/ɪnˈstɪl/",
+      "meaning": "truyền đạt thấm nhuần (giá trị)",
+      "example": "Parents play a crucial role in instilling ethical values early on.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "rote learning",
+      "phonetic": "/rəʊt ˈlɜː.nɪŋ/",
+      "meaning": "học vẹt, học thuộc lòng máy móc",
+      "example": "Overreliance on rote learning stifles genuine problem-solving skills.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "peer review",
+      "phonetic": "/pɪə rɪˈvjuː/",
+      "meaning": "đánh giá đồng cấp, phản biện học thuật",
+      "example": "Peer review ensures that published journals meet rigorous standards.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "academic rigor",
+      "phonetic": "/ˌæk.əˈdem.ɪk ˈrɪɡ.ər/",
+      "meaning": "tính chặt chẽ học thuật",
+      "example": "Balancing accessibility with academic rigor is a challenge for colleges.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "drop out",
+      "phonetic": "/drɒp aʊt/",
+      "meaning": "bỏ học giữa chừng",
+      "example": "Financial hardship compels some capable students to drop out.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "enroll",
+      "phonetic": "/ɪnˈrəʊl/",
+      "meaning": "ghi danh, nhập học",
+      "example": "More adult learners now enroll in flexible evening degree programs.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "undergraduate",
+      "phonetic": "/ˌʌn.dəˈɡrædʒ.u.ət/",
+      "meaning": "sinh viên bậc đại học",
+      "example": "Undergraduate courses typically span three to four academic years.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "faculty",
+      "phonetic": "/ˈfæk.əl.ti/",
+      "meaning": "khoa chuyên môn, đội ngũ giảng viên",
+      "example": "The engineering faculty collaborated with local clean-energy labs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "dean",
+      "phonetic": "/diːn/",
+      "meaning": "trưởng khoa, hiệu trưởng học viện",
+      "example": "The dean announced new scholarships for first-generation applicants.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tutorial",
+      "phonetic": "/tjuːˈtɔː.ri.əl/",
+      "meaning": "buổi hướng dẫn nhóm nhỏ ở đại học",
+      "example": "Weekly tutorials let undergraduates discuss essay drafts directly with tutors.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "colloquium",
+      "phonetic": "/kəˈləʊ.kwi.əm/",
+      "meaning": "hội thảo chuyên môn học thuật",
+      "example": "Visiting scholars presented fresh findings at the annual colloquium.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "pedagogical",
+      "phonetic": "/ˌped.əˈɡɒdʒ.ɪ.kəl/",
+      "meaning": "mang tính sư phạm",
+      "example": "Interactive tablets are useful only when guided by sound pedagogical goals.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "interdisciplinary",
+      "phonetic": "/ˌɪn.təˌdɪs.əˈplɪn.ər.i/",
+      "meaning": "liên ngành",
+      "example": "Solving climate challenges requires interdisciplinary cooperation.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "truancy",
+      "phonetic": "/ˈtruː.ən.si/",
+      "meaning": "tình trạng trốn học",
+      "example": "Counseling programs proved more effective than fines in reducing truancy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "lifelong learning",
+      "phonetic": "/ˈlaɪf.lɒŋ ˈlɜː.nɪŋ/",
+      "meaning": "học tập suốt đời",
+      "example": "Rapid automation makes lifelong learning indispensable for workers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "standardized",
+      "phonetic": "/ˈstæn.də.daɪzd/",
+      "meaning": "được tiêu chuẩn hóa",
+      "example": "Critics contend that standardized exams overlook creative intelligence.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "scholarly",
+      "phonetic": "/ˈskɒl.ə.li/",
+      "meaning": "có tính học thuật, uyên bác",
+      "example": "Students should rely on scholarly articles rather than unverified blogs.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "alumnus",
+      "phonetic": "/əˈlʌm.nəs/",
+      "meaning": "cựu sinh viên",
+      "example": "A generous alumnus funded the construction of the science library.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "accreditation",
+      "phonetic": "/əˌkred.ɪˈteɪ.ʃən/",
+      "meaning": "kiểm định chất lượng đào tạo",
+      "example": "Employers check whether online degrees hold recognized accreditation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "sabbatical",
+      "phonetic": "/səˈbæt.ɪ.kəl/",
+      "meaning": "kỳ nghỉ phép nghiên cứu",
+      "example": "During her sabbatical, the lecturer authored a textbook on linguistics.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "didactic",
+      "phonetic": "/daɪˈdæk.tɪk/",
+      "meaning": "mang tính giáo huấn, truyền thụ",
+      "example": "Purely didactic lectures are gradually giving way to project work.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "remedial",
+      "phonetic": "/rɪˈmiː.di.əl/",
+      "meaning": "bổ trợ, phụ đạo lấp lỗ hổng",
+      "example": "Remedial math sessions helped struggling pupils catch up before exams.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "attainment",
+      "phonetic": "/əˈteɪn.mənt/",
+      "meaning": "thành tích đạt được (học vấn)",
+      "example": "Parental involvement strongly correlates with higher educational attainment.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "inquisitive",
+      "phonetic": "/ɪnˈkwɪz.ə.tɪv/",
+      "meaning": "ham học hỏi, tò mò tìm hiểu",
+      "example": "Teachers should reward inquisitive questions even when time is tight.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "synthesize",
+      "phonetic": "/ˈsɪn.θə.saɪz/",
+      "meaning": "tổng hợp nhiều nguồn thông tin",
+      "example": "Strong essays synthesize arguments from contrasting viewpoints.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "erudite",
+      "phonetic": "/ˈer.ʊ.daɪt/",
+      "meaning": "uyên thâm, giàu tri thức",
+      "example": "Her erudite commentary illuminated the historical context of the novel.",
+      "type": "adj",
+      "level": "hard"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "id": "ielts-08-academic-linking",
+  "words": [
+    {
+      "word": "furthermore",
+      "phonetic": "/ˌfɜː.ðəˈmɔːr/",
+      "meaning": "hơn nữa, thêm vào đó",
+      "example": "Public rail cuts emissions; furthermore, it relieves downtown parking shortages.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "moreover",
+      "phonetic": "/ˌmɔːrˈəʊ.vər/",
+      "meaning": "ngoài ra, hơn thế nữa",
+      "example": "Remote work lowers office rent; moreover, it widens the talent pool.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "nevertheless",
+      "phonetic": "/ˌnev.ə.ðəˈles/",
+      "meaning": "tuy nhiên, dẫu vậy",
+      "example": "Solar panels require upfront capital; nevertheless, they pay off rapidly.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "nonetheless",
+      "phonetic": "/ˌnʌn.ðəˈles/",
+      "meaning": "dẫu thế, tuy nhiên",
+      "example": "The survey sample was modest; nonetheless, the pattern remained clear.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "conversely",
+      "phonetic": "/ˈkɒn.vɜːs.li/",
+      "meaning": "ngược lại",
+      "example": "Urban rents surged; conversely, rural towns experienced vacant homes.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "whereas",
+      "phonetic": "/weərˈæz/",
+      "meaning": "trong khi đó (đối lập trực tiếp)",
+      "example": "Wind output rose steadily, whereas coal generation fell by half.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "albeit",
+      "phonetic": "/ɔːlˈbiː.ɪt/",
+      "meaning": "mặc dù (dùng gọn trước cụm từ)",
+      "example": "The economy recovered, albeit at a slower pace in coastal provinces.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "notwithstanding",
+      "phonetic": "/ˌnɒt.wɪðˈstæn.dɪŋ/",
+      "meaning": "bất chấp, mặc cho",
+      "example": "Notwithstanding initial delays, the metro line opened under budget.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "consequently",
+      "phonetic": "/ˈkɒn.sɪ.kwənt.li/",
+      "meaning": "do đó, hệ quả là",
+      "example": "Aquifers dropped sharply; consequently, irrigation quotas were tightened.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "subsequently",
+      "phonetic": "/ˈsʌb.sɪ.kwənt.li/",
+      "meaning": "sau đó, tiếp theo đó",
+      "example": "The bridge closed for inspection and subsequently underwent full reinforcement.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "hence",
+      "phonetic": "/hens/",
+      "meaning": "vì vậy, do đó (trang trọng)",
+      "example": "Battery density doubled; hence, electric buses now cover longer routes.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "thereby",
+      "phonetic": "/ˌðeəˈbaɪ/",
+      "meaning": "nhờ đó mà (theo sau bởi V-ing)",
+      "example": "Schools added free lunches, thereby boosting afternoon attendance.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "by contrast",
+      "phonetic": "/baɪ ˈkɒn.trɑːst/",
+      "meaning": "trái lại, ngược lại",
+      "example": "By contrast, print newspaper circulation declined across every age group.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "on the contrary",
+      "phonetic": "/ɒn ðə ˈkɒn.trər.i/",
+      "meaning": "trái ngược hoàn toàn",
+      "example": "Automation did not erase all jobs; on the contrary, new technician roles grew.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "in light of",
+      "phonetic": "/ɪn laɪt əv/",
+      "meaning": "xét theo, căn cứ vào",
+      "example": "In light of recent flood data, zoning rules along rivers were revised.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "with respect to",
+      "phonetic": "/wɪð rɪˈspekt tuː/",
+      "meaning": "xét về khía cạnh",
+      "example": "With respect to affordability, community colleges remain unmatched.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "as far as ... is concerned",
+      "phonetic": "/æz fɑːr æz ɪz kənˈsɜːnd/",
+      "meaning": "xét về phương diện",
+      "example": "As far as public transit is concerned, reliability matters most to commuters.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "as a consequence",
+      "phonetic": "/æz ə ˈkɒn.sɪ.kwəns/",
+      "meaning": "như một hệ quả tất yếu",
+      "example": "As a consequence, hospitals expanded evening outpatient clinics.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "to a large extent",
+      "phonetic": "/tuː ə lɑːdʒ ɪkˈstent/",
+      "meaning": "ở mức độ lớn",
+      "example": "Language fluency depends to a large extent on daily active recall.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "broadly speaking",
+      "phonetic": "/ˈbrɔːd.li ˈspiː.kɪŋ/",
+      "meaning": "nói một cách tổng quát",
+      "example": "Broadly speaking, northern regions invested earlier in wind energy.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "arguably",
+      "phonetic": "/ˈɑːɡ.ju.ə.bli/",
+      "meaning": "có thể lập luận rằng (rất hay dùng Writing)",
+      "example": "Clean water is arguably the most decisive driver of public health.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "undeniably",
+      "phonetic": "/ˌʌn.dɪˈnaɪ.ə.bli/",
+      "meaning": "không thể phủ nhận rằng",
+      "example": "Smartphones have undeniably simplified cross-border communication.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "predominantly",
+      "phonetic": "/prɪˈdɒm.ɪ.nənt.li/",
+      "meaning": "chủ yếu, chiếm đa số",
+      "example": "Commuter trips in suburban districts rely predominantly on private cars.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "exponentially",
+      "phonetic": "/ˌek.spəˈnen.ʃəl.i/",
+      "meaning": "theo cấp số nhân, tăng vọt",
+      "example": "Data storage requirements have grown exponentially over the past decade.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "marginally",
+      "phonetic": "/ˈmɑː.dʒɪ.nəl.i/",
+      "meaning": "chỉ nhỉnh hơn/giảm đi đôi chút (Task 1)",
+      "example": "Household water consumption dipped only marginally between 2015 and 2020.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "substantially",
+      "phonetic": "/səbˈstæn.ʃəl.i/",
+      "meaning": "đáng kể, ở mức lớn (Task 1)",
+      "example": "Solar capacity increased substantially after panel tariffs were lifted.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "plummet",
+      "phonetic": "/ˈplʌm.ɪt/",
+      "meaning": "lao dốc mạnh (Task 1)",
+      "example": "Coal imports plummeted by nearly forty percent within five years.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "surge",
+      "phonetic": "/sɜːdʒ/",
+      "meaning": "tăng vọt mạnh mẽ (Task 1)",
+      "example": "Online degree enrollments surged sharply following 2020.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "oscillate",
+      "phonetic": "/ˈɒs.ɪ.leɪt/",
+      "meaning": "dao động lên xuống luân phiên",
+      "example": "Commodity prices tended to oscillate sharply between harvest seasons.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "plateau",
+      "phonetic": "/ˈplæt.əʊ/",
+      "meaning": "chững lại đi ngang (Task 1)",
+      "example": "After rapid early adoption, smartphone ownership began to plateau.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "outweigh",
+      "phonetic": "/ˌaʊtˈweɪ/",
+      "meaning": "vượt trội hơn, nặng ký hơn",
+      "example": "Long-term health gains far outweigh the initial cost of bike lanes.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "underscore",
+      "phonetic": "/ˌʌn.dəˈskɔːr/",
+      "meaning": "nhấn mạnh tầm quan trọng",
+      "example": "These figures underscore the urgency of early reading intervention.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "arise from",
+      "phonetic": "/əˈraɪz frɒm/",
+      "meaning": "nảy sinh bắt nguồn từ",
+      "example": "Many neighborhood disputes arise from unclear parking boundaries.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "give rise to",
+      "phonetic": "/ɡɪv raɪz tuː/",
+      "meaning": "dẫn đến, làm nảy sinh",
+      "example": "Unchecked urban sprawl can give rise to longer daily commutes.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "pave the way for",
+      "phonetic": "/peɪv ðə weɪ fɔːr/",
+      "meaning": "mở đường tạo tiền đề cho",
+      "example": "Cheaper grid batteries pave the way for round-the-clock solar power.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "strike a balance",
+      "phonetic": "/straɪk ə ˈbæl.əns/",
+      "meaning": "tìm được điểm cân bằng hài hòa",
+      "example": "Cities must strike a balance between heritage preservation and density.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hold the view that",
+      "phonetic": "/həʊld ðə vjuː ðæt/",
+      "meaning": "giữ quan điểm rằng",
+      "example": "Some educators hold the view that exams motivate structured revision.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "it is imperative that",
+      "phonetic": "/ɪt ɪz ɪmˈper.ə.tɪv ðæt/",
+      "meaning": "điều cấp thiết bắt buộc là",
+      "example": "It is imperative that governments modernize flood defenses before storms worsen.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "a compelling case",
+      "phonetic": "/ə kəmˈpel.ɪŋ keɪs/",
+      "meaning": "một lập luận đầy thuyết phục",
+      "example": "Recent trials present a compelling case for four-day workweeks.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "counterargument",
+      "phonetic": "/ˈkaʊn.tərˌɑː.ɡjə.mənt/",
+      "meaning": "luận điểm phản biện",
+      "example": "Addressing a fair counterargument makes an essay far more persuasive.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "reinforce",
+      "phonetic": "/ˌriː.ɪnˈfɔːs/",
+      "meaning": "củng cố làm mạnh thêm luận điểm",
+      "example": "Independent field studies reinforce earlier laboratory conclusions.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "refute",
+      "phonetic": "/rɪˈfjuːt/",
+      "meaning": "bác bỏ (bằng dẫn chứng rõ ràng)",
+      "example": "Long-term cohort studies refuted claims that bilingualism confuses children.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "substantiate",
+      "phonetic": "/səbˈstæn.ʃi.eɪt/",
+      "meaning": "chứng minh có căn cứ xác thực",
+      "example": "Writers should substantiate broad claims with concrete examples.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "warrant",
+      "phonetic": "/ˈwɒr.ənt/",
+      "meaning": "xứng đáng đòi hỏi (sự chú ý/hành động)",
+      "example": "Rising youth anxiety warrants closer scrutiny of social media design.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "pivotal",
+      "phonetic": "/ˈpɪv.ə.təl/",
+      "meaning": "then chốt, mang tính bước ngoặt",
+      "example": "Primary teachers play a pivotal role in shaping lifelong reading habits.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "paramount",
+      "phonetic": "/ˈpær.ə.maʊnt/",
+      "meaning": "tối quan trọng, đặt lên hàng đầu",
+      "example": "Passenger safety remains paramount when testing autonomous transit.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "viable",
+      "phonetic": "/ˈvaɪ.ə.bəl/",
+      "meaning": "khả thi, có thể tồn tại vận hành tốt",
+      "example": "Hydrogen ferries are becoming a viable option for short coastal crossings.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "over the long term",
+      "phonetic": "/ˈəʊ.vər ðə lɒŋ tɜːm/",
+      "meaning": "xét trong dài hạn",
+      "example": "Early childhood nutrition pays immense dividends over the long term.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "all things considered",
+      "phonetic": "/ɔːl θɪŋz kənˈsɪd.əd/",
+      "meaning": "xét trên mọi khía cạnh",
+      "example": "All things considered, hybrid learning blends flexibility with human mentorship.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "by and large",
+      "phonetic": "/baɪ ənd lɑːdʒ/",
+      "meaning": "nhìn chung, đại đa số",
+      "example": "By and large, commuters welcomed the introduction of contactless fares.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

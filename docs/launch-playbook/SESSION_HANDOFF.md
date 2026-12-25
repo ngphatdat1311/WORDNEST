@@ -6,6 +6,26 @@
 
 ---
 
+## Đợt 8 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — 400 Từ IELTS Academic (8 Bộ) & Nối Mạch 2 Chiều Lộ Trình ⇄ Từ Vựng ⇄ Đề Thi
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Biên soạn & nạp trọn vẹn **8 bộ từ IELTS Academic Band 6.5–8.5 (`ielts-01` → `ielts-08`, mỗi bộ 50 từ = 400 từ độc nhất)**: *Giáo dục & Nghiên cứu · Môi trường & Khí hậu · Đô thị hóa & Quy hoạch · Công nghệ & AI · Y tế & Đời sống · Kinh tế & Xã hội · Văn hóa & Truyền thông · Từ nối & Cụm lập luận Writing/Speaking Band 7.5+*.
+  - [x] Đăng ký `CURATED_IELTS_DECKS` vào [`src/lib/vocab-deck-catalog.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/vocab-deck-catalog.ts), nâng tổng Kho Bộ Từ Vựng Sẵn lên **44 bộ · 2.075 từ chuẩn hóa** (trong đó toàn bộ **40 bộ JSON = 2.000 từ/cụm tuyệt đối 0 trùng lặp chéo**, 100% có IPA `/.../`, nghĩa tiếng Việt sát ngữ cảnh & câu ví dụ).
+  - [x] **Nối mạch 2 chiều Lộ trình ⇄ Kho Từ Vựng:**
+    - Cập nhật toàn bộ **34 tuần của 5 lộ trình học** trong [`src/lib/study-roadmaps.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/study-roadmaps.ts) trỏ thẳng vào đúng bộ từ 50 từ tương ứng (`daily-*`, `toeic-*`, `phrasal-*`, `ielts-*`).
+    - Trong [`src/components/RoadmapStepperCard.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/RoadmapStepperCard.tsx): bấm mục **`1. Từ vựng`** của bất kỳ tuần nào sẽ tải & nạp 1 chạm `+15 từ` vào đúng thư mục FSRS của tuần đó, kèm hiển thị trực tiếp tỷ lệ `X/50` đã nạp.
+    - Ở chiều ngược lại trong [`src/components/VocabDeckLibrary.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/VocabDeckLibrary.tsx): tự ghim bộ từ của tuần đang học lên đầu danh sách kèm nhãn **`Gợi ý Tuần X`** (viền nâu nổi bật) và gắn nhãn xanh **`Lộ trình Tuần X`** cho các bộ thuộc lộ trình đang theo.
+  - [x] **Nối mạch Sổ từ ⇄ Ôn nhanh trước khi thi (`ExamWarmupModal.tsx`):** bổ sung thanh **`Độ phủ Sổ từ của bạn: X/N đã có · Y từ đã thuộc`**, tự phân biệt 3 trạng thái trên từng thẻ từ (**`Đã thuộc`** màu xanh ngọc · **`Đã có trong Sổ từ`** màu nâu ấm · **`Lưu Sổ từ`**), và nút lưu thông minh chỉ nạp thêm số từ còn thiếu.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `public/vocab-decks/ielts-01-education.json` → `ielts-08-academic-linking.json` (8 tệp · 400 từ)
+  - `src/lib/vocab-deck-catalog.ts`, `src/lib/study-roadmaps.ts`, `src/components/RoadmapStepperCard.tsx`, `src/components/VocabDeckLibrary.tsx`, `src/components/exam/ExamWarmupModal.tsx`, `tests/phase8-ielts-and-roadmap-links.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **195/195 PASS** (kiểm chứng đủ 40 bộ JSON = 2.000 từ duy nhất 0 trùng lặp, đủ 34/34 tuần lộ trình nối đúng bộ JSON, kiểm chứng phân loại `mastered`/`in_book`/`new`).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): đổi sang lộ trình IELTS 6.5+, bấm nạp 1 chạm từ Tuần 1, sang Kho bộ từ thấy `2.075 từ chuẩn hóa`, `IELTS Academic (420)`, thẻ đầu gắn nhãn `Gợi ý Tuần 1` & `15/50 từ`, mở bảng Ôn nhanh trước khi thi thấy thanh Độ phủ Sổ từ & nhãn `Đã có trong Sổ từ`, soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 9 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 8 rồi chuyển sang **Đợt 9**: Tái cấu trúc **Kho Nghe Video (`DictationView.tsx`)** theo Trình độ & Thời lượng (`3–5p · 5–10p · >10p`), gỡ bỏ các bộ lọc kiểu YouTube giải trí gây phân tâm, đưa mục **"Gợi ý cho lộ trình của bạn"** lên đầu, và hoàn thiện giao diện **Nói Nhại (`ShadowingPanel.tsx`)** trên điện thoại.
+
+---
+
 ## Đợt 7 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — 700 Từ TOEIC Cốt Lõi (14 Bộ) & 300 Cụm Động Từ / Collocations (6 Bộ)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Biên soạn & nạp trọn vẹn **14 bộ từ TOEIC Cốt lõi (`toeic-01` → `toeic-14`, mỗi bộ 50 từ = 700 từ độc nhất)**: chia làm **4 bộ phân tầng theo mục tiêu điểm** (*450–550 · 600–700 · 750–850 · 850–990*) và **10 bộ chuyên sâu theo chủ đề công sở** (*Văn phòng & Hành chính · Nhân sự & Tuyển dụng · Hợp đồng & Pháp lý · Tài chính & Kế toán · Kho vận & Giao hàng · Khách sạn & Sự kiện · Sản xuất & Kỹ thuật · Marketing & Bán hàng · Chăm sóc khách hàng · Hội nghị & Công tác*).

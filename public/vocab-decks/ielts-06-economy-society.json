@@ -1,0 +1,405 @@
+{
+  "id": "ielts-06-economy-society",
+  "words": [
+    {
+      "word": "inequality",
+      "phonetic": "/ˌɪn.ɪˈkwɒl.ə.ti/",
+      "meaning": "sự bất bình đẳng",
+      "example": "Progressive taxation is often debated as a tool to narrow income inequality.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "poverty",
+      "phonetic": "/ˈpɒv.ə.ti/",
+      "meaning": "sự nghèo đói",
+      "example": "Vocational micro-grants helped rural families lift themselves out of poverty.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "welfare",
+      "phonetic": "/ˈwel.feər/",
+      "meaning": "phúc lợi xã hội",
+      "example": "Nordic nations fund generous public welfare through broad tax bases.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "public grant",
+      "phonetic": "/ˈpʌb.lɪk ɡrɑːnt/",
+      "meaning": "khoản tài trợ công từ nhà nước",
+      "example": "Public grants enabled regional museums to remain free on weekends.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cost of living",
+      "phonetic": "/kɒst əv ˈlɪv.ɪŋ/",
+      "meaning": "chi phí sinh hoạt",
+      "example": "Escalating rents have pushed the urban cost of living to record highs.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "economic downturn",
+      "phonetic": "/ˌiː.kəˈnɒm.ɪk ˈdaʊn.tɜːn/",
+      "meaning": "giai đoạn suy giảm kinh tế",
+      "example": "Counter-cyclical infrastructure spending cushions jobs during an economic downturn.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "globalization",
+      "phonetic": "/ˌɡləʊ.bəl.aɪˈzeɪ.ʃən/",
+      "meaning": "toàn cầu hóa",
+      "example": "Globalization lowered consumer prices while intensifying wage competition.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "privatization",
+      "phonetic": "/ˌpraɪ.və.taɪˈzeɪ.ʃən/",
+      "meaning": "tư nhân hóa",
+      "example": "Critics warn that utility privatization can drive up household bills.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "entrepreneurship",
+      "phonetic": "/ˌɒn.trə.prəˈnɜː.ʃɪp/",
+      "meaning": "tinh thần và hoạt động khởi nghiệp",
+      "example": "Simplified business licensing encourages youth entrepreneurship.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "socioeconomic",
+      "phonetic": "/ˌsəʊ.si.əʊˌiː.kəˈnɒm.ɪk/",
+      "meaning": "thuộc kinh tế - xã hội",
+      "example": "Public libraries level the playing field across socioeconomic backgrounds.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "affluent",
+      "phonetic": "/ˈæf.lu.ənt/",
+      "meaning": "giàu có, sung túc",
+      "example": "Affluent neighborhoods typically enjoy denser tree cover and lower heat.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "impoverished",
+      "phonetic": "/ɪmˈpɒv.ər.ɪʃt/",
+      "meaning": "nghèo khó, thiếu thốn",
+      "example": "Targeted scholarships open university doors for impoverished youth.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "marginalized",
+      "phonetic": "/ˈmɑː.dʒɪ.nə.laɪzd/",
+      "meaning": "bị gạt ra bên lề xã hội",
+      "example": "Inclusive policies amplify the voices of marginalized communities.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "civic duty",
+      "phonetic": "/ˈsɪv.ɪk ˈdjuː.ti/",
+      "meaning": "nghĩa vụ công dân",
+      "example": "Voting and jury participation are widely viewed as core civic duties.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "legislation",
+      "phonetic": "/ˌledʒ.ɪˈsleɪ.ʃən/",
+      "meaning": "luật pháp, hệ thống văn bản luật",
+      "example": "New consumer legislation mandates clear warranty disclosures online.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "accountability",
+      "phonetic": "/əˌkaʊn.təˈbɪl.ə.ti/",
+      "meaning": "trách nhiệm giải trình",
+      "example": "Open budget portals strengthen public accountability in local government.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "transparency",
+      "phonetic": "/trænˈspær.ən.si/",
+      "meaning": "tính minh bạch",
+      "example": "Greater pricing transparency empowers shoppers to compare lenders fairly.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bureaucracy",
+      "phonetic": "/bjʊəˈrɒk.rə.si/",
+      "meaning": "bộ máy hành chính rườm rà",
+      "example": "Excessive bureaucracy slows down permits for green startups.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "corruption",
+      "phonetic": "/kəˈrʌp.ʃən/",
+      "meaning": "tham nhũng",
+      "example": "Independent auditors play a decisive role in deterring corruption.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cohesion",
+      "phonetic": "/kəʊˈhiː.ʒən/",
+      "meaning": "sự gắn kết cộng đồng",
+      "example": "Shared public festivals nurture social cohesion in diverse cities.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "altruism",
+      "phonetic": "/ˈæl.tru.ɪ.zəm/",
+      "meaning": "lòng vị tha, tinh thần vì cộng đồng",
+      "example": "Disaster relief relies heavily on grassroots altruism and volunteers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "philanthropy",
+      "phonetic": "/fɪˈlæn.θrə.pi/",
+      "meaning": "hoạt động thiện nguyện tài trợ lớn",
+      "example": "Corporate philanthropy cannot fully replace reliable public funding.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "consumerism",
+      "phonetic": "/kənˈsjuː.mər.ɪ.zəm/",
+      "meaning": "chủ nghĩa tiêu dùng quá mức",
+      "example": "Fast-fashion consumerism fuels mountains of discarded textiles.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "materialism",
+      "phonetic": "/məˈtɪə.ri.ə.lɪ.zəm/",
+      "meaning": "lối sống thiên về vật chất",
+      "example": "Surveys suggest excessive materialism rarely yields lasting happiness.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "gig economy",
+      "phonetic": "/ɡɪɡ ɪˈkɒn.ə.mi/",
+      "meaning": "kinh tế việc làm tự do ngắn hạn",
+      "example": "The gig economy offers flexible hours but often lacks paid sick leave.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "social mobility",
+      "phonetic": "/ˈsəʊ.ʃəl məʊˈbɪl.ə.ti/",
+      "meaning": "dịch chuyển nấc thang xã hội",
+      "example": "Quality public schooling remains the strongest engine of social mobility.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "aging population",
+      "phonetic": "/ˈeɪ.dʒɪŋ ˌpɒp.jəˈleɪ.ʃən/",
+      "meaning": "dân số già hóa",
+      "example": "An aging population puts long-term strain on national pension funds.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "birth rate",
+      "phonetic": "/bɜːθ reɪt/",
+      "meaning": "tỷ lệ sinh",
+      "example": "High childcare costs have contributed to a declining birth rate.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "immigration",
+      "phonetic": "/ˌɪm.ɪˈɡreɪ.ʃən/",
+      "meaning": "sự nhập cư",
+      "example": "Skilled immigration helps fill acute labor shortages in healthcare.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "integration",
+      "phonetic": "/ˌɪn.tɪˈɡreɪ.ʃən/",
+      "meaning": "sự hòa nhập, hội nhập",
+      "example": "Free language classes speed up the integration of newcomer families.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "gender equality",
+      "phonetic": "/ˈdʒen.dər ɪˈkwɒl.ə.ti/",
+      "meaning": "bình đẳng giới",
+      "example": "Paid parental leave for both parents advances workplace gender equality.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "glass ceiling",
+      "phonetic": "/ɡlɑːs ˈsiː.lɪŋ/",
+      "meaning": "rào cản vô hình cản trở thăng tiến",
+      "example": "Mentorship networks help talented engineers break through the glass ceiling.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "minimum wage",
+      "phonetic": "/ˈmɪn.ɪ.məm weɪdʒ/",
+      "meaning": "mức lương tối thiểu",
+      "example": "Economists debate how raising the minimum wage affects small cafes.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "disposable income",
+      "phonetic": "/dɪˈspəʊ.zə.bəl ˈɪŋ.kʌm/",
+      "meaning": "thu nhập khả dụng sau thuế",
+      "example": "Rising rents leave young graduates with minimal disposable income.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "austerity",
+      "phonetic": "/ɔːˈster.ə.ti/",
+      "meaning": "chính sách thắt lưng buộc bụng",
+      "example": "Severe austerity cuts reduced operating hours at community centers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "fiscal policy",
+      "phonetic": "/ˈfɪs.kəl ˈpɒl.ə.si/",
+      "meaning": "chính sách tài khóa",
+      "example": "Governments adjust fiscal policy to steady employment during downturns.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "monetary policy",
+      "phonetic": "/ˈmʌn.ɪ.tər.i ˈpɒl.ə.si/",
+      "meaning": "chính sách tiền tệ",
+      "example": "Central banks use monetary policy and interest rates to cool inflation.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "protectionism",
+      "phonetic": "/prəˈtek.ʃən.ɪ.zəm/",
+      "meaning": "chủ nghĩa bảo hộ mậu dịch",
+      "example": "Trade protectionism can shield domestic factories yet raise import costs.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "monopoly",
+      "phonetic": "/məˈnɒp.əl.i/",
+      "meaning": "thế độc quyền thị trường",
+      "example": "Antitrust regulators block mergers that would create a telecom monopoly.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "stagnation",
+      "phonetic": "/stæɡˈneɪ.ʃən/",
+      "meaning": "sự đình trệ (kinh tế/lương)",
+      "example": "Wage stagnation makes homeownership elusive for first-time buyers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "prosperity",
+      "phonetic": "/prɒsˈper.ə.ti/",
+      "meaning": "sự thịnh vượng",
+      "example": "Broad-based education lays the foundation for shared prosperity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "polarization",
+      "phonetic": "/ˌpəʊ.lə.raɪˈzeɪ.ʃən/",
+      "meaning": "sự phân cực sâu sắc",
+      "example": "Algorithmic echo chambers can deepen political polarization online.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "consensus building",
+      "phonetic": "/kənˈsen.səs ˈbɪl.dɪŋ/",
+      "meaning": "xây dựng đồng thuận chung",
+      "example": "Town hall meetings foster consensus building on local tax priorities.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "deterrent",
+      "phonetic": "/dɪˈter.ənt/",
+      "meaning": "biện pháp răn đe",
+      "example": "Swift enforcement acts as a stronger deterrent than harsh unenforced fines.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "recidivism",
+      "phonetic": "/rɪˈsɪd.ɪ.vɪ.zəm/",
+      "meaning": "tỷ lệ tái phạm tội",
+      "example": "Job training inside prisons dramatically lowers recidivism after release.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "rehabilitative",
+      "phonetic": "/ˌriː.əˈbɪl.ɪ.tə.tɪv/",
+      "meaning": "mang tính cải tạo phục hồi",
+      "example": "Rehabilitative justice focuses on reintegrating offenders into society.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "grassroots",
+      "phonetic": "/ˌɡrɑːsˈruːts/",
+      "meaning": "từ cấp cơ sở, phong trào người dân",
+      "example": "Grassroots clean-up groups transformed the neglected canal in months.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "stakeholder buy-in",
+      "phonetic": "/ˈsteɪk.həʊl.dər ˈbaɪ.ɪn/",
+      "meaning": "sự ủng hộ của các bên liên quan",
+      "example": "Early consultation secures stakeholder buy-in for major transport reforms.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "egalitarian",
+      "phonetic": "/ɪˌɡæl.ɪˈteə.ri.ən/",
+      "meaning": "bình đẳng, đề cao công bằng xã hội",
+      "example": "Public parks embody an egalitarian ideal open to every resident.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "utilitarian",
+      "phonetic": "/juːˌtɪl.ɪˈteə.ri.ən/",
+      "meaning": "thực dụng vì lợi ích số đông",
+      "example": "Planners took a utilitarian view when prioritizing commuter rail over stadiums.",
+      "type": "adj",
+      "level": "hard"
+    }
+  ]
+}

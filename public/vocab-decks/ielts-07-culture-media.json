@@ -1,0 +1,405 @@
+{
+  "id": "ielts-07-culture-media",
+  "words": [
+    {
+      "word": "cultural heritage",
+      "phonetic": "/ˈkʌl.tʃər.əl ˈher.ɪ.tɪdʒ/",
+      "meaning": "di sản văn hóa",
+      "example": "Traditional craft guilds preserve invaluable regional cultural heritage.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "assimilation",
+      "phonetic": "/əˌsɪm.ɪˈleɪ.ʃən/",
+      "meaning": "sự đồng hóa văn hóa",
+      "example": "Multiculturalism values mutual respect over forced cultural assimilation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "multiculturalism",
+      "phonetic": "/ˌmʌl.tiˈkʌl.tʃər.ə.lɪ.zəm/",
+      "meaning": "chủ nghĩa đa văn hóa",
+      "example": "Multiculturalism enriches urban gastronomy, music, and literature.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "indigenous",
+      "phonetic": "/ɪnˈdɪdʒ.ɪ.nəs/",
+      "meaning": "bản địa, bản xứ lâu đời",
+      "example": "Linguists race to document endangered indigenous languages.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "folklore",
+      "phonetic": "/ˈfəʊk.lɔːr/",
+      "meaning": "văn hóa dân gian",
+      "example": "Animated films have introduced regional folklore to global audiences.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ritual",
+      "phonetic": "/ˈrɪtʃ.u.əl/",
+      "meaning": "nghi lễ, nghi thức truyền thống",
+      "example": "Harvest rituals unite multi-generational families each autumn.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "artifact",
+      "phonetic": "/ˈɑː.tɪ.fækt/",
+      "meaning": "hiện vật khảo cổ / lịch sử",
+      "example": "Museums debate returning ancient artifacts to their countries of origin.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "aesthetic",
+      "phonetic": "/iːsˈθet.ɪk/",
+      "meaning": "thuộc thẩm mỹ, vẻ đẹp nghệ thuật",
+      "example": "Minimalist ceramics balance everyday utility with quiet aesthetic appeal.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "patronage",
+      "phonetic": "/ˈpæt.rən.ɪdʒ/",
+      "meaning": "sự bảo trợ nghệ thuật",
+      "example": "Public arts patronage keeps ticket prices accessible for students.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "censorship",
+      "phonetic": "/ˈsen.sə.ʃɪp/",
+      "meaning": "sự kiểm duyệt nội dung",
+      "example": "Journalists warn that vague laws can slip into excessive censorship.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "freedom of speech",
+      "phonetic": "/ˈfriː.dəm əv spiːtʃ/",
+      "meaning": "tự do ngôn luận",
+      "example": "Democracies weigh freedom of speech against curbing online harassment.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sensationalism",
+      "phonetic": "/senˈseɪ.ʃən.ə.lɪ.zəm/",
+      "meaning": "giật gân câu khách",
+      "example": "Click-driven sensationalism undermines trust in serious reporting.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "bias",
+      "phonetic": "/ˈbaɪ.əs/",
+      "meaning": "thiên vị, định kiến",
+      "example": "Reading multiple outlets helps audiences detect subtle editorial bias.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "objectivity",
+      "phonetic": "/ˌɒb.dʒekˈtɪv.ə.ti/",
+      "meaning": "tính khách quan",
+      "example": "Documentary filmmakers strive for fairness even when pure objectivity is rare.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "propaganda",
+      "phonetic": "/ˌprɒp.əˈɡæn.də/",
+      "meaning": "tuyên truyền một chiều",
+      "example": "History classes teach pupils to analyze wartime posters as propaganda.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "mainstream",
+      "phonetic": "/ˈmeɪn.striːm/",
+      "meaning": "xu hướng chủ đạo, đại chúng",
+      "example": "Independent podcasts now rival mainstream broadcast networks in reach.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "subculture",
+      "phonetic": "/ˈsʌb.kʌl.tʃər/",
+      "meaning": "tiểu văn hóa nhóm riêng biệt",
+      "example": "Online forums allow indie music subcultures to thrive across borders.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "trending",
+      "phonetic": "/ˈtren.dɪŋ/",
+      "meaning": "đang thịnh hành lan rộng",
+      "example": "Short educational clips regularly appear among trending topics worldwide.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "influencer",
+      "phonetic": "/ˈɪn.flu.ən.sər/",
+      "meaning": "người có sức ảnh hưởng trên mạng",
+      "example": "Regulators require influencers to label paid sponsorships clearly.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "echo chamber",
+      "phonetic": "/ˈek.əʊ ˈtʃeɪm.bər/",
+      "meaning": "buồng vang thông tin (chỉ nghe ý đồng chiều)",
+      "example": "Curated feeds can trap users inside a comfortable echo chamber.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "media literacy",
+      "phonetic": "/ˈmiː.di.ə ˈlɪt.ər.ə.si/",
+      "meaning": "năng lực đọc hiểu và phản biện truyền thông",
+      "example": "Media literacy equips teenagers to verify sources before sharing.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "stereotype",
+      "phonetic": "/ˈster.i.ə.taɪp/",
+      "meaning": "khuôn mẫu định kiến",
+      "example": "Authentic storytelling challenges outdated regional stereotypes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "representation",
+      "phonetic": "/ˌrep.rɪ.zenˈteɪ.ʃən/",
+      "meaning": "sự hiện diện đại diện trong truyền thông",
+      "example": "Diverse screen representation helps young viewers feel seen.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "commercialization",
+      "phonetic": "/kəˌmɜː.ʃəl.aɪˈzeɪ.ʃən/",
+      "meaning": "thương mại hóa",
+      "example": "Heavy commercialization can erode the intimacy of local festivals.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "authenticity",
+      "phonetic": "/ˌɔː.θenˈtɪs.ə.ti/",
+      "meaning": "tính chân thực, nguyên bản",
+      "example": "Travelers increasingly seek cultural authenticity over staged shows.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "nostalgia",
+      "phonetic": "/nɒsˈtæl.dʒə/",
+      "meaning": "nỗi hoài niệm quá khứ",
+      "example": "Film studios frequently tap into nostalgia by rebooting classic series.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "curator",
+      "phonetic": "/kjʊəˈreɪ.tər/",
+      "meaning": "người giám tuyển bảo tàng / triển lãm",
+      "example": "The museum curator designed an interactive audio trail for children.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "exhibition",
+      "phonetic": "/ˌek.sɪˈbɪʃ.ən/",
+      "meaning": "cuộc triển lãm",
+      "example": "The photography exhibition drew record weekend attendance.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "performing arts",
+      "phonetic": "/pəˈfɔː.mɪŋ ɑːts/",
+      "meaning": "nghệ thuật biểu diễn",
+      "example": "School funding cuts often hit music and performing arts first.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "literary",
+      "phonetic": "/ˈlɪt.ər.ər.i/",
+      "meaning": "thuộc văn học",
+      "example": "Translated fiction broadens readers’ literary horizons beyond borders.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "vernacular",
+      "phonetic": "/vəˈnæk.jə.lər/",
+      "meaning": "ngôn ngữ / kiến trúc bản địa đời thường",
+      "example": "Vernacular courtyard houses stay naturally cool without air conditioning.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "homogenization",
+      "phonetic": "/həˌmɒdʒ.ə.naɪˈzeɪ.ʃən/",
+      "meaning": "sự đồng nhất hóa làm mất bản sắc riêng",
+      "example": "Global chain stores risk cultural homogenization of historic high streets.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "soft power",
+      "phonetic": "/sɒft ˈpaʊ.ər/",
+      "meaning": "quyền lực mềm (văn hóa/nghệ thuật)",
+      "example": "Cinema, cuisine, and music project remarkable soft power abroad.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "journalistic",
+      "phonetic": "/ˌdʒɜː.nəˈlɪs.tɪk/",
+      "meaning": "thuộc nghề báo chí",
+      "example": "Rigorous fact-checking remains the bedrock of journalistic integrity.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "investigative",
+      "phonetic": "/ɪnˈves.tɪ.ɡə.tɪv/",
+      "meaning": "mang tính điều tra chuyên sâu",
+      "example": "Investigative reporters uncovered decades of illegal river dumping.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "editorial",
+      "phonetic": "/ˌed.ɪˈtɔː.ri.əl/",
+      "meaning": "bài xã luận; thuộc ban biên tập",
+      "example": "Strict walls separate advertising revenue from editorial independence.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "credible",
+      "phonetic": "/ˈkred.ə.bəl/",
+      "meaning": "đáng tin cậy, có cơ sở",
+      "example": "Journalists must cross-check tips with at least two credible witnesses.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "subtlety",
+      "phonetic": "/ˈsʌt.əl.ti/",
+      "meaning": "nét tinh tế sâu sắc",
+      "example": "Translating poetry requires capturing cultural subtlety rather than literal words.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "discourse",
+      "phonetic": "/ˈdɪs.kɔːs/",
+      "meaning": "diễn ngôn, cuộc thảo luận công luận",
+      "example": "Respectful public discourse depends on listening before rebutting.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "chronicle",
+      "phonetic": "/ˈkrɒn.ɪ.kəl/",
+      "meaning": "ghi chép biên niên sử",
+      "example": "Oral histories chronicle everyday life often missing from textbooks.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "preserve",
+      "phonetic": "/prɪˈzɜːv/",
+      "meaning": "bảo tồn, giữ gìn nguyên vẹn",
+      "example": "Digital archives preserve fragile manuscripts for future scholars.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "revival",
+      "phonetic": "/rɪˈvaɪ.vəl/",
+      "meaning": "sự phục hưng, hồi sinh",
+      "example": "Vinyl records have experienced an unexpected revival among young listeners.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "avant-garde",
+      "phonetic": "/ˌæv.ɒ̃ˈɡɑːd/",
+      "meaning": "tiên phong phá cách (nghệ thuật)",
+      "example": "The gallery champions avant-garde sculptors working with recycled metal.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "iconography",
+      "phonetic": "/ˌaɪ.kəˈnɒɡ.rə.fi/",
+      "meaning": "hệ thống biểu tượng hình ảnh",
+      "example": "Temple iconography reveals trade links between ancient coastal kingdoms.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "satire",
+      "phonetic": "/ˈsæt.aɪər/",
+      "meaning": "nghệ thuật châm biếm",
+      "example": "Political satire uses humor to expose contradictions in public life.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "cinematography",
+      "phonetic": "/ˌsɪn.ə.məˈtɒɡ.rə.fi/",
+      "meaning": "nghệ thuật quay phim điện ảnh",
+      "example": "Natural twilight lighting elevated the film’s breathtaking cinematography.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "ubiquity",
+      "phonetic": "/juːˈbɪk.wɪ.ti/",
+      "meaning": "sự hiện diện khắp nơi",
+      "example": "The ubiquity of smartphone cameras turned bystanders into citizen witnesses.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "attention span",
+      "phonetic": "/əˈten.ʃən spæn/",
+      "meaning": "khả năng tập trung duy trì sự chú ý",
+      "example": "Rapid-cut short videos may gradually shorten readers’ attention span.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cultural exchange",
+      "phonetic": "/ˈkʌl.tʃər.əl ɪksˈtʃeɪndʒ/",
+      "meaning": "giao lưu văn hóa",
+      "example": "Student exchange semesters spark lasting cultural exchange and empathy.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "timeless",
+      "phonetic": "/ˈtaɪm.ləs/",
+      "meaning": "vượt thời gian, không lỗi mốt",
+      "example": "Classic fables endure because they examine timeless human dilemmas.",
+      "type": "adj",
+      "level": "medium"
+    }
+  ]
+}

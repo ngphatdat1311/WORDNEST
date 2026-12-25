@@ -1,0 +1,405 @@
+{
+  "id": "ielts-04-technology-ai",
+  "words": [
+    {
+      "word": "neural network",
+      "phonetic": "/ˈnjʊə.rəl ˈnet.wɜːk/",
+      "meaning": "mạng nơ-ron học máy",
+      "example": "A deep neural network accurately translated rare historical manuscripts.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "mechanization",
+      "phonetic": "/ˌmek.ə.naɪˈzeɪ.ʃən/",
+      "meaning": "cơ giới hóa, máy móc hóa",
+      "example": "Agricultural mechanization boosted grain output across rural plains.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "artificial intelligence",
+      "phonetic": "/ˌɑː.tɪ.fɪʃ.əl ɪnˈtel.ɪ.dʒəns/",
+      "meaning": "trí tuệ nhân tạo",
+      "example": "Artificial intelligence assists radiologists in spotting early tumors.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "breakthrough",
+      "phonetic": "/ˈbreɪk.θruː/",
+      "meaning": "bước đột phá khoa học",
+      "example": "Solid-state batteries could mark a major breakthrough for electric aviation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "omnipresent",
+      "phonetic": "/ˌɒm.nɪˈprez.ənt/",
+      "meaning": "hiện diện ở khắp mọi nơi",
+      "example": "Cloud-connected sensors are now omnipresent in modern smart factories.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "antiquated",
+      "phonetic": "/ˈæn.tɪ.kweɪ.tɪd/",
+      "meaning": "cũ kỹ, lạc hậu",
+      "example": "Banks spent billions replacing antiquated legacy software systems.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "cybersecurity",
+      "phonetic": "/ˌsaɪ.bə.sɪˈkjʊə.rə.ti/",
+      "meaning": "an ninh mạng",
+      "example": "Hospitals must invest in cybersecurity to safeguard patient records.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cryptography",
+      "phonetic": "/krɪpˈtɒɡ.rə.fi/",
+      "meaning": "mật mã học bảo mật",
+      "example": "Modern online banking relies heavily on public-key cryptography.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "surveillance",
+      "phonetic": "/sɜːˈveɪ.ləns/",
+      "meaning": "giám sát theo dõi",
+      "example": "Facial recognition raises heated debates over mass surveillance and privacy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "digital sovereignty",
+      "phonetic": "/ˈdɪdʒ.ɪ.təl ˈsɒv.rən.ti/",
+      "meaning": "chủ quyền dữ liệu số",
+      "example": "Nations debate digital sovereignty over where citizen health records are stored.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "misinformation",
+      "phonetic": "/ˌmɪs.ɪn.fəˈmeɪ.ʃən/",
+      "meaning": "thông tin sai lệch",
+      "example": "Viral misinformation spreads faster than fact-checks during crises.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "disinformation",
+      "phonetic": "/ˌdɪs.ɪn.fəˈmeɪ.ʃən/",
+      "meaning": "thông tin xuyên tạc có chủ đích",
+      "example": "Media literacy helps citizens spot coordinated disinformation campaigns.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "digital divide",
+      "phonetic": "/ˈdɪdʒ.ɪ.təl dɪˈvaɪd/",
+      "meaning": "khoảng cách số (giữa vùng có/thiếu mạng)",
+      "example": "Expanding rural broadband is vital to closing the digital divide.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "autonomous",
+      "phonetic": "/ɔːˈtɒn.ə.məs/",
+      "meaning": "tự hành, tự chủ",
+      "example": "Autonomous delivery shuttles still face hurdles in unpredictable weather.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "biotechnology",
+      "phonetic": "/ˌbaɪ.əʊ.tekˈnɒl.ə.dʒi/",
+      "meaning": "công nghệ sinh học",
+      "example": "Advances in biotechnology enabled rapid vaccine development.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "genetic engineering",
+      "phonetic": "/dʒəˈnet.ɪk ˌen.dʒɪˈnɪə.rɪŋ/",
+      "meaning": "kỹ thuật biến đổi gen",
+      "example": "Genetic engineering can produce drought-tolerant cereal crops.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "nanotechnology",
+      "phonetic": "/ˌnæn.əʊ.tekˈnɒl.ə.dʒi/",
+      "meaning": "công nghệ na-nô",
+      "example": "Nanotechnology allows targeted drug delivery with fewer side effects.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "virtual reality",
+      "phonetic": "/ˌvɜː.tʃu.əl riˈæl.ə.ti/",
+      "meaning": "thực tế ảo",
+      "example": "Surgeons practice complex procedures inside virtual reality simulations.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "augmented reality",
+      "phonetic": "/ɔːɡˈmen.tɪd riˈæl.ə.ti/",
+      "meaning": "thực tế tăng cường",
+      "example": "Augmented reality glasses overlay repair instructions onto jet engines.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cloud computing",
+      "phonetic": "/klaʊd kəmˈpjuː.tɪŋ/",
+      "meaning": "điện toán đám mây",
+      "example": "Cloud computing lets small startups scale globally without owning servers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "interoperability",
+      "phonetic": "/ˌɪn.tər.ɒp.ər.əˈbɪl.ə.ti/",
+      "meaning": "khả năng tương thích liên thông hệ thống",
+      "example": "Open standards guarantee interoperability between rival devices.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "scalability",
+      "phonetic": "/ˌskeɪ.ləˈbɪl.ə.ti/",
+      "meaning": "khả năng mở rộng quy mô",
+      "example": "Engineers evaluate software scalability before launching nationwide.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "disruptive",
+      "phonetic": "/dɪsˈrʌp.tɪv/",
+      "meaning": "mang tính đột phá làm thay đổi cuộc chơi",
+      "example": "Ride-hailing apps proved highly disruptive to traditional taxi markets.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "ethical dilemma",
+      "phonetic": "/ˈeθ.ɪ.kəl dɪˈlem.ə/",
+      "meaning": "tình thế tiến thoái lưỡng nan về đạo đức",
+      "example": "Self-driving algorithms confront philosophers with complex ethical dilemmas.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "algorithmic bias",
+      "phonetic": "/ˌæl.ɡəˈrɪð.mɪk ˈbaɪ.əs/",
+      "meaning": "thiên kiến của thuật toán",
+      "example": "Unbalanced training data can perpetuate algorithmic bias in hiring tools.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "cyberattack",
+      "phonetic": "/ˈsaɪ.bər.ə.tæk/",
+      "meaning": "cuộc tấn công mạng",
+      "example": "A single cyberattack can paralyze regional power grids for days.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "open-source",
+      "phonetic": "/ˌəʊ.pən ˈsɔːs/",
+      "meaning": "mã nguồn mở",
+      "example": "Open-source frameworks accelerate innovation by letting developers share fixes.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "pioneering",
+      "phonetic": "/ˌpaɪəˈnɪə.rɪŋ/",
+      "meaning": "tiên phong mở đường",
+      "example": "Her pioneering work in gene editing earned international acclaim.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "state-of-the-art",
+      "phonetic": "/ˌsteɪt əv ði ˈɑːt/",
+      "meaning": "hiện đại bậc nhất",
+      "example": "Students train inside a state-of-the-art robotics workshop.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "open standard",
+      "phonetic": "/ˈəʊ.pən ˈstæn.dəd/",
+      "meaning": "tiêu chuẩn kỹ thuật mở chung",
+      "example": "Adopting an open standard lets charging stations serve every electric car brand.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "copyright law",
+      "phonetic": "/ˈkɒp.i.raɪt lɔː/",
+      "meaning": "luật bản quyền sở hữu sáng tạo",
+      "example": "Streaming platforms forced lawmakers to modernize twentieth-century copyright law.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "telemetry",
+      "phonetic": "/təˈlem.ə.tri/",
+      "meaning": "đo lường truyền dữ liệu từ xa",
+      "example": "Satellite telemetry tracks endangered whales across entire oceans.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "semiconductor",
+      "phonetic": "/ˌsem.i.kənˈdʌk.tər/",
+      "meaning": "chất bán dẫn, chip bán dẫn",
+      "example": "Modern vehicles depend on hundreds of tiny semiconductor chips.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "quantum computing",
+      "phonetic": "/ˈkwɒn.təm kəmˈpjuː.tɪŋ/",
+      "meaning": "điện toán lượng tử",
+      "example": "Quantum computing could model complex molecular reactions in seconds.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "user-centric",
+      "phonetic": "/ˌjuː.zərˈsen.trɪk/",
+      "meaning": "lấy người dùng làm trung tâm",
+      "example": "User-centric medical apps ensure older adults can read dosages easily.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "wearable",
+      "phonetic": "/ˈweə.rə.bəl/",
+      "meaning": "thiết bị công nghệ đeo người",
+      "example": "Medical wearables alert patients to irregular heart rhythms early.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "connectivity",
+      "phonetic": "/ˌkɒn.ekˈtɪv.ə.ti/",
+      "meaning": "khả năng kết nối mạng",
+      "example": "High-speed connectivity enables remote clinics to consult specialists.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "automate",
+      "phonetic": "/ˈɔː.tə.meɪt/",
+      "meaning": "tự động hóa quy trình",
+      "example": "Clinics automate appointment reminders to cut missed checkups.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "burgeon",
+      "phonetic": "/ˈbɜː.dʒən/",
+      "meaning": "phát triển bùng nổ nhanh chóng",
+      "example": "A burgeoning ecosystem of climate-tech startups emerged near universities.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "unprecedented",
+      "phonetic": "/ʌnˈpres.ɪ.den.tɪd/",
+      "meaning": "chưa từng có tiền lệ",
+      "example": "Generative tools write code at an unprecedented pace.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "double-edged sword",
+      "phonetic": "/ˌdʌb.əl.edʒd ˈsɔːd/",
+      "meaning": "con dao hai lưỡi",
+      "example": "Social media acts as a double-edged sword for civic engagement.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "technological leap",
+      "phonetic": "/ˌtek.nəˈlɒdʒ.ɪ.kəl liːp/",
+      "meaning": "bước nhảy vọt công nghệ",
+      "example": "Mobile banking enabled a technological leap in underbanked regions.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "screen fatigue",
+      "phonetic": "/skriːn fəˈtiːɡ/",
+      "meaning": "mệt mỏi do nhìn màn hình kéo dài",
+      "example": "Scheduled offline breaks help remote workers prevent screen fatigue.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "synthetic media",
+      "phonetic": "/sɪnˈθet.ɪk ˈmiː.di.ə/",
+      "meaning": "nội dung truyền thông do AI tạo ra",
+      "example": "Watermarking synthetic media helps viewers verify authentic footage.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "robustness",
+      "phonetic": "/rəʊˈbʌst.nəs/",
+      "meaning": "độ vững chắc, ổn định cao",
+      "example": "Engineers stress-test network robustness before major launches.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "paradigm shift",
+      "phonetic": "/ˈpær.ə.daɪm ʃɪft/",
+      "meaning": "sự thay đổi mô hình tư duy căn bản",
+      "example": "Smartphones triggered a paradigm shift in how people access information.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "bottleneck",
+      "phonetic": "/ˈbɒt.əl.nek/",
+      "meaning": "nút thắt cổ chai",
+      "example": "Limited data-center power supply has become an industry bottleneck.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "featuritis",
+      "phonetic": "/ˌfiː.tʃəˈraɪ.tɪs/",
+      "meaning": "bệnh nhồi nhét quá nhiều tính năng",
+      "example": "Good product design avoids featuritis and keeps workflows intuitive.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "telemetry sensor",
+      "phonetic": "/təˈlem.ə.tri ˈsen.sər/",
+      "meaning": "cảm biến đo từ xa",
+      "example": "Each bridge pillar carries a telemetry sensor to detect micro-vibrations.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "safeguard",
+      "phonetic": "/ˈseɪf.ɡɑːd/",
+      "meaning": "biện pháp bảo vệ, che chắn",
+      "example": "Independent audits provide an essential safeguard against software misuse.",
+      "type": "noun",
+      "level": "medium"
+    }
+  ]
+}

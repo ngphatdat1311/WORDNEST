@@ -21,6 +21,7 @@ import {
   type VocabDeckCatalogItem,
   type VocabDeckShelf,
 } from '@/lib/vocab-deck-catalog';
+import { getCurrentWeekNumber, getRoadmapForTrack } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
@@ -31,8 +32,27 @@ interface VocabDeckLibraryProps {
 export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
   const importCuratedDeck = useWordNestStore((s) => s.importCuratedDeck);
   const showToast = useWordNestStore((s) => s.showToast);
+
+  const activeRoadmap = useMemo(() => getRoadmapForTrack(studyGoalTrack), [studyGoalTrack]);
+  const currentWeekNum = useMemo(
+    () => getCurrentWeekNumber(studyGoalTrack, roadmapProgress),
+    [studyGoalTrack, roadmapProgress]
+  );
+  const roadmapWeekByDeckId = useMemo(() => {
+    const map = new Map<string, { week: number; isCurrent: boolean }>();
+    for (const w of activeRoadmap.weeks) {
+      const prev = map.get(w.vocabPackId);
+      const isCurrent = w.week === currentWeekNum;
+      if (!prev || isCurrent) {
+        map.set(w.vocabPackId, { week: w.week, isCurrent });
+      }
+    }
+    return map;
+  }, [activeRoadmap, currentWeekNum]);
 
   const [shelfFilter, setShelfFilter] = useState<'all' | VocabDeckShelf>('all');
   const [query, setQuery] = useState('');
@@ -78,7 +98,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
 
   const filteredDecks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_VOCAB_DECKS.filter((deck) => {
+    const list = ALL_VOCAB_DECKS.filter((deck) => {
       if (shelfFilter !== 'all' && deck.shelf !== shelfFilter) return false;
       if (!q) return true;
       return (
@@ -89,7 +109,15 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
         deck.previewWords.some((pw) => pw.toLowerCase().includes(q))
       );
     });
-  }, [shelfFilter, query]);
+    if (q) return list;
+    return [...list].sort((a, b) => {
+      const ra = roadmapWeekByDeckId.get(a.id);
+      const rb = roadmapWeekByDeckId.get(b.id);
+      const scoreA = ra?.isCurrent ? 2 : ra ? 1 : 0;
+      const scoreB = rb?.isCurrent ? 2 : rb ? 1 : 0;
+      return scoreB - scoreA;
+    });
+  }, [shelfFilter, query, roadmapWeekByDeckId]);
 
   const ensureDeckLoaded = async (deck: VocabDeckCatalogItem): Promise<StarterPackWord[]> => {
     if (loadedMap[deck.id]) return loadedMap[deck.id];
@@ -271,17 +299,37 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             const isLoading = loadingDeckId === deck.id;
             const isImporting = importingDeckId === deck.id;
             const progressPct = Math.round((haveCount / Math.max(1, deck.wordCount)) * 100);
+            const roadmapLink = roadmapWeekByDeckId.get(deck.id);
 
             return (
               <article
                 key={deck.id}
                 data-testid={`vocab-deck-card-${deck.id}`}
                 className="rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: roadmapLink?.isCurrent ? 'var(--accent)' : 'var(--border)',
+                }}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      {roadmapLink && (
+                        <span
+                          data-testid={`vocab-deck-roadmap-badge-${deck.id}`}
+                          className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: roadmapLink.isCurrent
+                              ? 'var(--accent)'
+                              : 'rgba(22, 163, 74, 0.12)',
+                            color: roadmapLink.isCurrent ? '#fff' : '#15803D',
+                          }}
+                        >
+                          {roadmapLink.isCurrent
+                            ? `Gợi ý Tuần ${roadmapLink.week}`
+                            : `Lộ trình Tuần ${roadmapLink.week}`}
+                        </span>
+                      )}
                       <span
                         className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
                         style={{
