@@ -187,6 +187,34 @@ export interface LookupResult {
   cefr?: string;
 }
 
+export interface SwGradingHistoryItem {
+  id: string;
+  skill: 'speaking' | 'writing';
+  promptId: string;
+  taskLabel: string;
+  topic: string;
+  questionOrPrompt: string;
+  userSubmission: string;
+  wordCount?: number;
+  estimatedBand: number;
+  criteria: {
+    c1Label: string;
+    c1: number;
+    c2Label: string;
+    c2: number;
+    c3Label: string;
+    c3: number;
+    c4Label: string;
+    c4: number;
+  };
+  mentorReplyVi: string;
+  tipsOrStrengthsVi?: string[];
+  fixes?: Array<{ original: string; upgraded: string; reasonVi: string }>;
+  band8Upgrade?: string;
+  followUpQuestion?: string;
+  createdAt: string;
+}
+
 export interface WordNestBackupV1 {
   version?: number | string;
   exportedAt?: string;
@@ -205,6 +233,7 @@ export interface WordNestBackupV1 {
   customLessons?: DictationLesson[];
   dictationProgress?: Record<string, DictationLessonProgress>;
   examHistory?: ExamAttemptSummary[];
+  swGradingHistory?: SwGradingHistoryItem[];
   examMistakes?: ExamMistakeRecord[];
   savedExamIds?: string[];
   teacherSettings?: Partial<TeacherSettings>;

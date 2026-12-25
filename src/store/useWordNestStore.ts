@@ -19,6 +19,7 @@ import {
   SrsRating,
   StreakData,
   StudyGoalTrack,
+  SwGradingHistoryItem,
   TrashEntry,
   WordItem,
   WordLevel,
@@ -86,6 +87,7 @@ interface WordNestState {
   customLessons: DictationLesson[];
   dictationProgress: Record<string, DictationLessonProgress>;
   examHistory: ExamAttemptSummary[];
+  swGradingHistory: SwGradingHistoryItem[];
   examMistakes: ExamMistakeRecord[];
   savedExamIds: string[];
   teacherSettings: TeacherSettings;
@@ -189,6 +191,8 @@ interface WordNestState {
 
   // Exam Studio & Live AI Teacher
   recordExamAttempt: (summary: ExamAttemptSummary, mistakes: ExamMistakeRecord[]) => void;
+  recordSwGradingAttempt: (item: SwGradingHistoryItem) => void;
+  deleteSwGradingAttempt: (id: string) => void;
   updateTeacherSettings: (patch: Partial<TeacherSettings>) => void;
   clearExamMistake: (mistakeId: string) => void;
   toggleSavedExam: (examKey: string) => boolean;
@@ -302,6 +306,7 @@ export const useWordNestStore = create<WordNestState>()(
       customLessons: [],
       dictationProgress: {},
       examHistory: [],
+      swGradingHistory: [],
       examMistakes: [],
       savedExamIds: [],
       teacherSettings: DEFAULT_TEACHER_SETTINGS,
@@ -1252,6 +1257,23 @@ export const useWordNestStore = create<WordNestState>()(
         get().markDailyMissionDone('exam');
       },
 
+      recordSwGradingAttempt: (item) => {
+        set((s) => ({
+          swGradingHistory: [item, ...s.swGradingHistory.filter((x) => x.id !== item.id)].slice(
+            0,
+            60
+          ),
+        }));
+        get().recordActivity();
+        get().markDailyMissionDone('exam');
+      },
+
+      deleteSwGradingAttempt: (id) => {
+        set((s) => ({
+          swGradingHistory: s.swGradingHistory.filter((x) => x.id !== id),
+        }));
+      },
+
       updateTeacherSettings: (patch) => {
         set((s) => ({
           teacherSettings: {
@@ -1304,6 +1326,7 @@ export const useWordNestStore = create<WordNestState>()(
           ),
           dictationProgress: s.dictationProgress,
           examHistory: s.examHistory,
+          swGradingHistory: s.swGradingHistory,
           examMistakes: s.examMistakes,
           savedExamIds: s.savedExamIds,
           teacherSettings: s.teacherSettings,
@@ -1732,6 +1755,11 @@ export const useWordNestStore = create<WordNestState>()(
                 .filter((e): e is ExamAttemptSummary => Boolean(e) && typeof e === 'object')
                 .slice(0, 60)
             : currentState.examHistory,
+          swGradingHistory: Array.isArray(persisted.swGradingHistory)
+            ? persisted.swGradingHistory
+                .filter((e): e is SwGradingHistoryItem => Boolean(e) && typeof e === 'object')
+                .slice(0, 60)
+            : currentState.swGradingHistory,
           examMistakes: Array.isArray(persisted.examMistakes)
             ? persisted.examMistakes
                 .filter((e): e is ExamMistakeRecord => Boolean(e) && typeof e === 'object')
@@ -1779,6 +1807,7 @@ export const useWordNestStore = create<WordNestState>()(
         ),
         dictationProgress: state.dictationProgress,
         examHistory: state.examHistory,
+        swGradingHistory: state.swGradingHistory,
         examMistakes: state.examMistakes,
         savedExamIds: state.savedExamIds,
         teacherSettings: state.teacherSettings,

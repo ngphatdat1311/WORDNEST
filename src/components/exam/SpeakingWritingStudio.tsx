@@ -1,106 +1,43 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookmarkCheck,
+  BookmarkPlus,
+  BookOpen,
+  Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  EyeOff,
   GraduationCap,
+  History,
+  ListChecks,
   Loader2,
   Mic,
   MicOff,
   PenTool,
   RefreshCw,
+  Sparkles,
   Square,
+  Trash2,
   Volume2,
 } from 'lucide-react';
-import { stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
+import {
+  SPEAKING_PART_FILTERS,
+  SPEAKING_PROMPTS,
+  WRITING_PROMPTS,
+  WRITING_TASK_FILTERS,
+  type SpeakingPartType,
+  type SwBandVocabItem,
+} from '@/lib/speaking-writing-prompts';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
-
-interface SpeakingPromptItem {
-  id: string;
-  partLabel: string;
-  topic: string;
-  question: string;
-  cuePoints?: string[];
-  targetSec: number;
-}
-
-interface WritingPromptItem {
-  id: string;
-  taskLabel: string;
-  topic: string;
-  prompt: string;
-  targetWords: number;
-}
-
-const SPEAKING_PROMPTS: SpeakingPromptItem[] = [
-  {
-    id: 'sp-p1-work',
-    partLabel: 'IELTS Speaking Part 1',
-    topic: 'Work, Study & Daily Routine',
-    question:
-      'What part of your daily study or work routine do you enjoy the most, and why?',
-    targetSec: 40,
-  },
-  {
-    id: 'sp-p1-tech',
-    partLabel: 'IELTS Speaking Part 1',
-    topic: 'Technology & AI Learning',
-    question:
-      'Do you prefer learning new skills from an online tool or from a human teacher? Why?',
-    targetSec: 45,
-  },
-  {
-    id: 'sp-p2-skill',
-    partLabel: 'IELTS Speaking Part 2 (Cue Card)',
-    topic: 'A Difficult Skill You Learned',
-    question:
-      'Describe a practical skill that took you a long time to learn.',
-    cuePoints: [
-      'What the skill was and when you started learning it',
-      'What challenges you faced along the way',
-      'How you overcame those obstacles',
-      'Explain why this skill is valuable to you today',
-    ],
-    targetSec: 120,
-  },
-  {
-    id: 'sp-p3-ai',
-    partLabel: 'IELTS Speaking Part 3 (Discussion)',
-    topic: 'Future of Education',
-    question:
-      'In what ways might artificial intelligence change the role of traditional classroom teachers over the next decade?',
-    targetSec: 70,
-  },
-];
-
-const WRITING_PROMPTS: WritingPromptItem[] = [
-  {
-    id: 'wr-t2-ai-edu',
-    taskLabel: 'IELTS Writing Task 2 · Opinion',
-    topic: 'AI Tutors vs Human Teachers',
-    prompt:
-      'Some people believe that AI-powered tutors will eventually replace human teachers in schools and universities. To what extent do you agree or disagree?',
-    targetWords: 250,
-  },
-  {
-    id: 'wr-t2-remote',
-    taskLabel: 'IELTS Writing Task 2 · Discussion',
-    topic: 'Remote Work & Urban Life',
-    prompt:
-      'Many companies now allow employees to work from home full-time. Discuss the advantages and disadvantages of this trend for both workers and cities.',
-    targetWords: 250,
-  },
-  {
-    id: 'wr-t1-summary',
-    taskLabel: 'IELTS Writing Task 1 · Overview Drill',
-    topic: 'Renewable Energy Growth (2015–2025)',
-    prompt:
-      'Write a clear 100–150 word overview and key comparison explaining a sharp rise in solar power (from 8% to 34%) alongside a steady decline in coal usage (from 46% to 19%) between 2015 and 2025.',
-    targetWords: 120,
-  },
-];
+import type { SwGradingHistoryItem } from '@/types/wordnest';
 
 interface SpeakingEvalResponse {
   provider: string;
@@ -139,15 +76,32 @@ interface SpeakingWritingStudioProps {
   onBack: () => void;
 }
 
+type StudioTab = 'speaking' | 'writing' | 'history';
+type HelperPanelTab = 'outline' | 'vocab' | 'sample';
+
 export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingStudioProps) {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const teacherSettings = useWordNestStore((s) => s.teacherSettings);
+  const words = useWordNestStore((s) => s.words);
+  const addWord = useWordNestStore((s) => s.addWord);
+  const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
+  const createFolder = useWordNestStore((s) => s.createFolder);
+  const swGradingHistory = useWordNestStore((s) => s.swGradingHistory);
+  const recordSwGradingAttempt = useWordNestStore((s) => s.recordSwGradingAttempt);
+  const deleteSwGradingAttempt = useWordNestStore((s) => s.deleteSwGradingAttempt);
   const showToast = useWordNestStore((s) => s.showToast);
-  const recordActivity = useWordNestStore((s) => s.recordActivity);
 
-  const [skill, setSkill] = useState<'speaking' | 'writing'>(initialSkill);
+  const [tab, setTab] = useState<StudioTab>(initialSkill);
+  const [helperTab, setHelperTab] = useState<HelperPanelTab>('outline');
+  const [showSample, setShowSample] = useState(false);
+
+  // Filters
+  const [spPartFilter, setSpPartFilter] = useState<'all' | SpeakingPartType>('all');
+  const [wrTaskFilter, setWrTaskFilter] = useState<'all' | 'task1' | 'task2'>('all');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'speaking' | 'writing'>('all');
 
   // Speaking state
-  const [spIdx, setSpIdx] = useState(0);
+  const [spId, setSpId] = useState<string>(SPEAKING_PROMPTS[0].id);
   const [customSpQuestion, setCustomSpQuestion] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
@@ -158,26 +112,75 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const [spResult, setSpResult] = useState<SpeakingEvalResponse | null>(null);
 
   // Writing state
-  const [wrIdx, setWrIdx] = useState(0);
+  const [wrId, setWrId] = useState<string>(WRITING_PROMPTS[0].id);
   const [essay, setEssay] = useState('');
   const [wrLoading, setWrLoading] = useState(false);
   const [wrResult, setWrResult] = useState<WritingEvalResponse | null>(null);
 
-  // Voice playback state (pure English prompts & Band 8.0+ samples)
+  // Voice playback state
   const [speakingVoice, setSpeakingVoice] = useState(false);
+  const [coachSpeaking, setCoachSpeaking] = useState(false);
+
+  const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
-  const currentSp = SPEAKING_PROMPTS[spIdx] || SPEAKING_PROMPTS[0];
+  const filteredSpPrompts = useMemo(
+    () =>
+      spPartFilter === 'all'
+        ? SPEAKING_PROMPTS
+        : SPEAKING_PROMPTS.filter((p) => p.partType === spPartFilter),
+    [spPartFilter]
+  );
+
+  const filteredWrPrompts = useMemo(
+    () =>
+      wrTaskFilter === 'all'
+        ? WRITING_PROMPTS
+        : WRITING_PROMPTS.filter((p) => p.taskGroup === wrTaskFilter),
+    [wrTaskFilter]
+  );
+
+  const currentSp = useMemo(
+    () =>
+      filteredSpPrompts.find((p) => p.id === spId) ||
+      SPEAKING_PROMPTS.find((p) => p.id === spId) ||
+      filteredSpPrompts[0] ||
+      SPEAKING_PROMPTS[0],
+    [filteredSpPrompts, spId]
+  );
+
+  const currentWr = useMemo(
+    () =>
+      filteredWrPrompts.find((p) => p.id === wrId) ||
+      WRITING_PROMPTS.find((p) => p.id === wrId) ||
+      filteredWrPrompts[0] ||
+      WRITING_PROMPTS[0],
+    [filteredWrPrompts, wrId]
+  );
+
   const activeSpQuestion = customSpQuestion || currentSp.question;
-  const currentWr = WRITING_PROMPTS[wrIdx] || WRITING_PROMPTS[0];
   const essayWordCount = essay.trim() ? essay.trim().split(/\s+/).filter(Boolean).length : 0;
+
+  const existingWordSet = useMemo(
+    () => new Set(words.map((w) => w.word.trim().toLowerCase())),
+    [words]
+  );
+
+  const filteredHistory = useMemo(
+    () =>
+      historyFilter === 'all'
+        ? swGradingHistory
+        : swGradingHistory.filter((item) => item.skill === historyFilter),
+    [swGradingHistory, historyFilter]
+  );
 
   useEffect(() => {
     mountedRef.current = true;
+    voicePlayerRef.current = new BilingualVoicePlayer();
     return () => {
       mountedRef.current = false;
       try {
@@ -185,6 +188,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       } catch {
         // Ignore
       }
+      voicePlayerRef.current?.stop();
       abortRef.current?.abort();
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       try {
@@ -216,12 +220,16 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     } catch {
       // Ignore
     }
+    voicePlayerRef.current?.stop();
     setSpeakingVoice(false);
+    setCoachSpeaking(false);
   };
 
   const playEnglishPrompt = (englishText: string) => {
     const clean = stripSpeechMarkup(englishText).trim();
     if (!clean) return;
+    voicePlayerRef.current?.stop();
+    setCoachSpeaking(false);
     setSpeakingVoice(true);
     try {
       speakEnglish(clean, 0.95);
@@ -232,6 +240,78 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     } catch {
       setSpeakingVoice(false);
     }
+  };
+
+  const toggleCoachFeedbackVoice = (mentorReplyVi: string) => {
+    if (coachSpeaking) {
+      voicePlayerRef.current?.stop();
+      setCoachSpeaking(false);
+      return;
+    }
+    stopVoice();
+    void voicePlayerRef.current?.speak(mentorReplyVi, {
+      persona: 'mai',
+      voiceId: teacherSettings.voiceId || 'hoaimy_vi',
+      vieneuVoice: teacherSettings.tutorVoiceId || teacherSettings.vieneuVoice || 'gemini-aoede-co-my',
+      rate: teacherSettings.voiceRate,
+      onSpeakingChange: (s) => {
+        if (mountedRef.current) setCoachSpeaking(s);
+      },
+    });
+  };
+
+  const handleSelectSpeakingPrompt = (nextId: string) => {
+    stopVoice();
+    setSpId(nextId);
+    setCustomSpQuestion(null);
+    setSpResult(null);
+    setRecordedBlob(null);
+    setRecordedUrl(null);
+    setShowSample(false);
+  };
+
+  const handleSelectWritingPrompt = (nextId: string) => {
+    stopVoice();
+    setWrId(nextId);
+    setWrResult(null);
+    setShowSample(false);
+  };
+
+  const handleSaveBandVocabItem = (item: SwBandVocabItem, folderTitle: string) => {
+    const key = item.word.trim().toLowerCase();
+    if (existingWordSet.has(key)) return;
+    const folder = createFolder(folderTitle);
+    addWord({
+      word: item.word,
+      phonetic: item.phonetic,
+      meaning: item.meaning,
+      example: item.example,
+      type: item.type,
+      level: item.level,
+      folderIds: folder ? [folder.id] : undefined,
+    });
+    showToast(`Đã lưu "${item.word}" vào Sổ từ FSRS!`, 'success');
+  };
+
+  const handleSaveAllBandVocab = (items: readonly SwBandVocabItem[], folderTitle: string) => {
+    const folder = createFolder(folderTitle);
+    const res = bulkAddWords(
+      items.map((item) => ({
+        word: item.word,
+        phonetic: item.phonetic,
+        meaning: item.meaning,
+        example: item.example,
+        type: item.type,
+        level: item.level,
+        folderId: folder?.id,
+      }))
+    );
+    showToast(
+      res.added > 0
+        ? `Đã lưu ${res.added} cụm từ Band 7.5+ vào "${folder?.name || 'Sổ từ'}"!`
+        : 'Toàn bộ cụm từ của đề này đã có sẵn trong Sổ từ!',
+      'success'
+    );
   };
 
   const toggleSpeakingRecord = async () => {
@@ -354,7 +434,32 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         return;
       }
       setSpResult(data);
-      recordActivity();
+      recordSwGradingAttempt({
+        id: `sw_sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        skill: 'speaking',
+        promptId: currentSp.id,
+        taskLabel: customSpQuestion ? 'IELTS Speaking Follow-up' : currentSp.partLabel,
+        topic: currentSp.topic,
+        questionOrPrompt: activeSpQuestion,
+        userSubmission: data.transcript || spDraftText.trim() || `(Bản thu âm ${recordSec}s)`,
+        estimatedBand: data.estimatedBand,
+        criteria: {
+          c1Label: 'Fluency',
+          c1: data.criteria.fluency,
+          c2Label: 'Lexical',
+          c2: data.criteria.lexical,
+          c3Label: 'Grammar',
+          c3: data.criteria.grammar,
+          c4Label: 'Pronunciation',
+          c4: data.criteria.pronunciation,
+        },
+        mentorReplyVi: data.mentorReplyVi,
+        tipsOrStrengthsVi: data.pronunciationTipsVi,
+        band8Upgrade: data.band8Upgrade,
+        followUpQuestion: data.followUpQuestion,
+        createdAt: new Date().toISOString(),
+      });
+      showToast(`Đã lưu kết quả Speaking Band ${data.estimatedBand.toFixed(1)} vào Lịch sử!`, 'success');
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Speaking.', 'error');
@@ -400,7 +505,33 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         return;
       }
       setWrResult(data);
-      recordActivity();
+      recordSwGradingAttempt({
+        id: `sw_wr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        skill: 'writing',
+        promptId: currentWr.id,
+        taskLabel: currentWr.taskLabel,
+        topic: currentWr.topic,
+        questionOrPrompt: currentWr.prompt,
+        userSubmission: essay.trim(),
+        wordCount: data.wordCount || essayWordCount,
+        estimatedBand: data.estimatedBand,
+        criteria: {
+          c1Label: 'Task Resp.',
+          c1: data.criteria.taskResponse,
+          c2Label: 'Coherence',
+          c2: data.criteria.coherence,
+          c3Label: 'Lexical',
+          c3: data.criteria.lexical,
+          c4Label: 'Grammar',
+          c4: data.criteria.grammar,
+        },
+        mentorReplyVi: data.mentorReplyVi,
+        tipsOrStrengthsVi: data.strengthsVi,
+        fixes: data.fixes,
+        band8Upgrade: data.band8SampleParagraph,
+        createdAt: new Date().toISOString(),
+      });
+      showToast(`Đã lưu kết quả Writing Band ${data.estimatedBand.toFixed(1)} vào Lịch sử!`, 'success');
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Writing.', 'error');
@@ -412,501 +543,1127 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     }
   };
 
+  const handleOpenHistoryItem = (item: SwGradingHistoryItem) => {
+    stopVoice();
+    if (item.skill === 'speaking') {
+      setSpPartFilter('all');
+      setSpId(item.promptId);
+      setCustomSpQuestion(null);
+      setSpDraftText(item.userSubmission);
+      setSpResult({
+        provider: 'history',
+        transcript: item.userSubmission,
+        estimatedBand: item.estimatedBand,
+        criteria: {
+          fluency: item.criteria.c1,
+          lexical: item.criteria.c2,
+          grammar: item.criteria.c3,
+          pronunciation: item.criteria.c4,
+        },
+        mentorReplyVi: item.mentorReplyVi,
+        pronunciationTipsVi: item.tipsOrStrengthsVi || [],
+        band8Upgrade: item.band8Upgrade || '',
+        followUpQuestion: item.followUpQuestion || '',
+      });
+      setTab('speaking');
+    } else {
+      setWrTaskFilter('all');
+      setWrId(item.promptId);
+      setEssay(item.userSubmission);
+      setWrResult({
+        provider: 'history',
+        estimatedBand: item.estimatedBand,
+        wordCount: item.wordCount || item.userSubmission.split(/\s+/).filter(Boolean).length,
+        criteria: {
+          taskResponse: item.criteria.c1,
+          coherence: item.criteria.c2,
+          lexical: item.criteria.c3,
+          grammar: item.criteria.c4,
+        },
+        mentorReplyVi: item.mentorReplyVi,
+        strengthsVi: item.tipsOrStrengthsVi || [],
+        fixes: item.fixes || [],
+        band8SampleParagraph: item.band8Upgrade,
+      });
+      setTab('writing');
+    }
+  };
+
+  const renderStudyHelperCard = (
+    outlineVi: readonly string[],
+    bandVocab: readonly SwBandVocabItem[],
+    sampleAnswer: string,
+    folderTitle: string
+  ) => {
+    const savedCount = bandVocab.filter((v) => existingWordSet.has(v.word.trim().toLowerCase())).length;
+    const allSaved = savedCount === bandVocab.length;
+
+    return (
+      <div
+        data-testid="sw-study-toolkit"
+        className="rounded-2xl border p-3.5 space-y-3"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+            {[
+              { id: 'outline' as const, label: 'Dàn ý gợi ý', shortLabel: 'Dàn ý', icon: ListChecks },
+              { id: 'vocab' as const, label: `Từ vựng 7.5+ (${bandVocab.length})`, shortLabel: `Từ 7.5+ (${bandVocab.length})`, icon: BookOpen },
+              { id: 'sample' as const, label: 'Bài mẫu', shortLabel: 'Bài mẫu', icon: Sparkles },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = helperTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`sw-helper-tab-${item.id}`}
+                  onClick={() => setHelperTab(item.id)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    color: active ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  <Icon className="w-3 h-3 shrink-0" />
+                  <span className="hidden sm:inline">{item.label}</span>
+                  <span className="sm:hidden">{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {helperTab === 'vocab' && (
+            <button
+              type="button"
+              data-testid="sw-save-all-vocab-btn"
+              disabled={allSaved}
+              onClick={() => handleSaveAllBandVocab(bandVocab, folderTitle)}
+              className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-65"
+              style={{
+                backgroundColor: allSaved ? 'rgba(22,163,74,0.12)' : 'var(--card)',
+                borderColor: allSaved ? 'rgba(22,163,74,0.35)' : 'var(--border2)',
+                color: allSaved ? '#15803D' : 'var(--accent-text)',
+              }}
+            >
+              {allSaved ? <BookmarkCheck className="w-3 h-3" /> : <BookmarkPlus className="w-3 h-3" />}
+              {allSaved ? 'Đã có đủ 8 cụm' : `Lưu ${bandVocab.length - savedCount} cụm vào FSRS`}
+            </button>
+          )}
+        </div>
+
+        {helperTab === 'outline' && (
+          <ol className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+            {outlineVi.map((step, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span
+                  className="w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {i + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {helperTab === 'vocab' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-0.5">
+            {bandVocab.map((item) => {
+              const key = item.word.trim().toLowerCase();
+              const isSaved = existingWordSet.has(key);
+              return (
+                <div
+                  key={key}
+                  className="rounded-xl border p-2.5 flex flex-col justify-between gap-1.5"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold leading-snug" style={{ color: 'var(--text)' }}>
+                          {item.word}
+                        </div>
+                        <div className="text-[10.5px] font-mono" style={{ color: 'var(--text3)' }}>
+                          {item.phonetic}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakEnglish(item.word, 0.92)}
+                        aria-label={`Nghe phát âm ${item.word}`}
+                        className="w-6 h-6 rounded-lg border inline-flex items-center justify-center shrink-0 cursor-pointer hover:opacity-80"
+                        style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                      >
+                        <Volume2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] mt-1 leading-snug" style={{ color: 'var(--text2)' }}>
+                      {item.meaning}
+                    </p>
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={isSaved}
+                      onClick={() => handleSaveBandVocabItem(item, folderTitle)}
+                      className="px-2 py-0.5 rounded-md border text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-75"
+                      style={{
+                        backgroundColor: isSaved ? 'rgba(22,163,74,0.12)' : 'var(--bg)',
+                        borderColor: isSaved ? 'rgba(22,163,74,0.35)' : 'var(--border)',
+                        color: isSaved ? '#15803D' : 'var(--text2)',
+                      }}
+                    >
+                      {isSaved ? <Check className="w-2.5 h-2.5" /> : <BookmarkPlus className="w-2.5 h-2.5" />}
+                      {isSaved ? 'Đã có' : 'Lưu FSRS'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {helperTab === 'sample' && (
+          <div className="space-y-2.5">
+            {!showSample ? (
+              <div className="rounded-xl border border-dashed p-4 text-center space-y-2" style={{ borderColor: 'var(--border2)', backgroundColor: 'var(--card)' }}>
+                <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                  Bài mẫu Band 8.0 được <strong>ẩn mặc định</strong> để bạn tự lên ý tưởng trước. Bấm mở khi cần tham khảo cách diễn đạt!
+                </p>
+                <button
+                  type="button"
+                  data-testid="sw-reveal-sample-btn"
+                  onClick={() => setShowSample(true)}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Mở xem bài mẫu tham khảo
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl border p-3.5 space-y-2" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
+                    Bài mẫu tham khảo Band 8.0
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => playEnglishPrompt(sampleAnswer)}
+                      className="px-2 py-0.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                    >
+                      <Volume2 className="w-3 h-3" />
+                      Nghe đọc
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSample(false)}
+                      className="px-2 py-0.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                    >
+                      <EyeOff className="w-3 h-3" />
+                      Ẩn lại
+                    </button>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--text)' }}>
+                  {sampleAnswer}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const spCurrentIdx = filteredSpPrompts.findIndex((p) => p.id === currentSp.id);
+  const wrCurrentIdx = filteredWrPrompts.findIndex((p) => p.id === currentWr.id);
+
   return (
-    <div className="max-w-5xl mx-auto space-y-5 pb-10">
+    <div className="max-w-6xl mx-auto space-y-5 pb-10" data-testid="speaking-writing-studio">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
           <button
             type="button"
             onClick={() => {
               stopVoice();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Quay lại Phòng Đề
           </button>
           <div>
-            <h1 className="font-serif-display text-lg sm:text-xl font-bold">
-              Kèm 1-1 IELTS Speaking &amp; Writing cùng Cô My
+            <h1 className="font-serif-display text-lg sm:text-xl font-bold leading-snug">
+              Phòng Luyện Speaking &amp; Writing (24 Đề Chuẩn Thi)
             </h1>
             <p className="text-xs" style={{ color: 'var(--text3)' }}>
-              Nghe âm thanh thật chấm phát âm · Chấm chuẩn 4 tiêu chí IELTS · Nâng cấp câu trả lời Band 8.0+
+              12 đề Speaking + 12 đề Writing · Đủ dàn ý, từ vựng Band 7.5+ lưu 1 chạm FSRS &amp; Cô My chấm 4 tiêu chí
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl border" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        {/* 3-Tab Switcher: Speaking / Writing / History */}
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-2xl border self-start sm:self-auto shrink-0"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+        >
           <button
             type="button"
+            data-testid="sw-tab-speaking"
             onClick={() => {
               stopVoice();
-              setSkill('speaking');
+              setTab('speaking');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
             style={{
-              backgroundColor: skill === 'speaking' ? 'var(--accent)' : 'transparent',
-              color: skill === 'speaking' ? '#fff' : 'var(--text2)',
+              backgroundColor: tab === 'speaking' ? 'var(--accent)' : 'transparent',
+              color: tab === 'speaking' ? '#fff' : 'var(--text2)',
             }}
           >
-            <Mic className="w-3.5 h-3.5" />
-            Speaking 1-1
+            <Mic className="w-3.5 h-3.5 shrink-0" />
+            <span>Speaking (12)</span>
           </button>
           <button
             type="button"
+            data-testid="sw-tab-writing"
             onClick={() => {
               stopVoice();
-              setSkill('writing');
+              setTab('writing');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
             style={{
-              backgroundColor: skill === 'writing' ? 'var(--accent)' : 'transparent',
-              color: skill === 'writing' ? '#fff' : 'var(--text2)',
+              backgroundColor: tab === 'writing' ? 'var(--accent)' : 'transparent',
+              color: tab === 'writing' ? '#fff' : 'var(--text2)',
             }}
           >
-            <PenTool className="w-3.5 h-3.5" />
-            Writing 1-1
+            <PenTool className="w-3.5 h-3.5 shrink-0" />
+            <span>Writing (12)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="sw-tab-history"
+            onClick={() => {
+              stopVoice();
+              setTab('history');
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            style={{
+              backgroundColor: tab === 'history' ? 'var(--accent)' : 'transparent',
+              color: tab === 'history' ? '#fff' : 'var(--text2)',
+            }}
+          >
+            <History className="w-3.5 h-3.5 shrink-0" />
+            <span>Lịch sử ({swGradingHistory.length})</span>
           </button>
         </div>
       </div>
 
-      {skill === 'speaking' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left: Speaking Prompt & Recorder */}
+      {/* ═══ TAB 1: SPEAKING (12 PROMPTS) ═══ */}
+      {tab === 'speaking' && (
+        <div className="space-y-4">
+          {/* Speaking Part Filter & Horizontal Prompt Picker */}
           <div
-            className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+            className="rounded-2xl border p-3.5 space-y-2.5"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
-              >
-                {customSpQuestion ? 'Câu hỏi nối tiếp từ Giám khảo' : currentSp.partLabel}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {SPEAKING_PROMPTS.map((item, i) => (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {SPEAKING_PART_FILTERS.map((f) => {
+                  const active = spPartFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      data-testid={`sw-sp-filter-${f.id}`}
+                      onClick={() => {
+                        setSpPartFilter(f.id);
+                        const nextList =
+                          f.id === 'all'
+                            ? SPEAKING_PROMPTS
+                            : SPEAKING_PROMPTS.filter((p) => p.partType === f.id);
+                        if (nextList[0] && !nextList.some((p) => p.id === spId)) {
+                          handleSelectSpeakingPrompt(nextList[0].id);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer"
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        color: active ? '#fff' : 'var(--text2)',
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Đề Speaking trước"
+                  disabled={spCurrentIdx <= 0}
+                  onClick={() => {
+                    if (spCurrentIdx > 0) handleSelectSpeakingPrompt(filteredSpPrompts[spCurrentIdx - 1].id);
+                  }}
+                  className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[11px] font-semibold tabular-nums px-1.5" style={{ color: 'var(--text3)' }}>
+                  {Math.max(1, spCurrentIdx + 1)}/{filteredSpPrompts.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Đề Speaking tiếp"
+                  disabled={spCurrentIdx >= filteredSpPrompts.length - 1}
+                  onClick={() => {
+                    if (spCurrentIdx < filteredSpPrompts.length - 1) {
+                      handleSelectSpeakingPrompt(filteredSpPrompts[spCurrentIdx + 1].id);
+                    }
+                  }}
+                  className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {filteredSpPrompts.map((item, idx) => {
+                const active = !customSpQuestion && currentSp.id === item.id;
+                return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      stopVoice();
-                      setSpIdx(i);
-                      setCustomSpQuestion(null);
-                      setSpResult(null);
-                      setRecordedBlob(null);
-                      setRecordedUrl(null);
-                    }}
-                    className="w-7 h-7 rounded-lg text-xs font-bold border cursor-pointer"
+                    data-testid={`sw-sp-prompt-${item.id}`}
+                    onClick={() => handleSelectSpeakingPrompt(item.id)}
+                    className="px-3 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: !customSpQuestion && spIdx === i ? 'var(--accent)' : 'var(--bg)',
-                      color: !customSpQuestion && spIdx === i ? '#fff' : 'var(--text2)',
-                      borderColor: 'var(--border)',
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? 'var(--accent-text)' : 'var(--text2)',
                     }}
                   >
-                    {i + 1}
+                    <span className="font-bold mr-1">#{idx + 1}</span>
+                    {item.topic}
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl p-4 border space-y-2" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-serif-display text-base font-semibold leading-snug">
-                  &ldquo;{activeSpQuestion}&rdquo;
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakingVoice
-                      ? stopVoice()
-                      : playEnglishPrompt(activeSpQuestion)
-                  }
-                  className="p-2 rounded-xl border shrink-0 cursor-pointer hover:opacity-85"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                  title={speakingVoice ? 'Dừng đọc' : 'Nghe câu hỏi tiếng Anh'}
-                  aria-label="Nghe câu hỏi Speaking"
-                >
-                  {speakingVoice ? (
-                    <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
-                  ) : (
-                    <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
-                  )}
-                </button>
-              </div>
-              {!customSpQuestion && currentSp.cuePoints && (
-                <ul className="list-disc pl-5 text-xs space-y-1 pt-1" style={{ color: 'var(--text2)' }}>
-                  {currentSp.cuePoints.map((pt) => (
-                    <li key={pt}>{pt}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Voice Recorder */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void toggleSpeakingRecord()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer transition-transform active:scale-95"
-                style={{ backgroundColor: isRecording ? '#DC2626' : 'var(--accent)' }}
-              >
-                {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                {isRecording
-                  ? `Đang thu âm (${recordSec}s) · Bấm để dừng`
-                  : recordedBlob
-                    ? 'Thu âm lại'
-                    : 'Bấm Micro trả lời trực tiếp'}
-              </button>
-
-              <button
-                type="button"
-                disabled={spLoading || isRecording || (!recordedBlob && !spDraftText.trim())}
-                onClick={() => void handleEvaluateSpeaking()}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
-                {spLoading ? 'Cô My đang nghe & chấm...' : 'Gửi Cô My chấm Band'}
-              </button>
-            </div>
-
-            {recordedUrl && (
-              <div className="rounded-2xl p-3 border space-y-1.5" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}>
-                <div className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
-                  Bản thu âm của bạn ({recordSec}s) — Cô My sẽ nghe trực tiếp file này:
-                </div>
-                <audio controls src={recordedUrl} className="w-full h-9" />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold block" style={{ color: 'var(--text3)' }}>
-                Hoặc ghi chú / nháp câu trả lời (không bắt buộc nếu đã thu âm):
-              </label>
-              <textarea
-                rows={3}
-                value={spDraftText}
-                onChange={(e) => setSpDraftText(e.target.value)}
-                placeholder="Gõ nháp ý tưởng hoặc câu trả lời tiếng Anh nếu bạn đang ở nơi không tiện nói..."
-                className="w-full rounded-2xl border p-3 text-xs leading-relaxed outline-none resize-none"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              />
+                );
+              })}
             </div>
           </div>
 
-          {/* Right: Cô My Speaking Band Scorecard & Feedback */}
-          <div
-            className="lg:col-span-6 rounded-2xl border p-5 space-y-4"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {!spResult ? (
-              <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <GraduationCap className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
-                <div className="font-serif-display font-bold text-base">
-                  Phòng chấm IELTS Speaking 1-1
-                </div>
-                <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Bấm <strong>Micro</strong> trả lời tự nhiên trong 30–90 giây rồi gửi. Cô My sẽ nghe trực tiếp giọng nói của bạn để chấm 4 tiêu chí IELTS, chỉ lỗi phát âm/âm cuối và nâng cấp câu trả lời lên Band 8.0+.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
-                      Điểm ước lượng IELTS Speaking
-                    </div>
-                    <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
-                      Band {spResult.estimatedBand.toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { label: 'Fluency', val: spResult.criteria.fluency },
-                    { label: 'Lexical', val: spResult.criteria.lexical },
-                    { label: 'Grammar', val: spResult.criteria.grammar },
-                    { label: 'Pronunciation', val: spResult.criteria.pronunciation },
-                  ].map((c) => (
-                    <div
-                      key={c.label}
-                      className="rounded-2xl border p-2.5 text-center"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                    >
-                      <div className="text-[10px] font-semibold" style={{ color: 'var(--text3)' }}>
-                        {c.label}
-                      </div>
-                      <div className="text-base font-bold mt-0.5">{c.val.toFixed(1)}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div
-                  className="rounded-2xl p-3.5 border text-xs leading-relaxed space-y-1.5"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Left: Speaking Prompt, Toolkit & Recorder */}
+            <div
+              className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
                 >
-                  <div className="font-bold text-[11px]" style={{ color: 'var(--teal-text)' }}>
-                    Nhận xét trực tiếp của Cô My:
-                  </div>
-                  <p>{stripSpeechMarkup(spResult.mentorReplyVi)}</p>
+                  {customSpQuestion ? 'Câu hỏi nối tiếp từ Giám khảo' : currentSp.partLabel}
+                </span>
+                <span className="text-[11px] font-medium inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
+                  <Clock className="w-3 h-3" />
+                  Gợi ý nói ~{currentSp.targetSec}s
+                </span>
+              </div>
+
+              <div className="rounded-2xl p-4 border space-y-2" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-serif-display text-base font-semibold leading-snug">
+                    &ldquo;{activeSpQuestion}&rdquo;
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakingVoice ? stopVoice() : playEnglishPrompt(activeSpQuestion)
+                    }
+                    className="p-2 rounded-xl border shrink-0 cursor-pointer hover:opacity-85"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+                    title={speakingVoice ? 'Dừng đọc' : 'Nghe câu hỏi tiếng Anh'}
+                    aria-label="Nghe câu hỏi Speaking"
+                  >
+                    {speakingVoice ? (
+                      <Square className="w-3.5 h-3.5 fill-current" style={{ color: '#DC2626' }} />
+                    ) : (
+                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
+                    )}
+                  </button>
                 </div>
-
-                {spResult.pronunciationTipsVi.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
-                      Điểm phát âm &amp; ngữ điệu cần chỉnh ngay:
-                    </div>
-                    <ul className="space-y-1 text-xs" style={{ color: 'var(--text2)' }}>
-                      {spResult.pronunciationTipsVi.map((tip, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
-                          <span>{stripSpeechMarkup(tip)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                {!customSpQuestion && currentSp.cuePoints && (
+                  <ul className="list-disc pl-5 text-xs space-y-1 pt-1" style={{ color: 'var(--text2)' }}>
+                    {currentSp.cuePoints.map((pt) => (
+                      <li key={pt}>{pt}</li>
+                    ))}
+                  </ul>
                 )}
+              </div>
 
-                {spResult.band8Upgrade && (
-                  <div
-                    className="rounded-2xl p-3.5 border space-y-1.5"
-                    style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
-                        Phiên bản nâng cấp Band 8.0+ (giữ đúng ý của bạn):
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => playEnglishPrompt(spResult.band8Upgrade)}
-                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--card)',
-                          borderColor: 'var(--border)',
-                          color: 'var(--teal-text)',
-                        }}
-                      >
-                        <Volume2 className="w-3 h-3" />
-                        Nghe mẫu
-                      </button>
-                    </div>
-                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
-                      {stripSpeechMarkup(spResult.band8Upgrade)}
-                    </p>
+              {/* Study Toolkit: Outline / Band 7.5+ Vocab / Hidden Sample */}
+              {renderStudyHelperCard(
+                currentSp.outlineVi,
+                currentSp.bandVocab,
+                currentSp.sampleAnswer,
+                'IELTS Speaking · Cụm từ Band 7.5+'
+              )}
+
+              {/* Voice Recorder */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void toggleSpeakingRecord()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer transition-transform active:scale-95"
+                  style={{ backgroundColor: isRecording ? '#DC2626' : 'var(--accent)' }}
+                >
+                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {isRecording
+                    ? `Đang thu âm (${recordSec}s) · Bấm dừng`
+                    : recordedBlob
+                      ? 'Thu âm lại'
+                      : 'Bấm Micro trả lời'}
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="sw-sp-grade-btn"
+                  disabled={spLoading || isRecording || (!recordedBlob && !spDraftText.trim())}
+                  onClick={() => void handleEvaluateSpeaking()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
+                  style={{ backgroundColor: '#1E5648' }}
+                >
+                  {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
+                  {spLoading ? 'Cô My đang chấm...' : 'Gửi Cô My chấm Band'}
+                </button>
+              </div>
+
+              {recordedUrl && (
+                <div className="rounded-2xl p-3 border space-y-1.5" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}>
+                  <div className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
+                    Bản thu âm của bạn ({recordSec}s) — Cô My sẽ nghe trực tiếp file này:
                   </div>
-                )}
+                  <audio controls src={recordedUrl} className="w-full h-9" />
+                </div>
+              )}
 
-                {spResult.followUpQuestion && (
-                  <div
-                    className="rounded-2xl p-3 border flex items-center justify-between gap-3"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  >
-                    <div className="text-xs min-w-0">
-                      <span className="font-bold block text-[11px]" style={{ color: 'var(--accent-text)' }}>
-                        Câu hỏi nối tiếp từ Giám khảo:
-                      </span>
-                      <span>{stripSpeechMarkup(spResult.followUpQuestion)}</span>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold block" style={{ color: 'var(--text3)' }}>
+                  Hoặc gõ câu trả lời tiếng Anh (nếu đang ở nơi không tiện nói to):
+                </label>
+                <textarea
+                  rows={3}
+                  data-testid="sw-sp-draft-input"
+                  value={spDraftText}
+                  onChange={(e) => setSpDraftText(e.target.value)}
+                  placeholder="Gõ nháp ý tưởng hoặc câu trả lời tiếng Anh..."
+                  className="w-full rounded-2xl border p-3 text-xs leading-relaxed outline-none resize-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </div>
+            </div>
+
+            {/* Right: Cô My Speaking Band Scorecard & Feedback */}
+            <div
+              className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              {!spResult ? (
+                <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2.5">
+                  <GraduationCap className="w-9 h-9" style={{ color: 'var(--teal-text)' }} />
+                  <div className="font-serif-display font-bold text-base">
+                    Bảng chấm chuẩn 4 tiêu chí IELTS Speaking
+                  </div>
+                  <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    Xem nhanh <strong>Dàn ý gợi ý</strong> &amp; cụm từ Band 7.5+ bên trái, rồi bấm <strong>Micro</strong> trả lời trong 30–120 giây. Cô My sẽ chấm đủ 4 tiêu chí, đọc nhận xét và lưu tự động vào <strong>Lịch sử</strong>.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4" data-testid="sw-sp-scorecard">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
+                        Điểm ước lượng IELTS Speaking
+                      </div>
+                      <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
+                        Band {spResult.estimatedBand.toFixed(1)}
+                      </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setCustomSpQuestion(spResult.followUpQuestion);
-                        setSpResult(null);
-                        setRecordedBlob(null);
-                        setRecordedUrl(null);
-                        setSpDraftText('');
-                        playEnglishPrompt(spResult.followUpQuestion);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      onClick={() => toggleCoachFeedbackVoice(spResult.mentorReplyVi)}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--teal-text)' }}
                     >
-                      <RefreshCw className="w-3 h-3" />
-                      Trả lời tiếp
+                      {coachSpeaking ? <Square className="w-3 h-3 fill-current text-red-600" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {coachSpeaking ? 'Dừng giọng Cô My' : 'Nghe Cô My nhận xét'}
                     </button>
                   </div>
-                )}
-              </div>
-            )}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { label: 'Fluency', vi: 'Độ trôi chảy', val: spResult.criteria.fluency },
+                      { label: 'Lexical', vi: 'Từ vựng', val: spResult.criteria.lexical },
+                      { label: 'Grammar', vi: 'Ngữ pháp', val: spResult.criteria.grammar },
+                      { label: 'Pronunciation', vi: 'Phát âm', val: spResult.criteria.pronunciation },
+                    ].map((c) => (
+                      <div
+                        key={c.label}
+                        className="rounded-2xl border p-2.5 text-center"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-[10px] font-bold" style={{ color: 'var(--text2)' }}>
+                          {c.label}
+                        </div>
+                        <div className="text-[9.5px]" style={{ color: 'var(--text3)' }}>
+                          {c.vi}
+                        </div>
+                        <div className="text-base font-bold mt-0.5 tabular-nums">{c.val.toFixed(1)}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div
+                    className="rounded-2xl p-3.5 border text-xs leading-relaxed space-y-1.5"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="font-bold text-[11px]" style={{ color: 'var(--teal-text)' }}>
+                      Nhận xét trực tiếp của Cô My:
+                    </div>
+                    <p>{stripSpeechMarkup(spResult.mentorReplyVi)}</p>
+                  </div>
+
+                  {spResult.pronunciationTipsVi.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
+                        Điểm phát âm &amp; ngữ điệu cần chỉnh ngay:
+                      </div>
+                      <ul className="space-y-1 text-xs" style={{ color: 'var(--text2)' }}>
+                        {spResult.pronunciationTipsVi.map((tip, i) => (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent-text)' }} />
+                            <span>{stripSpeechMarkup(tip)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {spResult.band8Upgrade && (
+                    <div
+                      className="rounded-2xl p-3.5 border space-y-1.5"
+                      style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
+                          Phiên bản nâng cấp Band 8.0+ (giữ đúng ý của bạn):
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => playEnglishPrompt(spResult.band8Upgrade)}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--teal-text)',
+                          }}
+                        >
+                          <Volume2 className="w-3 h-3" />
+                          Nghe mẫu
+                        </button>
+                      </div>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
+                        {stripSpeechMarkup(spResult.band8Upgrade)}
+                      </p>
+                    </div>
+                  )}
+
+                  {spResult.followUpQuestion && (
+                    <div
+                      className="rounded-2xl p-3 border flex items-center justify-between gap-3"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="text-xs min-w-0">
+                        <span className="font-bold block text-[11px]" style={{ color: 'var(--accent-text)' }}>
+                          Câu hỏi nối tiếp từ Giám khảo:
+                        </span>
+                        <span>{stripSpeechMarkup(spResult.followUpQuestion)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomSpQuestion(spResult.followUpQuestion);
+                          setSpResult(null);
+                          setRecordedBlob(null);
+                          setRecordedUrl(null);
+                          setSpDraftText('');
+                          playEnglishPrompt(spResult.followUpQuestion);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Trả lời tiếp
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left: Writing Prompt & Editor */}
+      )}
+
+      {/* ═══ TAB 2: WRITING (12 PROMPTS) ═══ */}
+      {tab === 'writing' && (
+        <div className="space-y-4">
+          {/* Writing Task Filter & Horizontal Prompt Picker */}
           <div
-            className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+            className="rounded-2xl border p-3.5 space-y-2.5"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
-              >
-                {currentWr.taskLabel}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {WRITING_PROMPTS.map((item, i) => (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {WRITING_TASK_FILTERS.map((f) => {
+                  const active = wrTaskFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      data-testid={`sw-wr-filter-${f.id}`}
+                      onClick={() => {
+                        setWrTaskFilter(f.id);
+                        const nextList =
+                          f.id === 'all'
+                            ? WRITING_PROMPTS
+                            : WRITING_PROMPTS.filter((p) => p.taskGroup === f.id);
+                        if (nextList[0] && !nextList.some((p) => p.id === wrId)) {
+                          handleSelectWritingPrompt(nextList[0].id);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer"
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        color: active ? '#fff' : 'var(--text2)',
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Đề Writing trước"
+                  disabled={wrCurrentIdx <= 0}
+                  onClick={() => {
+                    if (wrCurrentIdx > 0) handleSelectWritingPrompt(filteredWrPrompts[wrCurrentIdx - 1].id);
+                  }}
+                  className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[11px] font-semibold tabular-nums px-1.5" style={{ color: 'var(--text3)' }}>
+                  {Math.max(1, wrCurrentIdx + 1)}/{filteredWrPrompts.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Đề Writing tiếp"
+                  disabled={wrCurrentIdx >= filteredWrPrompts.length - 1}
+                  onClick={() => {
+                    if (wrCurrentIdx < filteredWrPrompts.length - 1) {
+                      handleSelectWritingPrompt(filteredWrPrompts[wrCurrentIdx + 1].id);
+                    }
+                  }}
+                  className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {filteredWrPrompts.map((item, idx) => {
+                const active = currentWr.id === item.id;
+                return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      setWrIdx(i);
-                      setWrResult(null);
-                    }}
-                    className="w-7 h-7 rounded-lg text-xs font-bold border cursor-pointer"
+                    data-testid={`sw-wr-prompt-${item.id}`}
+                    onClick={() => handleSelectWritingPrompt(item.id)}
+                    className="px-3 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: wrIdx === i ? 'var(--accent)' : 'var(--bg)',
-                      color: wrIdx === i ? '#fff' : 'var(--text2)',
-                      borderColor: 'var(--border)',
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? 'var(--accent-text)' : 'var(--text2)',
                     }}
                   >
-                    {i + 1}
+                    <span className="font-bold mr-1">#{idx + 1}</span>
+                    {item.topic}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Left: Writing Prompt, Toolkit & Editor */}
             <div
-              className="rounded-2xl p-4 border text-xs sm:text-sm font-medium leading-relaxed"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              {currentWr.prompt}
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                <span>Bài viết tiếng Anh của bạn:</span>
-                <span className="font-bold">
-                  {essayWordCount} / {currentWr.targetWords} từ khuyến nghị
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'rgba(30,86,72,0.12)', color: 'var(--teal-text)' }}
+                >
+                  {currentWr.taskLabel}
+                </span>
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
+                  Tối thiểu {currentWr.targetWords} từ
                 </span>
               </div>
-              <textarea
-                rows={11}
-                value={essay}
-                onChange={(e) => setEssay(e.target.value)}
-                placeholder="Viết bài luận (hoặc 1 đoạn thân bài để Cô My sửa chi tiết)..."
-                className="w-full rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed outline-none"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              />
+
+              <div
+                className="rounded-2xl p-4 border text-xs sm:text-sm font-medium leading-relaxed"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                {currentWr.prompt}
+              </div>
+
+              {/* Study Toolkit: Outline / Band 7.5+ Vocab / Hidden Sample */}
+              {renderStudyHelperCard(
+                currentWr.outlineVi,
+                currentWr.bandVocab,
+                currentWr.sampleAnswer,
+                'IELTS Writing · Cụm từ Band 7.5+'
+              )}
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
+                  <span>Bài viết tiếng Anh của bạn:</span>
+                  <span
+                    className="font-bold tabular-nums"
+                    style={{
+                      color: essayWordCount >= currentWr.targetWords ? 'var(--green-text)' : 'var(--text2)',
+                    }}
+                  >
+                    {essayWordCount} / {currentWr.targetWords} từ khuyến nghị
+                  </span>
+                </div>
+                <textarea
+                  rows={9}
+                  data-testid="sw-wr-essay-input"
+                  value={essay}
+                  onChange={(e) => setEssay(e.target.value)}
+                  placeholder="Viết bài luận (hoặc 1 đoạn thân bài để Cô My sửa chi tiết từng câu)..."
+                  className="w-full rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed outline-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </div>
+
+              <button
+                type="button"
+                data-testid="sw-wr-grade-btn"
+                disabled={wrLoading || essayWordCount < 15}
+                onClick={() => void handleEvaluateWriting()}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GraduationCap className="w-4 h-4" />}
+                {wrLoading ? 'Cô My đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Cô My'}
+              </button>
             </div>
 
-            <button
-              type="button"
-              disabled={wrLoading || essayWordCount < 15}
-              onClick={() => void handleEvaluateWriting()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
-              style={{ backgroundColor: 'var(--accent)' }}
+            {/* Right: Writing Scorecard & Line-by-line Fixes */}
+            <div
+              className="lg:col-span-6 rounded-3xl border p-5 space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GraduationCap className="w-4 h-4" />}
-              {wrLoading ? 'Cô My đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Cô My'}
-            </button>
+              {!wrResult ? (
+                <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2.5">
+                  <PenTool className="w-9 h-9" style={{ color: 'var(--teal-text)' }} />
+                  <div className="font-serif-display font-bold text-base">
+                    Bảng chấm chuẩn 4 tiêu chí IELTS Writing
+                  </div>
+                  <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    Xem <strong>Dàn ý gợi ý</strong>, lưu cụm từ Band 7.5+ rồi viết thử ít nhất 15 từ. Cô My sẽ chấm đủ 4 tiêu chí (TR, CC, LR, GRA), gạch đỏ lỗi sai → nâng cấp xanh từng câu và lưu vào <strong>Lịch sử</strong>.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4" data-testid="sw-wr-scorecard">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
+                        Điểm ước lượng IELTS Writing ({wrResult.wordCount} từ)
+                      </div>
+                      <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
+                        Band {wrResult.estimatedBand.toFixed(1)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleCoachFeedbackVoice(wrResult.mentorReplyVi)}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--teal-text)' }}
+                    >
+                      {coachSpeaking ? <Square className="w-3 h-3 fill-current text-red-600" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {coachSpeaking ? 'Dừng giọng Cô My' : 'Nghe Cô My nhận xét'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { label: 'Task Resp.', vi: 'Đáp ứng đề', val: wrResult.criteria.taskResponse },
+                      { label: 'Coherence', vi: 'Mạch lạc', val: wrResult.criteria.coherence },
+                      { label: 'Lexical', vi: 'Từ vựng', val: wrResult.criteria.lexical },
+                      { label: 'Grammar', vi: 'Ngữ pháp', val: wrResult.criteria.grammar },
+                    ].map((c) => (
+                      <div
+                        key={c.label}
+                        className="rounded-2xl border p-2.5 text-center"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-[10px] font-bold" style={{ color: 'var(--text2)' }}>
+                          {c.label}
+                        </div>
+                        <div className="text-[9.5px]" style={{ color: 'var(--text3)' }}>
+                          {c.vi}
+                        </div>
+                        <div className="text-base font-bold mt-0.5 tabular-nums">{c.val.toFixed(1)}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div
+                    className="rounded-2xl p-3.5 border text-xs leading-relaxed"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="font-bold text-[11px] mb-1" style={{ color: 'var(--teal-text)' }}>
+                      Nhận xét tổng quan của Cô My:
+                    </div>
+                    {stripSpeechMarkup(wrResult.mentorReplyVi)}
+                  </div>
+
+                  {wrResult.fixes.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
+                        Sửa trực tiếp từng câu (Gốc gạch đỏ → Nâng cấp màu xanh):
+                      </div>
+                      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        {wrResult.fixes.map((fix, i) => (
+                          <div
+                            key={i}
+                            className="rounded-2xl border p-3 text-xs space-y-1"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                          >
+                            <div className="line-through opacity-80" style={{ color: 'var(--red-text)' }}>
+                              {stripSpeechMarkup(fix.original)}
+                            </div>
+                            <div className="font-semibold" style={{ color: 'var(--green-text)' }}>
+                              → {stripSpeechMarkup(fix.upgraded)}
+                            </div>
+                            <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                              {stripSpeechMarkup(fix.reasonVi)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {wrResult.band8SampleParagraph && (
+                    <div
+                      className="rounded-2xl p-3.5 border space-y-1"
+                      style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
+                    >
+                      <div className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
+                        Đoạn mẫu nâng cấp Band 8.0+:
+                      </div>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
+                        {stripSpeechMarkup(wrResult.band8SampleParagraph)}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ TAB 3: GRADING HISTORY ═══ */}
+      {tab === 'history' && (
+        <div
+          data-testid="sw-history-panel"
+          className="rounded-3xl border p-5 space-y-4"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif-display text-lg font-bold">
+                Lịch sử bài Speaking &amp; Writing đã chấm
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                Đối chiếu điểm Band tăng dần qua các tuần và mở xem lại từng lỗi Cô My đã sửa.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {[
+                { id: 'all' as const, label: `Tất cả (${swGradingHistory.length})` },
+                {
+                  id: 'speaking' as const,
+                  label: `Speaking (${swGradingHistory.filter((x) => x.skill === 'speaking').length})`,
+                },
+                {
+                  id: 'writing' as const,
+                  label: `Writing (${swGradingHistory.filter((x) => x.skill === 'writing').length})`,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setHistoryFilter(f.id)}
+                  className="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
+                  style={{
+                    backgroundColor: historyFilter === f.id ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: historyFilter === f.id ? 'var(--accent)' : 'var(--border)',
+                    color: historyFilter === f.id ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Right: Writing Scorecard & Line-by-line Fixes */}
-          <div
-            className="lg:col-span-6 rounded-2xl border p-5 space-y-4"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {!wrResult ? (
-              <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <PenTool className="w-8 h-8" style={{ color: 'var(--teal-text)' }} />
-                <div className="font-serif-display font-bold text-base">
-                  Phòng chấm &amp; nâng cấp IELTS Writing 1-1
-                </div>
-                <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Viết thử 1 đoạn hoặc nguyên bài ở khung bên trái. Cô My sẽ chấm 4 tiêu chí (TR, CC, LR, GRA), chỉ từng câu lỗi kèm bản sửa Band 8.0+ và giải thích chi tiết từng lỗi diễn đạt.
-                </p>
+          {filteredHistory.length === 0 ? (
+            <div className="rounded-2xl border border-dashed p-10 text-center space-y-2" style={{ borderColor: 'var(--border2)', backgroundColor: 'var(--bg)' }}>
+              <History className="w-8 h-8 mx-auto opacity-40" />
+              <p className="text-sm font-semibold">Chưa có bài Speaking / Writing nào được chấm</p>
+              <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text3)' }}>
+                Hãy thử làm 1 đề Speaking hoặc Writing rồi gửi Cô My chấm Band — kết quả 4 tiêu chí sẽ tự động lưu tại đây để bạn theo dõi tiến bộ.
+              </p>
+              <div className="flex items-center justify-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setTab('speaking')}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Luyện Speaking ngay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('writing')}
+                  className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
+                >
+                  Luyện Writing ngay
+                </button>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
-                      Điểm ước lượng IELTS Writing ({wrResult.wordCount} từ)
-                    </div>
-                    <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
-                      Band {wrResult.estimatedBand.toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { label: 'Task Resp.', val: wrResult.criteria.taskResponse },
-                    { label: 'Coherence', val: wrResult.criteria.coherence },
-                    { label: 'Lexical', val: wrResult.criteria.lexical },
-                    { label: 'Grammar', val: wrResult.criteria.grammar },
-                  ].map((c) => (
-                    <div
-                      key={c.label}
-                      className="rounded-2xl border p-2.5 text-center"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                    >
-                      <div className="text-[10px] font-semibold" style={{ color: 'var(--text3)' }}>
-                        {c.label}
-                      </div>
-                      <div className="text-base font-bold mt-0.5">{c.val.toFixed(1)}</div>
-                    </div>
-                  ))}
-                </div>
-
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredHistory.map((item) => (
                 <div
-                  className="rounded-2xl p-3.5 border text-xs leading-relaxed"
+                  key={item.id}
+                  data-testid={`sw-history-item-${item.id}`}
+                  className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 >
-                  <div className="font-bold text-[11px] mb-1" style={{ color: 'var(--teal-text)' }}>
-                    Nhận xét tổng quan của Cô My:
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            item.skill === 'speaking' ? 'var(--accent-soft)' : 'rgba(30,86,72,0.12)',
+                          color: item.skill === 'speaking' ? 'var(--accent-text)' : 'var(--teal-text)',
+                        }}
+                      >
+                        {item.skill === 'speaking' ? 'Speaking' : 'Writing'} · {item.taskLabel}
+                      </span>
+                      <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        {new Date(item.createdAt).toLocaleString('vi-VN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <div className="font-serif-display font-semibold text-sm truncate">
+                      {item.topic}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: 'var(--text2)' }}>
+                      <span>{item.criteria.c1Label}: <strong>{item.criteria.c1.toFixed(1)}</strong></span>
+                      <span>·</span>
+                      <span>{item.criteria.c2Label}: <strong>{item.criteria.c2.toFixed(1)}</strong></span>
+                      <span>·</span>
+                      <span>{item.criteria.c3Label}: <strong>{item.criteria.c3.toFixed(1)}</strong></span>
+                      <span>·</span>
+                      <span>{item.criteria.c4Label}: <strong>{item.criteria.c4.toFixed(1)}</strong></span>
+                    </div>
                   </div>
-                  {stripSpeechMarkup(wrResult.mentorReplyVi)}
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div
+                      className="px-3 py-1.5 rounded-xl text-center"
+                      style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                    >
+                      <div className="text-[10px] font-semibold">Overall</div>
+                      <div className="text-base font-bold leading-none tabular-nums">
+                        {item.estimatedBand.toFixed(1)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenHistoryItem(item)}
+                      className="px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--accent-text)',
+                      }}
+                    >
+                      Xem lại bài
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Xóa lịch sử bài ${item.topic}`}
+                      onClick={() => {
+                        deleteSwGradingAttempt(item.id);
+                        showToast('Đã xóa bài khỏi lịch sử.', 'default');
+                      }}
+                      className="p-2 rounded-xl border cursor-pointer hover:text-red-600"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-
-                {wrResult.fixes.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold" style={{ color: 'var(--text2)' }}>
-                      Sửa trực tiếp từng câu (Gốc → Band 8.0+):
-                    </div>
-                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                      {wrResult.fixes.map((fix, i) => (
-                        <div
-                          key={i}
-                          className="rounded-2xl border p-3 text-xs space-y-1"
-                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                        >
-                          <div className="line-through opacity-75" style={{ color: 'var(--red-text)' }}>
-                            {stripSpeechMarkup(fix.original)}
-                          </div>
-                          <div className="font-semibold" style={{ color: 'var(--green-text)' }}>
-                            → {stripSpeechMarkup(fix.upgraded)}
-                          </div>
-                          <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                            {stripSpeechMarkup(fix.reasonVi)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {wrResult.band8SampleParagraph && (
-                  <div
-                    className="rounded-2xl p-3.5 border space-y-1"
-                    style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
-                  >
-                    <div className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
-                      Đoạn mẫu nâng cấp Band 8.0+:
-                    </div>
-                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
-                      {stripSpeechMarkup(wrResult.band8SampleParagraph)}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -6,6 +6,23 @@
 
 ---
 
+## Đợt 10 / 30 (Hoàn Tất Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Nâng Cấp Phòng Luyện Speaking & Writing (24 Đề Thực Chiến, Dàn Ý, Từ Band 7.5+ & Lịch Sử Chấm)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Mở rộng kho đề Phòng luyện Speaking & Writing từ 7 đề lên trọn vẹn **24 đề chuẩn thi IELTS** (`src/lib/sw-speaking-prompts.ts`, `src/lib/sw-writing-prompts.ts`, `src/lib/speaking-writing-prompts.ts`):
+    - **12 đề IELTS Speaking:** 4 đề Part 1 · 4 đề Part 2 Cue Card (đủ 4 gợi ý chuẩn thi) · 4 đề Part 3 Thảo luận chuyên sâu.
+    - **12 đề IELTS Writing:** 4 đề Task 1 Academic (Biểu đồ đường · Biểu đồ cột · Bảng số liệu · Quy trình tái chế) · 8 đề Task 2 phủ đủ **4 dạng luận chính thức** (*Opinion · Discussion · Advantages/Disadvantages · Problem/Solution*).
+  - [x] Trang bị **Bộ công cụ tự luyện 3 thẻ** ngay dưới từng đề (trong [`SpeakingWritingStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/SpeakingWritingStudio.tsx)): **Dàn ý gợi ý** từng bước bằng tiếng Việt, **8 cụm từ Band 7.5+** (192 cụm toàn kho, đủ IPA/nghĩa/loa đọc & **lưu 1 chạm vào FSRS**), và **Bài mẫu Band 8.0 (ẩn mặc định)** có nút mở xem & đọc tiếng Anh.
+  - [x] Chuẩn hóa **Bảng chấm 4 tiêu chí chính thức** (kèm phụ đề tiếng Việt rõ ràng), nút **Nghe Cô My nhận xét** bằng giọng Cô My (`gemini-aoede-co-my` / `hoaimy_vi`), hiển thị sửa từng câu (*gốc gạch đỏ → nâng cấp màu xanh*), và lưu bền bỉ **Lịch sử bài Speaking & Writing đã chấm (`swGradingHistory`)** vào Zustand Store & Backup Sync ([`src/types/wordnest.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/types/wordnest.ts), [`src/store/useWordNestStore.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/store/useWordNestStore.ts)) kèm nút *"Xem lại bài"* mở lại trọn vẹn nhận xét cũ.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/sw-prompt-types.ts`, `src/lib/sw-speaking-prompts.ts`, `src/lib/sw-writing-prompts.ts`, `src/lib/speaking-writing-prompts.ts`, `src/components/exam/SpeakingWritingStudio.tsx`, `src/types/wordnest.ts`, `src/store/useWordNestStore.ts`, `tests/phase10-speaking-writing-studio.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **199/199 PASS** (kiểm chứng đủ 24 đề, 192 cụm từ Band 7.5+ chuẩn IPA/nghĩa/ví dụ, đủ 4 dạng Task 2 & Part 1–2–3).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`) + **Test Live API chấm thật (`POST /api/tutor-companion 200` trong 2.8s)**: lọc đủ 12 Speaking / 12 Writing, lưu 1 chạm 8 cụm từ vào FSRS (`Đã có đủ 8 cụm`), mở bài mẫu ẩn, gửi bài luận chấm thật trả về **Band 6.5 (4 tiêu chí + sửa câu đỏ→xanh + đoạn nâng cấp 8.0+)** và tự lưu vào tab **Lịch sử (1)**, soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 11 / 30 (Mở đầu Chương 3 — Kho Đề Thực Chiến Độc Quyền & Phòng Thi 10/10):**
+  - Đã hoàn tất trọn vẹn **Chương 2 (Đợt 6 → Đợt 10)** — đạt 10/30 đợt (1/3 lộ trình!). Đợi Chủ dự án duyệt ĐẠT Đợt 10 rồi mở đầu **Chương 3 — Đợt 11**: Xây dựng **Phòng thi chống mất bài (tự lưu nháp từng cú bấm đáp án + khôi phục khi F5/rớt mạng)**, tối ưu **Audio di động iOS/Android** (mở khóa chạm đầu + tốc độ `0.8x / 1.0x / 1.2x` + chống phát chồng), hoàn thiện **Chữa bài 2 tầng** (lời giải tĩnh 0đ → nút hỏi sâu Cô My) và gắn nút **Báo lỗi câu hỏi** ở góc mỗi câu.
+
+---
+
 ## Đợt 9 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Tái Cấu Trúc Kho Nghe Video Theo Lộ Trình & Hoàn Thiện Luyện Nói Nhại (Shadowing)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Xây dựng động cơ lọc & gợi ý bài nghe theo lộ trình [`src/lib/dictation-recommendations.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/dictation-recommendations.ts): kiểm tra toàn vẹn 18/18 tệp phụ đề JSON trong `public/lessons/*.json`, chuẩn hóa 3 bộ lọc thuần học tập (**Trình độ:** `A2 Mất gốc · B1–B2 Trung cấp · C1 Học thuật`; **Thời lượng:** `Ngắn ≤ 5p · Vừa 5–10p · Dài > 10p`; **Chủ đề học tập**) và dọn sạch các nhãn/bộ lọc kiểu YouTube giải trí (`Tỷ views`, `Siêu hot`, `Lượt xem YouTube`, `MrBeast`).
