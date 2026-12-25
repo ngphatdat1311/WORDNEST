@@ -1,0 +1,405 @@
+{
+  "id": "toeic-11-manufacturing-tech",
+  "words": [
+    {
+      "word": "blueprint",
+      "phonetic": "/ˈbluː.prɪnt/",
+      "meaning": "bản vẽ thiết kế kỹ thuật",
+      "example": "Engineers reviewed the updated blueprint before construction.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "prototype",
+      "phonetic": "/ˈprəʊ.tə.taɪp/",
+      "meaning": "mẫu thử nghiệm đầu tiên",
+      "example": "We tested the clickable prototype with twenty students.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "assembly line",
+      "phonetic": "/əˈsem.bli laɪn/",
+      "meaning": "dây chuyền lắp ráp",
+      "example": "Automated sensors check every unit on the assembly line.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "component",
+      "phonetic": "/kəmˈpəʊ.nənt/",
+      "meaning": "linh kiện, thành phần cấu tạo",
+      "example": "Each hardware component undergoes strict heat testing.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "defect",
+      "phonetic": "/ˈdiː.fekt/",
+      "meaning": "khuyết tật, lỗi sản xuất",
+      "example": "Quality control caught the minor defect before shipping.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "malfunction",
+      "phonetic": "/ˌmælˈfʌŋk.ʃən/",
+      "meaning": "sự trục trặc, hỏng hóc máy móc",
+      "example": "Report any equipment malfunction to maintenance immediately.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "calibrate",
+      "phonetic": "/ˈkæl.ɪ.breɪt/",
+      "meaning": "hiệu chuẩn (thiết bị đo)",
+      "example": "Technicians calibrate lab instruments every six months.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "specification",
+      "phonetic": "/ˌspes.ɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "thông số kỹ thuật chi tiết",
+      "example": "Verify voltage specifications before plugging in the machine.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "machinery",
+      "phonetic": "/məˈʃiː.nər.i/",
+      "meaning": "máy móc thiết bị công nghiệp",
+      "example": "Wear protective goggles around heavy machinery.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "contractor site",
+      "phonetic": "/kənˈtræk.tər saɪt/",
+      "meaning": "công trường thi công",
+      "example": "Hard hats are mandatory across the contractor site.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "scaffolding",
+      "phonetic": "/ˈskæf.əl.dɪŋ/",
+      "meaning": "giàn giáo xây dựng",
+      "example": "Workers erected scaffolding along the east facade.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "concrete",
+      "phonetic": "/ˈkɒŋ.kriːt/",
+      "meaning": "bê tông; cụ thể",
+      "example": "The new bridge uses reinforced steel and concrete.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "architect",
+      "phonetic": "/ˈɑː.kɪ.tekt/",
+      "meaning": "kiến trúc sư",
+      "example": "The architect designed a sunlit courtyard for the library.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "structural",
+      "phonetic": "/ˈstrʌk.tʃər.əl/",
+      "meaning": "thuộc kết cấu công trình",
+      "example": "Inspectors verified the building’s structural safety.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "ventilation",
+      "phonetic": "/ˌven.tɪˈleɪ.ʃən/",
+      "meaning": "hệ thống thông gió",
+      "example": "Good ventilation keeps study halls fresh all afternoon.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "wiring",
+      "phonetic": "/ˈwaɪə.rɪŋ/",
+      "meaning": "hệ thống dây điện",
+      "example": "Electricians upgraded the office wiring over the weekend.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "plumbing",
+      "phonetic": "/ˈplʌm.ɪŋ/",
+      "meaning": "hệ thống ống nước",
+      "example": "The plumbing leak on floor three was fixed in an hour.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "outage",
+      "phonetic": "/ˈaʊ.tɪdʒ/",
+      "meaning": "sự mất điện / gián đoạn dịch vụ",
+      "example": "Cloudflare Workers help prevent server outages.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "backup power",
+      "phonetic": "/ˈbæk.ʌp ˈpaʊ.ər/",
+      "meaning": "nguồn điện dự phòng",
+      "example": "The hospital switches seamlessly to backup power.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "solar panel",
+      "phonetic": "/ˈsəʊ.lər ˈpæn.əl/",
+      "meaning": "tấm pin năng lượng mặt trời",
+      "example": "Rooftop solar panels lowered electricity bills by 30%.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "automation",
+      "phonetic": "/ˌɔː.təˈmeɪ.ʃən/",
+      "meaning": "sự tự động hóa",
+      "example": "Payment automation saves hours of manual checking.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "algorithm",
+      "phonetic": "/ˈæl.ɡə.rɪ.ðəm/",
+      "meaning": "thuật toán",
+      "example": "The FSRS v5 algorithm predicts when you are about to forget.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "server",
+      "phonetic": "/ˈsɜː.vər/",
+      "meaning": "máy chủ",
+      "example": "Edge servers deliver audio files in milliseconds.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "database",
+      "phonetic": "/ˈdeɪ.tə.beɪs/",
+      "meaning": "cơ sở dữ liệu",
+      "example": "Each learner’s history is stored safely in the database.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bandwidth",
+      "phonetic": "/ˈbænd.wɪdθ/",
+      "meaning": "băng thông mạng",
+      "example": "Cloudflare R2 provides free bandwidth for audio streaming.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "latency",
+      "phonetic": "/ˈleɪ.tən.si/",
+      "meaning": "độ trễ phản hồi",
+      "example": "Low latency makes voice tutoring feel truly conversational.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "encryption",
+      "phonetic": "/ɪnˈkrɪp.ʃən/",
+      "meaning": "sự mã hóa bảo mật",
+      "example": "End-to-end encryption protects exported backup vaults.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "interface",
+      "phonetic": "/ˈɪn.tə.feɪs/",
+      "meaning": "giao diện người dùng",
+      "example": "A clean interface lets learners focus completely on study.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "compatible",
+      "phonetic": "/kəmˈpæt.ə.bəl/",
+      "meaning": "tương thích",
+      "example": "The web app is compatible with iPhone, Android, and laptops.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "troubleshoot",
+      "phonetic": "/ˈtrʌb.əl.ʃuːt/",
+      "meaning": "gỡ lỗi, xử lý sự cố kỹ thuật",
+      "example": "Our help center guides users to troubleshoot audio fast.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "patch",
+      "phonetic": "/pætʃ/",
+      "meaning": "bản vá lỗi phần mềm",
+      "example": "We deployed a quick patch to fix mobile scrolling.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "deploy",
+      "phonetic": "/dɪˈplɔɪ/",
+      "meaning": "triển khai phát hành hệ thống",
+      "example": "We deploy clean updates directly to app.wordnest.vn.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "scalable",
+      "phonetic": "/ˈskeɪ.lə.bəl/",
+      "meaning": "có khả năng mở rộng quy mô lớn",
+      "example": "Cloudflare D1 gives us a scalable multi-user foundation.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "robust",
+      "phonetic": "/rəʊˈbʌst/",
+      "meaning": "vững chắc, chịu tải tốt",
+      "example": "Automated tests guarantee a robust release every week.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "precision",
+      "phonetic": "/prɪˈsɪʒ.ən/",
+      "meaning": "độ chính xác cao",
+      "example": "Laser cutters shape metal parts with millimeter precision.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "output",
+      "phonetic": "/ˈaʊt.pʊt/",
+      "meaning": "sản lượng đầu ra",
+      "example": "Factory output rose twenty percent after upgrading tools.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "capacity",
+      "phonetic": "/kəˈpæs.ə.ti/",
+      "meaning": "công suất, sức chứa",
+      "example": "The plant is currently operating at full capacity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "raw material",
+      "phonetic": "/rɔː məˈtɪə.ri.əl/",
+      "meaning": "nguyên vật liệu thô",
+      "example": "Rising raw material prices affected furniture makers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "quality assurance",
+      "phonetic": "/ˈkwɒl.ə.ti əˈʃʊə.rəns/",
+      "meaning": "đảm bảo chất lượng (QA)",
+      "example": "Three-layer quality assurance verifies every exam question.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hazard",
+      "phonetic": "/ˈhæz.əd/",
+      "meaning": "mối nguy hiểm an toàn",
+      "example": "Clear floor walkways immediately to remove tripping hazards.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "protective gear",
+      "phonetic": "/prəˈtek.tɪv ɡɪər/",
+      "meaning": "đồ bảo hộ lao động",
+      "example": "All lab staff must wear protective gear while mixing.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "inspection",
+      "phonetic": "/ɪnˈspek.ʃən/",
+      "meaning": "cuộc kiểm định, thanh tra",
+      "example": "The new elevator passed its safety inspection today.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "overhaul",
+      "phonetic": "/ˈəʊ.və.hɔːl/",
+      "meaning": "đại tu, cải tổ toàn diện",
+      "example": "The UI overhaul made the study desk calm and readable.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "retrofit",
+      "phonetic": "/ˌret.rəʊˈfɪt/",
+      "meaning": "lắp đặt bổ sung nâng cấp",
+      "example": "Older buildings were retrofitted with energy-saving LEDs.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "fabricate",
+      "phonetic": "/ˈfæb.rɪ.keɪt/",
+      "meaning": "chế tạo, gia công",
+      "example": "Local workshops fabricate custom steel frames in a week.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "durable finish",
+      "phonetic": "/ˈdjʊə.rə.bəl ˈfɪn.ɪʃ/",
+      "meaning": "lớp phủ bề mặt bền chắc",
+      "example": "The oak table features a scratch-resistant durable finish.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "downtime",
+      "phonetic": "/ˈdaʊn.taɪm/",
+      "meaning": "thời gian ngừng hoạt động",
+      "example": "Scheduled updates run at 3 AM to minimize downtime.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ergonomic",
+      "phonetic": "/ˌɜː.ɡəˈnɒm.ɪk/",
+      "meaning": "công thái học (tốt cho tư thế)",
+      "example": "An ergonomic chair supports your back during two-hour mocks.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "sustainable design",
+      "phonetic": "/səˈsteɪ.nə.bəl dɪˈzaɪn/",
+      "meaning": "thiết kế bền vững",
+      "example": "Sustainable design reduces cooling costs by 25%.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "innovation",
+      "phonetic": "/ˌɪn.əˈveɪ.ʃən/",
+      "meaning": "sự đổi mới sáng tạo",
+      "example": "Practical innovation solves everyday pain points simply.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

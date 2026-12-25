@@ -1,0 +1,405 @@
+{
+  "id": "toeic-09-logistics-shipping",
+  "words": [
+    {
+      "word": "shipment",
+      "phonetic": "/ˈʃɪp.mənt/",
+      "meaning": "lô hàng vận chuyển",
+      "example": "The afternoon shipment left the warehouse on time.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "freight",
+      "phonetic": "/freɪt/",
+      "meaning": "hàng hóa vận tải nặng",
+      "example": "Ocean freight costs less than express air cargo.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cargo",
+      "phonetic": "/ˈkɑː.ɡəʊ/",
+      "meaning": "hàng hóa (trên tàu/máy bay)",
+      "example": "The cargo plane landed safely despite thick fog.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "courier",
+      "phonetic": "/ˈkʊr.i.ər/",
+      "meaning": "nhân viên / hãng giao hàng nhanh",
+      "example": "A local courier delivered the printed manuals by noon.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "warehouse",
+      "phonetic": "/ˈweə.haʊs/",
+      "meaning": "nhà kho",
+      "example": "Inventory is scanned automatically upon entering the warehouse.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "inventory",
+      "phonetic": "/ˈɪn.vən.tər.i/",
+      "meaning": "hàng tồn kho, kiểm kê kho",
+      "example": "Run a full inventory count on the last Friday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "dispatch",
+      "phonetic": "/dɪˈspætʃ/",
+      "meaning": "gửi đi, điều phối giao hàng",
+      "example": "Orders placed before two PM are dispatched the same day.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "transit",
+      "phonetic": "/ˈtræn.zɪt/",
+      "meaning": "đang trên đường vận chuyển",
+      "example": "Your parcel is currently in transit to Ho Chi Minh City.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "customs",
+      "phonetic": "/ˈkʌs.təmz/",
+      "meaning": "hải quan",
+      "example": "International parcels may spend two days clearing customs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "consignment",
+      "phonetic": "/kənˈsaɪn.mənt/",
+      "meaning": "lô hàng ký gửi",
+      "example": "Check the consignment label before signing.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "tracking number",
+      "phonetic": "/ˈtræk.ɪŋ ˈnʌm.bər/",
+      "meaning": "mã vận đơn theo dõi",
+      "example": "Use your tracking number to view live delivery updates.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "packaging",
+      "phonetic": "/ˈpæk.ɪ.dʒɪŋ/",
+      "meaning": "bao bì đóng gói",
+      "example": "Eco-friendly packaging reduces plastic waste significantly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fragile",
+      "phonetic": "/ˈfrædʒ.aɪl/",
+      "meaning": "dễ vỡ",
+      "example": "Stick a red fragile label on boxes containing glassware.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "pallet",
+      "phonetic": "/ˈpæl.ət/",
+      "meaning": "kệ gỗ kê hàng (pallet)",
+      "example": "Forklifts moved twelve pallets onto the loading truck.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "container",
+      "phonetic": "/kənˈteɪ.nər/",
+      "meaning": "thùng công-ten-nơ, hộp đựng",
+      "example": "Each steel container holds up to twenty tons.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "loading dock",
+      "phonetic": "/ˈləʊ.dɪŋ dɒk/",
+      "meaning": "bến bốc dỡ hàng",
+      "example": "Delivery vans should park strictly at the rear loading dock.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "forklift",
+      "phonetic": "/ˈfɔːk.lɪft/",
+      "meaning": "xe nâng hàng",
+      "example": "Only certified drivers may operate the warehouse forklift.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "carrier",
+      "phonetic": "/ˈkær.i.ər/",
+      "meaning": "đơn vị vận chuyển",
+      "example": "Compare delivery times across three express carriers.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "supplier",
+      "phonetic": "/səˈplaɪ.ər/",
+      "meaning": "nhà cung cấp",
+      "example": "Our main paper supplier guaranteed stable pricing.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "vendor",
+      "phonetic": "/ˈven.dər/",
+      "meaning": "nhà cung ứng / bên bán",
+      "example": "Select a reliable cloud vendor with 99.9% uptime.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "wholesale",
+      "phonetic": "/ˈhəʊl.seɪl/",
+      "meaning": "bán buôn, bán sỉ",
+      "example": "Buying notebooks at wholesale lowers student costs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "retail",
+      "phonetic": "/ˈriː.teɪl/",
+      "meaning": "bán lẻ",
+      "example": "Retail prices are typically double wholesale rates.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "distributor",
+      "phonetic": "/dɪˈstrɪb.jʊ.tər/",
+      "meaning": "nhà phân phối",
+      "example": "They became the exclusive distributor for northern campuses.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "procurement",
+      "phonetic": "/prəˈkjʊə.mənt/",
+      "meaning": "bộ phận thu mua",
+      "example": "The procurement team negotiates bulk hardware orders.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "restock",
+      "phonetic": "/ˌriːˈstɒk/",
+      "meaning": "nhập thêm hàng vào kho",
+      "example": "We will restock the sold-out study planners next Monday.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "shortage",
+      "phonetic": "/ˈʃɔː.tɪdʒ/",
+      "meaning": "sự thiếu hụt nguồn hàng",
+      "example": "A chip shortage delayed laptop shipments worldwide.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "backorder",
+      "phonetic": "/ˈbækˌɔː.dər/",
+      "meaning": "đơn hàng chờ nhập kho",
+      "example": "The blue headphones are currently on backorder.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fulfill",
+      "phonetic": "/fʊlˈfɪl/",
+      "meaning": "hoàn tất giao đơn hàng",
+      "example": "Digital licenses fulfill automatically in five seconds.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "barcode",
+      "phonetic": "/ˈbɑː.kəʊd/",
+      "meaning": "mã vạch sản phẩm",
+      "example": "Scan the barcode to update warehouse stock counts.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "manifest",
+      "phonetic": "/ˈmæn.ɪ.fest/",
+      "meaning": "bảng kê khai hàng hóa / danh mục",
+      "example": "The exam manifest tracks the latest catalog version.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "postage",
+      "phonetic": "/ˈpəʊ.stɪdʒ/",
+      "meaning": "cước phí bưu điện",
+      "example": "Free postage applies to orders over 300,000 VND.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "parcel",
+      "phonetic": "/ˈpɑː.səl/",
+      "meaning": "bưu kiện, gói hàng",
+      "example": "Please sign here to confirm receipt of the parcel.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "unload",
+      "phonetic": "/ʌnˈləʊd/",
+      "meaning": "dỡ hàng xuống xe",
+      "example": "Workers took thirty minutes to unload the morning truck.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "stow",
+      "phonetic": "/stəʊ/",
+      "meaning": "xếp gọn vào khoang",
+      "example": "Stow backpacks safely beneath the seat in front of you.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "route optimization",
+      "phonetic": "/ruːt ˌɒp.tɪ.maɪˈzeɪ.ʃən/",
+      "meaning": "tối ưu hóa tuyến giao hàng",
+      "example": "Route optimization cut fuel usage by eighteen percent.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "supply chain",
+      "phonetic": "/səˈplaɪ tʃeɪn/",
+      "meaning": "chuỗi cung ứng",
+      "example": "Strong supplier ties protect a resilient supply chain.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "lead time",
+      "phonetic": "/liːd taɪm/",
+      "meaning": "thời gian chờ giao hàng",
+      "example": "Allow a five-day lead time for custom printed banners.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "perishable",
+      "phonetic": "/ˈper.ɪ.ʃə.bəl/",
+      "meaning": "dễ hỏng (thực phẩm tươi)",
+      "example": "Perishable goods travel in refrigerated trucks.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "refrigerated",
+      "phonetic": "/rɪˈfrɪdʒ.ər.eɪ.tɪd/",
+      "meaning": "có làm lạnh, bảo quản lạnh",
+      "example": "Fresh milk requires refrigerated transport.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "crate",
+      "phonetic": "/kreɪt/",
+      "meaning": "thùng gỗ / nhựa đựng hàng",
+      "example": "Stack the plastic crates neatly along the wall.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "depot",
+      "phonetic": "/ˈdep.əʊ/",
+      "meaning": "kho trung chuyển, trạm xe",
+      "example": "All express parcels sort through the central depot.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fleet",
+      "phonetic": "/fliːt/",
+      "meaning": "đội xe vận tải",
+      "example": "The company upgraded half its fleet to electric vans.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "port",
+      "phonetic": "/pɔːt/",
+      "meaning": "cảng biển",
+      "example": "Hai Phong is a major international shipping port.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "vessel",
+      "phonetic": "/ˈves.əl/",
+      "meaning": "tàu thủy cỡ lớn",
+      "example": "The container vessel docked early Tuesday morning.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "clearance",
+      "phonetic": "/ˈklɪə.rəns/",
+      "meaning": "thông quan; xả kho",
+      "example": "Customs clearance was completed without delay.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "weigh",
+      "phonetic": "/weɪ/",
+      "meaning": "cân nặng",
+      "example": "Weigh your suitcase at home to avoid airport fees.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "dimension",
+      "phonetic": "/daɪˈmen.ʃən/",
+      "meaning": "kích thước (dài–rộng–cao)",
+      "example": "Verify box dimensions before printing the shipping label.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bulk",
+      "phonetic": "/bʌlk/",
+      "meaning": "số lượng lớn, hàng loạt",
+      "example": "Clubs receive special discounts on bulk seat orders.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "turnaround",
+      "phonetic": "/ˈtɜːn.ə.raʊnd/",
+      "meaning": "thời gian quay vòng xử lý",
+      "example": "Fast turnaround keeps partner organizations delighted.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "on schedule",
+      "phonetic": "/ɒn ˈʃed.juːl/",
+      "meaning": "đúng tiến độ kế hoạch",
+      "example": "Every phase of the launch roadmap is right on schedule.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

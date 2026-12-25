@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-04-toeic-collocations",
+  "words": [
+    {
+      "word": "meet a deadline",
+      "phonetic": "/miːt ə ˈded.laɪn/",
+      "meaning": "kịp hạn chót công việc",
+      "example": "Planning weekly chunks helps you meet every deadline.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "make a reservation",
+      "phonetic": "/meɪk ə ˌrez.əˈveɪ.ʃən/",
+      "meaning": "đặt chỗ / đặt bàn trước",
+      "example": "Call ahead to make a reservation for six people.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "take minutes",
+      "phonetic": "/teɪk ˈmɪn.ɪts/",
+      "meaning": "ghi chép biên bản cuộc họp",
+      "example": "Please take minutes and share them after the meeting.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "reach an agreement",
+      "phonetic": "/riːtʃ ən əˈɡriː.mənt/",
+      "meaning": "đạt được thỏa thuận chung",
+      "example": "Both teams reached an agreement within one hour.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "sign a contract",
+      "phonetic": "/saɪn ə ˈkɒn.trækt/",
+      "meaning": "ký kết hợp đồng",
+      "example": "Review all payment dates before signing a contract.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "submit an application",
+      "phonetic": "/səbˈmɪt ən ˌæp.lɪˈkeɪ.ʃən/",
+      "meaning": "nộp đơn ứng tuyển",
+      "example": "Submit your application online before Friday noon.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "conduct a survey",
+      "phonetic": "/kənˈdʌkt ə ˈsɜː.veɪ/",
+      "meaning": "tiến hành khảo sát",
+      "example": "We conducted a survey of 100 beta students.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "launch a product",
+      "phonetic": "/lɔːntʃ ə ˈprɒd.ʌkt/",
+      "meaning": "ra mắt sản phẩm mới",
+      "example": "We plan to launch the commercial v3.0 product in January.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "place an order",
+      "phonetic": "/pleɪs ən ˈɔː.dər/",
+      "meaning": "đặt mua một đơn hàng",
+      "example": "Place your bulk club order directly via Admin.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "issue a refund",
+      "phonetic": "/ˈɪʃ.uː ə ˈriː.fʌnd/",
+      "meaning": "tiến hành hoàn tiền",
+      "example": "Support will issue a full refund for duplicate transfers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "file a complaint",
+      "phonetic": "/faɪl ə kəmˈpleɪnt/",
+      "meaning": "gửi đơn khiếu nại chính thức",
+      "example": "Customers rarely need to file a complaint when support is fast.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hold a meeting",
+      "phonetic": "/həʊld ə ˈmiː.tɪŋ/",
+      "meaning": "tổ chức một cuộc họp",
+      "example": "We hold a brief review meeting every Monday morning.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "give a presentation",
+      "phonetic": "/ɡɪv ə ˌprez.ənˈteɪ.ʃən/",
+      "meaning": "thuyết trình trước nhóm",
+      "example": "She gave a clear presentation on our roadmap.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "draw a conclusion",
+      "phonetic": "/drɔː ə kənˈkluː.ʒən/",
+      "meaning": "rút ra kết luận",
+      "example": "Read all three passages before drawing a conclusion.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "take responsibility",
+      "phonetic": "/teɪk rɪˌspɒn.səˈbɪl.ə.ti/",
+      "meaning": "nhận trách nhiệm",
+      "example": "Good leaders take responsibility for product quality.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pay attention to",
+      "phonetic": "/peɪ əˈten.ʃən tuː/",
+      "meaning": "chú ý kỹ đến",
+      "example": "Pay attention to pronouns when solving Part 6 blanks.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "make progress",
+      "phonetic": "/meɪk ˈprəʊ.ɡres/",
+      "meaning": "đạt được sự tiến bộ",
+      "example": "Even fifteen minutes a day helps you make steady progress.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "achieve a goal",
+      "phonetic": "/əˈtʃiːv ə ɡəʊl/",
+      "meaning": "đạt được mục tiêu đề ra",
+      "example": "Track your weekly milestones to achieve your target score.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "gain experience",
+      "phonetic": "/ɡeɪn ɪkˈspɪə.ri.əns/",
+      "meaning": "tích lũy kinh nghiệm thực tế",
+      "example": "Summer internships help students gain real experience.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "raise funds",
+      "phonetic": "/reɪz fʌndz/",
+      "meaning": "gây quỹ, huy động vốn",
+      "example": "The student club raised funds for rural school libraries.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cut costs",
+      "phonetic": "/kʌt kɒsts/",
+      "meaning": "cắt giảm chi phí vận hành",
+      "example": "Cloudflare Free Tiers help startups cut hosting costs.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "boost productivity",
+      "phonetic": "/buːst ˌprɒd.ʌkˈtɪv.ə.ti/",
+      "meaning": "tăng năng suất làm việc",
+      "example": "Removing distractions immediately boosts study productivity.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "maintain quality",
+      "phonetic": "/meɪnˈteɪn ˈkwɒl.ə.ti/",
+      "meaning": "duy trì chất lượng ổn định",
+      "example": "Three-layer blind checks maintain exam quality.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "follow a schedule",
+      "phonetic": "/ˈfɒl.əʊ ə ˈʃed.juːl/",
+      "meaning": "bám sát thời gian biểu",
+      "example": "Follow a realistic weekly schedule instead of cramming.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "keep a record",
+      "phonetic": "/kiːp ə ˈrek.ɔːd/",
+      "meaning": "lưu giữ hồ sơ ghi chép",
+      "example": "Keep a record of every recurring grammar trap.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "grant permission",
+      "phonetic": "/ɡrɑːnt pəˈmɪʃ.ən/",
+      "meaning": "cấp phép đồng ý",
+      "example": "The dean granted permission for the campus workshop.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "seek approval",
+      "phonetic": "/siːk əˈpruː.vəl/",
+      "meaning": "xin phê duyệt",
+      "example": "Seek manager approval before booking express freight.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "offer assistance",
+      "phonetic": "/ˈɒf.ər əˈsɪs.təns/",
+      "meaning": "đề nghị giúp đỡ",
+      "example": "The hotel concierge kindly offered assistance with bags.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "express gratitude",
+      "phonetic": "/ɪkˈspres ˈɡræt.ɪ.tʃuːd/",
+      "meaning": "bày tỏ lòng biết ơn",
+      "example": "We wrote a note to express gratitude to early testers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "extend a deadline",
+      "phonetic": "/ɪkˈstend ə ˈded.laɪn/",
+      "meaning": "gia hạn thêm thời hạn chót",
+      "example": "The professor extended the essay deadline by two days.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "confirm attendance",
+      "phonetic": "/kənˈfɜːm əˈten.dəns/",
+      "meaning": "xác nhận sẽ tham dự",
+      "example": "Please confirm attendance by clicking the link below.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cancel an appointment",
+      "phonetic": "/ˈkæn.səl ən əˈpɔɪnt.mənt/",
+      "meaning": "hủy cuộc hẹn",
+      "example": "Give 24 hours’ notice if you need to cancel an appointment.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "check availability",
+      "phonetic": "/tʃek əˌveɪ.ləˈbɪl.ə.ti/",
+      "meaning": "kiểm tra tình trạng còn trống",
+      "example": "Check room availability online before traveling.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "request a quote",
+      "phonetic": "/rɪˈkwest ə kwəʊt/",
+      "meaning": "yêu cầu gửi báo giá",
+      "example": "Campus clubs can request a custom group quote anytime.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "settle an invoice",
+      "phonetic": "/ˈset.əl ən ˈɪn.vɔɪs/",
+      "meaning": "thanh toán xong hóa đơn",
+      "example": "VietQR lets you settle an invoice in five seconds.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "exceed expectations",
+      "phonetic": "/ɪkˈsiːd ˌek.spekˈteɪ.ʃənz/",
+      "meaning": "vượt xa kỳ vọng",
+      "example": "The calm new interface exceeded our beta testers’ expectations.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "address an issue",
+      "phonetic": "/əˈdres ən ˈɪʃ.uː/",
+      "meaning": "giải quyết trực diện vấn đề",
+      "example": "We addressed every flagged audio issue within 24 hours.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "implement a policy",
+      "phonetic": "/ˈɪm.plɪ.ment ə ˈpɒl.ə.si/",
+      "meaning": "áp dụng thực thi chính sách",
+      "example": "We implemented a fair two-device login policy.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "undergo renovation",
+      "phonetic": "/ˌʌn.dəˈɡəʊ ˌren.əˈveɪ.ʃən/",
+      "meaning": "đang trong quá trình cải tạo",
+      "example": "The library lobby will undergo renovation in July.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "provide feedback",
+      "phonetic": "/prəˈvaɪd ˈfiːd.bæk/",
+      "meaning": "đóng góp ý kiến phản hồi",
+      "example": "Beta learners provide valuable feedback after each mock.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "deliver on time",
+      "phonetic": "/dɪˈlɪv.ər ɒn taɪm/",
+      "meaning": "giao hàng / hoàn thành đúng hẹn",
+      "example": "Suppliers who deliver on time earn long-term contracts.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "negotiate terms",
+      "phonetic": "/nəˈɡəʊ.ʃi.eɪt tɜːmz/",
+      "meaning": "thương lượng điều khoản",
+      "example": "Both companies met to negotiate fair licensing terms.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "allocate resources",
+      "phonetic": "/ˈæl.ə.keɪt rɪˈzɔː.sɪz/",
+      "meaning": "phân bổ nguồn lực hợp lý",
+      "example": "Allocate more time to your lowest-scoring exam Part.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "resolve a conflict",
+      "phonetic": "/rɪˈzɒlv ə ˈkɒn.flɪkt/",
+      "meaning": "giải quyết mâu thuẫn",
+      "example": "Open discussion helped resolve the scheduling conflict.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "update records",
+      "phonetic": "/ʌpˈdeɪt ˈrek.ɔːdz/",
+      "meaning": "cập nhật dữ liệu hồ sơ",
+      "example": "Cloud sync updates your learning records automatically.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "review performance",
+      "phonetic": "/rɪˈvjuː pəˈfɔː.məns/",
+      "meaning": "đánh giá hiệu quả hoạt động",
+      "example": "Review your 7-Part performance chart every Sunday.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "verify credentials",
+      "phonetic": "/ˈver.ɪ.faɪ krɪˈden.ʃəlz/",
+      "meaning": "xác minh thông tin đăng nhập",
+      "example": "The server verifies credentials using salted hashes.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "secure funding",
+      "phonetic": "/sɪˈkjʊər ˈfʌn.dɪŋ/",
+      "meaning": "huy động được nguồn vốn",
+      "example": "Growing real revenue makes it easier to secure funding.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "expand operations",
+      "phonetic": "/ɪkˈspænd ˌɒp.əˈreɪ.ʃənz/",
+      "meaning": "mở rộng quy mô hoạt động",
+      "example": "The startup plans to expand operations nationwide.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "close a deal",
+      "phonetic": "/kləʊz ə diːl/",
+      "meaning": "chốt giao dịch / hợp đồng thành công",
+      "example": "A clear live demo helped close the campus club deal.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

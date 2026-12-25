@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-05-business-collocations",
+  "words": [
+    {
+      "word": "competitive edge",
+      "phonetic": "/kəmˈpet.ɪ.tɪv edʒ/",
+      "meaning": "lợi thế cạnh tranh vượt trội",
+      "example": "Bilingual tutoring gives WordNest a clear competitive edge.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "core competency",
+      "phonetic": "/kɔːr ˈkɒm.pɪ.tən.si/",
+      "meaning": "năng lực cốt lõi",
+      "example": "High-accuracy TOEIC prep is our core competency.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "value proposition",
+      "phonetic": "/ˈvæl.juː ˌprɒp.əˈzɪʃ.ən/",
+      "meaning": "giá trị cốt lõi mang lại cho khách",
+      "example": "Our value proposition is simple: real progress at student prices.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "bottom line",
+      "phonetic": "/ˈbɒt.əm laɪn/",
+      "meaning": "lợi nhuận ròng / điểm mấu chốt cuối cùng",
+      "example": "Protecting API margins keeps the bottom line healthy.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cost-effective",
+      "phonetic": "/ˌkɒst.ɪˈfek.tɪv/",
+      "meaning": "tối ưu chi phí, đáng đồng tiền",
+      "example": "Annual self-study plans are remarkably cost-effective.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "high demand",
+      "phonetic": "/haɪ dɪˈmɑːnd/",
+      "meaning": "nhu cầu thị trường rất cao",
+      "example": "There is high demand for clean, ad-free TOEIC practice.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "steady growth",
+      "phonetic": "/ˈsted.i ɡrəʊθ/",
+      "meaning": "tăng trưởng đều đặn bền vững",
+      "example": "Consistent product polish drives steady organic growth.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "sharp decline",
+      "phonetic": "/ʃɑːp dɪˈklaɪn/",
+      "meaning": "sự sụt giảm mạnh",
+      "example": "The chart shows a sharp decline in careless Part 5 errors.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "slight increase",
+      "phonetic": "/slaɪt ˈɪŋ.kriːs/",
+      "meaning": "mức tăng nhẹ",
+      "example": "We noticed a slight increase in mobile study sessions.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "mutual benefit",
+      "phonetic": "/ˈmjuː.tʃu.əl ˈben.ɪ.fɪt/",
+      "meaning": "lợi ích song phương",
+      "example": "Club partnerships are built for genuine mutual benefit.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "strategic partner",
+      "phonetic": "/strəˈtiː.dʒɪk ˈpɑːt.nər/",
+      "meaning": "đối tác chiến lược",
+      "example": "University English clubs are our key strategic partners.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "target market",
+      "phonetic": "/ˈtɑː.ɡɪt ˈmɑː.kɪt/",
+      "meaning": "thị trường mục tiêu",
+      "example": "Understand your target market deeply before writing ads.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "market research",
+      "phonetic": "/ˈmɑː.kɪt rɪˈsɜːtʃ/",
+      "meaning": "nghiên cứu thị trường",
+      "example": "Real beta conversations beat abstract market research.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "customer retention",
+      "phonetic": "/ˈkʌs.tə.mər rɪˈten.ʃən/",
+      "meaning": "khả năng giữ chân khách hàng",
+      "example": "Daily guided missions greatly improve customer retention.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "brand identity",
+      "phonetic": "/brænd aɪˈden.tə.ti/",
+      "meaning": "bản sắc nhận diện thương hiệu",
+      "example": "Warm cream paper and espresso wood define our brand identity.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "service level",
+      "phonetic": "/ˈsɜː.vɪs ˈlev.əl/",
+      "meaning": "mức cam kết chất lượng dịch vụ",
+      "example": "Monitoring tools help maintain a 99.9% service level.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "operating cost",
+      "phonetic": "/ˈɒp.ə.reɪ.tɪŋ kɒst/",
+      "meaning": "chi phí vận hành thường xuyên",
+      "example": "Keep monthly operating costs lean during launch.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "upfront investment",
+      "phonetic": "/ˌʌpˈfrʌnt ɪnˈvest.mənt/",
+      "meaning": "vốn đầu tư ban đầu",
+      "example": "Our Web-First plan keeps upfront investment under 5 million VND.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "return on investment",
+      "phonetic": "/rɪˈtɜːn ɒn ɪnˈvest.mənt/",
+      "meaning": "tỷ suất hoàn vốn (ROI)",
+      "example": "Learning English delivers the highest return on investment.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "quality control",
+      "phonetic": "/ˈkwɒl.ə.ti kənˈtrəʊl/",
+      "meaning": "kiểm soát chất lượng",
+      "example": "Blind exam solving serves as strict quality control.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "risk management",
+      "phonetic": "/rɪsk ˈmæn.ɪdʒ.mənt/",
+      "meaning": "quản trị rủi ro",
+      "example": "API quota caps are smart financial risk management.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "contingency plan",
+      "phonetic": "/kənˈtɪn.dʒən.si plæn/",
+      "meaning": "kế hoạch dự phòng rủi ro",
+      "example": "Manual admin activation is our billing contingency plan.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "best practice",
+      "phonetic": "/best ˈpræk.tɪs/",
+      "meaning": "thực hành chuẩn mực tốt nhất",
+      "example": "Salted password hashing is standard security best practice.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "industry standard",
+      "phonetic": "/ˈɪn.də.stri ˈstæn.dəd/",
+      "meaning": "tiêu chuẩn chung của ngành",
+      "example": "Our Listening pacing follows the international industry standard.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cutting-edge",
+      "phonetic": "/ˌkʌt.ɪŋˈedʒ/",
+      "meaning": "tiên tiến bậc nhất",
+      "example": "FSRS v5 represents cutting-edge spaced repetition science.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "track record",
+      "phonetic": "/træk ˈrek.ɔːd/",
+      "meaning": "thành tích đã được kiểm chứng",
+      "example": "Beta results give us a proven track record before grand launch.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "key metric",
+      "phonetic": "/kiː ˈmet.rɪk/",
+      "meaning": "chỉ số đo lường cốt lõi",
+      "example": "Daily active missions completed is our key metric.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "data-driven",
+      "phonetic": "/ˈdeɪ.təˌdrɪv.ən/",
+      "meaning": "dựa trên dữ liệu thực tế",
+      "example": "Make pricing tweaks using data-driven conversion charts.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "user experience",
+      "phonetic": "/ˈjuː.zər ɪkˈspɪə.ri.əns/",
+      "meaning": "trải nghiệm người dùng (UX)",
+      "example": "A calm five-tab layout transforms the entire user experience.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pain point",
+      "phonetic": "/peɪn pɔɪnt/",
+      "meaning": "nỗi đau / khó khăn cốt lõi của khách",
+      "example": "We solved the biggest pain point: not knowing where to start.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "soft launch",
+      "phonetic": "/sɒft lɔːntʃ/",
+      "meaning": "ra mắt đợt đầu giới hạn",
+      "example": "Our Founders soft launch opens 300 early-bird seats.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "grand launch",
+      "phonetic": "/ɡrænd lɔːntʃ/",
+      "meaning": "ra mắt chính thức quy mô lớn",
+      "example": "The February grand launch coincides with semester two exams.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "early adopter",
+      "phonetic": "/ˌɜː.li əˈdɒp.tər/",
+      "meaning": "nhóm khách tiên phong dùng sớm",
+      "example": "Reward early adopters with lifetime founding perks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "word of mouth",
+      "phonetic": "/ˌwɜːd əv ˈmaʊθ/",
+      "meaning": "truyền miệng tự nhiên",
+      "example": "Happy students sharing results create unstoppable word of mouth.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pricing model",
+      "phonetic": "/ˈpraɪ.sɪŋ ˈmɒd.əl/",
+      "meaning": "mô hình định giá sản phẩm",
+      "example": "A four-level pricing model matches every student budget.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "annual subscription",
+      "phonetic": "/ˈæn.ju.əl səbˈskrɪp.ʃən/",
+      "meaning": "gói đăng ký theo năm",
+      "example": "The Self-Study annual subscription costs less than three coffees.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "billing cycle",
+      "phonetic": "/ˈbɪl.ɪŋ ˈsaɪ.kəl/",
+      "meaning": "chu kỳ thanh toán",
+      "example": "Monthly AI quotas reset automatically each billing cycle.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "grace period",
+      "phonetic": "/ɡreɪs ˈpɪə.ri.əd/",
+      "meaning": "thời gian gia hạn ân hạn",
+      "example": "Users keep read access to their saved words during grace periods.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "service agreement",
+      "phonetic": "/ˈsɜː.vɪs əˈɡriː.mənt/",
+      "meaning": "thỏa thuận sử dụng dịch vụ",
+      "example": "Publish a clear, readable service agreement in the footer.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "data privacy",
+      "phonetic": "/ˈdeɪ.tə ˈprɪv.ə.si/",
+      "meaning": "bảo vệ quyền riêng tư dữ liệu",
+      "example": "Strict user isolation guarantees complete data privacy.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "intellectual property",
+      "phonetic": "/ˌɪn.təl.ek.tʃu.əl ˈprɒp.ə.ti/",
+      "meaning": "tài sản sở hữu trí tuệ",
+      "example": "Original WordNest exams are 100% clean intellectual property.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "bulk license",
+      "phonetic": "/bʌlk ˈlaɪ.səns/",
+      "meaning": "gói bản quyền số lượng lớn",
+      "example": "English clubs can purchase a 20-seat bulk license.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "onboarding flow",
+      "phonetic": "/ˈɒnˌbɔː.dɪŋ fləʊ/",
+      "meaning": "luồng hướng dẫn người dùng mới",
+      "example": "A 3-minute test makes the onboarding flow engaging.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "learning curve",
+      "phonetic": "/ˈlɜː.nɪŋ kɜːv/",
+      "meaning": "độ dốc làm quen công cụ mới",
+      "example": "Guided spotlight tours flatten the learning curve to zero.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "decision maker",
+      "phonetic": "/dɪˈsɪʒ.ən ˈmeɪ.kər/",
+      "meaning": "người có thẩm quyền quyết định",
+      "example": "Club presidents are the key decision makers for campus events.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "point of contact",
+      "phonetic": "/pɔɪnt əv ˈkɒn.tækt/",
+      "meaning": "đầu mối liên hệ chính",
+      "example": "List one clear support email as your main point of contact.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "turnkey solution",
+      "phonetic": "/ˈtɜːn.kiː səˈluː.ʃən/",
+      "meaning": "giải pháp trọn gói dùng được ngay",
+      "example": "WordNest gives self-learners a complete turnkey solution.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "scalable growth",
+      "phonetic": "/ˈskeɪ.lə.bəl ɡrəʊθ/",
+      "meaning": "tăng trưởng mở rộng không nghẽn",
+      "example": "Automated QR billing unlocks truly scalable growth.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sustainable profit",
+      "phonetic": "/səˈsteɪ.nə.bəl ˈprɒf.ɪt/",
+      "meaning": "lợi nhuận bền vững lâu dài",
+      "example": "Controlling fixed costs ensures sustainable profit from month one.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "market fit",
+      "phonetic": "/ˈmɑː.kɪt fɪt/",
+      "meaning": "độ khớp sản phẩm với nhu cầu thật",
+      "example": "Beta student retention proves genuine product-market fit.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

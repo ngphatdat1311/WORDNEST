@@ -159,7 +159,9 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             style={{ color: 'var(--accent-text)' }}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Kho Bộ Từ Vựng Sẵn WordNest · {TOTAL_CURATED_VOCAB_WORDS} từ chuẩn hóa</span>
+            <span>
+              Kho Bộ Từ Vựng Sẵn WordNest · {TOTAL_CURATED_VOCAB_WORDS.toLocaleString('vi-VN')} từ chuẩn hóa
+            </span>
           </div>
           <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
             Đủ phiên âm IPA, nghĩa sát ngữ cảnh, ví dụ thực tế &amp; phát âm chuẩn. Bạn có thể chọn{' '}
@@ -254,7 +256,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           {filteredDecks.map((deck) => {
             const loadedWords = loadedMap[deck.id];
             const haveCount = loadedWords
@@ -289,16 +291,18 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                       >
                         {deck.badge}
                       </span>
-                      <span
-                        className="text-[11px] font-medium px-2 py-0.5 rounded-full border"
-                        style={{
-                          backgroundColor: 'var(--bg)',
-                          borderColor: 'var(--border)',
-                          color: 'var(--text3)',
-                        }}
-                      >
-                        {deck.category}
-                      </span>
+                      {deck.category.trim().toLowerCase() !== deck.badge.trim().toLowerCase() && (
+                        <span
+                          className="text-[11px] font-medium px-2 py-0.5 rounded-full border"
+                          style={{
+                            backgroundColor: 'var(--bg)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text3)',
+                          }}
+                        >
+                          {deck.category}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--text3)' }}>
                       {haveCount > 0 ? `${haveCount}/${deck.wordCount} từ` : `${deck.wordCount} từ`}

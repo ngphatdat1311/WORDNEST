@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-03-action-change",
+  "words": [
+    {
+      "word": "break down",
+      "phonetic": "/breɪk daʊn/",
+      "meaning": "chia nhỏ ra; bị hỏng (máy móc)",
+      "example": "Break down a 200-question exam into manageable Parts.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "build up",
+      "phonetic": "/bɪld ʌp/",
+      "meaning": "tích lũy, xây dựng dần lên",
+      "example": "Build up your vocabulary steadily with fifteen words a day.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "speed up",
+      "phonetic": "/spiːd ʌp/",
+      "meaning": "tăng tốc độ lên",
+      "example": "Timed Part 5 drills speed up your grammar reflexes.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "slow down",
+      "phonetic": "/sləʊ daʊn/",
+      "meaning": "giảm tốc độ lại",
+      "example": "Slow down on NOT / TRUE questions to avoid careless slips.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "turn into",
+      "phonetic": "/tɜːn ˈɪn.tuː/",
+      "meaning": "biến thành, chuyển hóa thành",
+      "example": "Every saved mistake turns into a targeted review quiz.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "switch over to",
+      "phonetic": "/swɪtʃ ˈəʊ.vər tuː/",
+      "meaning": "chuyển hẳn sang dùng cái mới",
+      "example": "After turn 200, voice smoothly switches over to Hoai My.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "end up",
+      "phonetic": "/end ʌp/",
+      "meaning": "cuối cùng lại thành ra",
+      "example": "Skipping explanations often makes learners end up repeating errors.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "come across",
+      "phonetic": "/kʌm əˈkrɒs/",
+      "meaning": "tình cờ bắt gặp (từ/người)",
+      "example": "Save any useful phrase you come across in YouTube videos.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "come up with",
+      "phonetic": "/kʌm ʌp wɪð/",
+      "meaning": "nghĩ ra (ý tưởng, giải pháp)",
+      "example": "We came up with a bite-sized +15 word import button.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "come down to",
+      "phonetic": "/kʌm daʊn tuː/",
+      "meaning": "quy chung lại nằm ở yếu tố cốt lõi",
+      "example": "High TOEIC scores come down to vocabulary and daily rhythm.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "go through",
+      "phonetic": "/ɡəʊ θruː/",
+      "meaning": "trải qua; xem kỹ từ đầu đến cuối",
+      "example": "Go through the Warmup list for two minutes before testing.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "get through",
+      "phonetic": "/ɡet θruː/",
+      "meaning": "hoàn thành vượt qua hết",
+      "example": "You can easily get through three daily missions in 30 minutes.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "get over",
+      "phonetic": "/ɡet ˈəʊ.vər/",
+      "meaning": "vượt qua (nỗi sợ, khó khăn)",
+      "example": "Practicing aloud helps you get over shyness when speaking.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "get around to",
+      "phonetic": "/ɡet əˈraʊnd tuː/",
+      "meaning": "thu xếp thời gian làm được việc gì",
+      "example": "I finally got around to organizing my IELTS folders.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "get rid of",
+      "phonetic": "/ɡet rɪd əv/",
+      "meaning": "loại bỏ sạch",
+      "example": "We got rid of fake demo words for brand-new accounts.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "do away with",
+      "phonetic": "/duː əˈweɪ wɪð/",
+      "meaning": "bãi bỏ hoàn toàn",
+      "example": "Web-First did away with complicated desktop installers.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "put together",
+      "phonetic": "/pʊt təˈɡeð.ər/",
+      "meaning": "lắp ghép, tổng hợp lại",
+      "example": "Use the custom builder to put together a 15-question drill.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "narrow down",
+      "phonetic": "/ˈnær.əʊ daʊn/",
+      "meaning": "thu hẹp phạm vi lựa chọn",
+      "example": "Eliminate two obvious traps to narrow down your choices.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "rule out",
+      "phonetic": "/ruːl aʊt/",
+      "meaning": "loại trừ khả năng",
+      "example": "Check verb tense first to rule out wrong options quickly.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "zero in on",
+      "phonetic": "/ˈzɪə.rəʊ ɪn ɒn/",
+      "meaning": "nhắm thẳng trọng tâm vào",
+      "example": "The 7-Part chart lets you zero in on your weakest area.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "pick up",
+      "phonetic": "/pɪk ʌp/",
+      "meaning": "học lỏm nhanh; đón ai; nhặt lên",
+      "example": "You pick up natural phrasing quickly through dictation.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "keep on",
+      "phonetic": "/kiːp ɒn/",
+      "meaning": "tiếp tục làm bền bỉ",
+      "example": "Keep on reviewing ten minutes a day and watch scores climb.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "stick to",
+      "phonetic": "/stɪk tuː/",
+      "meaning": "kiên trì bám sát kế hoạch",
+      "example": "Stick to your chosen roadmap for six full weeks.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "give up",
+      "phonetic": "/ɡɪv ʌp/",
+      "meaning": "từ bỏ, bỏ cuộc",
+      "example": "Never give up after one tough listening passage.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hold off",
+      "phonetic": "/həʊld ɒf/",
+      "meaning": "tạm khoan, chờ thêm một chút",
+      "example": "Hold off on hard 900+ sets until you clear 600–700.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hold up",
+      "phonetic": "/həʊld ʌp/",
+      "meaning": "làm chậm trễ; trụ vững tốt",
+      "example": "Heavy rain held up morning traffic near the bridge.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "take off",
+      "phonetic": "/teɪk ɒf/",
+      "meaning": "cất cánh; phát triển vụt lên",
+      "example": "Signups really took off after the first campus workshop.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "take up",
+      "phonetic": "/teɪk ʌp/",
+      "meaning": "bắt đầu một thói quen; chiếm (thời gian)",
+      "example": "Short daily drills take up only fifteen minutes.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cut down on",
+      "phonetic": "/kʌt daʊn ɒn/",
+      "meaning": "giảm bớt lượng tiêu thụ",
+      "example": "Cut down on mindless scrolling and review ten cards instead.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "run into",
+      "phonetic": "/rʌn ˈɪn.tuː/",
+      "meaning": "tình cờ gặp (người/sự cố)",
+      "example": "Tap the help icon if you ever run into a snag.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "deal with",
+      "phonetic": "/diːl wɪð/",
+      "meaning": "xử lý, đối phó với",
+      "example": "Learn how to deal with indirect Part 2 responses calmly.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cope with",
+      "phonetic": "/kəʊp wɪð/",
+      "meaning": "ứng phó xoay xở với áp lực",
+      "example": "Timed mocks train you to cope with real exam pressure.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "pull off",
+      "phonetic": "/pʊl ɒf/",
+      "meaning": "xoay xở thực hiện thành công việc khó",
+      "example": "She pulled off a 200-point TOEIC jump in eight weeks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "bring about",
+      "phonetic": "/brɪŋ əˈbaʊt/",
+      "meaning": "mang lại, tạo ra thay đổi",
+      "example": "Consistent small habits bring about lasting fluency.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "stem from",
+      "phonetic": "/stem frɒm/",
+      "meaning": "bắt nguồn từ nguyên nhân",
+      "example": "Most Part 5 mistakes stem from rushing past context clues.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "lead to",
+      "phonetic": "/liːd tuː/",
+      "meaning": "dẫn đến kết quả",
+      "example": "Clear daily goals lead to higher completion rates.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "result in",
+      "phonetic": "/rɪˈzʌlt ɪn/",
+      "meaning": "gây ra, dẫn tới kết quả",
+      "example": "Double-checking units resulted in zero calculation slips.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "pay back",
+      "phonetic": "/peɪ bæk/",
+      "meaning": "trả lại tiền đã vay",
+      "example": "I will pay you back for lunch via QR transfer now.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "save up",
+      "phonetic": "/seɪv ʌp/",
+      "meaning": "dành dụm tiết kiệm tiền",
+      "example": "He saved up to take the official IELTS exam in June.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "check over",
+      "phonetic": "/tʃek ˈəʊ.vər/",
+      "meaning": "kiểm tra rà soát tổng thể",
+      "example": "Check over your answer sheet before time expires.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "clean up",
+      "phonetic": "/kliːn ʌp/",
+      "meaning": "dọn sạch sẽ gọn gàng",
+      "example": "Phase 1 cleaned up all leftover dev placeholder data.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "clear out",
+      "phonetic": "/klɪər aʊt/",
+      "meaning": "dọn trống bớt đồ thừa",
+      "example": "Clear out mastered cards? No—FSRS spaces them out for you.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "log in",
+      "phonetic": "/lɒɡ ɪn/",
+      "meaning": "đăng nhập tài khoản",
+      "example": "Log in from your phone to review flashcards on the bus.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "log out",
+      "phonetic": "/lɒɡ aʊt/",
+      "meaning": "đăng xuất tài khoản",
+      "example": "Always log out when using a shared library computer.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "sign up",
+      "phonetic": "/saɪn ʌp/",
+      "meaning": "đăng ký tạo tài khoản mới",
+      "example": "New learners can sign up with email OTP in thirty seconds.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "shut down",
+      "phonetic": "/ʃʌt daʊn/",
+      "meaning": "tắt máy; ngừng hoạt động",
+      "example": "Auto-save preserves your test even if your laptop shuts down.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "plug in",
+      "phonetic": "/plʌɡ ɪn/",
+      "meaning": "cắm điện / gắn vào",
+      "example": "Plug in your headphones for clear stereo listening.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "wear out",
+      "phonetic": "/weər aʊt/",
+      "meaning": "làm mòn cũ; khiến kiệt sức",
+      "example": "Avoid marathon cramming that wears you out before exams.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "warm up",
+      "phonetic": "/wɔːm ʌp/",
+      "meaning": "khởi động làm nóng trước khi thi",
+      "example": "Warm up with ten key exam words before pressing Start.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "wrap around",
+      "phonetic": "/ræp əˈraʊnd/",
+      "meaning": "ôm gọn, bao quanh",
+      "example": "Clean card borders wrap around every question neatly.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "id": "toeic-13-customer-service",
+  "words": [
+    {
+      "word": "inquiry",
+      "phonetic": "/ɪnˈkwaɪə.ri/",
+      "meaning": "câu hỏi, yêu cầu giải đáp",
+      "example": "Respond to every learner inquiry with warmth and speed.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "complaint",
+      "phonetic": "/kəmˈpleɪnt/",
+      "meaning": "lời phàn nàn, khiếu nại",
+      "example": "Turn every complaint into a chance to improve the app.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "apology",
+      "phonetic": "/əˈpɒl.ə.dʒi/",
+      "meaning": "lời xin lỗi chân thành",
+      "example": "Offer a sincere apology and fix the issue immediately.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "resolve",
+      "phonetic": "/rɪˈzɒlv/",
+      "meaning": "giải quyết dứt điểm",
+      "example": "Support resolved the login question in under five minutes.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "resolution",
+      "phonetic": "/ˌrez.əˈluː.ʃən/",
+      "meaning": "hướng giải quyết vấn đề",
+      "example": "We aim for first-contact resolution on all tickets.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "escalate",
+      "phonetic": "/ˈes.kə.leɪt/",
+      "meaning": "chuyển lên cấp xử lý cao hơn",
+      "example": "Escalate payment edge cases straight to the admin console.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "helpline",
+      "phonetic": "/ˈhelp.laɪn/",
+      "meaning": "đường dây nóng hỗ trợ khách hàng",
+      "example": "Customers can call our toll-free helpline twenty-four hours a day.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hotline",
+      "phonetic": "/ˈhɒt.laɪn/",
+      "meaning": "đường dây nóng hỗ trợ",
+      "example": "Contact our Zalo support hotline during business hours.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "representative",
+      "phonetic": "/ˌrep.rɪˈzen.tə.tɪv/",
+      "meaning": "nhân viên đại diện chăm sóc",
+      "example": "A friendly representative guided me through activation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "satisfaction",
+      "phonetic": "/ˌsæt.ɪsˈfæk.ʃən/",
+      "meaning": "sự hài lòng của khách hàng",
+      "example": "Customer satisfaction drives long-term organic growth.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "courtesy",
+      "phonetic": "/ˈkɜː.tə.si/",
+      "meaning": "sự lịch sự, nhã nhặn",
+      "example": "Treat every user question with patience and courtesy.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "empathy",
+      "phonetic": "/ˈem.pə.θi/",
+      "meaning": "sự đồng cảm",
+      "example": "Listening with empathy calms frustrated customers fast.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reassure",
+      "phonetic": "/ˌriː.əˈʃʊər/",
+      "meaning": "trấn an, làm yên tâm",
+      "example": "Reassure the learner that their saved vocabulary is safe.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "assist",
+      "phonetic": "/əˈsɪst/",
+      "meaning": "hỗ trợ, giúp đỡ",
+      "example": "How may I assist you with your study plan today?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "troubleshooting",
+      "phonetic": "/ˈtrʌb.əlˌʃuː.tɪŋ/",
+      "meaning": "hướng dẫn xử lý trục trặc",
+      "example": "A three-step troubleshooting card solves 90% of issues.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "replacement",
+      "phonetic": "/rɪˈpleɪs.mənt/",
+      "meaning": "sản phẩm đổi mới thay thế",
+      "example": "We shipped a free replacement charger the next morning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "defective",
+      "phonetic": "/dɪˈfek.tɪv/",
+      "meaning": "bị lỗi, hư hỏng",
+      "example": "Return any defective headset within thirty days.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "damaged",
+      "phonetic": "/ˈdæm.ɪdʒd/",
+      "meaning": "bị hư hại trong vận chuyển",
+      "example": "Attach a photo if your parcel arrived damaged.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "reimburse fee",
+      "phonetic": "/ˌriː.ɪmˈbɜːs fiː/",
+      "meaning": "hoàn lại lệ phí",
+      "example": "We promptly reimbursed the duplicate transfer fee.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "store credit",
+      "phonetic": "/stɔːr ˈkred.ɪt/",
+      "meaning": "số dư mua hàng tại cửa hàng",
+      "example": "Customers may choose a bank refund or store credit.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "policy exception",
+      "phonetic": "/ˈpɒl.ə.si ɪkˈsep.ʃən/",
+      "meaning": "ngoại lệ chính sách",
+      "example": "Admins can grant a one-click policy exception if needed.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "manual activation",
+      "phonetic": "/ˈmæn.ju.əl ˌæk.tɪˈveɪ.ʃən/",
+      "meaning": "kích hoạt thủ công",
+      "example": "One-click manual activation rescues mistyped QR notes.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "response time",
+      "phonetic": "/rɪˈspɒns taɪm/",
+      "meaning": "thời gian phản hồi hỗ trợ",
+      "example": "Fast response times make small teams feel world-class.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "follow-up",
+      "phonetic": "/ˈfɒl.əʊ.ʌp/",
+      "meaning": "liên hệ hỏi thăm sau hỗ trợ",
+      "example": "Send a quick follow-up to confirm the issue stayed fixed.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "survey",
+      "phonetic": "/ˈsɜː.veɪ/",
+      "meaning": "bài khảo sát ý kiến",
+      "example": "A two-question survey collects valuable beta insights.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "rating",
+      "phonetic": "/ˈreɪ.tɪŋ/",
+      "meaning": "điểm đánh giá sao",
+      "example": "Consistent polish earned a 4.9-star beta rating.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "suggestion",
+      "phonetic": "/səˈdʒes.tʃən/",
+      "meaning": "đề xuất góp ý",
+      "example": "Many of our best features came from learner suggestions.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "transparent",
+      "phonetic": "/trænˈspær.ənt/",
+      "meaning": "minh bạch, rõ ràng",
+      "example": "Transparent refund terms remove hesitation at checkout.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "reliable",
+      "phonetic": "/rɪˈlaɪ.ə.bəl/",
+      "meaning": "đáng tin cậy, ổn định",
+      "example": "Students need a reliable study platform before finals.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "responsive",
+      "phonetic": "/rɪˈspɒn.sɪv/",
+      "meaning": "phản hồi nhanh; tương thích màn hình",
+      "example": "A responsive layout looks sharp on every phone size.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "accessible",
+      "phonetic": "/əkˈses.ə.bəl/",
+      "meaning": "dễ tiếp cận, dễ sử dụng",
+      "example": "Keep help buttons accessible on every single screen.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "user-friendly",
+      "phonetic": "/ˌjuː.zərˈfrend.li/",
+      "meaning": "thân thiện với người dùng",
+      "example": "A five-tab sidebar makes the app truly user-friendly.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "seamless",
+      "phonetic": "/ˈsiːm.ləs/",
+      "meaning": "mượt mà liền mạch",
+      "example": "Enjoy a seamless transition from vocabulary to mock tests.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "inconvenience",
+      "phonetic": "/ˌɪn.kənˈviː.ni.əns/",
+      "meaning": "sự bất tiện",
+      "example": "We sincerely apologize for any brief inconvenience.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "prompt",
+      "phonetic": "/prɒmpt/",
+      "meaning": "nhanh chóng, kịp thời",
+      "example": "Thank you for your prompt reply this morning.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "thorough",
+      "phonetic": "/ˈθʌr.ə/",
+      "meaning": "kỹ lưỡng, chu đáo",
+      "example": "Her thorough explanation cleared up my grammar doubt.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "clarity",
+      "phonetic": "/ˈklær.ə.ti/",
+      "meaning": "sự rõ ràng, mạch lạc",
+      "example": "Writing with clarity prevents misunderstandings.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "verify identity",
+      "phonetic": "/ˈver.ɪ.faɪ aɪˈden.tə.ti/",
+      "meaning": "xác minh danh tính tài khoản",
+      "example": "Email OTP codes verify identity safely in seconds.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "reset password",
+      "phonetic": "/ˌriːˈset ˈpɑːs.wɜːd/",
+      "meaning": "đặt lại mật khẩu",
+      "example": "Learners can reset passwords themselves via email.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "self-service",
+      "phonetic": "/ˌselfˈsɜː.vɪs/",
+      "meaning": "tự phục vụ trực tuyến",
+      "example": "Self-service billing frees founders to focus on growth.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "faq",
+      "phonetic": "/ˌef.eɪˈkjuː/",
+      "meaning": "câu hỏi thường gặp",
+      "example": "Check the FAQ box for quick answers on Gemini keys.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "walkthrough",
+      "phonetic": "/ˈwɔːk.θruː/",
+      "meaning": "hướng dẫn từng bước trực quan",
+      "example": "Our 30-second spotlight walkthrough guides every newcomer.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bug report",
+      "phonetic": "/bʌɡ rɪˈpɔːt/",
+      "meaning": "báo cáo lỗi từ người dùng",
+      "example": "Thank you for submitting a clear bug report!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "question flag",
+      "phonetic": "/ˈkwes.tʃən flæɡ/",
+      "meaning": "gắn cờ báo lỗi câu hỏi đề thi",
+      "example": "Learners can tap the question flag icon if anything looks off.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "guarantee",
+      "phonetic": "/ˌɡær.ənˈtiː/",
+      "meaning": "sự bảo đảm, cam kết",
+      "example": "We guarantee rapid OTA fixes whenever a typo is reported.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "warranty period",
+      "phonetic": "/ˈwɒr.ən.ti ˈpɪə.ri.əd/",
+      "meaning": "thời hạn bảo hành",
+      "example": "All hardware parts are covered during the warranty period.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "claim",
+      "phonetic": "/kleɪm/",
+      "meaning": "yêu cầu bồi thường / khiếu nại",
+      "example": "Submit your warranty claim together with the receipt.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "compensate fairly",
+      "phonetic": "/ˈkɒm.pən.seɪt ˈfeə.li/",
+      "meaning": "đền bù thỏa đáng",
+      "example": "We extended subscriptions by seven days to compensate fairly.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "appreciation",
+      "phonetic": "/əˌpriː.ʃiˈeɪ.ʃən/",
+      "meaning": "sự trân trọng, cảm kích",
+      "example": "Send a thank-you note to show appreciation for beta testers.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "long-term trust",
+      "phonetic": "/ˌlɒŋˈtɜːm trʌst/",
+      "meaning": "niềm tin bền vững lâu dài",
+      "example": "Honesty in marketing earns long-term trust from students.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

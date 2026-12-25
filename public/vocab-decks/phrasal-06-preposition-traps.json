@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-06-preposition-traps",
+  "words": [
+    {
+      "word": "according to",
+      "phonetic": "/əˈkɔː.dɪŋ tuː/",
+      "meaning": "theo như (nguồn tin, báo cáo)",
+      "example": "According to the schedule, the shuttle leaves at eight.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "due to",
+      "phonetic": "/djuː tuː/",
+      "meaning": "do, bởi vì (+ danh từ)",
+      "example": "The workshop was moved indoors due to heavy rain.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "owing to",
+      "phonetic": "/ˈəʊ.ɪŋ tuː/",
+      "meaning": "nhờ vào / do (+ danh từ)",
+      "example": "Sales grew rapidly owing to strong campus referrals.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "because of",
+      "phonetic": "/bɪˈkɒz əv/",
+      "meaning": "bởi vì (+ danh từ/cụm danh từ)",
+      "example": "She arrived early because of light morning traffic.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in spite of",
+      "phonetic": "/ɪn spaɪt əv/",
+      "meaning": "mặc dù (+ danh từ/V-ing)",
+      "example": "In spite of a busy week, he kept his 7-day streak.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "despite the fact that",
+      "phonetic": "/dɪˈspaɪt ðə fækt ðæt/",
+      "meaning": "mặc dù thực tế là (+ mệnh đề)",
+      "example": "Despite the fact that it rained, 200 students attended.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "regardless of",
+      "phonetic": "/rɪˈɡɑːd.ləs əv/",
+      "meaning": "bất kể, không phụ thuộc vào",
+      "example": "Every learner can improve regardless of starting level.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "prior to",
+      "phonetic": "/ˈpraɪ.ər tuː/",
+      "meaning": "trước khi (+ danh từ/V-ing)",
+      "example": "Review the ten warmup words prior to starting the exam.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "subsequent to",
+      "phonetic": "/ˈsʌb.sɪ.kwənt tuː/",
+      "meaning": "ngay sau khi (+ danh từ)",
+      "example": "Subsequent to payment, your Pro tier activates in five seconds.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "in addition to",
+      "phonetic": "/ɪn əˈdɪʃ.ən tuː/",
+      "meaning": "ngoài ra, bên cạnh (+ danh từ)",
+      "example": "In addition to TOEIC sets, we include IELTS Academic.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "apart from",
+      "phonetic": "/əˈpɑːt frɒm/",
+      "meaning": "ngoại trừ / ngoài ... ra",
+      "example": "Apart from question 14, all answers were correct.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "except for",
+      "phonetic": "/ɪkˈsept fɔːr/",
+      "meaning": "ngoại trừ",
+      "example": "The office is open daily except for national holidays.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "instead of",
+      "phonetic": "/ɪnˈsted əv/",
+      "meaning": "thay vì (+ danh từ/V-ing)",
+      "example": "Focus on context sentences instead of isolated word lists.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "rather than",
+      "phonetic": "/ˈrɑː.ðər ðæn/",
+      "meaning": "hơn là, thay vì",
+      "example": "Study fifteen minutes daily rather than three hours once a week.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "on behalf of",
+      "phonetic": "/ɒn bɪˈhɑːf əv/",
+      "meaning": "thay mặt cho",
+      "example": "On behalf of the club, thank you for hosting the mock exam.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "in accordance with",
+      "phonetic": "/ɪn əˈkɔː.dəns wɪð/",
+      "meaning": "tuân theo đúng (quy định)",
+      "example": "Refunds are processed in accordance with our published policy.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "with regard to",
+      "phonetic": "/wɪð rɪˈɡɑːd tuː/",
+      "meaning": "liên quan đến, về vấn đề",
+      "example": "I am writing with regard to our group license inquiry.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "in terms of",
+      "phonetic": "/ɪn tɜːmz əv/",
+      "meaning": "xét về mặt, về khía cạnh",
+      "example": "In terms of speed, Cloudflare R2 streams audio instantly.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "as a result of",
+      "phonetic": "/æz ə rɪˈzʌlt əv/",
+      "meaning": "do kết quả của",
+      "example": "As a result of daily dictation, her listening jumped 100 points.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in case of",
+      "phonetic": "/ɪn keɪs əv/",
+      "meaning": "trong trường hợp xảy ra (+ danh từ)",
+      "example": "In case of a connection drop, auto-save protects your answers.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in the event of",
+      "phonetic": "/ɪn ði ɪˈvent əv/",
+      "meaning": "trong trường hợp (trang trọng)",
+      "example": "In the event of a delay, passengers will be notified by SMS.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "for the sake of",
+      "phonetic": "/fɔːr ðə seɪk əv/",
+      "meaning": "vì lợi ích của",
+      "example": "Keep menus simple for the sake of new learners.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "by means of",
+      "phonetic": "/baɪ miːnz əv/",
+      "meaning": "bằng phương tiện / cách thức",
+      "example": "Students verify accounts by means of a six-digit email code.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "at the expense of",
+      "phonetic": "/æt ði ɪkˈspens əv/",
+      "meaning": "đánh đổi bằng / gây hại cho",
+      "example": "Never rush speed at the expense of accuracy.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "responsible for",
+      "phonetic": "/rɪˈspɒn.sə.bəl fɔːr/",
+      "meaning": "chịu trách nhiệm về",
+      "example": "Each manager is responsible for reviewing weekly goals.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "eligible for",
+      "phonetic": "/ˈel.ɪ.dʒə.bəl fɔːr/",
+      "meaning": "đủ điều kiện nhận",
+      "example": "Club members are eligible for the group B2B rate.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "familiar with",
+      "phonetic": "/fəˈmɪl.i.ər wɪð/",
+      "meaning": "quen thuộc với",
+      "example": "Warmup cards make you familiar with key test vocabulary.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "capable of",
+      "phonetic": "/ˈkeɪ.pə.bəl əv/",
+      "meaning": "có khả năng làm được (+ V-ing)",
+      "example": "You are completely capable of reaching 750+ with steady habits.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "committed to",
+      "phonetic": "/kəˈmɪt.ɪd tuː/",
+      "meaning": "cam kết tận tâm với (+ V-ing/danh từ)",
+      "example": "We are committed to delivering 100% copyright-clean exams.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "dedicated to",
+      "phonetic": "/ˈded.ɪ.keɪ.tɪd tuː/",
+      "meaning": "dành riêng cho / tận tụy với",
+      "example": "This shelf is dedicated to high-frequency TOEIC traps.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "subject to",
+      "phonetic": "/ˈsʌb.dʒekt tuː/",
+      "meaning": "tùy thuộc vào, chịu sự điều chỉnh của",
+      "example": "Schedule times are subject to change without prior notice.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "consistent with",
+      "phonetic": "/kənˈsɪs.tənt wɪð/",
+      "meaning": "nhất quán, khớp với",
+      "example": "Our audio speeds are consistent with official exam standards.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "associated with",
+      "phonetic": "/əˈsəʊ.si.eɪ.tɪd wɪð/",
+      "meaning": "gắn liền, liên quan đến",
+      "example": "Memorize prepositions associated with common business verbs.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "equipped with",
+      "phonetic": "/ɪˈkwɪpt wɪð/",
+      "meaning": "được trang bị đầy đủ",
+      "example": "Every exam question is equipped with a Vietnamese explanation.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "comply with",
+      "phonetic": "/kəmˈplaɪ wɪð/",
+      "meaning": "tuân thủ đúng",
+      "example": "All payment webhooks comply with PayOS signature checks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "adhere to",
+      "phonetic": "/ədˈhɪər tuː/",
+      "meaning": "bám sát tuân thủ nghiêm",
+      "example": "Adhere to the 75-minute Reading timer during full mocks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "contribute to",
+      "phonetic": "/kənˈtrɪb.juːt tuː/",
+      "meaning": "đóng góp vào (+ V-ing/danh từ)",
+      "example": "Daily shadowing contributes to clearer English pronunciation.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "participate in",
+      "phonetic": "/pɑːˈtɪs.ɪ.peɪt ɪn/",
+      "meaning": "tham gia vào",
+      "example": "Over eighty students participated in our beta testing week.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "specialize in",
+      "phonetic": "/ˈspeʃ.əl.aɪz ɪn/",
+      "meaning": "chuyên sâu về lĩnh vực",
+      "example": "This roadmap specializes in rapid TOEIC score improvement.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "succeed in",
+      "phonetic": "/səkˈsiːd ɪn/",
+      "meaning": "thành công trong việc (+ V-ing)",
+      "example": "She succeeded in raising her band from 5.5 to 7.0.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "rely on",
+      "phonetic": "/rɪˈlaɪ ɒn/",
+      "meaning": "dựa vào, tin cậy vào",
+      "example": "Never rely on random guessing when you can read the clue.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "focus on",
+      "phonetic": "/ˈfəʊ.kəs ɒn/",
+      "meaning": "tập trung toàn lực vào",
+      "example": "Focus on one grammar trap per week to master it cleanly.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "depend on",
+      "phonetic": "/dɪˈpend ɒn/",
+      "meaning": "phụ thuộc vào",
+      "example": "Your daily mission time depends on the option you pick.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "insist on",
+      "phonetic": "/ɪnˈsɪst ɒn/",
+      "meaning": "khăng khăng yêu cầu (+ V-ing)",
+      "example": "We insist on live Playwright testing before every release.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "apologize for",
+      "phonetic": "/əˈpɒl.ə.dʒaɪz fɔːr/",
+      "meaning": "xin lỗi vì điều gì",
+      "example": "We apologize for the brief loading delay earlier.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "account for",
+      "phonetic": "/əˈkaʊnt fɔːr/",
+      "meaning": "chiếm tỷ lệ; giải thích cho",
+      "example": "Part 7 accounts for more than half of Reading questions.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "apply for",
+      "phonetic": "/əˈplaɪ fɔːr/",
+      "meaning": "nộp đơn xin (việc, học bổng)",
+      "example": "He plans to apply for a summer internship in April.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "benefit from",
+      "phonetic": "/ˈben.ɪ.fɪt frɒm/",
+      "meaning": "hưởng lợi từ",
+      "example": "Beginners benefit enormously from static Vietnamese notes.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "prevent from",
+      "phonetic": "/prɪˈvent frɒm/",
+      "meaning": "ngăn chặn khỏi (+ V-ing)",
+      "example": "Daily reminders prevent learners from losing their streak.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "look forward to",
+      "phonetic": "/lʊk ˈfɔː.wəd tuː/",
+      "meaning": "mong đợi háo hức (+ V-ing/danh từ)",
+      "example": "We look forward to welcoming you on launch day!",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

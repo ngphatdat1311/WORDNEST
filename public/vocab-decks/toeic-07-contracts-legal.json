@@ -1,0 +1,405 @@
+{
+  "id": "toeic-07-contracts-legal",
+  "words": [
+    {
+      "word": "contract",
+      "phonetic": "/ˈkɒn.trækt/",
+      "meaning": "hợp đồng",
+      "example": "Read every paragraph before signing a binding contract.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "agreement",
+      "phonetic": "/əˈɡriː.mənt/",
+      "meaning": "thỏa thuận, bản ký kết",
+      "example": "Both parties reached a mutually beneficial agreement.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "clause",
+      "phonetic": "/klɔːz/",
+      "meaning": "điều khoản (trong hợp đồng)",
+      "example": "Pay close attention to the automatic renewal clause.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "provision",
+      "phonetic": "/prəˈvɪʒ.ən/",
+      "meaning": "quy định, điều khoản cụ thể",
+      "example": "The lease includes a provision for early termination.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "stipulation",
+      "phonetic": "/ˌstɪp.jəˈleɪ.ʃən/",
+      "meaning": "điều kiện ràng buộc bắt buộc",
+      "example": "We accepted the grant with one reporting stipulation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "obligation",
+      "phonetic": "/ˌɒb.lɪˈɡeɪ.ʃən/",
+      "meaning": "nghĩa vụ pháp lý / cam kết",
+      "example": "Suppliers must fulfill their delivery obligations on time.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "liability",
+      "phonetic": "/ˌlaɪ.əˈbɪl.ə.ti/",
+      "meaning": "trách nhiệm pháp lý; khoản nợ",
+      "example": "Insurance protects businesses from unexpected liability.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "indemnity",
+      "phonetic": "/ɪnˈdem.nə.ti/",
+      "meaning": "sự bồi thường tổn thất",
+      "example": "Legal counsel reviewed the indemnity terms carefully.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "binding",
+      "phonetic": "/ˈbaɪn.dɪŋ/",
+      "meaning": "có hiệu lực ràng buộc pháp lý",
+      "example": "A signed digital invoice is legally binding.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "valid",
+      "phonetic": "/ˈvæl.ɪd/",
+      "meaning": "còn hiệu lực, hợp lệ",
+      "example": "This discount voucher is valid through December 31.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "void",
+      "phonetic": "/vɔɪd/",
+      "meaning": "vô hiệu, không còn giá trị",
+      "example": "Any unsigned alteration makes the form void.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "expire",
+      "phonetic": "/ɪkˈspaɪər/",
+      "meaning": "hết hạn",
+      "example": "Your annual subscription will expire in thirty days.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "renew",
+      "phonetic": "/rɪˈnjuː/",
+      "meaning": "gia hạn",
+      "example": "Members can renew their plan easily via VietQR.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "breach",
+      "phonetic": "/briːtʃ/",
+      "meaning": "sự vi phạm (hợp đồng/bảo mật)",
+      "example": "Sharing paid passwords is a breach of terms of service.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "violate",
+      "phonetic": "/ˈvaɪ.ə.leɪt/",
+      "meaning": "vi phạm",
+      "example": "Commercial builds must never violate textbook copyrights.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "copyright",
+      "phonetic": "/ˈkɒp.i.raɪt/",
+      "meaning": "bản quyền tác giả",
+      "example": "All WordNest practice exams are 100% original copyright.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "trademark",
+      "phonetic": "/ˈtreɪd.mɑːk/",
+      "meaning": "nhãn hiệu thương mại",
+      "example": "Register your brand logo as an official trademark.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "patent",
+      "phonetic": "/ˈpæt.ənt/",
+      "meaning": "bằng sáng chế",
+      "example": "The engineering lab filed a patent for its new battery.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "license",
+      "phonetic": "/ˈlaɪ.səns/",
+      "meaning": "giấy phép sử dụng / kinh doanh",
+      "example": "Small online businesses register a household license.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "permit",
+      "phonetic": "/ˈpɜː.mɪt/",
+      "meaning": "giấy phép (xây dựng, tổ chức)",
+      "example": "Organizers secured a city permit for the outdoor fair.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "party",
+      "phonetic": "/ˈpɑː.ti/",
+      "meaning": "bên tham gia hợp đồng",
+      "example": "Both parties receive a signed copy of the agreement.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "signatory",
+      "phonetic": "/ˈsɪɡ.nə.tər.i/",
+      "meaning": "người đại diện ký kết",
+      "example": "The authorized signatory stamped the final page.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "witness",
+      "phonetic": "/ˈwɪt.nəs/",
+      "meaning": "nhân chứng; chứng kiến",
+      "example": "Two staff members acted as witnesses to the handover.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "notarize",
+      "phonetic": "/ˈnəʊ.tə.raɪz/",
+      "meaning": "công chứng",
+      "example": "Have your translated diploma notarized before submission.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "dispute",
+      "phonetic": "/dɪˈspjuːt/",
+      "meaning": "tranh chấp",
+      "example": "Clear refund rules prevent billing disputes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "settlement",
+      "phonetic": "/ˈset.əl.mənt/",
+      "meaning": "sự dàn xếp, thanh toán dứt điểm",
+      "example": "The firms reached an out-of-court settlement quickly.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "lawsuit",
+      "phonetic": "/ˈlɔː.suːt/",
+      "meaning": "vụ kiện tụng",
+      "example": "Respecting publisher rights avoids costly lawsuits.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "attorney",
+      "phonetic": "/əˈtɜː.ni/",
+      "meaning": "luật sư đại diện",
+      "example": "Consult a business attorney when drafting B2B contracts.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "counsel",
+      "phonetic": "/ˈkaʊn.səl/",
+      "meaning": "cố vấn pháp lý",
+      "example": "Legal counsel approved our updated privacy policy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "statute",
+      "phonetic": "/ˈstætʃ.uːt/",
+      "meaning": "đạo luật, quy chế",
+      "example": "Online payments follow local e-commerce statutes.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "jurisdiction",
+      "phonetic": "/ˌdʒʊə.rɪsˈdɪk.ʃən/",
+      "meaning": "thẩm quyền pháp lý",
+      "example": "Tax rules depend on your operating jurisdiction.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "disclosure",
+      "phonetic": "/dɪˈskləʊ.ʒər/",
+      "meaning": "sự tiết lộ thông tin",
+      "example": "A non-disclosure agreement protects private source code.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "consent",
+      "phonetic": "/kənˈsent/",
+      "meaning": "sự đồng ý chấp thuận",
+      "example": "Never send marketing emails without user consent.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "waiver",
+      "phonetic": "/ˈweɪ.vər/",
+      "meaning": "văn bản miễn trừ trách nhiệm",
+      "example": "Participants signed a standard event waiver.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "endorsement",
+      "phonetic": "/ɪnˈdɔːs.mənt/",
+      "meaning": "sự chứng thực, phê duyệt",
+      "example": "Official endorsement from teachers builds instant credibility.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ratify",
+      "phonetic": "/ˈræt.ɪ.faɪ/",
+      "meaning": "phê chuẩn chính thức",
+      "example": "The board met to ratify the updated membership charter.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "revoke",
+      "phonetic": "/rɪˈvəʊk/",
+      "meaning": "thu hồi, hủy bỏ (quyền/phiên)",
+      "example": "Changing your password revokes all older login sessions.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "enforce",
+      "phonetic": "/ɪnˈfɔːs/",
+      "meaning": "thực thi, áp dụng nghiêm",
+      "example": "Rate limits enforce fair API usage across all accounts.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "comply",
+      "phonetic": "/kəmˈplaɪ/",
+      "meaning": "tuân theo đúng quy định",
+      "example": "Every checkout flow must comply with banking standards.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "mandate",
+      "phonetic": "/ˈmæn.deɪt/",
+      "meaning": "lệnh bắt buộc, nhiệm vụ ủy thác",
+      "example": "The new policy mandates two-step login for admins.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "prohibit",
+      "phonetic": "/prəˈhɪb.ɪt/",
+      "meaning": "nghiêm cấm",
+      "example": "Exam rules strictly prohibit unauthorized recording.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "restrict",
+      "phonetic": "/rɪˈstrɪkt/",
+      "meaning": "giới hạn, hạn chế",
+      "example": "Accounts restrict simultaneous logins to two devices.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "authorize signature",
+      "phonetic": "/ˈɔː.θər.aɪz ˈsɪɡ.nə.tʃər/",
+      "meaning": "ủy quyền ký tên",
+      "example": "The director authorized signature on the vendor invoice.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "lease",
+      "phonetic": "/liːs/",
+      "meaning": "hợp đồng thuê mặt bằng/nhà",
+      "example": "We signed a twelve-month office lease downtown.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "subcontract",
+      "phonetic": "/ˌsʌbˈkɒn.trækt/",
+      "meaning": "thuê thầu phụ",
+      "example": "The agency decided not to subcontract audio editing.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "bid",
+      "phonetic": "/bɪd/",
+      "meaning": "giá thầu, đấu thầu",
+      "example": "Three printing companies submitted competitive bids.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tender",
+      "phonetic": "/ˈten.dər/",
+      "meaning": "hồ sơ mời thầu / dự thầu",
+      "example": "The university opened a public tender for lab software.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "exclusivity",
+      "phonetic": "/ˌek.skluːˈsɪv.ə.ti/",
+      "meaning": "tính độc quyền",
+      "example": "WordNest exams carry 100% content exclusivity.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "addendum",
+      "phonetic": "/əˈden.dəm/",
+      "meaning": "phụ lục bổ sung hợp đồng",
+      "example": "Both teams signed an addendum extending the deadline.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "in force",
+      "phonetic": "/ɪn fɔːs/",
+      "meaning": "đang có hiệu lực thi hành",
+      "example": "The updated pricing schedule is now in force.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

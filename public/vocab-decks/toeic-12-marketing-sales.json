@@ -1,0 +1,405 @@
+{
+  "id": "toeic-12-marketing-sales",
+  "words": [
+    {
+      "word": "campaign",
+      "phonetic": "/kæmˈpeɪn/",
+      "meaning": "chiến dịch (quảng bá/bán hàng)",
+      "example": "Our TikTok launch campaign targets final-year students.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "target audience",
+      "phonetic": "/ˈtɑː.ɡɪt ˈɔː.di.əns/",
+      "meaning": "khách hàng mục tiêu",
+      "example": "Write every headline directly for your target audience.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "brand awareness",
+      "phonetic": "/brænd əˈweə.nəs/",
+      "meaning": "độ nhận diện thương hiệu",
+      "example": "Shareable score cards grow brand awareness organically.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "promotion code",
+      "phonetic": "/prəˈməʊ.ʃən kəʊd/",
+      "meaning": "mã khuyến mãi",
+      "example": "Enter the club promotion code to unlock your bonus.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "conversion",
+      "phonetic": "/kənˈvɜː.ʃən/",
+      "meaning": "tỷ lệ chuyển đổi mua hàng",
+      "example": "An interactive demo on the homepage boosts conversion.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "retention",
+      "phonetic": "/rɪˈten.ʃən/",
+      "meaning": "tỷ lệ giữ chân người dùng",
+      "example": "Daily missions and streaks drive strong learner retention.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "referral",
+      "phonetic": "/rɪˈfɜː.rəl/",
+      "meaning": "sự giới thiệu khách mới",
+      "example": "Word-of-mouth referrals are the best growth engine.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "testimonial",
+      "phonetic": "/ˌtes.tɪˈməʊ.ni.əl/",
+      "meaning": "lời nhận xét của khách hàng thật",
+      "example": "Authentic student testimonials build immediate trust.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "endorser",
+      "phonetic": "/ɪnˈdɔː.sər/",
+      "meaning": "người đại diện / giới thiệu sản phẩm",
+      "example": "Campus club leaders act as trusted local endorsers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "demographic",
+      "phonetic": "/ˌdem.əˈɡræf.ɪk/",
+      "meaning": "nhân khẩu học (nhóm tuổi, nghề)",
+      "example": "University juniors form our core demographic.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "market share",
+      "phonetic": "/ˈmɑː.kɪt ʃeər/",
+      "meaning": "thị phần",
+      "example": "Quality content wins lasting market share over hype.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "competitor",
+      "phonetic": "/kəmˈpet.ɪ.tər/",
+      "meaning": "đối thủ cạnh tranh",
+      "example": "Unlike costly competitors, WordNest keeps pricing student-friendly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "positioning",
+      "phonetic": "/pəˈzɪʃ.ən.ɪŋ/",
+      "meaning": "định vị thương hiệu",
+      "example": "Clear positioning highlights our calm, guided study loop.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "slogan",
+      "phonetic": "/ˈsləʊ.ɡən/",
+      "meaning": "khẩu hiệu thương hiệu",
+      "example": "A memorable slogan captures the product’s promise in six words.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "flyer",
+      "phonetic": "/ˈflaɪ.ər/",
+      "meaning": "tờ rơi quảng bá",
+      "example": "Place a QR code on every campus workshop flyer.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "billboard",
+      "phonetic": "/ˈbɪl.bɔːd/",
+      "meaning": "biển quảng cáo lớn",
+      "example": "Digital short videos outperform expensive street billboards.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "newsletter",
+      "phonetic": "/ˈnjuːzˌlet.ər/",
+      "meaning": "bản tin gửi email định kỳ",
+      "example": "Send a helpful weekly grammar tip in the newsletter.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "waitlist",
+      "phonetic": "/ˈweɪt.lɪst/",
+      "meaning": "danh sách chờ mở bán",
+      "example": "Over 400 students joined our Founders early-bird waitlist.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "early-bird",
+      "phonetic": "/ˌɜː.liˈbɜːd/",
+      "meaning": "ưu đãi đặt mua sớm",
+      "example": "Early-bird seats save thirty thousand VND for the first year.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "bundle",
+      "phonetic": "/ˈbʌn.dəl/",
+      "meaning": "gói combo ưu đãi",
+      "example": "The three-month Pro bundle lowers the monthly price.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "tier",
+      "phonetic": "/tɪər/",
+      "meaning": "bậc / hạng gói sản phẩm",
+      "example": "Four transparent tiers let learners pick what fits best.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "free trial",
+      "phonetic": "/friː traɪəl/",
+      "meaning": "dùng thử miễn phí",
+      "example": "Every newcomer gets a free trial with two full sample sets.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pitch",
+      "phonetic": "/pɪtʃ/",
+      "meaning": "bài trình bày bán hàng / gọi đối tác",
+      "example": "Keep your club partnership pitch under five minutes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "prospect",
+      "phonetic": "/ˈprɒs.pekt/",
+      "meaning": "khách hàng tiềm năng",
+      "example": "Follow up warmly with every interested prospect.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "lead",
+      "phonetic": "/liːd/",
+      "meaning": "đầu mối khách hàng quan tâm",
+      "example": "Waitlist signups generate warm leads for launch day.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "quota",
+      "phonetic": "/ˈkwəʊ.tə/",
+      "meaning": "hạn mức, chỉ tiêu",
+      "example": "Pro accounts include a generous 600-turn monthly tutor quota.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "merchandising",
+      "phonetic": "/ˈmɜː.tʃən.daɪ.zɪŋ/",
+      "meaning": "nghệ thuật trưng bày bán hàng",
+      "example": "Clean pricing tables act like smart digital merchandising.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "outreach",
+      "phonetic": "/ˈaʊt.riːtʃ/",
+      "meaning": "hoạt động tiếp cận đối tác/cộng đồng",
+      "example": "Direct outreach to ten English clubs kicks off in January.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "engagement",
+      "phonetic": "/ɪnˈɡeɪdʒ.mənt/",
+      "meaning": "mức độ tương tác",
+      "example": "Short real-screen TikTok demos get high engagement.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "viral",
+      "phonetic": "/ˈvaɪə.rəl/",
+      "meaning": "lan truyền nhanh trên mạng",
+      "example": "A clear before-and-after score story can easily go viral.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "analytics",
+      "phonetic": "/ˌæn.əˈlɪt.ɪks/",
+      "meaning": "phân tích số liệu hành vi",
+      "example": "PostHog analytics show where learners spend the most time.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "funnel",
+      "phonetic": "/ˈfʌn.əl/",
+      "meaning": "phễu chuyển đổi khách hàng",
+      "example": "The 3-minute placement test is a friendly onboarding funnel.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "headline",
+      "phonetic": "/ˈhed.laɪn/",
+      "meaning": "tiêu đề thu hút",
+      "example": "Write a clear benefit-driven headline on the landing page.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "copywriting",
+      "phonetic": "/ˈkɒp.iˌraɪ.tɪŋ/",
+      "meaning": "viết nội dung quảng cáo/bán hàng",
+      "example": "Good copywriting uses everyday Vietnamese, never stiff jargon.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "call to action",
+      "phonetic": "/kɔːl tuː ˈæk.ʃən/",
+      "meaning": "nút kêu gọi hành động (CTA)",
+      "example": "Every section ends with one unmistakable call to action.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "loyalty",
+      "phonetic": "/ˈlɔɪ.əl.ti/",
+      "meaning": "lòng trung thành của khách hàng",
+      "example": "Reliable quality builds genuine customer loyalty.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reputation",
+      "phonetic": "/ˌrep.jʊˈteɪ.ʃən/",
+      "meaning": "uy tín, danh tiếng",
+      "example": "Accurate answer keys protect our academic reputation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "credibility",
+      "phonetic": "/ˌkred.əˈbɪl.ə.ti/",
+      "meaning": "độ tin cậy",
+      "example": "Transparent three-layer verification establishes credibility.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "showcase",
+      "phonetic": "/ˈʃəʊ.keɪs/",
+      "meaning": "giới thiệu phô diễn ưu điểm",
+      "example": "The interactive mini-exam showcases how Co My explains traps.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "highlight",
+      "phonetic": "/ˈhaɪ.laɪt/",
+      "meaning": "làm nổi bật điểm ăn tiền",
+      "example": "Highlight the 200 static Vietnamese explanations upfront.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "persuade",
+      "phonetic": "/pəˈsweɪd/",
+      "meaning": "thuyết phục",
+      "example": "Letting users try first persuades better than any ad.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "appeal",
+      "phonetic": "/əˈpiːl/",
+      "meaning": "sức hấp dẫn, thu hút",
+      "example": "Warm ivory paper tones have strong appeal for long reading.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "niche",
+      "phonetic": "/niːʃ/",
+      "meaning": "thị trường ngách",
+      "example": "Vietnamese university TOEIC prep is a huge focused niche.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "segment",
+      "phonetic": "/ˈseɡ.mənt/",
+      "meaning": "phân khúc khách hàng",
+      "example": "Each pricing tier serves a distinct learner segment.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "upsell",
+      "phonetic": "/ˈʌp.sel/",
+      "meaning": "nâng cấp lên gói cao hơn",
+      "example": "Gentle upgrade prompts appear only when hitting a Free cap.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "churn",
+      "phonetic": "/tʃɜːn/",
+      "meaning": "tỷ lệ khách ngừng gia hạn",
+      "example": "Visible weekly score gains keep subscription churn low.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "press release",
+      "phonetic": "/pres rɪˈliːs/",
+      "meaning": "thông cáo báo chí",
+      "example": "Share a concise press release with campus media channels.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sponsorship",
+      "phonetic": "/ˈspɒn.sə.ʃɪp/",
+      "meaning": "tài trợ (sự kiện/CLB)",
+      "example": "Offering free Pro seats is a win-win club sponsorship.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "booth",
+      "phonetic": "/buːð/",
+      "meaning": "gian hàng sự kiện",
+      "example": "Set up a QR demo booth at the university job fair.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "giveaway",
+      "phonetic": "/ˈɡɪv.ə.weɪ/",
+      "meaning": "chương trình tặng quà thu hút",
+      "example": "Host a fifty-seat Pro giveaway for beta testers.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

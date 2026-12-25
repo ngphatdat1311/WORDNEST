@@ -1,0 +1,405 @@
+{
+  "id": "toeic-14-meetings-travel",
+  "words": [
+    {
+      "word": "conference",
+      "phonetic": "/ˈkɒn.fər.əns/",
+      "meaning": "hội nghị chuyên đề",
+      "example": "Three hundred educators attended the EdTech conference.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "seminar",
+      "phonetic": "/ˈsem.ɪ.nɑːr/",
+      "meaning": "buổi hội thảo chuyên sâu",
+      "example": "Join our free Saturday seminar on TOEIC Part 7.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "workshop",
+      "phonetic": "/ˈwɜːk.ʃɒp/",
+      "meaning": "buổi thực hành chuyên đề",
+      "example": "Students practiced live shadowing during the workshop.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "panelist",
+      "phonetic": "/ˈpæn.əl.ɪst/",
+      "meaning": "diễn giả tham gia tọa đàm",
+      "example": "Four experienced panelists answered audience questions.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "moderator",
+      "phonetic": "/ˈmɒd.ə.reɪ.tər/",
+      "meaning": "người điều phối buổi thảo luận",
+      "example": "The moderator kept the Q&A session lively and on time.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "attendee",
+      "phonetic": "/əˌtenˈdiː/",
+      "meaning": "người tham dự",
+      "example": "Every attendee received a free thirty-day Pro voucher.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "delegate badge",
+      "phonetic": "/ˈdel.ɪ.ɡət bædʒ/",
+      "meaning": "thẻ đại biểu hội nghị",
+      "example": "Pick up your delegate badge at the registration desk.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "negotiation",
+      "phonetic": "/nəˌɡəʊ.ʃiˈeɪ.ʃən/",
+      "meaning": "cuộc đàm phán thương lượng",
+      "example": "Preparation is half the battle in any negotiation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "compromise",
+      "phonetic": "/ˈkɒm.prə.maɪz/",
+      "meaning": "sự thỏa hiệp đôi bên cùng lợi",
+      "example": "Both clubs reached a fair compromise on event dates.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "proposal deck",
+      "phonetic": "/prəˈpəʊ.zəl dek/",
+      "meaning": "bộ slide trình bày đề xuất",
+      "example": "Share our partner proposal deck with the club president.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "unanimous",
+      "phonetic": "/juːˈnæn.ɪ.məs/",
+      "meaning": "nhất trí 100%",
+      "example": "The vote to adopt the new roadmap was unanimous.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "adjourn",
+      "phonetic": "/əˈdʒɜːn/",
+      "meaning": "tạm dừng, bế mạc cuộc họp",
+      "example": "The chair adjourned the meeting at four thirty sharp.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "convene",
+      "phonetic": "/kənˈviːn/",
+      "meaning": "triệu tập, nhóm họp",
+      "example": "The beta review group will convene every Friday night.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "brainstorm",
+      "phonetic": "/ˈbreɪn.stɔːm/",
+      "meaning": "động não tìm ý tưởng",
+      "example": "Let us brainstorm three fresh TikTok demo hooks.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "teleconference",
+      "phonetic": "/ˈtel.ɪˌkɒn.fər.əns/",
+      "meaning": "cuộc họp trực tuyến từ xa",
+      "example": "Mute your microphone when listening on a teleconference.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "webinar",
+      "phonetic": "/ˈweb.ɪ.nɑːr/",
+      "meaning": "hội thảo trực tuyến (webinar)",
+      "example": "Over 150 learners joined our live exam strategy webinar.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "business trip",
+      "phonetic": "/ˈbɪz.nəs trɪp/",
+      "meaning": "chuyến công tác",
+      "example": "He is away on a three-day business trip to Singapore.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "reimbursement",
+      "phonetic": "/ˌriː.ɪmˈbɜːs.mənt/",
+      "meaning": "sự hoàn trả công tác phí",
+      "example": "Attach hotel receipts to your travel reimbursement claim.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "per diem",
+      "phonetic": "/ˌpɜː ˈdiː.em/",
+      "meaning": "công tác phí theo ngày",
+      "example": "Staff receive a daily meal per diem while traveling.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "mileage",
+      "phonetic": "/ˈmaɪ.lɪdʒ/",
+      "meaning": "số dặm / km đi công tác",
+      "example": "Log your highway mileage for vehicle reimbursement.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "layover",
+      "phonetic": "/ˈleɪˌəʊ.vər/",
+      "meaning": "thời gian quá cảnh chờ nối chuyến",
+      "example": "We had a two-hour layover in Bangkok.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "direct flight",
+      "phonetic": "/daɪˈrekt flaɪt/",
+      "meaning": "chuyến bay thẳng",
+      "example": "Book a direct flight to save four hours of transit.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "round-trip",
+      "phonetic": "/ˌraʊndˈtrɪp/",
+      "meaning": "vé khứ hồi",
+      "example": "A round-trip ticket is cheaper than two one-way fares.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "one-way",
+      "phonetic": "/ˌwʌnˈweɪ/",
+      "meaning": "vé một chiều",
+      "example": "She booked a one-way train ticket back to her hometown.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "economy class",
+      "phonetic": "/ɪˈkɒn.ə.mi klɑːs/",
+      "meaning": "hạng phổ thông",
+      "example": "Most corporate travel policies specify economy class.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "aisle seat",
+      "phonetic": "/aɪl siːt/",
+      "meaning": "ghế ngồi sát lối đi",
+      "example": "I prefer an aisle seat on flights over four hours.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "window seat",
+      "phonetic": "/ˈwɪn.dəʊ siːt/",
+      "meaning": "ghế sát cửa sổ",
+      "example": "She chose a window seat to watch the clouds.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "carry-on",
+      "phonetic": "/ˈkær.i.ɒn/",
+      "meaning": "hành lý xách tay",
+      "example": "Travel with only a carry-on to skip baggage claim.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "baggage claim",
+      "phonetic": "/ˈbæɡ.ɪdʒ kleɪm/",
+      "meaning": "khu vực nhận hành lý ký gửi",
+      "example": "Meet the driver right outside baggage claim carousel three.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "customs declaration",
+      "phonetic": "/ˈkʌs.təmz ˌdek.ləˈreɪ.ʃən/",
+      "meaning": "tờ khai hải quan",
+      "example": "Fill out the customs declaration form before landing.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "visa",
+      "phonetic": "/ˈviː.zə/",
+      "meaning": "thị thực nhập cảnh",
+      "example": "Apply for your business visa at least three weeks early.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "embassy",
+      "phonetic": "/ˈem.bə.si/",
+      "meaning": "đại sứ quán",
+      "example": "Check official travel rules on the embassy website.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "jet lag",
+      "phonetic": "/ˈdʒet læɡ/",
+      "meaning": "mệt mỏi do lệch múi giờ",
+      "example": "Drink water and get sunlight to recover from jet lag.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "time zone",
+      "phonetic": "/ˈtaɪm zəʊn/",
+      "meaning": "múi giờ",
+      "example": "Confirm the exact time zone before scheduling overseas calls.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "interpreter",
+      "phonetic": "/ɪnˈtɜː.prə.tər/",
+      "meaning": "phiên dịch viên (nói)",
+      "example": "An interpreter assisted during the bilateral trade talk.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "translator",
+      "phonetic": "/trænsˈleɪ.tər/",
+      "meaning": "biên dịch viên (văn bản)",
+      "example": "Automated context translation assists bilingual learners.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "handshake",
+      "phonetic": "/ˈhænd.ʃeɪk/",
+      "meaning": "cái bắt tay chào hỏi",
+      "example": "A firm handshake and warm eye contact start meetings well.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "business card",
+      "phonetic": "/ˈbɪz.nəs kɑːd/",
+      "meaning": "danh thiếp",
+      "example": "Exchange business cards politely using both hands.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "networking",
+      "phonetic": "/ˈnet.wɜː.kɪŋ/",
+      "meaning": "mở rộng mối quan hệ công việc",
+      "example": "Coffee breaks are the best time for friendly networking.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "partnership",
+      "phonetic": "/ˈpɑːt.nə.ʃɪp/",
+      "meaning": "mối quan hệ đối tác hợp tác",
+      "example": "Our club partnership brings free mock exams to campus.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "alliance",
+      "phonetic": "/əˈlaɪ.əns/",
+      "meaning": "liên minh hợp tác",
+      "example": "Three student clubs formed a regional English alliance.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "joint venture",
+      "phonetic": "/ˌdʒɔɪnt ˈven.tʃər/",
+      "meaning": "liên doanh",
+      "example": "The two publishers launched an online testing joint venture.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "agenda handout",
+      "phonetic": "/əˈdʒen.də ˈhænd.aʊt/",
+      "meaning": "bản in chương trình họp",
+      "example": "Everyone received an agenda handout upon entering.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "action item",
+      "phonetic": "/ˈæk.ʃən ˈaɪ.təm/",
+      "meaning": "đầu việc cần làm sau họp",
+      "example": "End every meeting with three clear action items and owners.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "follow through",
+      "phonetic": "/ˈfɒl.əʊ θruː/",
+      "meaning": "theo sát thực hiện đến cùng",
+      "example": "Consistent follow-through turns plans into real launches.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "wrap up",
+      "phonetic": "/ræp ʌp/",
+      "meaning": "kết thúc, tóm gọn buổi họp",
+      "example": "Let us wrap up five minutes early so everyone can stretch.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "key takeaway",
+      "phonetic": "/kiː ˈteɪk.ə.weɪ/",
+      "meaning": "bài học cốt lõi rút ra",
+      "example": "Write down one key takeaway after every practice test.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "tentative",
+      "phonetic": "/ˈten.tə.tɪv/",
+      "meaning": "tạm dự kiến (chưa chốt cứng)",
+      "example": "We set a tentative beta date for January twentieth.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "confirmed",
+      "phonetic": "/kənˈfɜːmd/",
+      "meaning": "đã xác nhận chắc chắn",
+      "example": "Your seat for the Sunday mock exam is confirmed.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "punctual arrival",
+      "phonetic": "/ˈpʌŋk.tʃu.əl əˈraɪ.vəl/",
+      "meaning": "việc có mặt đúng giờ",
+      "example": "Thank you all for your punctual arrival this morning.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

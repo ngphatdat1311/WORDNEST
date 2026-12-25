@@ -6,6 +6,23 @@
 
 ---
 
+## Đợt 7 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — 700 Từ TOEIC Cốt Lõi (14 Bộ) & 300 Cụm Động Từ / Collocations (6 Bộ)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Biên soạn & nạp trọn vẹn **14 bộ từ TOEIC Cốt lõi (`toeic-01` → `toeic-14`, mỗi bộ 50 từ = 700 từ độc nhất)**: chia làm **4 bộ phân tầng theo mục tiêu điểm** (*450–550 · 600–700 · 750–850 · 850–990*) và **10 bộ chuyên sâu theo chủ đề công sở** (*Văn phòng & Hành chính · Nhân sự & Tuyển dụng · Hợp đồng & Pháp lý · Tài chính & Kế toán · Kho vận & Giao hàng · Khách sạn & Sự kiện · Sản xuất & Kỹ thuật · Marketing & Bán hàng · Chăm sóc khách hàng · Hội nghị & Công tác*).
+  - [x] Biên soạn & nạp trọn vẹn **6 bộ Cụm Động Từ & Collocations hay bẫy thi (`phrasal-01` → `phrasal-06`, mỗi bộ 50 cụm = 300 cụm độc nhất)**: *Cụm động từ Công sở · Giao tiếp & Thảo luận · Hành động & Xử lý sự cố · Cụm động-danh từ kinh điển TOEIC · Cụm từ Kinh doanh chuẩn bản xứ · Cụm giới từ & từ nối bẫy Part 5*.
+  - [x] Đăng ký toàn bộ 20 bộ mới vào mục lục lazy-load [`src/lib/vocab-deck-catalog.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/vocab-deck-catalog.ts) (nâng tổng kho bộ từ có sẵn lên **36 bộ · 1.675 từ chuẩn hóa**, trong đó toàn bộ **32 bộ JSON = 1.600 từ/cụm tuyệt đối 0 trùng lặp chéo**), đồng thời tinh chỉnh lưới thẻ `items-start` & tự ẩn nhãn trùng trong [`src/components/VocabDeckLibrary.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/VocabDeckLibrary.tsx).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `public/vocab-decks/toeic-01-level-450.json` → `toeic-14-meetings-travel.json` (14 tệp · 700 từ)
+  - `public/vocab-decks/phrasal-01-workplace.json` → `phrasal-06-preposition-traps.json` (6 tệp · 300 cụm)
+  - `src/lib/vocab-deck-catalog.ts`, `src/components/VocabDeckLibrary.tsx`, `tests/phase7-toeic-phrasal-decks.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **193/193 PASS** (kiểm chứng đủ 700 từ TOEIC + 300 cụm Phrasal/Collocations, 1.600 mục JSON 0 trùng lặp, 100% IPA `/.../` và ví dụ hợp lệ).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận tổng `1.675 từ chuẩn hóa`, kệ `TOEIC Cốt lõi (720)` (15 bộ) & `Cụm Động Từ (315)` (7 bộ), bấm mở xem 50 từ lazy-load, nạp `+15 từ` cập nhật đúng `15/50 từ`, tìm kiếm `hợp đồng`, soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 8 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 7 rồi chuyển sang **Đợt 8**: Biên soạn & nạp thêm **400 từ IELTS Academic cốt lõi (8 bộ × 50 từ)** để chạm mốc **2.075 từ chuẩn hóa** + tạo liên kết 2 chiều trực tiếp giữa **Lộ trình từng tuần ↔ Bộ từ đề xuất ↔ Bảng Ôn nhanh trước khi thi (`ExamWarmupModal`)**.
+
+---
+
 ## Đợt 6 / 30 (Mở Đầu Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Giao Diện Kho Bộ Từ Vựng Sẵn (`VocabDeckLibrary`) & 600 Từ Mất Gốc / Giao Tiếp
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Thiết kế kiến trúc **tải bộ từ theo nhu cầu (Lazy-load JSON tại `public/vocab-decks/*.json`)** qua mục lục [`src/lib/vocab-deck-catalog.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/vocab-deck-catalog.ts) để kho từ lớn (tiến tới 2.000+ từ) không làm nặng tốc độ tải trang ban đầu.

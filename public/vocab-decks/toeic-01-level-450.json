@@ -1,0 +1,405 @@
+{
+  "id": "toeic-01-level-450",
+  "words": [
+    {
+      "word": "memo",
+      "phonetic": "/ˈmem.əʊ/",
+      "meaning": "bản ghi nhớ nội bộ",
+      "example": "Please read the short memo from HR this morning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "staff",
+      "phonetic": "/stɑːf/",
+      "meaning": "đội ngũ nhân viên",
+      "example": "All staff members must attend the fire drill.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "department",
+      "phonetic": "/dɪˈpɑːt.mənt/",
+      "meaning": "phòng ban, bộ phận",
+      "example": "Send the signed form to the accounting department.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "branch",
+      "phonetic": "/brɑːntʃ/",
+      "meaning": "chi nhánh",
+      "example": "Our bank opened a new branch near the university.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "headquarters",
+      "phonetic": "/ˌhedˈkwɔː.təz/",
+      "meaning": "trụ sở chính",
+      "example": "The regional directors will visit headquarters on Monday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "supervisor",
+      "phonetic": "/ˈsuː.pə.vaɪ.zər/",
+      "meaning": "người giám sát, quản lý trực tiếp",
+      "example": "Ask your supervisor before changing your shift.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "assistant",
+      "phonetic": "/əˈsɪs.tənt/",
+      "meaning": "trợ lý",
+      "example": "Her administrative assistant organized the travel files.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "receptionist",
+      "phonetic": "/rɪˈsep.ʃən.ɪst/",
+      "meaning": "nhân viên lễ tân",
+      "example": "Check in with the receptionist to receive a visitor badge.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "secretary",
+      "phonetic": "/ˈsek.rə.tər.i/",
+      "meaning": "thư ký",
+      "example": "The secretary typed up the minutes of the meeting.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "client",
+      "phonetic": "/ˈklaɪ.ənt/",
+      "meaning": "khách hàng (dịch vụ, đối tác)",
+      "example": "We prepared a clear proposal for our new client.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "attend",
+      "phonetic": "/əˈtend/",
+      "meaning": "tham dự",
+      "example": "Over eighty guests attended the annual seminar.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "register",
+      "phonetic": "/ˈredʒ.ɪ.stər/",
+      "meaning": "đăng ký",
+      "example": "Register online before Friday to reserve a seat.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "confirm",
+      "phonetic": "/kənˈfɜːm/",
+      "meaning": "xác nhận",
+      "example": "Please reply to confirm your attendance.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "inform",
+      "phonetic": "/ɪnˈfɔːm/",
+      "meaning": "thông báo, báo tin",
+      "example": "We will inform applicants of the result by email.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "notify",
+      "phonetic": "/ˈnəʊ.tɪ.faɪ/",
+      "meaning": "thông báo chính thức",
+      "example": "Notify the front desk if your room key stops working.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "announce",
+      "phonetic": "/əˈnaʊns/",
+      "meaning": "công bố, thông báo rộng rãi",
+      "example": "The director will announce the winner at noon.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "submit",
+      "phonetic": "/səbˈmɪt/",
+      "meaning": "nộp (hồ sơ, báo cáo)",
+      "example": "Submit your expense form before the end of the month.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "approve",
+      "phonetic": "/əˈpruːv/",
+      "meaning": "phê duyệt, chấp thuận",
+      "example": "The manager must approve all overtime requests.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "request",
+      "phonetic": "/rɪˈkwest/",
+      "meaning": "yêu cầu, đề nghị",
+      "example": "Employees may request vacation days two weeks ahead.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "provide",
+      "phonetic": "/prəˈvaɪd/",
+      "meaning": "cung cấp",
+      "example": "The hotel provides a complimentary airport shuttle.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "offer",
+      "phonetic": "/ˈɒf.ər/",
+      "meaning": "đề xuất, cung cấp ưu đãi",
+      "example": "They offer free technical support for one year.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "require",
+      "phonetic": "/rɪˈkwaɪər/",
+      "meaning": "yêu cầu, đòi hỏi",
+      "example": "This position requires strong spoken English.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "available",
+      "phonetic": "/əˈveɪ.lə.bəl/",
+      "meaning": "có sẵn, đang rảnh",
+      "example": "Is the conference room available at three PM?",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "upcoming",
+      "phonetic": "/ˌʌpˈkʌm.ɪŋ/",
+      "meaning": "sắp diễn ra",
+      "example": "Review the agenda for the upcoming workshop.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "annual",
+      "phonetic": "/ˈæn.ju.əl/",
+      "meaning": "hằng năm",
+      "example": "Our annual budget review takes place in December.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "quarterly",
+      "phonetic": "/ˈkwɔː.təl.i/",
+      "meaning": "theo quý (3 tháng/lần)",
+      "example": "The sales team exceeded its quarterly target.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "monthly",
+      "phonetic": "/ˈmʌnθ.li/",
+      "meaning": "hằng tháng",
+      "example": "Members receive a monthly newsletter via email.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "weekly",
+      "phonetic": "/ˈwiːk.li/",
+      "meaning": "hằng tuần",
+      "example": "We hold a brief weekly check-in every Monday.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "deadline",
+      "phonetic": "/ˈded.laɪn/",
+      "meaning": "hạn chót",
+      "example": "Everyone worked together to meet the tight deadline.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "brochure",
+      "phonetic": "/ˈbrəʊ.ʃər/",
+      "meaning": "tờ rơi, cuốn giới thiệu",
+      "example": "Pick up a tour brochure at the lobby counter.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "catalog",
+      "phonetic": "/ˈkæt.əl.ɒɡ/",
+      "meaning": "danh mục sản phẩm",
+      "example": "Browse our autumn furniture catalog online.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "invoice",
+      "phonetic": "/ˈɪn.vɔɪs/",
+      "meaning": "hóa đơn yêu cầu thanh toán",
+      "example": "Please attach the invoice number to your bank transfer.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "badge",
+      "phonetic": "/bædʒ/",
+      "meaning": "thẻ nhân viên / thẻ ra vào",
+      "example": "Wear your security badge inside the building.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lobby",
+      "phonetic": "/ˈlɒb.i/",
+      "meaning": "sảnh chính",
+      "example": "Wait for the tour guide in the main lobby.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "auditorium",
+      "phonetic": "/ˌɔː.dɪˈtɔː.ri.əm/",
+      "meaning": "hội trường lớn",
+      "example": "The keynote speech begins at nine in the auditorium.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cafeteria",
+      "phonetic": "/ˌkæf.əˈtɪə.ri.ə/",
+      "meaning": "căng-tin, nhà ăn tự phục vụ",
+      "example": "The staff cafeteria serves hot lunch until two.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "supply",
+      "phonetic": "/səˈplaɪ/",
+      "meaning": "nguồn cung, vật tư",
+      "example": "Order more printer paper from the supply room.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "equipment",
+      "phonetic": "/ɪˈkwɪp.mənt/",
+      "meaning": "trang thiết bị",
+      "example": "Inspect all safety equipment before starting work.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "maintenance",
+      "phonetic": "/ˈmeɪn.tən.əns/",
+      "meaning": "bảo trì, bảo dưỡng",
+      "example": "The website will undergo brief maintenance tonight.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "renovation",
+      "phonetic": "/ˌren.əˈveɪ.ʃən/",
+      "meaning": "sự cải tạo, nâng cấp",
+      "example": "The second floor is closed for office renovation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "relocate",
+      "phonetic": "/ˌriː.ləʊˈkeɪt/",
+      "meaning": "chuyển địa điểm",
+      "example": "The firm will relocate to a larger tower in May.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "expand",
+      "phonetic": "/ɪkˈspænd/",
+      "meaning": "mở rộng",
+      "example": "We plan to expand our delivery network next year.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "launch",
+      "phonetic": "/lɔːntʃ/",
+      "meaning": "ra mắt, tung ra sản phẩm",
+      "example": "The startup will launch its new mobile app in June.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "display",
+      "phonetic": "/dɪˈspleɪ/",
+      "meaning": "trưng bày, hiển thị",
+      "example": "New winter jackets are on display near the entrance.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "distribute",
+      "phonetic": "/dɪˈstrɪb.juːt/",
+      "meaning": "phân phát, phân phối",
+      "example": "Volunteers will distribute handouts before the talk.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "collect",
+      "phonetic": "/kəˈlekt/",
+      "meaning": "thu thập, gom lại",
+      "example": "We collect user feedback after every practice test.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "organize",
+      "phonetic": "/ˈɔː.ɡə.naɪz/",
+      "meaning": "tổ chức, sắp xếp",
+      "example": "Our club will organize a mock TOEIC event this Sunday.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "participate",
+      "phonetic": "/pɑːˈtɪs.ɪ.peɪt/",
+      "meaning": "tham gia",
+      "example": "Over two hundred students participated in the survey.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "complimentary",
+      "phonetic": "/ˌkɒm.plɪˈmen.tər.i/",
+      "meaning": "miễn phí (quà tặng kèm)",
+      "example": "Hotel guests enjoy complimentary coffee in the lounge.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "mandatory",
+      "phonetic": "/ˈmæn.də.tər.i/",
+      "meaning": "bắt buộc",
+      "example": "Attendance at the safety briefing is mandatory.",
+      "type": "adj",
+      "level": "medium"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "id": "toeic-06-hr-recruiting",
+  "words": [
+    {
+      "word": "applicant",
+      "phonetic": "/ˈæp.lɪ.kənt/",
+      "meaning": "ứng viên nộp đơn",
+      "example": "Each applicant must submit a cover letter and portfolio.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "candidate",
+      "phonetic": "/ˈkæn.dɪ.dət/",
+      "meaning": "ứng cử viên (vào vòng tuyển)",
+      "example": "Three strong candidates reached the final interview.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "recruit",
+      "phonetic": "/rɪˈkruːt/",
+      "meaning": "tuyển mộ, tuyển dụng",
+      "example": "We recruit bilingual graduates every spring.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "recruitment",
+      "phonetic": "/rɪˈkruːt.mənt/",
+      "meaning": "hoạt động tuyển dụng",
+      "example": "The recruitment drive closes at midnight on Sunday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "vacancy",
+      "phonetic": "/ˈveɪ.kən.si/",
+      "meaning": "vị trí việc làm đang trống",
+      "example": "Check our careers page for current engineering vacancies.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "opening",
+      "phonetic": "/ˈəʊ.pən.ɪŋ/",
+      "meaning": "vị trí tuyển dụng; khai trương",
+      "example": "There is an immediate opening for a junior designer.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "qualification",
+      "phonetic": "/ˌkwɒl.ɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "bằng cấp, trình độ chuyên môn",
+      "example": "List your relevant qualifications clearly at the top.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "credential",
+      "phonetic": "/krɪˈden.ʃəl/",
+      "meaning": "chứng chỉ, giấy chứng nhận năng lực",
+      "example": "Verified English credentials boost your hiring chances.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "shortlist",
+      "phonetic": "/ˈʃɔːt.lɪst/",
+      "meaning": "danh sách rút gọn ứng viên",
+      "example": "HR will contact shortlisted candidates by Thursday.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "pre-screen",
+      "phonetic": "/ˌpriːˈskriːn/",
+      "meaning": "sàng lọc sơ bộ ứng viên trước phỏng vấn",
+      "example": "Recruiters pre-screen all applicants with a brief phone call.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "orientation",
+      "phonetic": "/ˌɔː.ri.enˈteɪ.ʃən/",
+      "meaning": "buổi định hướng cho người mới",
+      "example": "New hires complete a two-day orientation program.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "onboarding",
+      "phonetic": "/ˈɒnˌbɔː.dɪŋ/",
+      "meaning": "quy trình hội nhập nhân sự mới",
+      "example": "Smooth onboarding helps newcomers feel confident fast.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "probation",
+      "phonetic": "/prəˈbeɪ.ʃən/",
+      "meaning": "thời gian thử việc",
+      "example": "Full health benefits start right after the probation period.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "payroll",
+      "phonetic": "/ˈpeɪ.rəʊl/",
+      "meaning": "bảng lương, quỹ lương",
+      "example": "Submit bank details to payroll before the fifteenth.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "benefit",
+      "phonetic": "/ˈben.ɪ.fɪt/",
+      "meaning": "phúc lợi, lợi ích",
+      "example": "Annual health checkups are part of our employee benefits.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bonus",
+      "phonetic": "/ˈbəʊ.nəs/",
+      "meaning": "tiền thưởng",
+      "example": "The team received a year-end performance bonus.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "commission",
+      "phonetic": "/kəˈmɪʃ.ən/",
+      "meaning": "tiền hoa hồng",
+      "example": "Sales representatives earn base pay plus commission.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "allowance",
+      "phonetic": "/əˈlaʊ.əns/",
+      "meaning": "phụ cấp (đi lại, ăn trưa)",
+      "example": "The role includes a generous monthly travel allowance.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "appraisal",
+      "phonetic": "/əˈpreɪ.zəl/",
+      "meaning": "đánh giá hiệu suất nhân sự",
+      "example": "Prepare a list of achievements for your annual appraisal.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "proficiency",
+      "phonetic": "/prəˈfɪʃ.ən.si/",
+      "meaning": "mức độ thành thạo",
+      "example": "TOEIC scores measure workplace English proficiency.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "competence",
+      "phonetic": "/ˈkɒm.pɪ.təns/",
+      "meaning": "năng lực chuyên môn",
+      "example": "Her technical competence impressed the entire panel.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "aptitude",
+      "phonetic": "/ˈæp.tɪ.tjuːd/",
+      "meaning": "năng khiếu, khả năng tiếp thu",
+      "example": "He showed a natural aptitude for data analysis.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "resign",
+      "phonetic": "/rɪˈzaɪn/",
+      "meaning": "từ chức, xin nghỉ việc",
+      "example": "Give at least two weeks’ notice if you decide to resign.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "resignation",
+      "phonetic": "/ˌrez.ɪɡˈneɪ.ʃən/",
+      "meaning": "đơn xin nghỉ việc",
+      "example": "Submit a formal letter of resignation to your manager.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "terminate",
+      "phonetic": "/ˈtɜː.mɪ.neɪt/",
+      "meaning": "chấm dứt (hợp đồng/việc làm)",
+      "example": "Either party may terminate the agreement with notice.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "layoff",
+      "phonetic": "/ˈleɪ.ɒf/",
+      "meaning": "đợt cắt giảm nhân sự",
+      "example": "Strong cash reserves protected the firm from layoffs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "turnover",
+      "phonetic": "/ˈtɜːnˌəʊ.vər/",
+      "meaning": "tỷ lệ nghỉ việc; doanh thu",
+      "example": "Supportive culture keeps staff turnover remarkably low.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "absenteeism",
+      "phonetic": "/ˌæb.sənˈtiː.ɪ.zəm/",
+      "meaning": "tình trạng vắng mặt thường xuyên",
+      "example": "Flexible hours reduced workplace absenteeism.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "punctuality",
+      "phonetic": "/ˌpʌŋk.tʃuˈæl.ə.ti/",
+      "meaning": "tính đúng giờ",
+      "example": "Punctuality is highly valued in international teams.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "shift",
+      "phonetic": "/ʃɪft/",
+      "meaning": "ca làm việc",
+      "example": "Can you swap the Saturday morning shift with me?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "roster",
+      "phonetic": "/ˈrɒs.tər/",
+      "meaning": "bảng phân công ca trực",
+      "example": "The weekly duty roster is posted every Friday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "leave of absence",
+      "phonetic": "/liːv əv ˈæb.səns/",
+      "meaning": "kỳ nghỉ phép dài hạn",
+      "example": "She requested a short leave of absence for family care.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "maternity leave",
+      "phonetic": "/məˈtɜː.nə.ti liːv/",
+      "meaning": "nghỉ thai sản",
+      "example": "Minh is covering the project during Lan’s maternity leave.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sick leave",
+      "phonetic": "/sɪk liːv/",
+      "meaning": "nghỉ ốm",
+      "example": "Inform your team lead early if you need sick leave.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pension",
+      "phonetic": "/ˈpen.ʃən/",
+      "meaning": "lương hưu",
+      "example": "Employers contribute monthly to the national pension fund.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "union",
+      "phonetic": "/ˈjuː.njən/",
+      "meaning": "công đoàn",
+      "example": "The labor union negotiated safer factory break times.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "morale",
+      "phonetic": "/məˈrɑːl/",
+      "meaning": "tinh thần làm việc tập thể",
+      "example": "Celebrating small wins keeps team morale high.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "recognition",
+      "phonetic": "/ˌrek.əɡˈnɪʃ.ən/",
+      "meaning": "sự công nhận, khen thưởng",
+      "example": "Public recognition motivates volunteers to stay engaged.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "mentorship",
+      "phonetic": "/ˈmen.tɔː.ʃɪp/",
+      "meaning": "chương trình cố vấn kèm cặp",
+      "example": "Our mentorship program pairs juniors with senior leads.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "upskill",
+      "phonetic": "/ˈʌp.skɪl/",
+      "meaning": "nâng cấp kỹ năng nghề nghiệp",
+      "example": "Companies sponsor English courses to upskill their teams.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "headcount",
+      "phonetic": "/ˈhed.kaʊnt/",
+      "meaning": "tổng số nhân sự",
+      "example": "Total company headcount grew from twenty to fifty.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "freelancer",
+      "phonetic": "/ˈfriː.lɑːn.sər/",
+      "meaning": "người làm việc tự do",
+      "example": "We hired a freelancer to illustrate the book covers.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "contractor",
+      "phonetic": "/kənˈtræk.tər/",
+      "meaning": "nhà thầu / nhân sự hợp đồng ngoài",
+      "example": "External contractors receive temporary guest badges.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "executive",
+      "phonetic": "/ɪɡˈzek.jʊ.tɪv/",
+      "meaning": "lãnh đạo cấp cao, giám đốc điều hành",
+      "example": "Senior executives attended the regional summit.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "subordinate",
+      "phonetic": "/səˈbɔː.dɪ.nət/",
+      "meaning": "nhân viên cấp dưới",
+      "example": "Good managers listen carefully to their subordinates.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "personnel",
+      "phonetic": "/ˌpɜː.sənˈel/",
+      "meaning": "nhân sự, cán bộ nhân viên",
+      "example": "Authorized personnel only beyond this security door.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "workforce",
+      "phonetic": "/ˈwɜːk.fɔːs/",
+      "meaning": "lực lượng lao động",
+      "example": "A skilled digital workforce drives modern startups.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "vacancy notice",
+      "phonetic": "/ˈveɪ.kən.si ˈnəʊ.tɪs/",
+      "meaning": "thông báo tuyển dụng",
+      "example": "The vacancy notice was shared across campus groups.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "reference letter",
+      "phonetic": "/ˈref.ər.əns ˈlet.ər/",
+      "meaning": "thư giới thiệu",
+      "example": "Ask a professor for a reference letter before applying.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "background check",
+      "phonetic": "/ˈbæk.ɡraʊnd tʃek/",
+      "meaning": "kiểm tra lý lịch ứng viên",
+      "example": "Final offers are subject to a routine background check.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

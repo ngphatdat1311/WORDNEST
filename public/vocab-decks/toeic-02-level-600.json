@@ -1,0 +1,405 @@
+{
+  "id": "toeic-02-level-600",
+  "words": [
+    {
+      "word": "accommodate",
+      "phonetic": "/əˈkɒm.ə.deɪt/",
+      "meaning": "đáp ứng, chứa được (chỗ ở/nhu cầu)",
+      "example": "The banquet hall can accommodate up to 300 guests.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "adjacent",
+      "phonetic": "/əˈdʒeɪ.sənt/",
+      "meaning": "liền kề, ngay sát bên",
+      "example": "Free parking is located adjacent to the north gate.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "alternative",
+      "phonetic": "/ɒlˈtɜː.nə.tɪv/",
+      "meaning": "phương án thay thế",
+      "example": "If Tuesday is full, please suggest an alternative date.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "amend",
+      "phonetic": "/əˈmend/",
+      "meaning": "sửa đổi, bổ sung (văn bản)",
+      "example": "We need to amend clause four of the lease.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "anticipate",
+      "phonetic": "/ænˈtɪs.ɪ.peɪt/",
+      "meaning": "dự đoán trước, mong đợi",
+      "example": "We anticipate high attendance at this weekend’s fair.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "authorize",
+      "phonetic": "/ˈɔː.θər.aɪz/",
+      "meaning": "ủy quyền, cấp phép",
+      "example": "Only department heads can authorize large refunds.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "clarify",
+      "phonetic": "/ˈklær.ɪ.faɪ/",
+      "meaning": "làm rõ",
+      "example": "Could you clarify the delivery timeline for batch two?",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "collaborate",
+      "phonetic": "/kəˈlæb.ə.reɪt/",
+      "meaning": "cộng tác, phối hợp",
+      "example": "Designers collaborate closely with engineers on every release.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "commence",
+      "phonetic": "/kəˈmens/",
+      "meaning": "bắt đầu (trang trọng)",
+      "example": "Road repairs will commence at six AM on Monday.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "compensate",
+      "phonetic": "/ˈkɒm.pən.seɪt/",
+      "meaning": "bồi thường, đền bù",
+      "example": "The airline compensated passengers for the overnight delay.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "comprehensive",
+      "phonetic": "/ˌkɒm.prɪˈhen.sɪv/",
+      "meaning": "toàn diện, đầy đủ chi tiết",
+      "example": "The handbook offers a comprehensive guide for new hires.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "confidential",
+      "phonetic": "/ˌkɒn.fɪˈden.ʃəl/",
+      "meaning": "bảo mật, tuyệt mật",
+      "example": "Keep all client salary records strictly confidential.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "consecutive",
+      "phonetic": "/kənˈsek.jʊ.tɪv/",
+      "meaning": "liên tiếp",
+      "example": "She won the top sales award for three consecutive quarters.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "consult",
+      "phonetic": "/kənˈsʌlt/",
+      "meaning": "tham khảo ý kiến, tư vấn",
+      "example": "Consult the user manual before resetting the device.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "coordinate",
+      "phonetic": "/kəʊˈɔː.dɪ.neɪt/",
+      "meaning": "điều phối, phối hợp",
+      "example": "Minh will coordinate room bookings for the visiting team.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "correspondence",
+      "phonetic": "/ˌkɒr.ɪˈspɒn.dəns/",
+      "meaning": "thư từ trao đổi",
+      "example": "Keep a copy of all written correspondence with vendors.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "criteria",
+      "phonetic": "/kraɪˈtɪə.ri.ə/",
+      "meaning": "các tiêu chí đánh giá",
+      "example": "Essays are graded against four official scoring criteria.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "deduct",
+      "phonetic": "/dɪˈdʌkt/",
+      "meaning": "khấu trừ, trừ đi",
+      "example": "The coupon will automatically deduct ten percent.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "demonstrate",
+      "phonetic": "/ˈdem.ən.streɪt/",
+      "meaning": "minh họa, chứng minh",
+      "example": "The speaker demonstrated how to spot Part 2 traps.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "designate",
+      "phonetic": "/ˈdez.ɪɡ.neɪt/",
+      "meaning": "chỉ định, phân định",
+      "example": "Please park only in designated visitor spaces.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "durable",
+      "phonetic": "/ˈdjʊə.rə.bəl/",
+      "meaning": "bền bỉ, dùng lâu dài",
+      "example": "Travelers prefer lightweight yet durable luggage.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "eligible",
+      "phonetic": "/ˈel.ɪ.dʒə.bəl/",
+      "meaning": "đủ điều kiện",
+      "example": "Full-time students are eligible for the annual discount.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "emphasize",
+      "phonetic": "/ˈem.fə.saɪz/",
+      "meaning": "nhấn mạnh",
+      "example": "The trainer emphasized the importance of time management.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "enclose",
+      "phonetic": "/ɪnˈkləʊz/",
+      "meaning": "đính kèm (trong thư/phong bì)",
+      "example": "Please find the signed receipt enclosed with this letter.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "enhance",
+      "phonetic": "/ɪnˈhɑːns/",
+      "meaning": "nâng cao, cải thiện chất lượng",
+      "example": "New audio filters greatly enhance voice clarity.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "ensure",
+      "phonetic": "/ɪnˈʃɔːr/",
+      "meaning": "đảm bảo chắc chắn",
+      "example": "Double-check your email to ensure you receive the code.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "evaluate",
+      "phonetic": "/ɪˈvæl.ju.eɪt/",
+      "meaning": "đánh giá, thẩm định",
+      "example": "Supervisors evaluate team performance twice a year.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "exceed",
+      "phonetic": "/ɪkˈsiːd/",
+      "meaning": "vượt quá",
+      "example": "Carry-on bags must not exceed seven kilograms.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "exempt",
+      "phonetic": "/ɪɡˈzempt/",
+      "meaning": "được miễn trừ",
+      "example": "Senior members are exempt from the registration fee.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "expedite",
+      "phonetic": "/ˈek.spə.daɪt/",
+      "meaning": "đẩy nhanh tiến độ",
+      "example": "Paying online helps expedite order processing.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "facilitate",
+      "phonetic": "/fəˈsɪl.ɪ.teɪt/",
+      "meaning": "tạo điều kiện thuận lợi",
+      "example": "Clear visual guides facilitate faster onboarding.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "fluctuate",
+      "phonetic": "/ˈflʌk.tʃu.eɪt/",
+      "meaning": "dao động, biến động",
+      "example": "Flight prices fluctuate sharply during holiday weeks.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "genuine",
+      "phonetic": "/ˈdʒen.ju.ɪn/",
+      "meaning": "chính hãng, chân thật",
+      "example": "Buy only genuine replacement parts from authorized dealers.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "hesitation",
+      "phonetic": "/ˌhez.ɪˈteɪ.ʃən/",
+      "meaning": "sự do dự, chần chừ",
+      "example": "She answered every interview question without hesitation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "identical",
+      "phonetic": "/aɪˈden.tɪ.kəl/",
+      "meaning": "giống hệt nhau",
+      "example": "The two conference rooms have identical seating layouts.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "incentive",
+      "phonetic": "/ɪnˈsen.tɪv/",
+      "meaning": "khuyến khích, ưu đãi thưởng",
+      "example": "Early-bird pricing gives learners a strong incentive.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "incur",
+      "phonetic": "/ɪnˈkɜːr/",
+      "meaning": "phát sinh (chi phí, phí phạt)",
+      "example": "Late cancellations may incur a small service fee.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "indicate",
+      "phonetic": "/ˈɪn.dɪ.keɪt/",
+      "meaning": "chỉ ra, cho thấy",
+      "example": "Survey charts indicate strong demand for mobile practice.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "inquire",
+      "phonetic": "/ɪnˈkwaɪər/",
+      "meaning": "hỏi thăm thông tin",
+      "example": "Feel free to inquire about group rates for student clubs.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "inspect",
+      "phonetic": "/ɪnˈspekt/",
+      "meaning": "kiểm tra, thanh tra",
+      "example": "Technicians inspect the elevators on the first Monday.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "merchandise",
+      "phonetic": "/ˈmɜː.tʃən.daɪz/",
+      "meaning": "hàng hóa thương mại",
+      "example": "Damaged merchandise can be exchanged within fourteen days.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "modify",
+      "phonetic": "/ˈmɒd.ɪ.faɪ/",
+      "meaning": "điều chỉnh, chỉnh sửa",
+      "example": "You can modify your daily study goal at any time.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "obtain",
+      "phonetic": "/əbˈteɪn/",
+      "meaning": "đạt được, lấy được",
+      "example": "Obtain written approval before posting flyers on campus.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "occupy",
+      "phonetic": "/ˈɒk.jʊ.paɪ/",
+      "meaning": "chiếm giữ, sử dụng (phòng/vị trí)",
+      "example": "The design team currently occupies the fifth floor.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "outline",
+      "phonetic": "/ˈaʊt.laɪn/",
+      "meaning": "phác thảo; dàn ý",
+      "example": "The memo outlines three priorities for next quarter.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "promptly",
+      "phonetic": "/ˈprɒmpt.li/",
+      "meaning": "nhanh chóng, đúng lúc",
+      "example": "Customer inquiries are answered promptly within two hours.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "reimburse",
+      "phonetic": "/ˌriː.ɪmˈbɜːs/",
+      "meaning": "hoàn trả chi phí",
+      "example": "Keep taxi receipts so finance can reimburse you.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "retain",
+      "phonetic": "/rɪˈteɪn/",
+      "meaning": "giữ lại, duy trì",
+      "example": "Spaced repetition helps you retain vocabulary long-term.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "revise",
+      "phonetic": "/rɪˈvaɪz/",
+      "meaning": "chỉnh sửa lại; ôn tập",
+      "example": "We revised the schedule to allow ten extra minutes.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "verify receipt",
+      "phonetic": "/ˈver.ɪ.faɪ rɪˈsiːt/",
+      "meaning": "xác nhận đã nhận được",
+      "example": "Please verify receipt of the signed contract by noon.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

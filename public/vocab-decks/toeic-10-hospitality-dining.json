@@ -1,0 +1,405 @@
+{
+  "id": "toeic-10-hospitality-dining",
+  "words": [
+    {
+      "word": "banquet",
+      "phonetic": "/ˈbæŋ.kwɪt/",
+      "meaning": "tiệc lớn trang trọng",
+      "example": "The university hosted an awards banquet for 200 guests.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "catering",
+      "phonetic": "/ˈkeɪ.tər.ɪŋ/",
+      "meaning": "dịch vụ đặt tiệc ăn uống",
+      "example": "We hired a local catering firm for the seminar lunch.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "refreshments",
+      "phonetic": "/rɪˈfreʃ.mənts/",
+      "meaning": "đồ ăn nhẹ và nước giải khát",
+      "example": "Light refreshments will be served during the break.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "appetizer",
+      "phonetic": "/ˈæp.ə.taɪ.zər/",
+      "meaning": "món khai vị",
+      "example": "Spring rolls are the most popular appetizer on the menu.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "entree",
+      "phonetic": "/ˈɒn.treɪ/",
+      "meaning": "món chính (Mỹ)",
+      "example": "Each guest may choose one entree and two sides.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "buffet",
+      "phonetic": "/ˈbʊf.eɪ/",
+      "meaning": "tiệc tự chọn (búp-phê)",
+      "example": "The breakfast buffet opens daily at six thirty AM.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "chef",
+      "phonetic": "/ʃef/",
+      "meaning": "bếp trưởng, đầu bếp chuyên nghiệp",
+      "example": "The head chef sources herbs from local farms.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "patron",
+      "phonetic": "/ˈpeɪ.trən/",
+      "meaning": "thực khách, khách quen",
+      "example": "Loyal patrons return every week for the signature pho.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "hospitality",
+      "phonetic": "/ˌhɒs.pɪˈtæl.ə.ti/",
+      "meaning": "lòng hiếu khách; ngành nhà hàng–khách sạn",
+      "example": "Vietnamese hospitality leaves visitors feeling right at home.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "concierge",
+      "phonetic": "/ˌkɒn.siˈeəʒ/",
+      "meaning": "nhân viên hỗ trợ khách cao cấp",
+      "example": "Ask the concierge to book a reliable airport taxi.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "housekeeping",
+      "phonetic": "/ˈhaʊsˌkiː.pɪŋ/",
+      "meaning": "bộ phận dọn phòng",
+      "example": "Call housekeeping if you need extra pillows or towels.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "suite",
+      "phonetic": "/swiːt/",
+      "meaning": "phòng hạng sang (khách sạn)",
+      "example": "The corner suite overlooks the entire harbor.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "occupancy",
+      "phonetic": "/ˈɒk.jə.pən.si/",
+      "meaning": "tỷ lệ lấp đầy phòng",
+      "example": "Hotel occupancy peaks during national holiday weekends.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "amenity",
+      "phonetic": "/əˈmiː.nə.ti/",
+      "meaning": "tiện nghi khách sạn",
+      "example": "Fast Wi-Fi and a quiet desk are essential amenities.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "lounge",
+      "phonetic": "/laʊndʒ/",
+      "meaning": "phòng chờ thư giãn",
+      "example": "Business travelers can work quietly in the airport lounge.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "venue",
+      "phonetic": "/ˈven.juː/",
+      "meaning": "địa điểm tổ chức sự kiện",
+      "example": "Book the conference venue at least two months ahead.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "auditorium hall",
+      "phonetic": "/ˌɔː.dɪˈtɔː.ri.əm hɔːl/",
+      "meaning": "sảnh hội trường sự kiện",
+      "example": "Seats in the auditorium hall filled up ten minutes early.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "itinerary",
+      "phonetic": "/aɪˈtɪn.ər.ər.i/",
+      "meaning": "lịch trình chuyến đi chi tiết",
+      "example": "Double-check your flight times on the printed itinerary.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "excursion",
+      "phonetic": "/ɪkˈskɜː.ʃən/",
+      "meaning": "chuyến tham quan ngắn",
+      "example": "The resort offers a half-day boat excursion.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "brochure rack",
+      "phonetic": "/ˈbrəʊ.ʃər ræk/",
+      "meaning": "kệ đựng tờ rơi du lịch",
+      "example": "Grab a free city map from the lobby brochure rack.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cuisine",
+      "phonetic": "/kwɪˈziːn/",
+      "meaning": "nền ẩm thực",
+      "example": "Central Vietnamese cuisine is famous for rich flavors.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "specialty",
+      "phonetic": "/ˈspeʃ.əl.ti/",
+      "meaning": "món đặc sản; chuyên môn",
+      "example": "Grilled fish with dill is the restaurant’s house specialty.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "seasonal",
+      "phonetic": "/ˈsiː.zən.əl/",
+      "meaning": "theo mùa",
+      "example": "The café introduces seasonal fruit teas every summer.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "organic",
+      "phonetic": "/ɔːˈɡæn.ɪk/",
+      "meaning": "hữu cơ, sạch tự nhiên",
+      "example": "More diners are choosing organic salads and juices.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "garnish",
+      "phonetic": "/ˈɡɑː.nɪʃ/",
+      "meaning": "rau trang trí món ăn",
+      "example": "Add fresh cilantro as a bright green garnish.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "utensil",
+      "phonetic": "/juːˈten.səl/",
+      "meaning": "dụng cụ ăn uống / nhà bếp",
+      "example": "Wooden utensils are packed neatly with takeaway boxes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tableware",
+      "phonetic": "/ˈteɪ.bəl.weər/",
+      "meaning": "bát đĩa trên bàn ăn",
+      "example": "The banquet staff polished all ceramic tableware.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "seating capacity",
+      "phonetic": "/ˈsiː.tɪŋ kəˈpæs.ə.ti/",
+      "meaning": "sức chứa chỗ ngồi",
+      "example": "The study café has a seating capacity of sixty.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "walk-in",
+      "phonetic": "/ˈwɔːk.ɪn/",
+      "meaning": "khách đến trực tiếp chưa đặt trước",
+      "example": "Walk-in diners are welcome whenever tables are free.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "peak hour",
+      "phonetic": "/piːk aʊər/",
+      "meaning": "giờ cao điểm",
+      "example": "Book ahead if you plan to dine during peak hours.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "courteous",
+      "phonetic": "/ˈkɜː.ti.əs/",
+      "meaning": "lịch thiệp, nhã nhặn",
+      "example": "Courteous staff turn first-time guests into regulars.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "attentive",
+      "phonetic": "/əˈten.tɪv/",
+      "meaning": "chu đáo, ân cần",
+      "example": "Our server was warm and attentive all evening.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "ambiance",
+      "phonetic": "/ˈæm.bi.əns/",
+      "meaning": "không khí, bầu không gian quán",
+      "example": "Soft lighting and wooden tables create a cozy ambiance.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "patio",
+      "phonetic": "/ˈpæt.i.əʊ/",
+      "meaning": "sân hiên ngoài trời",
+      "example": "We requested a shaded table on the garden patio.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "decor",
+      "phonetic": "/ˈdeɪ.kɔːr/",
+      "meaning": "phong cách trang trí nội thất",
+      "example": "Minimalist cream decor makes the café feel peaceful.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "banquet manager",
+      "phonetic": "/ˈbæŋ.kwɪt ˈmæn.ɪ.dʒər/",
+      "meaning": "quản lý tiệc sự kiện",
+      "example": "Confirm the microphone setup with the banquet manager.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "guest list",
+      "phonetic": "/ɡest lɪst/",
+      "meaning": "danh sách khách mời",
+      "example": "Verify all VIP names on the final guest list.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "keynote",
+      "phonetic": "/ˈkiː.nəʊt/",
+      "meaning": "bài phát biểu chính (hội thảo)",
+      "example": "Over 300 students attended the opening keynote.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "podium",
+      "phonetic": "/ˈpəʊ.di.əm/",
+      "meaning": "bục phát biểu",
+      "example": "The speaker stepped up to the podium with a smile.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "projector",
+      "phonetic": "/prəˈdʒek.tər/",
+      "meaning": "máy chiếu",
+      "example": "Test your slides on the projector ten minutes early.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "acoustic",
+      "phonetic": "/əˈkuː.stɪk/",
+      "meaning": "thuộc âm học, chất lượng âm thanh",
+      "example": "The renovated hall has crisp acoustic clarity.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "valet",
+      "phonetic": "/ˈvæl.eɪ/",
+      "meaning": "dịch vụ đỗ xe hộ",
+      "example": "Complimentary valet parking is available at the front gate.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "shuttle",
+      "phonetic": "/ˈʃʌt.əl/",
+      "meaning": "xe buýt đưa đón tuyến ngắn",
+      "example": "The campus shuttle departs every fifteen minutes.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "upgrade",
+      "phonetic": "/ʌpˈɡreɪd/",
+      "meaning": "nâng hạng (phòng/gói)",
+      "example": "Loyalty members received a free room upgrade.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "vacancy sign",
+      "phonetic": "/ˈveɪ.kən.si saɪn/",
+      "meaning": "biển báo còn phòng trống",
+      "example": "Most beachfront hotels had no vacancy over the holiday.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "minibar",
+      "phonetic": "/ˈmɪn.i.bɑːr/",
+      "meaning": "tủ lạnh mini trong phòng khách sạn",
+      "example": "Drinks inside the room minibar are billed separately.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "room service",
+      "phonetic": "/ruːm ˈsɜː.vɪs/",
+      "meaning": "dịch vụ gọi đồ ăn tại phòng",
+      "example": "Room service operates until eleven o clock nightly.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "dress code",
+      "phonetic": "/dres kəʊd/",
+      "meaning": "quy định trang phục",
+      "example": "Smart casual is the dress code for the alumni dinner.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "gratuity",
+      "phonetic": "/ɡrəˈtʃuː.ə.ti/",
+      "meaning": "tiền boa / phí phục vụ",
+      "example": "A ten percent gratuity is added for parties of eight.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "rsvp",
+      "phonetic": "/ˌɑːr.es.viːˈpiː/",
+      "meaning": "vui lòng phản hồi xác nhận tham dự",
+      "example": "Please RSVP by Wednesday so we can finalize catering.",
+      "type": "verb",
+      "level": "medium"
+    }
+  ]
+}

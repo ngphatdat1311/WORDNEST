@@ -1,0 +1,405 @@
+{
+  "id": "toeic-08-finance-banking",
+  "words": [
+    {
+      "word": "revenue",
+      "phonetic": "/ˈrev.ən.juː/",
+      "meaning": "doanh thu",
+      "example": "Monthly recurring revenue doubled in the second quarter.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "expenditure",
+      "phonetic": "/ɪkˈspen.dɪ.tʃər/",
+      "meaning": "khoản chi tiêu (doanh nghiệp)",
+      "example": "Cloud Free Tiers keep fixed expenditure near zero.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "margin",
+      "phonetic": "/ˈmɑː.dʒɪn/",
+      "meaning": "biên lợi nhuận",
+      "example": "Static explanations protect a healthy 75% profit margin.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "forecasting",
+      "phonetic": "/ˈfɔː.kɑːst.ɪŋ/",
+      "meaning": "hoạt động dự báo tài chính",
+      "example": "Accurate cost forecasting prevents cash shortfalls.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "balance sheet",
+      "phonetic": "/ˈbæl.əns ʃiːt/",
+      "meaning": "bảng cân đối kế toán",
+      "example": "Review the balance sheet before the investor meeting.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cash flow",
+      "phonetic": "/ˈkæʃ fləʊ/",
+      "meaning": "dòng tiền",
+      "example": "Annual plans provide predictable upfront cash flow.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "audit",
+      "phonetic": "/ˈɔː.dɪt/",
+      "meaning": "kiểm toán, kiểm định sổ sách",
+      "example": "Every financial record passed the annual audit cleanly.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ledger",
+      "phonetic": "/ˈledʒ.ər/",
+      "meaning": "sổ cái kế toán",
+      "example": "Record every PayOS transaction in the sales ledger.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "asset",
+      "phonetic": "/ˈæs.et/",
+      "meaning": "tài sản có giá trị",
+      "example": "Original exam banks are our most valuable long-term asset.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "equity",
+      "phonetic": "/ˈek.wɪ.ti/",
+      "meaning": "vốn chủ sở hữu, cổ phần",
+      "example": "Bootstrapping lets founders keep 100% equity.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "dividend",
+      "phonetic": "/ˈdɪv.ɪ.dend/",
+      "meaning": "cổ tức",
+      "example": "Shareholders received a steady annual dividend.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "interest rate",
+      "phonetic": "/ˈɪn.trəst reɪt/",
+      "meaning": "lãi suất",
+      "example": "Compare savings interest rates across major banks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "installment",
+      "phonetic": "/ɪnˈstɔːl.mənt/",
+      "meaning": "khoản trả góp theo kỳ",
+      "example": "Tuition can be paid in two equal installments.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "remittance",
+      "phonetic": "/rɪˈmɪt.əns/",
+      "meaning": "tiền chuyển khoản thanh toán",
+      "example": "Please email the remittance slip if paying manually.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "statement",
+      "phonetic": "/ˈsteɪt.mənt/",
+      "meaning": "sao kê ngân hàng / báo cáo",
+      "example": "Download your monthly bank statement as a PDF.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "overdraft",
+      "phonetic": "/ˈəʊ.və.drɑːft/",
+      "meaning": "thấu chi tài khoản",
+      "example": "Set low-balance alerts to avoid overdraft charges.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "collateral",
+      "phonetic": "/kəˈlæt.ər.əl/",
+      "meaning": "tài sản thế chấp",
+      "example": "Small business loans often require property collateral.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "mortgage",
+      "phonetic": "/ˈmɔː.ɡɪdʒ/",
+      "meaning": "khoản vay thế chấp mua nhà",
+      "example": "They paid off their home mortgage ahead of schedule.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "inflation",
+      "phonetic": "/ɪnˈfleɪ.ʃən/",
+      "meaning": "lạm phát",
+      "example": "Rising inflation pushed up textbook printing prices.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "recession",
+      "phonetic": "/rɪˈseʃ.ən/",
+      "meaning": "suy thoái kinh tế",
+      "example": "Affordable online courses stay resilient during a recession.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "subsidy",
+      "phonetic": "/ˈsʌb.sɪ.di/",
+      "meaning": "khoản trợ cấp, trợ giá",
+      "example": "Student clubs receive a campus subsidy for exam workshops.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "grant",
+      "phonetic": "/ɡrɑːnt/",
+      "meaning": "khoản tài trợ không hoàn lại",
+      "example": "The student startup won an innovation grant.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fiscal",
+      "phonetic": "/ˈfɪs.kəl/",
+      "meaning": "thuộc tài khóa, ngân sách",
+      "example": "Our fiscal year begins on January first.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "deficit",
+      "phonetic": "/ˈdef.ɪ.sɪt/",
+      "meaning": "thâm hụt ngân sách",
+      "example": "Controlling API spend ensures we never run a deficit.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "surplus",
+      "phonetic": "/ˈsɜː.pləs/",
+      "meaning": "thặng dư, khoản dư ra",
+      "example": "Reinvest the monthly surplus into better audio voices.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "break even",
+      "phonetic": "/breɪk ˈiː.vən/",
+      "meaning": "hòa vốn",
+      "example": "Just ninety annual plans are enough to break even.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "amortize",
+      "phonetic": "/ˈæm.ə.taɪz/",
+      "meaning": "khấu hao dần",
+      "example": "Domain renewal costs amortize to pennies per learner.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "depreciate",
+      "phonetic": "/dɪˈpriː.ʃi.eɪt/",
+      "meaning": "mất giá, khấu hao tài sản",
+      "example": "Office laptops typically depreciate over three years.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "disburse",
+      "phonetic": "/dɪsˈbɜːs/",
+      "meaning": "giải ngân, chi trả",
+      "example": "PayOS disburses collected funds straight to your bank.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "arrears",
+      "phonetic": "/əˈrɪəz/",
+      "meaning": "tiền nợ quá hạn",
+      "example": "Automated reminders keep subscription arrears near zero.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "overdue",
+      "phonetic": "/ˌəʊ.vəˈdjuː/",
+      "meaning": "quá hạn thanh toán",
+      "example": "Two corporate invoices are currently five days overdue.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "payable",
+      "phonetic": "/ˈpeɪ.ə.bəl/",
+      "meaning": "phải trả, đến hạn thanh toán",
+      "example": "Invoices are payable within seven business days.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "receivable",
+      "phonetic": "/rɪˈsiː.və.bəl/",
+      "meaning": "khoản phải thu",
+      "example": "Track B2B club receivables cleanly in Admin Portal.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "deductible",
+      "phonetic": "/dɪˈdʌk.tə.bəl/",
+      "meaning": "được khấu trừ thuế",
+      "example": "Server hosting fees are legitimate tax-deductible expenses.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "surcharge",
+      "phonetic": "/ˈsɜː.tʃɑːdʒ/",
+      "meaning": "phụ phí thu thêm",
+      "example": "There is zero bank surcharge when paying via VietQR.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "waive",
+      "phonetic": "/weɪv/",
+      "meaning": "miễn (phí, điều kiện)",
+      "example": "PayOS waives monthly maintenance fees for small merchants.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "quote",
+      "phonetic": "/kwəʊt/",
+      "meaning": "bảng báo giá",
+      "example": "Request a custom quote for university groups of fifty.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "estimate",
+      "phonetic": "/ˈes.tɪ.meɪt/",
+      "meaning": "bản ước tính chi phí",
+      "example": "Our API cost estimate stays below 12,000 VND per Pro user.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fundraising",
+      "phonetic": "/ˈfʌndˌreɪ.zɪŋ/",
+      "meaning": "gọi vốn, gây quỹ",
+      "example": "Focus on real paying users before considering fundraising.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "venture",
+      "phonetic": "/ˈven.tʃər/",
+      "meaning": "dự án kinh doanh mạo hiểm",
+      "example": "Start lean so your first software venture stays safe.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "stakeholder",
+      "phonetic": "/ˈsteɪkˌhəʊl.dər/",
+      "meaning": "các bên liên quan",
+      "example": "Keep every stakeholder updated with concise progress notes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "liquidity",
+      "phonetic": "/lɪˈkwɪd.ə.ti/",
+      "meaning": "tính thanh khoản",
+      "example": "Instant bank transfers give small teams great liquidity.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "solvency",
+      "phonetic": "/ˈsɒl.vən.si/",
+      "meaning": "khả năng thanh toán dài hạn",
+      "example": "Low overhead protects long-term business solvency.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "portfolio",
+      "phonetic": "/pɔːtˈfəʊ.li.əʊ/",
+      "meaning": "danh mục đầu tư / hồ sơ sản phẩm",
+      "example": "Expand the product portfolio only after v3.0 succeeds.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "yield",
+      "phonetic": "/jiːld/",
+      "meaning": "mang lại (lợi nhuận, kết quả)",
+      "example": "Consistent daily study yields dramatic score gains.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "tariff",
+      "phonetic": "/ˈtær.ɪf/",
+      "meaning": "thuế quan, biểu giá cước",
+      "example": "Check international shipping tariffs before ordering parts.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "voucher code",
+      "phonetic": "/ˈvaʊ.tʃər kəʊd/",
+      "meaning": "mã giảm giá thanh toán",
+      "example": "Apply the FOUNDER300 voucher code at checkout.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "receipt number",
+      "phonetic": "/rɪˈsiːt ˈnʌm.bər/",
+      "meaning": "mã số biên lai",
+      "example": "Save your email receipt number for future reference.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "net income",
+      "phonetic": "/net ˈɪn.kʌm/",
+      "meaning": "lợi nhuận ròng",
+      "example": "Net income equals gross sales minus all operating costs.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "gross sales",
+      "phonetic": "/ɡrəʊs seɪlz/",
+      "meaning": "tổng doanh số bán hàng",
+      "example": "View daily gross sales right inside the Admin dashboard.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

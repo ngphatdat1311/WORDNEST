@@ -1,0 +1,405 @@
+{
+  "id": "toeic-03-level-750",
+  "words": [
+    {
+      "word": "abundant",
+      "phonetic": "/əˈbʌn.dənt/",
+      "meaning": "dồi dào, phong phú",
+      "example": "The new workspace enjoys abundant natural light.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "acclaim",
+      "phonetic": "/əˈkleɪm/",
+      "meaning": "sự khen ngợi, tán dương",
+      "example": "The documentary received wide acclaim from educators.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "accumulate",
+      "phonetic": "/əˈkjuː.mjə.leɪt/",
+      "meaning": "tích lũy dần",
+      "example": "Unused reward points accumulate throughout the year.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "adhere",
+      "phonetic": "/ədˈhɪər/",
+      "meaning": "tuân thủ chặt chẽ",
+      "example": "All factories must adhere to strict environmental standards.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "advocate",
+      "phonetic": "/ˈæd.və.keɪt/",
+      "meaning": "ủng hộ mạnh mẽ; người ủng hộ",
+      "example": "The committee advocates flexible hybrid working hours.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "allocate",
+      "phonetic": "/ˈæl.ə.keɪt/",
+      "meaning": "phân bổ (ngân sách/thời gian)",
+      "example": "Allocate at least forty minutes to Reading Part 7.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "ambiguous",
+      "phonetic": "/æmˈbɪɡ.ju.əs/",
+      "meaning": "mơ hồ, không rõ nghĩa",
+      "example": "Rewrite any ambiguous wording before publishing the exam.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "appraise",
+      "phonetic": "/əˈpreɪz/",
+      "meaning": "định giá, đánh giá chất lượng",
+      "example": "Independent experts appraised the commercial property.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "arbitrary",
+      "phonetic": "/ˈɑː.bɪ.trər.i/",
+      "meaning": "tùy tiện, không có cơ sở",
+      "example": "Grading criteria should be transparent rather than arbitrary.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "assess",
+      "phonetic": "/əˈses/",
+      "meaning": "đánh giá năng lực/mức độ",
+      "example": "A three-minute test helps assess your starting level.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "attribute",
+      "phonetic": "/əˈtrɪb.juːt/",
+      "meaning": "quy cho, cho là nhờ vào",
+      "example": "She attributed her 850 score to daily listening drills.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "bolster",
+      "phonetic": "/ˈbəʊl.stər/",
+      "meaning": "củng cố, tăng cường mạnh",
+      "example": "Positive beta reviews helped bolster customer trust.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "candid",
+      "phonetic": "/ˈkæn.dɪd/",
+      "meaning": "thẳng thắn, trung thực",
+      "example": "We appreciate your candid feedback on the user interface.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "capably",
+      "phonetic": "/ˈkeɪ.pə.bli/",
+      "meaning": "một cách có năng lực, giỏi giang",
+      "example": "She capably managed three concurrent product launches.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "cohesive",
+      "phonetic": "/kəʊˈhiː.sɪv/",
+      "meaning": "gắn kết chặt chẽ, mạch lạc",
+      "example": "Use clear linking words to write a cohesive essay.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "commensurate",
+      "phonetic": "/kəˈmen.ʃər.ət/",
+      "meaning": "tương xứng với",
+      "example": "Compensation will be commensurate with relevant experience.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "compelling",
+      "phonetic": "/kəmˈpel.ɪŋ/",
+      "meaning": "thuyết phục, lôi cuốn",
+      "example": "The pitch deck presented compelling evidence of savings.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "concur",
+      "phonetic": "/kənˈkɜːr/",
+      "meaning": "đồng tình, nhất trí",
+      "example": "Both reviewers concurred that question twelve needed editing.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "consolidate",
+      "phonetic": "/kənˈsɒl.ɪ.deɪt/",
+      "meaning": "hợp nhất, củng cố",
+      "example": "We consolidated six scattered tabs into one Vocab Hub.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "contingent",
+      "phonetic": "/kənˈtɪn.dʒənt/",
+      "meaning": "tùy thuộc vào điều kiện",
+      "example": "The outdoor launch event is contingent on clear weather.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "corroborate",
+      "phonetic": "/kəˈrɒb.ə.reɪt/",
+      "meaning": "xác thực, củng cố bằng chứng",
+      "example": "Multiple charts corroborate the rise in mobile learners.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "culminate",
+      "phonetic": "/ˈkʌl.mɪ.neɪt/",
+      "meaning": "lên đến đỉnh điểm, kết thúc bằng",
+      "example": "Eight weeks of study culminate in a full timed mock exam.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "curtail",
+      "phonetic": "/kɜːˈteɪl/",
+      "meaning": "cắt giảm, hạn chế lại",
+      "example": "Static explanations curtail unnecessary AI token spending.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "defer",
+      "phonetic": "/dɪˈfɜːr/",
+      "meaning": "hoãn lại; nghe theo ý kiến",
+      "example": "We decided to defer the desktop signing fee until March.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "deliberate",
+      "phonetic": "/dɪˈlɪb.ər.ət/",
+      "meaning": "có chủ ý, thận trọng",
+      "example": "Deliberate practice targets your weakest exam part first.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "deplete",
+      "phonetic": "/dɪˈpliːt/",
+      "meaning": "làm cạn kiệt",
+      "example": "Unchecked API spam could quickly deplete the monthly budget.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "deter",
+      "phonetic": "/dɪˈtɜːr/",
+      "meaning": "ngăn cản, làm nản lòng",
+      "example": "A two-device cap helps deter unauthorized account sharing.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "discrepancy",
+      "phonetic": "/dɪˈskrep.ən.si/",
+      "meaning": "sự chênh lệch, sai khác",
+      "example": "The audit found zero discrepancy between invoices and bank logs.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "disseminate",
+      "phonetic": "/dɪˈsem.ɪ.neɪt/",
+      "meaning": "phổ biến, lan truyền thông tin",
+      "example": "University clubs help disseminate exam prep tips quickly.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "diverge",
+      "phonetic": "/daɪˈvɜːdʒ/",
+      "meaning": "rẽ hướng, khác biệt nhau",
+      "example": "Opinions diverged on whether to study morning or night.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "eloquent",
+      "phonetic": "/ˈel.ə.kwənt/",
+      "meaning": "lưu loát, hùng hồn",
+      "example": "Regular shadowing practice makes your speech more eloquent.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "endeavor",
+      "phonetic": "/ɪnˈdev.ər/",
+      "meaning": "nỗ lực hết mình",
+      "example": "We endeavor to reply to all learner tickets within hours.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "endorse",
+      "phonetic": "/ɪnˈdɔːs/",
+      "meaning": "chứng thực, ủng hộ chính thức",
+      "example": "Several campus clubs endorsed the free mock exam night.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "feasible",
+      "phonetic": "/ˈfiː.zə.bəl/",
+      "meaning": "khả thi, thực hiện được",
+      "example": "Launching Web-First within budget is completely feasible.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "imminent",
+      "phonetic": "/ˈɪm.ɪ.nənt/",
+      "meaning": "sắp xảy ra ngay",
+      "example": "Students intensify practice when graduation exams are imminent.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "impartial",
+      "phonetic": "/ɪmˈpɑː.ʃəl/",
+      "meaning": "công tâm, khách quan",
+      "example": "Blind review guarantees an impartial quality check.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "impede",
+      "phonetic": "/ɪmˈpiːd/",
+      "meaning": "cản trở, làm chậm lại",
+      "example": "Cluttered menus impede newcomers from starting quickly.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "implicit",
+      "phonetic": "/ɪmˈplɪs.ɪt/",
+      "meaning": "ngầm hiểu, hàm ý",
+      "example": "TOEIC Part 7 often tests implicit speaker intentions.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "inadvertently",
+      "phonetic": "/ˌɪn.ədˈvɜː.tənt.li/",
+      "meaning": "vô tình, sơ ý",
+      "example": "She inadvertently skipped question forty-two on the sheet.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "indispensable",
+      "phonetic": "/ˌɪn.dɪˈspen.sə.bəl/",
+      "meaning": "không thể thiếu được",
+      "example": "A mistake notebook becomes indispensable before test day.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "intricate",
+      "phonetic": "/ˈɪn.trɪ.kət/",
+      "meaning": "phức tạp, tinh vi",
+      "example": "Triple passages weave intricate clues across three emails.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "lucrative",
+      "phonetic": "/ˈluː.krə.tɪv/",
+      "meaning": "sinh lời cao, béo bở",
+      "example": "Strong English opens access to lucrative global roles.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "meticulous",
+      "phonetic": "/məˈtɪk.jʊ.ləs/",
+      "meaning": "tỉ mỉ, kỹ lưỡng",
+      "example": "Meticulous proofreading caught every subtle grammar trap.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "obsolete",
+      "phonetic": "/ˌɒb.səˈliːt/",
+      "meaning": "lỗi thời, không còn dùng",
+      "example": "Paper flashcard stacks feel obsolete next to FSRS v5.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "pertinent",
+      "phonetic": "/ˈpɜː.tɪ.nənt/",
+      "meaning": "liên quan trực tiếp, sát vấn đề",
+      "example": "Focus only on pertinent details when scanning Part 7.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "plausible",
+      "phonetic": "/ˈplɔː.zə.bəl/",
+      "meaning": "hợp lý, nghe có vẻ đúng",
+      "example": "Good distractors look plausible until you check context.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "preceding",
+      "phonetic": "/prɪˈsiː.dɪŋ/",
+      "meaning": "đứng ngay trước đó",
+      "example": "Read the preceding sentence carefully for Part 6 insertion.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "proficient",
+      "phonetic": "/prəˈfɪʃ.ənt/",
+      "meaning": "thành thạo, giỏi",
+      "example": "Consistent drills will make you proficient in business reading.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "stringent",
+      "phonetic": "/ˈstrɪn.dʒənt/",
+      "meaning": "nghiêm ngặt, khắt khe",
+      "example": "Every published exam passes stringent three-layer checks.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "tangible",
+      "phonetic": "/ˈtæn.dʒə.bəl/",
+      "meaning": "hữu hình, rõ rệt thấy được",
+      "example": "Seeing your score climb gives tangible proof of progress.",
+      "type": "adj",
+      "level": "hard"
+    }
+  ]
+}

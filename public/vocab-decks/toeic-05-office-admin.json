@@ -1,0 +1,405 @@
+{
+  "id": "toeic-05-office-admin",
+  "words": [
+    {
+      "word": "agenda",
+      "phonetic": "/əˈdʒen.də/",
+      "meaning": "chương trình nghị sự, nội dung họp",
+      "example": "Item two on today’s agenda is the Q3 release plan.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "minutes",
+      "phonetic": "/ˈmɪn.ɪts/",
+      "meaning": "biên bản cuộc họp",
+      "example": "Who is taking minutes during the steering meeting?",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "stationery",
+      "phonetic": "/ˈsteɪ.ʃən.ər.i/",
+      "meaning": "văn phòng phẩm",
+      "example": "Order envelopes and sticky notes from the stationery vendor.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "photocopier",
+      "phonetic": "/ˈfəʊ.təʊˌkɒp.i.ər/",
+      "meaning": "máy phô-tô",
+      "example": "The photocopier near room 204 is out of toner.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "binder",
+      "phonetic": "/ˈbaɪn.dər/",
+      "meaning": "bìa còng lưu hồ sơ",
+      "example": "File all signed receipts in the blue binder.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stapler",
+      "phonetic": "/ˈsteɪ.plər/",
+      "meaning": "cái dập ghim",
+      "example": "Could you pass the stapler for these handouts?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "archive",
+      "phonetic": "/ˈɑː.kaɪv/",
+      "meaning": "lưu trữ hồ sơ; kho lưu trữ",
+      "example": "Old tax files are stored in the digital archive.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "filing cabinet",
+      "phonetic": "/ˈfaɪ.lɪŋ ˈkæb.ɪ.nət/",
+      "meaning": "tủ đựng hồ sơ",
+      "example": "Lock the filing cabinet before leaving for the day.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cubicle",
+      "phonetic": "/ˈkjuː.bɪ.kəl/",
+      "meaning": "ô làm việc cá nhân",
+      "example": "Each analyst has a quiet cubicle near the window.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "workstation",
+      "phonetic": "/ˈwɜːkˌsteɪ.ʃən/",
+      "meaning": "trạm / bàn làm việc máy tính",
+      "example": "Clean your workstation at the end of every shift.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "boardroom",
+      "phonetic": "/ˈbɔːd.ruːm/",
+      "meaning": "phòng họp ban giám đốc",
+      "example": "The executives gathered in the tenth-floor boardroom.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bulletin board",
+      "phonetic": "/ˈbʊl.ə.tɪn bɔːd/",
+      "meaning": "bảng thông báo",
+      "example": "Check the bulletin board for holiday office hours.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "extension",
+      "phonetic": "/ɪkˈsten.ʃən/",
+      "meaning": "số máy lẻ; sự gia hạn",
+      "example": "Dial extension 402 to reach the IT help desk.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "voicemail",
+      "phonetic": "/ˈvɔɪs.meɪl/",
+      "meaning": "hộp thư thoại",
+      "example": "Leave a brief voicemail with your callback number.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "directory",
+      "phonetic": "/daɪˈrek.tər.i/",
+      "meaning": "danh bạ nội bộ",
+      "example": "Look up her email address in the staff directory.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "clerical",
+      "phonetic": "/ˈkler.ɪ.kəl/",
+      "meaning": "thuộc công việc văn thư",
+      "example": "Software automated most repetitive clerical duties.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "administrative",
+      "phonetic": "/ədˈmɪn.ɪ.strə.tɪv/",
+      "meaning": "thuộc hành chính",
+      "example": "The administrative office handles student ID renewals.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "protocol",
+      "phonetic": "/ˈprəʊ.tə.kɒl/",
+      "meaning": "quy trình chuẩn, giao thức",
+      "example": "Follow the security protocol when onboarding contractors.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "procedure",
+      "phonetic": "/prəˈsiː.dʒər/",
+      "meaning": "thủ tục, quy trình",
+      "example": "The reimbursement procedure now takes only two days.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "policy",
+      "phonetic": "/ˈpɒl.ə.si/",
+      "meaning": "chính sách, quy định",
+      "example": "Review the updated remote-work policy carefully.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "guideline",
+      "phonetic": "/ˈɡaɪd.laɪn/",
+      "meaning": "hướng dẫn thực hiện",
+      "example": "Follow the brand guidelines when preparing slide decks.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "regulation",
+      "phonetic": "/ˌreɡ.jəˈleɪ.ʃən/",
+      "meaning": "quy định pháp quy",
+      "example": "Strict safety regulations apply inside the warehouse.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "compliance",
+      "phonetic": "/kəmˈplaɪ.əns/",
+      "meaning": "sự tuân thủ quy định",
+      "example": "Regular checks guarantee full copyright compliance.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "delegate",
+      "phonetic": "/ˈdel.ɪ.ɡeɪt/",
+      "meaning": "ủy quyền, phân công việc",
+      "example": "Effective leaders delegate routine tasks clearly.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "streamline",
+      "phonetic": "/ˈstriːm.laɪn/",
+      "meaning": "tinh gọn, tối ưu hóa quy trình",
+      "example": "We streamlined navigation from ten tabs down to five.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "prioritize",
+      "phonetic": "/praɪˈɒr.ɪ.taɪz/",
+      "meaning": "ưu tiên xử lý trước",
+      "example": "Prioritize high-impact tasks every morning.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "implement",
+      "phonetic": "/ˈɪm.plɪ.ment/",
+      "meaning": "triển khai thực hiện",
+      "example": "The IT team will implement two-factor login next week.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "oversee",
+      "phonetic": "/ˌəʊ.vəˈsiː/",
+      "meaning": "giám sát, trông coi tổng thể",
+      "example": "Lan oversees daily operations at the Hanoi branch.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "supervise",
+      "phonetic": "/ˈsuː.pə.vaɪz/",
+      "meaning": "giám sát trực tiếp",
+      "example": "Senior engineers supervise summer interns closely.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "assign",
+      "phonetic": "/əˈsaɪn/",
+      "meaning": "phân công, giao việc",
+      "example": "The lead assigned each tester two exam sections.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "postpone",
+      "phonetic": "/pəʊstˈpəʊn/",
+      "meaning": "hoãn sang thời điểm khác",
+      "example": "Let us postpone the review until Thursday afternoon.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "reschedule",
+      "phonetic": "/ˌriːˈʃed.juːl/",
+      "meaning": "dời lịch sang giờ khác",
+      "example": "Could we reschedule our call to ten AM tomorrow?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "validate",
+      "phonetic": "/ˈvæl.ɪ.deɪt/",
+      "meaning": "xác nhận hợp lệ, phê chuẩn chứng từ",
+      "example": "Please validate your parking pass at the reception desk before leaving.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "duplicate",
+      "phonetic": "/ˈdjuː.plɪ.keɪt/",
+      "meaning": "bản sao; trùng lặp",
+      "example": "The importer automatically skips duplicate words.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "draft",
+      "phonetic": "/drɑːft/",
+      "meaning": "bản nháp, soạn thảo nháp",
+      "example": "Send me the first draft of the press release by noon.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "proofread",
+      "phonetic": "/ˈpruːf.riːd/",
+      "meaning": "đọc soát lỗi chính tả/văn bản",
+      "example": "Always proofread client emails before clicking send.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "circulate",
+      "phonetic": "/ˈsɜː.kjə.leɪt/",
+      "meaning": "lưu hành, gửi vòng quanh",
+      "example": "Circulate the revised floor plan to all managers.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "expedited",
+      "phonetic": "/ˈek.spə.daɪ.tɪd/",
+      "meaning": "được xử lý hỏa tốc",
+      "example": "Select expedited shipping if you need the parcel tomorrow.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "backlog",
+      "phonetic": "/ˈbæk.lɒɡ/",
+      "meaning": "lượng việc tồn đọng",
+      "example": "The team cleared the entire ticket backlog by Friday.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "workflow",
+      "phonetic": "/ˈwɜːk.fləʊ/",
+      "meaning": "luồng công việc",
+      "example": "A clear study workflow eliminates daily decision fatigue.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "milestone",
+      "phonetic": "/ˈmaɪl.stəʊn/",
+      "meaning": "cột mốc quan trọng",
+      "example": "Completing Phase 5 marked a major product milestone.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "benchmark",
+      "phonetic": "/ˈbentʃ.mɑːk/",
+      "meaning": "mức chuẩn đối chiếu",
+      "example": "Use your mock test score as a benchmark for Week 4.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "objective",
+      "phonetic": "/əbˈdʒek.tɪv/",
+      "meaning": "mục tiêu cụ thể; khách quan",
+      "example": "Each weekly plan lists one clear learning objective.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "initiative",
+      "phonetic": "/ɪˈnɪʃ.ə.tɪv/",
+      "meaning": "sáng kiến, chương trình mới",
+      "example": "The campus English initiative attracted 400 signups.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "proposal",
+      "phonetic": "/prəˈpəʊ.zəl/",
+      "meaning": "bản đề xuất phương án",
+      "example": "The university club approved our partnership proposal.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "briefing",
+      "phonetic": "/ˈbriː.fɪŋ/",
+      "meaning": "buổi phổ biến thông tin ngắn",
+      "example": "Attend the ten-minute morning briefing at nine sharp.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "handout",
+      "phonetic": "/ˈhænd.aʊt/",
+      "meaning": "tài liệu phát tay",
+      "example": "Download the grammar handout before the workshop.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "spreadsheet",
+      "phonetic": "/ˈspred.ʃiːt/",
+      "meaning": "bảng tính (Excel/Sheets)",
+      "example": "Track daily revenue cleanly in a simple spreadsheet.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "agenda item",
+      "phonetic": "/əˈdʒen.də ˈaɪ.təm/",
+      "meaning": "mục trong chương trình họp",
+      "example": "Let us move quickly to the final agenda item.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "paperwork",
+      "phonetic": "/ˈpeɪ.pə.wɜːk/",
+      "meaning": "giấy tờ, thủ tục hành chính",
+      "example": "Complete the registration paperwork online in five minutes.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

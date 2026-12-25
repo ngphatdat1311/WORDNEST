@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-02-communication",
+  "words": [
+    {
+      "word": "bring up",
+      "phonetic": "/brɪŋ ʌp/",
+      "meaning": "nhắc đến, nêu ra một chủ đề",
+      "example": "Thanks for bringing up that tricky grammar question.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "point out",
+      "phonetic": "/pɔɪnt aʊt/",
+      "meaning": "chỉ rõ ra một chi tiết quan trọng",
+      "example": "Co My quickly pointed out the hidden time-marker clue.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "get across",
+      "phonetic": "/ɡet əˈkrɒs/",
+      "meaning": "truyền đạt rõ ý cho người nghe hiểu",
+      "example": "Short examples help get complex rules across effortlessly.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "spell out",
+      "phonetic": "/spel aʊt/",
+      "meaning": "giải thích cặn kẽ từng chi tiết",
+      "example": "Our guide spells out how to get a free Gemini key in 60s.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sum up",
+      "phonetic": "/sʌm ʌp/",
+      "meaning": "tóm tắt ngắn gọn lại",
+      "example": "Let me sum up the three main traps in Part 2.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "touch on",
+      "phonetic": "/tʌtʃ ɒn/",
+      "meaning": "đề cập sơ qua đến vấn đề",
+      "example": "Today’s briefing only touched on the Q2 marketing plan.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "go into",
+      "phonetic": "/ɡəʊ ˈɪn.tuː/",
+      "meaning": "đi sâu phân tích chi tiết",
+      "example": "Tap Ask Co My if you want to go into deeper detail.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "speak up",
+      "phonetic": "/spiːk ʌp/",
+      "meaning": "nói to rõ hơn; lên tiếng góp ý",
+      "example": "Please speak up slightly when recording Speaking Part 2.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cut in",
+      "phonetic": "/kʌt ɪn/",
+      "meaning": "ngắt lời người đang nói",
+      "example": "Wait until the speaker finishes before cutting in.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "get back to",
+      "phonetic": "/ɡet bæk tuː/",
+      "meaning": "liên hệ trả lời lại sau",
+      "example": "Let me verify that invoice and get back to you in an hour.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "reach out to",
+      "phonetic": "/riːtʃ aʊt tuː/",
+      "meaning": "chủ động liên hệ kết nối với ai",
+      "example": "Reach out to campus English clubs two weeks before launch.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "check in with",
+      "phonetic": "/tʃek ɪn wɪð/",
+      "meaning": "hỏi thăm cập nhật tiến độ với ai",
+      "example": "Check in with your study buddy every Sunday evening.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hear back from",
+      "phonetic": "/hɪər bæk frɒm/",
+      "meaning": "nhận được hồi âm từ ai",
+      "example": "Did you hear back from the scholarship committee?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pass on",
+      "phonetic": "/pɑːs ɒn/",
+      "meaning": "chuyển lời, truyền lại thông tin",
+      "example": "Please pass on my thanks to the entire beta group.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "spread the word",
+      "phonetic": "/spred ðə wɜːd/",
+      "meaning": "lan truyền thông tin rộng rãi",
+      "example": "Share your score card to spread the word among classmates.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "talk over",
+      "phonetic": "/tɔːk ˈəʊ.vər/",
+      "meaning": "bàn bạc thảo luận kỹ",
+      "example": "Let us talk over the club workshop plan after class.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "talk into",
+      "phonetic": "/tɔːk ˈɪn.tuː/",
+      "meaning": "thuyết phục ai làm việc gì",
+      "example": "She talked her roommate into joining the 30-day streak.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "talk out of",
+      "phonetic": "/tɔːk aʊt əv/",
+      "meaning": "khuyên can ai đừng làm gì",
+      "example": "He talked me out of cramming all night before the test.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "turn down",
+      "phonetic": "/tɜːn daʊn/",
+      "meaning": "từ chối (đề nghị); vặn nhỏ âm lượng",
+      "example": "Never turn down a free mock test opportunity.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "turn up",
+      "phonetic": "/tɜːn ʌp/",
+      "meaning": "xuất hiện; vặn to âm lượng",
+      "example": "Turn up the volume slightly for the Australian accent.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hang up",
+      "phonetic": "/hæŋ ʌp/",
+      "meaning": "cúp máy điện thoại",
+      "example": "Confirm the meeting room before hanging up the call.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "call back",
+      "phonetic": "/kɔːl bæk/",
+      "meaning": "gọi điện lại",
+      "example": "I am in class right now—can I call you back at four?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "put through",
+      "phonetic": "/pʊt θruː/",
+      "meaning": "nối máy điện thoại tới ai",
+      "example": "One moment, I will put you through to billing support.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "break the news",
+      "phonetic": "/breɪk ðə njuːz/",
+      "meaning": "báo một tin quan trọng",
+      "example": "She smiled while breaking the news of her 820 TOEIC score.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "clear up",
+      "phonetic": "/klɪər ʌp/",
+      "meaning": "giải tỏa hiểu nhầm, làm sáng tỏ",
+      "example": "One quick voice tip cleared up my confusion immediately.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "open up",
+      "phonetic": "/ˈəʊ.pən ʌp/",
+      "meaning": "cởi mở chia sẻ thật lòng",
+      "example": "Friendly tutors help shy students open up in English.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "own up to",
+      "phonetic": "/əʊn ʌp tuː/",
+      "meaning": "thẳng thắn thừa nhận lỗi",
+      "example": "Always own up to a mistake and fix it transparently.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "gloss over",
+      "phonetic": "/ɡlɒs ˈəʊ.vər/",
+      "meaning": "lướt qua che đậy chi tiết khó",
+      "example": "Never gloss over why the wrong options are traps.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "harp on",
+      "phonetic": "/hɑːp ɒn/",
+      "meaning": "nhắc đi nhắc lại mãi một chuyện",
+      "example": "Good teachers encourage rather than harping on past errors.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "chime in",
+      "phonetic": "/tʃaɪm ɪn/",
+      "meaning": "góp lời thêm vào cuộc trò chuyện",
+      "example": "Feel free to chime in with your own sentence example.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "weigh in on",
+      "phonetic": "/weɪ ɪn ɒn/",
+      "meaning": "đóng góp ý kiến chuyên môn về",
+      "example": "Beta testers weighed in on the new five-tab menu.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "run through",
+      "phonetic": "/rʌn θruː/",
+      "meaning": "đi lướt nhanh qua danh sách",
+      "example": "Let us run through the five warmup words before starting.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "read over",
+      "phonetic": "/riːd ˈəʊ.vər/",
+      "meaning": "đọc lướt kiểm tra lại",
+      "example": "Read over your Writing Task 2 essay for spelling slips.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "jot down",
+      "phonetic": "/dʒɒt daʊn/",
+      "meaning": "ghi chép nhanh vài ý",
+      "example": "Jot down keywords while listening to IELTS Section 4.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "write up",
+      "phonetic": "/raɪt ʌp/",
+      "meaning": "viết thành bản báo cáo hoàn chỉnh",
+      "example": "She wrote up a clean summary of every user interview.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "send out",
+      "phonetic": "/send aʊt/",
+      "meaning": "gửi đồng loạt (email, thư mời)",
+      "example": "Resend sends out six-digit OTP emails in two seconds.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "cc someone",
+      "phonetic": "/ˌsiːˈsiː ˈsʌm.wʌn/",
+      "meaning": "gửi bản sao email đồng kính gửi",
+      "example": "Please CC the project lead on vendor confirmations.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "follow directions",
+      "phonetic": "/ˈfɒl.əʊ daɪˈrek.ʃənz/",
+      "meaning": "làm đúng theo hướng dẫn",
+      "example": "Read carefully and follow directions for word limits.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "ask around",
+      "phonetic": "/ɑːsk əˈraʊnd/",
+      "meaning": "hỏi thăm nhiều người xung quanh",
+      "example": "Ask around campus to see which English clubs are active.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "find out",
+      "phonetic": "/faɪnd aʊt/",
+      "meaning": "tìm hiểu ra, phát hiện ra",
+      "example": "Take the 3-minute test to find out your real CEFR level.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "figure out",
+      "phonetic": "/ˈfɪɡ.jər aʊt/",
+      "meaning": "tìm ra cách giải quyết, hiểu ra",
+      "example": "Use context clues to figure out unfamiliar words.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "make out",
+      "phonetic": "/meɪk aʊt/",
+      "meaning": "nghe rõ / nhìn rõ được",
+      "example": "Slowing audio to 0.8x helps you make out connected speech.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "catch on",
+      "phonetic": "/kætʃ ɒn/",
+      "meaning": "nắm bắt hiểu nhanh; trở nên phổ biến",
+      "example": "Once you learn Word Form suffixes, you catch on fast.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "brush up on",
+      "phonetic": "/brʌʃ ʌp ɒn/",
+      "meaning": "ôn lại nhanh kiến thức cũ",
+      "example": "Brush up on conditionals before your Saturday exam.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "think over",
+      "phonetic": "/θɪŋk ˈəʊ.vər/",
+      "meaning": "suy nghĩ cân nhắc kỹ",
+      "example": "Think over your target score before picking a roadmap.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "bounce back",
+      "phonetic": "/baʊns bæk/",
+      "meaning": "lấy lại tinh thần / phong độ nhanh",
+      "example": "Do not let one low mock score stop you—bounce back stronger.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cheer up",
+      "phonetic": "/tʃɪər ʌp/",
+      "meaning": "vui lên, phấn chấn lên",
+      "example": "A quick round of Wordle will cheer you up after drills.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "calm down",
+      "phonetic": "/kɑːm daʊn/",
+      "meaning": "bình tĩnh lại",
+      "example": "Take three slow breaths to calm down before Listening.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "let down",
+      "phonetic": "/let daʊn/",
+      "meaning": "làm ai thất vọng",
+      "example": "Reliable offline auto-save will never let you down.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "count on",
+      "phonetic": "/kaʊnt ɒn/",
+      "meaning": "tin cậy, trông cậy vào",
+      "example": "You can count on Co My whenever you get stuck.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}

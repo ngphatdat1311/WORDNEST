@@ -1,0 +1,405 @@
+{
+  "id": "phrasal-01-workplace",
+  "words": [
+    {
+      "word": "carry out",
+      "phonetic": "/ˈkær.i aʊt/",
+      "meaning": "tiến hành, thực hiện (kế hoạch/nghiên cứu)",
+      "example": "We carried out a blind review of every exam set.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "take over",
+      "phonetic": "/teɪk ˈəʊ.vər/",
+      "meaning": "tiếp quản, đảm nhận thay",
+      "example": "Huy will take over customer emails while I travel.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "hand in",
+      "phonetic": "/hænd ɪn/",
+      "meaning": "nộp (bài tập, báo cáo, đơn)",
+      "example": "Please hand in your signed forms before five PM.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hand out",
+      "phonetic": "/hænd aʊt/",
+      "meaning": "phát tay (tài liệu, phiếu)",
+      "example": "Volunteers handed out QR flyers at the hall entrance.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "fill out",
+      "phonetic": "/fɪl aʊt/",
+      "meaning": "điền đầy đủ vào biểu mẫu",
+      "example": "Fill out the quick three-field signup form.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "fill in for",
+      "phonetic": "/fɪl ɪn fɔːr/",
+      "meaning": "làm thay, thế ca cho ai",
+      "example": "Thanks for filling in for me during Tuesday’s shift.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "set up",
+      "phonetic": "/set ʌp/",
+      "meaning": "thiết lập, cài đặt, tổ chức",
+      "example": "Let us set up a weekly study routine that sticks.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "draw up",
+      "phonetic": "/drɔː ʌp/",
+      "meaning": "soạn thảo (hợp đồng, kế hoạch)",
+      "example": "The team drew up a clear 30-phase launch plan.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "step down",
+      "phonetic": "/step daʊn/",
+      "meaning": "từ nhiệm, rút lui khỏi chức vụ",
+      "example": "The club president will step down after graduation.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "step up",
+      "phonetic": "/step ʌp/",
+      "meaning": "đẩy mạnh, đứng ra nhận trách nhiệm",
+      "example": "We need to step up practice two weeks before test day.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "back up",
+      "phonetic": "/bæk ʌp/",
+      "meaning": "sao lưu dữ liệu; ủng hộ ai",
+      "example": "Cloud sync automatically backs up your word list.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "work on",
+      "phonetic": "/wɜːk ɒn/",
+      "meaning": "tập trung cải thiện / làm việc trên",
+      "example": "This week I am working on Part 2 homophone traps.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "catch up on",
+      "phonetic": "/kætʃ ʌp ɒn/",
+      "meaning": "làm bù cho kịp phần bị lỡ",
+      "example": "Use Sunday morning to catch up on overdue flashcards.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "fall behind",
+      "phonetic": "/fɔːl bɪˈhaɪnd/",
+      "meaning": "bị tụt lại phía sau tiến độ",
+      "example": "Streak Freeze keeps you calm even if you fall behind.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "keep up with",
+      "phonetic": "/kiːp ʌp wɪð/",
+      "meaning": "theo kịp tốc độ / xu hướng",
+      "example": "Practice at 1.0x speed to keep up with native audio.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "burn out",
+      "phonetic": "/bɜːn aʊt/",
+      "meaning": "kiệt sức vì học/làm quá tải",
+      "example": "Short daily sessions help you progress without burning out.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "clock in",
+      "phonetic": "/klɒk ɪn/",
+      "meaning": "chấm công vào ca",
+      "example": "Factory employees clock in using their ID badges.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "clock out",
+      "phonetic": "/klɒk aʊt/",
+      "meaning": "chấm công tan ca",
+      "example": "Remember to clock out before leaving the workshop.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "lay off",
+      "phonetic": "/leɪ ɒf/",
+      "meaning": "cho nghỉ việc (do cắt giảm)",
+      "example": "The factory avoided laying off any full-time workers.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "take on",
+      "phonetic": "/teɪk ɒn/",
+      "meaning": "nhận thêm (việc/nhân sự)",
+      "example": "Do not take on too many new words on day one.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "put off",
+      "phonetic": "/pʊt ɒf/",
+      "meaning": "trì hoãn sang lúc khác",
+      "example": "Stop putting off your mock test—start with one Part.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "call off",
+      "phonetic": "/kɔːl ɒf/",
+      "meaning": "hủy bỏ (sự kiện, lịch họp)",
+      "example": "They called off the outdoor workshop due to heavy rain.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "bring forward",
+      "phonetic": "/brɪŋ ˈfɔː.wəd/",
+      "meaning": "đẩy lịch lên sớm hơn",
+      "example": "Can we bring the Friday review forward to Thursday?",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "push back",
+      "phonetic": "/pʊʃ bæk/",
+      "meaning": "lùi lịch lại muộn hơn",
+      "example": "We pushed back the launch by two days for extra QA.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "run by",
+      "phonetic": "/rʌn baɪ/",
+      "meaning": "trình bày thử để xin ý kiến",
+      "example": "Let me run this pricing table by you before publishing.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "sign off on",
+      "phonetic": "/saɪn ɒf ɒn/",
+      "meaning": "ký duyệt chốt phương án",
+      "example": "The founder signed off on Phase 6 after live testing.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "go over",
+      "phonetic": "/ɡəʊ ˈəʊ.vər/",
+      "meaning": "rà soát lại kỹ lưỡng",
+      "example": "Always go over your wrong answers right after submitting.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "look into",
+      "phonetic": "/lʊk ˈɪn.tuː/",
+      "meaning": "xem xét, điều tra làm rõ",
+      "example": "Support will look into your payment receipt right away.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "sort out",
+      "phonetic": "/sɔːt aʊt/",
+      "meaning": "giải quyết ổn thỏa, phân loại",
+      "example": "Folders help you sort out TOEIC words by topic.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "iron out",
+      "phonetic": "/ˈaɪ.ən aʊt/",
+      "meaning": "là phẳng, gỡ sạch lỗi nhỏ còn sót",
+      "example": "Closed beta helps iron out subtle mobile layout glitches.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "phase out",
+      "phonetic": "/feɪz aʊt/",
+      "meaning": "loại bỏ dần dần",
+      "example": "We phased out cluttered menus in favor of five clean tabs.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "roll out",
+      "phonetic": "/rəʊl aʊt/",
+      "meaning": "tung ra, triển khai rộng rãi",
+      "example": "We will roll out v3.0 to 300 founding learners first.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "scale up",
+      "phonetic": "/skeɪl ʌp/",
+      "meaning": "mở rộng quy mô hoạt động",
+      "example": "Cloudflare lets us scale up smoothly to thousands of users.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cut back on",
+      "phonetic": "/kʌt bæk ɒn/",
+      "meaning": "cắt giảm bớt",
+      "example": "Static explanations cut back on API spend by 70%.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "run out of",
+      "phonetic": "/rʌn aʊt əv/",
+      "meaning": "hết sạch, cạn kiệt",
+      "example": "Pro learners never run out of explanations mid-exam.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "stock up on",
+      "phonetic": "/stɒk ʌp ɒn/",
+      "meaning": "dự trữ sẵn nhiều",
+      "example": "Stock up on core office verbs before taking full mocks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "set aside",
+      "phonetic": "/set əˈsaɪd/",
+      "meaning": "dành riêng ra (thời gian/tiền)",
+      "example": "Set aside twenty quiet minutes every evening.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "chip in",
+      "phonetic": "/tʃɪp ɪn/",
+      "meaning": "góp sức, góp tiền chung",
+      "example": "All club members chipped in to organize the mock night.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "pitch in",
+      "phonetic": "/pɪtʃ ɪn/",
+      "meaning": "xắn tay vào phụ giúp",
+      "example": "Everyone pitched in to test the mobile screens.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "stay on top of",
+      "phonetic": "/steɪ ɒn tɒp əv/",
+      "meaning": "kiểm soát nắm chắc mọi việc",
+      "example": "Daily missions help you stay on top of your exam prep.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "knuckle down",
+      "phonetic": "/ˈnʌk.əl daʊn/",
+      "meaning": "tập trung nghiêm túc vào làm",
+      "example": "With one month left, it is time to knuckle down.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "slack off",
+      "phonetic": "/slæk ɒf/",
+      "meaning": "lơ là, chểnh mảng",
+      "example": "Do not slack off right after hitting a 7-day streak!",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "measure up",
+      "phonetic": "/ˈmeʒ.ər ʌp/",
+      "meaning": "đạt chuẩn mong đợi",
+      "example": "Every new deck must measure up to our IPA quality check.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "stand out",
+      "phonetic": "/stænd aʊt/",
+      "meaning": "nổi bật hẳn lên",
+      "example": "Clean explanations make WordNest stand out from other apps.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pay off",
+      "phonetic": "/peɪ ɒf/",
+      "meaning": "mang lại thành quả xứng đáng",
+      "example": "Consistent daily flashcards always pay off on exam day.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pan out",
+      "phonetic": "/pæn aʊt/",
+      "meaning": "diễn biến thành công tốt đẹp",
+      "example": "Our Web-First launch strategy panned out brilliantly.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "turn around",
+      "phonetic": "/tɜːn əˈraʊnd/",
+      "meaning": "xoay chuyển tình thế tích cực",
+      "example": "Focused Part 5 drills turned her score around in a month.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "wind down",
+      "phonetic": "/waɪnd daʊn/",
+      "meaning": "thư giãn nhẹ cuối ngày / thu gọn",
+      "example": "Wind down tonight with five minutes of relaxed listening.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "branch out",
+      "phonetic": "/brɑːntʃ aʊt/",
+      "meaning": "mở rộng sang mảng mới",
+      "example": "After TOEIC, we will branch out into fuller IELTS sets.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "follow up on",
+      "phonetic": "/ˈfɒl.əʊ ʌp ɒn/",
+      "meaning": "theo dõi xử lý tiếp việc đã mở",
+      "example": "Admins follow up on every flagged question each week.",
+      "type": "phrase",
+      "level": "medium"
+    }
+  ]
+}

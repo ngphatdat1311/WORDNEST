@@ -1,0 +1,405 @@
+{
+  "id": "toeic-04-level-900",
+  "words": [
+    {
+      "word": "acquiesce",
+      "phonetic": "/ˌæk.wiˈes/",
+      "meaning": "ngầm đồng ý, chấp thuận",
+      "example": "After reviewing the data, the board acquiesced to the merger.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "alacrity",
+      "phonetic": "/əˈlæk.rə.ti/",
+      "meaning": "sự nhanh nhẹn, sốt sắng",
+      "example": "The support team resolved the billing ticket with alacrity.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "alleviate",
+      "phonetic": "/əˈliː.vi.eɪt/",
+      "meaning": "làm dịu bớt, giảm nhẹ gánh nặng",
+      "example": "Automation helped alleviate manual account activation work.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "amalgamate",
+      "phonetic": "/əˈmæl.ɡə.meɪt/",
+      "meaning": "sáp nhập, hợp nhất (doanh nghiệp)",
+      "example": "Two regional logistics carriers amalgamated last autumn.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "ameliorate",
+      "phonetic": "/əˈmiː.li.ə.reɪt/",
+      "meaning": "cải thiện (tình trạng xấu)",
+      "example": "Targeted drills ameliorate recurring Part 2 listening errors.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "anomalous",
+      "phonetic": "/əˈnɒm.ə.ləs/",
+      "meaning": "bất thường, khác quy luật",
+      "example": "The monitor flagged anomalous traffic spikes automatically.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "arbitration",
+      "phonetic": "/ˌɑː.bɪˈtreɪ.ʃən/",
+      "meaning": "sự phân xử bằng trọng tài",
+      "example": "Both suppliers agreed to binding commercial arbitration.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "ascertain",
+      "phonetic": "/ˌæs.əˈteɪn/",
+      "meaning": "xác minh cho chắc chắn",
+      "example": "Inspectors must ascertain the exact cause of the outage.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "auspicious",
+      "phonetic": "/ɔːˈspɪʃ.əs/",
+      "meaning": "thuận lợi, hứa hẹn thành công",
+      "example": "Three hundred early-bird signups marked an auspicious launch.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "bellwether",
+      "phonetic": "/ˈbel.weð.ər/",
+      "meaning": "chỉ báo dẫn đầu xu hướng",
+      "example": "Campus club adoption is a strong bellwether for growth.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "brevity",
+      "phonetic": "/ˈbrev.ə.ti/",
+      "meaning": "sự ngắn gọn, súc tích",
+      "example": "Voice explanations shine when written with natural brevity.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "burgeoning",
+      "phonetic": "/ˈbɜː.dʒən.ɪŋ/",
+      "meaning": "đang phát triển bùng nổ",
+      "example": "Vietnam has a burgeoning market for self-paced EdTech.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "caveat",
+      "phonetic": "/ˈkæv.i.æt/",
+      "meaning": "lưu ý quan trọng, điều kiện kèm",
+      "example": "The discount applies to annual plans with one caveat.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "circumvent",
+      "phonetic": "/ˌsɜː.kəmˈvent/",
+      "meaning": "lách qua, vượt qua trở ngại",
+      "example": "Web-First delivery lets us circumvent heavy desktop fees.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "clandestine",
+      "phonetic": "/klænˈdes.tɪn/",
+      "meaning": "bí mật, lén lút",
+      "example": "Strict security logs block clandestine credential sharing.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "coalesce",
+      "phonetic": "/ˌkəʊ.əˈles/",
+      "meaning": "hòa quyện, kết tụ thành khối",
+      "example": "Four study habits coalesce into one daily learning loop.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "cogent",
+      "phonetic": "/ˈkəʊ.dʒənt/",
+      "meaning": "sắc bén, thuyết phục cao",
+      "example": "She delivered a cogent argument for tiered pricing.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "commemorate",
+      "phonetic": "/kəˈmem.ə.reɪt/",
+      "meaning": "tưởng niệm, kỷ niệm trang trọng",
+      "example": "Special badges commemorate our founding 300 learners.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "compendium",
+      "phonetic": "/kəmˈpen.di.əm/",
+      "meaning": "bộ tuyển tập tóm lược đầy đủ",
+      "example": "The library serves as a complete compendium of TOEIC words.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "concomitant",
+      "phonetic": "/kənˈkɒm.ɪ.tənt/",
+      "meaning": "đi kèm song song",
+      "example": "Rapid user growth brings concomitant support needs.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "conducive",
+      "phonetic": "/kənˈdjuː.sɪv/",
+      "meaning": "tạo điều kiện thuận lợi cho",
+      "example": "A calm warm-paper theme is conducive to deep reading.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "conjecture",
+      "phonetic": "/kənˈdʒek.tʃər/",
+      "meaning": "sự phỏng đoán (chưa có chứng cứ)",
+      "example": "Base your Reading answer on text evidence, not conjecture.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "consensus",
+      "phonetic": "/kənˈsen.səs/",
+      "meaning": "sự đồng thuận chung",
+      "example": "The steering committee reached full consensus in ten minutes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "correlate",
+      "phonetic": "/ˈkɒr.ə.leɪt/",
+      "meaning": "tương quan chặt chẽ",
+      "example": "Daily review streaks strongly correlate with higher scores.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "dearth",
+      "phonetic": "/dɜːθ/",
+      "meaning": "sự khan hiếm, thiếu hụt",
+      "example": "There was a dearth of affordable Vietnamese explanations.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "deference",
+      "phonetic": "/ˈdef.ər.əns/",
+      "meaning": "sự tôn trọng, kính nể",
+      "example": "Out of deference to listeners, keep audio pacing natural.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "delineate",
+      "phonetic": "/dɪˈlɪn.i.eɪt/",
+      "meaning": "vạch rõ, mô tả rành mạch",
+      "example": "The roadmap delineates exact milestones for every week.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "demarcate",
+      "phonetic": "/ˈdiː.mɑː.keɪt/",
+      "meaning": "phân định ranh giới rõ ràng",
+      "example": "Clear tabs demarcate vocabulary study from timed exams.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "disparate",
+      "phonetic": "/ˈdɪs.pər.ət/",
+      "meaning": "khác biệt hoàn toàn, rời rạc",
+      "example": "The redesign unified disparate tools into five clear tabs.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "efficacy",
+      "phonetic": "/ˈef.ɪ.kə.si/",
+      "meaning": "tính hiệu nghiệm, hiệu quả thực tế",
+      "example": "Research confirms the efficacy of FSRS spaced repetition.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "equitable",
+      "phonetic": "/ˈek.wɪ.tə.bəl/",
+      "meaning": "công bằng, hợp lý",
+      "example": "Student pricing keeps high-quality prep equitable for all.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "eschew",
+      "phonetic": "/ɪsˈtʃuː/",
+      "meaning": "tránh xa, không dùng tới",
+      "example": "We eschew technical jargon across all learner screens.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "extrapolate",
+      "phonetic": "/ɪkˈstræp.ə.leɪt/",
+      "meaning": "ngoại suy, ước tính từ dữ liệu",
+      "example": "The chart extrapolates your projected exam score trend.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "fortuitous",
+      "phonetic": "/fɔːˈtʃuː.ɪ.təs/",
+      "meaning": "tình cờ may mắn",
+      "example": "Meeting an English club president at the fair was fortuitous.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "galvanize",
+      "phonetic": "/ˈɡæl.və.naɪz/",
+      "meaning": "thúc đẩy mạnh mẽ, khơi dậy",
+      "example": "Clear daily goals galvanize learners into steady action.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "germane",
+      "phonetic": "/dʒɜːˈmeɪn/",
+      "meaning": "thích đáng, sát chủ đề",
+      "example": "Keep your IELTS Writing examples germane to the prompt.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "incessant",
+      "phonetic": "/ɪnˈses.ənt/",
+      "meaning": "liên miên không dứt",
+      "example": "Turn off incessant phone alerts before starting Listening.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "incumbent",
+      "phonetic": "/ɪnˈkʌm.bənt/",
+      "meaning": "đương nhiệm; bổn phận bắt buộc",
+      "example": "It is incumbent on us to verify every answer key.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "inexorable",
+      "phonetic": "/ɪnˈek.sər.ə.bəl/",
+      "meaning": "không thể ngăn cản, tất yếu",
+      "example": "The shift toward mobile-first learning is inexorable.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "laconic",
+      "phonetic": "/ləˈkɒn.ɪk/",
+      "meaning": "ngắn gọn, cô đọng súc tích",
+      "example": "Co My gives laconic voice answers that hit the point fast.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "mitigation",
+      "phonetic": "/ˌmɪt.ɪˈɡeɪ.ʃən/",
+      "meaning": "sự giảm thiểu rủi ro",
+      "example": "Quota limits provide strong cost mitigation for AI APIs.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "nuance",
+      "phonetic": "/ˈnjuː.ɑːns/",
+      "meaning": "sắc thái tinh tế",
+      "example": "Notice the subtle nuance between \"affect\" and \"effect\".",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "onerous",
+      "phonetic": "/ˈəʊ.nər.əs/",
+      "meaning": "nặng nề, gây phiền hà",
+      "example": "We removed onerous setup steps so learners start in seconds.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "paradigm",
+      "phonetic": "/ˈpær.ə.daɪm/",
+      "meaning": "mô hình chuẩn mực, tư duy mới",
+      "example": "Two-tier static plus AI tutoring sets a smart new paradigm.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "pervasive",
+      "phonetic": "/pəˈveɪ.sɪv/",
+      "meaning": "lan rộng khắp nơi",
+      "example": "Paraphrasing is pervasive across Part 3, Part 4, and Part 7.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "pragmatic",
+      "phonetic": "/præɡˈmæt.ɪk/",
+      "meaning": "thực tế, thiết thực",
+      "example": "A pragmatic roadmap balances vocabulary, listening, and tests.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "proliferate",
+      "phonetic": "/prəˈlɪf.ər.eɪt/",
+      "meaning": "sinh sôi, phát triển nhanh chóng",
+      "example": "Short-form study clips continue to proliferate on TikTok.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "reconcile",
+      "phonetic": "/ˈrek.ən.saɪl/",
+      "meaning": "đối chiếu khớp số; hòa giải",
+      "example": "A five-minute cron job reconciles PayOS orders safely.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "salient",
+      "phonetic": "/ˈseɪ.li.ənt/",
+      "meaning": "nổi bật, cốt yếu nhất",
+      "example": "Highlight only the most salient clues in each paragraph.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "ubiquitous",
+      "phonetic": "/juːˈbɪk.wɪ.təs/",
+      "meaning": "phổ biến khắp mọi nơi",
+      "example": "VietQR payments have become ubiquitous among Vietnamese students.",
+      "type": "adj",
+      "level": "hard"
+    }
+  ]
+}
