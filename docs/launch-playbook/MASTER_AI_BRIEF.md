@@ -3,8 +3,8 @@
 > **MỌI PHIÊN AI LÀM VIỆC TRÊN DỰ ÁN WORDNEST BẮT BUỘC ĐỌC FILE NÀY VÀ `docs/launch-playbook/SESSION_HANDOFF.md` TRƯỚC KHI VIẾT BẤT KỲ DÒNG CODE HOẶC TẠO NỘI DUNG NÀO.**
 
 ## 1. Mục tiêu Cốt lõi & Chiến lược Đã Khóa (KHÔNG TỰ Ý THAY ĐỔI)
-- **Ngày ra mắt Đợt 1 (Soft Launch Founders):** **30/01/2027** (giới hạn 300 suất Early-Bird: `BYOK 119k/năm`, `Pro 49k/tháng`).
-- **Ngày ra mắt Đợt 2 (Grand Launch mùa thi HK2):** **18/02/2027** (giá niêm yết chuẩn: `BYOK 149k/năm`, `Pro 59k/tháng` hoặc `149k/quý`, `B2B 39k/HV/tháng`).
+- **Ngày ra mắt Đợt 1 (Soft Launch Founders):** **30/01/2027** (giới hạn 300 suất Early-Bird: `Gói Tự Học 119k/năm`, `Gia Sư Pro 49k/tháng`).
+- **Ngày ra mắt Đợt 2 (Grand Launch mùa thi HK2):** **18/02/2027** (giá chuẩn 4 Level: `Trải Nghiệm 0đ` · `Tự Học 149k/năm` · `Gia Sư Pro 59k/th hoặc 149k/3th` · `Lớp Học B2B 39k/HV/th`).
 - **Ngân sách khởi điểm của dự án:** **Đúng 5.000.000 VNĐ** (chi phí 5 tài khoản AI hỗ trợ phát triển tính riêng hoàn toàn).
 - **Tên miền chính thức ĐÃ CHỐT:** **`wordnest.vn`** (Landing Page), **`app.wordnest.vn`** (Web App thương mại), **`media.wordnest.vn`** (Cloudflare R2 Audio/Ảnh), Email: `support@wordnest.vn` & `no-reply@wordnest.vn`.
 - **Cổng thanh toán VietQR ĐÃ CHỐT:** **PayOS (`payos.vn`)** — dùng duy nhất PayOS API & Webhook, không cần viết code dự phòng cho cổng khác.
@@ -39,10 +39,11 @@
    - Tự đăng ký bằng Email + OTP 6 số (Resend) + Quên mật khẩu + Đăng nhập Google (Web).
    - CSDL D1 đầy đủ bảng: `subscriptions`, `orders`, `coupons`, `quota_counters`, `user_devices`, `email_otps`, `question_feedback`, `waitlist`.
    - Cổng thanh toán **VietQR tự động qua PayOS** có kiểm tra chữ ký HMAC + chống cộng dồn 2 lần + đối soát dự phòng Cron 5 phút + nút Admin kích hoạt tay 1 chạm.
-   - **Chặn cứng Fair-Use ở Cloudflare Worker:**
-     - `free`: 5 lượt hỏi Cô My/ngày + mở 2 đề mẫu.
-     - `byok_annual`: Mở toàn bộ kho đề + Cô My chạy 100% qua API Key cá nhân (0đ AI server).
-     - `pro_monthly` / `pro_quarterly`: Mở toàn bộ kho đề + **600 lượt hỏi sâu Cô My + 15 lượt chấm IELTS S/W mỗi 30 ngày** (200 lượt đầu đọc bằng giọng Aoede tự nhiên; từ lượt 201–600 tự động chuyển mượt sang giọng Hoài My Tươi Sáng 0đ để vừa hào phóng cho học viên vừa giữ biên lãi ~70%; hết 600 lượt gợi ý cắm tạm BYOK không khóa chết).
+   - **Phân quyền 4 Level Sản Phẩm (KHÔNG dùng từ "BYOK" khó hiểu trên giao diện cho sinh viên!):**
+     - **Level 0 — `Trải Nghiệm` (Miễn phí · `free`):** 2 bộ đề mẫu (1 TOEIC + 1 IELTS), chấm điểm + báo Đúng/Sai; **Lời giải chi tiết Tiếng Việt chỉ mở 15 câu đầu (185 câu sau làm mờ + hiện ổ khóa mời nâng cấp)**; tối đa **3 lượt hỏi Cô My/ngày**; FSRS giới hạn 100 từ; 5 bài Nghe chép YouTube.
+     - **Level 1 — `Tự Học` (`byok_annual` · 149k/năm · Founders 119k):** Mở **100% kho Đề Thực Chiến WordNest** + đề mới hàng tuần + **100% Lời giải chi tiết 200/200 câu không giới hạn** + không giới hạn FSRS/YouTube/6 Mini-game; Cô My chạy qua Key Google miễn phí sinh viên tự dán (60s) với **giọng đọc cơ bản Hoài My/Ava** (KHÔNG mở giọng Aoede & chấm IELTS S/W).
+     - **Level 2 — `Gia Sư Pro` (`pro_monthly` 59k/th · `pro_quarterly` 149k/3th · Founders 49k/th):** Gồm 100% quyền lợi Level 1 — bấm học ngay KHÔNG cần cài Key; **600 lượt hỏi sâu 1-1 Cô My/tháng** (200 lượt đầu **độc quyền giọng Aoede siêu tự nhiên**, lượt 201–600 tự chuyển mượt Hoài My 0đ) + **độc quyền 15 lượt chấm IELTS Speaking/Writing 4 tiêu chí/tháng** + Thống kê điểm yếu theo 7 Part; hết 600 lượt gợi ý cắm tạm Key miễn phí không khóa chết.
+     - **Level 3 — `Lớp Học / CLB` (`b2b` · 39k/HV/th từ 20 HV):** Full quyền lợi Gia Sư Pro + Bảng xếp hạng lớp & Giấy chứng nhận in Logo CLB (bản `v3.0` Admin bật tay, bản `v3.1` Tháng 3 mở giao diện quản lý lớp).
      - **Chống share tài khoản:** Tối đa **2 thiết bị đăng nhập đồng thời** (đăng nhập máy 3 tự đăng xuất máy 1).
    - **Wizard nạp API Key BYOK trong 60 giây:** Có ảnh minh họa từng nút bấm + nút "Kiểm tra Key ngay" báo xanh/đỏ thật dễ hiểu cho sinh viên không rành IT.
 
