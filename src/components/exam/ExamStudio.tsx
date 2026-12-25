@@ -2717,7 +2717,7 @@ export function ExamStudio({
               </p>
               <p className="text-xs" style={{ color: 'var(--text3)' }}>
                 {exam.questions.length} câu · {exam.durationMin} phút ·{' '}
-                {mode === 'mock' ? 'Thi thử' : 'Học kèm AI'}
+                {mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'}
               </p>
             </div>
             <div className="space-y-2 pt-1">
@@ -2883,8 +2883,8 @@ export function ExamStudio({
             onClick={() => setShowSettingsModal(true)}
             className="p-1.5 rounded-xl border hover:opacity-80 transition-opacity cursor-pointer"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            title="Cài đặt Giáo viên AI"
-            aria-label="Cài đặt Giáo viên AI"
+            title="Cài đặt Cô My"
+            aria-label="Cài đặt Cô My"
           >
             <Settings2 className="w-4 h-4" />
           </button>
@@ -2968,8 +2968,8 @@ export function ExamStudio({
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
               {vocabImported
-                ? `Đã lưu ${exam.vocabHighlights.length} từ SRS`
-                : `Lưu ${exam.vocabHighlights.length} từ vựng vào SRS`}
+                ? `Đã lưu ${exam.vocabHighlights.length} từ vào Sổ từ`
+                : `Lưu ${exam.vocabHighlights.length} từ vào Sổ từ`}
             </button>
           )}
         </div>

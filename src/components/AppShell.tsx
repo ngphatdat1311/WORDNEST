@@ -963,38 +963,37 @@ export function AppShell() {
 
   const sidebarGroups: Array<{
     title: string;
-    items: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string }>;
+    items: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; badge?: string }>;
   }> = [
     {
-      title: 'Tổng quan',
-      items: [{ id: 'home', label: 'Trang chủ', icon: Home }],
-    },
-    {
-      title: 'Luyện tập',
+      title: 'Học mỗi ngày',
       items: [
-        { id: 'dictation', label: 'Nghe YouTube', icon: Headphones },
-        { id: 'exam', label: 'Luyện Đề', icon: GraduationCap },
+        { id: 'home', label: 'Trang chủ', icon: Home },
+        { id: 'exam', label: 'Luyện đề', icon: GraduationCap },
+        { id: 'dictation', label: 'Nghe video', icon: Headphones },
         {
           id: 'flashcard',
-          label: 'Flashcard SRS',
+          label: 'Ôn thẻ từ',
           icon: Layers,
           badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
         },
-        { id: 'quiz', label: 'Quiz Trắc Nghiệm', icon: Brain },
-        { id: 'spelling', label: 'Luyện Chính Tả', icon: PenLine },
-        { id: 'game', label: 'Đấu Trường Game', icon: Gamepad2, badge: '6' },
       ],
     },
     {
-      title: 'Kho từ vựng',
+      title: 'Luyện nhanh',
       items: [
-        { id: 'wordlist', label: 'Từ Điển Cá Nhân', icon: BookOpen },
-        { id: 'add', label: 'Thêm Từ Mới', icon: PlusCircle },
+        { id: 'quiz', label: 'Trắc nghiệm', icon: Brain },
+        { id: 'spelling', label: 'Chính tả', icon: PenLine },
+        { id: 'game', label: 'Trò chơi từ vựng', icon: Gamepad2 },
       ],
     },
     {
-      title: 'Hệ thống',
-      items: [{ id: 'progress', label: 'Tiến Độ & Đồng Bộ', icon: BarChart3 }],
+      title: 'Sổ tay & Tiến độ',
+      items: [
+        { id: 'wordlist', label: 'Sổ từ của tôi', icon: BookOpen },
+        { id: 'add', label: 'Thêm từ mới', icon: PlusCircle },
+        { id: 'progress', label: 'Kết quả học', icon: BarChart3 },
+      ],
     },
   ];
 
@@ -1099,7 +1098,7 @@ export function AppShell() {
               WordNest
             </div>
             <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-              YouTube &amp; SRS
+              Học tiếng Anh
             </div>
           </div>
         </button>
@@ -1167,28 +1166,27 @@ export function AppShell() {
                       onPointerEnter={() => prefetchTabView(item.id)}
                       onFocus={() => prefetchTabView(item.id)}
                       onClick={() => setActiveTab(item.id)}
-                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer"
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13.5px] transition-all cursor-pointer ${
+                        active ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
+                      }`}
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--accent)' : 'var(--text2)',
+                        color: active ? 'var(--text)' : 'var(--text2)',
                       }}
                     >
                       <span className="flex items-center gap-2.5 truncate">
-                        <Icon className="w-4 h-4 shrink-0" />
+                        <Icon
+                          className="w-4 h-4 shrink-0"
+                          style={{ color: active ? 'var(--accent-text)' : 'var(--text3)' }}
+                        />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {item.badge && (
                         <span
-                          className="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                          className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
                           style={{
-                            backgroundColor:
-                              item.id === 'exam' || item.id === 'dictation'
-                                ? 'var(--accent)'
-                                : 'var(--gold-soft)',
-                            color:
-                              item.id === 'exam' || item.id === 'dictation'
-                                ? '#fff'
-                                : 'var(--gold)',
+                            backgroundColor: 'var(--bg2)',
+                            color: 'var(--accent-text)',
                           }}
                         >
                           {item.badge}
@@ -1232,10 +1230,22 @@ export function AppShell() {
           style={{ borderColor: 'var(--border)' }}
         >
           <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
-              <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
-              <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
-                @{currentUser.username} · {currentUser.role === 'admin' ? 'Admin (Chế độ học)' : 'Học viên'}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                {(currentUser.displayName || currentUser.username || 'H').trim().charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
+                <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                  {currentUser.role === 'admin' ? 'Quản trị viên' : 'Tài khoản học viên'}
+                </div>
               </div>
             </div>
             <button
@@ -1243,7 +1253,7 @@ export function AppShell() {
               onClick={() => void handleLogout()}
               className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
               style={{
-                backgroundColor: 'var(--bg2)',
+                backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
                 color: 'var(--text2)',
               }}
@@ -1413,7 +1423,9 @@ export function AppShell() {
           className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
             activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam' || activeTab === 'admin'
               ? 'max-w-6xl'
-              : 'max-w-4xl'
+              : activeTab === 'home'
+                ? 'max-w-5xl'
+                : 'max-w-4xl'
           }`}
         >
           {/* Mobile Practice Mode Sub-Switcher (only visible when inside Practice tabs on mobile) */}
@@ -1551,25 +1563,25 @@ export function AppShell() {
             { id: 'home' as NavTab, label: 'Trang chủ', icon: Home, match: activeTab === 'home' },
             {
               id: 'exam' as NavTab,
-              label: 'Luyện Đề',
+              label: 'Luyện đề',
               icon: GraduationCap,
               match: activeTab === 'exam',
             },
             {
               id: 'dictation' as NavTab,
-              label: 'Nghe YT',
+              label: 'Nghe video',
               icon: Headphones,
               match: activeTab === 'dictation',
             },
             {
               id: 'flashcard' as NavTab,
-              label: 'Luyện tập',
+              label: 'Ôn từ',
               icon: Layers,
               match: isPracticeTab,
             },
             {
               id: 'wordlist' as NavTab,
-              label: 'Từ điển',
+              label: 'Sổ từ',
               icon: BookOpen,
               match: activeTab === 'wordlist',
             },

@@ -101,7 +101,27 @@ export function ExamView() {
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
-  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'mine' | 'roadmap'>('library');
+  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'mine' | 'roadmap'>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const pending = window.sessionStorage.getItem('wn_exam_initial_shelf');
+        if (pending === 'builder' || pending === 'mine' || pending === 'roadmap' || pending === 'library') {
+          return pending;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return 'library';
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem('wn_exam_initial_shelf');
+    } catch {
+      // ignore
+    }
+  }, []);
   const [originFilter, setOriginFilter] = useState<'all' | ExamOrigin>('all');
   const [aiLevelFilter, setAiLevelFilter] = useState<'all' | AiExamTargetLevel>('all');
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
@@ -972,7 +992,7 @@ export function ExamView() {
                         className="text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
                         style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                       >
-                        <Sparkles className="w-2.5 h-2.5" />
+                        <BookOpenCheck className="w-2.5 h-2.5" />
                         WordNest · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Thực chiến'}
                       </span>
                     ) : (
@@ -1146,7 +1166,7 @@ export function ExamView() {
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Học kèm AI</span>
+                  <span className="truncate">Học kèm Cô My</span>
                 </button>
                 <button
                   type="button"
@@ -1322,7 +1342,7 @@ export function ExamView() {
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{att.examTitle}</div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm AI'} ·{' '}
+                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'} ·{' '}
                       {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
                         ? 'Chưa có key tự chấm'
                         : `${att.correctCount}/${att.totalCount} câu đúng`}

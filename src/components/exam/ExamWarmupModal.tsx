@@ -9,7 +9,6 @@ import {
   Check,
   GraduationCap,
   Layers,
-  Sparkles,
   Timer,
   Volume2,
   X,
@@ -72,7 +71,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
       folderIds: folder ? [folder.id] : undefined,
     });
     setSavedWordsMap((prev) => ({ ...prev, [key]: true }));
-    showToast(`Đã lưu "${item.word}" vào Kho Từ Vựng (FSRS v5)!`, 'success');
+    showToast(`Đã lưu "${item.word}" vào Sổ từ của bạn!`, 'success');
   };
 
   const handleSaveAllVocab = () => {
@@ -100,8 +99,8 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
     setSavedAll(true);
     showToast(
       res.added > 0
-        ? `Đã lưu ${res.added} từ vựng mới vào thư mục "${folder?.name || 'Từ điển'}" để ôn FSRS v5!`
-        : 'Toàn bộ từ vựng này đã có sẵn trong Kho Từ Vựng của bạn!',
+        ? `Đã lưu ${res.added} từ mới vào thư mục "${folder?.name || 'Sổ từ'}" để ôn tập!`
+        : 'Toàn bộ từ vựng này đã có sẵn trong Sổ từ của bạn!',
       'success'
     );
   };
@@ -133,7 +132,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                 className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
                 style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
               >
-                <Sparkles className="w-3 h-3" />
+                <BookOpen className="w-3 h-3" />
                 Ôn nhanh trước khi thi
               </span>
               <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
@@ -232,7 +231,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               ) : (
                 <BookmarkPlus className="w-3.5 h-3.5" />
               )}
-              {savedAll ? 'Đã lưu tất cả vào FSRS' : `Lưu cả ${bundle.vocabHighlights.length} từ vào FSRS v5`}
+              {savedAll ? 'Đã lưu tất cả vào Sổ từ' : `Lưu cả ${bundle.vocabHighlights.length} từ vào Sổ từ`}
             </button>
           )}
         </div>
@@ -304,7 +303,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                         }}
                       >
                         {isSaved ? <Check className="w-3 h-3" /> : <BookmarkPlus className="w-3 h-3" />}
-                        {isSaved ? 'Đã có trong FSRS' : 'Lưu FSRS'}
+                        {isSaved ? 'Đã lưu' : 'Lưu Sổ từ'}
                       </button>
                     </div>
                   </div>

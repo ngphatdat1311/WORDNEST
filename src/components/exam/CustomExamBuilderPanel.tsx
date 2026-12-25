@@ -9,7 +9,6 @@ import {
   Layers,
   Shuffle,
   ShoppingBasket,
-  Sparkles,
   Timer,
 } from 'lucide-react';
 import {
@@ -417,7 +416,7 @@ export function CustomExamBuilderPanel({
         >
           <div className="space-y-1">
             <div className="text-xs font-bold flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--text)' }}>
-              <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
               Bộ đề sẵn sàng: {preview.totalSelected} câu · {preview.vocabCount} từ vựng lõi ·{' '}
               {preview.structureCount} dạng cấu trúc &amp; bẫy
             </div>
