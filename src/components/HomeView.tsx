@@ -5,8 +5,10 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Flame,
   Gamepad2,
   GraduationCap,
@@ -15,6 +17,7 @@ import {
   PenLine,
   Play,
   Plus,
+  Shield,
   ShoppingBasket,
   Target,
   Volume2,
@@ -23,8 +26,10 @@ import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
+import { buildDailyMissions } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { RoadmapStepperCard } from './RoadmapStepperCard';
 import { StarterChecklistCard } from './StarterChecklistCard';
 
 function formatVietnameseDate(d: Date): string {
@@ -54,8 +59,11 @@ export function HomeView() {
   const words = useWordNestStore((s) => s.words);
   const streak = useWordNestStore((s) => s.streak);
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
+  const dailyMinutes = useWordNestStore((s) => s.dailyMinutes);
   const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const placementProfile = useWordNestStore((s) => s.placementProfile);
+  const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
+  const toggleDailyMission = useWordNestStore((s) => s.toggleDailyMission);
   const quizStats = useWordNestStore((s) => s.quizStats);
   const customLessons = useWordNestStore((s) => s.customLessons);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
@@ -114,11 +122,28 @@ export function HomeView() {
     };
   }, [streak.history]);
 
-  const todayDone = streak.history[localDateKey()] || 0;
+  const todayKey = localDateKey();
+  const todayDone = streak.history[todayKey] || 0;
   const effectiveStreak = getEffectiveStreakCount(streak);
+  const streakFreezes = streak.freezes ?? 1;
   const goalPct = Math.min(100, Math.round((todayDone / Math.max(1, dailyGoal)) * 100));
   const masteryPct = words.length > 0 ? Math.round((masteredCount / words.length) * 100) : 0;
   const lastExam = examHistory[0] || null;
+
+  const dailyPlan = useMemo(
+    () =>
+      buildDailyMissions({
+        track: studyGoalTrack,
+        dailyMinutes,
+        progress: roadmapProgress,
+        todayKey,
+        wordsCount: words.length,
+        dueCount,
+      }),
+    [studyGoalTrack, dailyMinutes, roadmapProgress, todayKey, words.length, dueCount]
+  );
+
+  const dailyMissionPct = Math.round((dailyPlan.completedCount / dailyPlan.missions.length) * 100);
 
   const openMarketBuilder = () => {
     try {
@@ -181,10 +206,20 @@ export function HomeView() {
               borderColor: 'var(--border)',
               color: 'var(--text)',
             }}
-            title={`Chuỗi ${effectiveStreak} ngày học liên tiếp`}
+            title={`Chuỗi ${effectiveStreak} ngày học liên tiếp · Có ${streakFreezes} khiên bảo vệ chuỗi`}
           >
             <Flame className="w-4 h-4" style={{ color: 'var(--gold)' }} />
             <span>{effectiveStreak} ngày</span>
+            {streakFreezes > 0 && (
+              <span
+                className="ml-1 pl-1.5 border-l inline-flex items-center gap-0.5 text-[11px] font-medium"
+                style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                title={`Bạn có ${streakFreezes} khiên cứu chuỗi (tự động bảo vệ nếu bận đột xuất 1 ngày)`}
+              >
+                <Shield className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
+                {streakFreezes}
+              </span>
+            )}
           </div>
         </div>
       </header>
@@ -275,10 +310,159 @@ export function HomeView() {
 
       {/* ═══ MAIN 2-COLUMN ASYMMETRIC STUDY DESK ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT MAIN COLUMN (8 cols): Primary Study Actions + Quick Tools + Recent Notebook */}
+        {/* LEFT MAIN COLUMN (8 cols): Daily Missions + Newcomer Checklist + Exam Focus + Roadmap */}
         <div className="lg:col-span-8 space-y-6">
+          {/* ═══ DAILY MISSION DESK (3 Guided Steps for Today) ═══ */}
+          <section
+            data-testid="daily-missions-card"
+            className="rounded-2xl border overflow-hidden"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              boxShadow: 'var(--shadow-sm)',
+            }}
+          >
+            <div
+              className="h-1 w-full"
+              style={{
+                backgroundColor:
+                  dailyPlan.completedCount === dailyPlan.missions.length
+                    ? 'var(--green)'
+                    : 'var(--accent)',
+              }}
+            />
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{
+                        backgroundColor:
+                          dailyPlan.completedCount === 3 ? 'var(--green-soft)' : 'var(--accent-soft)',
+                        color:
+                          dailyPlan.completedCount === 3 ? 'var(--green-text)' : 'var(--accent-text)',
+                      }}
+                    >
+                      Nhiệm vụ hôm nay · {dailyPlan.completedCount}/{dailyPlan.missions.length}
+                    </span>
+                    <span className="text-xs font-medium inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
+                      <Clock className="w-3.5 h-3.5" />
+                      ~{dailyMinutes} phút
+                    </span>
+                  </div>
+                  <h2 className="font-serif-display text-lg sm:text-xl font-semibold leading-snug">
+                    Tuần {dailyPlan.currentWeek.week}/{dailyPlan.roadmap.totalWeeks}: {dailyPlan.currentWeek.title}
+                  </h2>
+                </div>
+                <span
+                  className="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: dailyMissionPct === 100 ? 'var(--green-text)' : 'var(--accent-text)',
+                  }}
+                >
+                  {dailyMissionPct}% hôm nay
+                </span>
+              </div>
+
+              <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+                <div
+                  className="h-full rounded-full transition-all duration-400"
+                  style={{
+                    width: `${dailyMissionPct}%`,
+                    backgroundColor: dailyMissionPct === 100 ? 'var(--green)' : 'var(--accent)',
+                  }}
+                />
+              </div>
+
+              <div className="space-y-2">
+                {dailyPlan.missions.map((mission) => (
+                  <div
+                    key={mission.key}
+                    data-testid={`daily-mission-${mission.key}`}
+                    className="rounded-xl border px-3.5 py-3 flex items-center justify-between gap-3 transition-colors"
+                    style={{
+                      backgroundColor: mission.done ? 'var(--bg)' : 'var(--card)',
+                      borderColor: mission.done ? 'var(--border)' : 'var(--border2)',
+                    }}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <button
+                        type="button"
+                        data-testid={`daily-mission-toggle-${mission.key}`}
+                        onClick={() => toggleDailyMission(mission.key, todayKey)}
+                        aria-label={`Đánh dấu hoàn thành ${mission.title}`}
+                        className="w-6 h-6 rounded-full border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: mission.done ? 'var(--green)' : 'var(--bg)',
+                          borderColor: mission.done ? 'var(--green)' : 'var(--border2)',
+                          color: mission.done ? '#fff' : 'var(--text3)',
+                        }}
+                      >
+                        {mission.done ? (
+                          <Check className="w-3.5 h-3.5" />
+                        ) : (
+                          <span className="text-[11px] font-bold">{mission.order}</span>
+                        )}
+                      </button>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`text-xs sm:text-sm font-semibold ${mission.done ? 'line-through opacity-70' : ''}`}
+                            style={{ color: mission.done ? 'var(--text3)' : 'var(--text)' }}
+                          >
+                            {mission.title}
+                          </span>
+                          <span className="text-[10.5px] font-medium" style={{ color: 'var(--text3)' }}>
+                            · {mission.minutesLabel}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] truncate mt-0.5" style={{ color: 'var(--text2)' }}>
+                          {mission.subtitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid={`daily-mission-go-${mission.key}`}
+                      onClick={() => {
+                        if (mission.openVocabDecks && typeof window !== 'undefined') {
+                          try {
+                            window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+                          } catch {
+                            // ignore
+                          }
+                          window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
+                        }
+                        if (mission.openExamBuilder) {
+                          openMarketBuilder();
+                        } else {
+                          setActiveTab(mission.targetTab);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 inline-flex items-center gap-1 cursor-pointer transition-opacity hover:opacity-90"
+                      style={{
+                        backgroundColor: mission.done ? 'var(--bg2)' : 'var(--accent)',
+                        color: mission.done ? 'var(--text2)' : '#fff',
+                      }}
+                    >
+                      <span>{mission.done ? 'Làm thêm' : mission.actionLabel}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
           {/* 5-Step Newcomer Checklist (auto-checks real progress, dismissible anytime) */}
           <StarterChecklistCard />
+
+          {/* Staircase Study Roadmap (Compact view with 1-click expand all weeks) */}
+          <RoadmapStepperCard compact />
 
           {/* Primary Focus: Exam Room & Custom Builder */}
           <section

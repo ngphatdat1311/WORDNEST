@@ -22,6 +22,14 @@ export interface PlacementProfile {
   takenAt: string;
 }
 
+export type DailyMissionKey = 'vocab' | 'exam' | 'listening';
+
+export interface RoadmapProgressState {
+  currentWeekByTrack: Partial<Record<StudyGoalTrack, number>>;
+  completedWeeksByTrack: Partial<Record<StudyGoalTrack, number[]>>;
+  dailyCompletedByDate: Record<string, DailyMissionKey[]>;
+}
+
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
 export type DictationMode = 'tap' | 'blanks' | 'full';
 export type NavTab =
@@ -193,6 +201,7 @@ export interface WordNestBackupV1 {
   studyGoalTrack?: StudyGoalTrack;
   dailyMinutes?: DailyStudyMinutes;
   placementProfile?: PlacementProfile | null;
+  roadmapProgress?: RoadmapProgressState;
   customLessons?: DictationLesson[];
   dictationProgress?: Record<string, DictationLessonProgress>;
   examHistory?: ExamAttemptSummary[];

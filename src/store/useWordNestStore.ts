@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   AirCombatStats,
   CloudSyncConfig,
+  DailyMissionKey,
   DailyStudyMinutes,
   DeletedTombstone,
   DictationLesson,
@@ -14,6 +15,7 @@ import {
   NavTab,
   PlacementProfile,
   QuizStats,
+  RoadmapProgressState,
   SrsRating,
   StreakData,
   StudyGoalTrack,
@@ -29,6 +31,7 @@ import type {
   TeacherSettings,
 } from '@/types/exam';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
+import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
 import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
@@ -75,6 +78,7 @@ interface WordNestState {
   dailyMinutes: DailyStudyMinutes;
   studyGoalTrack: StudyGoalTrack;
   placementProfile: PlacementProfile | null;
+  roadmapProgress: RoadmapProgressState;
   onboardingCompleted: boolean;
   seenTours: Record<string, boolean>;
   starterChecklistDismissed: boolean;
@@ -144,6 +148,10 @@ interface WordNestState {
   setStudyGoalTrack: (track: StudyGoalTrack) => void;
   setDailyMinutes: (minutes: DailyStudyMinutes) => void;
   savePlacementProfile: (profile: PlacementProfile | null) => void;
+  markDailyMissionDone: (mission: DailyMissionKey, dateKey?: string) => void;
+  toggleDailyMission: (mission: DailyMissionKey, dateKey?: string) => void;
+  setCurrentRoadmapWeek: (track: StudyGoalTrack, week: number) => void;
+  completeRoadmapWeek: (track: StudyGoalTrack, week: number) => void;
   completeOnboarding: (
     level: LearnerLevel,
     dailyGoal: number,
@@ -274,6 +282,7 @@ export const useWordNestStore = create<WordNestState>()(
       dailyMinutes: 30,
       studyGoalTrack: 'toeic_550',
       placementProfile: null,
+      roadmapProgress: EMPTY_ROADMAP_PROGRESS,
       onboardingCompleted: false,
       seenTours: {},
       starterChecklistDismissed: false,
@@ -554,6 +563,7 @@ export const useWordNestStore = create<WordNestState>()(
           }),
         }));
         get().recordActivity();
+        get().markDailyMissionDone('vocab');
       },
 
       recordSpellingResult: (id, correct) => {
@@ -816,6 +826,84 @@ export const useWordNestStore = create<WordNestState>()(
           studyGoalTrack: profile ? profile.recommendedTrack : s.studyGoalTrack,
         })),
 
+      markDailyMissionDone: (mission, dateKey) => {
+        const key = dateKey || localDateKey();
+        set((s) => {
+          const prevList = s.roadmapProgress.dailyCompletedByDate[key] || [];
+          if (prevList.includes(mission)) return s;
+          return {
+            roadmapProgress: {
+              ...s.roadmapProgress,
+              dailyCompletedByDate: {
+                ...s.roadmapProgress.dailyCompletedByDate,
+                [key]: [...prevList, mission],
+              },
+            },
+          };
+        });
+      },
+
+      toggleDailyMission: (mission, dateKey) => {
+        const key = dateKey || localDateKey();
+        set((s) => {
+          const prevList = s.roadmapProgress.dailyCompletedByDate[key] || [];
+          const exists = prevList.includes(mission);
+          const nextList = exists
+            ? prevList.filter((m) => m !== mission)
+            : [...prevList, mission];
+          return {
+            roadmapProgress: {
+              ...s.roadmapProgress,
+              dailyCompletedByDate: {
+                ...s.roadmapProgress.dailyCompletedByDate,
+                [key]: nextList,
+              },
+            },
+          };
+        });
+        get().recordActivity();
+      },
+
+      setCurrentRoadmapWeek: (track, week) => {
+        const spec = getRoadmapForTrack(track);
+        const clamped = Math.max(1, Math.min(spec.totalWeeks, Math.round(week)));
+        set((s) => ({
+          roadmapProgress: {
+            ...s.roadmapProgress,
+            currentWeekByTrack: {
+              ...s.roadmapProgress.currentWeekByTrack,
+              [track]: clamped,
+            },
+          },
+        }));
+      },
+
+      completeRoadmapWeek: (track, week) => {
+        const spec = getRoadmapForTrack(track);
+        const clamped = Math.max(1, Math.min(spec.totalWeeks, Math.round(week)));
+        set((s) => {
+          const prevDone = s.roadmapProgress.completedWeeksByTrack[track] || [];
+          const nextDone = prevDone.includes(clamped)
+            ? prevDone
+            : [...prevDone, clamped].sort((a, b) => a - b);
+          const nextWeek = Math.min(spec.totalWeeks, clamped + 1);
+          return {
+            roadmapProgress: {
+              ...s.roadmapProgress,
+              completedWeeksByTrack: {
+                ...s.roadmapProgress.completedWeeksByTrack,
+                [track]: nextDone,
+              },
+              currentWeekByTrack: {
+                ...s.roadmapProgress.currentWeekByTrack,
+                [track]: nextWeek,
+              },
+            },
+          };
+        });
+        get().recordActivity();
+      },
+
       completeOnboarding: (level, dailyGoal, packIds, options) => {
         const nowIso = new Date().toISOString();
         const today = localDateKey();
@@ -1050,6 +1138,7 @@ export const useWordNestStore = create<WordNestState>()(
           };
         });
         get().recordActivity();
+        get().markDailyMissionDone('listening');
       },
 
       setLessonLastIndex: (lessonId, segmentIndex) => {
@@ -1091,6 +1180,7 @@ export const useWordNestStore = create<WordNestState>()(
           };
         });
         get().recordActivity();
+        get().markDailyMissionDone('exam');
       },
 
       updateTeacherSettings: (patch) => {
@@ -1139,6 +1229,7 @@ export const useWordNestStore = create<WordNestState>()(
           studyGoalTrack: s.studyGoalTrack,
           dailyMinutes: s.dailyMinutes,
           placementProfile: s.placementProfile,
+          roadmapProgress: s.roadmapProgress,
           customLessons: s.customLessons.map((l) =>
             l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
           ),
@@ -1535,6 +1626,16 @@ export const useWordNestStore = create<WordNestState>()(
             typeof persisted.placementProfile.score === 'number'
               ? persisted.placementProfile
               : currentState.placementProfile,
+          roadmapProgress:
+            persisted.roadmapProgress &&
+            typeof persisted.roadmapProgress === 'object' &&
+            !Array.isArray(persisted.roadmapProgress)
+              ? {
+                  currentWeekByTrack: persisted.roadmapProgress.currentWeekByTrack || {},
+                  completedWeeksByTrack: persisted.roadmapProgress.completedWeeksByTrack || {},
+                  dailyCompletedByDate: persisted.roadmapProgress.dailyCompletedByDate || {},
+                }
+              : currentState.roadmapProgress,
           seenTours:
             persisted.seenTours &&
             typeof persisted.seenTours === 'object' &&

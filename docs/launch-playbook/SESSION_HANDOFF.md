@@ -6,6 +6,22 @@
 
 ---
 
+## Đợt 5 / 30 (Hoàn Tất Chương 1 — Lộ Trình WordNest v3.0) — 26/12/2026 — Động Cơ Lộ Trình 30/60/90 Ngày & Bàn Học "Nhiệm Vụ Hôm Nay"
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Xây dựng động cơ **5 Lộ Trình Học Chuẩn (`src/lib/study-roadmaps.ts`)** chi tiết theo từng Tuần & Chặng (*Lấy lại gốc 4 tuần · TOEIC 550+ 6 tuần · TOEIC 750+ 8 tuần · TOEIC 900+ 8 tuần · IELTS 6.5+ 8 tuần*), mỗi tuần đều gắn rõ 3 trọng tâm (*Từ vựng · Luyện đề · Nghe video*) và cột mốc kết quả đạt được.
+  - [x] Nâng cấp Trang chủ (`src/components/HomeView.tsx`) thành **Bàn Học "Nhiệm Vụ Hôm Nay"**: tự chia đúng **3 nhiệm vụ nhỏ mỗi ngày** theo quỹ thời gian (`15 / 30 / 45 phút`), tự động tích xanh khi học viên thực sự ôn thẻ FSRS, nộp bài thi hoặc nghe chép video (và hỗ trợ tự đánh dấu hoàn thành).
+  - [x] Xây dựng **Bản Đồ Lộ Trình Bậc Thang Trực Quan (`src/components/RoadmapStepperCard.tsx`)** dễ đọc mượt trên cả Máy tính & Điện thoại: đổi qua lại 5 lộ trình trong 1 chạm, xem rõ *Tuần đã qua · Đang học · Sắp tới*, bấm nhảy thẳng vào bài học từng tuần và bấm *"Xong Tuần X"* để tự mở khóa tuần kế tiếp (tích hợp cả trên Trang chủ lẫn thẻ Lộ trình trong `ExamView.tsx`).
+  - [x] Hiển thị biểu tượng **Khiên bảo vệ chuỗi (`Streak Freeze`)** gọn đẹp cạnh chuỗi ngày học và đồng bộ toàn bộ `roadmapProgress` vào Store & Backup Sync (`useWordNestStore.ts`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/study-roadmaps.ts`, `src/components/RoadmapStepperCard.tsx`, `src/components/HomeView.tsx`, `src/components/ExamView.tsx`, `src/store/useWordNestStore.ts`, `src/types/wordnest.ts`, `tests/phase5-study-roadmap.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **190/190 PASS**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận thẻ Nhiệm vụ hôm nay (0/3 → 3/3 đạt 100%), đổi lộ trình sang IELTS 6.5+, bấm hoàn thành Tuần 1 tự mở khóa Tuần 2 (1/8 tuần), soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 6 / 30 (Mở đầu Chương 2 — Kho 2.000+ Từ Vựng Sẵn):**
+  - Đã hoàn tất trọn vẹn **Chương 1 (Đợt 1 → Đợt 5)**. Đợi Chủ dự án duyệt ĐẠT Đợt 5 rồi bắt đầu **Đợt 6**: Xây giao diện **Kho Bộ Từ Vựng Sẵn nâng cao (`VocabDeckLibrary`)** có bộ lọc theo mục tiêu/trình độ + Nạp **600 từ Kệ Mất gốc & Giao tiếp thực tế** (12 bộ × 50 từ, đủ IPA, nghĩa, ví dụ, nghe phát âm & nạp 1 chạm vào FSRS).
+
+---
+
 ## Đợt 4 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Hướng Dẫn Chỉ Tay Tại Chỗ (Spotlight Tour), Nút `? Trợ Giúp` & Checklist 5 Bước
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Xây dựng hệ thống **Hướng dẫn chỉ tay tại chỗ (`src/components/GuidedTourOverlay.tsx` & `src/lib/guided-tour.ts`)** phủ đủ 4 không gian học chính (*Hôm nay · Từ vựng · Luyện đề · Nghe video*): tự chiếu sáng đúng khu vực cần bấm (Spotlight), tự né mép trên cả máy tính & điện thoại (tự nhận diện thanh trái Desktop vs thanh đáy Mobile), hỗ trợ phím `← / → / Enter / Esc`.

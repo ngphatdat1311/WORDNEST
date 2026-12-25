@@ -71,6 +71,10 @@ const ExamRoadmapMindMap = dynamic(
   () => import('./exam/ExamRoadmapMindMap').then((m) => ({ default: m.ExamRoadmapMindMap })),
   { ssr: false, loading: () => <StudioLoadingFallback /> }
 );
+const RoadmapStepperCard = dynamic(
+  () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
+  { ssr: false, loading: () => <StudioLoadingFallback /> }
+);
 const CustomExamBuilderPanel = dynamic(
   () => import('./exam/CustomExamBuilderPanel').then((m) => ({ default: m.CustomExamBuilderPanel })),
   { ssr: false, loading: () => <StudioLoadingFallback /> }
@@ -603,14 +607,17 @@ export function ExamView() {
           onOpenWarmup={(paper) => setWarmupExam(paper)}
         />
       ) : shelfMode === 'roadmap' ? (
-        <ExamRoadmapMindMap
-          bookCards={allBookCards}
-          savedExamIds={savedExamIds}
-          examHistory={examHistory}
-          onToggleSave={handleToggleSaveBook}
-          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
-          onToast={showToast}
-        />
+        <div className="space-y-6">
+          <RoadmapStepperCard />
+          <ExamRoadmapMindMap
+            bookCards={allBookCards}
+            savedExamIds={savedExamIds}
+            examHistory={examHistory}
+            onToggleSave={handleToggleSaveBook}
+            onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+            onToast={showToast}
+          />
+        </div>
       ) : shelfMode === 'history' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {/* Mistake Notebook */}
