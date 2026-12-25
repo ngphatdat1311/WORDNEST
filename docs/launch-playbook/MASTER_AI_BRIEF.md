@@ -30,7 +30,10 @@
    - **Kiến trúc Chữa Bài 2 Tầng (Chuẩn cho người mất gốc, tiết kiệm 70% API):**
      - **Tầng 1 (Tĩnh · 0 token · Không giới hạn):** Mọi bộ đề AI gốc BẮT BUỘC xuất kèm **Lời giải chi tiết Tiếng Việt + Dịch nghĩa + Chỉ bẫy cho 100% (200/200 câu)** lưu tĩnh sẵn. Học viên bấm vào bất kỳ câu nào sau khi làm bài đều xem ngay giải thích mà **không tốn lượt AI**.
      - **Tầng 2 (Hỏi sâu 1-1 Cô My AI):** Khi học viên đọc lời giải tĩnh xong vẫn muốn hỏi vặn lại/giảng sâu thêm bằng giọng nói thì mới gọi Cô My AI và trừ 1 lượt quota.
-   - **Hỗ trợ tách luyện riêng từng Part (Part 1–7):** Trên giao diện thư viện/phòng thi cho phép chọn làm Full 200 câu hoặc luyện lẻ từng Part để tối ưu trải nghiệm ôn tập.
+   - **Hỗ trợ tách luyện riêng từng Part (Part 1–7) & Kết nối Vòng Tròn Khép Kín Với Từ Vựng FSRS v5:**
+     - **Bắt buộc gắn sẵn Metadata Tag cho mọi câu hỏi khi biên soạn đề:** Mỗi câu hỏi (và bộ đề) đều lưu sẵn `topic` (chủ đề từ vựng: Văn phòng, Ăn uống, Xây dựng, Du lịch, Tài chính, Nhân sự, Y tế, Mua sắm...), `grammar` (điểm ngữ pháp: Tenses, Word Form, Relative Clause...) và `keyVocab` (danh sách từ vựng lõi kèm nghĩa).
+     - **Tính năng có ngay ở `v3.0` (30/01/2027):** Trước khi bấm làm mỗi bộ đề, hiển thị bảng **"Ôn nhanh Từ vựng & Dạng câu trong đề"** (Pre-Exam Warm-up) có nút 1 chạm *"Lưu từ chưa thuộc vào FSRS v5"* để người mất gốc làm quen trước khi thi.
+     - **Tính năng Độc quyền Gia Sư Pro ở `v3.1` (Grand Launch 18/02/2027):** **"Đi Chợ Tự Lắp Đề Thực Chiến"** — học viên tick chọn chủ đề từ vựng + cấu trúc ngữ pháp + số câu → hệ thống lọc & lắp ghép tức thì (0 token AI!) từ ngân hàng câu hỏi đã gắn Tag, nối liền trực tiếp từ bộ từ vựng FSRS học viên vừa ôn!
 3. **Kiểm định chất lượng đề 3 lớp — 0 đồng tiền mặt:**
    - **Lớp 1:** Phiên AI độc lập chạy **Làm Đề Mù (Blind Solving)** theo `docs/launch-playbook/AI_BLIND_REVIEW_PROMPT.md` (giải đề trắng không nhìn đáp án + kiểm ảnh Part 1 bằng Vision + kiểm ngược MP3 bằng STT). Mọi câu lệch đáp án hoặc phân vân bắt buộc viết lại!
    - **Lớp 2:** Nút "Báo lỗi câu hỏi" ngay trên đề + thống kê câu lỗi trong đợt Closed Beta 50–100 sinh viên.
