@@ -483,62 +483,103 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
 
   const meterBars = [0.25, 0.45, 0.7, 0.95, 1, 0.85, 0.65, 0.9, 0.75, 0.5, 0.35, 0.2];
 
+  const currentStep: 1 | 2 | 3 = recording ? 2 : activeRecordedUrl || evaluation ? 3 : 1;
+
   return (
     <div
+      data-testid="shadowing-panel"
       className="rounded-2xl p-4 border space-y-3"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: recording ? 'var(--red)' : 'var(--border)',
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="text-xs font-semibold inline-flex items-center gap-1.5"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Shadowing 2.0 (Ghi âm & So sánh giọng mẫu)
-          </span>
-          {evaluation && (
+      {/* Header + 3-Step Rhythm Guide */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
-              className="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums"
-              style={{
-                backgroundColor:
-                  evaluation.score >= 80
-                    ? 'var(--green-soft)'
-                    : evaluation.score >= 50
-                      ? 'var(--gold-soft)'
-                      : 'var(--red-soft)',
-                color:
-                  evaluation.score >= 80
-                    ? 'var(--green)'
-                    : evaluation.score >= 50
-                      ? 'var(--gold)'
-                      : 'var(--red)',
-              }}
+              className="text-xs font-semibold inline-flex items-center gap-1.5"
+              style={{ color: 'var(--accent-text)' }}
             >
-              {evaluation.score}% ({evaluation.matchedCount}/{evaluation.totalCount} từ)
+              <Sparkles className="w-3.5 h-3.5" />
+              Luyện Nói Nhại (Shadowing)
             </span>
-          )}
+            {evaluation && (
+              <span
+                className="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums"
+                style={{
+                  backgroundColor:
+                    evaluation.score >= 80
+                      ? 'var(--green-soft)'
+                      : evaluation.score >= 50
+                        ? 'var(--gold-soft)'
+                        : 'var(--red-soft)',
+                  color:
+                    evaluation.score >= 80
+                      ? 'var(--green)'
+                      : evaluation.score >= 50
+                        ? 'var(--gold)'
+                        : 'var(--red)',
+                }}
+              >
+                {evaluation.score}% ({evaluation.matchedCount}/{evaluation.totalCount} từ)
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* 3-Step Rhythm Indicator */}
+        <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+          {[
+            { step: 1 as const, label: '1. Nghe mẫu', shortLabel: '1. Nghe mẫu' },
+            { step: 2 as const, label: '2. Nói theo', shortLabel: '2. Nói theo' },
+            { step: 3 as const, label: '3. So sánh & Sửa', shortLabel: '3. So sánh' },
+          ].map((item) => {
+            const active = currentStep === item.step;
+            const done = currentStep > item.step;
+            return (
+              <div
+                key={item.step}
+                className="rounded-lg px-2 py-1 text-center font-medium border truncate"
+                style={{
+                  backgroundColor: active
+                    ? 'var(--accent-soft)'
+                    : done
+                      ? 'var(--green-soft)'
+                      : 'var(--card)',
+                  borderColor: active
+                    ? 'var(--accent)'
+                    : done
+                      ? 'rgba(22,163,74,0.35)'
+                      : 'var(--border)',
+                  color: active ? 'var(--accent-text)' : done ? 'var(--green-text)' : 'var(--text3)',
+                }}
+              >
+                <span className="hidden sm:inline">{item.label}</span>
+                <span className="sm:hidden">{item.shortLabel}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Mobile-friendly Primary Controls */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               cancelCompareAndPlayback();
               onReplayAudio();
             }}
-            className="px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
               color: 'var(--text2)',
             }}
           >
-            <Volume2 className="w-3.5 h-3.5" />
-            Nghe mẫu
+            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Nghe mẫu</span>
           </button>
 
           <button
@@ -547,7 +588,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               cancelCompareAndPlayback();
               speakEnglish(targetText, 0.78);
             }}
-            className="px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
+            className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -555,14 +596,15 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
             }}
             title="Đọc chậm 0.78x để nghe rõ nối âm"
           >
-            Đọc chậm
+            Đọc chậm 0.8x
           </button>
 
           <button
             type="button"
+            data-testid="shadowing-record-btn"
             disabled={!canRecord && !canSpeechScore}
             onClick={toggleRecording}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 transition-all ${
+            className={`col-span-2 sm:col-span-1 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 transition-all ${
               recording ? 'animate-pulse' : ''
             }`}
             style={{ backgroundColor: recording ? 'var(--red)' : 'var(--accent)' }}
@@ -611,17 +653,17 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       {/* Playback & Side-by-Side Comparison Controls (Works 100% on Electron & All Browsers!) */}
       {activeRecordedUrl && !recording && (
         <div
-          className="rounded-xl px-3.5 py-2.5 border flex flex-wrap items-center justify-between gap-2"
+          className="rounded-xl px-3.5 py-3 border space-y-2.5"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="text-xs" style={{ color: 'var(--text2)' }}>
-            Bản ghi âm của bạn ({recordedDurationSec}s) — nghe lại để kiểm tra ngữ điệu & phát âm đuôi:
+            Bản ghi âm của bạn ({recordedDurationSec}s) — nghe lại để kiểm tra ngữ điệu &amp; phát âm đuôi:
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={playSelfRecording}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
               style={{ backgroundColor: playingBack ? 'var(--red)' : 'var(--green)' }}
             >
               {playingBack ? (
@@ -637,7 +679,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
             <button
               type="button"
               onClick={handleCompareWithNative}
-              className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border2)',
@@ -652,7 +694,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               type="button"
               disabled={aiCoaching}
               onClick={() => void handleAskAiPronunciationCoach()}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               style={{ backgroundColor: '#1E5648' }}
               title="Gửi file thu âm thật cho Cô My nghe & chấm phát âm, nối âm, âm cuối"
             >
@@ -681,9 +723,9 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
                   setCoachSpeaking(false);
                 } else {
                   void voicePlayerRef.current?.speak(aiFeedback.mentorReplyVi, {
-                    persona: 'minh',
-                    voiceId: teacherSettings.voiceId || 'namminh_vi',
-                    vieneuVoice: teacherSettings.vieneuVoice || 'Adam',
+                    persona: 'mai',
+                    voiceId: teacherSettings.voiceId || 'hoaimy_vi',
+                    vieneuVoice: teacherSettings.tutorVoiceId || teacherSettings.vieneuVoice || 'gemini-aoede-co-my',
                     rate: teacherSettings.voiceRate,
                     onSpeakingChange: (s) => {
                       if (mountedRef.current) setCoachSpeaking(s);
@@ -691,7 +733,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
                   });
                 }
               }}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
             >
               {coachSpeaking ? (
@@ -722,19 +764,40 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       )}
 
       {evaluation && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-x-1.5 gap-y-1">
+        <div
+          className="rounded-xl p-3 border space-y-2.5"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--text3)' }}>
+            <span>Kết quả so khớp từng từ (bấm vào từ đỏ để nghe đọc chậm):</span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--green)' }} />
+                Khớp chuẩn
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--red)' }} />
+                Thiếu / chưa rõ
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {evaluation.words.map((w, idx) => (
-              <span
+              <button
                 key={idx}
-                className="font-serif-display text-sm sm:text-base px-1.5 py-0.5 rounded-md font-medium"
+                type="button"
+                onClick={() => speakEnglish(w.token.raw, 0.8)}
+                title={`Nghe phát âm chậm "${w.token.raw}"`}
+                className={`font-serif-display text-sm sm:text-base px-2 py-1 rounded-lg font-medium cursor-pointer transition-opacity hover:opacity-80 ${
+                  w.matched ? '' : 'underline decoration-wavy underline-offset-4'
+                }`}
                 style={{
                   backgroundColor: w.matched ? 'var(--green-soft)' : 'var(--red-soft)',
                   color: w.matched ? 'var(--green)' : 'var(--red)',
                 }}
               >
                 {w.token.raw}
-              </span>
+              </button>
             ))}
           </div>
           <p className="text-[11px]" style={{ color: 'var(--text3)' }}>

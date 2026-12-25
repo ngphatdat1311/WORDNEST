@@ -6,6 +6,21 @@
 
 ---
 
+## Đợt 9 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Tái Cấu Trúc Kho Nghe Video Theo Lộ Trình & Hoàn Thiện Luyện Nói Nhại (Shadowing)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Xây dựng động cơ lọc & gợi ý bài nghe theo lộ trình [`src/lib/dictation-recommendations.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/dictation-recommendations.ts): kiểm tra toàn vẹn 18/18 tệp phụ đề JSON trong `public/lessons/*.json`, chuẩn hóa 3 bộ lọc thuần học tập (**Trình độ:** `A2 Mất gốc · B1–B2 Trung cấp · C1 Học thuật`; **Thời lượng:** `Ngắn ≤ 5p · Vừa 5–10p · Dài > 10p`; **Chủ đề học tập**) và dọn sạch các nhãn/bộ lọc kiểu YouTube giải trí (`Tỷ views`, `Siêu hot`, `Lượt xem YouTube`, `MrBeast`).
+  - [x] Nâng cấp [`src/components/DictationView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/DictationView.tsx): đưa khối **"Gợi ý cho lộ trình của bạn"** (3 bài nghe khớp đúng Tuần & Trình độ lộ trình đang học) lên đầu danh sách, hiển thị thanh lọc Trình độ + Thời lượng + Chủ đề trực quan ngay trên lưới bài học và thay nhãn lượt xem trên ảnh video bằng nhãn **`Phù hợp lộ trình`**.
+  - [x] Tinh chỉnh [`src/components/ShadowingPanel.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ShadowingPanel.tsx) tối ưu cho Điện thoại & Cô My: bổ sung thanh nhịp 3 bước (**1. Nghe mẫu → 2. Nói theo → 3. So sánh & Sửa**), mở rộng nút bấm vừa ngón cái (`min-h-[40px]`, nút *Ghi âm nói theo* tràn ngang ở màn nhỏ), cho phép chạm trực tiếp vào từng từ đỏ gạch chân để nghe đọc chậm `0.8x`, và chuẩn hóa giọng đọc nhận xét về đúng **Cô My (`gemini-aoede-co-my` / `hoaimy_vi`)**.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/dictation-recommendations.ts`, `src/components/DictationView.tsx`, `src/components/ShadowingPanel.tsx`, `tests/phase9-dictation-roadmap-and-filters.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **197/197 PASS** (xác nhận đủ 18/18 tệp JSON phụ đề nguyên vẹn, 0 nhãn giải trí câu view, bộ lọc thời lượng & gợi ý lộ trình chuẩn xác).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận kệ *"Gợi ý cho lộ trình của bạn"* hiện đủ 3 bài khớp lộ trình, lọc `Ngắn (≤ 5p)` ra 4 bài, mở bài nghe & bật khung Shadowing hiển thị thoáng 3 bước trên cả máy tính và điện thoại `390px`: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 10 / 30 (Khép lại Chương 2):**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 9 rồi chuyển sang **Đợt 10**: Mở rộng **Phòng luyện Speaking & Writing (`SpeakingWritingStudio.tsx`)** lên **24 đề chuẩn thi** (12 Speaking + 12 Writing) kèm Dàn ý gợi ý, cụm từ Band 7.5+ lưu 1 chạm vào FSRS, Bài mẫu ẩn mặc định, bảng chấm 4 tiêu chí chính thức và Lịch sử bài đã chấm.
+
+---
+
 ## Đợt 8 / 30 (Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — 400 Từ IELTS Academic (8 Bộ) & Nối Mạch 2 Chiều Lộ Trình ⇄ Từ Vựng ⇄ Đề Thi
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Biên soạn & nạp trọn vẹn **8 bộ từ IELTS Academic Band 6.5–8.5 (`ielts-01` → `ielts-08`, mỗi bộ 50 từ = 400 từ độc nhất)**: *Giáo dục & Nghiên cứu · Môi trường & Khí hậu · Đô thị hóa & Quy hoạch · Công nghệ & AI · Y tế & Đời sống · Kinh tế & Xã hội · Văn hóa & Truyền thông · Từ nối & Cụm lập luận Writing/Speaking Band 7.5+*.

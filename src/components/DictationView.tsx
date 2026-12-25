@@ -4,22 +4,32 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Clock,
+  Compass,
   FileAudio,
-  Flame,
   Link2,
   Loader2,
   Music,
   Play,
   Plus,
   Search,
-  SlidersHorizontal,
+  Sparkles,
   Trash2,
-  TrendingUp,
   Trophy,
   Video,
   X,
 } from 'lucide-react';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
+import {
+  DICTATION_CATEGORY_LABELS,
+  DICTATION_DURATION_OPTIONS,
+  DICTATION_LEVEL_BADGES,
+  DICTATION_LEVEL_OPTIONS,
+  filterAndSortDictationLessons,
+  getRecommendedDictationLessons,
+  type DictationDurationFilter,
+  type DictationLevelFilter,
+  type DictationSortOption,
+} from '@/lib/dictation-recommendations';
 import {
   getCachedLessonSegments,
   getLessonSegmentCount,
@@ -49,27 +59,6 @@ const DictationPlayerStudio = dynamic(
   }
 );
 
-const CATEGORY_LABELS: Record<string, string> = {
-  all: 'Tất cả',
-  ted: 'TED Talks (Tư duy)',
-  ielts: 'Thuyết trình (Steve Jobs)',
-  daily: 'Giao tiếp đời thực (MrBeast)',
-  music: 'Âm nhạc tiếng Anh',
-  shorts: 'Đoạn ngắn 1 phút',
-  custom: 'Bài của bạn & IELTS Audio',
-};
-
-type ViewFilter = 'all' | 'billion' | 'viral' | 'popular';
-type LevelFilter = 'all' | 'easy' | 'medium' | 'hard';
-type DurationFilter = 'all' | 'short' | 'medium' | 'long';
-type SortOption = 'featured' | 'views_desc' | 'sentences_desc' | 'duration_asc' | 'duration_desc';
-
-const LEVEL_STYLES: Record<string, { label: string; bg: string; color: string }> = {
-  easy: { label: 'Dễ (A2–B1)', bg: 'var(--green-soft)', color: 'var(--green-text)' },
-  medium: { label: 'Trung bình (B1–B2)', bg: 'var(--gold-soft)', color: 'var(--gold)' },
-  hard: { label: 'Nâng cao (C1)', bg: 'var(--red-soft)', color: 'var(--red-text)' },
-};
-
 export function DictationView() {
   const activeLessonId = useWordNestStore((s) => s.activeDictationLessonId);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
@@ -78,6 +67,8 @@ export function DictationView() {
   const deleteCustomLesson = useWordNestStore((s) => s.deleteCustomLesson);
   const updateLessonSegments = useWordNestStore((s) => s.updateLessonSegments);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
   const showToast = useWordNestStore((s) => s.showToast);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
@@ -88,11 +79,9 @@ export function DictationView() {
   const [loadElapsedSec, setLoadElapsedSec] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
-  const [viewFilter, setViewFilter] = useState<ViewFilter>('all');
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>('all');
-  const [durationFilter, setDurationFilter] = useState<DurationFilter>('all');
-  const [sortBy, setSortBy] = useState<SortOption>('featured');
-  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+  const [levelFilter, setLevelFilter] = useState<DictationLevelFilter>('all');
+  const [durationFilter, setDurationFilter] = useState<DictationDurationFilter>('all');
+  const [sortBy, setSortBy] = useState<DictationSortOption>('recommended');
   const [showAudioModal, setShowAudioModal] = useState(false);
 
   // Live ObjectURLs for persisted local audio lessons (hydrated from IndexedDB on demand)
@@ -216,82 +205,51 @@ export function DictationView() {
       : activeLessonBase;
   }, [activeLessonBase, curatedSegmentsMap, audioUrlMap]);
 
+  const recommendationBundle = useMemo(
+    () =>
+      getRecommendedDictationLessons(
+        allLessons,
+        studyGoalTrack,
+        roadmapProgress,
+        dictationProgress,
+        3
+      ),
+    [allLessons, studyGoalTrack, roadmapProgress, dictationProgress]
+  );
+
+  const recommendedIdSet = useMemo(
+    () => new Set(recommendationBundle.lessons.map((l) => l.id)),
+    [recommendationBundle]
+  );
+
   const activeFiltersCount =
     (catFilter !== 'all' ? 1 : 0) +
-    (viewFilter !== 'all' ? 1 : 0) +
     (levelFilter !== 'all' ? 1 : 0) +
     (durationFilter !== 'all' ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0) +
-    (sortBy !== 'featured' ? 1 : 0);
+    (sortBy !== 'recommended' ? 1 : 0);
 
   const resetFilters = () => {
     setCatFilter('all');
-    setViewFilter('all');
     setLevelFilter('all');
     setDurationFilter('all');
-    setSortBy('featured');
+    setSortBy('recommended');
     setSearchQuery('');
   };
 
-  const filteredLessons = useMemo(() => {
-    let list = [...allLessons];
-
-    // Category
-    if (catFilter === 'custom') {
-      list = list.filter((l) => l.isCustom || l.sourceType === 'audio');
-    } else if (catFilter !== 'all') {
-      list = list.filter((l) => l.category === catFilter);
-    }
-
-    // Views
-    if (viewFilter === 'billion') {
-      list = list.filter((l) => (l.viewsCount || 0) >= 1_000_000_000);
-    } else if (viewFilter === 'viral') {
-      list = list.filter((l) => (l.viewsCount || 0) >= 50_000_000);
-    } else if (viewFilter === 'popular') {
-      list = list.filter(
-        (l) => (l.viewsCount || 0) >= 20_000_000 && (l.viewsCount || 0) < 50_000_000
-      );
-    }
-
-    // Level
-    if (levelFilter !== 'all') {
-      list = list.filter((l) => l.level === levelFilter);
-    }
-
-    // Duration
-    if (durationFilter === 'short') {
-      list = list.filter((l) => l.durationSec <= 180);
-    } else if (durationFilter === 'medium') {
-      list = list.filter((l) => l.durationSec > 180 && l.durationSec <= 600);
-    } else if (durationFilter === 'long') {
-      list = list.filter((l) => l.durationSec > 600);
-    }
-
-    // Search Query
-    const q = searchQuery.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (l) =>
-          l.title.toLowerCase().includes(q) ||
-          l.channel.toLowerCase().includes(q) ||
-          (l.description && l.description.toLowerCase().includes(q))
-      );
-    }
-
-    // Sorting
-    if (sortBy === 'views_desc') {
-      list.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
-    } else if (sortBy === 'sentences_desc') {
-      list.sort((a, b) => getLessonSegmentCount(b) - getLessonSegmentCount(a));
-    } else if (sortBy === 'duration_asc') {
-      list.sort((a, b) => a.durationSec - b.durationSec);
-    } else if (sortBy === 'duration_desc') {
-      list.sort((a, b) => b.durationSec - a.durationSec);
-    }
-
-    return list;
-  }, [allLessons, catFilter, viewFilter, levelFilter, durationFilter, searchQuery, sortBy]);
+  const filteredLessons = useMemo(
+    () =>
+      filterAndSortDictationLessons({
+        lessons: allLessons,
+        category: catFilter,
+        level: levelFilter,
+        duration: durationFilter,
+        query: searchQuery,
+        sortBy,
+        recommendedIds: recommendedIdSet,
+      }),
+    [allLessons, catFilter, levelFilter, durationFilter, searchQuery, sortBy, recommendedIdSet]
+  );
 
   const handleLoadYoutubeUrl = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -633,10 +591,102 @@ export function DictationView() {
         )}
       </div>
 
-      {/* Search & Filter Bar */}
-      <div className="space-y-3">
+      {/* Recommended for Learner's Active Roadmap */}
+      {recommendationBundle.lessons.length > 0 && (
+        <section
+          data-testid="dictation-roadmap-recommended"
+          className="rounded-2xl border p-4 sm:p-5 space-y-3.5"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>
+                  Gợi ý cho lộ trình của bạn · {recommendationBundle.roadmapTitle} (Tuần{' '}
+                  {recommendationBundle.currentWeek.week})
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Mục tiêu tuần này:{' '}
+                <strong style={{ color: 'var(--text)' }}>
+                  {recommendationBundle.currentWeek.dictationFocusLabel}
+                </strong>
+              </p>
+            </div>
+            <span
+              className="self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0"
+              style={{
+                backgroundColor:
+                  DICTATION_LEVEL_BADGES[recommendationBundle.currentWeek.dictationLevel].bg,
+                color:
+                  DICTATION_LEVEL_BADGES[recommendationBundle.currentWeek.dictationLevel].color,
+              }}
+            >
+              Trình độ gợi ý:{' '}
+              {DICTATION_LEVEL_BADGES[recommendationBundle.currentWeek.dictationLevel].label}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {recommendationBundle.lessons.map((lesson) => {
+              const prog = dictationProgress[lesson.id];
+              const doneCount = prog?.completedSegmentIds.length || 0;
+              const totalSegs = getLessonSegmentCount(lesson);
+              const lvl = DICTATION_LEVEL_BADGES[lesson.level] || DICTATION_LEVEL_BADGES.medium;
+              return (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  data-testid={`dictation-recommended-card-${lesson.id}`}
+                  onClick={() => openDictationLesson(lesson.id)}
+                  className="rounded-xl border p-3 text-left flex flex-col gap-2 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span
+                      className="font-semibold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: lvl.bg, color: lvl.color }}
+                    >
+                      {lvl.label}
+                    </span>
+                    <span className="tabular-nums font-medium" style={{ color: 'var(--text3)' }}>
+                      {formatTime(lesson.durationSec)} · {lesson.accent || 'EN'}
+                    </span>
+                  </div>
+                  <div className="font-serif-display font-semibold text-sm leading-snug line-clamp-2">
+                    {lesson.title}
+                  </div>
+                  <div
+                    className="mt-auto pt-1 flex items-center justify-between text-[11px]"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    <span className="truncate">{lesson.channel}</span>
+                    <span
+                      className="font-semibold inline-flex items-center gap-1 shrink-0"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      {doneCount > 0 ? `Tiếp (${doneCount}/${totalSegs})` : 'Nghe ngay'}
+                      <Play className="w-3 h-3 fill-current" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Study-First Filters: Level, Duration, Category & Search */}
+      <div
+        className="rounded-2xl border p-3.5 sm:p-4 space-y-3"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        {/* Row 1: Search + Sort + Reset */}
         <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-          {/* Search Box */}
           <div className="relative flex-1">
             <Search
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -644,12 +694,13 @@ export function DictationView() {
             />
             <input
               type="text"
+              data-testid="dictation-search-input"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm video theo tên, diễn giả, kênh (TED, Stress, Jobs, MrBeast, Bohemian...)"
-              className="w-full rounded-xl pl-10 pr-4 py-2 text-sm border outline-none transition-colors"
+              placeholder="Tìm bài nghe theo chủ đề, diễn giả, kênh học (TED, Stress, Jobs, Habits...)"
+              className="w-full rounded-xl pl-10 pr-8 py-2 text-sm border outline-none transition-colors"
               style={{
-                backgroundColor: 'var(--card)',
+                backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
                 color: 'var(--text)',
               }}
@@ -657,44 +708,46 @@ export function DictationView() {
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Xóa từ khóa tìm kiếm"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs p-1 rounded-full text-stone-400 hover:text-stone-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs p-1 rounded-full cursor-pointer"
+                style={{ color: 'var(--text3)' }}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Toggle Filter Panel Button */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowFiltersPanel((v) => !v)}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            <select
+              aria-label="Sắp xếp danh sách bài nghe"
+              data-testid="dictation-sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as DictationSortOption)}
+              className="rounded-xl border px-3 py-2 text-xs font-medium outline-none cursor-pointer"
               style={{
-                backgroundColor: showFiltersPanel || activeFiltersCount > 0 ? 'var(--accent-soft)' : 'var(--card)',
-                borderColor: showFiltersPanel || activeFiltersCount > 0 ? 'var(--accent)' : 'var(--border)',
-                color: showFiltersPanel || activeFiltersCount > 0 ? 'var(--accent)' : 'var(--text2)',
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
               }}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Bộ lọc & Sắp xếp
-              {activeFiltersCount > 0 && (
-                <span
-                  className="w-4 h-4 rounded-full text-[10px] text-white flex items-center justify-center font-bold"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {activeFiltersCount}
-                </span>
-              )}
-            </button>
+              <option value="recommended">Phù hợp lộ trình</option>
+              <option value="duration_asc">Ngắn đến dài</option>
+              <option value="duration_desc">Dài đến ngắn</option>
+              <option value="sentences_desc">Nhiều câu nhất</option>
+            </select>
 
             {activeFiltersCount > 0 && (
               <button
                 type="button"
+                data-testid="dictation-reset-filters"
                 onClick={resetFilters}
-                className="px-3 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors"
-                style={{ color: 'var(--text3)' }}
+                className="px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-80"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--accent-text)',
+                }}
               >
                 Đặt lại
               </button>
@@ -702,24 +755,87 @@ export function DictationView() {
           </div>
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-fade-x pr-6 pb-1">
-          {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
+        {/* Row 2: Level & Duration Study Chips */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span
+              className="text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 mr-1"
+              style={{ color: 'var(--text3)' }}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              Trình độ:
+            </span>
+            {DICTATION_LEVEL_OPTIONS.map((item) => {
+              const active = levelFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`dictation-level-${item.id}`}
+                  onClick={() => setLevelFilter(item.id)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  <span className="hidden sm:inline">{item.label}</span>
+                  <span className="sm:hidden">{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span
+              className="text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 mr-1"
+              style={{ color: 'var(--text3)' }}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Thời lượng:
+            </span>
+            {DICTATION_DURATION_OPTIONS.map((item) => {
+              const active = durationFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`dictation-duration-${item.id}`}
+                  onClick={() => setDurationFilter(item.id)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  <span className="hidden sm:inline">{item.label}</span>
+                  <span className="sm:hidden">{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Row 3: Clean Study Category Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+          {Object.entries(DICTATION_CATEGORY_LABELS).map(([key, label]) => {
             const active = catFilter === key;
             const customCount = customLessons.length;
             return (
               <button
                 key={key}
                 type="button"
+                data-testid={`dictation-cat-${key}`}
                 onClick={() => setCatFilter(key)}
-                className="px-3.5 py-1.5 min-h-[34px] rounded-full text-xs font-medium border whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium border whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-1.5"
                 style={{
-                  backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#fff' : 'var(--text2)',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
                 }}
               >
-                {key === 'ted' && <Flame className="w-3 h-3 text-red-500 fill-current" />}
                 {key === 'music' && <Music className="w-3 h-3" />}
                 {label}
                 {key === 'custom' && customCount > 0 ? ` (${customCount})` : ''}
@@ -727,144 +843,15 @@ export function DictationView() {
             );
           })}
         </div>
-
-        {/* Expandable Advanced Filters Panel */}
-        {showFiltersPanel && (
-          <div
-            className="p-4 rounded-2xl border space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {/* Filter by Views */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="text-xs font-semibold w-28 shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                <Flame className="w-3.5 h-3.5 text-amber-500" />
-                Lượt xem YouTube:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'all', label: 'Tất cả view' },
-                  { id: 'billion', label: '👑 Tỷ views (> 1 Tỷ)' },
-                  { id: 'viral', label: '🔥 Siêu hot (> 50M views)' },
-                  { id: 'popular', label: '⭐ Phổ biến (20M–50M)' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setViewFilter(item.id as ViewFilter)}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: viewFilter === item.id ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: viewFilter === item.id ? 'var(--accent)' : 'var(--border)',
-                      color: viewFilter === item.id ? '#fff' : 'var(--text2)',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Filter by Level */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="text-xs font-semibold w-28 shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                <Trophy className="w-3.5 h-3.5 text-blue-500" />
-                Độ khó / Trình độ:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'all', label: 'Mọi trình độ' },
-                  { id: 'easy', label: 'Dễ (A2–B1)' },
-                  { id: 'medium', label: 'Trung bình (B1–B2)' },
-                  { id: 'hard', label: 'Nâng cao (C1)' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setLevelFilter(item.id as LevelFilter)}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: levelFilter === item.id ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: levelFilter === item.id ? 'var(--accent)' : 'var(--border)',
-                      color: levelFilter === item.id ? '#fff' : 'var(--text2)',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Filter by Duration */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="text-xs font-semibold w-28 shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                Thời lượng video:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'all', label: 'Mọi độ dài' },
-                  { id: 'short', label: '< 3 phút (Nhanh)' },
-                  { id: 'medium', label: '3–10 phút (Chuẩn)' },
-                  { id: 'long', label: '> 10 phút (Chuyên sâu)' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setDurationFilter(item.id as DurationFilter)}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: durationFilter === item.id ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: durationFilter === item.id ? 'var(--accent)' : 'var(--border)',
-                      color: durationFilter === item.id ? '#fff' : 'var(--text2)',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sort by */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
-              <span className="text-xs font-semibold w-28 shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                <TrendingUp className="w-3.5 h-3.5 text-amber-600" />
-                Sắp xếp theo:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'featured', label: 'Đề xuất hay nhất ✨' },
-                  { id: 'views_desc', label: 'Nhiều view nhất 🔥' },
-                  { id: 'sentences_desc', label: 'Nhiều câu nhất 📝' },
-                  { id: 'duration_asc', label: 'Ngắn nhất ⏱️' },
-                  { id: 'duration_desc', label: 'Dài nhất 🎬' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSortBy(item.id as SortOption)}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: sortBy === item.id ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: sortBy === item.id ? 'var(--accent)' : 'var(--border)',
-                      color: sortBy === item.id ? '#fff' : 'var(--text2)',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Library Info Pill */}
       <div className="flex items-center justify-between text-xs px-1" style={{ color: 'var(--text3)' }}>
         <span>
-          Hiển thị <strong>{filteredLessons.length}</strong> bài nghe (100% Full Video đầy đủ câu)
+          Hiển thị <strong>{filteredLessons.length}</strong> bài nghe có sẵn phụ đề song ngữ
         </span>
         <span className="hidden sm:inline">
-          Hơn 2.500 câu chính tả · Tự động phát hiện âm câm & viết tắt
+          Lưu từ 1 chạm vào FSRS · Tự đánh dấu hoàn thành nhiệm vụ nghe hôm nay
         </span>
       </div>
 
@@ -874,7 +861,7 @@ export function DictationView() {
           <Video className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="font-medium text-sm">Không tìm thấy bài nghe phù hợp với bộ lọc</p>
           <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-            Hãy thử đổi từ khóa tìm kiếm hoặc bấm &quot;Đặt lại&quot; bộ lọc để xem toàn bộ {CURATED_LESSONS_META.length} video.
+            Hãy thử đổi từ khóa tìm kiếm hoặc bấm &quot;Đặt lại&quot; để xem toàn bộ {CURATED_LESSONS_META.length} bài nghe mẫu.
           </p>
           <button
             type="button"
@@ -882,7 +869,7 @@ export function DictationView() {
             className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
             style={{ backgroundColor: 'var(--accent)' }}
           >
-            Xem tất cả video
+            Xem tất cả bài nghe
           </button>
         </div>
       ) : (
@@ -892,8 +879,9 @@ export function DictationView() {
             const doneCount = prog?.completedSegmentIds.length || 0;
             const totalSegs = getLessonSegmentCount(lesson);
             const pct = totalSegs > 0 ? Math.min(100, Math.round((doneCount / totalSegs) * 100)) : 0;
-            const lvl = LEVEL_STYLES[lesson.level] || LEVEL_STYLES.medium;
+            const lvl = DICTATION_LEVEL_BADGES[lesson.level] || DICTATION_LEVEL_BADGES.medium;
             const isAudio = lesson.sourceType === 'audio';
+            const isRecommended = recommendedIdSet.has(lesson.id);
 
             return (
               <article
@@ -954,12 +942,12 @@ export function DictationView() {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
-                  {/* Views Badge (Top-Left) */}
-                  {lesson.viewsFormatted && (
+                  {/* Study Fit Badge (Top-Left) */}
+                  {isRecommended && (
                     <div className="absolute top-2.5 left-2.5">
-                      <span className="inline-flex items-center gap-1 bg-black/70 backdrop-blur-md text-amber-300 px-2 py-0.5 rounded-md text-[11px] font-bold shadow-sm">
-                        <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-                        {lesson.viewsFormatted}
+                      <span className="inline-flex items-center gap-1 bg-black/75 backdrop-blur-md text-amber-200 px-2 py-0.5 rounded-md text-[11px] font-semibold shadow-sm">
+                        <Sparkles className="w-3 h-3" />
+                        Phù hợp lộ trình
                       </span>
                     </div>
                   )}
