@@ -22,6 +22,10 @@
    - Đủ 4 mức TOEIC: `450–550` (Bộ 1 đã có + Bộ 2), `600–700` (Bộ 1 + Bộ 2), `750–850` (Bộ 1), `850–990` (Bộ 1) + `IELTS Academic` (Bộ 1).
    - Bộ 1 TOEIC (`450–550`) & Bộ 1 IELTS mở **MIỄN PHÍ** làm phễu hút người dùng; 5 bộ còn lại mở khóa cho gói trả phí (`BYOK / Pro / B2B`).
    - Toàn bộ MP3 & ảnh media của đề thương mại phải lưu & stream qua **Cloudflare R2** (hỗ trợ HTTP Range 206 cho nút loa từng câu), **không** phụ thuộc Google Drive.
+   - **Kiến trúc Chữa Bài 2 Tầng (Chuẩn cho người mất gốc, tiết kiệm 70% API):**
+     - **Tầng 1 (Tĩnh · 0 token · Không giới hạn):** Mọi bộ đề AI gốc BẮT BUỘC xuất kèm **Lời giải chi tiết Tiếng Việt + Dịch nghĩa + Chỉ bẫy cho 100% (200/200 câu)** lưu tĩnh sẵn. Học viên bấm vào bất kỳ câu nào sau khi làm bài đều xem ngay giải thích mà **không tốn lượt AI**.
+     - **Tầng 2 (Hỏi sâu 1-1 Cô My AI):** Khi học viên đọc lời giải tĩnh xong vẫn muốn hỏi vặn lại/giảng sâu thêm bằng giọng nói thì mới gọi Cô My AI và trừ 1 lượt quota.
+   - **Hỗ trợ tách luyện riêng từng Part (Part 1–7):** Trên giao diện thư viện/phòng thi cho phép chọn làm Full 200 câu hoặc luyện lẻ từng Part để tối ưu trải nghiệm ôn tập.
 3. **Kiểm định chất lượng đề 3 lớp — 0 đồng tiền mặt:**
    - **Lớp 1:** Phiên AI độc lập chạy **Làm Đề Mù (Blind Solving)** theo `docs/launch-playbook/AI_BLIND_REVIEW_PROMPT.md` (giải đề trắng không nhìn đáp án + kiểm ảnh Part 1 bằng Vision + kiểm ngược MP3 bằng STT). Mọi câu lệch đáp án hoặc phân vân bắt buộc viết lại!
    - **Lớp 2:** Nút "Báo lỗi câu hỏi" ngay trên đề + thống kê câu lỗi trong đợt Closed Beta 50–100 sinh viên.
@@ -33,7 +37,7 @@
    - **Chặn cứng Fair-Use ở Cloudflare Worker:**
      - `free`: 5 lượt hỏi Cô My/ngày + mở 2 đề mẫu.
      - `byok_annual`: Mở toàn bộ kho đề + Cô My chạy 100% qua API Key cá nhân (0đ AI server).
-     - `pro_monthly` / `pro_quarterly`: Mở toàn bộ kho đề + 200 lượt Cô My + 10 lượt chấm IELTS S/W mỗi 30 ngày (hết 200 lượt gợi ý cắm tạm BYOK không khóa chết).
+     - `pro_monthly` / `pro_quarterly`: Mở toàn bộ kho đề + **600 lượt hỏi sâu Cô My + 15 lượt chấm IELTS S/W mỗi 30 ngày** (200 lượt đầu đọc bằng giọng Aoede tự nhiên; từ lượt 201–600 tự động chuyển mượt sang giọng Hoài My Tươi Sáng 0đ để vừa hào phóng cho học viên vừa giữ biên lãi ~70%; hết 600 lượt gợi ý cắm tạm BYOK không khóa chết).
      - **Chống share tài khoản:** Tối đa **2 thiết bị đăng nhập đồng thời** (đăng nhập máy 3 tự đăng xuất máy 1).
    - **Wizard nạp API Key BYOK trong 60 giây:** Có ảnh minh họa từng nút bấm + nút "Kiểm tra Key ngay" báo xanh/đỏ thật dễ hiểu cho sinh viên không rành IT.
 
