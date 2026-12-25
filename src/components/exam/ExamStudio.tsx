@@ -1497,7 +1497,17 @@ export function ExamStudio({
             trigger: params.trigger,
             userAnswer: params.userAnswer,
             studentMessage: params.studentMessage,
-            chatHistory: chatMessagesRef.current.slice(-8).map((m) => ({ role: m.role, text: m.text })),
+            chatHistory: chatMessagesRef.current
+              .filter(
+                (m) =>
+                  !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test((m.text || '').trim())
+              )
+              .slice(-8)
+              .map((m) => ({
+                role: m.role,
+                text: m.text,
+                ...(m.questionId ? { questionId: m.questionId } : {}),
+              })),
             pdfPageNumber: currentPageNum,
             pdfPageText: pageText || undefined,
             pdfPageImageBase64: pageImageBase64,
@@ -1506,13 +1516,21 @@ export function ExamStudio({
             studentWorkspace,
             learnerProfile,
             customExamContext:
-              exam.isCustomPdf || exam.isLibraryDriveExam
+              exam.isCustomPdf || !exam.isLibraryDriveExam
                 ? {
                     title: exam.title,
+                    badge: exam.badge,
                     track: exam.track,
+                    isCustomPdf: Boolean(exam.isCustomPdf),
                     questionNumber: params.question.number,
                     questionType: params.question.type,
+                    partLabel: params.question.partLabel,
+                    prompt: params.question.prompt,
+                    options: params.question.options,
                     correctAnswer: params.question.correctAnswer,
+                    explanationVi: params.question.explanationVi,
+                    trapNoteVi: params.question.trapNoteVi,
+                    theoryFormula: params.question.theoryFormula,
                     isScanned: Boolean(pdfInfo?.isScanned || exam.pdfIsScanned),
                   }
                 : undefined,
@@ -1548,6 +1566,7 @@ export function ExamStudio({
                 id: createdId,
                 role: 'teacher',
                 text: streamedText || 'Đang giảng & ghi bảng trọng tâm...',
+                questionId: params.question.id,
                 replyChips: DEFAULT_STARTER_CHIPS,
                 proactive: params.trigger.startsWith('proactive'),
                 createdAt: new Date().toISOString(),
@@ -1793,6 +1812,7 @@ export function ExamStudio({
     },
     [
       exam.id,
+      exam.badge,
       exam.durationMin,
       exam.isCustomPdf,
       exam.isLibraryDriveExam,

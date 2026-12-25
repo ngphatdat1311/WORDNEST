@@ -270,6 +270,7 @@ export interface TutorChatMessage {
   id: string;
   role: 'student' | 'teacher';
   text: string;
+  questionId?: string;
   spokenText?: string;
   replyChips?: string[];
   provider?: string;
