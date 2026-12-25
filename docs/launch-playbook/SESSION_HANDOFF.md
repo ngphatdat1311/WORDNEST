@@ -6,6 +6,24 @@
 
 ---
 
+## Phiên Tinh Chỉnh App #1 — 25/12/2026 (Tối) — Tự Tinh Chỉnh Sản Phẩm (Trước 01/01)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Ẩn toàn bộ 59 đề sách nạp bên ngoài có bản quyền (ETS / Hackers / YBM / Sinagong / Cambridge) khỏi giao diện người dùng (chỉ giữ lại kho **Đề Thực Chiến WordNest** sạch bản quyền, đổi sạch tên bỏ chữ "AI" khỏi tên đề).
+  - [x] Xây tính năng **Ôn nhanh Từ vựng & Dạng câu trước khi thi (`ExamWarmupModal`)**: xem từ vựng trọng tâm + loa phát âm + nghĩa + ví dụ + nút lưu 1 chạm vào **Kho Từ Vựng FSRS v5**, kèm tab **Dạng câu & Bẫy thường gặp** (mở được ngay từ thẻ đề, màn hình chào và thanh công cụ phòng thi).
+  - [x] Xây không gian **Đi chợ Tự lắp đề & Trộn ngẫu nhiên (`CustomExamBuilderPanel`)** chạy từ ngân hàng **48 câu hỏi thực chiến tạo sẵn (`custom-question-bank.ts`)** gồm 6 chủ đề từ vựng (*Ăn uống & Nấu ăn*, *Xây dựng & Kỹ thuật*, *Nghề nghiệp & Văn phòng*, *Du lịch & Khách sạn*, *Tài chính & Mua sắm*, *Y tế & Dịch vụ*) và 5 dạng cấu trúc ngữ pháp + bẫy đề thật.
+  - [x] Nâng cấp Phòng thi: thêm hộp **Giải thích chi tiết Tiếng Việt + Công thức + Cảnh báo bẫy** ngay dưới từng câu (`InlineAnswerDock`) và thanh lọc **Luyện từng phần (`Part 1..7`)** trong `WordPaperEditor`.
+  - [x] Chạy local dev **không cần đăng nhập** tại `http://localhost:3000` (`WORDNEST_DEV_AUTO_LOGIN=1`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/types/exam.ts`, `src/lib/ai-generated-exams.ts`, `src/lib/exam-warmup-data.ts`, `src/lib/custom-question-bank.ts`
+  - `src/components/ExamView.tsx`, `src/components/exam/ExamWarmupModal.tsx`, `src/components/exam/CustomExamBuilderPanel.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/exam/InlineAnswerDock.tsx`, `src/components/exam/WordPaperEditor.tsx`, `src/components/exam/ExamRoadmapMindMap.tsx`, `src/components/dictation/AudioUploadModal.tsx`
+  - `tests/custom-exam-builder.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `tsc --noEmit / eslint / npm test`: **PASS 100%** (179/179 unit tests xanh).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): **PASS 100%** (0 lỗi console, 0 lỗi page, 0 tràn ngang, 0 đề bản quyền bên ngoài lộ ra, FSRS lưu +12 từ thành công, Đi chợ lắp đề & xem giải thích mượt).
+- **Ghi chú bàn giao:** Vẫn đang trong giai đoạn **25/12 – 31/12 Chủ dự án tự tinh chỉnh App**; tiếp tục nghe góp ý và chỉnh đúng chỗ Chủ dự án muốn.
+
+---
+
 ## Trạng thái Hiện tại (Cập nhật tối 25/12/2026)
 - **Phiên bản mã nguồn hiện tại:** `v2.14.3` (nhánh `main` — chưa đụng vào code thương mại).
 - **CHẾ ĐỘ LÀM VIỆC HIỆN TẠI (25/12/2026 → 31/12/2026): CHỦ DỰ ÁN TỰ TINH CHỈNH APP**

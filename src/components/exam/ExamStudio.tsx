@@ -66,6 +66,7 @@ import {
   type PdfTeacherFocus,
 } from './PdfExamViewer';
 import { EducatorPortraitSvg } from './TeacherAvatar';
+import { ExamWarmupModal } from './ExamWarmupModal';
 import { TeacherControlPanel } from './TeacherControlPanel';
 import { WordPaperEditor } from './WordPaperEditor';
 
@@ -932,6 +933,7 @@ export function ExamStudio({
 
   // Modals & Connection & Mic
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showWarmupModal, setShowWarmupModal] = useState(false);
   const [voicePlayingMsgId, setVoicePlayingMsgId] = useState<string | null>(null);
   const [voiceLoadingMsgId, setVoiceLoadingMsgId] = useState<string | null>(null);
   const voicePlayingMsgIdRef = useRef<string | null>(null);
@@ -2698,7 +2700,7 @@ export function ExamStudio({
                 {mode === 'mock' ? 'Thi thử' : 'Học kèm AI'}
               </p>
             </div>
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-2 pt-1">
               <button
                 type="button"
                 onClick={dismissExamWelcome}
@@ -2706,6 +2708,22 @@ export function ExamStudio({
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 Bắt đầu ngay
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissExamWelcome();
+                  setShowWarmupModal(true);
+                }}
+                className="w-full py-2 px-4 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{
+                  borderColor: 'var(--accent)',
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Ôn nhanh Từ vựng &amp; Dạng câu trước
               </button>
               <div className="h-1 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
                 <div
@@ -2789,6 +2807,22 @@ export function ExamStudio({
             mode={mode}
             onTimeUp={handleAutoSubmitOnTimeUp}
           />
+
+          <button
+            type="button"
+            data-testid="btn-studio-warmup"
+            onClick={() => setShowWarmupModal(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-text)',
+            }}
+            title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào FSRS v5)"
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden md:inline">Ôn từ vựng</span>
+          </button>
 
           <button
             type="button"
@@ -3421,6 +3455,10 @@ export function ExamStudio({
       )}
 
       {/* Modals */}
+      {showWarmupModal && (
+        <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />
+      )}
+
       <TeacherControlPanel
         open={showSettingsModal}
         settings={teacherSettings}

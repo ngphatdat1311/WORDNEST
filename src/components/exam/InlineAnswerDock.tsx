@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -99,12 +101,19 @@ export function InlineQuestionAnswerControls({
     onAskTeacherQuestion,
   } = controls;
 
+  const [showQuickExplanation, setShowQuickExplanation] = useState(false);
+
   const userVal = answers[question.id] || '';
   const isActive = activeQIndex === qIndex;
   const hasKey = question.hasAnswerKey !== false && Boolean(question.correctAnswer.trim());
   const isCorrect =
     mode === 'review' && hasKey ? isQuestionAnswerCorrect(question, userVal) : null;
   const isFlagged = Boolean(flagged[question.id]);
+  const hasStaticExplanation = Boolean(
+    question.explanationVi?.trim() || question.theoryFormula?.trim() || question.trapNoteVi?.trim()
+  );
+  const explanationVisible =
+    hasStaticExplanation && (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
 
   return (
     <div
@@ -377,6 +386,26 @@ export function InlineQuestionAnswerControls({
             <Flag className="w-3 h-3" />
           </button>
         )}
+        {mode === 'tutor' && hasStaticExplanation && (
+          <button
+            type="button"
+            data-testid={`btn-quick-explain-${question.number}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowQuickExplanation((v) => !v);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            style={{
+              borderColor: showQuickExplanation ? '#0F766E' : '#D1D5DB',
+              backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
+              color: '#0F766E',
+            }}
+            title="Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)"
+          >
+            <BookOpen className="w-3 h-3" />
+            {showQuickExplanation ? 'Ẩn giải thích' : 'Giải thích'}
+          </button>
+        )}
         {mode !== 'mock' && (
           <button
             type="button"
@@ -393,6 +422,70 @@ export function InlineQuestionAnswerControls({
           </button>
         )}
       </div>
+
+      {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (0đ token!) */}
+      {explanationVisible && (
+        <div
+          data-testid={`static-explanation-${question.number}`}
+          className="w-full mt-1.5 pt-2 border-t text-xs space-y-1.5 select-text"
+          style={{ borderColor: '#E5E7EB', color: '#1F2937' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {hasKey && (
+              <span
+                className="px-2 py-0.5 rounded-md text-[10.5px] font-bold"
+                style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+              >
+                Đáp án: {question.correctAnswer}
+              </span>
+            )}
+            {question.topicTag && (
+              <span
+                className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
+                style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8' }}
+              >
+                {question.topicTag}
+              </span>
+            )}
+            {question.grammarTag && (
+              <span
+                className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
+                style={{ backgroundColor: '#F3E8FF', color: '#6D28D9' }}
+              >
+                {question.grammarTag}
+              </span>
+            )}
+          </div>
+          {question.explanationVi && (
+            <p className="leading-relaxed text-[12px]">
+              <strong className="text-emerald-800">Giải thích:</strong> {question.explanationVi}
+            </p>
+          )}
+          {(question.theoryTitle || question.theoryFormula) && (
+            <div
+              className="px-2.5 py-1.5 rounded-lg border text-[11px] leading-snug"
+              style={{ backgroundColor: '#FFFFFF', borderColor: '#D1D5DB' }}
+            >
+              {question.theoryTitle && <div className="font-bold text-neutral-800">{question.theoryTitle}</div>}
+              {question.theoryFormula && (
+                <div className="font-mono text-teal-800 mt-0.5">{question.theoryFormula}</div>
+              )}
+            </div>
+          )}
+          {question.trapNoteVi && (
+            <div
+              className="px-2.5 py-1.5 rounded-lg text-[11px] leading-snug flex items-start gap-1.5"
+              style={{ backgroundColor: '#FEF3C7', color: '#78350F' }}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                <strong>Bẫy đề:</strong> {question.trapNoteVi}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

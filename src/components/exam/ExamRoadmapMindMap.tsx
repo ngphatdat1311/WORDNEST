@@ -49,10 +49,11 @@ function classifyBookTier(book: BookGroupCard): string {
     return 'ielts-2';
   }
 
-  if (id.includes('550') || id.includes('2019') || id.includes('2020')) return 'toeic-1';
+  if (sample?.targetLevel === '450-550' || id.includes('450') || id.includes('550') || id.includes('2019') || id.includes('2020')) return 'toeic-1';
   if (
+    sample?.targetLevel === '600-700' ||
+    id.includes('600') ||
     id.includes('650') ||
-    id.includes('750') ||
     id.includes('2021') ||
     id.includes('2022') ||
     id.includes('vol1') ||
@@ -60,17 +61,18 @@ function classifyBookTier(book: BookGroupCard): string {
   ) {
     return 'toeic-2';
   }
-  if (id.includes('2024') || id.includes('850') || id.includes('1000-2')) return 'toeic-3';
+  if (sample?.targetLevel === '750-850' || id.includes('750') || id.includes('2024') || id.includes('850') || id.includes('1000-2')) return 'toeic-3';
   if (
+    sample?.targetLevel === '850-990' ||
+    id.includes('900') ||
     id.includes('2026') ||
     id.includes('950') ||
     id.includes('vol3') ||
-    id.includes('hackers') ||
     title.includes('950')
   ) {
     return 'toeic-4';
   }
-  return 'toeic-2';
+  return 'toeic-1';
 }
 
 export function ExamRoadmapMindMap({
@@ -100,7 +102,7 @@ export function ExamRoadmapMindMap({
         title: 'Nền tảng & Cấu trúc',
         targetBand: '300 → 550+',
         color: '#15803D',
-        advice: 'Luyện phản xạ nghe cơ bản và nắm chắc Part 5–6 bằng bộ ETS 2019–2020 & YBM 550.',
+        advice: 'Luyện phản xạ nghe cơ bản và nắm chắc từ vựng văn phòng, ngữ pháp Part 5–6 với Đề Thực Chiến WordNest Level 450–550.',
       },
       {
         id: 'toeic-2',
@@ -109,7 +111,7 @@ export function ExamRoadmapMindMap({
         title: 'Tăng tốc & Từ vựng bẫy',
         targetBand: '550 → 750+',
         color: '#2563EB',
-        advice: 'Nâng tốc độ đọc Part 7 và làm quen paraphrase thực tế với ETS 2021–2022 & YBM Vol 1–2.',
+        advice: 'Nâng tốc độ đọc Part 7 và làm quen bẫy đồng âm, paraphrase thực tế với Đề Thực Chiến WordNest Level 600–700.',
       },
       {
         id: 'toeic-3',
@@ -118,7 +120,7 @@ export function ExamRoadmapMindMap({
         title: 'Bứt phá chuẩn thi thật',
         targetBand: '750 → 850+',
         color: '#7C3AED',
-        advice: 'Cày sát đề thật ETS 2024 (đủ 10 đề RC + LC), Sinagong 850 & Hackers Book 2.',
+        advice: 'Luyện chuyên sâu câu hỏi hàm ý & biểu đồ kết hợp ở Đề Thực Chiến WordNest Level 750–850.',
       },
       {
         id: 'toeic-4',
@@ -127,7 +129,7 @@ export function ExamRoadmapMindMap({
         title: 'Chinh phục đỉnh cao',
         targetBand: '850 → 950+',
         color: '#D97706',
-        advice: 'Rèn độ chính xác dưới áp lực cao với ETS 2026, Hackers Book 3, YBM Vol 3 & Sinagong 950.',
+        advice: 'Rèn độ chính xác dưới áp lực thời gian với Đề Thực Chiến WordNest Level 850–990.',
       },
       {
         id: 'ielts-1',
@@ -136,7 +138,7 @@ export function ExamRoadmapMindMap({
         title: 'Nền Academic cơ bản',
         targetBand: 'Band 4.0 → 5.0',
         color: '#15803D',
-        advice: 'Làm quen dạng bài Listening & Reading học thuật với Cambridge Mindset Foundation.',
+        advice: 'Làm quen dạng bài Listening & Reading học thuật với bộ Đề Thực Chiến IELTS Nền tảng.',
       },
       {
         id: 'ielts-2',
@@ -145,7 +147,7 @@ export function ExamRoadmapMindMap({
         title: 'Chiến thuật từng dạng',
         targetBand: 'Band 5.0 → 6.5',
         color: '#2563EB',
-        advice: 'Luyện chuyên sâu T/F/NG, Matching Headings & Multiple Choice với Mindset 1–2 & Complete IELTS 5.0–6.5.',
+        advice: 'Luyện chuyên sâu T/F/NG, Matching Headings & Multiple Choice theo chuẩn Đề Thực Chiến WordNest.',
       },
       {
         id: 'ielts-3',
@@ -154,7 +156,7 @@ export function ExamRoadmapMindMap({
         title: 'Tăng tốc Band cao',
         targetBand: 'Band 6.5 → 7.5+',
         color: '#7C3AED',
-        advice: 'Xử lý đoạn đọc chuyên sâu & suy luận nâng cao với Mindset 3 & Complete IELTS 6.5–7.5.',
+        advice: 'Xử lý đoạn đọc chuyên sâu & suy luận nâng cao cho mục tiêu IELTS 6.5–7.5+.',
       },
     ];
 

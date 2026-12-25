@@ -915,11 +915,43 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const quickTranslateAbortRef = useRef<AbortController | null>(null);
 
   const blocks = useMemo(() => parseLatexExamDocument(latexSource), [latexSource]);
+  const [selectedPartIdx, setSelectedPartIdx] = useState<'all' | number>('all');
+
+  const partSections = useMemo(() => {
+    const out: Array<{ idx: number; label: string; blockStart: number; blockEnd: number }> = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.kind === 'section') {
+        const clean = b.text.replace(/\s+/g, ' ').trim();
+        const shortMatch = clean.match(/^(PART\s*\d+|PASSAGE\s*\d+|SECTION\s*\d+)/i);
+        const label = shortMatch
+          ? shortMatch[1].replace(/\s+/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
+          : clean.slice(0, 18);
+        out.push({ idx: out.length, label, blockStart: i, blockEnd: blocks.length });
+      }
+    }
+    for (let i = 0; i < out.length - 1; i++) {
+      out[i].blockEnd = out[i + 1].blockStart;
+    }
+    return out;
+  }, [blocks]);
+
+  const effectivePartIdx =
+    selectedPartIdx !== 'all' && selectedPartIdx < partSections.length ? selectedPartIdx : 'all';
+
+  const visibleBlocks = useMemo(() => {
+    if (effectivePartIdx === 'all' || partSections.length < 2) return blocks;
+    const sec = partSections[effectivePartIdx];
+    const headerBlocks = blocks.slice(0, partSections[0].blockStart);
+    const partBlocks = blocks.slice(sec.blockStart, sec.blockEnd);
+    return [...headerBlocks, ...partBlocks];
+  }, [blocks, effectivePartIdx, partSections]);
+
   const hideListeningScript = Boolean(interactiveExam?.isListening && !showTranscript);
   // Render paper body with live interactive inline answer buttons
   const renderedPaperTree = useMemo(
-    () => renderBlockNodes(blocks, interactiveExam, hideListeningScript),
-    [blocks, interactiveExam, hideListeningScript]
+    () => renderBlockNodes(visibleBlocks, interactiveExam, hideListeningScript),
+    [visibleBlocks, interactiveExam, hideListeningScript]
   );
 
   // Replay persisted Word annotations onto fresh DOM after Word <-> PDF view switches
@@ -1334,6 +1366,49 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           </button>
         </div>
       </div>
+
+      {/* Optional Part-by-Part Practice Filter (shown cleanly when exam has 2+ Parts) */}
+      {partSections.length >= 2 && (
+        <div
+          data-testid="part-filter-bar"
+          className="px-3 py-1.5 border-b flex items-center gap-1.5 overflow-x-auto shrink-0"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+        >
+          <span className="text-[10.5px] font-semibold shrink-0 mr-0.5" style={{ color: 'var(--text3)' }}>
+            Luyện từng phần:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedPartIdx('all')}
+            className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--bg)',
+              borderColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--border)',
+              color: effectivePartIdx === 'all' ? '#fff' : 'var(--text2)',
+            }}
+          >
+            Toàn đề
+          </button>
+          {partSections.map((sec) => {
+            const active = effectivePartIdx === sec.idx;
+            return (
+              <button
+                key={sec.idx}
+                type="button"
+                onClick={() => setSelectedPartIdx(sec.idx)}
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                {sec.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* TOEIC / IELTS Listening Audio Player Bar */}
       {interactiveExam?.isListening && (

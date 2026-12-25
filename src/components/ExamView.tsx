@@ -20,6 +20,7 @@ import {
   Play,
   RefreshCw,
   Settings2,
+  ShoppingBasket,
   Sparkles,
   Timer,
   Trash2,
@@ -74,6 +75,21 @@ const ExamRoadmapMindMap = dynamic(
   () => import('./exam/ExamRoadmapMindMap').then((m) => ({ default: m.ExamRoadmapMindMap })),
   { ssr: false, loading: () => <StudioLoadingFallback /> }
 );
+const CustomExamBuilderPanel = dynamic(
+  () => import('./exam/CustomExamBuilderPanel').then((m) => ({ default: m.CustomExamBuilderPanel })),
+  { ssr: false, loading: () => <StudioLoadingFallback /> }
+);
+const ExamWarmupModal = dynamic(
+  () => import('./exam/ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
+  { ssr: false }
+);
+
+/**
+ * Hide third-party copyrighted publisher books (ETS / Hackers / YBM / Sinagong / Cambridge)
+ * by default to guarantee 100% clean copyright compliance.
+ */
+const SHOW_EXTERNAL_COPYRIGHTED_EXAMS =
+  process.env.NEXT_PUBLIC_SHOW_EXTERNAL_EXAMS === 'true';
 
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
@@ -85,13 +101,14 @@ export function ExamView() {
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
-  const [shelfMode, setShelfMode] = useState<'library' | 'mine' | 'roadmap'>('library');
+  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'mine' | 'roadmap'>('library');
   const [originFilter, setOriginFilter] = useState<'all' | ExamOrigin>('all');
   const [aiLevelFilter, setAiLevelFilter] = useState<'all' | AiExamTargetLevel>('all');
   const [trackFilter, setTrackFilter] = useState<'all' | ExamTrack>('all');
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [warmupExam, setWarmupExam] = useState<ExamPaper | null>(null);
   const filterKey = `${shelfMode}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
   const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
     key: filterKey,
@@ -261,7 +278,10 @@ export function ExamView() {
     for (const e of otaExams) {
       if (!libraryIds.has(e.id)) mergedLibrary.push(e);
     }
-    return [...mergedLibrary, ...customExams];
+    const visibleLibrary = SHOW_EXTERNAL_COPYRIGHTED_EXAMS
+      ? mergedLibrary
+      : mergedLibrary.filter((e) => e.examOrigin === 'ai_generated');
+    return [...visibleLibrary, ...customExams];
   }, [otaExams, customExams]);
 
   const officialBookCount = useMemo(
@@ -289,13 +309,19 @@ export function ExamView() {
     const q = searchQuery.trim().toLowerCase();
     return allExams.filter((e) => {
       const origin: ExamOrigin = e.examOrigin || 'official_book';
-      if (originFilter !== 'all' && origin !== originFilter) return false;
-      if (originFilter === 'ai_generated' && aiLevelFilter !== 'all' && e.targetLevel !== aiLevelFilter) {
+      if (SHOW_EXTERNAL_COPYRIGHTED_EXAMS && originFilter !== 'all' && origin !== originFilter) {
+        return false;
+      }
+      if (
+        (!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') &&
+        aiLevelFilter !== 'all' &&
+        e.targetLevel !== aiLevelFilter
+      ) {
         return false;
       }
       if (trackFilter !== 'all' && e.track !== trackFilter) return false;
       if (skillFilter !== 'all' && (e.skill || 'reading') !== skillFilter) return false;
-      if (originFilter !== 'ai_generated' && groupFilter !== 'all' && e.sourceGroup !== groupFilter) {
+      if (SHOW_EXTERNAL_COPYRIGHTED_EXAMS && originFilter !== 'ai_generated' && groupFilter !== 'all' && e.sourceGroup !== groupFilter) {
         return false;
       }
       if (q) {
@@ -481,9 +507,9 @@ export function ExamView() {
         </div>
       </div>
 
-      {/* ═══ 3-WAY SHELF SWITCHER: THƯ VIỆN CHUNG · CỦA TÔI · LỘ TRÌNH MIND MAP ═══ */}
+      {/* ═══ 4-WAY SHELF SWITCHER: ĐỀ THỰC CHIẾN · ĐI CHỢ TỰ LẮP ĐỀ · CỦA TÔI · LỘ TRÌNH ═══ */}
       <div
-        className="grid grid-cols-3 gap-1 p-1 rounded-2xl border"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl border"
         style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
         role="tablist"
         aria-label="Chế độ thư viện đề"
@@ -492,10 +518,17 @@ export function ExamView() {
           [
             {
               id: 'library' as const,
-              shortLabel: `Thư viện (${allBookCards.length} bộ)`,
-              fullLabel: `Thư viện sách (${allBookCards.length} bộ)`,
+              shortLabel: `Đề Thực Chiến (${allBookCards.length})`,
+              fullLabel: `Đề Thực Chiến (${allBookCards.length} bộ)`,
               icon: Library,
               testId: 'shelf-tab-library',
+            },
+            {
+              id: 'builder' as const,
+              shortLabel: 'Đi chợ lắp đề',
+              fullLabel: 'Đi chợ Tự lắp đề',
+              icon: ShoppingBasket,
+              testId: 'shelf-tab-builder',
             },
             {
               id: 'mine' as const,
@@ -523,7 +556,7 @@ export function ExamView() {
               aria-selected={active}
               data-testid={tab.testId}
               onClick={() => setShelfMode(tab.id)}
-              className="px-2 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: active ? 'var(--card)' : 'transparent',
                 color: active ? 'var(--accent-text)' : 'var(--text3)',
@@ -538,8 +571,13 @@ export function ExamView() {
         })}
       </div>
 
-      {/* ═══ ROADMAP MIND MAP VIEW ═══ */}
-      {shelfMode === 'roadmap' ? (
+      {/* ═══ CUSTOM EXAM BUILDER ("ĐI CHỢ TỰ LẮP ĐỀ & TRỘN NGẪU NHIÊN") ═══ */}
+      {shelfMode === 'builder' ? (
+        <CustomExamBuilderPanel
+          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+          onOpenWarmup={(paper) => setWarmupExam(paper)}
+        />
+      ) : shelfMode === 'roadmap' ? (
         <ExamRoadmapMindMap
           bookCards={allBookCards}
           savedExamIds={savedExamIds}
@@ -550,9 +588,10 @@ export function ExamView() {
         />
       ) : (
         <>
-      {/* ═══ CLEAN FILTER BAR (2-ORIGIN SWITCHER: SÁCH GỐC ↔ ĐỀ AI BIÊN SOẠN) ═══ */}
+      {/* ═══ CLEAN FILTER BAR (WORDNEST ĐỀ THỰC CHIẾN) ═══ */}
       <div className="space-y-2.5">
-        {/* Origin Category Switcher */}
+        {/* Origin Category Switcher (Only visible if external publisher books are explicitly enabled) */}
+        {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && (
         <div
           className="flex items-center gap-1.5 flex-wrap"
           role="group"
@@ -574,7 +613,7 @@ export function ExamView() {
               },
               {
                 id: 'ai_generated' as const,
-                label: `Đề AI biên soạn (${aiGeneratedCount})`,
+                label: `Đề Thực Chiến WordNest (${aiGeneratedCount})`,
                 icon: Sparkles,
                 testId: 'origin-filter-ai',
               },
@@ -617,6 +656,28 @@ export function ExamView() {
               </button>
             );
           })}
+        </div>
+        )}
+
+        {/* Quick Banner inviting the 2 Exam Modes (Random Full vs Đi chợ) */}
+        <div
+          className="rounded-2xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="text-xs leading-snug" style={{ color: 'var(--text2)' }}>
+            <strong style={{ color: 'var(--text)' }}>Đề Thực Chiến WordNest</strong> (sạch 100% bản quyền): Chọn đề chuẩn bên dưới hoặc bấm{' '}
+            <strong style={{ color: 'var(--accent-text)' }}>Đi chợ Tự lắp đề</strong> để tick chủ đề từ vựng &amp; cấu trúc câu muốn ôn!
+          </div>
+          <button
+            type="button"
+            data-testid="btn-open-market-builder"
+            onClick={() => setShelfMode('builder')}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <ShoppingBasket className="w-3.5 h-3.5" />
+            Đi chợ Tự lắp đề
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -680,8 +741,8 @@ export function ExamView() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm đề (ETS, YBM, IELTS...)"
-            className="h-8 w-full sm:w-56 px-3 rounded-xl border text-xs outline-none"
+            placeholder="Tìm đề WordNest (450–550, Nghe, Đọc...)"
+            className="h-8 w-full sm:w-60 px-3 rounded-xl border text-xs outline-none"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -690,8 +751,8 @@ export function ExamView() {
           />
         </div>
 
-        {/* Publisher Chips OR 4-Level AI Filter Bar */}
-        {originFilter === 'ai_generated' ? (
+        {/* 4-Level WordNest Filter Bar (or Publisher Chips if external books enabled) */}
+        {!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated' ? (
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
@@ -776,31 +837,41 @@ export function ExamView() {
             <h3 className="font-serif-display font-semibold text-base">
               {shelfMode === 'mine'
                 ? 'Kệ đề Của tôi đang trống'
-                : originFilter === 'ai_generated'
-                  ? 'Chưa có Đề AI biên soạn ở mục này'
+                : !SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated'
+                  ? 'Chưa có Đề Thực Chiến ở mức độ này'
                   : 'Không tìm thấy đầu sách phù hợp'}
             </h3>
             <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text3)' }}>
               {shelfMode === 'mine'
-                ? 'Hãy bấm nút "Lưu" trên các đầu sách trong Thư viện chung hoặc chọn theo Lộ trình Mind Map để kéo về kệ riêng của bạn.'
-                : originFilter === 'ai_generated'
-                  ? 'Các bộ đề TOEIC chuẩn form 7 Part do AI biên soạn theo 4 mức Level (450–550, 600–700, 750–850, 850–990) kèm Audio 4 giọng Mỹ·Anh·Úc·Canada sẽ hiển thị tại đây ngay sau khi Admin duyệt và xuất bản.'
+                ? 'Hãy bấm nút "Lưu" trên các bộ đề trong mục Đề Thực Chiến hoặc chọn theo Lộ trình Mind Map để kéo về kệ riêng của bạn.'
+                : !SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated'
+                  ? 'Các bộ Đề Thực Chiến WordNest chuẩn cấu trúc theo 4 mức Level (450–550, 600–700, 750–850, 850–990) đang được mở rộng dần. Trong lúc đó bạn có thể dùng ngay "Đi chợ Tự lắp đề" để luyện mọi chủ đề!'
                   : 'Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.'}
             </p>
           </div>
-          {originFilter === 'ai_generated' && shelfMode !== 'mine' && (
-            <div className="pt-1">
+          {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && shelfMode !== 'mine' && (
+            <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
-                  setOriginFilter('official_book');
                   setAiLevelFilter('all');
+                  setTrackFilter('all');
+                  setSkillFilter('all');
+                  setSearchQuery('');
                 }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                Xem tất cả đề hiện có
+              </button>
+              <button
+                type="button"
+                onClick={() => setShelfMode('builder')}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
-                <BookOpenCheck className="w-3.5 h-3.5" />
-                Xem {officialBookCount} đề sách gốc
+                <ShoppingBasket className="w-3.5 h-3.5" />
+                Mở Đi chợ Tự lắp đề
               </button>
             </div>
           )}
@@ -838,7 +909,7 @@ export function ExamView() {
           const lastAttempt = examHistory.find((h) => h.examId === paper.id);
           const coverPalette =
             paper.examOrigin === 'ai_generated'
-              ? { from: '#7C2D12', to: '#B45309', tag: 'AI TOEIC' }
+              ? { from: '#134E4A', to: '#0F766E', tag: 'WORDNEST' }
               : paper.sourceGroup === 'ETS'
                 ? { from: '#1E3A8A', to: '#1D4ED8', tag: 'ETS' }
                 : paper.sourceGroup === 'YBM'
@@ -897,12 +968,12 @@ export function ExamView() {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {paper.examOrigin === 'ai_generated' ? (
                       <span
-                        data-testid="badge-ai-origin"
+                        data-testid="badge-wordnest-origin"
                         className="text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
-                        style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                       >
                         <Sparkles className="w-2.5 h-2.5" />
-                        AI · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Biên soạn'}
+                        WordNest · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Thực chiến'}
                       </span>
                     ) : (
                       <span
@@ -1050,30 +1121,45 @@ export function ExamView() {
 
               {/* Right-Aligned Action Column */}
               <div
-                className="grid grid-cols-2 sm:flex sm:flex-col gap-2 sm:w-36 sm:shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l sm:pl-4"
+                className="grid grid-cols-3 sm:flex sm:flex-col gap-1.5 sm:w-40 sm:shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l sm:pl-4"
                 style={{ borderColor: 'var(--border)' }}
               >
                 <button
                   type="button"
+                  data-testid="btn-card-warmup"
+                  onClick={() => setWarmupExam(paper)}
+                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent-text)',
+                  }}
+                  title="Ôn nhanh từ vựng & dạng câu trước khi vào làm bài"
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Ôn trước</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
-                  className="py-2.5 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
+                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  Học kèm AI
+                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Học kèm AI</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
-                  className="py-2.5 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: 'var(--border)',
                     color: 'var(--text)',
                   }}
                 >
-                  <Timer className="w-3.5 h-3.5" />
-                  Thi thử
+                  <Timer className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Thi thử</span>
                 </button>
               </div>
             </article>
@@ -1206,21 +1292,23 @@ export function ExamView() {
           {examHistory.length === 0 ? (
             <div className="py-4 text-center space-y-2">
               <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                Chọn đề mẫu IELTS hoặc TOEIC ở trên để bắt đầu buổi luyện cùng {persona.name}!
+                Chọn 1 bộ Đề Thực Chiến hoặc vào mục Đi chợ Tự lắp đề để bắt đầu luyện cùng {persona.name}!
               </p>
               <button
                 type="button"
                 onClick={() => {
-                  const ieltsExam =
-                    DRIVE_LIBRARY_EXAMS.find((e) => e.track === 'ielts_academic') ||
-                    DRIVE_LIBRARY_EXAMS[0];
-                  setActiveSession({ exam: ieltsExam, mode: 'tutor' });
+                  const firstExam = allExams[0];
+                  if (firstExam) {
+                    setActiveSession({ exam: firstExam, mode: 'tutor' });
+                  } else {
+                    setShelfMode('builder');
+                  }
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                Thử ngay đề IELTS mẫu
+                Bắt đầu luyện đề ngay
               </button>
             </div>
           ) : (
@@ -1264,6 +1352,14 @@ export function ExamView() {
       </div>
 
       {/* Modals */}
+      {warmupExam && (
+        <ExamWarmupModal
+          exam={warmupExam}
+          onClose={() => setWarmupExam(null)}
+          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+        />
+      )}
+
       <TeacherControlPanel
         open={showSettingsModal}
         settings={teacherSettings}

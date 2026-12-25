@@ -172,7 +172,7 @@ export function AudioUploadModal({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="vd: Cambridge IELTS 18 - Test 1 Part 1"
+            placeholder="vd: Bài luyện nghe TOEIC Part 1 - Chủ đề Văn phòng"
             className="w-full rounded-xl px-3.5 py-2 text-sm border outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           />

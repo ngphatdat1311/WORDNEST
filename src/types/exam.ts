@@ -31,6 +31,15 @@ export interface ExamVocabItem {
   example: string;
   type: 'noun' | 'verb' | 'adj' | 'adv' | 'phrase';
   level: 'easy' | 'medium' | 'hard';
+  topicTag?: string;
+}
+
+export interface ExamPreStructure {
+  id: string;
+  title: string;
+  pattern: string;
+  trapVi: string;
+  example: string;
 }
 
 export interface ExamQuestion {
@@ -49,8 +58,12 @@ export interface ExamQuestion {
   evidenceAnchorId?: string;
   evidenceQuote?: string;
   trapQuote?: string;
+  trapNoteVi?: string;
   audioScript?: string;
   skillTags: string[];
+  topicTag?: string;
+  grammarTag?: string;
+  vocabTags?: string[];
   partTipVi?: string;
   socraticHintVi: string;
   explanationVi: string;
@@ -131,6 +144,9 @@ export interface ExamPaper {
   passages: ExamPassage[];
   questions: ExamQuestion[];
   vocabHighlights: ExamVocabItem[];
+  topicTags?: string[];
+  grammarTags?: string[];
+  preExamStructures?: ExamPreStructure[];
 }
 
 export interface ExamMistakeRecord {

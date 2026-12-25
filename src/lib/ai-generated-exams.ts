@@ -6,6 +6,7 @@ import type {
   ExamTrack,
 } from '../types/exam.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
+import { TOEIC_450_T1_LC_WARMUP, TOEIC_450_T1_RC_WARMUP } from './exam-warmup-data.ts';
 
 export interface AiExamLevelMeta {
   id: AiExamTargetLevel;
@@ -88,14 +89,14 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     track: 'toeic_lr',
     skill: 'listening',
     targetLevel: '450-550',
-    bookGroup: 'WordNest AI TOEIC 450–550 · Bộ 1',
+    bookGroup: 'WordNest TOEIC 450–550 · Bộ 1',
     testNumber: 1,
-    title: 'WordNest AI TOEIC 450–550 · Bộ 1 — Listening (LC)',
-    subtitle: 'Đề thi thử TOEIC Listening chuẩn form ETS · Level 450–550 Nền tảng (100 câu · 45 phút)',
-    badge: 'TOEIC AI · 450–550 LC',
+    title: 'WordNest TOEIC 450–550 · Bộ 1 — Listening (LC)',
+    subtitle: 'Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 450–550 Nền tảng (100 câu · 45 phút)',
+    badge: 'WORDNEST · 450–550 LC',
     durationMin: 45,
     description:
-      'Bộ đề AI biên soạn chuẩn form ETS 100% (Part 1–4) dành cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp đen trắng thực tế Part 1, 4 chất giọng US/UK/AU/CA tốc độ -4% chậm rõ, có bảng biểu Part 3–4 & Transcript mốc từng giây cho Cô My.',
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc 4 Part Nghe cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp thực tế Part 1, 4 chất giọng Mỹ·Anh·Úc·Canada tốc độ -4% rõ chữ, bảng biểu Part 3–4 & Transcript mốc từng giây.',
     latexUrl: '/exams-latex/toeic-ai-450-t1-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-450-t1.jpg',
     audioUrl: '/exam-audio/toeic-ai-450-t1-lc.mp3',
@@ -107,14 +108,14 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     track: 'toeic_lr',
     skill: 'reading',
     targetLevel: '450-550',
-    bookGroup: 'WordNest AI TOEIC 450–550 · Bộ 1',
+    bookGroup: 'WordNest TOEIC 450–550 · Bộ 1',
     testNumber: 1,
-    title: 'WordNest AI TOEIC 450–550 · Bộ 1 — Reading (RC)',
-    subtitle: 'Đề thi thử TOEIC Reading chuẩn form ETS · Level 450–550 Nền tảng (100 câu · 75 phút)',
-    badge: 'TOEIC AI · 450–550 RC',
+    title: 'WordNest TOEIC 450–550 · Bộ 1 — Reading (RC)',
+    subtitle: 'Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 450–550 Nền tảng (100 câu · 75 phút)',
+    badge: 'WORDNEST · 450–550 RC',
     durationMin: 75,
     description:
-      'Bộ đề AI biên soạn chuẩn form ETS 100% (Part 5–7) dành cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 văn bản Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages Part 7 kèm bảng biểu trực quan.',
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 đoạn văn Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages Part 7 kèm bảng biểu trực quan.',
     latexUrl: '/exams-latex/toeic-ai-450-t1-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-450-t1.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -130,11 +131,17 @@ export function buildAiGeneratedExams(
   return AI_GENERATED_EXAM_SPECS.map((spec) => {
     const levelMeta = AI_EXAM_LEVEL_MAP[spec.targetLevel];
     const hasOfficialKeys = Boolean(OFFICIAL_EXAM_ANSWER_KEYS[spec.id]);
+    const warmup =
+      spec.id === 'toeic-ai-450-t1-lc'
+        ? TOEIC_450_T1_LC_WARMUP
+        : spec.id === 'toeic-ai-450-t1-rc'
+          ? TOEIC_450_T1_RC_WARMUP
+          : null;
     return {
       id: spec.id,
       track: spec.track,
       skill: spec.skill,
-      sourceGroup: 'WordNest AI',
+      sourceGroup: 'WordNest',
       examOrigin: 'ai_generated',
       targetLevel: spec.targetLevel,
       bookGroup: spec.bookGroup,
@@ -157,7 +164,10 @@ export function buildAiGeneratedExams(
       transcriptSegmentsUrl: spec.transcriptSegmentsUrl,
       passages: [],
       questions: buildQuestions(spec.id, spec.qSpec),
-      vocabHighlights: [],
+      vocabHighlights: warmup?.vocabHighlights || [],
+      topicTags: warmup?.topicTags,
+      grammarTags: warmup?.grammarTags,
+      preExamStructures: warmup?.preExamStructures,
     };
   });
 }
