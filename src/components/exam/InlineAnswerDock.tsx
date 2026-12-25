@@ -176,7 +176,7 @@ export function InlineQuestionAnswerControls({
             }}
             placeholder={`Nhập đáp án câu ${question.number}...`}
             className="h-8 w-52 px-2.5 rounded-lg border text-xs font-semibold outline-none bg-white text-neutral-900"
-            style={{ borderColor: isActive ? '#1E5648' : '#D1D5DB' }}
+            style={{ borderColor: isActive ? 'var(--accent)' : '#D1D5DB' }}
           />
         ) : question.type === 'tfng' ? (
           (['TRUE', 'FALSE', 'NOT GIVEN'] as const).map((optId) => {
@@ -206,14 +206,14 @@ export function InlineQuestionAnswerControls({
                       : isWrongPick
                         ? '#DC2626'
                         : selected
-                          ? '#1E5648'
+                          ? 'var(--accent)'
                           : '#D1D5DB',
                   backgroundColor: isRightOpt
                     ? '#16A34A'
                     : isWrongPick
                       ? '#DC2626'
                       : selected
-                        ? '#1E5648'
+                        ? 'var(--accent)'
                         : '#FFFFFF',
                   color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
                 }}
@@ -283,14 +283,14 @@ export function InlineQuestionAnswerControls({
                           : isWrongPick
                             ? '#DC2626'
                             : selected
-                              ? '#1E5648'
+                              ? 'var(--accent)'
                               : '#D1D5DB',
                       backgroundColor: isRightOpt
                         ? '#16A34A'
                         : isWrongPick
                           ? '#DC2626'
                           : selected
-                            ? '#1E5648'
+                            ? 'var(--accent)'
                             : '#FFFFFF',
                       color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
                     }}
@@ -342,9 +342,9 @@ export function InlineQuestionAnswerControls({
                 }}
                 className="w-7 h-7 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
                 style={{
-                  borderColor: isThisPlaying ? '#0F766E' : '#E2E8F0',
-                  backgroundColor: isThisPlaying ? '#0F766E' : '#FFFFFF',
-                  color: isThisPlaying ? '#FFFFFF' : '#0F766E',
+                  borderColor: isThisPlaying ? 'var(--accent)' : '#E2E8F0',
+                  backgroundColor: isThisPlaying ? 'var(--accent)' : '#FFFFFF',
+                  color: isThisPlaying ? '#FFFFFF' : 'var(--accent)',
                 }}
                 aria-label={
                   isThisPlaying
@@ -396,9 +396,9 @@ export function InlineQuestionAnswerControls({
             }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{
-              borderColor: showQuickExplanation ? '#0F766E' : '#D1D5DB',
+              borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
               backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
-              color: '#0F766E',
+              color: 'var(--accent)',
             }}
             title="Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)"
           >

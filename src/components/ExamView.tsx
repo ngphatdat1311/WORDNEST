@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
-  Award,
+  ArrowRight,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -12,26 +12,23 @@ import {
   Clock,
   GitBranch,
   GraduationCap,
-  Headphones,
+  History,
   Library,
   Loader2,
   Mic,
   PenTool,
   Play,
   RefreshCw,
+  Search,
   Settings2,
   ShoppingBasket,
-  Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
-import {
-  SKILL_TAG_LABELS_VI,
-  TEACHER_PERSONAS,
-} from '@/lib/exam-catalog';
+import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import {
   deleteCustomPdfExam,
   listCustomPdfExams,
@@ -44,7 +41,6 @@ import type {
   ExamTrack,
   TutorConnectionStatus,
 } from '@/types/exam';
-import { EducatorPortraitSvg } from './exam/TeacherAvatar';
 
 function StudioLoadingFallback() {
   return (
@@ -101,11 +97,11 @@ export function ExamView() {
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
-  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'mine' | 'roadmap'>(() => {
+  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'history' | 'roadmap'>(() => {
     if (typeof window !== 'undefined') {
       try {
         const pending = window.sessionStorage.getItem('wn_exam_initial_shelf');
-        if (pending === 'builder' || pending === 'mine' || pending === 'roadmap' || pending === 'library') {
+        if (pending === 'builder' || pending === 'history' || pending === 'roadmap' || pending === 'library') {
           return pending;
         }
       } catch {
@@ -114,6 +110,7 @@ export function ExamView() {
     }
     return 'library';
   });
+  const [onlySaved, setOnlySaved] = useState(false);
 
   useEffect(() => {
     try {
@@ -129,7 +126,7 @@ export function ExamView() {
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [warmupExam, setWarmupExam] = useState<ExamPaper | null>(null);
-  const filterKey = `${shelfMode}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
+  const filterKey = `${shelfMode}|${onlySaved}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
   const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
     key: filterKey,
     count: 12,
@@ -388,11 +385,11 @@ export function ExamView() {
       groupName: grouped.get(key)![0].bookGroup,
       tests: grouped.get(key)!,
     }));
-    if (shelfMode === 'mine') {
+    if (onlySaved) {
       return list.filter((card) => savedExamSet.has(card.key));
     }
     return list;
-  }, [filteredExams, shelfMode, savedExamSet]);
+  }, [filteredExams, onlySaved, savedExamSet]);
 
   const handleToggleSaveBook = (bookKey: string, label: string) => {
     const added = toggleSavedExam(bookKey);
@@ -411,8 +408,6 @@ export function ExamView() {
       showToast('Không thể xóa đề PDF này.', 'error');
     }
   };
-
-  const persona = TEACHER_PERSONAS[teacherSettings.persona] || TEACHER_PERSONAS.mai;
 
   if (activeSession) {
     return (
@@ -436,131 +431,131 @@ export function ExamView() {
 
   void connStatus;
 
+  const historyBadgeCount = examMistakes.length > 0 ? examMistakes.length : examHistory.length;
+
   return (
-    <div className="space-y-4">
-      {/* ═══ COMPACT CLEAN HEADER BAR ═══ */}
-      <div
+    <div className="space-y-6">
+      {/* ═══ CLEAN EDITORIAL HEADER (Matches HomeView — zero boxed clutter) ═══ */}
+      <header
         data-exam-update-bar="true"
-        className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-        style={{
-          backgroundColor: 'var(--card)',
-          borderColor: 'var(--border)',
-        }}
+        className="pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        style={{ borderColor: 'var(--border)' }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <EducatorPortraitSvg
-            persona={teacherSettings.persona}
-            emotion="encouraging"
-            mouthLevel={0}
-            size={44}
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="font-serif-display text-lg font-bold leading-tight">
-                Luyện Đề
-              </h1>
-              {examUpdateInfo?.hasExamUpdate ? (
-                <button
-                  type="button"
-                  disabled={syncingExamOta}
-                  onClick={() => void handleSyncExamOta()}
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
-                  style={{ backgroundColor: '#16A34A' }}
-                >
-                  {syncingExamOta
-                    ? 'Đang tải đề mới...'
-                    : `Có đề mới v${examUpdateInfo.latestVersion} · Tải ngay`}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={checkingExamUpdates}
-                  onClick={() => void handleCheckExamUpdates()}
-                  title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Bấm để kiểm tra đề mới`}
-                  aria-label="Kiểm tra cập nhật kho đề"
-                  className="w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-black/5 disabled:opacity-50 cursor-pointer shrink-0"
-                  style={{ color: 'var(--text3)' }}
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
-                </button>
-              )}
-            </div>
-            <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
-              {allBookCards.length} bộ sách · {allExams.length} đề
-            </p>
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h1 className="font-serif-display text-2xl sm:text-[30px] font-semibold tracking-tight leading-tight">
+              Luyện đề
+            </h1>
+            {examUpdateInfo?.hasExamUpdate ? (
+              <button
+                type="button"
+                disabled={syncingExamOta}
+                onClick={() => void handleSyncExamOta()}
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
+                style={{ backgroundColor: 'var(--green)' }}
+              >
+                {syncingExamOta
+                  ? 'Đang tải...'
+                  : `Có đề mới v${examUpdateInfo.latestVersion}`}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={checkingExamUpdates}
+                onClick={() => void handleCheckExamUpdates()}
+                title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Kiểm tra đề mới`}
+                aria-label="Kiểm tra cập nhật kho đề"
+                className="w-7 h-7 rounded-lg inline-flex items-center justify-center hover:bg-black/5 disabled:opacity-50 cursor-pointer shrink-0"
+                style={{ color: 'var(--text3)' }}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
+              </button>
+            )}
           </div>
+          <p className="text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+            {allBookCards.length} bộ đề thực chiến ({allExams.length} đề) · Luyện trọn bộ hoặc tự lắp đề theo chủ đề
+          </p>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Calm Secondary Skill Actions (Unified neutral outline style — zero color clash) */}
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveSwSkill('speaking')}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: '#1E5648' }}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border2)',
+              color: 'var(--text)',
+            }}
           >
-            <Mic className="w-3.5 h-3.5" />
-            Speaking
+            <Mic className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+            Luyện Nói
           </button>
           <button
             type="button"
             onClick={() => setActiveSwSkill('writing')}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
             style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border2)',
               color: 'var(--text)',
             }}
           >
-            <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--teal-text)' }} />
-            Writing
+            <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+            Luyện Viết
           </button>
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
             title="Cài đặt Cô My"
             aria-label="Cài đặt Cô My"
-            className="p-1.5 sm:p-2 rounded-xl border cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            className="w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02]"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
           >
-            <Settings2 className="w-3.5 h-3.5" />
+            <Settings2 className="w-4 h-4" />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* ═══ 4-WAY SHELF SWITCHER: ĐỀ THỰC CHIẾN · ĐI CHỢ TỰ LẮP ĐỀ · CỦA TÔI · LỘ TRÌNH ═══ */}
-      <div
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl border"
-        style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+      {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION ═══ */}
+      <nav
+        className="flex items-center gap-1 sm:gap-2 border-b overflow-x-auto"
+        style={{ borderColor: 'var(--border)' }}
         role="tablist"
-        aria-label="Chế độ thư viện đề"
+        aria-label="Chế độ luyện đề"
       >
         {(
           [
             {
               id: 'library' as const,
-              shortLabel: `Đề Thực Chiến (${allBookCards.length})`,
-              fullLabel: `Đề Thực Chiến (${allBookCards.length} bộ)`,
+              label: 'Đề Thực Chiến',
+              badge: allBookCards.length > 0 ? String(allBookCards.length) : null,
               icon: Library,
               testId: 'shelf-tab-library',
             },
             {
               id: 'builder' as const,
-              shortLabel: 'Đi chợ lắp đề',
-              fullLabel: 'Đi chợ Tự lắp đề',
+              label: 'Đi chợ Tự lắp đề',
+              badge: null,
               icon: ShoppingBasket,
               testId: 'shelf-tab-builder',
             },
             {
-              id: 'mine' as const,
-              shortLabel: `Của tôi (${savedExamIds.length})`,
-              fullLabel: `Của tôi (${savedExamIds.length})`,
-              icon: BookmarkCheck,
-              testId: 'shelf-tab-mine',
+              id: 'history' as const,
+              label: 'Sổ lỗi & Lịch sử',
+              badge: historyBadgeCount > 0 ? String(historyBadgeCount) : null,
+              icon: History,
+              testId: 'shelf-tab-history',
             },
             {
               id: 'roadmap' as const,
-              shortLabel: 'Lộ trình',
-              fullLabel: 'Lộ trình Mind Map',
+              label: 'Lộ trình',
+              badge: null,
               icon: GitBranch,
               testId: 'shelf-tab-roadmap',
             },
@@ -576,22 +571,32 @@ export function ExamView() {
               aria-selected={active}
               data-testid={tab.testId}
               onClick={() => setShelfMode(tab.id)}
-              className="px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="relative px-3.5 py-2.5 text-xs sm:text-[13.5px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors -mb-px border-b-2"
               style={{
-                backgroundColor: active ? 'var(--card)' : 'transparent',
-                color: active ? 'var(--accent-text)' : 'var(--text3)',
-                boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                borderColor: active ? 'var(--accent)' : 'transparent',
+                color: active ? 'var(--accent-text)' : 'var(--text2)',
+                fontWeight: active ? 600 : 500,
               }}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">{tab.shortLabel}</span>
-              <span className="hidden sm:inline">{tab.fullLabel}</span>
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span
+                  className="text-[10.5px] font-semibold px-1.5 py-0.2 rounded-full tabular-nums"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
+                    color: active ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  {tab.badge}
+                </span>
+              )}
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* ═══ CUSTOM EXAM BUILDER ("ĐI CHỢ TỰ LẮP ĐỀ & TRỘN NGẪU NHIÊN") ═══ */}
+      {/* ═══ TAB CONTENT ═══ */}
       {shelfMode === 'builder' ? (
         <CustomExamBuilderPanel
           onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
@@ -606,770 +611,632 @@ export function ExamView() {
           onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
           onToast={showToast}
         />
-      ) : (
-        <>
-      {/* ═══ CLEAN FILTER BAR (WORDNEST ĐỀ THỰC CHIẾN) ═══ */}
-      <div className="space-y-2.5">
-        {/* Origin Category Switcher (Only visible if external publisher books are explicitly enabled) */}
-        {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && (
-        <div
-          className="flex items-center gap-1.5 flex-wrap"
-          role="group"
-          aria-label="Phân loại nguồn đề thi"
-        >
-          {(
-            [
-              {
-                id: 'all' as const,
-                label: `Tất cả nguồn (${allExams.length})`,
-                icon: Library,
-                testId: 'origin-filter-all',
-              },
-              {
-                id: 'official_book' as const,
-                label: `Đề sách gốc (${officialBookCount})`,
-                icon: BookOpenCheck,
-                testId: 'origin-filter-official',
-              },
-              {
-                id: 'ai_generated' as const,
-                label: `Đề Thực Chiến WordNest (${aiGeneratedCount})`,
-                icon: Sparkles,
-                testId: 'origin-filter-ai',
-              },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = originFilter === item.id;
-            const isAiTab = item.id === 'ai_generated';
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={item.testId}
-                onClick={() => {
-                  setOriginFilter(item.id);
-                  setGroupFilter('all');
-                  if (item.id !== 'ai_generated') setAiLevelFilter('all');
-                }}
-                className="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-all cursor-pointer"
-                style={{
-                  backgroundColor: active
-                    ? isAiTab
-                      ? 'var(--amber-soft)'
-                      : 'var(--accent-soft)'
-                    : 'var(--card)',
-                  borderColor: active
-                    ? isAiTab
-                      ? '#D97706'
-                      : 'var(--accent)'
-                    : 'var(--border)',
-                  color: active
-                    ? isAiTab
-                      ? 'var(--amber-text)'
-                      : 'var(--accent-text)'
-                    : 'var(--text2)',
-                }}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        )}
-
-        {/* Quick Banner inviting the 2 Exam Modes (Random Full vs Đi chợ) */}
-        <div
-          className="rounded-2xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="text-xs leading-snug" style={{ color: 'var(--text2)' }}>
-            <strong style={{ color: 'var(--text)' }}>Đề Thực Chiến WordNest</strong> (sạch 100% bản quyền): Chọn đề chuẩn bên dưới hoặc bấm{' '}
-            <strong style={{ color: 'var(--accent-text)' }}>Đi chợ Tự lắp đề</strong> để tick chủ đề từ vựng &amp; cấu trúc câu muốn ôn!
-          </div>
-          <button
-            type="button"
-            data-testid="btn-open-market-builder"
-            onClick={() => setShelfMode('builder')}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 shrink-0"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <ShoppingBasket className="w-3.5 h-3.5" />
-            Đi chợ Tự lắp đề
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {(
-              [
-                { id: 'all', label: 'Tất cả' },
-                { id: 'toeic_lr', label: 'TOEIC' },
-                { id: 'ielts_academic', label: 'IELTS' },
-              ] as const
-            ).map((tab) => {
-              const active = trackFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setTrackFilter(tab.id)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: active ? 'var(--accent)' : 'var(--card)',
-                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    color: active ? '#fff' : 'var(--text2)',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-
-            <span className="h-4 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
-
-            {(
-              [
-                { id: 'all', label: 'Tất cả kỹ năng', icon: null },
-                { id: 'listening', label: 'Nghe', icon: Headphones },
-                { id: 'reading', label: 'Đọc', icon: BookOpen },
-              ] as const
-            ).map((s) => {
-              const active = skillFilter === s.id;
-              const SkillIcon = s.icon;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSkillFilter(s.id)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
-                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    color: active ? 'var(--accent)' : 'var(--text2)',
-                  }}
-                >
-                  {SkillIcon && <SkillIcon className="w-3.5 h-3.5 shrink-0" />}
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm đề WordNest (450–550, Nghe, Đọc...)"
-            className="h-8 w-full sm:w-60 px-3 rounded-xl border text-xs outline-none"
+      ) : shelfMode === 'history' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          {/* Mistake Notebook */}
+          <section
+            className="rounded-2xl border p-5 space-y-4"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
-              color: 'var(--text)',
+              boxShadow: 'var(--shadow-sm)',
             }}
-          />
-        </div>
-
-        {/* 4-Level WordNest Filter Bar (or Publisher Chips if external books enabled) */}
-        {!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated' ? (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setAiLevelFilter('all')}
-              className="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-semibold border cursor-pointer"
-              style={{
-                backgroundColor: aiLevelFilter === 'all' ? 'var(--amber-soft)' : 'transparent',
-                borderColor: aiLevelFilter === 'all' ? '#D97706' : 'var(--border)',
-                color: aiLevelFilter === 'all' ? 'var(--amber-text)' : 'var(--text3)',
-              }}
-            >
-              Tất cả Level ({filteredExams.length})
-            </button>
-            {AI_EXAM_LEVELS.map((lv) => {
-              const active = aiLevelFilter === lv.id;
-              return (
-                <button
-                  key={lv.id}
-                  type="button"
-                  onClick={() => setAiLevelFilter(lv.id)}
-                  title={lv.description}
-                  className="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--amber-soft)' : 'transparent',
-                    borderColor: active ? '#D97706' : 'var(--border)',
-                    color: active ? 'var(--amber-text)' : 'var(--text2)',
-                  }}
-                >
-                  {lv.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setGroupFilter('all')}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
-              style={{
-                backgroundColor: groupFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
-                borderColor: groupFilter === 'all' ? 'var(--accent)' : 'var(--border)',
-                color: groupFilter === 'all' ? 'var(--accent)' : 'var(--text3)',
-              }}
-            >
-              Tất cả ({filteredExams.length})
-            </button>
-            {sourceGroups.map((grp) => {
-              const active = groupFilter === grp;
-              return (
-                <button
-                  key={grp}
-                  type="button"
-                  onClick={() => setGroupFilter(grp)}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    color: active ? 'var(--accent)' : 'var(--text2)',
-                  }}
-                >
-                  {grp}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ═══ PROFESSIONAL BOOK-LIST LAYOUT (LARGE COVERS, ZERO UNEVEN GAPS) ═══ */}
-      {bookCards.length === 0 ? (
-        <div
-          className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          {originFilter === 'ai_generated' ? (
-            <Sparkles className="w-8 h-8 mx-auto opacity-65" style={{ color: 'var(--amber-text)' }} />
-          ) : (
-            <Bookmark className="w-8 h-8 mx-auto opacity-35" style={{ color: 'var(--accent-text)' }} />
-          )}
-          <div className="space-y-1">
-            <h3 className="font-serif-display font-semibold text-base">
-              {shelfMode === 'mine'
-                ? 'Kệ đề Của tôi đang trống'
-                : !SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated'
-                  ? 'Chưa có Đề Thực Chiến ở mức độ này'
-                  : 'Không tìm thấy đầu sách phù hợp'}
-            </h3>
-            <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text3)' }}>
-              {shelfMode === 'mine'
-                ? 'Hãy bấm nút "Lưu" trên các bộ đề trong mục Đề Thực Chiến hoặc chọn theo Lộ trình Mind Map để kéo về kệ riêng của bạn.'
-                : !SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated'
-                  ? 'Các bộ Đề Thực Chiến WordNest chuẩn cấu trúc theo 4 mức Level (450–550, 600–700, 750–850, 850–990) đang được mở rộng dần. Trong lúc đó bạn có thể dùng ngay "Đi chợ Tự lắp đề" để luyện mọi chủ đề!'
-                  : 'Thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc khác.'}
-            </p>
-          </div>
-          {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && shelfMode !== 'mine' && (
-            <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setAiLevelFilter('all');
-                  setTrackFilter('all');
-                  setSkillFilter('all');
-                  setSearchQuery('');
-                }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              >
-                Xem tất cả đề hiện có
-              </button>
-              <button
-                type="button"
-                onClick={() => setShelfMode('builder')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <ShoppingBasket className="w-3.5 h-3.5" />
-                Mở Đi chợ Tự lắp đề
-              </button>
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" style={{ color: 'var(--wood)' }} />
+                Sổ tay lỗi sai ({examMistakes.length})
+              </h2>
             </div>
-          )}
-          {shelfMode === 'mine' && (
-            <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setShelfMode('library')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <Library className="w-3.5 h-3.5" />
-                Mở Thư viện chung
-              </button>
-              <button
-                type="button"
-                onClick={() => setShelfMode('roadmap')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              >
-                <GitBranch className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                Xem Lộ trình Mind Map
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-      <div className="flex flex-col gap-3">
-        {bookCards.slice(0, visibleCount).map(({ key, groupName, tests }) => {
-          const selectedId = selectedTestByGroup[key];
-          const paper = tests.find((t) => t.id === selectedId) || tests[0];
-          const isMultiTestBook = tests.length > 1;
-          const isSaved = savedExamSet.has(key);
-          const bookLabel = groupName || paper.title;
-          const lastAttempt = examHistory.find((h) => h.examId === paper.id);
-          const coverPalette =
-            paper.examOrigin === 'ai_generated'
-              ? { from: '#134E4A', to: '#0F766E', tag: 'WORDNEST' }
-              : paper.sourceGroup === 'ETS'
-                ? { from: '#1E3A8A', to: '#1D4ED8', tag: 'ETS' }
-                : paper.sourceGroup === 'YBM'
-                  ? { from: '#581C87', to: '#7E22CE', tag: 'YBM' }
-                  : paper.sourceGroup === 'Hackers'
-                    ? { from: '#9A3412', to: '#EA580C', tag: 'HACKERS' }
-                    : paper.sourceGroup === 'Sinagong'
-                      ? { from: '#0F766E', to: '#0D9488', tag: 'SINAGONG' }
-                      : { from: '#881337', to: '#BE123C', tag: 'IELTS' };
-          return (
-            <article
-              key={key}
-              data-testid="exam-card"
-              className="rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-all hover:shadow-md"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              {/* Crisp, Uncropped Book Cover */}
-              <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
-                {paper.coverImageUrl ? (
-                  <div
-                    className="w-[82px] h-[112px] sm:w-[92px] sm:h-[126px] rounded-xl shrink-0 border shadow-sm overflow-hidden bg-white p-1 flex items-center justify-center"
-                    style={{ borderColor: 'var(--border)' }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={paper.coverImageUrl}
-                      alt={groupName || paper.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className="w-[82px] h-[112px] sm:w-[92px] sm:h-[126px] rounded-xl shrink-0 p-2.5 flex flex-col justify-between text-white shadow-sm select-none"
-                    style={{
-                      background: `linear-gradient(145deg, ${coverPalette.from}, ${coverPalette.to})`,
-                    }}
-                  >
-                    <span className="text-[10px] font-black tracking-wider opacity-90 uppercase">
-                      {coverPalette.tag}
-                    </span>
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-bold leading-tight">
-                        {paper.skill === 'listening' ? 'Listening' : 'Reading'}
-                      </div>
-                      <div className="text-[10px] opacity-80">
-                        {paper.questions.length} câu
-                      </div>
-                    </div>
-                  </div>
-                )}
 
-                {/* Structured Center Info */}
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {paper.examOrigin === 'ai_generated' ? (
-                      <span
-                        data-testid="badge-wordnest-origin"
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                      >
-                        <BookOpenCheck className="w-2.5 h-2.5" />
-                        WordNest · {paper.targetLevel ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel : 'Thực chiến'}
+            {examMistakes.length === 0 ? (
+              <p className="text-xs py-6 text-center" style={{ color: 'var(--text3)' }}>
+                Chưa có lỗi sai nào được ghi nhận. Hoàn thành 1 đề để hệ thống tự gom các câu cần ôn lại cho bạn.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                {(showAllMistakes ? examMistakes : examMistakes.slice(0, 8)).map((m) => (
+                  <div
+                    key={m.id}
+                    className="p-3.5 rounded-xl border space-y-1.5 text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold line-clamp-1" style={{ color: 'var(--text)' }}>
+                        Câu #{m.questionNumber} · {m.examTitle}
                       </span>
-                    ) : (
-                      <span
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor:
-                            paper.track === 'ielts_academic'
-                              ? 'var(--accent-soft)'
-                              : 'var(--green-soft)',
-                          color:
-                            paper.track === 'ielts_academic'
-                              ? 'var(--accent)'
-                              : 'var(--green)',
-                        }}
-                      >
-                        {paper.badge}
-                      </span>
-                    )}
-                    {paper.audioUrl && (
-                      <span
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
-                      >
-                        Audio
-                      </span>
-                    )}
-                    {paper.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)) ? (
-                      <span
-                        data-testid="badge-has-key"
-                        className="text-[11px] font-medium"
-                        style={{ color: 'var(--green-text)' }}
-                      >
-                        · Có đáp án
-                      </span>
-                    ) : (
-                      <span
-                        data-testid="badge-no-key"
-                        className="text-[11px] font-medium"
-                        style={{ color: 'var(--text3)' }}
-                      >
-                        · Chưa có đáp án
-                      </span>
-                    )}
-                    {!paper.latexUrl && !paper.isCustomPdf && (
-                      <span
-                        data-testid="badge-no-latex"
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
-                      >
-                        Chưa nạp LaTeX
-                      </span>
-                    )}
-                    <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
-                      <Clock className="w-3 h-3" />
-                      {paper.durationMin} phút · {paper.questions.length} câu
-                    </span>
-                    {lastAttempt && (
-                      <span
-                        className="text-[11px] inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
-                      >
-                        <Award className="w-3 h-3" />
-                        {lastAttempt.scoreLabel}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      data-testid="btn-toggle-save-exam"
-                      onClick={() => handleToggleSaveBook(key, bookLabel)}
-                      className="ml-auto px-2.5 py-1 rounded-lg text-[11px] font-semibold border inline-flex items-center gap-1 transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: isSaved ? 'var(--gold-soft)' : 'var(--bg)',
-                        borderColor: isSaved ? 'var(--gold)' : 'var(--border)',
-                        color: isSaved ? 'var(--gold)' : 'var(--text2)',
-                      }}
-                      title={isSaved ? 'Gỡ khỏi mục Của tôi' : 'Lưu bộ đề này vào mục Của tôi'}
-                      aria-pressed={isSaved}
-                    >
-                      {isSaved ? (
-                        <BookmarkCheck className="w-3.5 h-3.5" />
-                      ) : (
-                        <Bookmark className="w-3.5 h-3.5" />
-                      )}
-                      {isSaved ? 'Đã lưu' : 'Lưu'}
-                    </button>
-                    {paper.isCustomPdf && !paper.isLibraryDriveExam && (
                       <button
                         type="button"
-                        onClick={() => void handleDeleteCustomExam(paper)}
-                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                        onClick={() => clearExamMistake(m.id)}
+                        aria-label="Đánh dấu đã hiểu lỗi này"
+                        className="p-1 rounded hover:bg-black/5 cursor-pointer shrink-0"
                         style={{ color: 'var(--text3)' }}
-                        title="Xóa đề PDF này"
-                        aria-label={`Xóa đề ${paper.title}`}
+                        title="Đánh dấu đã khắc phục"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    )}
-                  </div>
-
-                  <h3 className="font-semibold text-[15px] sm:text-base leading-snug line-clamp-2">
-                    {groupName || paper.title}
-                  </h3>
-
-                  {isMultiTestBook && (
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    </div>
+                    <p style={{ color: 'var(--text2)' }} className="line-clamp-2 leading-relaxed">
+                      {m.explanationVi}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap gap-1">
+                        {m.skillTags.map((t) => (
+                          <span
+                            key={t}
+                            className="text-[10.5px] font-medium px-2 py-0.5 rounded-md"
+                            style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                          >
+                            {SKILL_TAG_LABELS_VI[t] || t}
+                          </span>
+                        ))}
+                      </div>
                       {(() => {
-                        const hasMixedSkills =
-                          tests.some((x) => x.skill === 'listening') &&
-                          tests.some((x) => x.skill === 'reading');
-                        const sameTestNum =
-                          tests.length === 2 &&
-                          tests[0].testNumber === tests[1].testNumber;
-                        return tests.map((t, idx) => {
-                          const active = t.id === paper.id;
-                          const label = hasMixedSkills
-                            ? sameTestNum
-                              ? t.skill === 'listening'
-                                ? 'Listening (LC)'
-                                : 'Reading (RC)'
-                              : `Test ${t.testNumber || idx + 1} · ${t.skill === 'listening' ? 'LC' : 'RC'}`
-                            : `Test ${t.testNumber || idx + 1}`;
-                          return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() =>
-                                setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
-                              }
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
-                              style={{
-                                backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
-                                borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                color: active ? '#fff' : 'var(--text2)',
-                              }}
-                            >
-                              {label}
-                            </button>
-                          );
-                        });
+                        const targetExam = allExams.find((e) => e.id === m.examId);
+                        if (!targetExam) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveSession({
+                                exam: targetExam,
+                                mode: 'tutor',
+                                questionId: m.questionId,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
+                            style={{ color: 'var(--accent-text)' }}
+                          >
+                            <span>Ôn lại cùng Cô My</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                        );
                       })()}
                     </div>
-                  )}
-                </div>
+                  </div>
+                ))}
+                {examMistakes.length > 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllMistakes((v) => !v)}
+                    className="w-full py-2 text-xs font-semibold rounded-xl border cursor-pointer hover:bg-black/[0.02]"
+                    style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                  >
+                    {showAllMistakes ? 'Thu gọn' : `Xem tất cả ${examMistakes.length} lỗi sai`}
+                  </button>
+                )}
               </div>
+            )}
+          </section>
 
-              {/* Right-Aligned Action Column */}
-              <div
-                className="grid grid-cols-3 sm:flex sm:flex-col gap-1.5 sm:w-40 sm:shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l sm:pl-4"
-                style={{ borderColor: 'var(--border)' }}
-              >
+          {/* Recent Exam Attempts */}
+          <section
+            className="rounded-2xl border p-5 space-y-4"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              boxShadow: 'var(--shadow-sm)',
+            }}
+          >
+            <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
+              <BookOpenCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Lịch sử luyện đề ({examHistory.length})
+            </h2>
+            {examHistory.length === 0 ? (
+              <div className="py-6 text-center space-y-3">
+                <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                  Bạn chưa nộp bài thi nào. Chọn một bộ đề hoặc vào mục Đi chợ Tự lắp đề để bắt đầu nhé.
+                </p>
                 <button
                   type="button"
-                  data-testid="btn-card-warmup"
-                  onClick={() => setWarmupExam(paper)}
-                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
-                  style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--accent)',
-                    color: 'var(--accent-text)',
+                  onClick={() => {
+                    const firstExam = allExams[0];
+                    if (firstExam) {
+                      setActiveSession({ exam: firstExam, mode: 'tutor' });
+                    } else {
+                      setShelfMode('builder');
+                    }
                   }}
-                  title="Ôn nhanh từ vựng & dạng câu trước khi vào làm bài"
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Ôn trước</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
-                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Học kèm Cô My</span>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  Bắt đầu luyện đề
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
-                  className="py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => (
+                  <div
+                    key={att.id}
+                    className="p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate" style={{ color: 'var(--text)' }}>
+                        {att.examTitle}
+                      </div>
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                        {att.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'} ·{' '}
+                        {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
+                          ? 'Chưa có đáp án tự chấm'
+                          : `${att.correctCount}/${att.totalCount} câu đúng`}
+                      </div>
+                    </div>
+                    <span
+                      className="px-2.5 py-1 rounded-lg font-semibold shrink-0 text-[11px]"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      {att.scoreLabel}
+                    </span>
+                  </div>
+                ))}
+                {examHistory.length > 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHistory((v) => !v)}
+                    className="w-full py-2 text-xs font-semibold rounded-xl border cursor-pointer hover:bg-black/[0.02]"
+                    style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                  >
+                    {showAllHistory ? 'Thu gọn' : `Xem tất cả ${examHistory.length} lượt thi`}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* ═══ SINGLE CALM FILTER BAR (Zero stacked pill clutter) ═══ */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Track Segmented Control */}
+              <div
+                className="inline-flex items-center p-0.5 rounded-xl border"
+                style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+                role="group"
+                aria-label="Loại chứng chỉ"
+              >
+                {(
+                  [
+                    { id: 'all', label: 'Tất cả' },
+                    { id: 'toeic_lr', label: 'TOEIC' },
+                    { id: 'ielts_academic', label: 'IELTS' },
+                  ] as const
+                ).map((tab) => {
+                  const active = trackFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setTrackFilter(tab.id)}
+                      className="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer"
+                      style={{
+                        backgroundColor: active ? 'var(--card)' : 'transparent',
+                        color: active ? 'var(--text)' : 'var(--text2)',
+                        boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Clean Level Select (replaces noisy amber filter row) */}
+              {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && (
+                <select
+                  aria-label="Lọc theo trình độ"
+                  value={aiLevelFilter}
+                  onChange={(e) => setAiLevelFilter(e.target.value as 'all' | AiExamTargetLevel)}
+                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
                   style={{
-                    backgroundColor: 'var(--bg)',
+                    backgroundColor: 'var(--card)',
+                    borderColor: aiLevelFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <option value="all">Mọi trình độ</option>
+                  {AI_EXAM_LEVELS.map((lv) => (
+                    <option key={lv.id} value={lv.id}>
+                      {lv.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Clean Skill Select */}
+              <select
+                aria-label="Lọc theo kỹ năng"
+                value={skillFilter}
+                onChange={(e) => setSkillFilter(e.target.value as 'all' | 'listening' | 'reading')}
+                className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: skillFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              >
+                <option value="all">Nghe &amp; Đọc</option>
+                <option value="listening">Kỹ năng Nghe</option>
+                <option value="reading">Kỹ năng Đọc</option>
+              </select>
+
+              {/* Saved toggle */}
+              <button
+                type="button"
+                data-testid="shelf-tab-mine"
+                onClick={() => setOnlySaved((v) => !v)}
+                className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: onlySaved ? 'var(--accent-soft)' : 'var(--card)',
+                  borderColor: onlySaved ? 'var(--accent)' : 'var(--border)',
+                  color: onlySaved ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                <span>Đã lưu ({savedExamIds.length})</span>
+              </button>
+
+              {/* Optional External Source Filter (only when explicitly enabled via env) */}
+              {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && (
+                <select
+                  aria-label="Nguồn đề"
+                  value={originFilter}
+                  onChange={(e) => {
+                    const next = e.target.value as 'all' | ExamOrigin;
+                    setOriginFilter(next);
+                    setGroupFilter('all');
+                    if (next !== 'ai_generated') setAiLevelFilter('all');
+                  }}
+                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--card)',
                     borderColor: 'var(--border)',
                     color: 'var(--text)',
                   }}
                 >
-                  <Timer className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Thi thử</span>
+                  <option value="all">Tất cả nguồn ({allExams.length})</option>
+                  <option value="official_book">Đề sách gốc ({officialBookCount})</option>
+                  <option value="ai_generated">Đề WordNest ({aiGeneratedCount})</option>
+                </select>
+              )}
+
+              {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && originFilter !== 'ai_generated' && sourceGroups.length > 0 && (
+                <select
+                  aria-label="Nhà xuất bản"
+                  value={groupFilter}
+                  onChange={(e) => setGroupFilter(e.target.value)}
+                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <option value="all">Mọi bộ sách</option>
+                  {sourceGroups.map((grp) => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {/* Clean Search Box */}
+            <div className="relative w-full sm:w-64">
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--text3)' }}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên đề, trình độ..."
+                className="h-9 w-full pl-9 pr-3 rounded-xl border text-xs outline-none transition-colors"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* ═══ CLEAN BREATHING EXAM BOOK CARDS ═══ */}
+          {bookCards.length === 0 ? (
+            <div
+              className="rounded-2xl border p-10 text-center space-y-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <Bookmark className="w-7 h-7 mx-auto opacity-35" style={{ color: 'var(--accent-text)' }} />
+              <div className="space-y-1">
+                <h3 className="font-serif-display font-semibold text-base">
+                  {onlySaved
+                    ? 'Chưa có bộ đề nào được lưu'
+                    : 'Chưa có bộ đề ở mức lọc này'}
+                </h3>
+                <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text3)' }}>
+                  {onlySaved
+                    ? 'Bấm biểu tượng Lưu ở góc trên thẻ đề để giữ lại những bộ đề bạn đang học.'
+                    : 'Bạn có thể bỏ bộ lọc để xem các đề hiện có hoặc chuyển sang mục Đi chợ Tự lắp đề theo đúng chủ đề mình muốn.'}
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOnlySaved(false);
+                    setAiLevelFilter('all');
+                    setTrackFilter('all');
+                    setSkillFilter('all');
+                    setSearchQuery('');
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/[0.02]"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+                >
+                  Xem tất cả đề hiện có
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShelfMode('builder')}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <ShoppingBasket className="w-3.5 h-3.5" />
+                  Mở Đi chợ Tự lắp đề
                 </button>
               </div>
-            </article>
-          );
-        })}
-      </div>
-      )}
-
-      {bookCards.length > visibleCount && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setVisibleCount((n) => n + 12)}
-            className="px-5 py-2 rounded-xl border text-xs font-bold hover:opacity-85 transition-opacity cursor-pointer"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
-          >
-            Xem thêm đầu sách (còn {bookCards.length - visibleCount} cuốn)
-          </button>
-        </div>
-      )}
-        </>
-      )}
-
-      {/* ═══ MISTAKE NOTEBOOK & RECENT HISTORY ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Mistake Notebook */}
-        <div
-          className="rounded-2xl border p-5 space-y-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-              Sổ tay lỗi sai ({examMistakes.length})
-            </h3>
-          </div>
-          {examMistakes.length === 0 ? (
-            <p className="text-xs py-4 text-center" style={{ color: 'var(--text3)' }}>
-              Chưa có lỗi sai nào được ghi nhận. Hoàn thành 1 đề mẫu để hệ thống tự phân loại lỗ hổng kỹ năng cho bạn!
-            </p>
+            </div>
           ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {(showAllMistakes ? examMistakes : examMistakes.slice(0, 8)).map((m) => (
-                <div
-                  key={m.id}
-                  className="p-3 rounded-2xl border space-y-1 text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold line-clamp-1">
-                      Câu #{m.questionNumber} · {m.examTitle}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => clearExamMistake(m.id)}
-                      aria-label="Đã hiểu lỗi này"
-                      className="p-1 rounded hover:bg-black/5 cursor-pointer shrink-0"
-                      style={{ color: 'var(--text3)' }}
-                      title="Đánh dấu đã khắc phục"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <p style={{ color: 'var(--text2)' }} className="line-clamp-2">
-                    {m.explanationVi}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div className="flex flex-wrap gap-1">
-                      {m.skillTags.map((t) => (
-                        <span
-                          key={t}
-                          className="text-[10px] px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            <div className="space-y-3.5">
+              {bookCards.slice(0, visibleCount).map(({ key, groupName, tests }) => {
+                const selectedId = selectedTestByGroup[key];
+                const paper = tests.find((t) => t.id === selectedId) || tests[0];
+                const isMultiTestBook = tests.length > 1;
+                const isSaved = savedExamSet.has(key);
+                const bookLabel = groupName || paper.title;
+                const lastAttempt = examHistory.find((h) => h.examId === paper.id);
+                const hasKey = paper.questions.some(
+                  (q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer)
+                );
+                const levelText = paper.targetLevel
+                  ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel
+                  : 'Thực chiến';
+
+                return (
+                  <article
+                    key={key}
+                    data-testid="exam-card"
+                    className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      boxShadow: 'var(--shadow-sm)',
+                    }}
+                  >
+                    {/* Cover + Clean Info */}
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
+                      {paper.coverImageUrl ? (
+                        <div
+                          className="w-[78px] h-[106px] sm:w-[86px] sm:h-[116px] rounded-xl shrink-0 border overflow-hidden bg-white p-1 flex items-center justify-center"
+                          style={{ borderColor: 'var(--border)' }}
                         >
-                          {SKILL_TAG_LABELS_VI[t] || t}
-                        </span>
-                      ))}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={paper.coverImageUrl}
+                            alt={groupName || paper.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="w-[78px] h-[106px] sm:w-[86px] sm:h-[116px] rounded-xl shrink-0 p-2.5 flex flex-col justify-between text-white select-none"
+                          style={{ backgroundColor: 'var(--forest-dark)' }}
+                        >
+                          <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
+                            WORDNEST
+                          </span>
+                          <div>
+                            <div className="text-xs font-semibold leading-tight">
+                              {paper.skill === 'listening' ? 'Listening' : 'Reading'}
+                            </div>
+                            <div className="text-[10px] opacity-75">{paper.questions.length} câu</div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex-1 min-w-0 space-y-2">
+                        {/* Quiet Eyebrow + Bookmark */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            data-testid="badge-wordnest-origin"
+                            className="text-[11px] font-semibold tracking-wide"
+                            style={{ color: 'var(--accent-text)' }}
+                          >
+                            WordNest · {levelText}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              data-testid="btn-toggle-save-exam"
+                              onClick={() => handleToggleSaveBook(key, bookLabel)}
+                              className="px-2 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer hover:bg-black/[0.03]"
+                              style={{
+                                color: isSaved ? 'var(--wood)' : 'var(--text3)',
+                              }}
+                              title={isSaved ? 'Bỏ lưu bộ đề này' : 'Lưu bộ đề này'}
+                              aria-pressed={isSaved}
+                            >
+                              {isSaved ? (
+                                <BookmarkCheck className="w-3.5 h-3.5" />
+                              ) : (
+                                <Bookmark className="w-3.5 h-3.5" />
+                              )}
+                              <span>{isSaved ? 'Đã lưu' : 'Lưu'}</span>
+                            </button>
+                            {paper.isCustomPdf && !paper.isLibraryDriveExam && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteCustomExam(paper)}
+                                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                                style={{ color: 'var(--text3)' }}
+                                title="Xóa đề này"
+                                aria-label={`Xóa đề ${paper.title}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Clean Serif Title */}
+                        <h3 className="font-serif-display font-semibold text-base sm:text-lg leading-snug line-clamp-2">
+                          {groupName || paper.title}
+                        </h3>
+
+                        {/* Single Quiet Metadata Line (Zero rainbow pill soup!) */}
+                        <div
+                          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs"
+                          style={{ color: 'var(--text2)' }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
+                            {paper.durationMin} phút · {paper.questions.length} câu
+                          </span>
+                          {paper.audioUrl && <span>· Có audio 4 giọng</span>}
+                          {hasKey && (
+                            <span data-testid="badge-has-key">· Có đáp án &amp; giải thích</span>
+                          )}
+                          {lastAttempt && (
+                            <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>
+                              · Gần nhất: {lastAttempt.scoreLabel}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Clean Neutral Part Switcher (LC / RC or Test 1..N) */}
+                        {isMultiTestBook && (
+                          <div className="pt-1">
+                            <div
+                              className="inline-flex items-center gap-1 p-0.5 rounded-xl border flex-wrap"
+                              style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+                            >
+                              {(() => {
+                                const hasMixedSkills =
+                                  tests.some((x) => x.skill === 'listening') &&
+                                  tests.some((x) => x.skill === 'reading');
+                                const sameTestNum =
+                                  tests.length === 2 &&
+                                  tests[0].testNumber === tests[1].testNumber;
+                                return tests.map((t, idx) => {
+                                  const active = t.id === paper.id;
+                                  const label = hasMixedSkills
+                                    ? sameTestNum
+                                      ? t.skill === 'listening'
+                                        ? 'Listening (LC)'
+                                        : 'Reading (RC)'
+                                      : `Test ${t.testNumber || idx + 1} · ${t.skill === 'listening' ? 'LC' : 'RC'}`
+                                    : `Test ${t.testNumber || idx + 1}`;
+                                  return (
+                                    <button
+                                      key={t.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
+                                      }
+                                      className="px-3 py-1 rounded-[9px] text-xs font-semibold transition-all cursor-pointer"
+                                      style={{
+                                        backgroundColor: active ? 'var(--card)' : 'transparent',
+                                        color: active ? 'var(--text)' : 'var(--text2)',
+                                        boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                                      }}
+                                    >
+                                      {label}
+                                    </button>
+                                  );
+                                });
+                              })()}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    {(() => {
-                      const targetExam = allExams.find((e) => e.id === m.examId);
-                      if (!targetExam) return null;
-                      return (
+
+                    {/* Right Action Area: 1 Clear Primary CTA + 2 Quiet Secondary Buttons */}
+                    <div
+                      className="flex flex-col gap-2 md:w-56 md:shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l md:pl-5"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
+                        className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <GraduationCap className="w-4 h-4 shrink-0" />
+                        <span>Học kèm Cô My</span>
+                      </button>
+
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            setActiveSession({
-                              exam: targetExam,
-                              mode: 'tutor',
-                              questionId: m.questionId,
-                            })
-                          }
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white hover:opacity-90 cursor-pointer shrink-0"
-                          style={{ backgroundColor: persona.accentColor }}
+                          data-testid="btn-card-warmup"
+                          onClick={() => setWarmupExam(paper)}
+                          className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--bg)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text)',
+                          }}
+                          title="Ôn nhanh từ vựng & dạng câu trước khi vào làm bài"
                         >
-                          <GraduationCap className="w-2.5 h-2.5" />
-                          Ôn lại cùng Cô My
+                          <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                          <span>Ôn trước</span>
                         </button>
-                      );
-                    })()}
-                  </div>
-                </div>
-              ))}
-              {examMistakes.length > 8 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllMistakes((v) => !v)}
-                  className="w-full py-1.5 text-[11px] font-semibold rounded-xl border cursor-pointer hover:opacity-80"
-                  style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
-                >
-                  {showAllMistakes ? 'Thu gọn' : `Xem tất cả ${examMistakes.length} lỗi sai`}
-                </button>
-              )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
+                          className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--bg)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text)',
+                          }}
+                        >
+                          <Timer className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text2)' }} />
+                          <span>Thi thử</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
-        </div>
 
-        {/* Recent Exam Attempts */}
-        <div
-          className="rounded-2xl border p-5 space-y-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <h3 className="font-serif-display font-semibold text-base flex items-center gap-2">
-            <BookOpenCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-            Lịch sử luyện đề gần đây ({examHistory.length})
-          </h3>
-          {examHistory.length === 0 ? (
-            <div className="py-4 text-center space-y-2">
-              <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                Chọn 1 bộ Đề Thực Chiến hoặc vào mục Đi chợ Tự lắp đề để bắt đầu luyện cùng {persona.name}!
-              </p>
+          {bookCards.length > visibleCount && (
+            <div className="flex justify-center pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  const firstExam = allExams[0];
-                  if (firstExam) {
-                    setActiveSession({ exam: firstExam, mode: 'tutor' });
-                  } else {
-                    setShelfMode('builder');
-                  }
+                onClick={() => setVisibleCount((n) => n + 12)}
+                className="px-5 py-2 rounded-xl border text-xs font-semibold hover:bg-black/[0.02] transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
               >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                Bắt đầu luyện đề ngay
+                Xem thêm đầu sách (còn {bookCards.length - visibleCount} cuốn)
               </button>
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => (
-                <div
-                  key={att.id}
-                  className="p-3 rounded-2xl border flex items-center justify-between gap-3 text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{att.examTitle}</div>
-                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                      {att.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'} ·{' '}
-                      {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
-                        ? 'Chưa có key tự chấm'
-                        : `${att.correctCount}/${att.totalCount} câu đúng`}
-                    </div>
-                  </div>
-                  <span
-                    className="px-2.5 py-1 rounded-full font-bold shrink-0"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                  >
-                    {att.scoreLabel}
-                  </span>
-                </div>
-              ))}
-              {examHistory.length > 8 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllHistory((v) => !v)}
-                  className="w-full py-1.5 text-[11px] font-semibold rounded-xl border cursor-pointer hover:opacity-80"
-                  style={{ borderColor: 'var(--border)', color: 'var(--accent-text)' }}
-                >
-                  {showAllHistory ? 'Thu gọn' : `Xem tất cả ${examHistory.length} lượt thi`}
-                </button>
-              )}
             </div>
           )}
         </div>
-      </div>
+      )}
 
       {/* Modals */}
       {warmupExam && (

@@ -448,7 +448,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
             style={{
-              backgroundColor: skill === 'speaking' ? '#1E5648' : 'transparent',
+              backgroundColor: skill === 'speaking' ? 'var(--accent)' : 'transparent',
               color: skill === 'speaking' ? '#fff' : 'var(--text2)',
             }}
           >
@@ -463,7 +463,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
             style={{
-              backgroundColor: skill === 'writing' ? '#1E5648' : 'transparent',
+              backgroundColor: skill === 'writing' ? 'var(--accent)' : 'transparent',
               color: skill === 'writing' ? '#fff' : 'var(--text2)',
             }}
           >
@@ -552,7 +552,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 type="button"
                 onClick={() => void toggleSpeakingRecord()}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer transition-transform active:scale-95"
-                style={{ backgroundColor: isRecording ? '#DC2626' : '#1E5648' }}
+                style={{ backgroundColor: isRecording ? '#DC2626' : 'var(--accent)' }}
               >
                 {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                 {isRecording
@@ -723,7 +723,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         playEnglishPrompt(spResult.followUpQuestion);
                       }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
-                      style={{ backgroundColor: '#1E5648' }}
+                      style={{ backgroundColor: 'var(--accent)' }}
                     >
                       <RefreshCw className="w-3 h-3" />
                       Trả lời tiếp
@@ -799,7 +799,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               disabled={wrLoading || essayWordCount < 15}
               onClick={() => void handleEvaluateWriting()}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
-              style={{ backgroundColor: '#1E5648' }}
+              style={{ backgroundColor: 'var(--accent)' }}
             >
               {wrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GraduationCap className="w-4 h-4" />}
               {wrLoading ? 'Cô My đang chấm 4 tiêu chí & sửa từng câu...' : 'Chấm Band & Sửa bài 1-1 cùng Cô My'}

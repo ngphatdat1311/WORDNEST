@@ -1172,7 +1172,7 @@ export function AppShell() {
                       }`}
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--text)' : 'var(--text2)',
+                        color: active ? 'var(--accent-text)' : 'var(--text2)',
                       }}
                     >
                       <span className="flex items-center gap-2.5 truncate">

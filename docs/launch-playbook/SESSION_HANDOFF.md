@@ -6,6 +6,21 @@
 
 ---
 
+## Phiên Tinh Chỉnh App #3 — 26/12/2026 — Đại Tu Toàn Diện Giao Diện 3 Đợt (Học Viên · Trang Giới Thiệu · Cổng Admin)
+- **Nhiệm vụ đã hoàn thành (trọn gói cả 3 đợt):**
+  - [x] **Đợt 1 (Không gian Học viên & Dọn sạch yếu tố kỹ thuật):** Thiết kế lại Bàn học Trang chủ (`HomeView.tsx`) 2 cột thoáng mắt, thanh điều hướng (`AppShell.tsx`) tiếng Việt đời thường, đại tu toàn bộ bố cục **Luyện đề (`ExamView.tsx`)** gọn từ 5 thanh công cụ rối mắt xuống còn 1 tiêu đề + 4 tab gạch chân + 1 hàng lọc gọn + thẻ đề sạch 1 nút chính (`Sổ lỗi & Lịch sử` tách sang tab riêng). Gỡ sạch toàn bộ mục xuất/nhập JSON, Supabase, Ollama, Vault AES-256 khỏi giao diện học viên (`ProgressView.tsx`, `WordlistView.tsx`, `AntigravityConnectionModal.tsx`), chỉ giữ ô **Khóa Gemini cá nhân (Tùy chọn)**.
+  - [x] **Đợt 2 (Bộ trang Giới thiệu · Bảng giá · Hướng dẫn · Đăng nhập mới):** Xây dựng trang `/gioi-thieu` (có khung làm thử đề tương tác bấm A/B/C/D trực tiếp + FAQ đóng mở + hiệu ứng cuộn mượt 60fps), trang `/bang-gia` (4 gói minh bạch + nút gạt 1 tháng / 3 tháng), trang `/huong-dan` (hướng dẫn 3 phút + cách gắn khóa Gemini cá nhân trong 60 giây), nâng cấp màn hình đăng nhập `LoginGate.tsx` 2 cột thoáng mắt, và thêm lối tắt `Giới thiệu · Bảng giá · Hướng dẫn` ở đáy thanh trái ứng dụng.
+  - [x] **Đợt 3 (Cổng Quản trị Admin):** Đại tu `AdminPortalShell.tsx` theo ngôn ngữ vận hành tiếng Việt đời thường cho chủ dự án (3 nhóm menu rõ ràng, 4 thẻ chỉ số gọn, bảng trạng thái vận hành 3 mục + thao tác nhanh + danh sách học viên sạch chữ kỹ thuật; giữ nguyên công cụ JSON/Database & bảo mật 2FA trong khu vực Kỹ thuật & Bảo mật).
+  - [x] **Giữ nguyên bản sắc Theme WordNest gốc + nâng độ dễ nhìn:** Giữ nguyên logo nâu sách–lá gốc, nền kem ấm `#F5F0E6`, chữ nâu đậm `#231D18`, thẻ trắng sạch `#FFFFFF` đổ bóng nhẹ tách lớp rõ nét và nhấn màu nâu gỗ `#8B6F47` (gỡ bỏ toàn bộ màu xanh lá/vàng/xanh dương lộn xộn trước đây).
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **179/179 PASS** · `npm run build`: **PASS 100%**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`) trên 11 màn hình (`/gioi-thieu`, `/bang-gia`, `/huong-dan`, `/`, `/?tab=exam`, Cổng Admin): **0 lỗi console, 0 lỗi trang, 0 tràn ngang, đã soi ảnh chụp thực tế toàn bộ**.
+- **Ghi chú cho phiên kế tiếp:**
+  - Server local không đăng nhập vẫn chạy bằng: `WORDNEST_AUTH_MODE=local_file WORDNEST_D1_WORKER_URL="" WORDNEST_D1_API_SECRET="" WORDNEST_CLOUD_URL="" WORDNEST_DEV_AUTO_LOGIN=1 npm run dev`.
+  - Đã commit & push toàn bộ lên `origin main`.
+
+---
+
 ## Phiên Tinh Chỉnh App #2 — 25/12/2026 (Khuya) — Sửa Cô My Hết Lặp & Khóa Quy Chuẩn Gen Đề Cho Mọi Phiên Sau
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Sửa triệt để lỗi Cô My lặp lại bài giải cũ & câu sáo rỗng Part 1 khi học viên hỏi nối tiếp: tách chế độ **Lượt 1 (giải gọn 3 mục sạch chữ, không chêm tiếng Anh trần)** vs **Lượt 2+ (đối thoại nối tiếp tự nhiên, nhớ 6 lượt gần nhất theo đúng `questionId`, trả lời thẳng 1–3 câu nói & 3–6 dòng chữ, không lặp khung 3 mục)**.

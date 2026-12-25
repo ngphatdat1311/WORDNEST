@@ -190,67 +190,73 @@ export function HomeView() {
         <div className="lg:col-span-8 space-y-6">
           {/* Primary Focus: Exam Room & Custom Builder */}
           <section
-            className="rounded-2xl border p-5 sm:p-6 space-y-4"
+            className="rounded-2xl border overflow-hidden"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
-                  <GraduationCap className="w-4 h-4" />
-                  <span>Phòng luyện đề thực chiến</span>
+            <div className="h-1 w-full" style={{ backgroundColor: 'var(--accent)' }} />
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Phòng luyện đề thực chiến</span>
+                  </div>
+                  <h2 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
+                    Luyện sát cấu trúc đề thi &amp; ôn từ vựng ngay trước khi làm bài
+                  </h2>
+                  <p className="text-xs sm:text-[13px] leading-relaxed max-w-xl" style={{ color: 'var(--text2)' }}>
+                    Chọn làm đề trọn bộ như thi thật, hoặc tự lắp đề theo chủ đề từ vựng và cấu trúc ngữ pháp bạn đang yếu. Có sẵn giải thích chi tiết từng câu và Cô My đồng hành khi cần.
+                  </p>
                 </div>
-                <h2 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
-                  Luyện sát cấu trúc đề thi &amp; ôn từ vựng ngay trước khi làm bài
-                </h2>
-                <p className="text-xs sm:text-[13px] leading-relaxed max-w-xl" style={{ color: 'var(--text2)' }}>
-                  Chọn làm đề trọn bộ như thi thật, hoặc tự lắp đề theo chủ đề từ vựng và cấu trúc ngữ pháp bạn đang yếu. Có sẵn giải thích chi tiết từng câu và Cô My đồng hành khi cần.
-                </p>
               </div>
-            </div>
 
-            {lastExam && (
-              <div
-                className="rounded-xl px-3.5 py-2.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 text-xs"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-              >
-                <span className="truncate" style={{ color: 'var(--text2)' }}>
-                  Bài gần nhất: <strong style={{ color: 'var(--text)' }}>{lastExam.examTitle}</strong>
-                </span>
-                <span className="font-semibold shrink-0 text-[11px] sm:text-xs" style={{ color: 'var(--accent-text)' }}>
-                  {lastExam.scoreLabel}
-                </span>
+              {lastExam && (
+                <div
+                  className="rounded-xl px-3.5 py-2.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <span className="truncate" style={{ color: 'var(--text2)' }}>
+                    Bài gần nhất: <strong style={{ color: 'var(--text)' }}>{lastExam.examTitle}</strong>
+                  </span>
+                  <span className="font-semibold shrink-0 text-[11px] sm:text-xs" style={{ color: 'var(--accent-text)' }}>
+                    {lastExam.scoreLabel}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  data-testid="home-cta-exam"
+                  onClick={() => setActiveTab('exam')}
+                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-92 shadow-xs"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <span>Mở kho đề thi</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="home-cta-market"
+                  onClick={openMarketBuilder}
+                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center gap-2 cursor-pointer transition-colors hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <ShoppingBasket className="w-4 h-4" style={{ color: 'var(--wood)' }} />
+                  <span>Đi chợ tự lắp đề</span>
+                </button>
               </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                data-testid="home-cta-exam"
-                onClick={() => setActiveTab('exam')}
-                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <span>Mở kho đề thi</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                data-testid="home-cta-market"
-                onClick={openMarketBuilder}
-                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center gap-2 cursor-pointer transition-colors hover:opacity-85"
-                style={{
-                  backgroundColor: 'var(--bg)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--text)',
-                }}
-              >
-                <ShoppingBasket className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                <span>Đi chợ tự lắp đề</span>
-              </button>
             </div>
           </section>
 

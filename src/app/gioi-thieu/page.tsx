@@ -2,16 +2,22 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
-  AlertTriangle,
   ArrowRight,
   BookOpen,
   Check,
   GraduationCap,
   Headphones,
   ShoppingBasket,
-  Volume2,
 } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import {
+  FaqAccordion,
+  InteractiveExamPreview,
+  MarketingMotionProvider,
+  Reveal,
+  StaggerCard,
+  StaggerGrid,
+} from '@/components/marketing/MarketingMotion';
 
 export const metadata: Metadata = {
   title: 'WordNest — Học tiếng Anh thực chiến & Luyện đề cùng Cô My',
@@ -57,21 +63,33 @@ const DAILY_STEPS = [
     step: 'Bước 1 · 2 phút',
     title: 'Xem lướt từ vựng & bẫy',
     desc: 'Mở bảng ôn trước khi thi để làm nóng mắt với từ khóa chính của đề.',
+    stripe: 'var(--accent)',
+    badgeBg: 'var(--accent-soft)',
+    badgeText: 'var(--accent-text)',
   },
   {
     step: 'Bước 2 · 10 phút',
     title: 'Làm đề hoặc tự lắp đề',
     desc: 'Chọn đề trọn bộ hoặc tick đúng chủ đề, cấu trúc ngữ pháp muốn rèn.',
+    stripe: 'var(--wood)',
+    badgeBg: 'var(--wood-soft)',
+    badgeText: 'var(--wood)',
   },
   {
     step: 'Bước 3 · 3 phút',
     title: 'Đọc giải thích & hỏi Cô My',
     desc: 'Xem nhanh lý do đúng sai từng câu, hỏi thêm Cô My chỗ còn phân vân.',
+    stripe: 'var(--blue)',
+    badgeBg: 'var(--blue-soft)',
+    badgeText: 'var(--blue-text)',
   },
   {
     step: 'Hôm sau',
     title: 'Ôn lại đúng từ sắp quên',
     desc: 'Sổ từ tự nhắc lịch ôn nhẹ nhàng mỗi ngày để nhớ bền tới ngày thi.',
+    stripe: 'var(--green)',
+    badgeBg: 'var(--green-soft)',
+    badgeText: 'var(--green-text)',
   },
 ];
 
@@ -96,384 +114,311 @@ const FAQS = [
 
 export default function LandingPage() {
   return (
-    <div
-      className="min-h-dvh flex flex-col"
-      style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
-      data-testid="landing-page"
-    >
-      <MarketingHeader />
+    <MarketingMotionProvider>
+      <div
+        className="min-h-dvh flex flex-col"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+        data-testid="landing-page"
+      >
+        <MarketingHeader />
 
-      <main className="flex-1">
-        {/* ═══ HERO SECTION (Warm Editorial 2-Column) ═══ */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-14 sm:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-medium"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text2)',
-                }}
-              >
-                <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                <span>Dành cho người tự học TOEIC &amp; IELTS tại Việt Nam</span>
-              </div>
-
-              <h1 className="font-serif-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.15]">
-                Học từ vựng đi thẳng vào phòng thi — không rời rạc, không học vẹt.
-              </h1>
-
-              <p
-                className="text-sm sm:text-base leading-relaxed max-w-xl"
-                style={{ color: 'var(--text2)' }}
-              >
-                WordNest kết nối Sổ từ vựng, Nghe chép video, Kho Đề Thực Chiến và Gia sư Cô My trong một bàn học duy nhất. Mở lên là biết hôm nay cần ôn gì và sửa đúng lỗi hay mắc.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/"
-                  className="px-5 py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <span>Bắt đầu học miễn phí</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/bang-gia"
-                  className="px-5 py-3 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-colors hover:opacity-85"
+        <main className="flex-1">
+          {/* ═══ HERO SECTION (Oxford Forest + Warm Paper + Live Interactive Demo) ═══ */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-14 sm:pb-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <Reveal className="lg:col-span-6 space-y-6" y={16}>
+                <div
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold"
                   style={{
                     backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--text)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
                   }}
                 >
-                  <span>Xem các gói học</span>
-                </Link>
-              </div>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Dành cho người tự học TOEIC &amp; IELTS tại Việt Nam</span>
+                </div>
 
-              <div
-                className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"
-                style={{ color: 'var(--text3)' }}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green)' }} />
-                  Chạy trực tiếp trên Web &amp; Điện thoại
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green)' }} />
-                  Lưu tiến độ tự động theo tài khoản
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green)' }} />
-                  Không cần cài đặt phức tạp
-                </span>
-              </div>
-            </div>
+                <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
+                  Học từ vựng đi thẳng vào phòng thi — không rời rạc, không học vẹt.
+                </h1>
 
-            {/* Right: Tactile Real Exam Desk Preview (Zero fake holograms) */}
-            <div className="lg:col-span-6">
-              <div
-                className="rounded-3xl border p-5 sm:p-6 space-y-4"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  boxShadow: 'var(--shadow)',
-                }}
-              >
-                <div
-                  className="flex items-center justify-between pb-3 border-b text-xs"
-                  style={{ borderColor: 'var(--border)' }}
+                <p
+                  className="text-sm sm:text-base leading-relaxed max-w-xl"
+                  style={{ color: 'var(--text2)' }}
                 >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="px-2.5 py-0.5 rounded-md font-semibold text-[11px]"
-                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                    >
-                      ĐI CHỢ · TỰ LẮP ĐỀ
-                    </span>
-                    <span className="font-medium" style={{ color: 'var(--text2)' }}>
-                      Xây dựng &amp; Kỹ thuật
-                    </span>
-                  </div>
-                  <span className="font-medium tabular-nums" style={{ color: 'var(--text3)' }}>
-                    Câu 1 / 15
-                  </span>
-                </div>
-
-                {/* Mock Exam Question */}
-                <div className="space-y-3">
-                  <p className="font-serif-display text-[15px] sm:text-base leading-relaxed">
-                    <strong>1.</strong> The newly installed solar panels operate much more{' '}
-                    <span
-                      className="inline-block px-2 py-0.5 rounded border-b-2 font-sans text-xs font-semibold"
-                      style={{
-                        backgroundColor: 'var(--green-soft)',
-                        borderColor: 'var(--green)',
-                        color: 'var(--green-text)',
-                      }}
-                    >
-                      efficiently
-                    </span>{' '}
-                    than the older units did.
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {[
-                      { l: 'A', t: 'efficient', ok: false },
-                      { l: 'B', t: 'efficiency', ok: false },
-                      { l: 'C', t: 'efficiently', ok: true },
-                      { l: 'D', t: 'efficiencies', ok: false },
-                    ].map((opt) => (
-                      <div
-                        key={opt.l}
-                        className="px-3 py-2 rounded-xl border flex items-center gap-2 font-medium"
-                        style={{
-                          backgroundColor: opt.ok ? 'var(--green-soft)' : 'var(--bg)',
-                          borderColor: opt.ok ? 'var(--green)' : 'var(--border)',
-                          color: opt.ok ? 'var(--green-text)' : 'var(--text2)',
-                        }}
-                      >
-                        <span className="font-bold">{opt.l}</span>
-                        <span>{opt.t}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Trap Warning Box */}
-                <div
-                  className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2"
-                  style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
-                >
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Bẫy hay gặp:</strong> Nhiều bạn thấy <em>more ___ than</em> liền chọn tính từ <em>efficient</em>, nhưng động từ phía trước là <em>operate</em> (động từ thường) nên phải dùng trạng từ <em>efficiently</em>.
-                  </span>
-                </div>
-
-                {/* Calm Cô My Voice Bubble */}
-                <div
-                  className="rounded-2xl border p-3.5 flex items-start gap-3"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white text-xs font-semibold"
-                    style={{ backgroundColor: '#1E5648' }}
-                  >
-                    My
-                  </div>
-                  <div className="space-y-1 text-xs leading-relaxed min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold" style={{ color: 'var(--teal-text)' }}>
-                        Cô My · Gia sư kèm 1-1
-                      </span>
-                      <span
-                        className="inline-flex items-center gap-1 text-[11px]"
-                        style={{ color: 'var(--text3)' }}
-                      >
-                        <Volume2 className="w-3 h-3" />
-                        Giọng đọc tự nhiên
-                      </span>
-                    </div>
-                    <p style={{ color: 'var(--text2)' }}>
-                      “Chỉ cần nhìn động từ chính trong câu là <em>operate</em> — bổ nghĩa cho hành động thì chọn đuôi <em>-ly</em> ngay, không bị lừa bởi chữ <em>more</em> phía trước.”
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══ 3 CORE PILLARS (Numbered Editorial Rows) ═══ */}
-        <section
-          className="border-y py-16 sm:py-20"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            <div className="max-w-2xl space-y-2">
-              <p
-                className="text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--accent-text)' }}
-              >
-                Cách WordNest giúp bạn tiến bộ thật
-              </p>
-              <h2 className="font-serif-display text-2xl sm:text-4xl font-semibold leading-tight">
-                Mọi bước tự học nối liền thành một vòng tròn khép kín
-              </h2>
-            </div>
-
-            <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-              {PILLARS.map((item) => (
-                <div
-                  key={item.num}
-                  className="py-8 first:pt-2 last:pb-0 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  <div className="lg:col-span-1">
-                    <span
-                      className="font-serif-display text-2xl font-semibold tabular-nums"
-                      style={{ color: 'var(--accent-text)' }}
-                    >
-                      {item.num}
-                    </span>
-                  </div>
-                  <div className="lg:col-span-6 space-y-2">
-                    <h3 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      {item.body}
-                    </p>
-                  </div>
-                  <ul className="lg:col-span-5 space-y-2.5 lg:pl-6 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
-                    {item.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2.5">
-                        <Check
-                          className="w-4 h-4 shrink-0 mt-0.5"
-                          style={{ color: 'var(--green)' }}
-                        />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══ 15-MINUTE DAILY RHYTHM ═══ */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
-          <div className="max-w-2xl space-y-2">
-            <p
-              className="text-xs font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--accent-text)' }}
-            >
-              Nhịp học nhẹ nhàng mỗi ngày
-            </p>
-            <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">
-              Chỉ cần 15 phút đều đặn, không áp lực nhồi nhét
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {DAILY_STEPS.map((s) => (
-              <div
-                key={s.step}
-                className="rounded-2xl border p-5 space-y-2"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
-                  {s.step}
-                </div>
-                <h3 className="font-serif-display text-lg font-semibold">{s.title}</h3>
-                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {s.desc}
+                  WordNest kết nối Sổ từ vựng, Nghe chép video, Kho Đề Thực Chiến và Gia sư Cô My trong một bàn học duy nhất. Mở lên là biết hôm nay cần ôn gì và sửa đúng lỗi hay mắc.
                 </p>
-              </div>
-            ))}
-          </div>
-        </section>
 
-        {/* ═══ WHO IT'S FOR ═══ */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20">
-          <div
-            className="rounded-3xl border p-6 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-6"
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/"
+                    className="group px-6 py-3.5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <span>Bắt đầu học miễn phí</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                  <Link
+                    href="/bang-gia"
+                    className="px-6 py-3.5 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-all hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--text)',
+                      boxShadow: 'var(--shadow-sm)',
+                    }}
+                  >
+                    <span>Xem các gói học</span>
+                  </Link>
+                </div>
+
+                <div
+                  className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
+                  style={{ color: 'var(--text2)' }}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    Chạy trực tiếp trên Web &amp; Điện thoại
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    Lưu tiến độ tự động theo tài khoản
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    Không cần cài đặt phức tạp
+                  </span>
+                </div>
+              </Reveal>
+
+              {/* Right: Live Clickable Exam Desk Demo */}
+              <div className="lg:col-span-6">
+                <InteractiveExamPreview />
+              </div>
+            </div>
+          </section>
+
+          {/* ═══ 3 CORE PILLARS (Crisp White Editorial Band) ═══ */}
+          <section
+            className="border-y py-16 sm:py-20"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            {[
-              {
-                icon: GraduationCap,
-                title: 'Sinh viên cần bằng ra trường',
-                desc: 'Mục tiêu TOEIC 450–650+ hoặc IELTS học thuật, cần lộ trình gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
-              },
-              {
-                icon: Headphones,
-                title: 'Người đi làm bận rộn',
-                desc: 'Tranh thủ 15–20 phút buổi tối nghe chép video, ôn thẻ từ và làm bài luyện ngắn ngay trên điện thoại.',
-              },
-              {
-                icon: ShoppingBasket,
-                title: 'CLB Tiếng Anh & lớp học nhóm',
-                desc: 'Tổ chức thi thử đồng bộ cho 20–100 thành viên, theo dõi tiến độ từng bạn với mức chi phí sinh viên.',
-              },
-            ].map((aud) => {
-              const Icon = aud.icon;
-              return (
-                <div key={aud.title} className="space-y-2.5">
-                  <Icon className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
-                  <h3 className="font-serif-display text-lg font-semibold">{aud.title}</h3>
-                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    {aud.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ═══ FAQ SECTION ═══ */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6">
-          <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-center">
-            Câu hỏi thường gặp
-          </h2>
-          <div className="space-y-3">
-            {FAQS.map((item) => (
-              <div
-                key={item.q}
-                className="rounded-2xl border p-5 space-y-1.5"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <h3 className="text-sm sm:text-base font-semibold">{item.q}</h3>
-                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {item.a}
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <Reveal className="max-w-2xl space-y-2">
+                <p
+                  className="text-xs font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: 'var(--wood)' }}
+                >
+                  Cách WordNest giúp bạn tiến bộ thật
                 </p>
-              </div>
-            ))}
-          </div>
-        </section>
+                <h2 className="font-serif-display text-2xl sm:text-4xl font-bold leading-tight">
+                  Mọi bước tự học nối liền thành một vòng tròn khép kín
+                </h2>
+              </Reveal>
 
-        {/* ═══ CALM BOTTOM CTA ═══ */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div
-            className="rounded-3xl border p-8 sm:p-10 text-center space-y-4"
-            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)' }}
-          >
-            <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">
-              Bắt đầu buổi học đầu tiên của bạn hôm nay
-            </h2>
-            <p className="text-xs sm:text-sm max-w-lg mx-auto leading-relaxed" style={{ color: 'var(--text2)' }}>
-              Mở phòng học miễn phí ngay trên trình duyệt — thử bảng ôn từ vựng trước khi thi và lắp một bộ đề ngắn đúng chủ đề bạn thích.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Link
-                href="/"
-                className="px-5 py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent)' }}
+              <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                {PILLARS.map((item, idx) => (
+                  <Reveal
+                    key={item.num}
+                    delay={idx * 0.06}
+                    className="py-8 first:pt-2 last:pb-0 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                  >
+                    <div className="lg:col-span-1">
+                      <span
+                        className="inline-flex items-center justify-center w-11 h-11 rounded-2xl font-serif-display text-lg font-bold tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--wood-soft)',
+                          color: 'var(--wood)',
+                        }}
+                      >
+                        {item.num}
+                      </span>
+                    </div>
+                    <div className="lg:col-span-6 space-y-2">
+                      <h3 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        {item.body}
+                      </p>
+                    </div>
+                    <ul
+                      className="lg:col-span-5 space-y-2.5 lg:pl-6 text-xs sm:text-sm"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      {item.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2.5">
+                          <Check
+                            className="w-4 h-4 shrink-0 mt-0.5"
+                            style={{ color: 'var(--accent)' }}
+                          />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Reveal>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══ 15-MINUTE DAILY RHYTHM (Warm Paper + Lifted White Cards) ═══ */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
+            <Reveal className="max-w-2xl space-y-2">
+              <p
+                className="text-xs font-semibold uppercase tracking-[0.14em]"
+                style={{ color: 'var(--accent-text)' }}
               >
-                <span>Vào phòng học ngay</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/huong-dan"
-                className="px-5 py-3 rounded-xl text-sm font-semibold border hover:opacity-85"
+                Nhịp học nhẹ nhàng mỗi ngày
+              </p>
+              <h2 className="font-serif-display text-2xl sm:text-3xl font-bold">
+                Chỉ cần 15 phút đều đặn, không áp lực nhồi nhét
+              </h2>
+            </Reveal>
+
+            <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {DAILY_STEPS.map((s) => (
+                <StaggerCard
+                  key={s.step}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col shadow-xs"
+                >
+                  <div className="h-1 w-full" style={{ backgroundColor: s.stripe }} />
+                  <div className="p-5 space-y-2.5 flex-1">
+                    <span
+                      className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{ backgroundColor: s.badgeBg, color: s.badgeText }}
+                    >
+                      {s.step}
+                    </span>
+                    <h3 className="font-serif-display text-lg font-semibold">{s.title}</h3>
+                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      {s.desc}
+                    </p>
+                  </div>
+                </StaggerCard>
+              ))}
+            </StaggerGrid>
+          </section>
+
+          {/* ═══ WHO IT'S FOR ═══ */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20">
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[
+                {
+                  icon: GraduationCap,
+                  bg: 'var(--accent-soft)',
+                  fg: 'var(--accent-text)',
+                  title: 'Sinh viên cần bằng ra trường',
+                  desc: 'Mục tiêu TOEIC 450–650+ hoặc IELTS học thuật, cần lộ trình gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
+                },
+                {
+                  icon: Headphones,
+                  bg: 'var(--wood-soft)',
+                  fg: 'var(--wood)',
+                  title: 'Người đi làm bận rộn',
+                  desc: 'Tranh thủ 15–20 phút buổi tối nghe chép video, ôn thẻ từ và làm bài luyện ngắn ngay trên điện thoại.',
+                },
+                {
+                  icon: ShoppingBasket,
+                  bg: 'var(--blue-soft)',
+                  fg: 'var(--blue-text)',
+                  title: 'CLB Tiếng Anh & lớp học nhóm',
+                  desc: 'Tổ chức thi thử đồng bộ cho 20–100 thành viên, theo dõi tiến độ từng bạn với mức chi phí sinh viên.',
+                },
+              ].map((aud) => {
+                const Icon = aud.icon;
+                return (
+                  <StaggerCard
+                    key={aud.title}
+                    className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 shadow-xs"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center mb-3.5"
+                      style={{ backgroundColor: aud.bg, color: aud.fg }}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-serif-display text-lg font-semibold">{aud.title}</h3>
+                    <p className="mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      {aud.desc}
+                    </p>
+                  </StaggerCard>
+                );
+              })}
+            </StaggerGrid>
+          </section>
+
+          {/* ═══ FAQ ACCORDION SECTION ═══ */}
+          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6">
+            <Reveal className="text-center space-y-2">
+              <p
+                className="text-xs font-semibold uppercase tracking-[0.14em]"
+                style={{ color: 'var(--wood)' }}
+              >
+                Giải đáp nhanh
+              </p>
+              <h2 className="font-serif-display text-2xl sm:text-3xl font-bold">
+                Câu hỏi thường gặp
+              </h2>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <FaqAccordion items={FAQS} />
+            </Reveal>
+          </section>
+
+          {/* ═══ HIGH-CONTRAST OXFORD FOREST BOTTOM CTA ═══ */}
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Reveal>
+              <div
+                className="rounded-3xl border p-8 sm:p-12 text-center space-y-5"
                 style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--text)',
+                  backgroundColor: 'var(--forest-dark)',
+                  borderColor: 'var(--forest-dark-border)',
+                  color: '#FFFFFF',
+                  boxShadow: 'var(--shadow-lg)',
                 }}
               >
-                Xem hướng dẫn 3 phút
-              </Link>
-            </div>
-          </div>
-        </section>
-      </main>
+                <div
+                  className="text-xs font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: '#DFC39B' }}
+                >
+                  Miễn phí trải nghiệm ngay hôm nay
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-4xl font-bold text-white">
+                  Bắt đầu buổi học đầu tiên của bạn hôm nay
+                </h2>
+                <p className="text-xs sm:text-sm max-w-lg mx-auto leading-relaxed" style={{ color: '#DDD3C5' }}>
+                  Mở phòng học miễn phí ngay trên trình duyệt — thử bảng ôn từ vựng trước khi thi và lắp một bộ đề ngắn đúng chủ đề bạn thích.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Link
+                    href="/"
+                    className="group px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-transform hover:-translate-y-0.5"
+                    style={{ backgroundColor: '#FFFFFF', color: '#2C241C' }}
+                  >
+                    <span>Vào phòng học ngay</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                  <Link
+                    href="/huong-dan"
+                    className="px-6 py-3 rounded-xl text-sm font-semibold border transition-colors hover:bg-white/10"
+                    style={{
+                      backgroundColor: 'transparent',
+                      borderColor: 'rgba(255,255,255,0.28)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    Xem hướng dẫn 3 phút
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          </section>
+        </main>
 
-      <MarketingFooter />
-    </div>
+        <MarketingFooter />
+      </div>
+    </MarketingMotionProvider>
   );
 }

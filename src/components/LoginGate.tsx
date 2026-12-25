@@ -255,11 +255,17 @@ export function LoginGate({
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-5xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
       >
-        {/* Left Editorial Column (Desktop) */}
-        <div className="hidden lg:block lg:col-span-6 space-y-6 pr-4">
+        {/* Left Editorial Column (Desktop — Airy Eucalyptus Mist Panel) */}
+        <div
+          className="hidden lg:block lg:col-span-6 rounded-3xl border p-8 xl:p-10 space-y-6"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--border2)',
+          }}
+        >
           <div
-            className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-            style={{ color: 'var(--accent-text)' }}
+            className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em]"
+            style={{ backgroundColor: 'var(--card)', color: 'var(--accent-text)' }}
           >
             Không gian tự học tiếng Anh thực chiến
           </div>
@@ -276,8 +282,8 @@ export function LoginGate({
               'Cô My giải thích thẳng trọng tâm, nhớ mạch câu hỏi của bạn',
               'Tự động lưu Sổ từ, lịch sử điểm số và chuỗi ngày học',
             ].map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text2)' }}>
-                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--green)' }} />
+              <li key={point} className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text)' }}>
+                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
                 <span>{point}</span>
               </li>
             ))}
@@ -285,7 +291,7 @@ export function LoginGate({
 
           <div
             className="pt-4 border-t flex items-center gap-4 text-xs font-medium"
-            style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+            style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
           >
             <span>Chưa có tài khoản?</span>
             <Link href="/bang-gia" className="font-semibold hover:underline" style={{ color: 'var(--accent-text)' }}>

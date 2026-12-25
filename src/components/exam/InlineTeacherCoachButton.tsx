@@ -254,7 +254,7 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
                     disabled={loading || !sentenceDraft.trim()}
                     aria-label="Gửi câu nhờ Cô My sửa"
                     className="h-8 w-8 rounded-xl text-white inline-flex items-center justify-center disabled:opacity-45 cursor-pointer shrink-0"
-                    style={{ backgroundColor: '#1E5648' }}
+                    style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>

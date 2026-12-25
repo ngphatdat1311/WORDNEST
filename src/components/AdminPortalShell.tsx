@@ -2,17 +2,14 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
   Bell,
-  BookOpen,
   Check,
   CheckCircle2,
   Clock,
   Cloud,
   Copy,
-  Cpu,
   Database,
   Download,
   ExternalLink,
@@ -118,32 +115,32 @@ interface AdminPortalShellProps {
 
 const SECTION_META: Record<AdminSection, { title: string; subtitle: string }> = {
   overview: {
-    title: 'Bảng điều khiển',
-    subtitle: 'Giám sát tổng quan hệ thống, sức khỏe dịch vụ và hoạt động học viên',
+    title: 'Tổng quan vận hành',
+    subtitle: 'Tình hình học viên, trạng thái dịch vụ và các việc cần chú ý hôm nay',
   },
   telemetry: {
-    title: 'Thống kê AI & Database',
-    subtitle: 'Theo dõi lượng Token Gemini tiêu thụ và tốc độ tăng trưởng dung lượng lưu trữ',
+    title: 'Lưu lượng & Dung lượng',
+    subtitle: 'Theo dõi mức sử dụng Cô My theo ngày và dung lượng lưu trữ của hệ thống',
   },
   users: {
-    title: 'Quản lý tài khoản',
-    subtitle: 'Cấp mới, chỉnh sửa thông tin, phân quyền, đổi mật khẩu, khóa và quản lý dữ liệu người dùng',
+    title: 'Học viên & Tài khoản',
+    subtitle: 'Cấp mới, chỉnh sửa thông tin, phân quyền, đổi mật khẩu hoặc tạm khóa tài khoản',
   },
   database: {
-    title: 'Dữ liệu & Sao lưu',
+    title: 'Dữ liệu & Sao lưu JSON',
     subtitle: 'Xem trực tiếp, chỉnh sửa JSON, nhập/xuất hoặc đặt lại dữ liệu của từng tài khoản',
   },
   ai_keys: {
-    title: 'Cụm Gemini AI Keys',
-    subtitle: 'Quản lý kho API Key dùng chung, kiểm tra độ trễ trực tiếp và xoay vòng tự động',
+    title: 'Khóa Gemini dùng chung',
+    subtitle: 'Quản lý danh sách khóa Gemini phục vụ học viên, kiểm tra tốc độ và xoay vòng tự động',
   },
   prompts: {
-    title: 'Prompt Gen Đề AI',
-    subtitle: 'Tạo nhanh prompt chuẩn 5 đợt theo 4 mức Level TOEIC để copy dán sang Antigravity',
+    title: 'Mẫu biên soạn đề thi',
+    subtitle: 'Tạo nhanh mẫu yêu cầu soạn Đề Thực Chiến chuẩn 5 bước theo 4 mức trình độ',
   },
   system: {
-    title: 'Cài đặt hệ thống',
-    subtitle: 'Bảo mật 2FA Admin, kết nối Cloudflare D1, thông tin máy chủ và nhật ký vận hành',
+    title: 'Hệ thống & Nhật ký',
+    subtitle: 'Bảo mật 2 lớp Admin, thông số kỹ thuật máy chủ và lịch sử thao tác quản trị',
   },
 };
 
@@ -795,12 +792,18 @@ npx wrangler deploy`;
     }>;
   }> = [
     {
-      title: 'Tổng quan',
+      title: 'Vận hành hằng ngày',
       items: [
-        { id: 'overview', label: 'Bảng điều khiển', icon: LayoutDashboard },
+        { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+        {
+          id: 'users',
+          label: 'Học viên & Tài khoản',
+          icon: Users,
+          badge: overview ? String(overview.totals.totalUsers) : undefined,
+        },
         {
           id: 'telemetry',
-          label: 'Thống kê AI & DB',
+          label: 'Lưu lượng & Dung lượng',
           icon: BarChart3,
           badge:
             telemetry?.dailyQuota?.alerts && telemetry.dailyQuota.alerts.length > 0
@@ -810,32 +813,23 @@ npx wrangler deploy`;
       ],
     },
     {
-      title: 'Người dùng & Dữ liệu',
-      items: [
-        {
-          id: 'users',
-          label: 'Quản lý tài khoản',
-          icon: Users,
-          badge: overview ? String(overview.totals.totalUsers) : undefined,
-        },
-        { id: 'database', label: 'Dữ liệu & Sao lưu', icon: FileJson },
-      ],
-    },
-    {
-      title: 'Trí tuệ nhân tạo',
+      title: 'Nội dung & Cô My',
       items: [
         {
           id: 'ai_keys',
-          label: 'Cụm Gemini AI Keys',
-          icon: Sparkles,
+          label: 'Khóa Gemini dùng chung',
+          icon: KeyRound,
           badge: String(aiKeys.length),
         },
-        { id: 'prompts', label: 'Prompt Gen Đề AI', icon: Wand2 },
+        { id: 'prompts', label: 'Mẫu biên soạn đề thi', icon: Wand2 },
       ],
     },
     {
-      title: 'Hệ thống',
-      items: [{ id: 'system', label: 'Cài đặt hệ thống', icon: Settings }],
+      title: 'Kỹ thuật & Bảo mật',
+      items: [
+        { id: 'database', label: 'Dữ liệu & Sao lưu JSON', icon: FileJson },
+        { id: 'system', label: 'Hệ thống & Nhật ký', icon: Settings },
+      ],
     },
   ];
 
@@ -882,30 +876,10 @@ npx wrangler deploy`;
           </svg>
           <div className="min-w-0">
             <div className="font-serif-display font-bold text-base leading-none truncate">
-              WordNest Admin
+              WordNest
             </div>
-            <div className="mt-1">
-              <span
-                data-testid="admin-storage-badge"
-                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{
-                  backgroundColor:
-                    overview?.storageMode === 'cloudflare_d1'
-                      ? 'rgba(22,163,74,0.12)'
-                      : 'var(--bg2)',
-                  color: overview?.storageMode === 'cloudflare_d1' ? '#15803D' : 'var(--text2)',
-                }}
-              >
-                {overview?.storageMode === 'cloudflare_d1' ? (
-                  <>
-                    <Cloud className="w-2.5 h-2.5" /> Cloudflare D1
-                  </>
-                ) : (
-                  <>
-                    <HardDrive className="w-2.5 h-2.5" /> Local DB
-                  </>
-                )}
-              </span>
+            <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
+              Cổng quản trị
             </div>
           </div>
         </button>
@@ -944,10 +918,10 @@ npx wrangler deploy`;
                     data-testid={`admin-nav-${item.id}`}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => selectSection(item.id)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-colors cursor-pointer"
                     style={{
                       backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                      color: active ? 'var(--accent)' : 'var(--text2)',
+                      color: active ? 'var(--accent-text)' : 'var(--text2)',
                       fontWeight: active ? 600 : 500,
                     }}
                   >
@@ -957,10 +931,10 @@ npx wrangler deploy`;
                     </span>
                     {item.badge !== undefined && (
                       <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                        className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
                         style={{
-                          backgroundColor: active ? 'var(--accent)' : 'var(--bg2)',
-                          color: active ? '#fff' : 'var(--text3)',
+                          backgroundColor: active ? 'var(--card)' : 'var(--bg2)',
+                          color: active ? 'var(--accent-text)' : 'var(--text3)',
                         }}
                       >
                         {item.badge}
@@ -1278,10 +1252,10 @@ npx wrangler deploy`;
               </div>
             )}
 
-          {/* ═══ SECTION 1: OVERVIEW & LIVE DIAGNOSTICS ═══ */}
+          {/* ═══ SECTION 1: EXECUTIVE OPERATIONS OVERVIEW ═══ */}
           {section === 'overview' && (
-            <div className="space-y-5">
-              {/* Top 4 KPI Cards */}
+            <div className="space-y-6">
+              {/* Top 4 Calm Metric Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {[
                   {
@@ -1289,33 +1263,33 @@ npx wrangler deploy`;
                     value: overview
                       ? `${learners.filter((u) => !u.disabled).length}/${learners.length}`
                       : '—',
-                    sub: `${admins.length} Admin · ${overview?.totals.totalUsers ?? 0} tổng tài khoản`,
+                    sub: `${admins.length} Quản trị · ${overview?.totals.totalUsers ?? 0} tổng tài khoản`,
                     icon: Users,
                     onClick: () => selectSection('users'),
                   },
                   {
-                    label: 'Cụm Gemini Pro AI',
-                    value: `${aiKeys.filter((k) => k.enabled && k.lastStatus === 'ok').length}/${aiKeys.length} Key`,
-                    sub: health?.ai.serverGeminiConfigured ? 'Đang xoay vòng tự động' : 'Chưa có Key hoạt động',
-                    icon: Sparkles,
+                    label: 'Khóa Cô My sẵn sàng',
+                    value: `${health?.ai.healthyKeys ?? health?.ai.enabledKeys ?? aiKeys.filter((k) => k.enabled).length}/${health?.ai.totalKeys ?? aiKeys.length}`,
+                    sub: health?.ai.serverGeminiConfigured ? 'Đang tự động xoay vòng' : 'Chưa có khóa hoạt động',
+                    icon: KeyRound,
                     onClick: () => selectSection('ai_keys'),
                   },
                   {
-                    label: 'Kho đề & Dữ liệu học',
-                    value: health ? `${health.catalog.totalExams} bộ đề` : '—',
+                    label: 'Kho đề & Bài đã học',
+                    value: health ? `${health.catalog.totalExams} đề` : '—',
                     sub: overview
-                      ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ · ${overview.totals.totalExams} lượt thi`
-                      : 'Đang kiểm tra...',
+                      ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ đã lưu · ${overview.totals.totalExams} lượt thi`
+                      : 'Đang tải...',
                     icon: GraduationCap,
                     onClick: () => selectSection('database'),
                   },
                   {
-                    label: 'Dung lượng Database',
+                    label: 'Dung lượng dữ liệu',
                     value: overview ? formatBytes(overview.totals.totalBytes) : '—',
                     sub:
                       overview?.storageMode === 'cloudflare_d1'
-                        ? `Cloudflare D1${health?.d1Status.latencyMs ? ` · ${health.d1Status.latencyMs}ms` : ''}`
-                        : 'Local JSON DB',
+                        ? 'Đồng bộ đám mây'
+                        : 'Lưu trữ trên máy',
                     icon: Database,
                     onClick: () => selectSection('telemetry'),
                   },
@@ -1326,24 +1300,23 @@ npx wrangler deploy`;
                       key={card.label}
                       type="button"
                       onClick={card.onClick}
-                      className="rounded-2xl border p-4 text-left transition-all hover:shadow-sm cursor-pointer"
-                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                      className="rounded-2xl border p-4 sm:p-5 text-left transition-all hover:shadow-sm cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        boxShadow: 'var(--shadow-sm)',
+                      }}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <span className="text-xs font-medium" style={{ color: 'var(--text2)' }}>
                           {card.label}
                         </span>
-                        <div
-                          className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                        </div>
+                        <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
                       </div>
-                      <div className="font-serif-display text-xl sm:text-2xl font-bold tabular-nums">
+                      <div className="font-serif-display text-2xl sm:text-[28px] font-bold tabular-nums leading-tight">
                         {card.value}
                       </div>
-                      <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
+                      <div className="text-[11px] mt-1.5 truncate" style={{ color: 'var(--text3)' }}>
                         {card.sub}
                       </div>
                     </button>
@@ -1351,102 +1324,174 @@ npx wrangler deploy`;
                 })}
               </div>
 
-              {/* Live System Health + Quick Shortcuts */}
-              <div
-                className="rounded-2xl border p-4 sm:p-5 space-y-4"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="font-semibold text-sm inline-flex items-center gap-2">
-                    <Activity className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                    Sức khỏe hệ thống (Live Diagnostics)
-                  </h2>
-                  <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                    Cập nhật lúc: {formatDateTime(health?.checkedAt || null)}
-                  </span>
+              {/* Clean Service Status & Quick Actions Strip */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Status Overview (3 clean human-readable checks) */}
+                <div
+                  className="lg:col-span-7 rounded-2xl border p-5 space-y-4"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h2 className="font-serif-display font-semibold text-base">
+                      Trạng thái vận hành
+                    </h2>
+                    <span
+                      data-testid="admin-storage-badge"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor:
+                          overview?.storageMode === 'cloudflare_d1'
+                            ? 'var(--green-soft)'
+                            : 'var(--bg2)',
+                        color:
+                          overview?.storageMode === 'cloudflare_d1'
+                            ? 'var(--green-text)'
+                            : 'var(--text2)',
+                      }}
+                    >
+                      {overview?.storageMode === 'cloudflare_d1' ? (
+                        <>
+                          <Cloud className="w-3 h-3" /> Đám mây (Cloudflare D1)
+                        </>
+                      ) : (
+                        <>
+                          <HardDrive className="w-3 h-3" /> Máy cục bộ (Local DB)
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    {[
+                      {
+                        title: 'Lưu trữ dữ liệu học viên',
+                        ok:
+                          health?.storageMode === 'cloudflare_d1'
+                            ? Boolean(health.d1Status.reachable)
+                            : Boolean(health),
+                        status:
+                          health?.storageMode === 'cloudflare_d1'
+                            ? health.d1Status.detail
+                            : 'Đang lưu trữ ổn định',
+                      },
+                      {
+                        title: 'Hệ thống Gia sư Cô My',
+                        ok: Boolean(health?.ai.serverGeminiConfigured),
+                        status:
+                          health?.ai.totalKeys && health.ai.totalKeys > 0
+                            ? `${health.ai.healthyKeys ?? health.ai.enabledKeys}/${health.ai.totalKeys} khóa sẵn sàng phục vụ`
+                            : health?.ai.serverGeminiConfigured
+                              ? 'Đang hoạt động bình thường'
+                              : 'Chưa gắn khóa dùng chung',
+                      },
+                      {
+                        title: 'Kho đề thi & Đáp án',
+                        ok: Boolean(health && health.catalog.latexExams === health.catalog.totalExams),
+                        status: health
+                          ? `Bản kho đề v${health.catalog.version} · ${health.catalog.keyedExams}/${health.catalog.totalExams} đề có đáp án`
+                          : 'Đang kiểm tra...',
+                      },
+                    ].map((row) => (
+                      <div
+                        key={row.title}
+                        className="py-3 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-medium">{row.title}</div>
+                          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                            {row.status}
+                          </div>
+                        </div>
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0"
+                          style={{
+                            backgroundColor: row.ok ? 'var(--green-soft)' : 'var(--amber-soft)',
+                            color: row.ok ? 'var(--green-text)' : 'var(--amber-text)',
+                          }}
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          {row.ok ? 'Ổn định' : 'Cần xem'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {[
-                    {
-                      title: 'Database chung',
-                      ok:
-                        health?.storageMode === 'cloudflare_d1'
-                          ? Boolean(health.d1Status.reachable)
-                          : Boolean(health),
-                      status:
-                        health?.storageMode === 'cloudflare_d1'
-                          ? health.d1Status.detail
-                          : 'Local DB hoạt động',
-                      icon: Database,
-                    },
-                    {
-                      title: 'Động cơ Gemini AI',
-                      ok: Boolean(health?.ai.serverGeminiConfigured),
-                      status:
-                        health?.ai.totalKeys && health.ai.totalKeys > 0
-                          ? `${health.ai.healthyKeys ?? health.ai.enabledKeys}/${health.ai.totalKeys} Gemini Pro Key sẵn sàng`
-                          : health?.ai.serverGeminiConfigured
-                            ? 'Đã cấu hình GEMINI_API_KEY'
-                            : 'Chưa có Gemini API Key dùng chung',
-                      icon: Sparkles,
-                    },
-                    {
-                      title: 'Kho đề & Đáp án sách',
-                      ok: Boolean(health && health.catalog.latexExams === health.catalog.totalExams),
-                      status: health
-                        ? `v${health.catalog.version} · ${health.catalog.keyedExams}/${health.catalog.totalExams} có key`
-                        : 'Đang kiểm tra...',
-                      icon: BookOpen,
-                    },
-                    {
-                      title: 'Máy chủ ứng dụng',
-                      ok: Boolean(health),
-                      status: health
-                        ? `${health.runtime.nodeVersion} · RAM ${health.runtime.rssMb}MB`
-                        : 'Đang kiểm tra...',
-                      icon: Cpu,
-                    },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div
-                        key={item.title}
-                        className="rounded-xl border p-3.5 space-y-1.5"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold inline-flex items-center gap-1.5">
-                            <Icon className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                            {item.title}
-                          </span>
-                          <CheckCircle2
-                            className="w-4 h-4 shrink-0"
-                            style={{ color: item.ok ? '#15803D' : '#B45309' }}
-                          />
-                        </div>
-                        <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                          {item.status}
-                        </p>
-                      </div>
-                    );
-                  })}
+                {/* Quick Operations */}
+                <div
+                  className="lg:col-span-5 rounded-2xl border p-5 space-y-3"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-serif-display font-semibold text-base">Thao tác nhanh</h2>
+                    <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      {formatDateTime(health?.checkedAt || null)}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateModal(true)}
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-between gap-2 cursor-pointer hover:opacity-92"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Plus className="w-4 h-4" />
+                        Cấp tài khoản học viên mới
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSection('ai_keys')}
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                        Quản lý khóa Gemini dùng chung
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSection('database')}
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Database className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                        Sao lưu &amp; xuất dữ liệu JSON
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
               {/* Learner Snapshot Table */}
               <div
                 className="rounded-2xl border overflow-hidden"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  boxShadow: 'var(--shadow-sm)',
+                }}
               >
                 <div
-                  className="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2"
+                  className="px-5 py-4 border-b flex items-center justify-between gap-2"
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div>
-                    <h2 className="font-semibold text-sm">Tiến độ các tài khoản học viên</h2>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                      Bấm Sửa hoặc Mở DB để thao tác trực tiếp trên từng tài khoản
+                    <h2 className="font-serif-display font-semibold text-base">Danh sách học viên gần đây</h2>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                      Theo dõi tiến độ học và mở nhanh thông tin hoặc dữ liệu của từng bạn
                     </p>
                   </div>
                   <button
@@ -1455,7 +1500,7 @@ npx wrangler deploy`;
                     className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center cursor-pointer hover:underline"
                     style={{ color: 'var(--accent-text)' }}
                   >
-                    Quản lý tất cả ({allUsers.length}) →
+                    Xem tất cả ({allUsers.length}) →
                   </button>
                 </div>
                 <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
@@ -1463,38 +1508,41 @@ npx wrangler deploy`;
                     <div
                       key={u.id}
                       data-testid={`admin-user-row-${u.username}`}
-                      className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3"
+                      className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
                       style={{ borderColor: 'var(--border)' }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0"
-                          style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                          className="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
+                          style={{
+                            backgroundColor: 'var(--accent-soft)',
+                            borderColor: 'var(--border2)',
+                            color: 'var(--accent-text)',
+                          }}
                         >
                           {getInitials(u.displayName)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-sm">{u.displayName}</span>
-                            <code
-                              className="text-[11px] px-1.5 py-0.5 rounded font-mono"
-                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                            <span
+                              className="text-xs"
+                              style={{ color: 'var(--text3)' }}
                             >
                               @{u.username}
-                            </code>
+                            </span>
                             {u.disabled && (
                               <span
-                                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: 'var(--red)' }}
+                                className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                                style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
                               >
-                                Đã khóa
+                                Đang khóa
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                            {u.stats.wordsCount} từ vựng · {u.stats.examsCount} đề đã nộp · Streak{' '}
-                            {u.stats.streakCount} ngày · DB {formatBytes(u.stats.payloadBytes)} · Đăng nhập:{' '}
-                            {formatDateTime(u.lastLoginAt)}
+                          <div className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                            {u.stats.wordsCount} từ vựng · {u.stats.examsCount} đề đã nộp · Chuỗi{' '}
+                            {u.stats.streakCount} ngày · Đăng nhập: {formatDateTime(u.lastLoginAt)}
                           </div>
                         </div>
                       </div>
@@ -1502,7 +1550,7 @@ npx wrangler deploy`;
                         <button
                           type="button"
                           onClick={() => setEditTarget(u)}
-                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                          className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -1514,11 +1562,11 @@ npx wrangler deploy`;
                             setSelectedUserId(u.id);
                             selectSection('database');
                           }}
-                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                          className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                         >
                           <Database className="w-3.5 h-3.5" />
-                          Mở DB
+                          Dữ liệu
                         </button>
                       </div>
                     </div>
@@ -2629,7 +2677,7 @@ npx wrangler deploy`;
                                   className="h-full rounded-full"
                                   style={{
                                     width: `${Math.min(100, row.sharePct)}%`,
-                                    backgroundColor: '#0F766E',
+                                    backgroundColor: 'var(--accent)',
                                   }}
                                 />
                               </div>

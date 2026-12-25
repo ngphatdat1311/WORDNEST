@@ -319,7 +319,7 @@ export function AntigravityConnectionModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90 shrink-0"
-                style={{ backgroundColor: '#1E5648' }}
+                style={{ backgroundColor: 'var(--accent)' }}
               >
                 Mở Google AI Studio
                 <ExternalLink className="w-3 h-3" />

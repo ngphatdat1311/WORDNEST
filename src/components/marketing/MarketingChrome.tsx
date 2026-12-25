@@ -3,6 +3,7 @@
 import React, { useId } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
 export function WordNestEmblem({ size = 34 }: { size?: number }) {
@@ -47,20 +48,27 @@ const NAV_LINKS = [
 
 export function MarketingHeader() {
   const pathname = usePathname();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
   return (
     <header
       className="sticky top-0 z-30 border-b backdrop-blur-md"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--card) 94%, transparent)',
         borderColor: 'var(--border)',
       }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/gioi-thieu" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/gioi-thieu" className="flex items-center gap-2.5 shrink-0 group">
           <WordNestEmblem size={32} />
           <div className="leading-none">
             <span
-              className="font-serif-display font-semibold text-lg block"
+              className="font-serif-display font-semibold text-lg block transition-colors"
               style={{ color: 'var(--text)' }}
             >
               WordNest
@@ -79,11 +87,11 @@ export function MarketingHeader() {
                 key={item.href}
                 href={item.href}
                 className={`px-3.5 py-2 rounded-xl text-sm transition-colors ${
-                  active ? 'font-semibold' : 'font-medium hover:bg-black/[0.03]'
+                  active ? 'font-semibold' : 'font-medium hover:bg-black/[0.035]'
                 }`}
                 style={{
                   backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                  color: active ? 'var(--text)' : 'var(--text2)',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
                 }}
               >
                 {item.label}
@@ -95,11 +103,11 @@ export function MarketingHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-90"
+            className="group px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <span>Vào học ngay</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         </div>
       </div>
@@ -107,7 +115,7 @@ export function MarketingHeader() {
       {/* Mobile sub-nav strip */}
       <div
         className="md:hidden border-t px-4 py-1.5 flex items-center justify-center gap-2"
-        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
         {NAV_LINKS.map((item) => {
           const active = pathname === item.href;
@@ -115,12 +123,12 @@ export function MarketingHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className={`px-3 py-1 rounded-lg text-xs ${
+              className={`px-3 py-1 rounded-lg text-xs transition-colors ${
                 active ? 'font-semibold' : 'font-medium'
               }`}
               style={{
                 backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                color: active ? 'var(--text)' : 'var(--text2)',
+                color: active ? 'var(--accent-text)' : 'var(--text2)',
               }}
             >
               {item.label}
@@ -128,6 +136,16 @@ export function MarketingHeader() {
           );
         })}
       </div>
+
+      {/* Subtle Scroll Progress Hairline */}
+      <motion.div
+        aria-hidden="true"
+        className="h-[2px] origin-left"
+        style={{
+          scaleX: smoothProgress,
+          backgroundColor: 'var(--accent)',
+        }}
+      />
     </header>
   );
 }
@@ -135,42 +153,46 @@ export function MarketingHeader() {
 export function MarketingFooter() {
   return (
     <footer
-      className="border-t mt-20"
-      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      className="mt-20 border-t"
+      style={{
+        backgroundColor: 'var(--forest-dark)',
+        borderColor: 'var(--forest-dark-border)',
+        color: '#F4EFE6',
+      }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-5 space-y-3">
           <div className="flex items-center gap-2.5">
             <WordNestEmblem size={30} />
-            <span className="font-serif-display font-semibold text-lg">WordNest</span>
+            <span className="font-serif-display font-semibold text-lg text-white">WordNest</span>
           </div>
-          <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: 'var(--text2)' }}>
+          <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: '#D6CCBE' }}>
             Không gian tự học tiếng Anh gọn gàng dành cho sinh viên và người đi làm Việt Nam: học từ vựng gắn thẳng với đề thi thực tế và luyện cùng Cô My mỗi ngày.
           </p>
         </div>
 
         <div className="md:col-span-3 space-y-2.5 text-sm">
-          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
             Khám phá
           </div>
-          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
             <li>
-              <Link href="/gioi-thieu" className="hover:underline">
+              <Link href="/gioi-thieu" className="hover:text-white hover:underline">
                 Giới thiệu WordNest
               </Link>
             </li>
             <li>
-              <Link href="/bang-gia" className="hover:underline">
+              <Link href="/bang-gia" className="hover:text-white hover:underline">
                 Các gói học &amp; CLB
               </Link>
             </li>
             <li>
-              <Link href="/huong-dan" className="hover:underline">
+              <Link href="/huong-dan" className="hover:text-white hover:underline">
                 Hướng dẫn cho người mới
               </Link>
             </li>
             <li>
-              <Link href="/" className="hover:underline">
+              <Link href="/" className="hover:text-white hover:underline">
                 Mở phòng học trên Web
               </Link>
             </li>
@@ -178,10 +200,10 @@ export function MarketingFooter() {
         </div>
 
         <div className="md:col-span-4 space-y-2.5 text-sm">
-          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
             Hỗ trợ &amp; Liên hệ
           </div>
-          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
             <li>Email hỗ trợ: support@wordnest.vn</li>
             <li>Hợp tác CLB &amp; Lớp học: wordnest.vn</li>
             <li>Hoạt động mượt trên cả Máy tính &amp; Điện thoại</li>
@@ -191,7 +213,7 @@ export function MarketingFooter() {
 
       <div
         className="border-t py-5 text-center text-xs"
-        style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+        style={{ borderColor: 'var(--forest-dark-border)', color: '#B4A796' }}
       >
         © 2027 WordNest · Tự học tiếng Anh vững chắc mỗi ngày.
       </div>
