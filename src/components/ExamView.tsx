@@ -1021,22 +1021,25 @@ export function ExamView() {
                     <div className="flex items-start gap-4 flex-1 min-w-0">
                       {paper.coverImageUrl ? (
                         <div
-                          className="w-[78px] h-[106px] sm:w-[86px] sm:h-[116px] rounded-xl shrink-0 border overflow-hidden bg-white p-1 flex items-center justify-center"
-                          style={{ borderColor: 'var(--border)' }}
+                          className="rounded-xl shrink-0 border overflow-hidden bg-white p-1 flex items-center justify-center"
+                          style={{ borderColor: 'var(--border)', width: 84, height: 112 }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={paper.coverImageUrl}
                             alt={groupName || paper.title}
+                            width={76}
+                            height={104}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-contain"
+                            style={{ maxWidth: 76, maxHeight: 104 }}
                           />
                         </div>
                       ) : (
                         <div
-                          className="w-[78px] h-[106px] sm:w-[86px] sm:h-[116px] rounded-xl shrink-0 p-2.5 flex flex-col justify-between text-white select-none"
-                          style={{ backgroundColor: 'var(--forest-dark)' }}
+                          className="rounded-xl shrink-0 p-2.5 flex flex-col justify-between text-white select-none"
+                          style={{ backgroundColor: 'var(--forest-dark)', width: 84, height: 112 }}
                         >
                           <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
                             WORDNEST
