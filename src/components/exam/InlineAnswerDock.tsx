@@ -43,8 +43,8 @@ export interface InteractiveExamControls {
   audioTracks?: Array<{ id: string; title: string; url: string }>;
   transcriptPdfUrl?: string;
   answerKeyPdfUrl?: string;
-  /** Exact per-question timestamp ranges (from preloaded timed transcript JSON) */
-  questionAudioMap?: Record<number, { startSec: number; endSec: number }>;
+  /** Exact or estimated per-question timestamp ranges for Listening jump-to-question speaker buttons */
+  questionAudioMap?: Record<number, { startSec: number; endSec: number; estimated?: boolean }>;
   /** Imperative seek/play request triggered when learner clicks a question's speaker button */
   audioSeekRequest?: {
     seq: number;
@@ -340,12 +340,16 @@ export function InlineQuestionAnswerControls({
                 aria-label={
                   isThisPlaying
                     ? `Tạm dừng Câu ${question.number}`
-                    : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
+                    : cue.estimated
+                      ? `Nhảy tới khoảng Câu ${question.number} (~${formatAudioClock(cue.startSec)})`
+                      : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
                 }
                 title={
                   isThisPlaying
                     ? `Tạm dừng Câu ${question.number}`
-                    : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
+                    : cue.estimated
+                      ? `Nhảy tới khoảng Câu ${question.number} (~${formatAudioClock(cue.startSec)})`
+                      : `Nghe Câu ${question.number} (${formatAudioClock(cue.startSec)})`
                 }
               >
                 {isThisPlaying ? (

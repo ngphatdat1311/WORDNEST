@@ -10,6 +10,11 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
 bản release tiếp theo.)_
 
+## [2.14.3] - 2026-12-25
+
+- **Hiển Thị Nút Loa Nhỏ Cho Toàn Bộ 30/30 Đề Listening (Kể Cả Đề Sách Gốc Chưa Có Transcript Mốc Giờ) ([`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx))**:
+  - Bổ sung cơ chế tự động ước lượng mốc thời gian chuẩn nhịp thi ETS 45 phút (tự co giãn theo thời lượng MP3 thực tế) cho 16 bộ đề Listening sách gốc chưa có file Transcript JSON (ETS 2026/2024/2022/2021/2019, Hackers, Sinagong, YBM Vol 1–3, IELTS Mindset), đảm bảo **100% câu hỏi trên mọi đề Listening** đều có nút loa nhỏ `28×28px` ngay cạnh nút **Hỏi Cô My**.
+
 ## [2.14.2] - 2026-12-25
 
 - **Tinh Gọn Giao Diện Sạch Thoáng Toàn Ứng Dụng (Clean UI Polish) ([`InlineAnswerDock.tsx`](src/components/exam/InlineAnswerDock.tsx), [`WordPaperEditor.tsx`](src/components/exam/WordPaperEditor.tsx), [`ExamStudio.tsx`](src/components/exam/ExamStudio.tsx), [`ExamView.tsx`](src/components/ExamView.tsx))**:

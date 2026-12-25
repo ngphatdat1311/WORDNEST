@@ -710,9 +710,13 @@ export function ExamStudio({
     return () => controller.abort();
   }, [exam.transcriptTextUrl, exam.transcriptSegmentsUrl]);
 
-  // Build exact per-question audio timestamp map (preferring narrowest segment so Part Directions never override individual questions)
+  const [audioDurationHintSec, setAudioDurationHintSec] = useState<number>(2700);
+
+  // Build per-question audio timestamp map:
+  // 1. Prefer exact timed transcript segments (narrowest span so Part Directions never override individual questions)
+  // 2. Fallback to ETS standard pacing (scaled to actual audio duration) so ALL Listening exams show per-question speaker buttons!
   const questionAudioMap = useMemo(() => {
-    const map: Record<number, { startSec: number; endSec: number; span: number }> = {};
+    const map: Record<number, { startSec: number; endSec: number; span: number; estimated?: boolean }> = {};
     for (const seg of timedSegments) {
       const qStart = Number(seg.qStart);
       const qEnd = Number(seg.qEnd);
@@ -732,16 +736,68 @@ export function ExamStudio({
       if (span >= 5) continue;
       for (let q = qStart; q <= qEnd; q++) {
         if (!map[q] || span < map[q].span) {
-          map[q] = { startSec, endSec, span };
+          map[q] = { startSec, endSec, span, estimated: false };
         }
       }
     }
-    const clean: Record<number, { startSec: number; endSec: number }> = {};
+
+    const clean: Record<number, { startSec: number; endSec: number; estimated?: boolean }> = {};
     for (const [k, v] of Object.entries(map)) {
-      clean[Number(k)] = { startSec: v.startSec, endSec: v.endSec };
+      clean[Number(k)] = { startSec: v.startSec, endSec: v.endSec, estimated: false };
     }
+
+    // Fill fallback estimates for Listening exams without preloaded timed transcript JSON
+    const hasAudio = Boolean(exam.audioUrl || (exam.audioTracks && exam.audioTracks.length > 0));
+    if (exam.skill === 'listening' && hasAudio && exam.questions.length > 0) {
+      const totalDur = Math.max(60, audioDurationHintSec || 2700);
+      const scale = totalDur / 2700;
+      const isToeic = exam.track === 'toeic_lr';
+
+      for (let idx = 0; idx < exam.questions.length; idx++) {
+        const qNum = exam.questions[idx].number;
+        if (clean[qNum]) continue;
+
+        if (isToeic && qNum >= 1 && qNum <= 100) {
+          let baseStart = 0;
+          let baseEnd = 30;
+          if (qNum <= 6) {
+            // Part 1 (Q1-6): ~35s..245s (~35s/question)
+            baseStart = 35 + (qNum - 1) * 35;
+            baseEnd = baseStart + 35;
+          } else if (qNum <= 31) {
+            // Part 2 (Q7-31): ~275s..875s (~24s/question)
+            baseStart = 275 + (qNum - 7) * 24;
+            baseEnd = baseStart + 24;
+          } else if (qNum <= 70) {
+            // Part 3 (Q32-70, 13 conversations x 3): ~905s..1945s (~80s/group)
+            const grp = Math.floor((qNum - 32) / 3);
+            baseStart = 905 + grp * 80;
+            baseEnd = baseStart + 80;
+          } else {
+            // Part 4 (Q71-100, 10 talks x 3): ~1975s..2700s (~72s/group)
+            const grp = Math.floor((qNum - 71) / 3);
+            baseStart = 1975 + grp * 72;
+            baseEnd = Math.min(2700, baseStart + 72);
+          }
+          clean[qNum] = {
+            startSec: Math.round(baseStart * scale),
+            endSec: Math.round(baseEnd * scale),
+            estimated: true,
+          };
+        } else {
+          // IELTS or general Listening: evenly distribute across audio duration
+          const perQ = totalDur / exam.questions.length;
+          clean[qNum] = {
+            startSec: Math.round(idx * perQ),
+            endSec: Math.round((idx + 1) * perQ),
+            estimated: true,
+          };
+        }
+      }
+    }
+
     return clean;
-  }, [timedSegments]);
+  }, [timedSegments, exam, audioDurationHintSec]);
 
   const handlePlayQuestionAudio = useCallback(
     (questionNumber: number) => {
@@ -2270,6 +2326,9 @@ export function ExamStudio({
       onAudioPlayStateChange: handleAudioPlayStateChange,
       onAudioTimeUpdate: (info) => {
         listeningStateRef.current = info;
+        if (info.durationSec > 60 && Math.abs(info.durationSec - audioDurationHintSec) > 30) {
+          setAudioDurationHintSec(Math.round(info.durationSec));
+        }
         if (!isAudioPlayingRef.current) return;
         const sec = info.currentSec;
         let matchedQ: number | null = null;
@@ -2307,6 +2366,7 @@ export function ExamStudio({
       questionAudioMap,
       audioSeekRequest,
       playingQuestionNumber,
+      audioDurationHintSec,
       handlePlayQuestionAudio,
       handleAudioPlayStateChange,
       answers,
