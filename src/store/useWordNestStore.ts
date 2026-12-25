@@ -76,6 +76,8 @@ interface WordNestState {
   studyGoalTrack: StudyGoalTrack;
   placementProfile: PlacementProfile | null;
   onboardingCompleted: boolean;
+  seenTours: Record<string, boolean>;
+  starterChecklistDismissed: boolean;
   learnerLevel: LearnerLevel;
   customLessons: DictationLesson[];
   dictationProgress: Record<string, DictationLessonProgress>;
@@ -153,6 +155,9 @@ interface WordNestState {
     }
   ) => { totalAdded: number };
   setOnboardingCompleted: (completed: boolean) => void;
+  markTourSeen: (tourId: string) => void;
+  resetAllTours: () => void;
+  setStarterChecklistDismissed: (dismissed: boolean) => void;
   resetLearningProgress: () => void;
 
   // YouTube Dictation
@@ -270,6 +275,8 @@ export const useWordNestStore = create<WordNestState>()(
       studyGoalTrack: 'toeic_550',
       placementProfile: null,
       onboardingCompleted: false,
+      seenTours: {},
+      starterChecklistDismissed: false,
       learnerLevel: 'intermediate',
       customLessons: [],
       dictationProgress: {},
@@ -876,6 +883,15 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       setOnboardingCompleted: (completed) => set({ onboardingCompleted: completed }),
+
+      markTourSeen: (tourId) =>
+        set((s) => ({
+          seenTours: { ...s.seenTours, [tourId]: true },
+        })),
+
+      resetAllTours: () => set({ seenTours: {}, starterChecklistDismissed: false }),
+
+      setStarterChecklistDismissed: (dismissed) => set({ starterChecklistDismissed: dismissed }),
 
       resetLearningProgress: () => {
         const nowIso = new Date().toISOString();
@@ -1519,6 +1535,16 @@ export const useWordNestStore = create<WordNestState>()(
             typeof persisted.placementProfile.score === 'number'
               ? persisted.placementProfile
               : currentState.placementProfile,
+          seenTours:
+            persisted.seenTours &&
+            typeof persisted.seenTours === 'object' &&
+            !Array.isArray(persisted.seenTours)
+              ? persisted.seenTours
+              : currentState.seenTours,
+          starterChecklistDismissed:
+            typeof persisted.starterChecklistDismissed === 'boolean'
+              ? persisted.starterChecklistDismissed
+              : currentState.starterChecklistDismissed,
           learnerLevel:
             persisted.learnerLevel === 'beginner' ||
             persisted.learnerLevel === 'intermediate' ||

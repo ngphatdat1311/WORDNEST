@@ -25,6 +25,7 @@ import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { StarterChecklistCard } from './StarterChecklistCard';
 
 function formatVietnameseDate(d: Date): string {
   const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -276,6 +277,9 @@ export function HomeView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT MAIN COLUMN (8 cols): Primary Study Actions + Quick Tools + Recent Notebook */}
         <div className="lg:col-span-8 space-y-6">
+          {/* 5-Step Newcomer Checklist (auto-checks real progress, dismissible anytime) */}
+          <StarterChecklistCard />
+
           {/* Primary Focus: Exam Room & Custom Builder */}
           <section
             className="rounded-2xl border overflow-hidden"

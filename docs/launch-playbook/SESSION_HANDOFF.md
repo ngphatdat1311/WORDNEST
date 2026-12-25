@@ -6,6 +6,22 @@
 
 ---
 
+## Đợt 4 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Hướng Dẫn Chỉ Tay Tại Chỗ (Spotlight Tour), Nút `? Trợ Giúp` & Checklist 5 Bước
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Xây dựng hệ thống **Hướng dẫn chỉ tay tại chỗ (`src/components/GuidedTourOverlay.tsx` & `src/lib/guided-tour.ts`)** phủ đủ 4 không gian học chính (*Hôm nay · Từ vựng · Luyện đề · Nghe video*): tự chiếu sáng đúng khu vực cần bấm (Spotlight), tự né mép trên cả máy tính & điện thoại (tự nhận diện thanh trái Desktop vs thanh đáy Mobile), hỗ trợ phím `← / → / Enter / Esc`.
+  - [x] Xây dựng bảng **Hướng dẫn nhanh (`src/components/QuickHelpModal.tsx`)** gắn trực tiếp vào nút **`?`** luôn sẵn trên thanh trái Desktop và thanh đầu Mobile (`AppShell.tsx`): cho phép chạy lại hướng dẫn chỉ tay của đúng màn hình đang đứng, mở lại bài test đầu vào 3 phút, và xem 4 mẹo học cốt lõi dạng đóng/mở.
+  - [x] Xây dựng thẻ **Checklist "5 bước làm quen WordNest" (`src/components/StarterChecklistCard.tsx`)** gắn lên Trang chủ (`HomeView.tsx`): tự động đọc tiến độ thật từ Store (test đầu vào, nạp bộ từ, ôn ít nhất 3 thẻ, thử 1 bài luyện đề, nghe chép 1 câu video), tự tích xanh từng bước, có nút *"Chỉ tay 30s"* và nút ẩn gọn bất cứ lúc nào.
+  - [x] Lưu trạng thái `seenTours` và `starterChecklistDismissed` vào Store (`useWordNestStore.ts`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/guided-tour.ts`, `src/components/GuidedTourOverlay.tsx`, `src/components/QuickHelpModal.tsx`, `src/components/StarterChecklistCard.tsx`, `src/components/AppShell.tsx`, `src/components/HomeView.tsx`, `src/store/useWordNestStore.ts`, `tests/phase4-guided-tour.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **188/188 PASS**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận thẻ Checklist 5 bước, mở bảng Hướng dẫn nhanh qua nút `?`, chạy hết 4 bước Spotlight Tour (khung giải thích luôn nằm gọn 100% trong màn hình, tự chiếu sáng đúng thanh trái Desktop & thanh đáy Mobile), soi trực tiếp ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 5 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 4 rồi chuyển sang **Đợt 5 (khép lại Chương 1)**: Xây dựng **Động Cơ Lộ Trình Học Cá Nhân 30/60/90 Ngày** (5 lộ trình chuẩn chia theo từng Tuần) + nâng cấp Trang chủ thành **Bàn Học "Nhiệm Vụ Hôm Nay"** (3 việc nhỏ/ngày tự cập nhật) + **Bản đồ Lộ trình Bậc thang trực quan** + **Cứu chuỗi Streak Freeze**.
+
+---
+
 ## Đợt 3 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Bài Kiểm Tra Đầu Vào Nhanh 3 Phút & Onboarding Cá Nhân Hóa
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Xây dựng động cơ **Bài Kiểm Tra Đầu Vào Nhanh 3 Phút (`src/lib/placement-test.ts`)** gồm 10 câu hỏi thực chiến phân tầng từ A2 → C1 chia đủ 3 mảng (**3 câu Nghe phản xạ** có nút nghe chuẩn + nghe chậm 0.8x, **4 câu Từ vựng ngữ cảnh**, **3 câu Ngữ pháp & bẫy đề**), kèm bộ chấm điểm tự động ước lượng CEFR / TOEIC–IELTS và chỉ rõ kỹ năng cần bù trước.

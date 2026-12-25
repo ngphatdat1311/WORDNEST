@@ -10,6 +10,7 @@ import {
   Flame,
   GraduationCap,
   Headphones,
+  HelpCircle,
   Home,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ import {
 } from '@/lib/sync-coordinator';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
+import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
@@ -75,6 +77,14 @@ const AdminPortalShell = dynamic(
 );
 const OnboardingWizard = dynamic(
   () => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
+  { ssr: false }
+);
+const GuidedTourOverlay = dynamic(
+  () => import('./GuidedTourOverlay').then((m) => ({ default: m.GuidedTourOverlay })),
+  { ssr: false }
+);
+const QuickHelpModal = dynamic(
+  () => import('./QuickHelpModal').then((m) => ({ default: m.QuickHelpModal })),
   { ssr: false }
 );
 
@@ -208,10 +218,13 @@ export function AppShell() {
   const addCustomLesson = useWordNestStore((s) => s.addCustomLesson);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const onboardingCompleted = useWordNestStore((s) => s.onboardingCompleted);
+  const markTourSeen = useWordNestStore((s) => s.markTourSeen);
   const showToast = useWordNestStore((s) => s.showToast);
   const hydrated = useStoreHydrated();
 
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [quickHelpOpen, setQuickHelpOpen] = useState(false);
+  const [activeTourId, setActiveTourId] = useState<GuidedTourId | null>(null);
   const [quickLookupWord, setQuickLookupWord] = useState<string | null>(null);
   const [extensionInbox, setExtensionInbox] = useState<CapturedWordItem[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -449,8 +462,17 @@ export function AppShell() {
       setOnboardingDismissed(false);
       setOnboardingForcedOpen(true);
     };
+    const onStartTour = (event: Event) => {
+      const detail = (event as CustomEvent<{ tourId?: GuidedTourId }>).detail;
+      const nextTour = detail?.tourId || resolveTourIdForTab(useWordNestStore.getState().activeTab);
+      setActiveTourId(nextTour);
+    };
     window.addEventListener('wordnest:open-onboarding', onOpenOnboarding);
-    return () => window.removeEventListener('wordnest:open-onboarding', onOpenOnboarding);
+    window.addEventListener('wordnest:start-tour', onStartTour);
+    return () => {
+      window.removeEventListener('wordnest:open-onboarding', onOpenOnboarding);
+      window.removeEventListener('wordnest:start-tour', onStartTour);
+    };
   }, []);
 
   const shouldShowOnboarding =
@@ -1258,19 +1280,36 @@ export function AppShell() {
               <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
               {effectiveStreak} ngày
             </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors"
-              style={{
-                backgroundColor: 'var(--bg2)',
-                borderColor: 'var(--border)',
-                color: 'var(--accent-text)',
-              }}
-              aria-label="Đổi giao diện sáng/tối"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="desktop-quick-help-btn"
+                onClick={() => setQuickHelpOpen(true)}
+                className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--accent-text)',
+                }}
+                title="Hướng dẫn nhanh & Chỉ tay trên màn hình"
+                aria-label="Mở hướng dẫn nhanh"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--accent-text)',
+                }}
+                aria-label="Đổi giao diện sáng/tối"
+              >
+                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
           <div
             className="pt-2 border-t flex items-center justify-between text-[11px] font-medium px-1"
@@ -1340,6 +1379,22 @@ export function AppShell() {
               v{updater.state.latestVersion}
             </button>
           )}
+
+          <button
+            type="button"
+            data-testid="mobile-quick-help-btn"
+            onClick={() => setQuickHelpOpen(true)}
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg2)',
+              borderColor: 'var(--border)',
+              color: 'var(--accent-text)',
+            }}
+            aria-label="Mở hướng dẫn nhanh"
+            title="Hướng dẫn nhanh"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
 
           <button
             type="button"
@@ -1492,6 +1547,36 @@ export function AppShell() {
             setOnboardingDismissed(true);
             setOnboardingForcedOpen(false);
             setOnboardingInitialMode('welcome');
+          }}
+        />
+      )}
+
+      {quickHelpOpen && (
+        <QuickHelpModal
+          open={quickHelpOpen}
+          activeTourId={resolveTourIdForTab(activeTab)}
+          onClose={() => setQuickHelpOpen(false)}
+          onStartTour={(tourId) => setActiveTourId(tourId)}
+          onStartPlacementTest={() => {
+            setOnboardingInitialMode('test');
+            setOnboardingDismissed(false);
+            setOnboardingForcedOpen(true);
+          }}
+        />
+      )}
+
+      {activeTourId && (
+        <GuidedTourOverlay
+          key={activeTourId}
+          tourId={activeTourId}
+          onComplete={(id) => {
+            markTourSeen(id);
+            setActiveTourId(null);
+            showToast('Bạn đã hoàn thành hướng dẫn màn hình này!', 'success');
+          }}
+          onDismiss={(id) => {
+            markTourSeen(id);
+            setActiveTourId(null);
           }}
         />
       )}
