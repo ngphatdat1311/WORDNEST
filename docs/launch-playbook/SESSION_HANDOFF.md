@@ -6,6 +6,21 @@
 
 ---
 
+## Phiên Tinh Chỉnh App #2 — 25/12/2026 (Khuya) — Sửa Cô My Hết Lặp & Khóa Quy Chuẩn Gen Đề Cho Mọi Phiên Sau
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Sửa triệt để lỗi Cô My lặp lại bài giải cũ & câu sáo rỗng Part 1 khi học viên hỏi nối tiếp: tách chế độ **Lượt 1 (giải gọn 3 mục sạch chữ, không chêm tiếng Anh trần)** vs **Lượt 2+ (đối thoại nối tiếp tự nhiên, nhớ 6 lượt gần nhất theo đúng `questionId`, trả lời thẳng 1–3 câu nói & 3–6 dòng chữ, không lặp khung 3 mục)**.
+  - [x] Gửi đầy đủ `customExamContext` cho đề **Đi chợ Tự lắp đề** để hỏi Cô My hoạt động 100% (hết lỗi 404).
+  - [x] Ghi khóa toàn bộ quy chuẩn gen đề (2 kiểu đề: **Đề Thực Chiến Full** + **Ngân hàng Đi chợ Tự lắp đề**, bắt buộc kèm **Ôn nhanh từ vựng/bẫy trước khi thi**, **ẩn sách bản quyền ngoài**, **bỏ chữ AI khỏi tên đề**, **lệnh chạy local không đăng nhập**) vào `AGENTS.md` (Mục 4) để mọi phiên AI sau tự hiểu ngay khi Chủ dự án yêu cầu gen đề!
+- **Các file chính đã sửa:** `src/app/api/exam-tutor/route.ts`, `src/components/exam/ExamStudio.tsx`, `src/types/exam.ts`, `AGENTS.md`, `docs/launch-playbook/SESSION_HANDOFF.md`.
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `tsc --noEmit`: 0 lỗi · `eslint`: 0 lỗi, 0 cảnh báo · `npm test`: **179/179 PASS**.
+  - Test Live API thật (`/api/exam-tutor` 3 lượt liên tiếp trên Q1 Nghe + 1 lượt trên đề Đi Chợ + `/api/tutor-tts` giọng Aoede HTTP 200 356KB WAV): **PASS 100%**, giọng & chữ tự nhiên, không lặp lại.
+- **Ghi chú cho phiên kế tiếp:**
+  - Đang ở giai đoạn **25/12 – 31/12 (Chủ dự án tự tinh chỉnh App)** — tiếp tục làm đúng các chỉnh sửa hoặc gen thêm đề (hỏi ngắn 1 câu nếu chưa rõ gen Đề Full 200 câu hay bổ sung câu cho Đi chợ Tự lắp đề).
+  - Server local không đăng nhập chạy bằng: `WORDNEST_AUTH_MODE=local_file WORDNEST_D1_WORKER_URL="" WORDNEST_D1_API_SECRET="" WORDNEST_CLOUD_URL="" WORDNEST_DEV_AUTO_LOGIN=1 npm run dev`.
+
+---
+
 ## Phiên Tinh Chỉnh App #1 — 25/12/2026 (Tối) — Tự Tinh Chỉnh Sản Phẩm (Trước 01/01)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Ẩn toàn bộ 59 đề sách nạp bên ngoài có bản quyền (ETS / Hackers / YBM / Sinagong / Cambridge) khỏi giao diện người dùng (chỉ giữ lại kho **Đề Thực Chiến WordNest** sạch bản quyền, đổi sạch tên bỏ chữ "AI" khỏi tên đề).
