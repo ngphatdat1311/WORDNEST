@@ -1,0 +1,51 @@
+# WordNest v3.0 — Hồ Sơ Chỉ Đạo Bắt Buộc Cho Mọi Phiên AI (Master AI Brief)
+
+> **MỌI PHIÊN AI LÀM VIỆC TRÊN DỰ ÁN WORDNEST BẮT BUỘC ĐỌC FILE NÀY VÀ `docs/launch-playbook/SESSION_HANDOFF.md` TRƯỚC KHI VIẾT BẤT KỲ DÒNG CODE HOẶC TẠO NỘI DUNG NÀO.**
+
+## 1. Mục tiêu Cốt lõi & Chiến lược Đã Khóa (KHÔNG TỰ Ý THAY ĐỔI)
+- **Ngày ra mắt Đợt 1 (Soft Launch Founders):** **30/01/2027** (giới hạn 300 suất Early-Bird: `BYOK 119k/năm`, `Pro 49k/tháng`).
+- **Ngày ra mắt Đợt 2 (Grand Launch mùa thi HK2):** **18/02/2027** (giá niêm yết chuẩn: `BYOK 149k/năm`, `Pro 59k/tháng` hoặc `149k/quý`, `B2B 39k/HV/tháng`).
+- **Ngân sách khởi điểm của dự án:** **Đúng 5.000.000 VNĐ** (chi phí 5 tài khoản AI hỗ trợ phát triển tính riêng hoàn toàn).
+- **Tên miền chính thức ĐÃ CHỐT:** **`wordnest.vn`** (Landing Page), **`app.wordnest.vn`** (Web App thương mại), **`media.wordnest.vn`** (Cloudflare R2 Audio/Ảnh), Email: `support@wordnest.vn` & `no-reply@wordnest.vn`.
+- **Cổng thanh toán VietQR ĐÃ CHỐT:** **PayOS (`payos.vn`)** — dùng duy nhất PayOS API & Webhook, không cần viết code dự phòng cho cổng khác.
+- **Lịch khởi chạy ĐÃ CHỐT:** Chủ dự án bắt đầu việc hành chính từ **25/12/2026**; AI chạy **Phiên `S01`** bắt đầu từ **26/12/2026**.
+- **Chiến thuật bắt buộc — WEB-FIRST (`app.wordnest.vn`):**
+  - Ưu tiên tuyệt đối cho bản Web chạy mượt 100% trên cả máy tính & điện thoại (0 giây cài đặt) để né chi phí chứng chỉ ký số Desktop (~7,1 triệu) ở giai đoạn đầu.
+  - Bản Desktop Electron vẫn build sạch (`COMMERCIAL_BUILD=true`) làm tùy chọn tải thêm; chứng chỉ ký số sẽ được mua bằng tiền lãi vào Tháng 3/2027.
+  - Mọi dịch vụ hạ tầng phải ưu tiên **Free Tier 0đ**: Cloudflare Workers, Cloudflare D1 (5GB), Cloudflare R2 (10GB, 0đ egress), Resend (3.000 mail/tháng), Sentry Free, PostHog Free, PayOS VietQR (0đ phí tháng).
+- **Phạm vi đóng băng (Scope Lock):** **CẤM** tự ý vẽ thêm tính năng ngoài danh sách phiên (không thêm mini-game mới, không làm app iOS/Android native, không refactor đại trà làm vỡ tính năng đang chạy tốt).
+
+## 2. Yêu cầu Bắt buộc Về Sản phẩm & Bản quyền
+1. **Tách sạch 59 đề sách bản quyền (`ETS / Hackers / YBM / Sinagong / Cambridge`):**
+   - Bắt buộc thêm cờ `COMMERCIAL_BUILD=true` để bản Web Production, bản Desktop Public và gói OTA công khai **KHÔNG chứa bất kỳ 1 đề sách bản quyền ngoài nào**.
+2. **Kho Đề Thương Mại 30/01/2027 (6+1 Bộ Đề Kim Cương nguyên bản 100%):**
+   - Đủ 4 mức TOEIC: `450–550` (Bộ 1 đã có + Bộ 2), `600–700` (Bộ 1 + Bộ 2), `750–850` (Bộ 1), `850–990` (Bộ 1) + `IELTS Academic` (Bộ 1).
+   - Bộ 1 TOEIC (`450–550`) & Bộ 1 IELTS mở **MIỄN PHÍ** làm phễu hút người dùng; 5 bộ còn lại mở khóa cho gói trả phí (`BYOK / Pro / B2B`).
+   - Toàn bộ MP3 & ảnh media của đề thương mại phải lưu & stream qua **Cloudflare R2** (hỗ trợ HTTP Range 206 cho nút loa từng câu), **không** phụ thuộc Google Drive.
+3. **Kiểm định chất lượng đề 3 lớp — 0 đồng tiền mặt:**
+   - **Lớp 1:** Phiên AI độc lập chạy **Làm Đề Mù (Blind Solving)** theo `docs/launch-playbook/AI_BLIND_REVIEW_PROMPT.md` (giải đề trắng không nhìn đáp án + kiểm ảnh Part 1 bằng Vision + kiểm ngược MP3 bằng STT). Mọi câu lệch đáp án hoặc phân vân bắt buộc viết lại!
+   - **Lớp 2:** Nút "Báo lỗi câu hỏi" ngay trên đề + thống kê câu lỗi trong đợt Closed Beta 50–100 sinh viên.
+   - **Lớp 3:** Ghi rõ minh bạch trên Landing Page là *đề chuẩn form ETS được kiểm định 3 lớp & bảo hành cập nhật OTA tức thì* (KHÔNG ghi sai sự thật là do giáo viên ETS ký duyệt khi chưa thuê GV).
+4. **Hệ thống Thương mại & Chống lỗ API:**
+   - Tự đăng ký bằng Email + OTP 6 số (Resend) + Quên mật khẩu + Đăng nhập Google (Web).
+   - CSDL D1 đầy đủ bảng: `subscriptions`, `orders`, `coupons`, `quota_counters`, `user_devices`, `email_otps`, `question_feedback`, `waitlist`.
+   - Cổng thanh toán **VietQR tự động qua PayOS** có kiểm tra chữ ký HMAC + chống cộng dồn 2 lần + đối soát dự phòng Cron 5 phút + nút Admin kích hoạt tay 1 chạm.
+   - **Chặn cứng Fair-Use ở Cloudflare Worker:**
+     - `free`: 5 lượt hỏi Cô My/ngày + mở 2 đề mẫu.
+     - `byok_annual`: Mở toàn bộ kho đề + Cô My chạy 100% qua API Key cá nhân (0đ AI server).
+     - `pro_monthly` / `pro_quarterly`: Mở toàn bộ kho đề + 200 lượt Cô My + 10 lượt chấm IELTS S/W mỗi 30 ngày (hết 200 lượt gợi ý cắm tạm BYOK không khóa chết).
+     - **Chống share tài khoản:** Tối đa **2 thiết bị đăng nhập đồng thời** (đăng nhập máy 3 tự đăng xuất máy 1).
+   - **Wizard nạp API Key BYOK trong 60 giây:** Có ảnh minh họa từng nút bấm + nút "Kiểm tra Key ngay" báo xanh/đỏ thật dễ hiểu cho sinh viên không rành IT.
+
+## 3. Quy tắc Giao tiếp & Bàn giao BẮT BUỘC Với Chủ Dự Án
+- **Chủ dự án KHÔNG phải lập trình viên chuyên sâu:**
+  - Khi báo cáo kết quả, hướng dẫn nghiệm thu hoặc hỏi ý kiến Chủ dự án, **BẮT BUỘC dùng tiếng Việt đời thường, ngắn gọn, dễ hiểu** (tránh nhồi nhét thuật ngữ kỹ thuật kiểu *HMAC, idempotency, hydration, CORS, egress*; nếu buộc phải nhắc hãy giải thích ngay trong 1 câu đời thường!).
+  - Nếu cần Chủ dự án cung cấp chìa khóa/tài khoản (VD: API Key PayOS, Domain, Resend Key), phải chỉ rõ **bấm vào trang nào → bấm nút nào → copy dòng nào → dán vào đâu**.
+- **Giới hạn mỗi phiên (Tránh tràn token & dễ kiểm soát):**
+  - Mỗi phiên chỉ làm **tối đa 3–5 task** đúng theo mã phiên (`S01`, `S02`...) trong file Excel lịch chạy AI.
+  - **Cuối MỖI phiên BẮT BUỘC phải làm đủ 4 việc sau trước khi kết thúc (Chuẩn Vibe Coding An Toàn):**
+    1. **Tự kiểm chứng (Self-Verification):** Chạy `npx tsc --noEmit && npm run lint && npm test` + **Test Live thực tế** (gọi API thật / mở trình duyệt Playwright kiểm tra cả máy tính & điện thoại, chụp ảnh màn hình nếu sửa giao diện).
+    2. **Lưu mốc an toàn (Git Checkpoint):** Chỉ khi test XANH 100%, chạy `git add -A && git commit -m "session(SXX): <tóm tắt ngắn>"` để Chủ dự án luôn có nút quay ngược thời gian an toàn nếu phiên sau gặp trục trặc (tuyệt đối KHÔNG push file `.env*` hay thư mục `exports/`).
+    3. **Cập nhật sổ bàn giao `docs/launch-playbook/SESSION_HANDOFF.md`:** Ghi rõ đã xong task nào, các file đã sửa, kết quả test, những gì còn dở (nếu có) và việc đầu tiên phiên kế tiếp cần làm.
+    4. **Báo cáo nghiệm thu dễ hiểu cho Chủ dự án:** Liệt kê theo 3 mục cố định: *(A) Hôm nay AI đã làm xong gì? (B) AI đã tự kiểm tra đạt chuẩn chưa? (C) Hướng dẫn 2–3 bước đơn giản để bạn tự bấm kiểm tra bằng mắt thường và chốt ĐẠT!*
+- **Quy tắc chống vỡ khi Vibe Code:** Nếu gặp bất kỳ lỗi lạ hoặc thiếu tài khoản/key từ Chủ dự án, **KHÔNG tự đoán mò hoặc làm dối cho qua** — dừng lại giải thích thật dễ hiểu trong 3 dòng và chỉ từng nút bấm để Chủ dự án lấy đúng mã gửi lại.

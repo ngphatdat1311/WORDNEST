@@ -26,8 +26,9 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local auth/progress database, cloudflare wrangler cache & AI exam review drafts
+# local auth/progress database, cloudflare wrangler cache, exports & AI exam review drafts
 /data/
 /drafts/
 /dist-exam-pack/
+/exports/
 .wrangler/

@@ -56,3 +56,20 @@ Khi chủ dự án mở phiên mới yêu cầu Antigravity biên soạn đề T
 5. **Đợt 5 (Xuất Bản vào "Đề AI biên soạn" & Phát Hành OTA Độc Lập Cho Mọi Máy):** Sau khi chủ dự án duyệt, nạp tĩnh `.tex`, ảnh Part 1, ảnh bìa, transcript JSON, audio MP3 vào `public/`, thêm đáp án vào `src/lib/exam-answer-keys.ts`, khai báo vào `AI_GENERATED_EXAM_SPECS` trong `src/lib/ai-generated-exams.ts`, tăng `catalogVersion` trong `src/lib/exam-catalog-version.ts` & `public/exams-manifest.json`, chạy `tsc + lint + test` + Test Live Playwright, rồi:
    - **Luồng cập nhật ĐỀ THI (OTA — 5 giây, KHÔNG cần build lại App, KHÔNG tốn phút GitHub Actions, KHÔNG cần mở Public):** Chạy `npm run publish:exams` (`node --experimental-strip-types scripts/publish-exam-pack.mjs --upload`) để đẩy gói đề mới lên `WORDNEST-releases@exam-catalog-latest` + `git commit && git push origin main`. Mọi máy Desktop (Win/Mac/Linux) bấm **⟳ / Tải ngay** là nhận đề mới tức thì!
    - **Luồng cập nhật ỨNG DỤNG (CHỈ khi có sửa code/UI):** Bump `version` trong `package.json`, cập nhật `CHANGELOG.md`, `git tag vX.Y.Z && git push origin main --tags`. Nếu repo `WORDNEST` đang ở chế độ **Private** và chạm trần 2,000 phút Actions/tháng, nhắc chủ dự án tạm chuyển sang **Public** trước khi push tag, build xong chuyển lại **Private**. (Luôn đảm bảo `.env*` không bị track trong git trước khi mở Public.)
+
+## 5. Quy Ước Chạy Ca Nối Tiếp Hướng Tới Ra Mắt 30/01/2027 (Bắt Buộc Mọi Phiên AI)
+
+Chủ dự án vận hành theo chế độ **2 ca nối tiếp/ngày (mỗi ca tối đa 3–5 task, cuối ca tự kiểm chứng & bàn giao)** theo chiến lược **Vốn 5 triệu · Web-First (`wordnest.vn` & `app.wordnest.vn`) · Thanh toán PayOS · Kiểm định đề 3 lớp 0đ**. Khi chủ dự án gửi lệnh bắt đầu một phiên (`S01`, `S02`...):
+
+1. **Đọc ngay 2 file não bộ trước khi làm:**
+   - `docs/launch-playbook/MASTER_AI_BRIEF.md` (toàn bộ chiến lược, phạm vi, quy tắc thương mại & cách nói chuyện).
+   - `docs/launch-playbook/SESSION_HANDOFF.md` (nhật ký bàn giao của phiên ngay trước đó).
+   - *(Nếu là phiên kiểm định đề thi, đọc thêm `docs/launch-playbook/AI_BLIND_REVIEW_PROMPT.md`.)*
+2. **Giao tiếp thân thiện, dễ hiểu cho người không chuyên kỹ thuật:**
+   - Luôn giải thích bằng **tiếng Việt đời thường, ngắn gọn, đi thẳng vào việc**. Không nhồi nhét từ chuyên ngành kỹ thuật khó hiểu; nếu cần chủ dự án lấy mã/key hoặc thao tác cài đặt, phải hướng dẫn từng nút bấm cụ thể.
+3. **Bắt buộc Tự Kiểm Chứng & Bàn Giao Cuối Mỗi Phiên:**
+   - Hoàn thành tối đa **3–5 task** của phiên đó, không tự ý mở rộng làm lan man ngoài danh sách.
+   - Cuối phiên bắt buộc chạy kiểm thử thật (`npx tsc --noEmit && npm run lint && npm test` + Test Live API/Playwright Desktop & Mobile).
+   - Cập nhật nhật ký ca vào đầu file `docs/launch-playbook/SESSION_HANDOFF.md`.
+   - Trình bày báo cáo cuối phiên theo đúng 3 phần: **(1) Hôm nay đã làm xong gì**, **(2) AI đã tự kiểm tra đạt chưa**, **(3) Hướng dẫn 2–3 bước đơn giản để Chủ dự án tự xem nghiệm thu bằng mắt thường**.
+
