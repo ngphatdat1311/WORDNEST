@@ -8,7 +8,9 @@
 - **Ngân sách khởi điểm của dự án:** **Đúng 5.000.000 VNĐ** (chi phí 5 tài khoản AI hỗ trợ phát triển tính riêng hoàn toàn).
 - **Tên miền chính thức ĐÃ CHỐT:** **`wordnest.vn`** (Landing Page), **`app.wordnest.vn`** (Web App thương mại), **`media.wordnest.vn`** (Cloudflare R2 Audio/Ảnh), Email: `support@wordnest.vn` & `no-reply@wordnest.vn`.
 - **Cổng thanh toán VietQR ĐÃ CHỐT:** **PayOS (`payos.vn`)** — dùng duy nhất PayOS API & Webhook, không cần viết code dự phòng cho cổng khác.
-- **Lịch khởi chạy ĐÃ CHỐT:** Chủ dự án bắt đầu việc hành chính từ **25/12/2026**; AI chạy **Phiên `S01`** bắt đầu từ **26/12/2026**.
+- **Lịch chia 2 giai đoạn ĐÃ CHỐT (cập nhật 25/12/2026):**
+  - **Giai đoạn Tinh chỉnh Sản phẩm (25/12/2026 – 31/12/2026):** Chủ dự án trực tiếp trải nghiệm và yêu cầu chỉnh sửa app cho thật đúng ý (tính năng, luồng học, giao diện, kết nối Từ vựng ↔ Đề thi). Trong 7 ngày này, AI **CHỈ** sửa đúng những gì Chủ dự án chỉ định, chưa triển khai setup đa tài khoản/thanh toán.
+  - **Giai đoạn Setup Nhiều Người Dùng, Nhiều Tài Khoản & Quảng Bá (01/01/2027 – 30/01/2027):** Bắt đầu chạy lịch setup thương mại đa người dùng, đa tài khoản, thanh toán PayOS, tên miền `wordnest.vn`, mở rộng kho Đề Thực Chiến, test thật 10 ngày cuối và quảng bá ra mắt ngày **30/01/2027** (chi tiết xem `docs/launch-playbook/LICH_SETUP_MULTIUSER_VA_QUANG_BA_2027.md`).
 - **Chiến thuật bắt buộc — WEB-FIRST (`app.wordnest.vn`):**
   - Ưu tiên tuyệt đối cho bản Web chạy mượt 100% trên cả máy tính & điện thoại (0 giây cài đặt) để né chi phí chứng chỉ ký số Desktop (~7,1 triệu) ở giai đoạn đầu.
   - Bản Desktop Electron vẫn build sạch (`COMMERCIAL_BUILD=true`) làm tùy chọn tải thêm; chứng chỉ ký số sẽ được mua bằng tiền lãi vào Tháng 3/2027.
