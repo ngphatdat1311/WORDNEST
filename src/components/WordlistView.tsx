@@ -6,7 +6,6 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -16,18 +15,16 @@ import {
   List,
   ListPlus,
   Loader2,
-  MoreHorizontal,
   Network,
   Pencil,
   Plus,
   RotateCcw,
   Search,
   Trash2,
-  Upload,
   Volume2,
   X,
 } from 'lucide-react';
-import { isSrsDue, localDateKey } from '@/lib/srs';
+import { isSrsDue } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -53,36 +50,6 @@ const VocabMindMap = dynamic(
 
 const PAGE_SIZE = 30;
 
-function downloadFile(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-function escapeCsvCell(raw: string): string {
-  let v = String(raw || '');
-  // Neutralize spreadsheet formula injection (Excel / Google Sheets / LibreOffice)
-  if (/^[=+\-@\t\r]/.test(v)) {
-    v = `'${v}`;
-  }
-  return `"${v.replace(/"/g, '""')}"`;
-}
-
-function escapeAnkiField(raw: string): string {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/[\t\r\n]+/g, ' ')
-    .trim();
-}
-
 export function WordlistView() {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
@@ -98,8 +65,6 @@ export function WordlistView() {
   const bulkAddWordsToFolder = useWordNestStore((s) => s.bulkAddWordsToFolder);
   const restoreTrashEntry = useWordNestStore((s) => s.restoreTrashEntry);
   const emptyTrash = useWordNestStore((s) => s.emptyTrash);
-  const exportBackup = useWordNestStore((s) => s.exportBackup);
-  const importBackup = useWordNestStore((s) => s.importBackup);
   const showToast = useWordNestStore((s) => s.showToast);
 
   const [subTab, setSubTab] = useState<'all' | 'folders' | 'trash'>('all');
@@ -114,7 +79,6 @@ export function WordlistView() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   // Modals (store folderPickerWordId instead of a stale WordItem snapshot so background Cloud Sync never gets overwritten)
   const [editingWord, setEditingWord] = useState<WordItem | null>(null);
@@ -129,32 +93,11 @@ export function WordlistView() {
   const [newFolderName, setNewFolderName] = useState('');
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const renameDialogRef = useRef<HTMLDivElement | null>(null);
   const folderPickerDialogRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(Boolean(renamingFolder), renameDialogRef);
   useDialogA11y(Boolean(folderPickerWord), folderPickerDialogRef);
-
-  // Close More dropdown on outside click or Escape
-  useEffect(() => {
-    if (!showMoreMenu) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
-        setShowMoreMenu(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowMoreMenu(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [showMoreMenu]);
 
   // Escape closes inline modals in WordlistView
   useEffect(() => {
@@ -260,74 +203,6 @@ export function WordlistView() {
     [folders, selectedFolderId]
   );
 
-  const handleExportJson = () => {
-    const data = exportBackup();
-    downloadFile(
-      JSON.stringify(data, null, 2),
-      `wordnest-backup-${localDateKey()}.json`,
-      'application/json'
-    );
-    showToast('Đã xuất file backup JSON (tương thích WordNest v1 & v2)', 'success');
-    setShowMoreMenu(false);
-  };
-
-  const handleExportCsv = () => {
-    const rows = [
-      ['Word', 'Phonetic', 'Meaning', 'Type', 'Example', 'Category', 'Level'].join(','),
-      ...words.map((w) =>
-        [w.word, w.phonetic, w.meaning, w.type, w.example, w.category, w.level]
-          .map(escapeCsvCell)
-          .join(',')
-      ),
-    ];
-    downloadFile('\uFEFF' + rows.join('\n'), 'wordnest-words.csv', 'text/csv;charset=utf-8');
-    showToast('Đã xuất file CSV!', 'success');
-    setShowMoreMenu(false);
-  };
-
-  const handleExportAnki = () => {
-    const lines = words.map((w) => {
-      const front = `${escapeAnkiField(w.word)}${w.phonetic ? ` (${escapeAnkiField(w.phonetic)})` : ''}`;
-      const back = `${escapeAnkiField(w.meaning)}${
-        w.example ? `<br><i>${escapeAnkiField(w.example)}</i>` : ''
-      }`;
-      return `${front}\t${back}`;
-    });
-    downloadFile(lines.join('\n'), 'wordnest-anki.txt', 'text/plain;charset=utf-8');
-    showToast('Đã xuất file Anki (.txt)!', 'success');
-    setShowMoreMenu(false);
-  };
-
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      const isValidBackup =
-        parsed &&
-        typeof parsed === 'object' &&
-        !Array.isArray(parsed) &&
-        (Array.isArray(parsed.words) ||
-          Array.isArray(parsed.folders) ||
-          Array.isArray(parsed.customLessons));
-      if (!isValidBackup) {
-        showToast('File JSON không đúng cấu trúc sao lưu của WordNest!', 'error');
-        return;
-      }
-      const res = importBackup(parsed, 'merge');
-      showToast(
-        `Đã nhập ${res.imported} từ mới${res.skipped ? ` (bỏ qua ${res.skipped} từ trùng)` : ''}!`,
-        'success'
-      );
-    } catch {
-      showToast('File JSON không hợp lệ!', 'error');
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      setShowMoreMenu(false);
-    }
-  };
-
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = newFolderName.trim();
@@ -362,7 +237,7 @@ export function WordlistView() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Từ Điển Cá Nhân</h1>
+          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Sổ từ của tôi</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
             {words.length} từ vựng · {masteryStats.masteredCount} đã thuộc · {masteryStats.dueCount} đến hạn ôn hôm nay
           </p>
@@ -375,7 +250,7 @@ export function WordlistView() {
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
           >
             <Layers className="w-4 h-4" />
-            Ôn Flashcard
+            Ôn thẻ từ
           </button>
           <button
             type="button"
@@ -553,7 +428,7 @@ export function WordlistView() {
                     style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                   >
                     <Layers className="w-3.5 h-3.5" />
-                    {masteryStats.dueCount} từ đến hạn SRS
+                    {masteryStats.dueCount} từ cần ôn hôm nay
                   </button>
                 )}
               </div>
@@ -683,65 +558,6 @@ export function WordlistView() {
                 </option>
               ))}
             </select>
-
-            {/* More Dropdown (Export / Import WordNest v1) */}
-            <div ref={moreMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setShowMoreMenu((v) => !v)}
-                className="p-2 rounded-xl border cursor-pointer"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-                aria-label="Tùy chọn xuất nhập"
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
-              {showMoreMenu && (
-                <div
-                  className="absolute right-0 mt-1.5 w-52 rounded-2xl border p-1.5 shadow-xl z-30 space-y-0.5"
-                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                    Nhập JSON (từ bản v1/v2)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportJson}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                    Xuất Backup JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportCsv}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Xuất CSV (Excel)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportAnki}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 hover:bg-black/5 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Xuất Anki (.txt)
-                  </button>
-                </div>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={handleImportFile}
-              />
-            </div>
           </div>
 
           {/* Category Quick Filter Chips (WordNest v1 parity!) */}

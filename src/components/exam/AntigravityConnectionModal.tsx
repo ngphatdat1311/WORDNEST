@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  ChevronDown,
   ExternalLink,
   Eye,
   EyeOff,
@@ -18,7 +17,6 @@ import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   TeacherSettings,
-  TutorBackendMode,
   TutorConnectionStatus,
 } from '@/types/exam';
 
@@ -47,7 +45,6 @@ export function AntigravityConnectionModal({
   const [showKey, setShowKey] = useState(false);
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const mountedRef = useRef(true);
   const checkAbortRef = useRef<AbortController | null>(null);
   const onStatusUpdateRef = useRef(onStatusUpdate);
@@ -370,62 +367,8 @@ export function AntigravityConnectionModal({
             </ol>
 
             <p className="text-[11px] pt-1 border-t" style={{ color: 'var(--text3)', borderColor: 'var(--border)' }}>
-              Key được lưu an toàn ngay trên máy của bạn. Không cần chọn model thủ công — app tự
-              dùng <strong>Flash</strong> cho câu nhanh và nâng lên <strong>Pro</strong> cho câu
-              phân tích sâu.
+              Khóa được lưu riêng cho tài khoản của bạn để Cô My giải thích bài tập nhanh và ổn định.
             </p>
-          </div>
-
-          {/* Collapsible Advanced Options (hidden by default to keep UI clean) */}
-          <div className="border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-            <button
-              type="button"
-              onClick={() => setShowAdvanced((v) => !v)}
-              className="w-full flex items-center justify-between text-[11px] font-semibold cursor-pointer"
-              style={{ color: 'var(--text3)' }}
-            >
-              <span>Tùy chọn nâng cao (Ollama / Local LLM / Offline)</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {showAdvanced && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                <div>
-                  <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text2)' }}>
-                    Chế độ kết nối
-                  </label>
-                  <select
-                    aria-label="Chế độ kết nối AI"
-                    value={settings.backendMode}
-                    onChange={(e) =>
-                      onChangeSettings({ backendMode: e.target.value as TutorBackendMode })
-                    }
-                    className="w-full rounded-xl px-2.5 py-2 text-xs border outline-none"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  >
-                    <option value="auto">Tự động (Khuyên dùng)</option>
-                    <option value="gemini">Chỉ dùng Gemini AI</option>
-                    <option value="local_openai">Ollama / LM Studio Local</option>
-                    <option value="offline">Chỉ dùng Offline (0ms)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text2)' }}>
-                    Local Endpoint (tùy chọn)
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.localEndpoint}
-                    onChange={(e) => onChangeSettings({ localEndpoint: e.target.value })}
-                    placeholder="http://127.0.0.1:11434/v1"
-                    className="w-full rounded-xl px-2.5 py-2 text-xs font-mono border outline-none"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  />
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

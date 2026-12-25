@@ -368,7 +368,7 @@ export function VocabArcadeView() {
                 Từ điển của bạn ({personalActiveWords.length})
               </option>
               <option value="due" disabled={dueCount < 4}>
-                Đến hạn SRS ({dueCount})
+                Cần ôn hôm nay ({dueCount})
               </option>
               <option value="hard" disabled={unmasteredCount < 4}>
                 Chưa thuộc ({unmasteredCount})

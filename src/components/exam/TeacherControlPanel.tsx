@@ -186,7 +186,7 @@ export function TeacherControlPanel({
                 Cài đặt {TEACHER_PERSONAS.minh.name} · Kèm 1-1
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                Giảng kèm 1-1 trên đề LaTeX · Giọng nói tự nhiên riêng biệt với bảng ghi chat
+                Giảng kèm 1-1 ngay trên đề · Giọng nói tự nhiên riêng biệt với bảng ghi chat
               </p>
             </div>
           </div>
@@ -247,7 +247,7 @@ export function TeacherControlPanel({
                     Tự động gạch chân &amp; tô sáng đề
                   </span>
                   <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
-                    Cô My tự tô nhẹ dẫn chứng ngay trên văn bản đề LaTeX (không ghim lên PDF)
+                    Cô My tự tô nhẹ dẫn chứng ngay trên nội dung đề thi
                   </span>
                 </span>
                 <input
