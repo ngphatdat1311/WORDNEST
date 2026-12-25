@@ -268,10 +268,14 @@ export function HomeView() {
               data-testid="home-card-review"
               onClick={() => {
                 if (words.length === 0 && typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('wordnest:open-onboarding'));
-                } else {
-                  setActiveTab('flashcard');
+                  try {
+                    window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+                  } catch {
+                    // ignore
+                  }
+                  window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
                 }
+                setActiveTab('flashcard');
               }}
               className="rounded-2xl border p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-all hover:shadow-sm group"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}

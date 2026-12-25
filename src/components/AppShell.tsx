@@ -7,18 +7,13 @@ import { MotionConfig } from 'framer-motion';
 import {
   BarChart3,
   BookOpen,
-  Brain,
   Flame,
-  Gamepad2,
   GraduationCap,
   Headphones,
   Home,
-  Layers,
   Loader2,
   LogOut,
   Moon,
-  PenLine,
-  PlusCircle,
   RotateCcw,
   Search,
   Shield,
@@ -66,28 +61,8 @@ const ExamView = dynamic(
   () => import('./ExamView').then((m) => ({ default: m.ExamView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
-const FlashcardView = dynamic(
-  () => import('./FlashcardView').then((m) => ({ default: m.FlashcardView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
-);
-const QuizView = dynamic(
-  () => import('./QuizView').then((m) => ({ default: m.QuizView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
-);
-const SpellingView = dynamic(
-  () => import('./SpellingView').then((m) => ({ default: m.SpellingView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
-);
-const VocabArcadeView = dynamic(
-  () => import('./VocabArcadeView').then((m) => ({ default: m.VocabArcadeView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
-);
-const WordlistView = dynamic(
-  () => import('./WordlistView').then((m) => ({ default: m.WordlistView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
-);
-const AddWordView = dynamic(
-  () => import('./AddWordView').then((m) => ({ default: m.AddWordView })),
+const VocabHubView = dynamic(
+  () => import('./VocabHubView').then((m) => ({ default: m.VocabHubView })),
   { ssr: false, loading: () => <TabLoadingFallback /> }
 );
 const ProgressView = dynamic(
@@ -116,22 +91,12 @@ function prefetchTabView(tab: NavTab): void {
       void import('./DictationView');
       break;
     case 'flashcard':
-      void import('./FlashcardView');
-      break;
     case 'quiz':
-      void import('./QuizView');
-      break;
     case 'spelling':
-      void import('./SpellingView');
-      break;
     case 'game':
-      void import('./VocabArcadeView');
-      break;
     case 'wordlist':
-      void import('./WordlistView');
-      break;
     case 'add':
-      void import('./AddWordView');
+      void import('./VocabHubView');
       break;
     case 'progress':
       void import('./ProgressView');
@@ -203,7 +168,7 @@ function useStoreHydrated(): boolean {
   );
 }
 
-const PRACTICE_TABS: NavTab[] = ['flashcard', 'quiz', 'spelling', 'game'];
+const VOCAB_TABS: NavTab[] = ['flashcard', 'wordlist', 'quiz', 'spelling', 'game', 'add'];
 const VALID_TABS: NavTab[] = [
   'home',
   'dictation',
@@ -962,43 +927,60 @@ export function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 
-  const sidebarGroups: Array<{
-    title: string;
-    items: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; badge?: string }>;
+  const isVocabTab = VOCAB_TABS.includes(activeTab);
+
+  // Streamlined 5-item primary navigation (zero clutter on both Desktop & Mobile)
+  const primaryNavItems: Array<{
+    id: NavTab;
+    testId: string;
+    label: string;
+    subtitle: string;
+    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+    match: boolean;
+    badge?: string;
   }> = [
     {
-      title: 'Học mỗi ngày',
-      items: [
-        { id: 'home', label: 'Trang chủ', icon: Home },
-        { id: 'exam', label: 'Luyện đề', icon: GraduationCap },
-        { id: 'dictation', label: 'Nghe video', icon: Headphones },
-        {
-          id: 'flashcard',
-          label: 'Ôn thẻ từ',
-          icon: Layers,
-          badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
-        },
-      ],
+      id: 'home',
+      testId: 'nav-home',
+      label: 'Hôm nay',
+      subtitle: 'Bàn học & mục tiêu',
+      icon: Home,
+      match: activeTab === 'home',
     },
     {
-      title: 'Luyện nhanh',
-      items: [
-        { id: 'quiz', label: 'Trắc nghiệm', icon: Brain },
-        { id: 'spelling', label: 'Chính tả', icon: PenLine },
-        { id: 'game', label: 'Trò chơi từ vựng', icon: Gamepad2 },
-      ],
+      id: 'flashcard',
+      testId: 'nav-vocab',
+      label: 'Từ vựng',
+      subtitle: 'Ôn thẻ · Bộ sẵn · Luyện nhanh',
+      icon: BookOpen,
+      match: isVocabTab,
+      badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
     },
     {
-      title: 'Sổ tay & Tiến độ',
-      items: [
-        { id: 'wordlist', label: 'Sổ từ của tôi', icon: BookOpen },
-        { id: 'add', label: 'Thêm từ mới', icon: PlusCircle },
-        { id: 'progress', label: 'Kết quả học', icon: BarChart3 },
-      ],
+      id: 'exam',
+      testId: 'nav-exam',
+      label: 'Luyện đề',
+      subtitle: 'Đề thực chiến & Cô My',
+      icon: GraduationCap,
+      match: activeTab === 'exam',
+    },
+    {
+      id: 'dictation',
+      testId: 'nav-dictation',
+      label: 'Nghe video',
+      subtitle: 'Nghe chép & nói nhại',
+      icon: Headphones,
+      match: activeTab === 'dictation',
+    },
+    {
+      id: 'progress',
+      testId: 'nav-progress',
+      label: 'Tiến độ',
+      subtitle: 'Kết quả & cài đặt học',
+      icon: BarChart3,
+      match: activeTab === 'progress',
     },
   ];
-
-  const isPracticeTab = PRACTICE_TABS.includes(activeTab);
 
   // Prevent SSR/client hydration mismatch with Zustand localStorage persistence
   if (!hydrated || authState.checking) {
@@ -1145,60 +1127,57 @@ export function AppShell() {
           </button>
         </div>
 
-        {/* Navigation Groups */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
-          {sidebarGroups.map((group) => (
-            <div key={group.title}>
-              <div
-                className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--text3)' }}
+        {/* Primary 5-Item Navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Điều hướng chính" data-testid="desktop-primary-nav">
+          {primaryNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = item.match;
+            return (
+              <button
+                key={item.testId}
+                type="button"
+                data-testid={item.testId}
+                aria-current={active ? 'page' : undefined}
+                onPointerEnter={() => prefetchTabView(item.id)}
+                onFocus={() => prefetchTabView(item.id)}
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                  active ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
+                }`}
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
+                }}
               >
-                {group.title}
-              </div>
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-current={active ? 'page' : undefined}
-                      onPointerEnter={() => prefetchTabView(item.id)}
-                      onFocus={() => prefetchTabView(item.id)}
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13.5px] transition-all cursor-pointer ${
-                        active ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
-                      }`}
-                      style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--accent-text)' : 'var(--text2)',
-                      }}
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className="w-4.5 h-4.5 shrink-0"
+                    style={{ color: active ? 'var(--accent-text)' : 'var(--text3)' }}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] leading-tight truncate">{item.label}</span>
+                    <span
+                      className="block text-[11px] font-normal leading-tight mt-0.5 truncate"
+                      style={{ color: active ? 'var(--accent-text)' : 'var(--text3)', opacity: active ? 0.85 : 1 }}
                     >
-                      <span className="flex items-center gap-2.5 truncate">
-                        <Icon
-                          className="w-4 h-4 shrink-0"
-                          style={{ color: active ? 'var(--accent-text)' : 'var(--text3)' }}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.badge && (
-                        <span
-                          className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-                          style={{
-                            backgroundColor: 'var(--bg2)',
-                            color: 'var(--accent-text)',
-                          }}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                      {item.subtitle}
+                    </span>
+                  </span>
+                </span>
+                {item.badge && (
+                  <span
+                    className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
+                    style={{
+                      backgroundColor: active ? 'var(--card)' : 'var(--bg2)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Minimized Update Pill when a new version is available */}
@@ -1389,20 +1368,6 @@ export function AppShell() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('progress')}
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
-            style={{
-              backgroundColor: activeTab === 'progress' ? 'var(--accent-soft)' : 'var(--bg2)',
-              borderColor: activeTab === 'progress' ? 'var(--accent)' : 'var(--border)',
-              color: activeTab === 'progress' ? 'var(--accent)' : 'var(--text2)',
-            }}
-            aria-label="Tiến độ & Đồng bộ"
-          >
-            <BarChart3 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
             onClick={() => void handleLogout()}
             className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
@@ -1438,46 +1403,11 @@ export function AppShell() {
           className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
             activeTab === 'dictation' || activeTab === 'game' || activeTab === 'exam' || activeTab === 'admin'
               ? 'max-w-6xl'
-              : activeTab === 'home'
+              : activeTab === 'home' || isVocabTab
                 ? 'max-w-5xl'
                 : 'max-w-4xl'
           }`}
         >
-          {/* Mobile Practice Mode Sub-Switcher (only visible when inside Practice tabs on mobile) */}
-          {isPracticeTab && (
-            <div
-              className="lg:hidden mb-4 p-1 rounded-2xl border grid grid-cols-4 gap-1"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              {(
-                [
-                  { id: 'flashcard', label: 'Thẻ', icon: Layers },
-                  { id: 'quiz', label: 'Quiz', icon: Brain },
-                  { id: 'spelling', label: 'Chính tả', icon: PenLine },
-                  { id: 'game', label: 'Game', icon: Gamepad2 },
-                ] as const
-              ).map((m) => {
-                const Icon = m.icon;
-                const active = activeTab === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setActiveTab(m.id)}
-                    className="py-2 px-1.5 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--accent)' : 'transparent',
-                      color: active ? '#fff' : 'var(--text2)',
-                    }}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {/* Chrome Extension Captured Words Inbox */}
           {extensionInbox.length > 0 && (
             <div
@@ -1525,16 +1455,11 @@ export function AppShell() {
             </div>
           )}
 
-          <ErrorBoundary key={activeTab} onGoHome={() => setActiveTab('home')}>
+          <ErrorBoundary key={isVocabTab ? 'vocab' : activeTab} onGoHome={() => setActiveTab('home')}>
             {activeTab === 'home' && <HomeView />}
+            {isVocabTab && <VocabHubView />}
             {activeTab === 'dictation' && <DictationView />}
             {activeTab === 'exam' && <ExamView />}
-            {activeTab === 'flashcard' && <FlashcardView />}
-            {activeTab === 'quiz' && <QuizView />}
-            {activeTab === 'spelling' && <SpellingView />}
-            {activeTab === 'game' && <VocabArcadeView />}
-            {activeTab === 'wordlist' && <WordlistView />}
-            {activeTab === 'add' && <AddWordView />}
             {activeTab === 'progress' && <ProgressView />}
           </ErrorBoundary>
         </div>
@@ -1567,60 +1492,45 @@ export function AppShell() {
 
       {/* ═══ MOBILE FIXED BOTTOM NAVIGATION BAR (< lg) ═══ */}
       <nav
+        aria-label="Điều hướng di động"
+        data-testid="mobile-primary-nav"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t pb-safe backdrop-blur-md"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--card) 95%, transparent)',
           borderColor: 'var(--border)',
         }}
       >
-        <div className="grid grid-cols-5 h-15 px-1">
-          {[
-            { id: 'home' as NavTab, label: 'Trang chủ', icon: Home, match: activeTab === 'home' },
-            {
-              id: 'exam' as NavTab,
-              label: 'Luyện đề',
-              icon: GraduationCap,
-              match: activeTab === 'exam',
-            },
-            {
-              id: 'dictation' as NavTab,
-              label: 'Nghe video',
-              icon: Headphones,
-              match: activeTab === 'dictation',
-            },
-            {
-              id: 'flashcard' as NavTab,
-              label: 'Ôn từ',
-              icon: Layers,
-              match: isPracticeTab,
-            },
-            {
-              id: 'wordlist' as NavTab,
-              label: 'Sổ từ',
-              icon: BookOpen,
-              match: activeTab === 'wordlist',
-            },
-          ].map((tab) => {
+        <div className="grid grid-cols-5 h-16 px-1">
+          {primaryNavItems.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
-                key={tab.id}
+                key={tab.testId}
                 type="button"
+                data-testid={`mobile-${tab.testId}`}
                 aria-current={tab.match ? 'page' : undefined}
                 onPointerEnter={() => prefetchTabView(tab.id)}
                 onClick={() => setActiveTab(tab.id)}
-                className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer"
-                style={{ color: tab.match ? 'var(--accent)' : 'var(--text3)' }}
+                className="relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer"
+                style={{ color: tab.match ? 'var(--accent-text)' : 'var(--text3)' }}
               >
                 <div
-                  className="px-3 py-1 rounded-full transition-colors"
+                  className="relative px-3 py-1 rounded-full transition-colors"
                   style={{
                     backgroundColor: tab.match ? 'var(--accent-soft)' : 'transparent',
                   }}
                 >
                   <Icon className="w-4.5 h-4.5" />
+                  {tab.badge && (
+                    <span
+                      className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {Number(tab.badge) > 99 ? '99+' : tab.badge}
+                    </span>
+                  )}
                 </div>
-                <span>{tab.label}</span>
+                <span className={tab.match ? 'font-semibold' : ''}>{tab.label}</span>
               </button>
             );
           })}

@@ -19,8 +19,14 @@ export function EmptyVocabState({
 
   const handleOpenStarterPacks = () => {
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('wordnest:open-onboarding'));
+      try {
+        window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
     }
+    setActiveTab('flashcard');
   };
 
   return (

@@ -6,6 +6,23 @@
 
 ---
 
+## Đợt 2 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Tái Cấu Trúc 5 Mục Điều Hướng & Trung Tâm Từ Vựng Hợp Nhất
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Thu gọn thanh điều hướng trái trên Máy tính (`src/components/AppShell.tsx`) từ **10 mục dàn trải** xuống đúng **5 mục cốt lõi siêu gọn** kèm mô tả ngắn rõ ý: **`Hôm nay`** · **`Từ vựng`** · **`Luyện đề`** · **`Nghe video`** · **`Tiến độ`**.
+  - [x] Đồng bộ 1-1 thanh điều hướng đáy trên Điện thoại đúng **5 mục** vừa ngón cái (kèm chấm đếm số thẻ đến hạn trên `Từ vựng`), gỡ bỏ nút trùng thừa trên thanh đầu di động và thanh chuyển phụ chồng chéo cũ.
+  - [x] Xây dựng **Trung tâm Từ vựng hợp nhất (`src/components/VocabHubView.tsx`)** gom trọn 6 mảng từ vựng rời rạc trước đây về một mái nhà với 4 thẻ gạch chân gọn mắt (*Ôn hôm nay / Bộ từ có sẵn / Sổ từ của tôi / Luyện nhanh gồm Trắc nghiệm · Chính tả · Trò chơi*) và nút `+ Thêm từ mới` ở góc phải.
+  - [x] Mở khóa ngay mục **Bộ từ có sẵn** trong Trung tâm Từ vựng: cho phép xem trước danh sách từ, bấm nghe phát âm từng từ và nạp trọn bộ vào sổ ôn FSRS chỉ trong 1 chạm (tự lọc trùng, tự chia thư mục), nối thẳng từ nút *"Chọn bộ từ khởi đầu"* trên Trang chủ & Trạng thái trống.
+  - [x] Đồng bộ bảng tìm nhanh `Ctrl+K` (`CommandPalette.tsx`) theo tên gọi 5 mục mới và giữ tương thích 100% với mọi đường dẫn cũ (`/?tab=flashcard`, `quiz`, `spelling`, `game`, `wordlist`, `add`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/components/VocabHubView.tsx`, `src/components/AppShell.tsx`, `src/components/EmptyVocabState.tsx`, `src/components/HomeView.tsx`, `src/components/CommandPalette.tsx`, `tests/phase2-nav-and-vocab-hub.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **184/184 PASS**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận đúng 5 mục điều hướng, chuyển mượt toàn bộ phân khu trong Trung tâm Từ vựng (Ôn hôm nay, Bộ từ có sẵn, Nạp bộ 20 từ 1 chạm, Sổ từ, Luyện nhanh Trắc nghiệm/Chính tả/Trò chơi, Thêm từ mới), soi trực tiếp ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 3 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 2 rồi chuyển sang **Đợt 3**: Xây dựng **Bài Kiểm Tra Đầu Vào Nhanh 3 Phút** (10 câu Nghe–Từ–Ngữ pháp tự chấm trình độ A1–C1 / TOEIC–IELTS) & nâng cấp luồng chào mừng `OnboardingWizard` cá nhân hóa.
+
+---
+
 ## Đợt 1 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Dọn Sạch Dữ Liệu Giả & Chuẩn Hóa Thương Hiệu Gốc
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Gỡ bỏ hoàn toàn 15 từ mặc định giả có sẵn tiến độ ảo (`serendipity`, `ephemeral`, `seen: 12`, `mastery: 3`...) trong `src/store/useWordNestStore.ts` để tài khoản mới bắt đầu sạch sẽ từ `0 từ`, kèm cơ chế tự dọn sạch nếu tài khoản cũ chưa học gì mà vẫn dính 15 từ mẫu cũ.
