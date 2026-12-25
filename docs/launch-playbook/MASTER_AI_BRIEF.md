@@ -18,7 +18,12 @@
 ## 2. Yêu cầu Bắt buộc Về Sản phẩm & Bản quyền
 1. **Tách sạch 59 đề sách bản quyền (`ETS / Hackers / YBM / Sinagong / Cambridge`):**
    - Bắt buộc thêm cờ `COMMERCIAL_BUILD=true` để bản Web Production, bản Desktop Public và gói OTA công khai **KHÔNG chứa bất kỳ 1 đề sách bản quyền ngoài nào**.
-2. **Kho Đề Thương Mại 30/01/2027 (6+1 Bộ Đề Kim Cương nguyên bản 100%):**
+2. **Kho Đề Thương Mại 30/01/2027 (6+1 Bộ Đề Thực Chiến Độc Quyền WordNest — Sạch 100% Bản Quyền):**
+   - **QUY TẮC ĐẶT TÊN THƯƠNG HIỆU BẮT BUỘC (KHÔNG gắn chữ "AI" vào tên đề thi!):**
+     - Tên mục thư viện: **`Đề Thực Chiến WordNest`** (KHÔNG viết "Đề AI biên soạn").
+     - Tên từng bộ đề: **`WordNest TOEIC 450–550 · Bộ 1`** (KHÔNG viết "WordNest AI TOEIC...").
+     - Badge thẻ đề: **`WORDNEST · 450–550 LC`**.
+     - Chỉ dùng từ "AI" cho **Gia sư 1-1 Cô My**; kho đề luôn giới thiệu là **Bộ đề tự biên soạn độc quyền bởi WordNest — sát 100% cấu trúc & 4 giọng đọc đề thi thật, kiểm định 3 lớp nghiêm ngặt**.
    - Đủ 4 mức TOEIC: `450–550` (Bộ 1 đã có + Bộ 2), `600–700` (Bộ 1 + Bộ 2), `750–850` (Bộ 1), `850–990` (Bộ 1) + `IELTS Academic` (Bộ 1).
    - Bộ 1 TOEIC (`450–550`) & Bộ 1 IELTS mở **MIỄN PHÍ** làm phễu hút người dùng; 5 bộ còn lại mở khóa cho gói trả phí (`BYOK / Pro / B2B`).
    - Toàn bộ MP3 & ảnh media của đề thương mại phải lưu & stream qua **Cloudflare R2** (hỗ trợ HTTP Range 206 cho nút loa từng câu), **không** phụ thuộc Google Drive.
