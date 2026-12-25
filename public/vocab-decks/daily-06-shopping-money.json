@@ -1,0 +1,405 @@
+{
+  "id": "daily-06-shopping-money",
+  "words": [
+    {
+      "word": "price",
+      "phonetic": "/praɪs/",
+      "meaning": "giá cả",
+      "example": "Compare the price before buying online.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cost",
+      "phonetic": "/kɒst/",
+      "meaning": "chi phí, tốn giá",
+      "example": "How much does a monthly bus pass cost?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cheap",
+      "phonetic": "/tʃiːp/",
+      "meaning": "rẻ",
+      "example": "The bookstore near campus has cheap notebooks.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "expensive",
+      "phonetic": "/ɪkˈspen.sɪv/",
+      "meaning": "đắt đỏ",
+      "example": "Rent in the city center is quite expensive.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "discount",
+      "phonetic": "/ˈdɪs.kaʊnt/",
+      "meaning": "giảm giá, chiết khấu",
+      "example": "Students receive a twenty percent discount here.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bargain",
+      "phonetic": "/ˈbɑː.ɡɪn/",
+      "meaning": "món hời; mặc cả",
+      "example": "Finding that jacket at half price was a real bargain.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sale",
+      "phonetic": "/seɪl/",
+      "meaning": "đợt khuyến mãi, giảm giá",
+      "example": "These running shoes are on sale until Sunday.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "coupon",
+      "phonetic": "/ˈkuː.pɒn/",
+      "meaning": "mã giảm giá, phiếu ưu đãi",
+      "example": "Enter your student coupon code at checkout.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "receipt",
+      "phonetic": "/rɪˈsiːt/",
+      "meaning": "hóa đơn, biên lai",
+      "example": "Keep your receipt in case you need an exchange.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "refund",
+      "phonetic": "/ˈriː.fʌnd/",
+      "meaning": "hoàn tiền, sự hoàn tiền",
+      "example": "The store offered a full refund for the damaged item.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "exchange",
+      "phonetic": "/ɪksˈtʃeɪndʒ/",
+      "meaning": "đổi hàng, trao đổi",
+      "example": "Can I exchange this shirt for a medium size?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "warranty",
+      "phonetic": "/ˈwɒr.ən.ti/",
+      "meaning": "bảo hành",
+      "example": "The laptop comes with a two-year warranty.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cash",
+      "phonetic": "/kæʃ/",
+      "meaning": "tiền mặt",
+      "example": "Do you accept QR transfer or only cash?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "wallet",
+      "phonetic": "/ˈwɒl.ɪt/",
+      "meaning": "ví tiền",
+      "example": "Double-check your wallet before leaving the café.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "coin",
+      "phonetic": "/kɔɪn/",
+      "meaning": "tiền xu",
+      "example": "I kept a few foreign coins from my trip.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bank",
+      "phonetic": "/bæŋk/",
+      "meaning": "ngân hàng",
+      "example": "She opened a free student account at the bank.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "account",
+      "phonetic": "/əˈkaʊnt/",
+      "meaning": "tài khoản",
+      "example": "Check your account balance on the banking app.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "transfer",
+      "phonetic": "/trænsˈfɜːr/",
+      "meaning": "chuyển khoản, chuyển giao",
+      "example": "The QR bank transfer confirmed in five seconds.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "payment",
+      "phonetic": "/ˈpeɪ.mənt/",
+      "meaning": "sự thanh toán",
+      "example": "Online payment saves a lot of waiting time.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "budget",
+      "phonetic": "/ˈbʌdʒ.ɪt/",
+      "meaning": "ngân sách, khoản chi dự kiến",
+      "example": "Tracking expenses helps you stick to your budget.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "income",
+      "phonetic": "/ˈɪn.kʌm/",
+      "meaning": "thu nhập",
+      "example": "Part-time tutoring gives students extra income.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "expense",
+      "phonetic": "/ɪkˈspens/",
+      "meaning": "chi phí, khoản chi tiêu",
+      "example": "Food and rent are my two largest monthly expenses.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "savings",
+      "phonetic": "/ˈseɪ.vɪŋz/",
+      "meaning": "tiền tiết kiệm",
+      "example": "Put a small part of your allowance into savings.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "debt",
+      "phonetic": "/det/",
+      "meaning": "khoản nợ",
+      "example": "Avoid unnecessary debt by planning purchases carefully.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "loan",
+      "phonetic": "/ləʊn/",
+      "meaning": "khoản vay",
+      "example": "Some students apply for an education loan.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "salary",
+      "phonetic": "/ˈsæl.ər.i/",
+      "meaning": "tiền lương (hàng tháng)",
+      "example": "She negotiated a higher starting salary.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "wage",
+      "phonetic": "/weɪdʒ/",
+      "meaning": "tiền công (theo giờ/tuần)",
+      "example": "The café pays a fair hourly wage to students.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tax",
+      "phonetic": "/tæks/",
+      "meaning": "thuế",
+      "example": "Does the listed price already include tax?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "profit",
+      "phonetic": "/ˈprɒf.ɪt/",
+      "meaning": "lợi nhuận",
+      "example": "The student club donated all profits to charity.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "customer",
+      "phonetic": "/ˈkʌs.tə.mər/",
+      "meaning": "khách hàng",
+      "example": "Friendly customer service builds lasting trust.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cashier",
+      "phonetic": "/kæʃˈɪər/",
+      "meaning": "thu ngân",
+      "example": "Please pay for your groceries at the cashier.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "brand",
+      "phonetic": "/brænd/",
+      "meaning": "thương hiệu, nhãn hiệu",
+      "example": "Which headphone brand lasts the longest?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "quality",
+      "phonetic": "/ˈkwɒl.ə.ti/",
+      "meaning": "chất lượng",
+      "example": "Always prioritize quality over flashy packaging.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "size",
+      "phonetic": "/saɪz/",
+      "meaning": "kích cỡ",
+      "example": "Do you have these sneakers in size forty?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fit",
+      "phonetic": "/fɪt/",
+      "meaning": "vừa vặn",
+      "example": "This jacket fits me perfectly around the shoulders.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "try on",
+      "phonetic": "/traɪ ɒn/",
+      "meaning": "mặc thử (quần áo/giày)",
+      "example": "May I try on this coat in the fitting room?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "deliver",
+      "phonetic": "/dɪˈlɪv.ər/",
+      "meaning": "giao hàng",
+      "example": "They deliver orders within twenty-four hours.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "package",
+      "phonetic": "/ˈpæk.ɪdʒ/",
+      "meaning": "gói hàng, bưu kiện",
+      "example": "A package arrived for you at the front desk.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "checkout",
+      "phonetic": "/ˈtʃek.aʊt/",
+      "meaning": "quầy / bước thanh toán",
+      "example": "Review your cart carefully before checkout.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "voucher",
+      "phonetic": "/ˈvaʊ.tʃər/",
+      "meaning": "phiếu quà tặng / ưu đãi",
+      "example": "I used a free shipping voucher on this order.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "grocery store",
+      "phonetic": "/ˈɡrəʊ.sər.i stɔːr/",
+      "meaning": "cửa hàng thực phẩm",
+      "example": "The grocery store stays open until ten PM.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "mall",
+      "phonetic": "/mɔːl/",
+      "meaning": "trung tâm thương mại",
+      "example": "We met at the mall to escape the afternoon heat.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "market",
+      "phonetic": "/ˈmɑː.kɪt/",
+      "meaning": "chợ; thị trường",
+      "example": "Early morning is the best time to visit the market.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "item",
+      "phonetic": "/ˈaɪ.təm/",
+      "meaning": "món hàng, vật phẩm",
+      "example": "This express lane is for ten items or fewer.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stock",
+      "phonetic": "/stɒk/",
+      "meaning": "hàng trong kho",
+      "example": "That popular textbook is currently out of stock.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "order online",
+      "phonetic": "/ˈɔː.dər ˌɒnˈlaɪn/",
+      "meaning": "đặt mua trực tuyến",
+      "example": "It is easy to order study supplies online.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "worth",
+      "phonetic": "/wɜːθ/",
+      "meaning": "đáng giá, xứng đáng",
+      "example": "Good noise-canceling headphones are worth the cost.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "waste",
+      "phonetic": "/weɪst/",
+      "meaning": "lãng phí; rác thải",
+      "example": "Do not waste money on things you never use.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "afford",
+      "phonetic": "/əˈfɔːd/",
+      "meaning": "đủ khả năng chi trả",
+      "example": "This plan is priced so students can easily afford it.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "invest",
+      "phonetic": "/ɪnˈvest/",
+      "meaning": "đầu tư",
+      "example": "Investing in English skills pays off for life.",
+      "type": "verb",
+      "level": "medium"
+    }
+  ]
+}

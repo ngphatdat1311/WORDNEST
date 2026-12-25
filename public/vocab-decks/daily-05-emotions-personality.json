@@ -1,0 +1,405 @@
+{
+  "id": "daily-05-emotions-personality",
+  "words": [
+    {
+      "word": "happy",
+      "phonetic": "/ˈhæp.i/",
+      "meaning": "vui vẻ, hạnh phúc",
+      "example": "I am genuinely happy to see your progress.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "cheerful",
+      "phonetic": "/ˈtʃɪə.fəl/",
+      "meaning": "tươi vui, phấn chấn",
+      "example": "Her cheerful voice brightens up the whole room.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "excited",
+      "phonetic": "/ɪkˈsaɪ.tɪd/",
+      "meaning": "hào hứng, phấn khích",
+      "example": "The students are excited about the upcoming trip.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "proud",
+      "phonetic": "/praʊd/",
+      "meaning": "tự hào",
+      "example": "You should be proud of your steady effort.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "confident",
+      "phonetic": "/ˈkɒn.fɪ.dənt/",
+      "meaning": "tự tin",
+      "example": "Practicing aloud helps you feel more confident.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "calm",
+      "phonetic": "/kɑːm/",
+      "meaning": "bình tĩnh, điềm tĩnh",
+      "example": "Stay calm and read the exam question carefully.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "peaceful",
+      "phonetic": "/ˈpiːs.fəl/",
+      "meaning": "yên bình, thanh thản",
+      "example": "Early mornings in the park feel so peaceful.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "relieved",
+      "phonetic": "/rɪˈliːvd/",
+      "meaning": "nhẹ nhõm, thở phào",
+      "example": "I was relieved when the exam results came out.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "satisfied",
+      "phonetic": "/ˈsæt.ɪs.faɪd/",
+      "meaning": "hài lòng",
+      "example": "Customers were very satisfied with the fast service.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "curious",
+      "phonetic": "/ˈkjʊə.ri.əs/",
+      "meaning": "tò mò, ham học hỏi",
+      "example": "Stay curious and keep asking why things work.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "nervous",
+      "phonetic": "/ˈnɜː.vəs/",
+      "meaning": "lo lắng, hồi hộp",
+      "example": "It is normal to feel nervous before an interview.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "anxious",
+      "phonetic": "/ˈæŋk.ʃəs/",
+      "meaning": "bồn chồn, lo âu",
+      "example": "Taking slow breaths helps when you feel anxious.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "worried",
+      "phonetic": "/ˈwʌr.id/",
+      "meaning": "lo ngại",
+      "example": "Do not be worried about making small mistakes.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "stressed",
+      "phonetic": "/strest/",
+      "meaning": "căng thẳng, áp lực",
+      "example": "Take a five-minute break whenever you feel stressed.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "frustrated",
+      "phonetic": "/frʌsˈtreɪ.tɪd/",
+      "meaning": "nản lòng, bực bội",
+      "example": "She felt frustrated when the file failed to upload.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "disappointed",
+      "phonetic": "/ˌdɪs.əˈpɔɪn.tɪd/",
+      "meaning": "thất vọng",
+      "example": "He was disappointed with his first mock score.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "lonely",
+      "phonetic": "/ˈləʊn.li/",
+      "meaning": "cô đơn",
+      "example": "Joining a club helps new students feel less lonely.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "bored",
+      "phonetic": "/bɔːd/",
+      "meaning": "chán nản",
+      "example": "Switch to a vocabulary game when you feel bored.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "confused",
+      "phonetic": "/kənˈfjuːzd/",
+      "meaning": "bối rối, lúng túng",
+      "example": "Ask the tutor right away if you feel confused.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "surprised",
+      "phonetic": "/səˈpraɪzd/",
+      "meaning": "ngạc nhiên, bất ngờ",
+      "example": "I was pleasantly surprised by how fast it worked.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "embarrassed",
+      "phonetic": "/ɪmˈbær.əst/",
+      "meaning": "ngại ngùng, xấu hổ",
+      "example": "Never feel embarrassed about practicing your accent.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "jealous",
+      "phonetic": "/ˈdʒel.əs/",
+      "meaning": "ghen tị",
+      "example": "Focus on your own path instead of feeling jealous.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "angry",
+      "phonetic": "/ˈæŋ.ɡri/",
+      "meaning": "tức giận",
+      "example": "Pause for ten seconds before replying when angry.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "patient",
+      "phonetic": "/ˈpeɪ.ʃənt/",
+      "meaning": "kiên nhẫn; bệnh nhân",
+      "example": "Learning a language requires being patient with yourself.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "kind",
+      "phonetic": "/kaɪnd/",
+      "meaning": "tử tế, tốt bụng",
+      "example": "A kind word can make someone’s entire day.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "friendly",
+      "phonetic": "/ˈfrend.li/",
+      "meaning": "thân thiện",
+      "example": "Everyone in the English club is super friendly.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "polite",
+      "phonetic": "/pəˈlaɪt/",
+      "meaning": "lịch sự, lễ phép",
+      "example": "Using \"could you please\" sounds much more polite.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "honest",
+      "phonetic": "/ˈɒn.ɪst/",
+      "meaning": "trung thực, thành thật",
+      "example": "Thank you for giving me your honest feedback.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "generous",
+      "phonetic": "/ˈdʒen.ər.əs/",
+      "meaning": "hào phóng, rộng lượng",
+      "example": "She is very generous with her time and notes.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "humble",
+      "phonetic": "/ˈhʌm.bəl/",
+      "meaning": "khiêm tốn",
+      "example": "Despite scoring 950, he remains very humble.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "brave",
+      "phonetic": "/breɪv/",
+      "meaning": "dũng cảm",
+      "example": "It is brave to speak English in front of a crowd.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "creative",
+      "phonetic": "/kriˈeɪ.tɪv/",
+      "meaning": "sáng tạo",
+      "example": "Her team came up with a creative poster design.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "smart",
+      "phonetic": "/smɑːt/",
+      "meaning": "thông minh, lanh lợi",
+      "example": "Reviewing mistakes first is a smart exam strategy.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "hardworking",
+      "phonetic": "/ˌhɑːdˈwɜː.kɪŋ/",
+      "meaning": "chăm chỉ, cần cù",
+      "example": "Hardworking learners always beat last-minute cramming.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "lazy",
+      "phonetic": "/ˈleɪ.zi/",
+      "meaning": "lười biếng",
+      "example": "Even on lazy days, try reviewing just five cards.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "shy",
+      "phonetic": "/ʃaɪ/",
+      "meaning": "nhút nhát, rụt rè",
+      "example": "He used to be shy, but now speaks comfortably.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "outgoing",
+      "phonetic": "/ˌaʊtˈɡəʊ.ɪŋ/",
+      "meaning": "hướng ngoại, cởi mở",
+      "example": "Her outgoing personality makes networking effortless.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "independent",
+      "phonetic": "/ˌɪn.dɪˈpen.dənt/",
+      "meaning": "độc lập, tự chủ",
+      "example": "Living away from home made me more independent.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "responsible",
+      "phonetic": "/rɪˈspɒn.sə.bəl/",
+      "meaning": "có trách nhiệm",
+      "example": "She is a responsible leader who meets every deadline.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "organized",
+      "phonetic": "/ˈɔː.ɡə.naɪzd/",
+      "meaning": "ngăn nắp, có tổ chức",
+      "example": "Keeping folders organized makes revision faster.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "optimistic",
+      "phonetic": "/ˌɒp.tɪˈmɪs.tɪk/",
+      "meaning": "lạc quan",
+      "example": "Staying optimistic helps you recover from setbacks.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "pessimistic",
+      "phonetic": "/ˌpes.ɪˈmɪs.tɪk/",
+      "meaning": "bi quan",
+      "example": "Try not to be pessimistic before seeing the result.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "stubborn",
+      "phonetic": "/ˈstʌb.ən/",
+      "meaning": "bướng bỉnh, cứng đầu",
+      "example": "He can be a bit stubborn when debating ideas.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "sensitive",
+      "phonetic": "/ˈsen.sə.tɪv/",
+      "meaning": "nhạy cảm, tinh tế",
+      "example": "Be sensitive when giving feedback to teammates.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "strict",
+      "phonetic": "/strɪkt/",
+      "meaning": "nghiêm khắc, chặt chẽ",
+      "example": "The exam room follows strict timing rules.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "gentle",
+      "phonetic": "/ˈdʒen.təl/",
+      "meaning": "nhẹ nhàng, dịu dàng",
+      "example": "The tutor explains grammar traps in a gentle tone.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "humorous",
+      "phonetic": "/ˈhjuː.mə.rəs/",
+      "meaning": "hài hước, dí dỏm",
+      "example": "His humorous stories kept the audience awake.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "mood",
+      "phonetic": "/muːd/",
+      "meaning": "tâm trạng",
+      "example": "A sunny morning always puts me in a good mood.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "attitude",
+      "phonetic": "/ˈæt.ɪ.tʃuːd/",
+      "meaning": "thái độ",
+      "example": "A positive attitude makes difficult tasks lighter.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "confidence",
+      "phonetic": "/ˈkɒn.fɪ.dəns/",
+      "meaning": "sự tự tin",
+      "example": "Daily speaking practice steadily builds confidence.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

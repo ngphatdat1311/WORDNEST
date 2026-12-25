@@ -123,6 +123,18 @@ interface WordNestState {
     folderId?: string
   ) => { added: number; skipped: number };
   importStarterPack: (packId: string) => { added: number; skipped: number; folderName: string };
+  importCuratedDeck: (
+    meta: { folderName: string; category: string },
+    items: Array<{
+      word: string;
+      phonetic: string;
+      meaning: string;
+      example: string;
+      type: WordType;
+      level: WordLevel;
+    }>,
+    limit?: number
+  ) => { added: number; skipped: number; remaining: number; folderName: string };
   updateWord: (id: string, patch: Partial<WordItem>) => void;
   bulkUpdateWords: (patches: Array<{ id: string; patch: Partial<WordItem> }>) => void;
   deleteWordSoft: (id: string) => void;
@@ -447,6 +459,63 @@ export const useWordNestStore = create<WordNestState>()(
           set((s) => ({ words: [...toAdd, ...s.words] }));
         }
         return { added: toAdd.length, skipped, folderName: pack.folderName };
+      },
+
+      importCuratedDeck: (meta, items, limit) => {
+        const cleanFolderName = meta.folderName.trim() || 'Bộ từ tuyển chọn';
+        let folder = get().folders.find(
+          (f) => f.name.trim().toLowerCase() === cleanFolderName.toLowerCase()
+        );
+        if (!folder) {
+          folder = get().createFolder(cleanFolderName) || undefined;
+        }
+        const folderId = folder?.id;
+
+        const existingSet = new Set(get().words.map((w) => w.word.trim().toLowerCase()));
+        const candidates = items.filter((item) => {
+          const key = item.word.trim().toLowerCase();
+          return Boolean(key) && !existingSet.has(key);
+        });
+
+        const maxToTake =
+          typeof limit === 'number' && Number.isFinite(limit) && limit > 0
+            ? Math.min(candidates.length, Math.round(limit))
+            : candidates.length;
+
+        const toAdd: WordItem[] = [];
+        const nowIso = new Date().toISOString();
+        const today = localDateKey();
+
+        for (let i = 0; i < maxToTake; i++) {
+          const item = candidates[i];
+          const key = item.word.trim().toLowerCase();
+          if (existingSet.has(key)) continue;
+          existingSet.add(key);
+          toAdd.push({
+            id: genId('w'),
+            word: item.word.trim(),
+            phonetic: item.phonetic.trim(),
+            meaning: item.meaning.trim(),
+            example: item.example.trim(),
+            type: item.type,
+            category: meta.category || 'Khác',
+            level: item.level || 'easy',
+            mastery: 0,
+            known: 0,
+            seen: 0,
+            folderIds: folderId ? [folderId] : [],
+            addedAt: today,
+            updatedAt: nowIso,
+          });
+        }
+
+        if (toAdd.length > 0) {
+          set((s) => ({ words: [...toAdd, ...s.words] }));
+        }
+
+        const skipped = items.length - candidates.length;
+        const remaining = Math.max(0, candidates.length - toAdd.length);
+        return { added: toAdd.length, skipped, remaining, folderName: cleanFolderName };
       },
 
       updateWord: (id, patch) => {

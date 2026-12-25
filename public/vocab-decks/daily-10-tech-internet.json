@@ -1,0 +1,405 @@
+{
+  "id": "daily-10-tech-internet",
+  "words": [
+    {
+      "word": "device",
+      "phonetic": "/dɪˈvaɪs/",
+      "meaning": "thiết bị (điện tử)",
+      "example": "Your progress syncs smoothly across both devices.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "screen",
+      "phonetic": "/skriːn/",
+      "meaning": "màn hình",
+      "example": "Adjust your screen brightness to protect your eyes.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "keyboard",
+      "phonetic": "/ˈkiː.bɔːd/",
+      "meaning": "bàn phím",
+      "example": "Typing dictation drills improves keyboard speed.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "headphones",
+      "phonetic": "/ˈhed.fəʊnz/",
+      "meaning": "tai nghe chụp tai",
+      "example": "Put on your headphones for the listening test.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "earbuds",
+      "phonetic": "/ˈɪə.bʌdz/",
+      "meaning": "tai nghe nhét tai không dây",
+      "example": "She listens to English podcasts with her earbuds.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "microphone",
+      "phonetic": "/ˈmaɪ.krə.fəʊn/",
+      "meaning": "mi-crô",
+      "example": "Tap the microphone icon to practice speaking aloud.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "charger",
+      "phonetic": "/ˈtʃɑː.dʒər/",
+      "meaning": "cục sạc",
+      "example": "Do you happen to have a USB-C charger?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "battery",
+      "phonetic": "/ˈbæt.ər.i/",
+      "meaning": "pin thiết bị",
+      "example": "My phone battery is down to ten percent.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cable",
+      "phonetic": "/ˈkeɪ.bəl/",
+      "meaning": "dây cáp",
+      "example": "Plug the power cable firmly into the outlet.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "connect",
+      "phonetic": "/kəˈnekt/",
+      "meaning": "kết nối",
+      "example": "Connect to the campus Wi-Fi to load audio fast.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "signal",
+      "phonetic": "/ˈsɪɡ.nəl/",
+      "meaning": "tín hiệu, sóng mạng",
+      "example": "The mobile signal is weak inside the elevator.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "offline",
+      "phonetic": "/ˌɒfˈlaɪn/",
+      "meaning": "ngoại tuyến (không có mạng)",
+      "example": "You can still review flashcards when offline.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "browser",
+      "phonetic": "/ˈbraʊ.zər/",
+      "meaning": "trình duyệt web",
+      "example": "Open the web app directly in your phone browser.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "website",
+      "phonetic": "/ˈweb.saɪt/",
+      "meaning": "trang web",
+      "example": "Bookmark our study website for instant access.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "link",
+      "phonetic": "/lɪŋk/",
+      "meaning": "đường dẫn, liên kết",
+      "example": "Paste any YouTube link to practice listening.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "search",
+      "phonetic": "/sɜːtʃ/",
+      "meaning": "tìm kiếm",
+      "example": "Press Ctrl+K to search any word in seconds.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "download",
+      "phonetic": "/ˌdaʊnˈləʊd/",
+      "meaning": "tải xuống",
+      "example": "Download your certificate image to share with friends.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "upload",
+      "phonetic": "/ʌpˈləʊd/",
+      "meaning": "tải lên",
+      "example": "Upload your short audio clip for instant feedback.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "install",
+      "phonetic": "/ɪnˈstɔːl/",
+      "meaning": "cài đặt",
+      "example": "No need to install heavy files—just open the web.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "update",
+      "phonetic": "/ʌpˈdeɪt/",
+      "meaning": "cập nhật",
+      "example": "New practice exams arrive automatically via updates.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "login",
+      "phonetic": "/ˈlɒɡ.ɪn/",
+      "meaning": "đăng nhập",
+      "example": "Sign in with Google for one-tap login.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "password",
+      "phonetic": "/ˈpɑːs.wɜːd/",
+      "meaning": "mật khẩu",
+      "example": "Use a strong, unique password for every account.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "verify",
+      "phonetic": "/ˈver.ɪ.faɪ/",
+      "meaning": "xác minh, xác thực",
+      "example": "Enter the six-digit code to verify your email.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "privacy",
+      "phonetic": "/ˈprɪv.ə.si/",
+      "meaning": "quyền riêng tư",
+      "example": "We protect learner data with strict privacy rules.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "security",
+      "phonetic": "/sɪˈkjʊə.rə.ti/",
+      "meaning": "bảo mật, an ninh",
+      "example": "Never share your OTP code for account security.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "notification",
+      "phonetic": "/ˌnəʊ.tɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "thông báo",
+      "example": "Mute social notifications while doing a mock test.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "message",
+      "phonetic": "/ˈmes.ɪdʒ/",
+      "meaning": "tin nhắn",
+      "example": "Send me a quick message when you get home.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "reply",
+      "phonetic": "/rɪˈplaɪ/",
+      "meaning": "trả lời, hồi âm",
+      "example": "She replied to the client email within ten minutes.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "attachment",
+      "phonetic": "/əˈtætʃ.mənt/",
+      "meaning": "tệp đính kèm",
+      "example": "Please see the PDF schedule in the attachment.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "folder",
+      "phonetic": "/ˈfəʊl.dər/",
+      "meaning": "thư mục",
+      "example": "Organize your saved vocabulary into topic folders.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "document",
+      "phonetic": "/ˈdɒk.jʊ.mənt/",
+      "meaning": "tài liệu, văn bản",
+      "example": "Save a copy of the document before editing.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "backup",
+      "phonetic": "/ˈbæk.ʌp/",
+      "meaning": "bản sao lưu dự phòng",
+      "example": "Cloud sync keeps an automatic backup of your words.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sync",
+      "phonetic": "/sɪŋk/",
+      "meaning": "đồng bộ hóa",
+      "example": "Your phone and laptop sync progress seamlessly.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "storage",
+      "phonetic": "/ˈstɔː.rɪdʒ/",
+      "meaning": "bộ nhớ lưu trữ",
+      "example": "Clear old video caches to free up phone storage.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "shortcut",
+      "phonetic": "/ˈʃɔːt.kʌt/",
+      "meaning": "phím tắt; đường tắt",
+      "example": "Learning keyboard shortcuts speeds up your study.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "click",
+      "phonetic": "/klɪk/",
+      "meaning": "nhấp chuột",
+      "example": "Click any word to hear native pronunciation.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "scroll",
+      "phonetic": "/skrəʊl/",
+      "meaning": "cuộn trang",
+      "example": "Scroll down to view the full weekly roadmap.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "zoom",
+      "phonetic": "/zuːm/",
+      "meaning": "phóng to / thu nhỏ",
+      "example": "Pinch to zoom in on charts during the reading test.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "screenshot",
+      "phonetic": "/ˈskriːn.ʃɒt/",
+      "meaning": "ảnh chụp màn hình",
+      "example": "Take a screenshot of your score to celebrate.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "subtitle",
+      "phonetic": "/ˈsʌbˌtaɪ.təl/",
+      "meaning": "phụ đề",
+      "example": "Try hiding subtitles on your second listen.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "podcast",
+      "phonetic": "/ˈpɒd.kæst/",
+      "meaning": "chương trình âm thanh (podcast)",
+      "example": "Listen to a five-minute English podcast on the bus.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "channel",
+      "phonetic": "/ˈtʃæn.əl/",
+      "meaning": "kênh (YouTube, TV)",
+      "example": "This TED channel has clear British and US accents.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "profile",
+      "phonetic": "/ˈprəʊ.faɪl/",
+      "meaning": "hồ sơ cá nhân",
+      "example": "Update your display name in your account profile.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "setting",
+      "phonetic": "/ˈset.ɪŋ/",
+      "meaning": "cài đặt, thiết lập",
+      "example": "Adjust audio playback speed in the study settings.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "feature",
+      "phonetic": "/ˈfiː.tʃər/",
+      "meaning": "tính năng",
+      "example": "My favorite feature is the custom exam builder.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bug",
+      "phonetic": "/bʌɡ/",
+      "meaning": "lỗi phần mềm",
+      "example": "Report any bug so the team can fix it quickly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "crash",
+      "phonetic": "/kræʃ/",
+      "meaning": "bị treo, sập ứng dụng",
+      "example": "Auto-save keeps your exam safe even if a browser crashes.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "refresh",
+      "phonetic": "/rɪˈfreʃ/",
+      "meaning": "tải lại trang, làm mới",
+      "example": "Refresh the page to load the latest exam pack.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "digital",
+      "phonetic": "/ˈdɪdʒ.ɪ.təl/",
+      "meaning": "kỹ thuật số",
+      "example": "Digital flashcards remind you right before you forget.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "efficient",
+      "phonetic": "/ɪˈfɪʃ.ənt/",
+      "meaning": "hiệu quả, tối ưu",
+      "example": "Spaced repetition is the most efficient way to memorize.",
+      "type": "adj",
+      "level": "medium"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "id": "daily-07-health-body",
+  "words": [
+    {
+      "word": "health",
+      "phonetic": "/helθ/",
+      "meaning": "sức khỏe",
+      "example": "Regular exercise is vital for your long-term health.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "healthy",
+      "phonetic": "/ˈhel.θi/",
+      "meaning": "khỏe mạnh, lành mạnh",
+      "example": "Drinking plenty of water is a healthy habit.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "exercise",
+      "phonetic": "/ˈek.sə.saɪz/",
+      "meaning": "tập thể dục, bài tập",
+      "example": "Even twenty minutes of light exercise boosts mood.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "workout",
+      "phonetic": "/ˈwɜːk.aʊt/",
+      "meaning": "buổi tập luyện thể chất",
+      "example": "I feel refreshed after a quick morning workout.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stretch",
+      "phonetic": "/stretʃ/",
+      "meaning": "giãn cơ, vươn vai",
+      "example": "Stand up and stretch your shoulders every hour.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "breathe",
+      "phonetic": "/briːð/",
+      "meaning": "hít thở",
+      "example": "Breathe deeply for ten seconds to calm your nerves.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "muscle",
+      "phonetic": "/ˈmʌs.əl/",
+      "meaning": "cơ bắp",
+      "example": "My leg muscles were sore after the long hike.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "heart",
+      "phonetic": "/hɑːt/",
+      "meaning": "trái tim",
+      "example": "Walking briskly keeps your heart strong.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stomach",
+      "phonetic": "/ˈstʌm.ək/",
+      "meaning": "dạ dày, bụng",
+      "example": "Avoid drinking strong coffee on an empty stomach.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "shoulder",
+      "phonetic": "/ˈʃəʊl.dər/",
+      "meaning": "bờ vai",
+      "example": "Adjust your chair so your shoulders stay relaxed.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "neck",
+      "phonetic": "/nek/",
+      "meaning": "cổ",
+      "example": "Looking down at a phone too long causes neck pain.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "throat",
+      "phonetic": "/θrəʊt/",
+      "meaning": "cổ họng",
+      "example": "Warm honey tea helps soothe a sore throat.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "headache",
+      "phonetic": "/ˈhed.eɪk/",
+      "meaning": "cơn đau đầu",
+      "example": "Too much screen time gave me a mild headache.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fever",
+      "phonetic": "/ˈfiː.vər/",
+      "meaning": "cơn sốt",
+      "example": "She stayed home to rest because of a high fever.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cough",
+      "phonetic": "/kɒf/",
+      "meaning": "ho, cơn ho",
+      "example": "Cover your mouth politely whenever you cough.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "cold",
+      "phonetic": "/kəʊld/",
+      "meaning": "cảm lạnh; lạnh",
+      "example": "Wear a jacket so you do not catch a cold.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "flu",
+      "phonetic": "/fluː/",
+      "meaning": "bệnh cúm",
+      "example": "Half the office caught the seasonal flu.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dizzy",
+      "phonetic": "/ˈdɪz.i/",
+      "meaning": "chóng mặt",
+      "example": "Sit down right away if you start feeling dizzy.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "pain",
+      "phonetic": "/peɪn/",
+      "meaning": "cơn đau",
+      "example": "Tell the doctor exactly where you feel pain.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "ache",
+      "phonetic": "/eɪk/",
+      "meaning": "đau nhức âm ỉ",
+      "example": "My lower back began to ache after sitting all day.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "injury",
+      "phonetic": "/ˈɪn.dʒər.i/",
+      "meaning": "chấn thương",
+      "example": "Warming up properly prevents sports injuries.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "medicine",
+      "phonetic": "/ˈmed.ɪ.sən/",
+      "meaning": "thuốc chữa bệnh",
+      "example": "Take this medicine twice a day after meals.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "pill",
+      "phonetic": "/pɪl/",
+      "meaning": "viên thuốc",
+      "example": "Drink a full glass of water with every pill.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "vitamin",
+      "phonetic": "/ˈvɪt.ə.mɪn/",
+      "meaning": "vi-ta-min",
+      "example": "Oranges and kiwi are rich in vitamin C.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "pharmacy",
+      "phonetic": "/ˈfɑː.mə.si/",
+      "meaning": "hiệu thuốc",
+      "example": "The pharmacy across the street opens at seven.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "clinic",
+      "phonetic": "/ˈklɪn.ɪk/",
+      "meaning": "phòng khám",
+      "example": "I booked a quick checkup at the campus clinic.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hospital",
+      "phonetic": "/ˈhɒs.pɪ.təl/",
+      "meaning": "bệnh viện",
+      "example": "The city hospital has a modern emergency wing.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "doctor",
+      "phonetic": "/ˈdɒk.tər/",
+      "meaning": "bác sĩ",
+      "example": "The doctor advised me to sleep eight hours a night.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "nurse",
+      "phonetic": "/nɜːs/",
+      "meaning": "y tá, điều dưỡng",
+      "example": "The nurse checked my temperature gently.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dentist",
+      "phonetic": "/ˈden.tɪst/",
+      "meaning": "nha sĩ",
+      "example": "Visit the dentist twice a year for a checkup.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "appointment",
+      "phonetic": "/əˈpɔɪnt.mənt/",
+      "meaning": "cuộc hẹn (khám, gặp)",
+      "example": "I have a dental appointment at three tomorrow.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "symptom",
+      "phonetic": "/ˈsɪm.ptəm/",
+      "meaning": "triệu chứng",
+      "example": "A dry cough and fatigue are common symptoms.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "treatment",
+      "phonetic": "/ˈtriːt.mənt/",
+      "meaning": "sự điều trị",
+      "example": "Early treatment leads to a much faster recovery.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "recover",
+      "phonetic": "/rɪˈkʌv.ər/",
+      "meaning": "hồi phục, bình phục",
+      "example": "With plenty of rest, you will recover in three days.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "prescription",
+      "phonetic": "/prɪˈskrɪp.ʃən/",
+      "meaning": "đơn thuốc",
+      "example": "Bring your prescription to the pharmacy counter.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bandage",
+      "phonetic": "/ˈbæn.dɪdʒ/",
+      "meaning": "băng cá nhân, băng gạc",
+      "example": "Clean the small cut and put a bandage on it.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "vaccine",
+      "phonetic": "/ˈvæk.siːn/",
+      "meaning": "vắc-xin",
+      "example": "The annual flu vaccine is available at the clinic.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "diet",
+      "phonetic": "/ˈdaɪ.ət/",
+      "meaning": "chế độ ăn uống",
+      "example": "A balanced diet includes fruit, protein, and greens.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "weight",
+      "phonetic": "/weɪt/",
+      "meaning": "cân nặng",
+      "example": "Regular cycling helps maintain a healthy weight.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fitness",
+      "phonetic": "/ˈfɪt.nəs/",
+      "meaning": "thể lực, sự sung sức",
+      "example": "She tracks her daily steps on a fitness app.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hydration",
+      "phonetic": "/haɪˈdreɪ.ʃən/",
+      "meaning": "sự cấp đủ nước",
+      "example": "Keep a bottle nearby for steady hydration.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "posture",
+      "phonetic": "/ˈpɒs.tʃər/",
+      "meaning": "tư thế (ngồi/đứng)",
+      "example": "Good posture prevents back pain during long study.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "insomnia",
+      "phonetic": "/ɪnˈsɒm.ni.ə/",
+      "meaning": "chứng mất ngủ",
+      "example": "Avoiding screens at midnight helps reduce insomnia.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fatigue",
+      "phonetic": "/fəˈtiːɡ/",
+      "meaning": "sự mệt mỏi kéo dài",
+      "example": "Eye fatigue happens when you stare without blinking.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "mental",
+      "phonetic": "/ˈmen.təl/",
+      "meaning": "thuộc tinh thần",
+      "example": "Taking breaks protects your mental well-being.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "physical",
+      "phonetic": "/ˈfɪz.ɪ.kəl/",
+      "meaning": "thuộc thể chất",
+      "example": "Both physical and mental rest matter before exams.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "hygiene",
+      "phonetic": "/ˈhaɪ.dʒiːn/",
+      "meaning": "vệ sinh cá nhân",
+      "example": "Washing your hands often is basic daily hygiene.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "immune",
+      "phonetic": "/ɪˈmjuːn/",
+      "meaning": "miễn dịch",
+      "example": "Good sleep strengthens your immune system.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "checkup",
+      "phonetic": "/ˈtʃek.ʌp/",
+      "meaning": "khám sức khỏe định kỳ",
+      "example": "An annual health checkup catches issues early.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "wellness",
+      "phonetic": "/ˈwel.nəs/",
+      "meaning": "sức khỏe toàn diện",
+      "example": "The university hosts a student wellness week.",
+      "type": "noun",
+      "level": "medium"
+    }
+  ]
+}

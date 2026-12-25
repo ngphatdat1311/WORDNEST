@@ -1,0 +1,405 @@
+{
+  "id": "daily-11-time-weather-nature",
+  "words": [
+    {
+      "word": "weather",
+      "phonetic": "/ˈweð.ər/",
+      "meaning": "thời tiết",
+      "example": "Check the weather forecast before riding out.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "forecast",
+      "phonetic": "/ˈfɔː.kɑːst/",
+      "meaning": "dự báo (thời tiết, xu hướng)",
+      "example": "The forecast predicts light rain this evening.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sunny",
+      "phonetic": "/ˈsʌn.i/",
+      "meaning": "nắng đẹp",
+      "example": "Let us study outdoors if it stays sunny.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "cloudy",
+      "phonetic": "/ˈklaʊ.di/",
+      "meaning": "nhiều mây",
+      "example": "The sky turned cloudy right before noon.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "rainy",
+      "phonetic": "/ˈreɪ.ni/",
+      "meaning": "có mưa",
+      "example": "Rainy afternoons are perfect for listening practice.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "windy",
+      "phonetic": "/ˈwɪn.di/",
+      "meaning": "nhiều gió",
+      "example": "It gets quite windy along the riverfront.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "storm",
+      "phonetic": "/stɔːm/",
+      "meaning": "cơn bão, giông tố",
+      "example": "Classes moved online due to the tropical storm.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "thunder",
+      "phonetic": "/ˈθʌn.dər/",
+      "meaning": "tiếng sấm",
+      "example": "We heard loud thunder in the distance.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lightning",
+      "phonetic": "/ˈlaɪt.nɪŋ/",
+      "meaning": "tia chớp",
+      "example": "Stay indoors whenever you see lightning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "humid",
+      "phonetic": "/ˈhjuː.mɪd/",
+      "meaning": "ẩm ướt, oi bức",
+      "example": "Summer afternoons in the city feel hot and humid.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "chilly",
+      "phonetic": "/ˈtʃɪl.i/",
+      "meaning": "se lạnh",
+      "example": "Bring a light sweater—it gets chilly after sunset.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "freezing",
+      "phonetic": "/ˈfriː.zɪŋ/",
+      "meaning": "lạnh cóng",
+      "example": "The lecture hall air conditioning is freezing today.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "temperature",
+      "phonetic": "/ˈtem.prə.tʃər/",
+      "meaning": "nhiệt độ",
+      "example": "The temperature drops to fifteen degrees at night.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "season",
+      "phonetic": "/ˈsiː.zən/",
+      "meaning": "mùa trong năm",
+      "example": "Autumn is my favorite season in Hanoi.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sunrise",
+      "phonetic": "/ˈsʌn.raɪz/",
+      "meaning": "bình minh",
+      "example": "We woke up early to watch the sunrise by the sea.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sunset",
+      "phonetic": "/ˈsʌn.set/",
+      "meaning": "hoàng hôn",
+      "example": "The sky glowed orange and pink at sunset.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "umbrella",
+      "phonetic": "/ʌmˈbrel.ə/",
+      "meaning": "cái ô, cây dù",
+      "example": "Always pack a folding umbrella in rainy season.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "raincoat",
+      "phonetic": "/ˈreɪn.kəʊt/",
+      "meaning": "áo mưa",
+      "example": "Keep a raincoat under your motorbike seat.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "nature",
+      "phonetic": "/ˈneɪ.tʃər/",
+      "meaning": "thiên nhiên",
+      "example": "Spending time in nature clears your mind.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "forest",
+      "phonetic": "/ˈfɒr.ɪst/",
+      "meaning": "khu rừng",
+      "example": "Pine forests surround the mountain town.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mountain",
+      "phonetic": "/ˈmaʊn.tɪn/",
+      "meaning": "ngọn núi",
+      "example": "Hiking up the mountain took three hours.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "river",
+      "phonetic": "/ˈrɪv.ər/",
+      "meaning": "con sông",
+      "example": "People jog along the river park every morning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lake",
+      "phonetic": "/leɪk/",
+      "meaning": "cái hồ",
+      "example": "A gentle breeze blew across the quiet lake.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "ocean",
+      "phonetic": "/ˈəʊ.ʃən/",
+      "meaning": "đại dương",
+      "example": "Listening to ocean waves helps me fall asleep.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "beach",
+      "phonetic": "/biːtʃ/",
+      "meaning": "bãi biển",
+      "example": "The beach looks cleanest early in the morning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "garden",
+      "phonetic": "/ˈɡɑː.dən/",
+      "meaning": "khu vườn",
+      "example": "My grandmother grows herbs in her small garden.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "plant",
+      "phonetic": "/plɑːnt/",
+      "meaning": "cây cối; trồng cây",
+      "example": "Water the desk plant twice a week.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bloom",
+      "phonetic": "/bluːm/",
+      "meaning": "nở hoa",
+      "example": "Flowers begin to bloom across the campus in spring.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "leaf",
+      "phonetic": "/liːf/",
+      "meaning": "chiếc lá",
+      "example": "Golden leaves covered the park walkway.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "environment",
+      "phonetic": "/ɪnˈvaɪ.rən.mənt/",
+      "meaning": "môi trường",
+      "example": "Small habits help protect our local environment.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "pollution",
+      "phonetic": "/pəˈluː.ʃən/",
+      "meaning": "sự ô nhiễm",
+      "example": "Public transit helps cut down air pollution.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "climate",
+      "phonetic": "/ˈklaɪ.mət/",
+      "meaning": "khí hậu",
+      "example": "The coastal region enjoys a mild tropical climate.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "weekday",
+      "phonetic": "/ˈwiːk.deɪ/",
+      "meaning": "ngày trong tuần (T2–T6)",
+      "example": "I study twenty minutes every weekday night.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "weekend",
+      "phonetic": "/ˌwiːkˈend/",
+      "meaning": "cuối tuần",
+      "example": "Save full mock exams for Saturday weekends.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "yesterday",
+      "phonetic": "/ˈjes.tə.deɪ/",
+      "meaning": "hôm qua",
+      "example": "Review the words you saved yesterday.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "tomorrow",
+      "phonetic": "/təˈmɒr.əʊ/",
+      "meaning": "ngày mai",
+      "example": "Your next FSRS cards will be ready tomorrow.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "tonight",
+      "phonetic": "/təˈnaɪt/",
+      "meaning": "tối nay",
+      "example": "Let us finish Week 1 missions tonight.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "early",
+      "phonetic": "/ˈɜː.li/",
+      "meaning": "sớm",
+      "example": "Arriving ten minutes early reduces exam stress.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "late",
+      "phonetic": "/leɪt/",
+      "meaning": "muộn, trễ",
+      "example": "Try not to stay up too late before a test.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "punctual",
+      "phonetic": "/ˈpʌŋk.tʃu.əl/",
+      "meaning": "đúng giờ",
+      "example": "Being punctual shows respect for everyone’s time.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "decade",
+      "phonetic": "/ˈdek.eɪd/",
+      "meaning": "thập kỷ (10 năm)",
+      "example": "Online learning has transformed over the past decade.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "century",
+      "phonetic": "/ˈsen.tʃər.i/",
+      "meaning": "thế kỷ (100 năm)",
+      "example": "English became a global bridge in the 21st century.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "moment",
+      "phonetic": "/ˈməʊ.mənt/",
+      "meaning": "khoảnh khắc, chốc lát",
+      "example": "Wait a moment while I check the schedule.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "duration",
+      "phonetic": "/djʊəˈreɪ.ʃən/",
+      "meaning": "khoảng thời gian, thời lượng",
+      "example": "The listening section has a duration of 45 minutes.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "frequently",
+      "phonetic": "/ˈfriː.kwənt.li/",
+      "meaning": "thường xuyên",
+      "example": "These core words appear frequently in TOEIC tests.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "rarely",
+      "phonetic": "/ˈreə.li/",
+      "meaning": "hiếm khi",
+      "example": "It rarely snows in tropical countries.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "occasionally",
+      "phonetic": "/əˈkeɪ.ʒən.əl.i/",
+      "meaning": "thỉnh thoảng",
+      "example": "I occasionally watch movies without subtitles.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "immediately",
+      "phonetic": "/ɪˈmiː.di.ət.li/",
+      "meaning": "ngay lập tức",
+      "example": "Check the Vietnamese explanation immediately after submitting.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "gradually",
+      "phonetic": "/ˈɡrædʒ.u.ə.li/",
+      "meaning": "dần dần, từng bước",
+      "example": "Your reading speed will gradually increase each week.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "eventually",
+      "phonetic": "/ɪˈven.tʃu.ə.li/",
+      "meaning": "cuối cùng thì",
+      "example": "Stay consistent and you will eventually reach your target.",
+      "type": "adv",
+      "level": "medium"
+    }
+  ]
+}

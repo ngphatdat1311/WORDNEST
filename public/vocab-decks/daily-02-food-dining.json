@@ -1,0 +1,405 @@
+{
+  "id": "daily-02-food-dining",
+  "words": [
+    {
+      "word": "meal",
+      "phonetic": "/miːl/",
+      "meaning": "bữa ăn",
+      "example": "A balanced meal gives you steady focus.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dish",
+      "phonetic": "/dɪʃ/",
+      "meaning": "món ăn; cái đĩa",
+      "example": "Pho is the most famous traditional dish here.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "menu",
+      "phonetic": "/ˈmen.juː/",
+      "meaning": "thực đơn",
+      "example": "Could I look at the menu for a minute, please?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "order",
+      "phonetic": "/ˈɔː.dər/",
+      "meaning": "gọi món, đặt hàng",
+      "example": "Are you ready to order your drinks now?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "delicious",
+      "phonetic": "/dɪˈlɪʃ.əs/",
+      "meaning": "ngon miệng",
+      "example": "The grilled chicken here tastes really delicious.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "tasty",
+      "phonetic": "/ˈteɪ.sti/",
+      "meaning": "đậm đà, ngon",
+      "example": "This homemade soup is warm and tasty.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "fresh",
+      "phonetic": "/freʃ/",
+      "meaning": "tươi mới",
+      "example": "We buy fresh vegetables at the local market.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "sweet",
+      "phonetic": "/swiːt/",
+      "meaning": "ngọt",
+      "example": "I prefer my iced tea less sweet, please.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "salty",
+      "phonetic": "/ˈsɔːl.ti/",
+      "meaning": "mặn",
+      "example": "The broth was a little too salty for me.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "sour",
+      "phonetic": "/saʊər/",
+      "meaning": "chua",
+      "example": "Add a squeeze of sour lime to the noodles.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "spicy",
+      "phonetic": "/ˈspaɪ.si/",
+      "meaning": "cay",
+      "example": "Do you enjoy eating spicy food?",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "bitter",
+      "phonetic": "/ˈbɪt.ər/",
+      "meaning": "đắng",
+      "example": "Black coffee tastes bitter without milk or sugar.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "crispy",
+      "phonetic": "/ˈkrɪs.pi/",
+      "meaning": "giòn rụm",
+      "example": "These spring rolls are hot and crispy.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "hungry",
+      "phonetic": "/ˈhʌŋ.ɡri/",
+      "meaning": "đói bụng",
+      "example": "I am starving—let us grab something to eat.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "thirsty",
+      "phonetic": "/ˈθɜː.sti/",
+      "meaning": "khát nước",
+      "example": "After running, I was really thirsty for cold water.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "full",
+      "phonetic": "/fʊl/",
+      "meaning": "no bụng; đầy",
+      "example": "That was a wonderful meal, I am completely full.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "ingredient",
+      "phonetic": "/ɪnˈɡriː.di.ənt/",
+      "meaning": "nguyên liệu, thành phần",
+      "example": "Good cooking starts with simple, fresh ingredients.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "recipe",
+      "phonetic": "/ˈres.ə.pi/",
+      "meaning": "công thức nấu ăn",
+      "example": "My mother shared her secret soup recipe with me.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cook",
+      "phonetic": "/kʊk/",
+      "meaning": "nấu ăn; đầu bếp",
+      "example": "I like to cook simple meals at home on Sundays.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "boil",
+      "phonetic": "/bɔɪl/",
+      "meaning": "luộc, đun sôi",
+      "example": "Boil the water before adding the noodles.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "fry",
+      "phonetic": "/fraɪ/",
+      "meaning": "chiên, rán",
+      "example": "Fry the garlic gently until it smells fragrant.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "grill",
+      "phonetic": "/ɡrɪl/",
+      "meaning": "nướng (vỉ)",
+      "example": "We plan to grill seafood by the beach.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "bake",
+      "phonetic": "/beɪk/",
+      "meaning": "nướng (lò, bánh)",
+      "example": "She learned how to bake banana bread.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "steam",
+      "phonetic": "/stiːm/",
+      "meaning": "hấp",
+      "example": "Steaming vegetables keeps their natural vitamins.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "slice",
+      "phonetic": "/slaɪs/",
+      "meaning": "thái lát; lát mỏng",
+      "example": "Please cut two thin slices of lemon.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "chop",
+      "phonetic": "/tʃɒp/",
+      "meaning": "băm, chặt, cắt nhỏ",
+      "example": "Chop the green onions and put them on top.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "mix",
+      "phonetic": "/mɪks/",
+      "meaning": "trộn đều",
+      "example": "Mix the sauce well before pouring it over the salad.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "taste",
+      "phonetic": "/teɪst/",
+      "meaning": "nếm thử; hương vị",
+      "example": "Taste the soup to see if it needs more salt.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "flavor",
+      "phonetic": "/ˈfleɪ.vər/",
+      "meaning": "hương vị, mùi vị",
+      "example": "Fresh herbs give the dish a rich flavor.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "snack",
+      "phonetic": "/snæk/",
+      "meaning": "đồ ăn vặt, bữa nhẹ",
+      "example": "Nuts and fruit make a healthy afternoon snack.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dessert",
+      "phonetic": "/dɪˈzɜːt/",
+      "meaning": "món tráng miệng",
+      "example": "Would you like mango pudding for dessert?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "beverage",
+      "phonetic": "/ˈbev.ər.ɪdʒ/",
+      "meaning": "đồ uống, thức uống",
+      "example": "Hot and cold beverages are included in the combo.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "waiter",
+      "phonetic": "/ˈweɪ.tər/",
+      "meaning": "nhân viên phục vụ bàn",
+      "example": "The waiter brought our dishes very quickly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "reservation",
+      "phonetic": "/ˌrez.əˈveɪ.ʃən/",
+      "meaning": "đặt bàn / đặt chỗ trước",
+      "example": "I would like to make a dinner reservation for four.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "takeaway",
+      "phonetic": "/ˈteɪk.ə.weɪ/",
+      "meaning": "đồ ăn mang đi",
+      "example": "Let us get takeaway coffee on our way to class.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "delivery",
+      "phonetic": "/dɪˈlɪv.ər.i/",
+      "meaning": "giao hàng, giao đồ ăn",
+      "example": "Food delivery is convenient on rainy nights.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bill",
+      "phonetic": "/bɪl/",
+      "meaning": "hóa đơn thanh toán",
+      "example": "Excuse me, could we have the bill, please?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "tip",
+      "phonetic": "/tɪp/",
+      "meaning": "tiền thưởng phục vụ; mẹo nhỏ",
+      "example": "We left a small tip for the friendly server.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "vegetarian",
+      "phonetic": "/ˌvedʒ.əˈteə.ri.ən/",
+      "meaning": "ăn chay, người ăn chay",
+      "example": "Does this restaurant have vegetarian options?",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "allergy",
+      "phonetic": "/ˈæl.ə.dʒi/",
+      "meaning": "dị ứng",
+      "example": "Please tell the chef if you have a peanut allergy.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "portion",
+      "phonetic": "/ˈpɔː.ʃən/",
+      "meaning": "khẩu phần ăn",
+      "example": "The portions at this noodle shop are very generous.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bowl",
+      "phonetic": "/bəʊl/",
+      "meaning": "cái tô, bát",
+      "example": "Nothing beats a hot bowl of soup on a cold day.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "plate",
+      "phonetic": "/pleɪt/",
+      "meaning": "cái đĩa",
+      "example": "Put the fresh fruit on a large clean plate.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "spoon",
+      "phonetic": "/spuːn/",
+      "meaning": "cái thìa, muỗng",
+      "example": "Pass me a clean spoon for the soup, please.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "chopsticks",
+      "phonetic": "/ˈtʃɒp.stɪks/",
+      "meaning": "đôi đũa",
+      "example": "He learned to use chopsticks during his trip.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "napkin",
+      "phonetic": "/ˈnæp.kɪn/",
+      "meaning": "khăn ăn",
+      "example": "There are extra napkins on the side table.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "kitchen",
+      "phonetic": "/ˈkɪtʃ.ən/",
+      "meaning": "nhà bếp",
+      "example": "The kitchen smells wonderful whenever she bakes.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bakery",
+      "phonetic": "/ˈbeɪ.kər.i/",
+      "meaning": "tiệm bánh",
+      "example": "The neighborhood bakery sells warm bread at dawn.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "grocery",
+      "phonetic": "/ˈɡrəʊ.sər.i/",
+      "meaning": "tạp hóa, thực phẩm thiết yếu",
+      "example": "I need to do grocery shopping after work.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "nutrition",
+      "phonetic": "/njuːˈtrɪʃ.ən/",
+      "meaning": "dinh dưỡng",
+      "example": "Good nutrition helps students stay alert all day.",
+      "type": "noun",
+      "level": "medium"
+    }
+  ]
+}

@@ -6,22 +6,16 @@ import {
   BookMarked,
   BookOpen,
   Brain,
-  Check,
-  ChevronDown,
-  ChevronUp,
   Gamepad2,
   Layers,
   Loader2,
   PenLine,
   Plus,
-  Sparkles,
-  Volume2,
 } from 'lucide-react';
-import { VOCAB_STARTER_PACKS, type StarterPack } from '@/lib/starter-packs';
 import { isSrsDue } from '@/lib/srs';
-import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
+import { VocabDeckLibrary } from './VocabDeckLibrary';
 
 function SubViewLoading() {
   return (
@@ -73,210 +67,6 @@ export function isVocabHubTab(tab: NavTab): boolean {
 type VocabSection = 'review' | 'decks' | 'wordlist' | 'practice' | 'add';
 type PracticeSubMode = 'quiz' | 'spelling' | 'game';
 
-function QuickStarterDecksShelf({ onAfterImport }: { onAfterImport: () => void }) {
-  const words = useWordNestStore((s) => s.words);
-  const importStarterPack = useWordNestStore((s) => s.importStarterPack);
-  const showToast = useWordNestStore((s) => s.showToast);
-  const [expandedPackId, setExpandedPackId] = useState<string | null>(null);
-
-  const existingWordSet = useMemo(
-    () => new Set(words.map((w) => w.word.trim().toLowerCase())),
-    [words]
-  );
-
-  const handleImport = (pack: StarterPack) => {
-    const res = importStarterPack(pack.id);
-    if (res.added > 0) {
-      showToast(
-        `Đã nạp ${res.added} từ mới vào thư mục "${res.folderName}"!`,
-        'success'
-      );
-      onAfterImport();
-    } else {
-      showToast(`Tất cả từ trong bộ "${pack.title}" đã có sẵn trong sổ của bạn.`, 'default');
-    }
-  };
-
-  return (
-    <div className="space-y-4" data-testid="vocab-starter-decks-shelf">
-      <div
-        className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Bộ từ tuyển chọn sẵn theo mục tiêu</span>
-          </div>
-          <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Bấm 1 chạm để nạp trọn bộ vào Sổ từ &amp; lịch ôn FSRS v5 (tự động lọc từ trùng và chia thư mục gọn gàng).
-          </p>
-        </div>
-        <span
-          className="text-xs font-semibold px-3 py-1.5 rounded-full border shrink-0 self-start sm:self-center"
-          style={{
-            backgroundColor: 'var(--bg)',
-            borderColor: 'var(--border)',
-            color: 'var(--text2)',
-          }}
-        >
-          {VOCAB_STARTER_PACKS.length} bộ khởi đầu
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {VOCAB_STARTER_PACKS.map((pack) => {
-          const alreadyHaveCount = pack.words.filter((pw) =>
-            existingWordSet.has(pw.word.trim().toLowerCase())
-          ).length;
-          const remainingCount = pack.words.length - alreadyHaveCount;
-          const isFullyAdded = remainingCount === 0;
-          const expanded = expandedPackId === pack.id;
-
-          return (
-            <article
-              key={pack.id}
-              data-testid={`vocab-deck-card-${pack.id}`}
-              className="rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor: 'var(--accent-soft)',
-                      color: 'var(--accent-text)',
-                    }}
-                  >
-                    {pack.badge}
-                  </span>
-                  <span className="text-xs font-medium tabular-nums" style={{ color: 'var(--text3)' }}>
-                    {pack.words.length} từ
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="font-serif-display text-lg font-semibold leading-snug">
-                    {pack.title}
-                  </h3>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    {pack.subtitle}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {pack.words.slice(0, 5).map((pw) => (
-                    <span
-                      key={pw.word}
-                      className="text-[11px] px-2 py-0.5 rounded-md border"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text2)',
-                      }}
-                    >
-                      {pw.word}
-                    </span>
-                  ))}
-                  {pack.words.length > 5 && (
-                    <span className="text-[11px] px-1.5 py-0.5" style={{ color: 'var(--text3)' }}>
-                      +{pack.words.length - 5} từ
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {expanded && (
-                <div
-                  className="rounded-xl border divide-y max-h-56 overflow-y-auto"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  {pack.words.map((pw) => (
-                    <div
-                      key={pw.word}
-                      className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
-                      style={{ borderColor: 'var(--border)' }}
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold" style={{ color: 'var(--text)' }}>
-                          {pw.word}
-                        </span>
-                        <span className="ml-1.5 text-[11px] font-mono" style={{ color: 'var(--text3)' }}>
-                          {pw.phonetic}
-                        </span>
-                        <p className="text-[11px] truncate" style={{ color: 'var(--text2)' }}>
-                          {pw.meaning}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(pw.word)}
-                        className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--card)',
-                          borderColor: 'var(--border)',
-                          color: 'var(--accent-text)',
-                        }}
-                        aria-label={`Nghe phát âm ${pw.word}`}
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
-                <button
-                  type="button"
-                  onClick={() => setExpandedPackId(expanded ? null : pack.id)}
-                  className="text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:underline"
-                  style={{ color: 'var(--text2)' }}
-                >
-                  {expanded ? (
-                    <>
-                      Thu gọn <ChevronUp className="w-3.5 h-3.5" />
-                    </>
-                  ) : (
-                    <>
-                      Xem danh sách từ <ChevronDown className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  data-testid={`vocab-deck-import-${pack.id}`}
-                  onClick={() => handleImport(pack)}
-                  disabled={isFullyAdded}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-default"
-                  style={{
-                    backgroundColor: isFullyAdded ? 'var(--green-soft)' : 'var(--accent)',
-                    color: isFullyAdded ? 'var(--green-text)' : '#fff',
-                  }}
-                >
-                  {isFullyAdded ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      Đã có đủ trong sổ
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-3.5 h-3.5" />
-                      Nạp {remainingCount} từ
-                    </>
-                  )}
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 export function VocabHubView() {
   const activeTab = useWordNestStore((s) => s.activeTab);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
@@ -304,7 +94,7 @@ export function VocabHubView() {
     }
   }, []);
 
-  // Allow external triggers (e.g. EmptyVocabState) to jump directly into the Starter Decks tab
+  // Allow external triggers (e.g. EmptyVocabState / Daily Missions) to jump directly into the Deck Library
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const onOpenDecks = () => {
@@ -513,7 +303,7 @@ export function VocabHubView() {
       <div>
         {currentSection === 'review' && <FlashcardView />}
         {currentSection === 'decks' && (
-          <QuickStarterDecksShelf onAfterImport={() => selectSection('review')} />
+          <VocabDeckLibrary onStartReview={() => selectSection('review')} />
         )}
         {currentSection === 'wordlist' && <WordlistView />}
         {currentSection === 'practice' && (

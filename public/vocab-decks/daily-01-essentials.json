@@ -1,0 +1,405 @@
+{
+  "id": "daily-01-essentials",
+  "words": [
+    {
+      "word": "morning",
+      "phonetic": "/ˈmɔː.nɪŋ/",
+      "meaning": "buổi sáng",
+      "example": "I usually drink warm water every morning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "evening",
+      "phonetic": "/ˈiːv.nɪŋ/",
+      "meaning": "buổi tối",
+      "example": "We often take a walk in the evening.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "habit",
+      "phonetic": "/ˈhæb.ɪt/",
+      "meaning": "thói quen",
+      "example": "Reading for ten minutes a day is a great habit.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "routine",
+      "phonetic": "/ruːˈtiːn/",
+      "meaning": "lịch sinh hoạt thường ngày",
+      "example": "Having a morning routine helps me stay focused.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "breakfast",
+      "phonetic": "/ˈbrek.fəst/",
+      "meaning": "bữa sáng",
+      "example": "Never skip breakfast before an important exam.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lunch",
+      "phonetic": "/lʌntʃ/",
+      "meaning": "bữa trưa",
+      "example": "Let us meet for lunch near the library.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dinner",
+      "phonetic": "/ˈdɪn.ər/",
+      "meaning": "bữa tối",
+      "example": "My family always eats dinner together at seven.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sleep",
+      "phonetic": "/sliːp/",
+      "meaning": "giấc ngủ, đi ngủ",
+      "example": "Getting enough sleep improves your memory.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "wake up",
+      "phonetic": "/weɪk ʌp/",
+      "meaning": "thức dậy",
+      "example": "I wake up at six thirty on weekdays.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "shower",
+      "phonetic": "/ˈʃaʊ.ər/",
+      "meaning": "tắm vòi sen",
+      "example": "A quick shower helps me feel refreshed.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "clothes",
+      "phonetic": "/kləʊðz/",
+      "meaning": "quần áo",
+      "example": "She folded her clean clothes neatly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "clean",
+      "phonetic": "/kliːn/",
+      "meaning": "sạch sẽ, dọn sạch",
+      "example": "Please keep your study desk clean and tidy.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "tidy",
+      "phonetic": "/ˈtaɪ.di/",
+      "meaning": "gọn gàng, ngăn nắp",
+      "example": "A tidy room makes it easier to concentrate.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "messy",
+      "phonetic": "/ˈmes.i/",
+      "meaning": "bừa bộn, lộn xộn",
+      "example": "Sorry, my desk is a bit messy right now.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "busy",
+      "phonetic": "/ˈbɪz.i/",
+      "meaning": "bận rộn",
+      "example": "This week is quite busy with group projects.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "free",
+      "phonetic": "/friː/",
+      "meaning": "rảnh rỗi; miễn phí",
+      "example": "Are you free for coffee on Saturday afternoon?",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "relax",
+      "phonetic": "/rɪˈlæks/",
+      "meaning": "thư giãn, nghỉ ngơi",
+      "example": "Listen to soft music to relax after class.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "rest",
+      "phonetic": "/rest/",
+      "meaning": "nghỉ ngơi, sự nghỉ ngơi",
+      "example": "Take a short rest before the next lesson.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "tired",
+      "phonetic": "/ˈtaɪəd/",
+      "meaning": "mệt mỏi",
+      "example": "I felt tired after walking all afternoon.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "energy",
+      "phonetic": "/ˈen.ə.dʒi/",
+      "meaning": "năng lượng, sức lực",
+      "example": "A short nap gave me enough energy to continue.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "plan",
+      "phonetic": "/plæn/",
+      "meaning": "kế hoạch, lên kế hoạch",
+      "example": "Let us make a simple study plan for this month.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "goal",
+      "phonetic": "/ɡəʊl/",
+      "meaning": "mục tiêu",
+      "example": "Her main goal is to reach TOEIC 650 this year.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "choice",
+      "phonetic": "/tʃɔɪs/",
+      "meaning": "sự lựa chọn",
+      "example": "Studying a little every day is a smart choice.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "decide",
+      "phonetic": "/dɪˈsaɪd/",
+      "meaning": "quyết định",
+      "example": "Have you decided which course to take?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "prepare",
+      "phonetic": "/prɪˈpeər/",
+      "meaning": "chuẩn bị",
+      "example": "She spent two hours preparing her presentation.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "remember",
+      "phonetic": "/rɪˈmem.bər/",
+      "meaning": "nhớ, ghi nhớ",
+      "example": "Reviewing cards daily helps you remember new words.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "forget",
+      "phonetic": "/fəˈɡet/",
+      "meaning": "quên",
+      "example": "Do not forget to bring your student card.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "check",
+      "phonetic": "/tʃek/",
+      "meaning": "kiểm tra, xem lại",
+      "example": "Always check your answers before submitting.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "finish",
+      "phonetic": "/ˈfɪn.ɪʃ/",
+      "meaning": "hoàn thành, kết thúc",
+      "example": "I will finish this chapter before nine o clock.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "start",
+      "phonetic": "/stɑːt/",
+      "meaning": "bắt đầu",
+      "example": "The best time to start learning is today.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "continue",
+      "phonetic": "/kənˈtɪn.juː/",
+      "meaning": "tiếp tục",
+      "example": "Take a deep breath and continue practicing.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "change",
+      "phonetic": "/tʃeɪndʒ/",
+      "meaning": "thay đổi, sự thay đổi",
+      "example": "Small daily changes lead to big results.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "improve",
+      "phonetic": "/ɪmˈpruːv/",
+      "meaning": "cải thiện, tiến bộ",
+      "example": "Your listening skills will improve week by week.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "practice",
+      "phonetic": "/ˈpræk.tɪs/",
+      "meaning": "luyện tập, thực hành",
+      "example": "Consistent practice is the key to fluency.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mistake",
+      "phonetic": "/mɪˈsteɪk/",
+      "meaning": "lỗi sai, sự nhầm lẫn",
+      "example": "Every mistake teaches you something useful.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "problem",
+      "phonetic": "/ˈprɒb.ləm/",
+      "meaning": "vấn đề, rắc rối",
+      "example": "Let us look closely at the problem together.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "solution",
+      "phonetic": "/səˈluː.ʃən/",
+      "meaning": "giải pháp, cách giải quyết",
+      "example": "We finally found a simple solution.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "help",
+      "phonetic": "/help/",
+      "meaning": "giúp đỡ, sự trợ giúp",
+      "example": "Thank you so much for your help today.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "share",
+      "phonetic": "/ʃeər/",
+      "meaning": "chia sẻ",
+      "example": "Feel free to share your notes with the group.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "borrow",
+      "phonetic": "/ˈbɒr.əʊ/",
+      "meaning": "mượn (từ ai)",
+      "example": "May I borrow your pen for a moment?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "lend",
+      "phonetic": "/lend/",
+      "meaning": "cho mượn",
+      "example": "Could you lend me your charger until lunch?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "return",
+      "phonetic": "/rɪˈtɜːn/",
+      "meaning": "trả lại; quay trở lại",
+      "example": "I will return the book to the library tomorrow.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "wait",
+      "phonetic": "/weɪt/",
+      "meaning": "chờ đợi",
+      "example": "Please wait a few minutes while it loads.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "hurry",
+      "phonetic": "/ˈhʌr.i/",
+      "meaning": "vội vàng, nhanh lên",
+      "example": "Hurry up or we will miss the early bus.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "arrive",
+      "phonetic": "/əˈraɪv/",
+      "meaning": "đến nơi",
+      "example": "We arrived at the café ten minutes early.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "leave",
+      "phonetic": "/liːv/",
+      "meaning": "rời đi; để lại",
+      "example": "What time do you leave home for school?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "carry",
+      "phonetic": "/ˈkær.i/",
+      "meaning": "mang, vác, cầm theo",
+      "example": "I always carry a small notebook in my bag.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "spend",
+      "phonetic": "/spend/",
+      "meaning": "dành (thời gian); tiêu (tiền)",
+      "example": "I spend twenty minutes reviewing vocabulary daily.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "save",
+      "phonetic": "/seɪv/",
+      "meaning": "tiết kiệm; lưu lại",
+      "example": "Click the button to save this word to your list.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "enjoy",
+      "phonetic": "/ɪnˈdʒɔɪ/",
+      "meaning": "tận hưởng, thích thú",
+      "example": "I really enjoy studying in a quiet coffee shop.",
+      "type": "verb",
+      "level": "easy"
+    }
+  ]
+}

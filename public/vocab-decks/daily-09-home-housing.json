@@ -1,0 +1,405 @@
+{
+  "id": "daily-09-home-housing",
+  "words": [
+    {
+      "word": "apartment",
+      "phonetic": "/əˈpɑːt.mənt/",
+      "meaning": "căn hộ chung cư",
+      "example": "We rented a bright two-bedroom apartment near school.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "dormitory",
+      "phonetic": "/ˈdɔː.mɪ.tər.i/",
+      "meaning": "ký túc xá",
+      "example": "Living in the university dormitory helped me make friends.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "landlord",
+      "phonetic": "/ˈlænd.lɔːd/",
+      "meaning": "chủ nhà trọ / cho thuê",
+      "example": "Our landlord fixed the air conditioner the same day.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tenant",
+      "phonetic": "/ˈten.ənt/",
+      "meaning": "người thuê nhà",
+      "example": "The new tenant moved in last Saturday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "rent",
+      "phonetic": "/rent/",
+      "meaning": "tiền thuê nhà; thuê",
+      "example": "Monthly rent includes high-speed Wi-Fi.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "deposit",
+      "phonetic": "/dɪˈpɒz.ɪt/",
+      "meaning": "tiền đặt cọc",
+      "example": "You get your security deposit back when moving out.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "furniture",
+      "phonetic": "/ˈfɜː.nɪ.tʃər/",
+      "meaning": "đồ nội thất",
+      "example": "The room comes with basic wooden furniture.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "balcony",
+      "phonetic": "/ˈbæl.kə.ni/",
+      "meaning": "ban công",
+      "example": "She grows small green plants on her balcony.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "ceiling",
+      "phonetic": "/ˈsiː.lɪŋ/",
+      "meaning": "trần nhà",
+      "example": "High ceilings keep the living room cool.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "floor",
+      "phonetic": "/flɔːr/",
+      "meaning": "sàn nhà; tầng lầu",
+      "example": "My classroom is on the fourth floor.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stairs",
+      "phonetic": "/steəz/",
+      "meaning": "cầu thang bộ",
+      "example": "Taking the stairs is a quick daily workout.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "elevator",
+      "phonetic": "/ˈel.ɪ.veɪ.tər/",
+      "meaning": "thang máy",
+      "example": "The elevator is being serviced until noon.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hallway",
+      "phonetic": "/ˈhɔːl.weɪ/",
+      "meaning": "hành lang",
+      "example": "Please keep shoes neatly along the hallway wall.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "curtain",
+      "phonetic": "/ˈkɜː.tən/",
+      "meaning": "rèm cửa",
+      "example": "Open the curtains to let morning sunlight in.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "blanket",
+      "phonetic": "/ˈblæŋ.kɪt/",
+      "meaning": "cái chăn, mền",
+      "example": "Bring an extra blanket if the night gets chilly.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "pillow",
+      "phonetic": "/ˈpɪl.əʊ/",
+      "meaning": "cái gối",
+      "example": "A supportive pillow improves sleep quality.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mattress",
+      "phonetic": "/ˈmæt.rəs/",
+      "meaning": "tấm nệm",
+      "example": "They bought a firm mattress for the guest bedroom.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "wardrobe",
+      "phonetic": "/ˈwɔː.drəʊb/",
+      "meaning": "tủ quần áo",
+      "example": "Hang your ironed shirts inside the wardrobe.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bookshelf",
+      "phonetic": "/ˈbʊk.ʃelf/",
+      "meaning": "kệ sách",
+      "example": "Her wooden bookshelf is full of English novels.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "drawer",
+      "phonetic": "/drɔːr/",
+      "meaning": "ngăn kéo",
+      "example": "The spare batteries are in the top desk drawer.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lamp",
+      "phonetic": "/læmp/",
+      "meaning": "đèn bàn, đèn ngủ",
+      "example": "Use a warm desk lamp when studying at night.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mirror",
+      "phonetic": "/ˈmɪr.ər/",
+      "meaning": "cái gương",
+      "example": "Practice speaking in front of a mirror for confidence.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "carpet",
+      "phonetic": "/ˈkɑː.pɪt/",
+      "meaning": "thảm trải sàn",
+      "example": "Vacuum the living room carpet once a week.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "couch",
+      "phonetic": "/kaʊtʃ/",
+      "meaning": "ghế sô-pha",
+      "example": "Let us watch a movie together on the couch.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fridge",
+      "phonetic": "/frɪdʒ/",
+      "meaning": "tủ lạnh",
+      "example": "Put the fresh milk back in the fridge.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "kettle",
+      "phonetic": "/ˈket.əl/",
+      "meaning": "ấm đun nước",
+      "example": "Boil some water in the electric kettle for tea.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "microwave",
+      "phonetic": "/ˈmaɪ.krə.weɪv/",
+      "meaning": "lò vi sóng",
+      "example": "You can heat up your lunch in the microwave.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stove",
+      "phonetic": "/stəʊv/",
+      "meaning": "bếp nấu",
+      "example": "Double-check that the stove is turned off.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sink",
+      "phonetic": "/sɪŋk/",
+      "meaning": "bồn rửa",
+      "example": "Please rinse your cup and leave it in the sink.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "faucet",
+      "phonetic": "/ˈfɔː.sɪt/",
+      "meaning": "vòi nước",
+      "example": "Turn off the faucet tightly to save water.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "towel",
+      "phonetic": "/taʊəl/",
+      "meaning": "khăn tắm, khăn mặt",
+      "example": "Fresh clean towels are hanging in the bathroom.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "soap",
+      "phonetic": "/səʊp/",
+      "meaning": "xà phòng",
+      "example": "We need to buy hand soap and laundry detergent.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "laundry",
+      "phonetic": "/ˈlɔːn.dri/",
+      "meaning": "đồ giặt giũ",
+      "example": "I usually do my laundry on Sunday mornings.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "broom",
+      "phonetic": "/bruːm/",
+      "meaning": "cây chổi",
+      "example": "Sweep the kitchen floor quickly with the broom.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "trash",
+      "phonetic": "/træʃ/",
+      "meaning": "rác thải",
+      "example": "Remember to take out the trash before leaving.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "recycle",
+      "phonetic": "/ˌriːˈsaɪ.kəl/",
+      "meaning": "tái chế",
+      "example": "Separate plastic bottles so they can be recycled.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "repair",
+      "phonetic": "/rɪˈpeər/",
+      "meaning": "sửa chữa",
+      "example": "We called a technician to repair the washing machine.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "electricity",
+      "phonetic": "/ɪˌlekˈtrɪs.ə.ti/",
+      "meaning": "điện năng",
+      "example": "Turn off unused lights to lower your electricity bill.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "utility",
+      "phonetic": "/juːˈtɪl.ə.ti/",
+      "meaning": "tiện ích (điện, nước, mạng)",
+      "example": "Monthly utility bills are split equally among roommates.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "air conditioner",
+      "phonetic": "/ˈeə kənˌdɪʃ.ən.ər/",
+      "meaning": "máy điều hòa",
+      "example": "Set the air conditioner to twenty-six degrees.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "fan",
+      "phonetic": "/fæn/",
+      "meaning": "cái quạt; người hâm mộ",
+      "example": "A ceiling fan uses much less power than AC.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "heater",
+      "phonetic": "/ˈhiː.tər/",
+      "meaning": "máy sưởi, bình nóng lạnh",
+      "example": "Turn on the water heater ten minutes before showering.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "key",
+      "phonetic": "/kiː/",
+      "meaning": "chìa khóa; điểm mấu chốt",
+      "example": "Never leave your front door key inside the lock.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lock",
+      "phonetic": "/lɒk/",
+      "meaning": "khóa cửa, ổ khóa",
+      "example": "Make sure the main gate is locked at night.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "doorbell",
+      "phonetic": "/ˈdɔː.bel/",
+      "meaning": "chuông cửa",
+      "example": "Someone just rang the doorbell—it must be delivery.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "neighborhood",
+      "phonetic": "/ˈneɪ.bə.hʊd/",
+      "meaning": "khu dân cư, khu phố",
+      "example": "This neighborhood is quiet, safe, and walkable.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "comfortable",
+      "phonetic": "/ˈkʌm.fə.tə.bəl/",
+      "meaning": "thoải mái, dễ chịu",
+      "example": "A comfortable chair makes studying much nicer.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "cozy",
+      "phonetic": "/ˈkəʊ.zi/",
+      "meaning": "ấm cúng",
+      "example": "Her small studio feels warm and cozy.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "spacious",
+      "phonetic": "/ˈspeɪ.ʃəs/",
+      "meaning": "rộng rãi, thoáng đãng",
+      "example": "The shared study room is bright and spacious.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "chore",
+      "phonetic": "/tʃɔːr/",
+      "meaning": "việc nhà",
+      "example": "Splitting household chores keeps everyone happy.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

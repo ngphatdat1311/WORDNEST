@@ -6,6 +6,22 @@
 
 ---
 
+## Đợt 6 / 30 (Mở Đầu Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Giao Diện Kho Bộ Từ Vựng Sẵn (`VocabDeckLibrary`) & 600 Từ Mất Gốc / Giao Tiếp
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Thiết kế kiến trúc **tải bộ từ theo nhu cầu (Lazy-load JSON tại `public/vocab-decks/*.json`)** qua mục lục [`src/lib/vocab-deck-catalog.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/vocab-deck-catalog.ts) để kho từ lớn (tiến tới 2.000+ từ) không làm nặng tốc độ tải trang ban đầu.
+  - [x] Biên soạn & nạp trọn vẹn **12 bộ từ Kệ Mất gốc & Giao tiếp thực tế (`daily-01` → `daily-12`, mỗi bộ đúng 50 từ = 600 từ độc nhất, 0 trùng lặp)**: *Đời sống hằng ngày, Ăn uống, Du lịch & Hỏi đường, Gia đình & Bạn bè, Cảm xúc & Tính cách, Mua sắm & Tiền bạc, Sức khỏe & Khám bệnh, Học tập & Công việc, Nhà cửa & Phòng trọ, Công nghệ & Internet, Thời gian & Thiên nhiên, Cụm giao tiếp tự nhiên* — 100% có phiên âm IPA, nghĩa tiếng Việt sát ngữ cảnh, ví dụ thực tế và phân loại từ.
+  - [x] Xây dựng giao diện **Kho Bộ Từ Vựng Sẵn (`src/components/VocabDeckLibrary.tsx`)** gắn vào Trung tâm Từ vựng (`VocabHubView.tsx`): bộ lọc 5 kệ kèm đếm số từ, ô tìm nhanh chủ đề/từ khóa, thanh tiến độ `X/50 từ đã có`, xem trước 50 từ kèm nút loa phát âm từng từ + nhãn xanh `Đã có`, và nút nạp thông minh **`+15 từ`** (chia nhỏ học đỡ ngợp) bên cạnh **`+ Nạp cả bộ`** (tự lọc trùng, tự chia thư mục vào FSRS v5 qua action `importCuratedDeck` trong `useWordNestStore.ts`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `public/vocab-decks/daily-01-essentials.json` → `daily-12-natural-speaking.json` (12 tệp · 600 từ)
+  - `src/lib/vocab-deck-catalog.ts`, `src/components/VocabDeckLibrary.tsx`, `src/components/VocabHubView.tsx`, `src/store/useWordNestStore.ts`, `tests/phase6-vocab-deck-library.test.ts`, `tests/phase2-nav-and-vocab-hub.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **191/191 PASS** (kiểm chứng đủ 600 từ duy nhất, 0 trùng lặp, 100% IPA hợp lệ).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): duyệt 12 bộ từ 600 từ, lọc kệ Giao tiếp, mở danh sách tải lười 50 từ, bấm `+15 từ` cập nhật đúng `15/50 từ` & badge `15` trên menu, tìm kiếm tức thì `công nghệ`, soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 7 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 6 rồi chuyển sang **Đợt 7**: Biên soạn & nạp thêm **1.000 từ mới** gồm **700 từ TOEIC Cốt lõi** (chia theo 4 mức điểm & 7 chủ đề công sở) và **300 Cụm Động Từ / Collocations hay bẫy thi** dưới dạng lazy-load JSON.
+
+---
+
 ## Đợt 5 / 30 (Hoàn Tất Chương 1 — Lộ Trình WordNest v3.0) — 26/12/2026 — Động Cơ Lộ Trình 30/60/90 Ngày & Bàn Học "Nhiệm Vụ Hôm Nay"
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Xây dựng động cơ **5 Lộ Trình Học Chuẩn (`src/lib/study-roadmaps.ts`)** chi tiết theo từng Tuần & Chặng (*Lấy lại gốc 4 tuần · TOEIC 550+ 6 tuần · TOEIC 750+ 8 tuần · TOEIC 900+ 8 tuần · IELTS 6.5+ 8 tuần*), mỗi tuần đều gắn rõ 3 trọng tâm (*Từ vựng · Luyện đề · Nghe video*) và cột mốc kết quả đạt được.

@@ -1,0 +1,405 @@
+{
+  "id": "daily-08-work-study",
+  "words": [
+    {
+      "word": "course",
+      "phonetic": "/kɔːs/",
+      "meaning": "khóa học, môn học",
+      "example": "I enrolled in an online business English course.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lecture",
+      "phonetic": "/ˈlek.tʃər/",
+      "meaning": "bài giảng",
+      "example": "Take concise notes during the morning lecture.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "assignment",
+      "phonetic": "/əˈsaɪn.mənt/",
+      "meaning": "bài tập được giao",
+      "example": "The group assignment is due next Wednesday.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "homework",
+      "phonetic": "/ˈhəʊm.wɜːk/",
+      "meaning": "bài tập về nhà",
+      "example": "Finish your homework before watching a movie.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "exam",
+      "phonetic": "/ɪɡˈzæm/",
+      "meaning": "kỳ thi, bài kiểm tra",
+      "example": "She practiced two mock tests before the real exam.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "score",
+      "phonetic": "/skɔːr/",
+      "meaning": "điểm số",
+      "example": "His TOEIC score jumped by 150 points in two months.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "grade",
+      "phonetic": "/ɡreɪd/",
+      "meaning": "điểm xếp loại; khối lớp",
+      "example": "She earned top grades in all her major subjects.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "certificate",
+      "phonetic": "/səˈtɪf.ɪ.kət/",
+      "meaning": "chứng chỉ, bằng cấp",
+      "example": "Many employers ask for an English certificate.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "degree",
+      "phonetic": "/dɪˈɡriː/",
+      "meaning": "bằng đại học; mức độ",
+      "example": "He graduated with a degree in computer science.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "scholarship",
+      "phonetic": "/ˈskɒl.ə.ʃɪp/",
+      "meaning": "học bổng",
+      "example": "Strong English opens doors to overseas scholarships.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "library",
+      "phonetic": "/ˈlaɪ.brər.i/",
+      "meaning": "thư viện",
+      "example": "The third floor of the library is completely silent.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "notebook",
+      "phonetic": "/ˈnəʊt.bʊk/",
+      "meaning": "quyển vở, sổ tay",
+      "example": "Write down useful phrases in your notebook.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "research",
+      "phonetic": "/rɪˈsɜːtʃ/",
+      "meaning": "nghiên cứu",
+      "example": "We spent three days doing research for the report.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "presentation",
+      "phonetic": "/ˌprez.ənˈteɪ.ʃən/",
+      "meaning": "bài thuyết trình",
+      "example": "Rehearse your presentation twice to stay relaxed.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "summary",
+      "phonetic": "/ˈsʌm.ər.i/",
+      "meaning": "bản tóm tắt",
+      "example": "Write a three-sentence summary of the passage.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "review",
+      "phonetic": "/rɪˈvjuː/",
+      "meaning": "ôn tập, xem lại",
+      "example": "Review yesterday’s mistakes before starting a new set.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "focus",
+      "phonetic": "/ˈfəʊ.kəs/",
+      "meaning": "tập trung",
+      "example": "Turn off notifications to keep deep focus.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "concentrate",
+      "phonetic": "/ˈkɒn.sən.treɪt/",
+      "meaning": "tập trung cao độ",
+      "example": "It is hard to concentrate in a noisy room.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "explain",
+      "phonetic": "/ɪkˈspleɪn/",
+      "meaning": "giải thích",
+      "example": "Could you explain why option B is incorrect?",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "understandable",
+      "phonetic": "/ˌʌn.dəˈstæn.də.bəl/",
+      "meaning": "dễ hiểu",
+      "example": "The teacher makes complex grammar understandable.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "tutor",
+      "phonetic": "/ˈtjuː.tər/",
+      "meaning": "gia sư",
+      "example": "Having a personal tutor saves hours of guessing.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mentor",
+      "phonetic": "/ˈmen.tɔːr/",
+      "meaning": "người cố vấn, hướng dẫn",
+      "example": "A good mentor shows you the fastest path forward.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "career",
+      "phonetic": "/kəˈrɪər/",
+      "meaning": "sự nghiệp",
+      "example": "English fluency accelerates your global career.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "profession",
+      "phonetic": "/prəˈfeʃ.ən/",
+      "meaning": "nghề nghiệp chuyên môn",
+      "example": "Teaching is a deeply rewarding profession.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "resume",
+      "phonetic": "/ˈrez.juː.meɪ/",
+      "meaning": "hồ sơ xin việc (CV)",
+      "example": "Keep your resume clear and under two pages.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "interview",
+      "phonetic": "/ˈɪn.tə.vjuː/",
+      "meaning": "buổi phỏng vấn",
+      "example": "Prepare three strong stories for your job interview.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "internship",
+      "phonetic": "/ˈɪn.tɜːn.ʃɪp/",
+      "meaning": "kỳ thực tập",
+      "example": "She landed a summer internship at a tech firm.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "apply",
+      "phonetic": "/əˈplaɪ/",
+      "meaning": "ứng tuyển, nộp đơn; áp dụng",
+      "example": "Apply what you learn immediately in real sentences.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "hire",
+      "phonetic": "/haɪər/",
+      "meaning": "tuyển dụng, thuê",
+      "example": "The company plans to hire twenty junior engineers.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "employee",
+      "phonetic": "/ɪmˈplɔɪ.iː/",
+      "meaning": "nhân viên",
+      "example": "Every new employee attends an orientation session.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "employer",
+      "phonetic": "/ɪmˈplɔɪ.ər/",
+      "meaning": "nhà tuyển dụng, chủ doanh nghiệp",
+      "example": "Employers value clear communication skills.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "manager",
+      "phonetic": "/ˈmæn.ɪ.dʒər/",
+      "meaning": "người quản lý",
+      "example": "The project manager shared the weekly timeline.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "teamwork",
+      "phonetic": "/ˈtiːm.wɜːk/",
+      "meaning": "làm việc nhóm",
+      "example": "Smooth teamwork helped us finish ahead of schedule.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "meeting",
+      "phonetic": "/ˈmiː.tɪŋ/",
+      "meaning": "cuộc họp",
+      "example": "The Monday team meeting lasts only fifteen minutes.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "report",
+      "phonetic": "/rɪˈpɔːt/",
+      "meaning": "báo cáo",
+      "example": "Please email the monthly report by five PM.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "project",
+      "phonetic": "/ˈprɒdʒ.ekt/",
+      "meaning": "dự án",
+      "example": "Our final-year project solves a real student need.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "task",
+      "phonetic": "/tɑːsk/",
+      "meaning": "nhiệm vụ, đầu việc",
+      "example": "Break big projects into three small daily tasks.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "skill",
+      "phonetic": "/skɪl/",
+      "meaning": "kỹ năng",
+      "example": "Listening is a skill anyone can train steadily.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "experience",
+      "phonetic": "/ɪkˈspɪə.ri.əns/",
+      "meaning": "kinh nghiệm, trải nghiệm",
+      "example": "Hands-on experience teaches faster than theory alone.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "knowledge",
+      "phonetic": "/ˈnɒl.ɪdʒ/",
+      "meaning": "kiến thức",
+      "example": "Share your knowledge to reinforce what you learned.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "progress",
+      "phonetic": "/ˈprəʊ.ɡres/",
+      "meaning": "sự tiến bộ",
+      "example": "Track your weekly progress to stay motivated.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "result",
+      "phonetic": "/rɪˈzʌlt/",
+      "meaning": "kết quả",
+      "example": "Small daily efforts produce remarkable results.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "feedback",
+      "phonetic": "/ˈfiːd.bæk/",
+      "meaning": "phản hồi, góp ý",
+      "example": "Instant feedback helps you fix errors right away.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "promotion",
+      "phonetic": "/prəˈməʊ.ʃən/",
+      "meaning": "thăng chức; khuyến mãi",
+      "example": "Her hard work earned her a well-deserved promotion.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "office",
+      "phonetic": "/ˈɒf.ɪs/",
+      "meaning": "văn phòng",
+      "example": "Our office has plenty of natural sunlight.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "remote",
+      "phonetic": "/rɪˈməʊt/",
+      "meaning": "từ xa",
+      "example": "Many developers now work in remote teams.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "overtime",
+      "phonetic": "/ˈəʊ.və.taɪm/",
+      "meaning": "làm thêm giờ",
+      "example": "We avoided overtime by planning the sprint cleanly.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "retire",
+      "phonetic": "/rɪˈtaɪər/",
+      "meaning": "nghỉ hưu",
+      "example": "My grandfather plans to travel after he retires.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "graduate",
+      "phonetic": "/ˈɡrædʒ.u.eɪt/",
+      "meaning": "tốt nghiệp",
+      "example": "She will graduate from university next June.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "opportunity",
+      "phonetic": "/ˌɒp.əˈtʃuː.nə.ti/",
+      "meaning": "cơ hội",
+      "example": "Good English creates international opportunities.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

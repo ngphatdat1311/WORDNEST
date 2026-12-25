@@ -1,0 +1,405 @@
+{
+  "id": "daily-03-travel-transport",
+  "words": [
+    {
+      "word": "trip",
+      "phonetic": "/trɪp/",
+      "meaning": "chuyến đi",
+      "example": "We are planning a weekend trip to Da Lat.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "journey",
+      "phonetic": "/ˈdʒɜː.ni/",
+      "meaning": "hành trình",
+      "example": "The train journey along the coast was breathtaking.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "destination",
+      "phonetic": "/ˌdes.tɪˈneɪ.ʃən/",
+      "meaning": "điểm đến",
+      "example": "Da Nang is a popular beach destination.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "ticket",
+      "phonetic": "/ˈtɪk.ɪt/",
+      "meaning": "vé (xe, tàu, máy bay)",
+      "example": "Remember to book your train ticket early.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "passport",
+      "phonetic": "/ˈpɑːs.pɔːt/",
+      "meaning": "hộ chiếu",
+      "example": "Check that your passport is valid before flying.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "luggage",
+      "phonetic": "/ˈlʌɡ.ɪdʒ/",
+      "meaning": "hành lý",
+      "example": "Keep your carry-on luggage light and compact.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "suitcase",
+      "phonetic": "/ˈsuːt.keɪs/",
+      "meaning": "va-li",
+      "example": "She packed her suitcase the night before.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "backpack",
+      "phonetic": "/ˈbæk.pæk/",
+      "meaning": "ba lô",
+      "example": "A sturdy backpack is ideal for short trips.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "airport",
+      "phonetic": "/ˈeə.pɔːt/",
+      "meaning": "sân bay",
+      "example": "Arrive at the airport two hours before departure.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "flight",
+      "phonetic": "/flaɪt/",
+      "meaning": "chuyến bay",
+      "example": "Our morning flight landed right on schedule.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "boarding pass",
+      "phonetic": "/ˈbɔː.dɪŋ pɑːs/",
+      "meaning": "thẻ lên máy bay",
+      "example": "Please show your boarding pass at gate twelve.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "departure",
+      "phonetic": "/dɪˈpɑː.tʃər/",
+      "meaning": "sự khởi hành",
+      "example": "Check the screen for the exact departure time.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "arrival",
+      "phonetic": "/əˈraɪ.vəl/",
+      "meaning": "sự đến nơi",
+      "example": "Text me upon your safe arrival at the hotel.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "delay",
+      "phonetic": "/dɪˈleɪ/",
+      "meaning": "sự chậm trễ, hoãn lại",
+      "example": "The flight had a thirty-minute weather delay.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "cancel",
+      "phonetic": "/ˈkæn.səl/",
+      "meaning": "hủy bỏ",
+      "example": "You can cancel the booking for free before Friday.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "station",
+      "phonetic": "/ˈsteɪ.ʃən/",
+      "meaning": "nhà ga, trạm xe",
+      "example": "The central bus station is five minutes away.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "subway",
+      "phonetic": "/ˈsʌb.weɪ/",
+      "meaning": "tàu điện ngầm",
+      "example": "Taking the subway is faster than driving downtown.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "platform",
+      "phonetic": "/ˈplæt.fɔːm/",
+      "meaning": "sân ga",
+      "example": "The express train departs from platform four.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "passenger",
+      "phonetic": "/ˈpæs.ən.dʒər/",
+      "meaning": "hành khách",
+      "example": "All passengers must fasten their seat belts.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "commute",
+      "phonetic": "/kəˈmjuːt/",
+      "meaning": "đi làm / đi học hằng ngày",
+      "example": "My daily commute takes about twenty-five minutes.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "traffic",
+      "phonetic": "/ˈtræf.ɪk/",
+      "meaning": "giao thông, xe cộ",
+      "example": "Morning traffic is usually heavy around eight.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "traffic jam",
+      "phonetic": "/ˈtræf.ɪk dʒæm/",
+      "meaning": "tắc đường, kẹt xe",
+      "example": "We got stuck in a traffic jam during the storm.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "intersection",
+      "phonetic": "/ˌɪn.təˈsek.ʃən/",
+      "meaning": "ngã tư, giao lộ",
+      "example": "Turn right at the next big intersection.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "crosswalk",
+      "phonetic": "/ˈkrɒs.wɔːk/",
+      "meaning": "vạch sang đường",
+      "example": "Always use the crosswalk when crossing busy roads.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sidewalk",
+      "phonetic": "/ˈsaɪd.wɔːk/",
+      "meaning": "vỉa hè",
+      "example": "Pedestrians should stay safely on the sidewalk.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "route",
+      "phonetic": "/ruːt/",
+      "meaning": "tuyến đường, lộ trình",
+      "example": "The map app suggested a quicker route home.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "direction",
+      "phonetic": "/daɪˈrek.ʃən/",
+      "meaning": "phương hướng, chỉ đường",
+      "example": "Excuse me, could you give me directions to the museum?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "distance",
+      "phonetic": "/ˈdɪs.təns/",
+      "meaning": "khoảng cách",
+      "example": "The hotel is within walking distance of the beach.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "nearby",
+      "phonetic": "/ˌnɪəˈbaɪ/",
+      "meaning": "gần đây, lân cận",
+      "example": "Is there a pharmacy nearby?",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "straight",
+      "phonetic": "/streɪt/",
+      "meaning": "thẳng",
+      "example": "Go straight ahead for two hundred meters.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "corner",
+      "phonetic": "/ˈkɔː.nər/",
+      "meaning": "góc phố, góc phòng",
+      "example": "The bookstore is right on the corner.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bridge",
+      "phonetic": "/brɪdʒ/",
+      "meaning": "cây cầu",
+      "example": "Cross the bridge to reach the old quarter.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hotel",
+      "phonetic": "/həʊˈtel/",
+      "meaning": "khách sạn",
+      "example": "The hotel offers free breakfast for all guests.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "reception",
+      "phonetic": "/rɪˈsep.ʃən/",
+      "meaning": "quầy lễ tân",
+      "example": "Leave your room key at the reception desk.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "check in",
+      "phonetic": "/tʃek ɪn/",
+      "meaning": "làm thủ tục nhận phòng / bay",
+      "example": "We can check in after two o clock in the afternoon.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "check out",
+      "phonetic": "/tʃek aʊt/",
+      "meaning": "trả phòng khách sạn",
+      "example": "Check-out time is twelve noon sharp.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "tourist",
+      "phonetic": "/ˈtʊə.rɪst/",
+      "meaning": "khách du lịch",
+      "example": "The night market attracts thousands of tourists.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sightseeing",
+      "phonetic": "/ˈsaɪtˌsiː.ɪŋ/",
+      "meaning": "tham quan ngắm cảnh",
+      "example": "We spent the whole afternoon sightseeing downtown.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "souvenir",
+      "phonetic": "/ˌsuː.vəˈnɪər/",
+      "meaning": "quà lưu niệm",
+      "example": "She bought handcrafted magnets as souvenirs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "guidebook",
+      "phonetic": "/ˈɡaɪd.bʊk/",
+      "meaning": "sách hướng dẫn du lịch",
+      "example": "The guidebook lists the best local street food.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "scenery",
+      "phonetic": "/ˈsiː.nər.i/",
+      "meaning": "phong cảnh",
+      "example": "The mountain scenery looked stunning at sunrise.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "island",
+      "phonetic": "/ˈaɪ.lənd/",
+      "meaning": "hòn đảo",
+      "example": "We took a ferry across to the quiet island.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "coast",
+      "phonetic": "/kəʊst/",
+      "meaning": "bờ biển",
+      "example": "Many fishing villages sit along the central coast.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "explore",
+      "phonetic": "/ɪkˈsplɔːr/",
+      "meaning": "khám phá",
+      "example": "I love exploring hidden alleys in new cities.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "abroad",
+      "phonetic": "/əˈbrɔːd/",
+      "meaning": "ở nước ngoài",
+      "example": "He hopes to study abroad after graduation.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "currency",
+      "phonetic": "/ˈkʌr.ən.si/",
+      "meaning": "tiền tệ",
+      "example": "You can exchange foreign currency at the bank.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "helmet",
+      "phonetic": "/ˈhel.mɪt/",
+      "meaning": "mũ bảo hiểm",
+      "example": "Always wear a helmet when riding a motorbike.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fuel",
+      "phonetic": "/fjʊəl/",
+      "meaning": "nhiên liệu, xăng dầu",
+      "example": "We stopped to get fuel before hitting the highway.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "parking",
+      "phonetic": "/ˈpɑː.kɪŋ/",
+      "meaning": "bãi đỗ xe, việc đỗ xe",
+      "example": "Free underground parking is available for visitors.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "schedule",
+      "phonetic": "/ˈʃed.juːl/",
+      "meaning": "lịch trình, thời gian biểu",
+      "example": "The shuttle bus runs on a thirty-minute schedule.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

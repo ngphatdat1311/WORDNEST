@@ -46,7 +46,7 @@ test('Phase 2: VocabHubView unifies Review, Starter Decks, Wordlist, Quick Pract
     "id: 'quiz'",
     "id: 'spelling'",
     "id: 'game'",
-    'vocab-starter-decks-shelf',
+    '<VocabDeckLibrary',
   ]) {
     assert.equal(hub.includes(required), true, `VocabHubView must include ${required}`);
   }

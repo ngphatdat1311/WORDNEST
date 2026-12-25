@@ -1,0 +1,405 @@
+{
+  "id": "daily-04-family-friends",
+  "words": [
+    {
+      "word": "relative",
+      "phonetic": "/ˈrel.ə.tɪv/",
+      "meaning": "họ hàng, người thân",
+      "example": "We visit our relatives during the Lunar New Year.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "parent",
+      "phonetic": "/ˈpeə.rənt/",
+      "meaning": "cha hoặc mẹ",
+      "example": "My parents always encourage me to keep learning.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sibling",
+      "phonetic": "/ˈsɪb.lɪŋ/",
+      "meaning": "anh chị em ruột",
+      "example": "Do you have any siblings?",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "cousin",
+      "phonetic": "/ˈkʌz.ən/",
+      "meaning": "anh chị em họ",
+      "example": "My cousin just started her first year at university.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "nephew",
+      "phonetic": "/ˈnef.juː/",
+      "meaning": "cháu trai (con anh/chị/em)",
+      "example": "My nephew loves playing soccer in the park.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "niece",
+      "phonetic": "/niːs/",
+      "meaning": "cháu gái (con anh/chị/em)",
+      "example": "We bought a picture book for my little niece.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "generation",
+      "phonetic": "/ˌdʒen.əˈreɪ.ʃən/",
+      "meaning": "thế hệ",
+      "example": "Three generations live happily under one roof.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "childhood",
+      "phonetic": "/ˈtʃaɪld.hʊd/",
+      "meaning": "tuổi thơ",
+      "example": "I still have fond memories of my childhood.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "neighbor",
+      "phonetic": "/ˈneɪ.bər/",
+      "meaning": "hàng xóm",
+      "example": "Our next-door neighbor is always kind and helpful.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "roommate",
+      "phonetic": "/ˈruːm.meɪt/",
+      "meaning": "bạn cùng phòng",
+      "example": "My roommate and I take turns cleaning the kitchen.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "classmate",
+      "phonetic": "/ˈklɑːs.meɪt/",
+      "meaning": "bạn cùng lớp",
+      "example": "Several classmates formed a TOEIC study group.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "colleague",
+      "phonetic": "/ˈkɒl.iːɡ/",
+      "meaning": "đồng nghiệp",
+      "example": "She gets along well with all her colleagues.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "acquaintance",
+      "phonetic": "/əˈkweɪn.təns/",
+      "meaning": "người quen (chưa thân)",
+      "example": "He is an acquaintance from a weekend workshop.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "friendship",
+      "phonetic": "/ˈfrend.ʃɪp/",
+      "meaning": "tình bạn",
+      "example": "True friendship grows stronger through honest talks.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "relationship",
+      "phonetic": "/rɪˈleɪ.ʃən.ʃɪp/",
+      "meaning": "mối quan hệ",
+      "example": "Good communication builds a healthy relationship.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "trust",
+      "phonetic": "/trʌst/",
+      "meaning": "sự tin tưởng, tin cậy",
+      "example": "Trust takes time to build and seconds to break.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "respect",
+      "phonetic": "/rɪˈspekt/",
+      "meaning": "sự tôn trọng, tôn trọng",
+      "example": "We should respect each other’s opinions.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "support",
+      "phonetic": "/səˈpɔːt/",
+      "meaning": "sự ủng hộ, hỗ trợ",
+      "example": "I am grateful for my family’s constant support.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "encourage",
+      "phonetic": "/ɪnˈkʌr.ɪdʒ/",
+      "meaning": "khích lệ, động viên",
+      "example": "Good teachers encourage students to ask questions.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "advice",
+      "phonetic": "/ədˈvaɪs/",
+      "meaning": "lời khuyên",
+      "example": "Can I ask you for some career advice?",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "opinion",
+      "phonetic": "/əˈpɪn.jən/",
+      "meaning": "ý kiến, quan điểm",
+      "example": "In my opinion, practicing aloud works best.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "agree",
+      "phonetic": "/əˈɡriː/",
+      "meaning": "đồng ý, đồng tình",
+      "example": "I completely agree with your suggestion.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "disagree",
+      "phonetic": "/ˌdɪs.əˈɡriː/",
+      "meaning": "không đồng ý",
+      "example": "It is okay to disagree politely in a discussion.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "argue",
+      "phonetic": "/ˈɑː.ɡjuː/",
+      "meaning": "tranh cãi, tranh luận",
+      "example": "They rarely argue about small household chores.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "apologize",
+      "phonetic": "/əˈpɒl.ə.dʒaɪz/",
+      "meaning": "xin lỗi",
+      "example": "He called immediately to apologize for being late.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "forgive",
+      "phonetic": "/fəˈɡɪv/",
+      "meaning": "tha thứ",
+      "example": "It feels much lighter when you learn to forgive.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "promise",
+      "phonetic": "/ˈprɒm.ɪs/",
+      "meaning": "lời hứa, hứa hẹn",
+      "example": "She kept her promise to call after landing.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "invite",
+      "phonetic": "/ɪnˈvaɪt/",
+      "meaning": "mời",
+      "example": "They invited the whole team to the graduation party.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "guest",
+      "phonetic": "/ɡest/",
+      "meaning": "khách mời, vị khách",
+      "example": "We prepared tea and fruit for our guests.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "host",
+      "phonetic": "/həʊst/",
+      "meaning": "chủ nhà, người tổ chức",
+      "example": "Thank you for being such a warm host tonight.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "celebrate",
+      "phonetic": "/ˈsel.ə.breɪt/",
+      "meaning": "ăn mừng, kỷ niệm",
+      "example": "Let us celebrate passing the exam together!",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "anniversary",
+      "phonetic": "/ˌæn.ɪˈvɜː.sər.i/",
+      "meaning": "ngày kỷ niệm",
+      "example": "My parents celebrated their silver anniversary.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "wedding",
+      "phonetic": "/ˈwed.ɪŋ/",
+      "meaning": "đám cưới",
+      "example": "The outdoor wedding was simple and joyful.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "gift",
+      "phonetic": "/ɡɪft/",
+      "meaning": "món quà",
+      "example": "A handwritten card makes any gift more special.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "greeting",
+      "phonetic": "/ˈɡriː.tɪŋ/",
+      "meaning": "lời chào hỏi",
+      "example": "A warm smile is the best greeting anywhere.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "introduce",
+      "phonetic": "/ˌɪn.trəˈdjuːs/",
+      "meaning": "giới thiệu",
+      "example": "Let me introduce you to our club president.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "conversation",
+      "phonetic": "/ˌkɒn.vəˈseɪ.ʃən/",
+      "meaning": "cuộc trò chuyện",
+      "example": "We had an engaging conversation over coffee.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "chat",
+      "phonetic": "/tʃæt/",
+      "meaning": "trò chuyện thân mật",
+      "example": "Let us chat for a few minutes after class.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "listen",
+      "phonetic": "/ˈlɪs.ən/",
+      "meaning": "lắng nghe",
+      "example": "A good friend knows how to listen patiently.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "understand",
+      "phonetic": "/ˌʌn.dəˈstænd/",
+      "meaning": "hiểu, thấu hiểu",
+      "example": "I understand how stressful finals week can be.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "care",
+      "phonetic": "/keər/",
+      "meaning": "quan tâm, chăm sóc",
+      "example": "Small actions show how much you care.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "protect",
+      "phonetic": "/prəˈtekt/",
+      "meaning": "bảo vệ",
+      "example": "Parents work hard to protect their children.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "raise",
+      "phonetic": "/reɪz/",
+      "meaning": "nuôi dạy; nâng lên",
+      "example": "She was raised in a small coastal town.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "elderly",
+      "phonetic": "/ˈel.dəl.i/",
+      "meaning": "lớn tuổi, cao tuổi",
+      "example": "Always offer your seat to elderly passengers.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "teenager",
+      "phonetic": "/ˈtiːnˌeɪ.dʒər/",
+      "meaning": "thanh thiếu niên",
+      "example": "Many teenagers enjoy learning English via videos.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "adult",
+      "phonetic": "/ˈæd.ʌlt/",
+      "meaning": "người trưởng thành",
+      "example": "Becoming an adult means managing your own time.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "couple",
+      "phonetic": "/ˈkʌp.əl/",
+      "meaning": "cặp đôi; một vài",
+      "example": "Give me a couple of minutes to finish this email.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "gathering",
+      "phonetic": "/ˈɡæð.ər.ɪŋ/",
+      "meaning": "buổi tụ họp, sum vầy",
+      "example": "Family gatherings are always full of laughter.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reunion",
+      "phonetic": "/ˌriːˈjuː.njən/",
+      "meaning": "buổi họp mặt, đoàn tụ",
+      "example": "Our high school reunion is next Saturday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "community",
+      "phonetic": "/kəˈmjuː.nə.ti/",
+      "meaning": "cộng đồng",
+      "example": "Learning with a supportive community keeps you going.",
+      "type": "noun",
+      "level": "easy"
+    }
+  ]
+}

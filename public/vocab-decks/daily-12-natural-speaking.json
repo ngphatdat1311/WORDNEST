@@ -1,0 +1,405 @@
+{
+  "id": "daily-12-natural-speaking",
+  "words": [
+    {
+      "word": "by the way",
+      "phonetic": "/baɪ ðə weɪ/",
+      "meaning": "nhân tiện, tiện thể",
+      "example": "By the way, did you finish the listening set?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "no worries",
+      "phonetic": "/nəʊ ˈwʌr.iz/",
+      "meaning": "không sao đâu, đừng lo",
+      "example": "Sorry I am late! — No worries, I just got here.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "sounds good",
+      "phonetic": "/saʊndz ɡʊd/",
+      "meaning": "nghe hay đấy, chốt vậy nhé",
+      "example": "Meet at seven? — Sounds good to me!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "never mind",
+      "phonetic": "/ˈnev.ər maɪnd/",
+      "meaning": "thôi bỏ qua đi, không có gì",
+      "example": "Oh, I found my keys—never mind!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hang on",
+      "phonetic": "/hæŋ ɒn/",
+      "meaning": "chờ một chút nhé",
+      "example": "Hang on a second, let me grab my headphones.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "take your time",
+      "phonetic": "/teɪk jɔːr taɪm/",
+      "meaning": "cứ từ từ, đừng vội",
+      "example": "Take your time reading the passage carefully.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "up to you",
+      "phonetic": "/ʌp tuː juː/",
+      "meaning": "tùy bạn quyết định",
+      "example": "Coffee or tea? — It is totally up to you.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "to be honest",
+      "phonetic": "/tuː bi ˈɒn.ɪst/",
+      "meaning": "nói thật lòng thì",
+      "example": "To be honest, Part 2 used to be my weakest part.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in fact",
+      "phonetic": "/ɪn fækt/",
+      "meaning": "thực tế là, quả thật",
+      "example": "It looks hard, but in fact the rule is very simple.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "for example",
+      "phonetic": "/fɔːr ɪɡˈzɑːm.pəl/",
+      "meaning": "ví dụ như",
+      "example": "Short daily sessions—for example, 15 minutes—work great.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "on the other hand",
+      "phonetic": "/ɒn ði ˈʌð.ər hænd/",
+      "meaning": "mặt khác",
+      "example": "Videos are fun; on the other hand, mock tests build speed.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "as soon as",
+      "phonetic": "/æz suːn æz/",
+      "meaning": "ngay khi",
+      "example": "Call me as soon as you arrive at the station.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "at least",
+      "phonetic": "/æt liːst/",
+      "meaning": "ít nhất là",
+      "example": "Try to review at least ten flashcards a day.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in advance",
+      "phonetic": "/ɪn ədˈvɑːns/",
+      "meaning": "trước (thời hạn)",
+      "example": "Thank you in advance for sending the notes.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "on time",
+      "phonetic": "/ɒn taɪm/",
+      "meaning": "đúng giờ",
+      "example": "The express shuttle always leaves on time.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in time",
+      "phonetic": "/ɪn taɪm/",
+      "meaning": "kịp lúc, kịp giờ",
+      "example": "We reached the gate just in time for boarding.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "of course",
+      "phonetic": "/əv kɔːs/",
+      "meaning": "tất nhiên rồi",
+      "example": "Can you repeat that sentence? — Of course!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "not at all",
+      "phonetic": "/nɒt æt ɔːl/",
+      "meaning": "không có chi, hoàn toàn không",
+      "example": "Do you mind if I sit here? — Not at all.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "excuse me",
+      "phonetic": "/ɪkˈskjuːz miː/",
+      "meaning": "xin lỗi (để hỏi/làm phiền)",
+      "example": "Excuse me, is this seat taken?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "pardon me",
+      "phonetic": "/ˈpɑː.dən miː/",
+      "meaning": "xin lỗi, bạn nói lại được không",
+      "example": "Pardon me, could you speak a little more slowly?",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "I see",
+      "phonetic": "/aɪ siː/",
+      "meaning": "tôi hiểu rồi, ra là vậy",
+      "example": "Oh, I see why option C is a trap now!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "fair enough",
+      "phonetic": "/feər ɪˈnʌf/",
+      "meaning": "cũng hợp lý đấy",
+      "example": "I prefer studying early in the morning. — Fair enough.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "good point",
+      "phonetic": "/ɡʊd pɔɪnt/",
+      "meaning": "ý kiến hay đấy, có lý",
+      "example": "That is a really good point—let us test it.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "my pleasure",
+      "phonetic": "/maɪ ˈpleʒ.ər/",
+      "meaning": "rất hân hạnh, không có gì",
+      "example": "Thanks for helping me review! — My pleasure.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "same here",
+      "phonetic": "/seɪm hɪər/",
+      "meaning": "tôi cũng vậy",
+      "example": "I love iced milk coffee. — Same here!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "count me in",
+      "phonetic": "/kaʊnt miː ɪn/",
+      "meaning": "cho tôi tham gia với",
+      "example": "Study group at the library tonight? Count me in!",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "keep going",
+      "phonetic": "/kiːp ˈɡəʊ.ɪŋ/",
+      "meaning": "cố lên, tiếp tục nhé",
+      "example": "You are halfway through the week—keep going!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "well done",
+      "phonetic": "/wel dʌn/",
+      "meaning": "làm tốt lắm",
+      "example": "Well done on finishing all three daily missions!",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "fingers crossed",
+      "phonetic": "/ˈfɪŋ.ɡəz krɒst/",
+      "meaning": "chúc may mắn, cầu mong suôn sẻ",
+      "example": "My TOEIC test is tomorrow—fingers crossed!",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "so far",
+      "phonetic": "/səʊ fɑːr/",
+      "meaning": "cho đến nay",
+      "example": "So far, I have mastered over 200 new words.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "right away",
+      "phonetic": "/raɪt əˈweɪ/",
+      "meaning": "ngay lập tức",
+      "example": "Let me check that grammar question right away.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "once in a while",
+      "phonetic": "/wʌns ɪn ə waɪl/",
+      "meaning": "thỉnh thoảng, lâu lâu một lần",
+      "example": "It is nice to treat yourself once in a while.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "every now and then",
+      "phonetic": "/ˈev.ri naʊ ænd ðen/",
+      "meaning": "đôi khi, thi thoảng",
+      "example": "Watch a comedy clip every now and then to relax.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "all of a sudden",
+      "phonetic": "/ɔːl əv ə ˈsʌd.ən/",
+      "meaning": "đột nhiên, bất thình lình",
+      "example": "All of a sudden, the afternoon rain started pouring.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "in a hurry",
+      "phonetic": "/ɪn ə ˈhʌr.i/",
+      "meaning": "đang vội",
+      "example": "Sorry, I am in a hurry to catch my bus.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "out of order",
+      "phonetic": "/aʊt əv ˈɔː.dər/",
+      "meaning": "bị hỏng (máy móc)",
+      "example": "The coffee machine on floor two is out of order.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "in charge of",
+      "phonetic": "/ɪn tʃɑːdʒ əv/",
+      "meaning": "phụ trách, chịu trách nhiệm về",
+      "example": "Who is in charge of organizing the club workshop?",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "get used to",
+      "phonetic": "/ɡet juːst tuː/",
+      "meaning": "quen dần với",
+      "example": "You will quickly get used to British and Australian accents.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "be keen on",
+      "phonetic": "/bi kiːn ɒn/",
+      "meaning": "rất thích, hào hứng với",
+      "example": "She is really keen on improving her speaking fluency.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "be fed up with",
+      "phonetic": "/bi fed ʌp wɪð/",
+      "meaning": "chán ngấy với",
+      "example": "I was fed up with memorizing random word lists.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "make up your mind",
+      "phonetic": "/meɪk ʌp jɔːr maɪnd/",
+      "meaning": "quyết định đi",
+      "example": "Take a minute and make up your mind on a target.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "give it a try",
+      "phonetic": "/ɡɪv ɪt ə traɪ/",
+      "meaning": "thử làm xem sao",
+      "example": "Even if you feel unsure, give the 3-minute test a try.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "keep an eye on",
+      "phonetic": "/kiːp æn aɪ ɒn/",
+      "meaning": "để mắt tới, theo dõi",
+      "example": "Keep an eye on the timer during Reading Part 7.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "take advantage of",
+      "phonetic": "/teɪk ədˈvɑːn.tɪdʒ əv/",
+      "meaning": "tận dụng tối đa",
+      "example": "Take advantage of the free Vietnamese explanations.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "on purpose",
+      "phonetic": "/ɒn ˈpɜː.pəs/",
+      "meaning": "cố tình, có chủ đích",
+      "example": "Exam writers add similar-sounding words on purpose.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "by accident",
+      "phonetic": "/baɪ ˈæk.sɪ.dənt/",
+      "meaning": "vô tình, tình cờ",
+      "example": "I closed the tab by accident, but my progress was saved.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in the long run",
+      "phonetic": "/ɪn ðə lɒŋ rʌn/",
+      "meaning": "về lâu dài",
+      "example": "Daily fifteen-minute habits win in the long run.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "as a matter of fact",
+      "phonetic": "/æz ə ˈmæt.ər əv fækt/",
+      "meaning": "thực ra mà nói",
+      "example": "As a matter of fact, listening gets easier after two weeks.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "at the end of the day",
+      "phonetic": "/æt ði end əv ðə deɪ/",
+      "meaning": "sau cùng thì, chung quy lại",
+      "example": "At the end of the day, consistency beats talent.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "step by step",
+      "phonetic": "/step baɪ step/",
+      "meaning": "từng bước một",
+      "example": "Follow the weekly roadmap step by step without rushing.",
+      "type": "phrase",
+      "level": "easy"
+    }
+  ]
+}
