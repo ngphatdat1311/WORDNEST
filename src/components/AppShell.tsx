@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { MotionConfig } from 'framer-motion';
 import {
   BarChart3,
@@ -1288,6 +1289,20 @@ export function AppShell() {
             >
               {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
+          </div>
+          <div
+            className="pt-2 border-t flex items-center justify-between text-[11px] font-medium px-1"
+            style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+          >
+            <Link href="/gioi-thieu" className="hover:underline">
+              Giới thiệu
+            </Link>
+            <Link href="/bang-gia" className="hover:underline">
+              Bảng giá
+            </Link>
+            <Link href="/huong-dan" className="hover:underline">
+              Hướng dẫn
+            </Link>
           </div>
         </div>
       </aside>

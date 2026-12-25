@@ -1,0 +1,200 @@
+'use client';
+
+import React, { useId } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
+
+export function WordNestEmblem({ size = 34 }: { size?: number }) {
+  const gradId = `wnMark-${useId().replace(/:/g, '')}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      xmlns="http://www.w3.org/2000/svg"
+      className="shrink-0 rounded-[9px]"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#9C7F57" />
+          <stop offset="1" stopColor="#6E5538" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="24" fill={`url(#${gradId})`} />
+      <path
+        d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
+        fill="#FDFAF5"
+      />
+      <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
+      <path
+        d="M30 41 L42 38.5 M30 48 L42 46 M30 55 L41 53.5 M70 41 L58 38.5 M70 48 L58 46 M70 55 L59 53.5"
+        stroke="#C8BFA8"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
+    </svg>
+  );
+}
+
+const NAV_LINKS = [
+  { href: '/gioi-thieu', label: 'Giới thiệu' },
+  { href: '/bang-gia', label: 'Bảng giá' },
+  { href: '/huong-dan', label: 'Hướng dẫn' },
+];
+
+export function MarketingHeader() {
+  const pathname = usePathname();
+  return (
+    <header
+      className="sticky top-0 z-30 border-b backdrop-blur-md"
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)',
+        borderColor: 'var(--border)',
+      }}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <Link href="/gioi-thieu" className="flex items-center gap-2.5 shrink-0">
+          <WordNestEmblem size={32} />
+          <div className="leading-none">
+            <span
+              className="font-serif-display font-semibold text-lg block"
+              style={{ color: 'var(--text)' }}
+            >
+              WordNest
+            </span>
+            <span className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+              Học tiếng Anh thực chiến
+            </span>
+          </div>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-1" aria-label="Điều hướng chính">
+          {NAV_LINKS.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-3.5 py-2 rounded-xl text-sm transition-colors ${
+                  active ? 'font-semibold' : 'font-medium hover:bg-black/[0.03]'
+                }`}
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                  color: active ? 'var(--text)' : 'var(--text2)',
+                }}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <span>Vào học ngay</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Mobile sub-nav strip */}
+      <div
+        className="md:hidden border-t px-4 py-1.5 flex items-center justify-center gap-2"
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+      >
+        {NAV_LINKS.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`px-3 py-1 rounded-lg text-xs ${
+                active ? 'font-semibold' : 'font-medium'
+              }`}
+              style={{
+                backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                color: active ? 'var(--text)' : 'var(--text2)',
+              }}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
+    </header>
+  );
+}
+
+export function MarketingFooter() {
+  return (
+    <footer
+      className="border-t mt-20"
+      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
+        <div className="md:col-span-5 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <WordNestEmblem size={30} />
+            <span className="font-serif-display font-semibold text-lg">WordNest</span>
+          </div>
+          <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: 'var(--text2)' }}>
+            Không gian tự học tiếng Anh gọn gàng dành cho sinh viên và người đi làm Việt Nam: học từ vựng gắn thẳng với đề thi thực tế và luyện cùng Cô My mỗi ngày.
+          </p>
+        </div>
+
+        <div className="md:col-span-3 space-y-2.5 text-sm">
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+            Khám phá
+          </div>
+          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+            <li>
+              <Link href="/gioi-thieu" className="hover:underline">
+                Giới thiệu WordNest
+              </Link>
+            </li>
+            <li>
+              <Link href="/bang-gia" className="hover:underline">
+                Các gói học &amp; CLB
+              </Link>
+            </li>
+            <li>
+              <Link href="/huong-dan" className="hover:underline">
+                Hướng dẫn cho người mới
+              </Link>
+            </li>
+            <li>
+              <Link href="/" className="hover:underline">
+                Mở phòng học trên Web
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="md:col-span-4 space-y-2.5 text-sm">
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+            Hỗ trợ &amp; Liên hệ
+          </div>
+          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+            <li>Email hỗ trợ: support@wordnest.vn</li>
+            <li>Hợp tác CLB &amp; Lớp học: wordnest.vn</li>
+            <li>Hoạt động mượt trên cả Máy tính &amp; Điện thoại</li>
+          </ul>
+        </div>
+      </div>
+
+      <div
+        className="border-t py-5 text-center text-xs"
+        style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+      >
+        © 2027 WordNest · Tự học tiếng Anh vững chắc mỗi ngày.
+      </div>
+    </footer>
+  );
+}

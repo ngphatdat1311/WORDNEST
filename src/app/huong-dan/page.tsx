@@ -1,0 +1,324 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  GraduationCap,
+  KeyRound,
+  Mail,
+  MessageSquare,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
+import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+
+export const metadata: Metadata = {
+  title: 'Hướng dẫn sử dụng — WordNest',
+  description:
+    'Hướng dẫn bắt đầu học tiếng Anh trên WordNest trong 3 phút, cách học cùng Cô My và cách gắn khóa Gemini cá nhân miễn phí.',
+};
+
+const QUICK_STEPS = [
+  {
+    step: 'Bước 01',
+    icon: GraduationCap,
+    title: 'Chọn đúng đề theo mục tiêu của bạn',
+    desc: 'Vào mục Luyện đề để chọn Đề Thực Chiến WordNest theo trình độ (450–550, 600–700, 750–850, 850–990) nếu bạn muốn thi trọn vẹn như phòng thi thật. Hoặc chuyển sang thẻ Tự lắp đề để tự chọn chủ đề từ vựng và dạng ngữ pháp mình đang yếu.',
+  },
+  {
+    step: 'Bước 02',
+    icon: BookOpen,
+    title: 'Ôn lướt từ vựng & bẫy trước khi bấm làm bài',
+    desc: 'Trước mỗi đề đều có bảng Ôn nhanh gồm các từ khóa hay xuất hiện và những bẫy ngữ pháp dễ mất điểm nhất. Gặp từ nào chưa biết, chỉ cần bấm 1 lần để cất ngay vào Sổ từ cá nhân.',
+  },
+  {
+    step: 'Bước 03',
+    icon: SlidersHorizontal,
+    title: 'Chấm điểm tức thì & ôn lại tự động mỗi ngày',
+    desc: 'Sau khi nộp bài, mỗi câu đều có sẵn lời giải tiếng Việt và lưu ý bẫy. Những từ bạn đã lưu vào Sổ từ sẽ tự động quay lại nhắc bạn ôn trong 10–15 phút mỗi ngày để nhớ lâu đến ngày đi thi.',
+  },
+];
+
+const CO_MY_TIPS = [
+  {
+    label: 'Mẹo 1 · Đọc giải thích có sẵn trước',
+    text: 'Mỗi câu hỏi sau khi nộp bài đều đã có sẵn lời giải chi tiết tiếng Việt và ghi chú bẫy. Hãy đọc qua trước để hiểu khung chính, tiết kiệm thời gian và lượt hỏi.',
+  },
+  {
+    label: 'Mẹo 2 · Hỏi thẳng đúng chỗ bạn đang vướng',
+    text: 'Thay vì chỉ hỏi chung chung, bạn có thể hỏi tự nhiên như nói chuyện với gia sư: "Tại sao câu này không dùng đáp án B?", "Từ này đọc thế nào cho chuẩn?" hoặc "Cho em thêm 1 ví dụ tương tự".',
+  },
+  {
+    label: 'Mẹo 3 · Bấm micro để trao đổi nhanh',
+    text: 'Khi đang làm đề hoặc xem lại bài nghe, bạn có thể nhấn nút micro hỏi trực tiếp và nghe Cô My giải thích bằng giọng nói rõ ràng, tự nhiên.',
+  },
+];
+
+const GEMINI_STEPS = [
+  {
+    num: '1',
+    title: 'Mở trang Google AI Studio',
+    detail:
+      'Bấm nút bên dưới để vào trang chính thức của Google và đăng nhập bằng tài khoản Gmail bình thường của bạn.',
+  },
+  {
+    num: '2',
+    title: 'Tạo một khóa miễn phí',
+    detail:
+      'Nhấn nút "Create API key" (Tạo khóa), chọn dự án mặc định rồi bấm sao chép dãy ký tự bắt đầu bằng AIza...',
+  },
+  {
+    num: '3',
+    title: 'Dán vào WordNest là xong',
+    detail:
+      'Mở ứng dụng WordNest → vào mục "Kết quả học" ở thanh bên trái → cuộn xuống ô "Khóa Gemini cá nhân" → dán vào và bấm Lưu khóa.',
+  },
+];
+
+export default function HuongDanPage() {
+  return (
+    <div className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
+      <MarketingHeader />
+
+      <main className="flex-1">
+        {/* ═══ HEADER ═══ */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 text-center">
+          <div
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-3"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Hướng dẫn cho người mới
+          </div>
+          <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight">
+            Làm quen WordNest trong 3 phút
+          </h1>
+          <p
+            className="mt-4 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed"
+            style={{ color: 'var(--text2)' }}
+          >
+            Không cần cài đặt phức tạp, không cần hiểu thuật ngữ kỹ thuật. Mọi thứ đã được sắp xếp gọn gàng để bạn mở lên là học được ngay.
+          </p>
+        </section>
+
+        {/* ═══ 1. 3-MINUTE QUICK START ═══ */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+          <div className="mb-6">
+            <h2 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight">
+              1. Ba bước bắt đầu một buổi học chuẩn
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {QUICK_STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="rounded-2xl border p-6 flex flex-col"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span
+                      className="text-[11px] font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      {item.step}
+                    </span>
+                    <span
+                      className="w-9 h-9 rounded-xl flex items-center justify-center"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <h3 className="font-serif-display text-lg font-semibold leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ═══ 2. HOW TO STUDY WITH CÔ MY ═══ */}
+        <section
+          className="border-y py-14"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-5">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] mb-2"
+                  style={{ color: 'var(--teal-text)' }}
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Gia sư 1-1 trong phòng thi
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
+                  2. Học cùng Cô My thế nào cho hiệu quả nhất?
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  Cô My theo dõi đúng câu bạn đang làm, nhớ mạch câu hỏi trước đó và trả lời ngắn gọn đúng trọng tâm. Bạn có thể hỏi tiếp nhiều lượt cho tới khi hiểu hoàn toàn.
+                </p>
+
+                <div
+                  className="mt-5 rounded-2xl border p-4 space-y-2.5 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="font-semibold" style={{ color: 'var(--text)' }}>
+                    Ví dụ câu hỏi hay để hỏi Cô My:
+                  </div>
+                  <ul className="space-y-1.5" style={{ color: 'var(--text2)' }}>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--green)' }} />
+                      <span>“Câu 104 em phân vân giữa B và C, khác nhau chỗ nào ạ?”</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--green)' }} />
+                      <span>“Giải thích giúp em cụm từ này bằng ví dụ dễ nhớ hơn được không?”</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--green)' }} />
+                      <span>“Đoạn nghe này người nói vừa nhắc tới lịch hẹn lúc mấy giờ ạ?”</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 space-y-3.5">
+                {CO_MY_TIPS.map((tip) => (
+                  <div
+                    key={tip.label}
+                    className="rounded-2xl border p-5"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                      {tip.label}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      {tip.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══ 3. 60-SECOND PERSONAL GEMINI KEY GUIDE ═══ */}
+        <section id="khoa-gemini" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div
+            className="rounded-3xl border p-6 sm:p-9"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b" style={{ borderColor: 'var(--border)' }}>
+              <div className="max-w-2xl">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] mb-2"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Dành cho gói Tự Học (tùy chọn)
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight">
+                  3. Gắn khóa Gemini cá nhân miễn phí trong 60 giây
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  Nếu bạn dùng <strong>Gói Gia Sư Pro</strong>, Cô My đã sẵn sàng ngay không cần làm bước này. Còn nếu bạn dùng <strong>Gói Tự Học</strong> và muốn tự bật thêm Cô My miễn phí bằng tài khoản Google của mình, chỉ cần 3 bước ngắn sau:
+                </p>
+              </div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 transition-opacity hover:opacity-90 shrink-0"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span>Mở Google AI Studio</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {GEMINI_STEPS.map((s) => (
+                <div
+                  key={s.num}
+                  className="rounded-2xl border p-5"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold mb-3"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    {s.num}
+                  </div>
+                  <div className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                    {s.title}
+                  </div>
+                  <p className="mt-1.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    {s.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-5 text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+              Khóa của bạn được lưu riêng trên trình duyệt cá nhân và bạn có thể xóa hoặc đổi khóa bất cứ lúc nào trong mục Kết quả học.
+            </p>
+          </div>
+        </section>
+
+        {/* ═══ 4. CLUB & CLASS SUPPORT ═══ */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+          <div
+            className="rounded-3xl border p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6"
+            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+          >
+            <div className="space-y-2 max-w-2xl">
+              <div
+                className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <Users className="w-4 h-4" />
+                Dành cho Câu lạc bộ Tiếng Anh &amp; Lớp học
+              </div>
+              <h3 className="font-serif-display text-xl sm:text-2xl font-bold">
+                Muốn tổ chức thi thử hoặc cấp tài khoản cho cả nhóm?
+              </h3>
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                WordNest hỗ trợ gói ưu đãi từ 20 thành viên trở lên, có sẵn bảng theo dõi tiến độ từng bạn và xuất báo cáo điểm sau mỗi đợt thi thử.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/bang-gia"
+                className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                Xem bảng giá CLB
+              </Link>
+              <a
+                href="mailto:support@wordnest.vn"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Liên hệ hỗ trợ</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <MarketingFooter />
+    </div>
+  );
+}
