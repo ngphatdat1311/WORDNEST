@@ -3,6 +3,25 @@ import type { ExamAttemptSummary, ExamMistakeRecord, TeacherSettings } from './e
 export type WordType = 'noun' | 'verb' | 'adj' | 'adv' | 'phrase' | 'other';
 export type WordLevel = 'easy' | 'medium' | 'hard';
 export type LearnerLevel = 'beginner' | 'intermediate' | 'advanced';
+export type StudyGoalTrack = 'foundation' | 'toeic_550' | 'toeic_750' | 'toeic_900' | 'ielts_65';
+export type DailyStudyMinutes = 15 | 30 | 45;
+
+export interface PlacementProfile {
+  score: number;
+  total: number;
+  listeningCorrect: number;
+  listeningTotal: number;
+  vocabCorrect: number;
+  vocabTotal: number;
+  grammarCorrect: number;
+  grammarTotal: number;
+  estimatedCefr: string;
+  estimatedBandLabel: string;
+  recommendedTrack: StudyGoalTrack;
+  adviceVi: string;
+  takenAt: string;
+}
+
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
 export type DictationMode = 'tap' | 'blanks' | 'full';
 export type NavTab =
@@ -171,6 +190,9 @@ export interface WordNestBackupV1 {
   quizStats?: QuizStats;
   airCombatStats?: AirCombatStats;
   dailyGoal?: number;
+  studyGoalTrack?: StudyGoalTrack;
+  dailyMinutes?: DailyStudyMinutes;
+  placementProfile?: PlacementProfile | null;
   customLessons?: DictationLesson[];
   dictationProgress?: Record<string, DictationLessonProgress>;
   examHistory?: ExamAttemptSummary[];

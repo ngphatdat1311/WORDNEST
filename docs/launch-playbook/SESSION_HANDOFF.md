@@ -6,6 +6,22 @@
 
 ---
 
+## Đợt 3 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Bài Kiểm Tra Đầu Vào Nhanh 3 Phút & Onboarding Cá Nhân Hóa
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Xây dựng động cơ **Bài Kiểm Tra Đầu Vào Nhanh 3 Phút (`src/lib/placement-test.ts`)** gồm 10 câu hỏi thực chiến phân tầng từ A2 → C1 chia đủ 3 mảng (**3 câu Nghe phản xạ** có nút nghe chuẩn + nghe chậm 0.8x, **4 câu Từ vựng ngữ cảnh**, **3 câu Ngữ pháp & bẫy đề**), kèm bộ chấm điểm tự động ước lượng CEFR / TOEIC–IELTS và chỉ rõ kỹ năng cần bù trước.
+  - [x] Nâng cấp [`OnboardingWizard.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/OnboardingWizard.tsx) thành luồng 3 bước mượt mà: Chọn mục tiêu (5 lộ trình chuẩn) + Quỹ thời gian mỗi ngày (`15 / 30 / 45 phút`) → Làm bài test 3 phút (hoặc bỏ qua nếu đã biết trình độ) → Phiếu kết quả phân tích 3 kỹ năng + Lộ trình đề xuất + Bộ từ khởi đầu tự tick sẵn.
+  - [x] Lưu đồng bộ hồ sơ đầu vào (`placementProfile`, `studyGoalTrack`, `dailyMinutes`) vào Zustand Store & Backup Sync (`src/types/wordnest.ts`, `src/store/useWordNestStore.ts`).
+  - [x] Gắn dải mời làm bài kiểm tra đầu vào (hoặc tóm tắt kết quả sau khi làm xong) lên Trang chủ (`HomeView.tsx`) và thẻ kết quả đầu vào kèm nút *"Đo lại trình độ (3 phút)"* vào trang Tiến độ (`ProgressView.tsx`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/placement-test.ts`, `src/types/wordnest.ts`, `src/store/useWordNestStore.ts`, `src/components/OnboardingWizard.tsx`, `src/components/AppShell.tsx`, `src/components/HomeView.tsx`, `src/components/ProgressView.tsx`, `tests/phase3-placement-test.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **186/186 PASS**.
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): bấm mở test từ Trang chủ → làm trọn vẹn 10 câu → hiện kết quả 8/10 + 3 thanh kỹ năng + gợi ý lộ trình & bộ từ → lưu xong hiện dải tóm tắt trên Trang chủ & thẻ kết quả trong Tiến độ, soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 4 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 3 rồi chuyển sang **Đợt 4**: Xây dựng **Hướng Dẫn Chỉ Tay Tại Chỗ (Interactive Spotlight Tour)** cho 4 màn hình chính + Nút `? Hướng dẫn nhanh` luôn sẵn ở góc trên + Thẻ **Checklist "5 bước làm quen WordNest"** trên Trang chủ.
+
+---
+
 ## Đợt 2 / 30 (Lộ Trình Hoàn Thiện WordNest v3.0) — 26/12/2026 — Tái Cấu Trúc 5 Mục Điều Hướng & Trung Tâm Từ Vựng Hợp Nhất
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Thu gọn thanh điều hướng trái trên Máy tính (`src/components/AppShell.tsx`) từ **10 mục dàn trải** xuống đúng **5 mục cốt lõi siêu gọn** kèm mô tả ngắn rõ ý: **`Hôm nay`** · **`Từ vựng`** · **`Luyện đề`** · **`Nghe video`** · **`Tiến độ`**.

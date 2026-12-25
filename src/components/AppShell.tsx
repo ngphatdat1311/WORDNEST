@@ -239,6 +239,7 @@ export function AppShell() {
   }, [extensionInbox]);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
+  const [onboardingInitialMode, setOnboardingInitialMode] = useState<'welcome' | 'test'>('welcome');
   const updater = useAppUpdater(hydrated);
 
   // ═══ CINEMATIC LAUNCH SPLASH INTRO (plays once per app/tab session) ═══
@@ -442,7 +443,9 @@ export function AppShell() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onOpenOnboarding = () => {
+    const onOpenOnboarding = (event: Event) => {
+      const detail = (event as CustomEvent<{ startAtTest?: boolean }>).detail;
+      setOnboardingInitialMode(detail?.startAtTest ? 'test' : 'welcome');
       setOnboardingDismissed(false);
       setOnboardingForcedOpen(true);
     };
@@ -1482,10 +1485,13 @@ export function AppShell() {
 
       {shouldShowOnboarding && currentUser.role !== 'admin' && (
         <OnboardingWizard
+          key={onboardingInitialMode}
           open={shouldShowOnboarding}
+          initialMode={onboardingInitialMode}
           onClose={() => {
             setOnboardingDismissed(true);
             setOnboardingForcedOpen(false);
+            setOnboardingInitialMode('welcome');
           }}
         />
       )}

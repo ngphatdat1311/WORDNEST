@@ -5,15 +5,18 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   AirCombatStats,
   CloudSyncConfig,
+  DailyStudyMinutes,
   DeletedTombstone,
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
   LearnerLevel,
   NavTab,
+  PlacementProfile,
   QuizStats,
   SrsRating,
   StreakData,
+  StudyGoalTrack,
   TrashEntry,
   WordItem,
   WordLevel,
@@ -69,6 +72,9 @@ interface WordNestState {
   quizStats: QuizStats;
   airCombatStats: AirCombatStats;
   dailyGoal: number;
+  dailyMinutes: DailyStudyMinutes;
+  studyGoalTrack: StudyGoalTrack;
+  placementProfile: PlacementProfile | null;
   onboardingCompleted: boolean;
   learnerLevel: LearnerLevel;
   customLessons: DictationLesson[];
@@ -133,10 +139,18 @@ interface WordNestState {
   recordQuizSession: (correct: number, total: number) => void;
   recordAirCombatGame: (score: number, wave: number, wpm: number, destroyed: number) => void;
   setDailyGoal: (goal: number) => void;
+  setStudyGoalTrack: (track: StudyGoalTrack) => void;
+  setDailyMinutes: (minutes: DailyStudyMinutes) => void;
+  savePlacementProfile: (profile: PlacementProfile | null) => void;
   completeOnboarding: (
     level: LearnerLevel,
     dailyGoal: number,
-    packIds: string[]
+    packIds: string[],
+    options?: {
+      studyGoalTrack?: StudyGoalTrack;
+      dailyMinutes?: DailyStudyMinutes;
+      placementProfile?: PlacementProfile | null;
+    }
   ) => { totalAdded: number };
   setOnboardingCompleted: (completed: boolean) => void;
   resetLearningProgress: () => void;
@@ -252,6 +266,9 @@ export const useWordNestStore = create<WordNestState>()(
       quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
       airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
       dailyGoal: 15,
+      dailyMinutes: 30,
+      studyGoalTrack: 'toeic_550',
+      placementProfile: null,
       onboardingCompleted: false,
       learnerLevel: 'intermediate',
       customLessons: [],
@@ -782,7 +799,17 @@ export const useWordNestStore = create<WordNestState>()(
         set({ dailyGoal: Math.max(5, Math.min(100, Math.round(goal))) });
       },
 
-      completeOnboarding: (level, dailyGoal, packIds) => {
+      setStudyGoalTrack: (track) => set({ studyGoalTrack: track }),
+
+      setDailyMinutes: (minutes) => set({ dailyMinutes: minutes }),
+
+      savePlacementProfile: (profile) =>
+        set((s) => ({
+          placementProfile: profile,
+          studyGoalTrack: profile ? profile.recommendedTrack : s.studyGoalTrack,
+        })),
+
+      completeOnboarding: (level, dailyGoal, packIds, options) => {
         const nowIso = new Date().toISOString();
         const today = localDateKey();
         const state = get();
@@ -837,6 +864,12 @@ export const useWordNestStore = create<WordNestState>()(
           words: toAdd.length ? [...toAdd, ...s.words] : s.words,
           learnerLevel: level,
           dailyGoal: safeGoal,
+          dailyMinutes: options?.dailyMinutes ?? s.dailyMinutes,
+          studyGoalTrack: options?.studyGoalTrack ?? s.studyGoalTrack,
+          placementProfile:
+            options && 'placementProfile' in options
+              ? options.placementProfile ?? null
+              : s.placementProfile,
           onboardingCompleted: true,
         }));
         return { totalAdded: toAdd.length };
@@ -1087,6 +1120,9 @@ export const useWordNestStore = create<WordNestState>()(
           quizStats: s.quizStats,
           airCombatStats: s.airCombatStats,
           dailyGoal: s.dailyGoal,
+          studyGoalTrack: s.studyGoalTrack,
+          dailyMinutes: s.dailyMinutes,
+          placementProfile: s.placementProfile,
           customLessons: s.customLessons.map((l) =>
             l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
           ),
@@ -1463,6 +1499,26 @@ export const useWordNestStore = create<WordNestState>()(
             typeof persisted.dailyGoal === 'number' && Number.isFinite(persisted.dailyGoal)
               ? Math.max(5, Math.min(100, Math.round(persisted.dailyGoal)))
               : currentState.dailyGoal,
+          dailyMinutes:
+            persisted.dailyMinutes === 15 ||
+            persisted.dailyMinutes === 30 ||
+            persisted.dailyMinutes === 45
+              ? persisted.dailyMinutes
+              : currentState.dailyMinutes,
+          studyGoalTrack:
+            persisted.studyGoalTrack === 'foundation' ||
+            persisted.studyGoalTrack === 'toeic_550' ||
+            persisted.studyGoalTrack === 'toeic_750' ||
+            persisted.studyGoalTrack === 'toeic_900' ||
+            persisted.studyGoalTrack === 'ielts_65'
+              ? persisted.studyGoalTrack
+              : currentState.studyGoalTrack,
+          placementProfile:
+            persisted.placementProfile &&
+            typeof persisted.placementProfile === 'object' &&
+            typeof persisted.placementProfile.score === 'number'
+              ? persisted.placementProfile
+              : currentState.placementProfile,
           learnerLevel:
             persisted.learnerLevel === 'beginner' ||
             persisted.learnerLevel === 'intermediate' ||

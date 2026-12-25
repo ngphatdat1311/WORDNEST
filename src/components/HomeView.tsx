@@ -16,10 +16,12 @@ import {
   Play,
   Plus,
   ShoppingBasket,
+  Target,
   Volume2,
 } from 'lucide-react';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
+import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -51,6 +53,8 @@ export function HomeView() {
   const words = useWordNestStore((s) => s.words);
   const streak = useWordNestStore((s) => s.streak);
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const placementProfile = useWordNestStore((s) => s.placementProfile);
   const quizStats = useWordNestStore((s) => s.quizStats);
   const customLessons = useWordNestStore((s) => s.customLessons);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
@@ -183,6 +187,90 @@ export function HomeView() {
           </div>
         </div>
       </header>
+
+      {/* ═══ PLACEMENT TEST INVITE OR ASSESSED LEVEL STRIP ═══ */}
+      {!placementProfile ? (
+        <section
+          data-testid="home-placement-banner"
+          className="rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border2)',
+          }}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <Target className="w-4.5 h-4.5" />
+            </div>
+            <div className="space-y-0.5">
+              <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                Chưa biết mình đang ở mức nào? Làm bài kiểm tra đầu vào 3 phút
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                10 câu Nghe – Từ vựng – Ngữ pháp để WordNest xếp đúng lộ trình và gợi ý bộ từ vừa sức nhất.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="home-start-placement-btn"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(
+                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+                );
+              }
+            }}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-92"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <span>Làm test 3 phút</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </section>
+      ) : (
+        <section
+          data-testid="home-placement-summary"
+          className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className="px-2.5 py-0.5 rounded-full font-semibold"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              {placementProfile.estimatedCefr}
+            </span>
+            <span style={{ color: 'var(--text2)' }}>
+              Đầu vào: <strong style={{ color: 'var(--text)' }}>{placementProfile.score}/{placementProfile.total}</strong> · Mục tiêu:{' '}
+              <strong style={{ color: 'var(--text)' }}>
+                {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.shortTitle || 'TOEIC 550+'}
+              </strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(
+                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: false } })
+                );
+              }
+            }}
+            className="font-semibold hover:underline cursor-pointer"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Đổi mục tiêu / Đo lại
+          </button>
+        </section>
+      )}
 
       {/* ═══ MAIN 2-COLUMN ASYMMETRIC STUDY DESK ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

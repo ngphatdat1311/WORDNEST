@@ -19,6 +19,7 @@ import {
   Volume2,
   Wand2,
 } from 'lucide-react';
+import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -38,6 +39,8 @@ export function ProgressView() {
   const streak = useWordNestStore((s) => s.streak);
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
   const setDailyGoal = useWordNestStore((s) => s.setDailyGoal);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const placementProfile = useWordNestStore((s) => s.placementProfile);
   const quizStats = useWordNestStore((s) => s.quizStats);
   const examHistory = useWordNestStore((s) => s.examHistory);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
@@ -284,6 +287,59 @@ export function ProgressView() {
             Bảo vệ chuỗi: {streak.freezes ?? 1} ngày
           </div>
         </div>
+      </div>
+
+      {/* Placement Profile Card */}
+      <div
+        data-testid="progress-placement-card"
+        className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+            <h2 className="text-sm font-semibold">Đánh giá trình độ đầu vào &amp; Mục tiêu</h2>
+            {placementProfile && (
+              <span
+                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                {placementProfile.estimatedCefr} · {placementProfile.score}/{placementProfile.total}
+              </span>
+            )}
+          </div>
+          {placementProfile ? (
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+              {placementProfile.estimatedBandLabel} — Nghe {placementProfile.listeningCorrect}/{placementProfile.listeningTotal}, Từ vựng {placementProfile.vocabCorrect}/{placementProfile.vocabTotal}, Ngữ pháp {placementProfile.grammarCorrect}/{placementProfile.grammarTotal}. Lộ trình đang chọn:{' '}
+              <strong style={{ color: 'var(--text)' }}>
+                {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.title || 'TOEIC 550+'}
+              </strong>
+              .
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+              Bạn chưa làm bài kiểm tra đầu vào 3 phút. Làm nhanh 10 câu để biết chính xác mức điểm hiện tại ở 3 mảng Nghe – Từ vựng – Ngữ pháp.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          data-testid="progress-retake-placement-btn"
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+              );
+            }
+          }}
+          className="px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 hover:opacity-85"
+          style={{
+            backgroundColor: placementProfile ? 'var(--bg)' : 'var(--accent)',
+            borderColor: placementProfile ? 'var(--border2)' : 'var(--accent)',
+            color: placementProfile ? 'var(--text)' : '#fff',
+          }}
+        >
+          {placementProfile ? 'Đo lại trình độ (3 phút)' : 'Làm bài test 3 phút'}
+        </button>
       </div>
 
       {/* Daily Goal Setting */}
