@@ -526,7 +526,7 @@
     },
     "178": {
       "answer": "B",
-      "explanationVi": "Câu tính toán bẫy trần cực hay (chuẩn 750–850!): Hệ thống 130 kW thuộc Tier 2 ($350/kW). Nhân thử: 130 × $350 = $45,500 — NHƯNG vượt mức trần Tier 2 ($42,000) nên phần gốc bị giới hạn ở mức trần **$42,000**! Cộng thêm thưởng pin lưu trữ **$4,000** (\"paid on top of the tier cap\" ở Doc 1) → Tổng = **$42,000 + $4,000 = $46,000**!",
+      "explanationVi": "Câu tính toán bẫy trần cực hay (chuẩn 750–850!): Hệ thống 130 kW thuộc Tier 2 ($350/kW). Nhân thử: 130 × $350 = $45,500 — NHƯNG vượt mức trần Tier 2 ($42,000) nên phần gốc bị giới hạn ở mức trần $42,000! Cộng thêm thưởng pin lưu trữ $4,000 (\"paid on top of the tier cap\" ở Doc 1) → Tổng = $42,000 + $4,000 = $46,000!",
       "evidenceQuote": "130 kW × $350 = $45,500 -> capped at $42,000 (Tier 2 Cap) + $4,000 battery bonus (on top of cap) = $46,000",
       "trapNoteVi": "Bẫy sát thủ 800+: 70% thí sinh nhân 130×350 = $45,500 rồi cộng $4,000 ra $49,500 (A) mà quên áp mức trần $42,000!"
     },
@@ -556,7 +556,7 @@
     },
     "183": {
       "answer": "A",
-      "explanationVi": "Câu tính toán kết hợp 2 văn bản: Zone 2 thu $180/thùng × 2 thùng gỗ = $360. Xe tới lúc 6:15 P.M. (ngoài khung 1–5 P.M. của Zone 2) nên chịu thêm phụ phí trễ khung giờ cố định $95 cho mỗi lô hàng (\"$95 late-docking surcharge per shipment\") → Tổng = $360 + $95 = **$455**!",
+      "explanationVi": "Câu tính toán kết hợp 2 văn bản: Zone 2 thu $180/thùng × 2 thùng gỗ = $360. Xe tới lúc 6:15 P.M. (ngoài khung 1–5 P.M. của Zone 2) nên chịu thêm phụ phí trễ khung giờ cố định $95 cho mỗi lô hàng (\"$95 late-docking surcharge per shipment\") → Tổng = $360 + $95 = $455!",
       "evidenceQuote": "Doc 1: Zone 2 ($180 × 2 crates = $360) + $95 flat late surcharge per shipment = $455",
       "trapNoteVi": "Bẫy cực tinh vi: Phụ phí $95 tính \"per shipment\" (1 lần = $95), KHÔNG nhân 2 thành $190 ($550 ở C sai)!"
     },
@@ -580,13 +580,13 @@
     },
     "187": {
       "answer": "B",
-      "explanationVi": "Cộng 2 sự cố ngoài kế hoạch (Unscheduled) trong bảng Doc 2: May 12 (1 hr 45 min) + May 27 (1 hr 15 min) = **3 hours** (bỏ qua 2 giờ bảo trì định kỳ ngày 4/5)!",
+      "explanationVi": "Cộng 2 sự cố ngoài kế hoạch (Unscheduled) trong bảng Doc 2: May 12 (1 hr 45 min) + May 27 (1 hr 15 min) = 3 hours (bỏ qua 2 giờ bảo trì định kỳ ngày 4/5)!",
       "evidenceQuote": "May 12 (1 hr 45 min) + May 27 (1 hr 15 min) = 3 hours total unscheduled downtime",
       "trapNoteVi": "Bẫy cộng gộp: 5 hours (C) là cộng nhầm luôn 2 giờ bảo trì Chủ nhật ngày 4/5!"
     },
     "188": {
       "answer": "D",
-      "explanationVi": "Câu tính toán kết hợp cả 3 văn bản: Tổng downtime ngoài kế hoạch = 3 giờ → Tra bảng Doc 1 (khung 2h01m – 6h) nhận mức bồi thường **25%** phí tháng. Phí tháng ở Doc 3 là $2,400 → 25% × $2,400 = **$600**!",
+      "explanationVi": "Câu tính toán kết hợp cả 3 văn bản: Tổng downtime ngoài kế hoạch = 3 giờ → Tra bảng Doc 1 (khung 2h01m – 6h) nhận mức bồi thường 25% phí tháng. Phí tháng ở Doc 3 là $2,400 → 25% × $2,400 = $600!",
       "evidenceQuote": "3 hrs unscheduled (Doc 2) -> 25% credit tier (Doc 1) × $2,400/month (Doc 3) = $600",
       "trapNoteVi": "Kiểm tra đủ 3 bước: 3 tiếng → 25% → 1/4 của $2,400 = $600!"
     },
@@ -598,7 +598,7 @@
     },
     "190": {
       "answer": "C",
-      "explanationVi": "Câu cuối Doc 1 quy định phải nộp yêu cầu bù trong vòng 15 ngày sau khi kết thúc tháng bị ảnh hưởng → Tháng bị ảnh hưởng là tháng 5 (kết thúc 31/5) + 15 ngày = **June 15**!",
+      "explanationVi": "Câu cuối Doc 1 quy định phải nộp yêu cầu bù trong vòng 15 ngày sau khi kết thúc tháng bị ảnh hưởng → Tháng bị ảnh hưởng là tháng 5 (kết thúc 31/5) + 15 ngày = June 15!",
       "evidenceQuote": "Credit requests must be filed within 15 days after the end of the affected month (May -> June 15).",
       "trapNoteVi": "Đọc kỹ \"15 days after the end of the affected month\" để suy ra đúng ngày 15 tháng 6!"
     },
@@ -610,13 +610,13 @@
     },
     "192": {
       "answer": "A",
-      "explanationVi": "Hiệp hội giáo dục đã đăng ký (EA-510) được giảm 10% tiền thuê phòng Maple Auditorium ($1,600 ở Doc 1): $1,600 - 10% ($160) = **$1,440**!",
+      "explanationVi": "Hiệp hội giáo dục đã đăng ký (EA-510) được giảm 10% tiền thuê phòng Maple Auditorium ($1,600 ở Doc 1): $1,600 - 10% ($160) = $1,440!",
       "evidenceQuote": "Maple Auditorium ($1,600) - 10% Civic Partner Discount ($160) = $1,440",
       "trapNoteVi": "Kiểm tra ghi chú ở Doc 1: giảm 10% chỉ áp dụng cho riêng tiền thuê phòng (\"room rental only\")!"
     },
     "193": {
       "answer": "D",
-      "explanationVi": "Câu tính toán tổng hợp 3 văn bản: Phòng sau giảm 10% = **$1,440** + Gói Máy chiếu & Livestream = **$450** + Đồ uống & ăn nhẹ (150 người × $14 = **$2,100**) = $1,440 + $450 + $2,100 = **$3,990**!",
+      "explanationVi": "Câu tính toán tổng hợp 3 văn bản: Phòng sau giảm 10% = $1,440 + Gói Máy chiếu & Livestream = $450 + Đồ uống & ăn nhẹ (150 người × $14 = $2,100) = $1,440 + $450 + $2,100 = $3,990!",
       "evidenceQuote": "Hall ($1,440) + Livestream Tech ($450) + Beverages (150 × $14 = $2,100) = $3,990",
       "trapNoteVi": "Bẫy tính chiết khấu: $3,735 (B) là giảm nhầm 10% lên cả add-ons; $4,150 (A) là quên giảm 10% tiền phòng!"
     },
@@ -640,7 +640,7 @@
     },
     "197": {
       "answer": "B",
-      "explanationVi": "Câu kết hợp Doc 2 & Doc 3: Ông Kline nói mình đi \"chuyến tàu tốc hành chạy thẳng duy nhất\" (the only nonstop express) → Tra bảng Doc 2: cột Intermediate Stop ghi \"None (Nonstop)\" là tàu **CR-103** (7:15 A.M.)!",
+      "explanationVi": "Câu kết hợp Doc 2 & Doc 3: Ông Kline nói mình đi \"chuyến tàu tốc hành chạy thẳng duy nhất\" (the only nonstop express) → Tra bảng Doc 2: cột Intermediate Stop ghi \"None (Nonstop)\" là tàu CR-103 (7:15 A.M.)!",
       "evidenceQuote": "Doc 3: ride the only nonstop express | Doc 2: CR-103 | None (Nonstop)",
       "trapNoteVi": "Dóng cột Intermediate Stop tìm chữ \"Nonstop\" → CR-103!"
     },
@@ -652,7 +652,7 @@
     },
     "199": {
       "answer": "C",
-      "explanationVi": "Câu tính toán kết hợp cả 3 văn bản: Ngày 14/10 nằm trong đợt thi công (tới 24/10), tàu CR-105 khởi hành lúc 7:35 A.M. (≥ 7:30 A.M.) nên bị chậm 5 phút theo Doc 1. Giờ đến in trên lịch (Doc 2) là 8:20 A.M. + 5 phút = **8:25 A.M.**!",
+      "explanationVi": "Câu tính toán kết hợp cả 3 văn bản: Ngày 14/10 nằm trong đợt thi công (tới 24/10), tàu CR-105 khởi hành lúc 7:35 A.M. (≥ 7:30 A.M.) nên bị chậm 5 phút theo Doc 1. Giờ đến in trên lịch (Doc 2) là 8:20 A.M. + 5 phút = 8:25 A.M.!",
       "evidenceQuote": "Doc 2: CR-105 departs 7:35 A.M., arrives 8:20 A.M. + 5 min delay (Doc 1, until Oct 24) = 8:25 A.M.",
       "trapNoteVi": "Đừng quên cộng 5 phút vào giờ đến 8:20 A.M. (nhiều thí sinh chọn nhầm 8:20 ở B)!"
     },

@@ -1,0 +1,666 @@
+{
+  "examId": "toeic-ai-850-t1-rc",
+  "count": 100,
+  "questions": {
+    "101": {
+      "answer": "C",
+      "explanationVi": "Đảo ngữ Câu điều kiện loại 3 (trái với quá khứ): vế sau dùng \"would have secured\" và vế trước có phân từ V3 \"anticipated\" → đảo \"Had\" lên đầu câu (\"Had + S + V3\" = If S had V3).",
+      "evidenceQuote": "___ the procurement team anticipated ..., the factory would have secured",
+      "trapNoteVi": "Phân biệt 3 dạng đảo ngữ điều kiện C1: \"Should + S + V-bare\" (Loại 1), \"Were + S + to V\" (Loại 2), \"Had + S + V3\" (Loại 3)!",
+      "theoryTitle": "Đảo ngữ Câu điều kiện loại 3",
+      "theoryFormula": "Had + S + V3, S + would have + V3"
+    },
+    "102": {
+      "answer": "A",
+      "explanationVi": "Cụm tính từ hợp đồng C1 kinh điển: \"be contingent upon + Noun/V-ing\" (= tùy thuộc vào điều kiện bắt buộc...).",
+      "evidenceQuote": "is strictly ___ upon the contractor passing an independent structural audit.",
+      "trapNoteVi": "Hễ thấy giới từ \"upon / on\" mang nghĩa \"phụ thuộc điều kiện để giải ngân/ký kết\" ở mức 850+ → chốt ngay \"contingent upon\"!",
+      "theoryTitle": "Cụm Hợp đồng C1 (contingent upon)",
+      "theoryFormula": "be contingent upon + Noun / V-ing = phụ thuộc điều kiện vào"
+    },
+    "103": {
+      "answer": "D",
+      "explanationVi": "Cụm tuyển dụng cấp cao C1 chuẩn xác: \"commensurate with\" (= tương xứng với năng lực, kinh nghiệm, bằng cấp).",
+      "evidenceQuote": "a salary package ___ with the incoming chief architect’s international credentials.",
+      "trapNoteVi": "Phân biệt sắc thái: \"commensurate with experience/credentials\" là cụm cố định vàng khi nói về đãi ngộ tương xứng!",
+      "theoryTitle": "Collocation Tuyển dụng C1",
+      "theoryFormula": "commensurate with + experience / qualifications = tương xứng với"
+    },
+    "104": {
+      "answer": "B",
+      "explanationVi": "Giả định thức sau tính từ nhấn mạnh (\"it is imperative / essential / vital / mandatory that + S\") → bắt buộc dùng động từ nguyên mẫu \"sign\" (KHÔNG chia -s!).",
+      "evidenceQuote": "it is imperative that every clinic coordinator ___ the updated consent protocol.",
+      "trapNoteVi": "Bẫy 900+: \"every clinic coordinator\" là số ít nhưng đứng trong mệnh đề \"it is imperative that...\" nên bắt buộc dùng V-bare \"sign\"!",
+      "theoryTitle": "Thức Giả định với Tính từ",
+      "theoryFormula": "It is imperative / essential / vital + that + S + V-bare"
+    },
+    "105": {
+      "answer": "A",
+      "explanationVi": "Tính từ C1 \"stringent\" (= nghiêm ngặt, khắt khe) đi chuẩn với \"emissions limits / regulations / standards\".",
+      "evidenceQuote": "imposed far more ___ emissions limits on coastal cargo vessels",
+      "trapNoteVi": "Phân biệt 4 tính từ C1: stringent (nghiêm ngặt), lenient (khoan hồng/lỏng lẻo), tentative (tạm thời), negligent (cẩu thả).",
+      "theoryTitle": "Collocation Pháp lý C1 (stringent)",
+      "theoryFormula": "stringent + regulations / limits / standards = nghiêm ngặt"
+    },
+    "106": {
+      "answer": "C",
+      "explanationVi": "Đảo ngữ Câu điều kiện loại 2 giả định tương lai ít xảy ra: vế sau có \"would immediately pivot\" và vế trước có \"to reject\" → dùng \"Were + S + to V\"!",
+      "evidenceQuote": "___ the steering committee to reject ..., the board would immediately pivot",
+      "trapNoteVi": "Thấy cấu trúc \"___ + S + to V, S + would + V\" là chốt ngay \"Were\" (= If S were to V)!",
+      "theoryTitle": "Đảo ngữ Câu điều kiện loại 2",
+      "theoryFormula": "Were + S + to V, S + would + V-bare"
+    },
+    "107": {
+      "answer": "D",
+      "explanationVi": "Động từ kiểm toán C1 \"corroborate\" (= xác thực, chứng thực bằng bằng chứng độc lập) khớp hoàn hảo với bối cảnh kiểm toán viên kiểm tra số liệu báo cáo.",
+      "evidenceQuote": "brought in specifically to ___ the expense figures cited in the subsidiary’s annual filing.",
+      "trapNoteVi": "Phân biệt 4 động từ C1: corroborate (xác thực), alleviate (xoa dịu/giảm nhẹ), deteriorate (xấu đi), speculate (suy đoán).",
+      "theoryTitle": "Từ vựng Kiểm toán C1",
+      "theoryFormula": "corroborate + figures / evidence / claims = chứng thực"
+    },
+    "108": {
+      "answer": "B",
+      "explanationVi": "Đảo ngữ với \"Not until + Mệnh đề thời gian\" đứng đầu câu: vế chính phía sau BẮT BUỘC đảo trợ động từ lên trước chủ ngữ → \"will the division\" (tương lai khớp \"releases\" hiện tại).",
+      "evidenceQuote": "Not until the external laboratory releases ... ___ begin commercial packaging.",
+      "trapNoteVi": "Bẫy kinh điển 850–990: \"Not until...\" ở đầu câu luôn kích hoạt đảo ngữ ở MỆNH ĐỀ CHÍNH phía sau (không đảo ở mệnh đề ngay sau Not until)!",
+      "theoryTitle": "Đảo ngữ với Not until",
+      "theoryFormula": "Not until + [Clause/Time] + Aux (will/did) + S + V-bare"
+    },
+    "109": {
+      "answer": "A",
+      "explanationVi": "Động từ C1 \"alleviate\" (= làm giảm nhẹ, xoa dịu bớt tình trạng tắc nghẽn/áp lực) khớp hoàn hảo ngữ cảnh trung tâm phân loại tự động.",
+      "evidenceQuote": "will significantly ___ seasonal delivery congestion",
+      "trapNoteVi": "Tránh nhầm cặp trái nghĩa nhìn na ná: alleviate (giảm nhẹ) ≠ aggravate (làm trầm trọng thêm)!",
+      "theoryTitle": "Từ vựng Vận hành C1 (alleviate)",
+      "theoryFormula": "alleviate + congestion / pressure / shortages = giảm nhẹ"
+    },
+    "110": {
+      "answer": "C",
+      "explanationVi": "Đại từ quan hệ ghép đứng trước danh từ chỉ một lựa chọn trong tập hữu hạn các máy chủ vùng (\"regional cloud server\") → dùng \"whichever\" (bất kỳ máy chủ nào trong số đó).",
+      "evidenceQuote": "on ___ regional cloud server best satisfies their local data-residency laws.",
+      "trapNoteVi": "Phân biệt: \"whichever + Noun\" dùng khi chọn từ nhóm có giới hạn cụ thể (các máy chủ vùng); loại \"however\" & \"whenever\" vì không đi kèm danh từ chỉ vật.",
+      "theoryTitle": "Từ hạn định Whichever",
+      "theoryFormula": "whichever + Noun + V = bất kỳ ... nào (trong tập chọn)"
+    },
+    "111": {
+      "answer": "D",
+      "explanationVi": "Cấu trúc pháp lý C1 cực hay thi: \"preclude + O + from + V-ing\" (= ngăn cấm, loại trừ ai khỏi việc làm gì, tương đương prevent/bar from).",
+      "evidenceQuote": "___ any municipal contractor from bidding on public tenders",
+      "trapNoteVi": "Thấy giới từ \"from + V-ing\" sau tân ngữ trong văn bản luật/đấu thầu → chốt ngay \"preclude ... from\"! (Cẩn thận bẫy chữ na ná \"prescribe\" = kê đơn/quy định).",
+      "theoryTitle": "Cấu trúc C1 Preclude from",
+      "theoryFormula": "preclude + O + from + V-ing = loại trừ/ngăn không cho"
+    },
+    "112": {
+      "answer": "B",
+      "explanationVi": "Đứng trước danh từ \"demand\" cần tính từ C1 \"unprecedented\" (chưa từng có tiền lệ — nhu cầu cao chưa từng thấy).",
+      "evidenceQuote": "Having experienced ___ demand for its electric cargo vans",
+      "trapNoteVi": "Collocation kinh doanh C1 kinh điển: \"unprecedented demand / growth / scale\".",
+      "theoryTitle": "Từ loại C1 (unprecedented)",
+      "theoryFormula": "unprecedented + demand / growth = chưa từng có tiền lệ"
+    },
+    "113": {
+      "answer": "A",
+      "explanationVi": "Cấu trúc \"Giới từ + Đại từ quan hệ\" trang trọng C1: đi với danh từ \"mechanisms\" (= cách thức/cơ chế: \"by a mechanism\") → dùng \"by which\" (= thông qua đó).",
+      "evidenceQuote": "three distinct mechanisms ___ regional warehouses can reconcile",
+      "trapNoteVi": "Nguyên tắc vàng 850+: KHÔNG bao giờ dùng \"that\" sau giới từ (loại D); \"whom/whose\" chỉ người/sở hữu (loại B, C) → chọn \"by which\"!",
+      "theoryTitle": "Giới từ + Đại từ quan hệ (Prep + which)",
+      "theoryFormula": "mechanisms / means / process + by which + S + V"
+    },
+    "114": {
+      "answer": "C",
+      "explanationVi": "Hai vế mang nghĩa nhượng bộ (\"vẫn khăng khăng tự kiểm tra phiếu công tác phí dù số tiền tương đối nhỏ\") và phía sau là mệnh đề đầy đủ (S + V) → chọn liên từ \"even though\".",
+      "evidenceQuote": "insisted on auditing ..., ___ the amount involved was relatively modest.",
+      "trapNoteVi": "Phân biệt kỹ 4 lựa chọn C1: \"even though + S + V\" (mặc dù); \"despite + Noun\" (giới từ); \"inasmuch as\" (bởi vì — sai logic); \"whereas\" (đối chiếu 2 chủ thể khác nhau).",
+      "theoryTitle": "Liên từ nhượng bộ Even though",
+      "theoryFormula": "even though + S + V ≠ despite + Noun / inasmuch as (because)"
+    },
+    "115": {
+      "answer": "D",
+      "explanationVi": "Động từ C1 \"deplete\" (= làm cạn kiệt nguồn tài nguyên/dự trữ) đi chuẩn với tân ngữ \"regional aquifers\" (tầng chứa nước ngầm).",
+      "evidenceQuote": "could severely ___ regional aquifers",
+      "trapNoteVi": "Phân biệt 4 động từ tiền tố de- dễ nhầm: deplete (làm cạn kiệt), deploy (triển khai), depict (miêu tả), deflect (làm chệch hướng).",
+      "theoryTitle": "Từ vựng C1 dễ nhầm (de- verbs)",
+      "theoryFormula": "deplete + resources / reserves / aquifers = làm cạn kiệt"
+    },
+    "116": {
+      "answer": "B",
+      "explanationVi": "Liên từ điều kiện trang trọng C1 \"provided that\" (= on the condition that: miễn là / với điều kiện là), đi kèm thức giả định \"furnish\" nguyên mẫu!",
+      "evidenceQuote": "agreed to settle ..., ___ that the importer furnish an independent surveyor’s certificate.",
+      "trapNoteVi": "Hễ thấy \"___ that + S + V\" nêu điều kiện ràng buộc trong hợp đồng → chốt ngay \"provided (that)\"!",
+      "theoryTitle": "Liên từ điều kiện Provided that",
+      "theoryFormula": "provided (that) + S + V = với điều kiện là"
+    },
+    "117": {
+      "answer": "A",
+      "explanationVi": "Sau cụm tính từ \"intense public\" cần danh từ không đếm được C1 \"scrutiny\" (sự giám sát/soi xét kỹ lưỡng của công chúng).",
+      "evidenceQuote": "has drawn intense public ___",
+      "trapNoteVi": "Collocation báo chí C1 cực hay thi: \"draw / come under / face intense public scrutiny\".",
+      "theoryTitle": "Collocation C1 (public scrutiny)",
+      "theoryFormula": "draw / face + intense public scrutiny = chịu sự giám sát gắt gao"
+    },
+    "118": {
+      "answer": "C",
+      "explanationVi": "Liên từ đối chiếu trực diện 2 vế trái ngược (miền Bắc lãi 62% TRONG KHI ĐÓ miền Nam chỉ vừa hòa vốn) → chọn \"whereas\".",
+      "evidenceQuote": "generated 62 percent of total profit ..., ___ the southern division barely broke even.",
+      "trapNoteVi": "Cụm tài chính C1 cần nhớ: \"break even\" = hòa vốn; dùng \"whereas\" khi đặt 2 chủ thể đối lập cạnh nhau để so sánh!",
+      "theoryTitle": "Liên từ đối chiếu Whereas",
+      "theoryFormula": "Clause A (Subject 1), whereas Clause B (Subject 2)"
+    },
+    "119": {
+      "answer": "D",
+      "explanationVi": "Cấu trúc bị động với động từ khuyết thiếu \"must be + V3\" → chọn \"reconciled\" (mọi hóa đơn nhà thầu phụ phải được đối soát với vận đơn đã ký).",
+      "evidenceQuote": "All subcontractor invoices must be ___ against signed delivery manifests",
+      "trapNoteVi": "Collocation kế toán C1: \"reconcile A against/with B\" (đối chiếu/đối soát A với B).",
+      "theoryTitle": "Bị động với Modal Verb",
+      "theoryFormula": "must be + V3 (reconciled against)"
+    },
+    "120": {
+      "answer": "B",
+      "explanationVi": "Đảo ngữ với trạng từ phủ định \"Little\" ở đầu câu: động từ nguyên mẫu \"realize\" + bối cảnh quá khứ (\"in 2019\") → dùng trợ động từ quá khứ \"did\" (\"Little did the founders realize...\").",
+      "evidenceQuote": "Little ___ the founders realize when they launched ... in 2019",
+      "trapNoteVi": "Nhớ mẫu câu đảo ngữ C1 siêu kinh điển: \"Little did + S + know / realize / suspect + that...\" (= Ai ngờ đâu rằng...)!",
+      "theoryTitle": "Đảo ngữ phủ định Little did",
+      "theoryFormula": "Little did + S + realize / know + that..."
+    },
+    "121": {
+      "answer": "A",
+      "explanationVi": "Động từ trang trọng C1 \"refrain\" luôn đi cố định với giới từ \"from + V-ing\" (kiềm chế/tránh làm điều gì).",
+      "evidenceQuote": "kindly asked to refrain ___ carrying oversized tripods",
+      "trapNoteVi": "Cặp cố định bắt buộc thuộc lòng: \"refrain from + V-ing\" (= vui lòng không làm...).",
+      "theoryTitle": "Động từ + Giới từ C1 (refrain from)",
+      "theoryFormula": "refrain from + V-ing = tránh / không làm"
+    },
+    "122": {
+      "answer": "C",
+      "explanationVi": "Động từ nối \"prove\" (= tỏ ra là, chứng tỏ là) đi trực tiếp với tính từ + \"enough\" → chọn tính từ C1 \"compelling\" (đủ sức thuyết phục).",
+      "evidenceQuote": "latest clinical results proved ___ enough to attract",
+      "trapNoteVi": "Nhớ \"prove + Adj\" đóng vai trò động từ nối (linking verb), KHÔNG dùng trạng từ \"compellingly\" (D)!",
+      "theoryTitle": "Linking Verb Prove + Adj",
+      "theoryFormula": "prove + Adj (compelling / effective) + enough to V"
+    },
+    "123": {
+      "answer": "D",
+      "explanationVi": "Cụm cố định pháp lý C1 đồng nghĩa với \"regardless of\": \"irrespective of whether...\" (= bất kể việc liệu rằng...).",
+      "evidenceQuote": "___ of whether they are headquartered domestically or abroad.",
+      "trapNoteVi": "Học cặp đôi song sinh C1: \"regardless of\" = \"irrespective of\" (cả hai đều đi với \"of + Noun/whether\")!",
+      "theoryTitle": "Cụm Irrespective of",
+      "theoryFormula": "irrespective of + Noun / whether = regardless of"
+    },
+    "124": {
+      "answer": "B",
+      "explanationVi": "Sau sở hữu cách + tính từ (\"the logistics team’s swift ___\") cần danh từ C1 \"intervention\" (sự can thiệp kịp thời).",
+      "evidenceQuote": "the logistics team’s swift ___",
+      "trapNoteVi": "Đồng thời nhớ cấu trúc câu điều kiện đảo ngữ đẹp: \"Had it not been for + Noun\" (= Nếu không nhờ có...).",
+      "theoryTitle": "Từ loại C1 (intervention)",
+      "theoryFormula": "Possessive + Adj + Noun (swift intervention)"
+    },
+    "125": {
+      "answer": "A",
+      "explanationVi": "Cấu trúc rút gọn đối lập hai nhóm khách hàng (\"frequent flyers praising... while occasional travelers lamenting...\") → dùng liên từ tương phản \"while\".",
+      "evidenceQuote": "frequent business flyers praising ... ___ occasional travelers lamenting",
+      "trapNoteVi": "Loại \"despite / because of\" (giới từ) và \"moreover\" (trạng từ nối không dùng nối trực tiếp không có dấu chấm phẩy).",
+      "theoryTitle": "Liên từ đối chiếu While",
+      "theoryFormula": "Group A + V-ing + while + Group B + V-ing"
+    },
+    "126": {
+      "answer": "C",
+      "explanationVi": "Đứng giữa mạo từ \"an\" và cụm danh từ \"margin of error\" (biên độ sai số) cần tính từ \"acceptable\" (nằm trong giới hạn sai số chấp nhận được).",
+      "evidenceQuote": "within an ___ margin of error",
+      "trapNoteVi": "Cụm khoa học/chất lượng chuẩn C1: \"within an acceptable margin of error\".",
+      "theoryTitle": "Collocation Kỹ thuật C1",
+      "theoryFormula": "within an acceptable margin of error = trong biên sai số cho phép"
+    },
+    "127": {
+      "answer": "D",
+      "explanationVi": "Cụm động từ C1 \"phase out\" (= loại bỏ dần theo lộ trình) khớp hoàn toàn với cụm \"outdated ... in favor of contactless...\" (bỏ dần máy đọc thẻ từ cũ để chuyển sang cổng chạm không tiếp xúc).",
+      "evidenceQuote": "decided to ___ its outdated magnetic-stripe ticket readers in favor of contactless",
+      "trapNoteVi": "Phân biệt cặp trái nghĩa C1 cực hay thi: \"phase out\" (loại bỏ dần cái cũ) ≠ \"phase in\" (đưa dần cái mới vào áp dụng)!",
+      "theoryTitle": "Cụm động từ C1 Phase out vs. Phase in",
+      "theoryFormula": "phase out (loại bỏ dần) ≠ phase in (triển khai dần)"
+    },
+    "128": {
+      "answer": "B",
+      "explanationVi": "Đảo ngữ với \"Only after + Mệnh đề thời gian\" đứng đầu câu: vế trước chia hiện tại đơn (\"receives\") chỉ mốc tương lai → vế chính đảo trợ động từ tương lai \"will\" lên trước chủ ngữ (\"will construction funds be released\").",
+      "evidenceQuote": "Only after the board receives ... ___ construction funds be released",
+      "trapNoteVi": "Khớp thì chính xác: vế \"Only after + Hiện tại đơn (receives)\" luôn đi với \"will\" (tương lai), KHÔNG dùng \"would/had/were\"!",
+      "theoryTitle": "Đảo ngữ với Only after",
+      "theoryFormula": "Only after + S + V(hiện tại) + will + S + V-bare"
+    },
+    "129": {
+      "answer": "A",
+      "explanationVi": "Cụm giới từ chỉ nguyên nhân trang trọng C1 \"on account of\" (= because of / due to: nhờ vào / do bởi) giải thích lý do bản đề xuất nổi bật hơn đối thủ.",
+      "evidenceQuote": "proposal stood out from rival submissions ___ its innovative use of reclaimed harbor timber",
+      "trapNoteVi": "Nhớ các cụm giới từ chỉ nguyên nhân C1: \"on account of / owing to / by virtue of + Noun\".",
+      "theoryTitle": "Cụm giới từ nguyên nhân On account of",
+      "theoryFormula": "on account of + Noun Phrase = because of"
+    },
+    "130": {
+      "answer": "C",
+      "explanationVi": "Tính từ pháp lý C1 kinh điển \"legally binding\" (= có giá trị ràng buộc về mặt pháp lý).",
+      "evidenceQuote": "verbal supplier promises are not legally ___ without a countersigned addendum.",
+      "trapNoteVi": "Học thuộc lòng cụm đóng khung hợp đồng: \"legally binding\" (có hiệu lực ràng buộc pháp lý)!",
+      "theoryTitle": "Thuật ngữ Pháp lý C1 (legally binding)",
+      "theoryFormula": "be legally binding = có giá trị ràng buộc pháp lý"
+    },
+    "131": {
+      "answer": "B",
+      "explanationVi": "Câu trước vừa nêu kết quả giảm 19% chi phí nhiên liệu nhờ nâng cấp đội tàu hybrid → Câu B (\"Khoản tiết kiệm vận hành này đã giúp đưa lợi nhuận ròng năm lên mức cao nhất 5 năm\") nối trực tiếp bằng \"These operational savings\"!",
+      "evidenceQuote": "lowered fleetwide fuel expenditure by 19 percent... ___",
+      "trapNoteVi": "Từ khóa nối mạch vàng: \"These operational savings\" trỏ thẳng về việc giảm 19% chi phí nhiên liệu ở câu ngay trước đó!"
+    },
+    "132": {
+      "answer": "D",
+      "explanationVi": "Câu trước nêu tin tích cực về biên lợi nhuận tốt, câu này chuyển sang mặt cần lưu ý (chi phí đầu tư vốn tạm thời vẫn ở mức cao tới mùa xuân năm sau) → dùng từ nối tương phản \"Nevertheless\" (Tuy nhiên).",
+      "evidenceQuote": "at favorable margins. ___, capital expenditure will remain temporarily elevated",
+      "trapNoteVi": "Nhận diện chuyển tông từ tích cực (favorable margins) sang áp lực chi phí (elevated capital expenditure) → chốt \"Nevertheless\"!"
+    },
+    "133": {
+      "answer": "A",
+      "explanationVi": "Sau động từ nối \"become\" + trạng từ \"fully\" cần tính từ \"operational\" (đi vào vận hành đầy đủ).",
+      "evidenceQuote": "Once those charging stations become fully ___",
+      "trapNoteVi": "Cụm chuẩn C1: \"become fully operational\" (= đi vào hoạt động hoàn chỉnh)."
+    },
+    "134": {
+      "answer": "C",
+      "explanationVi": "Sau tính từ sở hữu + tính từ (\"your enduring ___\") cần danh từ \"confidence\" (sự tin tưởng bền bỉ của quý cổ đông).",
+      "evidenceQuote": "deeply grateful for your enduring ___",
+      "trapNoteVi": "Tránh bẫy nhìn giống mặt chữ: \"confidential\" (bảo mật) ≠ \"confidence\" (niềm tin/sự tin tưởng)!"
+    },
+    "135": {
+      "answer": "C",
+      "explanationVi": "Mệnh đề nêu ngoại lệ: hồ sơ sẽ tự động bị xóa sau đúng 7 năm, TRỪ KHI có lệnh giữ hồ sơ pháp lý đặc biệt (\"unless a specific regulatory hold has been placed\").",
+      "evidenceQuote": "automatically purged ... exactly seven years after account closure, ___ a specific regulatory hold has been placed",
+      "trapNoteVi": "Nhận diện mối quan hệ ngoại lệ (\"tự động xóa, trừ phi có lệnh giữ lại\") → chọn \"unless\"!"
+    },
+    "136": {
+      "answer": "A",
+      "explanationVi": "Câu sau có từ nối kết quả \"Branch managers are therefore instructed to migrate...\" (Do đó trưởng chi nhánh phải chuyển hồ sơ ủy thác dài hạn vào Kho Pháp lý trước 20/6) → Câu A (\"Một khi cơ chế xóa tự động chạy, tập tin bị xóa sẽ KHÔNG thể khôi phục từ bản sao lưu\") giải thích trực tiếp nguyên nhân cho chữ \"therefore\"!",
+      "evidenceQuote": "___ Branch managers are therefore instructed to migrate any active multi-decade trust portfolios",
+      "trapNoteVi": "Đọc kỹ câu SAU chỗ trống thấy từ \"therefore\" (do đó) để tìm câu nguyên nhân nghiêm trọng nhất ở A!"
+    },
+    "137": {
+      "answer": "D",
+      "explanationVi": "Cụm danh từ kỹ thuật chuẩn C1: \"unintended data loss\" (mất mát dữ liệu ngoài ý muốn).",
+      "evidenceQuote": "could result in unintended data ___",
+      "trapNoteVi": "Nhớ cụm cố định CNTT: \"data loss\" (danh từ ghép = mất dữ liệu)."
+    },
+    "138": {
+      "answer": "B",
+      "explanationVi": "Cấu trúc cố định công sở: \"direct questions/inquiries to + bộ phận/người phụ trách\".",
+      "evidenceQuote": "direct any technical questions ... ___ the Information Governance Desk",
+      "trapNoteVi": "Ghi nhớ cặp động từ–giới từ vàng: \"direct [inquiries] to [someone]\"."
+    },
+    "139": {
+      "answer": "A",
+      "explanationVi": "Cấu trúc bị động hiện tại hoàn thành (\"has been ___ a $4.5 million grant\" — đã được trao tặng khoản tài trợ 4,5 triệu đô) → chọn phân từ bị động \"awarded\".",
+      "evidenceQuote": "it has been ___ a $4.5 million matching grant",
+      "trapNoteVi": "Phân biệt: \"award a grant/prize\" (trao học bổng/tài trợ) khác với \"reward\" (thưởng công lao)."
+    },
+    "140": {
+      "answer": "D",
+      "explanationVi": "Câu trước giải thích quy định đối ứng (\"phải huy động số tiền tương đương từ nhà hảo tâm tư nhân để mở khóa khoản tài trợ\") → Câu D (\"Mỗi đô la cộng đồng đóng góp trước tháng 12 sẽ được nhân đôi theo chương trình đối ứng này\") nối mạch hoàn hảo!",
+      "evidenceQuote": "must raise an equal sum from private donors ... ___ Thanks to early leadership commitments...",
+      "trapNoteVi": "Từ khóa \"doubled under this challenge\" liên kết trực tiếp với \"matching grant / equal sum\"!"
+    },
+    "141": {
+      "answer": "B",
+      "explanationVi": "Bị động hiện tại hoàn thành (\"more than 65 percent of the matching goal has already been ___\") → chọn \"secured\" (đã huy động/chốt được hơn 65% mục tiêu).",
+      "evidenceQuote": "more than 65 percent of the matching goal has already been ___",
+      "trapNoteVi": "Collocation gây quỹ C1: \"secure funding / secure a goal\" (huy động chắc chắn nguồn vốn)."
+    },
+    "142": {
+      "answer": "C",
+      "explanationVi": "Sau động từ nối \"remains\" + trạng từ \"largely\" cần tính từ \"accessible\" (phần lớn bộ sưu tập thường trực vẫn mở cửa đón công chúng).",
+      "evidenceQuote": "remains largely ___ to the public throughout the restoration.",
+      "trapNoteVi": "Nhớ cấu trúc: \"remain + Adv + Adj (accessible to the public)\"."
+    },
+    "143": {
+      "answer": "B",
+      "explanationVi": "Động từ C1 \"insulate ... against\" (= che chắn, bảo vệ chuỗi cung ứng trước các cú sốc bên ngoài) khớp hoàn hảo cả nghĩa lẫn giới từ \"against\"!",
+      "evidenceQuote": "To ___ our supply chain against future external shocks",
+      "trapNoteVi": "Phân biệt 4 động từ C1: insulate against (bảo vệ trước cú sốc), compromise (làm tổn hại), exacerbate (làm trầm trọng thêm), subordinate (đặt ở vị trí phụ)."
+    },
+    "144": {
+      "answer": "C",
+      "explanationVi": "Câu trước quy định không nhà cung cấp nào vượt quá 65% sản lượng năm → Câu C (\"Do đó các giám đốc vùng phải phân bổ ít nhất 35% đơn hàng Tier-1 cho nhà cung cấp dự phòng đã duyệt\") khớp toán học 100% - 65% = 35%!",
+      "evidenceQuote": "no single fabrication partner may account for more than 65 percent... ___",
+      "trapNoteVi": "Mẹo toán học 1 giây: 65% ở câu trước + 35% ở câu C = 100% tổng sản lượng!"
+    },
+    "145": {
+      "answer": "A",
+      "explanationVi": "Hai vế nhượng bộ tương phản (\"Mặc dù việc đa dạng hóa này đòi hỏi chi phí khuôn mẫu ban đầu vừa phải, nhưng chỉ cần tránh 1 tuần dừng nhà máy là đủ hoàn vốn\") + phía sau là mệnh đề đầy đủ (S + V) → dùng \"While\" (= Although).",
+      "evidenceQuote": "___ this diversification will require modest upfront tooling investments, our risk-modeling team projects...",
+      "trapNoteVi": "Ở văn phong điều hành C1, \"While\" ở đầu câu rất thường dùng với nghĩa \"Mặc dù\" (= Although)! Loại \"Despite\" vì là giới từ."
+    },
+    "146": {
+      "answer": "D",
+      "explanationVi": "Trước hạn chót nộp kế hoạch (\"submit your plant-level transition timelines ___ October 24\") dùng giới từ \"by\" (= muộn nhất vào ngày 24/10).",
+      "evidenceQuote": "submit your plant-level transition timelines ___ October 24.",
+      "trapNoteVi": "Động từ \"submit\" + mốc ngày cụ thể luôn đi với \"by\" (trước/muộn nhất ngày đó)."
+    },
+    "147": {
+      "answer": "B",
+      "explanationVi": "Tủ đông siêu lạnh cắm ổ đỏ dự phòng chỉ ngắt chuyển mạch 15 giây rồi tiếp tục có điện an toàn suốt buổi diễn tập.",
+      "evidenceQuote": "connected to red emergency wall outlets will experience a brief 15-second switchover pause and will remain safely powered",
+      "trapNoteVi": "Phân biệt kỹ 2 màu ổ cắm: ổ ĐỎ (emergency — chỉ dừng 15 giây), ổ TRẮNG (standard — mất điện suốt 2,5 giờ)!"
+    },
+    "148": {
+      "answer": "D",
+      "explanationVi": "Câu cuối dặn các trưởng nhóm nghiên cứu tạm dừng các thí nghiệm nhạy cảm đang dùng mạch ổ trắng trước tối thứ Bảy.",
+      "evidenceQuote": "ensure that any sensitive experiments on white circuits are paused prior to Saturday evening.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"paused\" = \"halt\", \"white circuits\" = \"standard white outlets\"."
+    },
+    "149": {
+      "answer": "A",
+      "explanationVi": "Quảng cáo nhấn mạnh mọi tệp tải lên được giữ biệt lập bên trong vùng đám mây mã hóa riêng của từng công ty để không bao giờ chia sẻ ra ngoài.",
+      "evidenceQuote": "keeping every uploaded file isolated inside your firm’s own encrypted cloud tenant so confidential terms are never shared externally.",
+      "trapNoteVi": "Nghe/đọc kỹ vế sau dấu gạch ngang giải thích cơ chế bảo mật dữ liệu."
+    },
+    "150": {
+      "answer": "C",
+      "explanationVi": "Các hãng luật & đội pháp chế đăng ký gói Enterprise hằng năm trước 30/6 được tặng miễn phí cấu hình bộ quy chuẩn riêng trị giá $3,500 kèm hội thảo hướng dẫn.",
+      "evidenceQuote": "receive complimentary custom playbook configuration (a $3,500 value) plus dedicated onboarding workshops.",
+      "trapNoteVi": "Bẫy đọc lướt: $3,500 là GIÁ TRỊ của gói cấu hình được tặng miễn phí, không phải tiền mặt hoàn trả (A sai)!"
+    },
+    "151": {
+      "answer": "D",
+      "explanationVi": "Kiểm tra nội bộ phát hiện đường may lớp lót trong của khoảng 8% lô áo khoác #VB-814 không đạt chuẩn bền sau giặt khô nên công ty chủ động thu hồi sớm.",
+      "evidenceQuote": "During a routine textile inspection ... interior lining seam on approximately 8 percent ... does not meet our durability standard after dry cleaning. Although no customers have reported issues yet",
+      "trapNoteVi": "Bẫy phủ định: \"Although no customers have reported issues yet\" loại thẳng đáp án A!"
+    },
+    "152": {
+      "answer": "B",
+      "explanationVi": "Đoạn 2 nói các nhãn hoàn trả đã trả trước phí sẽ tới cửa hàng vào sáng mai qua chuyển phát (còn áo thay thế lô #VB-820 tới vào 21/8).",
+      "evidenceQuote": "attach the prepaid return labels arriving via courier tomorrow morning.",
+      "trapNoteVi": "Phân biệt 2 mốc thời gian: sáng mai (nhãn gửi trả) vs. ngày 21/8 (áo khoác thay thế)!"
+    },
+    "153": {
+      "answer": "C",
+      "explanationVi": "Bản vẽ kỹ thuật biến tần đã được duyệt, chỉ vì con dấu hành nghề của kỹ sư kết cấu ở trang 4 thiếu tem gia hạn năm hiện tại.",
+      "evidenceQuote": "structural engineer’s license stamp on page 4 was missing the current year’s renewal seal.",
+      "trapNoteVi": "Chú ý vế \"approved the technical inverter drawings, but...\" để loại ngay A!"
+    },
+    "154": {
+      "answer": "A",
+      "explanationVi": "Sau khi biết chiều nay 3 giờ sẽ có giấy phép cuối cùng, Gareth nhắn sẽ báo giám sát mái rằng lịch khởi công sáng thứ Hai vẫn giữ nguyên (\"still holds\" = không bị hoãn).",
+      "evidenceQuote": "issue final clearance by 3:00 P.M. today ... I’ll let the roofing supervisor know Monday’s start time still holds.",
+      "trapNoteVi": "Bẫy đa nghĩa C1: \"still holds\" (vẫn giữ nguyên hiệu lực) ≠ \"put on hold\" (tạm hoãn ở D)!"
+    },
+    "155": {
+      "answer": "B",
+      "explanationVi": "Câu toán học C1 siêu sắc: Tổng thưởng cho 1 bằng sáng chế (khi nộp $2,500 + khi được cấp $4,000) = $6,500. Khi có 2 đồng tác giả (\"multiple co-inventors\"), mỗi mốc thưởng chia đều cho tất cả người góp mặt → mỗi người nhận $6,500 ÷ 2 = $3,250!",
+      "evidenceQuote": "Filing ($2,500) + Grant ($4,000) = $6,500 total -> split equally among 2 co-inventors = $3,250 each",
+      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"each receive\" (mỗi người nhận bao nhiêu) khi có TWO co-inventors — đừng chọn tổng $6,500 (A)!"
+    },
+    "156": {
+      "answer": "D",
+      "explanationVi": "Câu cuối cảnh báo việc công bố công khai quá sớm có thể khiến phát minh mất tư cách đăng ký bảo hộ bằng sáng chế quốc tế.",
+      "evidenceQuote": "as premature public disclosure can disqualify an invention from international patent protection.",
+      "trapNoteVi": "Paraphrase C1: \"premature\" = \"early\", \"disqualify from protection\" = \"forfeit eligibility\"."
+    },
+    "157": {
+      "answer": "A",
+      "explanationVi": "Đoạn 1 phân rõ 2 mốc: $2,500 lúc nộp đơn (\"upon filing\"), và thêm $4,000 sau khi bằng sáng chế chính thức được cấp (\"once the patent is officially granted\").",
+      "evidenceQuote": "followed by an additional $4,000 bonus once the patent is officially granted.",
+      "trapNoteVi": "Phân biệt 2 giai đoạn \"upon filing\" ($2,500) vs. \"once officially granted\" ($4,000)."
+    },
+    "158": {
+      "answer": "C",
+      "explanationVi": "Câu thứ hai ghi rõ: \"Reporting directly to the Chief Financial Officer\" (báo cáo trực tiếp cho Giám đốc Tài chính CFO).",
+      "evidenceQuote": "Reporting directly to the Chief Financial Officer",
+      "trapNoteVi": "Tìm ngay cụm \"Reporting directly to...\" ở đầu tin tuyển dụng."
+    },
+    "159": {
+      "answer": "B",
+      "explanationVi": "Mục Preferred ghi rõ: chứng chỉ kế toán công chứng CPA hoặc thông thạo tiếng Đức/Pháp (\"CPA designation or fluency in German or French\").",
+      "evidenceQuote": "Preferred: CPA designation or fluency in German or French.",
+      "trapNoteVi": "Đối chiếu mục \"Essential Qualifications\" (A, C, D) với dòng \"Preferred:\" (B)!"
+    },
+    "160": {
+      "answer": "D",
+      "explanationVi": "Câu cuối yêu cầu nộp CV kèm một bản tóm tắt ngắn về sáng kiến báo cáo bền vững mà ứng viên từng dẫn dắt.",
+      "evidenceQuote": "Submit a CV and a brief summary of a sustainability reporting initiative you led",
+      "trapNoteVi": "Quét dòng hướng dẫn nộp hồ sơ ở cuối cùng."
+    },
+    "161": {
+      "answer": "A",
+      "explanationVi": "Đoạn 1 nêu rõ bài toán chi phí thay đổi mạnh sau các điểm nghẽn hàng hải lặp lại và cú sốc tăng vọt giá cước container trong 5 năm qua.",
+      "evidenceQuote": "That calculus shifted dramatically following repeated maritime chokepoints and steep container-freight spikes",
+      "trapNoteVi": "Từ vựng kinh tế C1: \"maritime chokepoints\" = điểm nghẽn hàng hải (\"shipping bottlenecks\"); \"spikes\" = tăng vọt (\"surging\")."
+    },
+    "162": {
+      "answer": "C",
+      "explanationVi": "Câu cuối giải thích rút ngắn vận chuyển từ 6 tuần đường biển xuống 3 ngày xe tải giúp giảm mạnh chi phí tồn kho dự phòng và tăng tốc chu kỳ cải tiến thiết kế.",
+      "evidenceQuote": "drastically reduces safety-stock inventory costs and accelerates design iterations.",
+      "trapNoteVi": "Paraphrase C1: \"accelerates design iterations\" = \"speed up product updates\"."
+    },
+    "163": {
+      "answer": "D",
+      "explanationVi": "Câu cần chèn dẫn khảo sát 58% doanh nghiệp đã dịch chuyển dây chuyền cung ứng về gần trong bán kính 1.500 km → đặt ngay tại vị trí [3], ngay sau câu định nghĩa xu hướng \"nearshoring\" (\"relocating component assembly closer to domestic consumers—a trend known as nearshoring\")!",
+      "evidenceQuote": "a trend known as nearshoring. —[3]—. (\"A recent survey ... 58 percent have already moved at least one supplier line within 1,500 kilometers...\")",
+      "trapNoteVi": "Đoạn [3] giới thiệu khái niệm nearshoring → câu khảo sát minh họa tỷ lệ 58% ngay sau đó là mạch viết chuẩn báo chí kinh tế (chú ý [3] là phương án D)!"
+    },
+    "164": {
+      "answer": "B",
+      "explanationVi": "Tin nhắn đầu tiên Tariq báo khách hàng lớn Northbank yêu cầu tích hợp SSO trước khi mở rộng gấp 8 lần từ 500 lên 4.000 tài khoản vào quý tới.",
+      "evidenceQuote": "requested single sign-on (SSO) integration before they expand from 500 to 4,000 user seats next quarter.",
+      "trapNoteVi": "Đọc ngay dòng mở đầu của chuỗi chat."
+    },
+    "165": {
+      "answer": "A",
+      "explanationVi": "Rajiv mừng vì SAML 2.0 đã được tích hợp sẵn trong lõi dịch vụ xác thực (\"already baked into our core auth service\"), nên anh chỉ cần cấu hình ánh xạ và kiểm thử.",
+      "evidenceQuote": "Since SAML 2.0 is already baked into our core auth service, I just need to configure their tenant mapping and run failover tests.",
+      "trapNoteVi": "Cụm CNTT C1: \"baked into\" = được tích hợp sẵn bên trong (\"built in\")."
+    },
+    "166": {
+      "answer": "D",
+      "explanationVi": "Rajiv lên lịch cấu hình xong chiều mai, QA kiểm tra sáng thứ Sáu và bàn giao link thử nghiệm vào 2 giờ chiều thứ Sáu.",
+      "evidenceQuote": "We’ll have the sandbox link in their hands by Friday at 2:00 P.M.",
+      "trapNoteVi": "Phân biệt 3 mốc: chiều mai (cấu hình xong), sáng thứ Sáu (QA test), 2 giờ chiều thứ Sáu (gửi link cho khách)!"
+    },
+    "167": {
+      "answer": "C",
+      "explanationVi": "Từ ẩn dụ C1: \"cushion\" (= khoảng thời gian đệm an toàn) — gửi link từ 2 giờ chiều thứ Sáu để kịp thoải mái trước buổi demo sáng thứ Ba tuần sau!",
+      "evidenceQuote": "in their hands by Friday at 2:00 P.M.—plenty of cushion before Tuesday.",
+      "trapNoteVi": "Từ vựng quản lý dự án C1: \"cushion\" = \"buffer time\" (thời gian dự phòng an toàn)!"
+    },
+    "168": {
+      "answer": "B",
+      "explanationVi": "Đoạn 1 nêu rõ 2 động lực: quy định báo cáo phát thải carbon của doanh nghiệp và phí sân bay chặng ngắn tăng cao.",
+      "evidenceQuote": "Driven by corporate carbon-reporting mandates and rising short-haul airport fees",
+      "trapNoteVi": "Paraphrase C1: \"carbon-reporting mandates\" = \"emissions reporting rules\"."
+    },
+    "169": {
+      "answer": "A",
+      "explanationVi": "Phép trừ chuẩn xác: tăng từ 14% cách đây 5 năm lên gần 34% năm ngoái → tăng thêm 34 - 14 = 20 điểm phần trăm!",
+      "evidenceQuote": "nearly 34 percent of sleeper-cabin bookings last year—up from just 14 percent five years ago.",
+      "trapNoteVi": "Chú ý câu hỏi hỏi mức tăng chênh lệch (\"By how many percentage points\"), không phải con số hiện tại 34% (C)!"
+    },
+    "170": {
+      "answer": "D",
+      "explanationVi": "Đoạn 2 liệt kê 4 tiện ích: cửa trượt cách âm (A), bàn làm việc gập (B), Wi-Fi vệ tinh tốc độ cao (C) và bồn rửa riêng trong khoang. Bữa sáng nóng miễn phí (D) KHÔNG được nhắc tới!",
+      "evidenceQuote": "soundproof sliding doors, fold-down work desks, high-speed satellite Wi-Fi, and en-suite washbasins.",
+      "trapNoteVi": "Đối chiếu gạch chéo A, B, C để chốt ngay lựa chọn NOT (D)."
+    },
+    "171": {
+      "answer": "C",
+      "explanationVi": "Câu cần chèn nhắc tới \"those operational hurdles\" (những rào cản vận hành đó) và giảm phí sử dụng đường ray ban đêm → nối trực tiếp tại [4], ngay sau câu nêu 2 rào cản \"uneven cross-border signaling standards and high overnight track-access tolls\"!",
+      "evidenceQuote": "uneven cross-border signaling standards and high overnight track-access tolls continue to constrain... —[4]—. (\"...remove those operational hurdles.\")",
+      "trapNoteVi": "Từ móc xích vàng: \"those operational hurdles\" & \"overnight fee reductions\" khớp 100% với \"overnight track-access tolls\" ngay trước [4] (phương án C)!"
+    },
+    "172": {
+      "answer": "A",
+      "explanationVi": "Trong ngữ cảnh hệ thống API bản đồ đạt độ sẵn sàng 99.99% (\"backed by 99.99% uptime\"), \"resilient\" (bền bỉ, chịu lỗi tốt, ổn định cao) gần nghĩa nhất với \"dependable\" (đáng tin cậy).",
+      "evidenceQuote": "our resilient global mapping API backed by 99.99% uptime.",
+      "trapNoteVi": "Dựa vào manh mối \"backed by 99.99% uptime\" ngay kế bên để suy ra nghĩa \"dependable\"."
+    },
+    "173": {
+      "answer": "C",
+      "explanationVi": "Phép tính chuẩn B2B SaaS: Gói Business có phí gốc $350 (bao gồm 500,000 calls). Lượt vượt định mức = 650,000 - 500,000 = 150,000 calls = 150 đơn vị (1,000 calls). Phí vượt = 150 × $0.80 = $120 → Tổng = $350 + $120 = $470!",
+      "evidenceQuote": "Business Base ($350 for 500k) + Overage (150 × $0.80 = $120) = $470",
+      "trapNoteVi": "Nhớ chia 150,000 cho 1,000 = 150 trước khi nhân $0.80 ($120), rồi cộng $350 = $470!"
+    },
+    "174": {
+      "answer": "B",
+      "explanationVi": "Ghi chú cuối trang nêu rõ: giảm 15% cho Monthly Base Fee, còn mức phí vượt định mức giữ nguyên tiêu chuẩn (\"overage rates remain standard\").",
+      "evidenceQuote": "15 percent discount on the Monthly Base Fee (overage rates remain standard).",
+      "trapNoteVi": "Bẫy loại trừ trong ngoặc đơn: loại A vì overage rates KHÔNG được giảm 15%!"
+    },
+    "175": {
+      "answer": "D",
+      "explanationVi": "Câu cuối ghi rõ: hỗ trợ kỹ thuật qua Slack riêng được bao gồm ở cả hai gói Business và Enterprise.",
+      "evidenceQuote": "Dedicated Slack engineering support is included with Business and Enterprise tiers.",
+      "trapNoteVi": "Đọc trực tiếp câu cuối cùng dưới bảng giá."
+    },
+    "176": {
+      "answer": "A",
+      "explanationVi": "Câu lọc & cộng 2 văn bản: Tổng ngân sách là $310,000 nhưng theo Doc 1, tiền thuê văn phòng chung & đi hội chợ ($40,000) là KHÔNG hợp lệ (Ineligible) → Chi phí trực tiếp hợp lệ = $140,000 + $60,000 + $70,000 = $270,000!",
+      "evidenceQuote": "Doc 2: Lab press ($140k) + Reagents ($60k) + Clinical validation ($70k) = $270,000 (exclude $40k office rent & travel per Doc 1)",
+      "trapNoteVi": "Bẫy: Đừng lấy tổng $310,000 (B) — phải trừ $40,000 mục Ineligible Costs!"
+    },
+    "177": {
+      "answer": "C",
+      "explanationVi": "Tiếp nối câu 176: Quỹ tài trợ tối đa 50% chi phí hợp lệ (trần $150,000). 50% của $270,000 = $135,000 (nhỏ hơn trần $150,000 nên nhận trọn $135,000)!",
+      "evidenceQuote": "50% × $270,000 eligible direct costs = $135,000 (below $150,000 cap)",
+      "trapNoteVi": "Bẫy sát thủ 900+: Nếu quên trừ $40k không hợp lệ, 50% × $310k = $155k bị cắt về trần $150k (B) — sai hoàn toàn! Đáp án chuẩn là $135,000 (C)!"
+    },
+    "178": {
+      "answer": "B",
+      "explanationVi": "Câu tính 3 bước C1 đỉnh cao: Theo câu cuối Doc 1, 20% cuối của khoản tài trợ được duyệt sẽ giữ lại cho tới khi duyệt báo cáo an toàn → 20% × $135,000 = $27,000!",
+      "evidenceQuote": "20% withheld (Doc 1) × $135,000 approved grant = $27,000",
+      "trapNoteVi": "Tính nhẩm 10% của $135,000 = $13,500 → 20% = $27,000 (còn $108,000 là 80% giải ngân trước)!"
+    },
+    "179": {
+      "answer": "D",
+      "explanationVi": "Câu cuối Doc 1 nêu rõ đơn vị nhận tài trợ phải nộp báo cáo chi tiêu định kỳ mỗi 6 tháng (\"every six months\").",
+      "evidenceQuote": "Grantees must submit milestone expenditure reports every six months",
+      "trapNoteVi": "Quét nhanh câu cuối của Document 1."
+    },
+    "180": {
+      "answer": "A",
+      "explanationVi": "Dòng Subject của Doc 2 ghi rõ: \"Application #NB-4402 (Biodegradable Syringe Casing)\" — vỏ ống tiêm tự hủy sinh học.",
+      "evidenceQuote": "Subject: Budget Verification — Application #NB-4402 (Biodegradable Syringe Casing)",
+      "trapNoteVi": "Đọc ngay dòng tiêu đề Subject của email để trả lời trong 2 giây."
+    },
+    "181": {
+      "answer": "C",
+      "explanationVi": "Hệ thống máy tính cổng cảng ngừng hoạt động trọn ngày làm việc thứ Tư 8/10 không thể lấy hàng; theo Doc 1 ngày này tự động được cộng thêm làm ngày miễn phí.",
+      "evidenceQuote": "Doc 2: terminal gate computer system went offline for the entire workday on Wednesday, October 8 | Doc 1: automatically added as an extra free day.",
+      "trapNoteVi": "Đối chiếu quy định Special Provision ở cuối Doc 1 với sự cố ngày 8/10 ở Doc 2!"
+    },
+    "182": {
+      "answer": "D",
+      "explanationVi": "4 ngày miễn phí chuẩn là Thứ Hai 6/10 – Thứ Năm 9/10. Cộng thêm 1 ngày miễn phí do sập hệ thống hôm Thứ Tư 8/10 → thời hạn miễn phí kéo dài hết Thứ Sáu, ngày 10 tháng 10!",
+      "evidenceQuote": "Standard 4 free days (Mon Oct 6 - Thu Oct 9) + 1 outage day -> extended through Friday, October 10.",
+      "trapNoteVi": "Đó cũng là lý do 2 ngày tính phí chỉ bắt đầu từ Thứ Hai 13/10 và Thứ Ba 14/10!"
+    },
+    "183": {
+      "answer": "B",
+      "explanationVi": "Câu tính toán C1 kết hợp 2 văn bản: 2 ngày quá hạn (thuộc khung Days 1–3) có phí lưu bãi $160/ngày + phí giám sát điện lạnh reefer $65/ngày (vì container #PS-4091 là \"40-ft refrigerated container\") = $225/ngày × 2 ngày = $450!",
+      "evidenceQuote": "Doc 1: ($160/day storage + $65/day reefer monitoring = $225/day) × 2 chargeable days (Doc 2) = $450",
+      "trapNoteVi": "Bẫy kinh điển: $320 (A) là quên cộng phí điện lạnh $65/ngày; $675 (C) là tính nhầm 3 ngày thay vì 2 ngày sau khi điều chỉnh!"
+    },
+    "184": {
+      "answer": "A",
+      "explanationVi": "Tra bảng Doc 1: ngày thứ 5 quá hạn nằm trong khung \"Days 4–6\" có đơn giá lưu bãi cơ bản $240/ngày.",
+      "evidenceQuote": "Days 4 - 6 | $240 / day",
+      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"base storage rate\" (đơn giá lưu bãi cơ bản trên bảng = $240)."
+    },
+    "185": {
+      "answer": "C",
+      "explanationVi": "Nhìn địa chỉ email gửi đi ở Doc 2: `ops@pacificseafoodimports.example.com` → công ty nhập khẩu hải sản (\"seafood importing business\")!",
+      "evidenceQuote": "From: ops@pacificseafoodimports.example.com (40-ft refrigerated container)",
+      "trapNoteVi": "Mẹo C1 cực hay: luôn liếc tên miền email người gửi (`pacificseafoodimports`) khi câu hỏi hỏi ngành nghề công ty!"
+    },
+    "186": {
+      "answer": "B",
+      "explanationVi": "Doc 1 ghi rõ bên thuê (Meridian Design Partners, Suite 800) chiếm 15% diện tích cho thuê của tòa nhà.",
+      "evidenceQuote": "Tenant (Meridian Design Partners, Suite 800) occupies 15 percent of the rentable area",
+      "trapNoteVi": "Đọc ngay dòng đầu của Section 7 trong Document 1."
+    },
+    "187": {
+      "answer": "D",
+      "explanationVi": "Theo Section 7 (Doc 1), thay kết cấu mái là chi phí đầu tư vốn bị loại trừ (\"may NOT be passed through to Tenant\"), nhưng bảng Doc 2 lại đưa $120,000 Main Roof Structural Replacement vào tổng chia cho khách thuê!",
+      "evidenceQuote": "Doc 1: Structural roof replacements ... may NOT be passed through | Doc 2: Main Roof Structural Replacement $120,000",
+      "trapNoteVi": "Đối chiếu danh mục \"Excluded Capital Expenditures\" ở Doc 1 với bảng chi phí ở Doc 2!"
+    },
+    "188": {
+      "answer": "A",
+      "explanationVi": "Câu tính toán C1 kết hợp 3 văn bản: Tổng chi phí hợp lệ của tòa nhà = $520,000 - $120,000 (thay mái) = $400,000 (kiểm tra: $180k + $140k + $80k = $400k). Tỷ lệ 15% của $400,000 = $60,000!",
+      "evidenceQuote": "Valid building CAM ($520,000 - $120,000 = $400,000) × 15% = $60,000",
+      "trapNoteVi": "15% của $400,000 = $60,000 — thấp hơn mức $62,000 mà công ty đã tạm nộp trong năm!"
+    },
+    "189": {
+      "answer": "C",
+      "explanationVi": "Tiếp nối câu 188: Công ty đã đóng tạm ứng $62,000 (Doc 3) trong khi số phải đóng đúng chỉ là $60,000 → Khoản nộp thừa được bù trừ vào tiền thuê tháng 3 = $62,000 - $60,000 = $2,000!",
+      "evidenceQuote": "Prepaid $62,000 (Doc 3) - True 15% share $60,000 = $2,000 overpayment credit",
+      "trapNoteVi": "Bẫy sát thủ 950+: $18,000 (B) là 15% của $120,000 (số tiền giảm đi trên hóa đơn $78k→$60k), NHƯNG vì họ mới đóng $62k nên số tiền NỘP THỪA (overpayment credit) là $62k - $60k = $2,000!"
+    },
+    "190": {
+      "answer": "B",
+      "explanationVi": "Câu cuối Doc 3 yêu cầu cấn trừ khoản nộp thừa vào tiền thuê văn phòng tháng 3 (\"apply our overpayment credit toward March rent\").",
+      "evidenceQuote": "apply our overpayment credit toward March rent.",
+      "trapNoteVi": "Đọc ngay câu cuối cùng của email (Document 3)."
+    },
+    "191": {
+      "answer": "D",
+      "explanationVi": "Quy tắc 1 ở Doc 1 yêu cầu Vintage Year từ 2024 trở đi; bảng Doc 2 cho thấy GL-101 có Vintage là 2022 (quá cũ nên không hợp lệ).",
+      "evidenceQuote": "Doc 1: Vintage Year 2024 or later | Doc 2: GL-101 Vintage 2022",
+      "trapNoteVi": "Kiểm tra lần lượt cả 3 quy tắc cho từng hàng trên bảng Doc 2!"
+    },
+    "192": {
+      "answer": "A",
+      "explanationVi": "Quy tắc 2 ở Doc 1 yêu cầu chứng nhận thuộc Gold Standard hoặc Verra VCS, trong khi GL-412 chỉ thuộc \"Local Pilot Registry\" → bị loại!",
+      "evidenceQuote": "Doc 1: Gold Standard or Verra VCS | Doc 2: GL-412 -> Local Pilot Registry",
+      "trapNoteVi": "Lọc ra đúng 2 dự án hợp lệ duy nhất: GL-204 ($22) và GL-308 ($34)!"
+    },
+    "193": {
+      "answer": "C",
+      "explanationVi": "Trong 2 dự án hợp lệ (GL-204 giá $22 và GL-308 giá $34), GL-204 rẻ hơn. Mateo yêu cầu phân bổ sản lượng tối đa cho phép vào dự án hợp lệ rẻ nhất → Theo Quy tắc 3 (Doc 1), mức trần mỗi dự án là 1,000 metric tons!",
+      "evidenceQuote": "Doc 3: maximum allowed tonnage to lowest-priced compliant project (GL-204) | Doc 1: Portfolio Cap = 1,000 metric tons",
+      "trapNoteVi": "Bẫy: Không thể mua hết 1,500 tấn từ GL-204 vì Quy tắc 3 khống chế trần 1,000 tấn/dự án!"
+    },
+    "194": {
+      "answer": "B",
+      "explanationVi": "Câu tính toán C1 đỉnh cao kết hợp 3 văn bản: 1,000 tấn từ GL-204 × $22 = $22,000 + 500 tấn còn lại (1,500 - 1,000) từ GL-308 × $34 = $17,000 → Tổng hóa đơn = $22,000 + $17,000 = $39,000!",
+      "evidenceQuote": "1,000 tons GL-204 ($22,000) + 500 tons GL-308 ($17,000) = $39,000",
+      "trapNoteVi": "Kiểm tra nhanh: $33,000 (A) là quên mức trần 1,000 tấn (lấy 1,500 × $22); $51,000 (D) là lấy hết từ GL-308!"
+    },
+    "195": {
+      "answer": "D",
+      "explanationVi": "Chữ ký cuối Doc 3 ghi rõ: \"Mateo Delgado, VP of Sustainability\".",
+      "evidenceQuote": "Mateo Delgado, VP of Sustainability",
+      "trapNoteVi": "Đọc ngay dòng chữ ký cuối cùng của Document 3."
+    },
+    "196": {
+      "answer": "A",
+      "explanationVi": "Doc 1 nêu rõ nhà hát mở cửa lại với hệ thống mái vòm tán âm treo bằng gỗ tần bì chạm khắc thủ công (\"suspended ash-wood acoustic canopies\").",
+      "evidenceQuote": "reopens this October with suspended ash-wood acoustic canopies",
+      "trapNoteVi": "Đọc ngay câu đầu tiên của thông cáo báo chí (Document 1)."
+    },
+    "197": {
+      "answer": "C",
+      "explanationVi": "Câu kết hợp 2 manh mối Doc 2 & Doc 3: Thư đề ngày 19/10 nên \"last night\" là tối thứ Bảy 18/10 + cô khen đoạn độc tấu violin (\"solo violin passages\") → Tra lịch Doc 2: Oct 18 (Sat) là Tchaikovsky Violin Concerto (David Kim, Violin)!",
+      "evidenceQuote": "Doc 3: Date Oct 19 -> last night (Oct 18) + solo violin passages | Doc 2: Oct 18 -> Tchaikovsky Violin Concerto",
+      "trapNoteVi": "Cả ngày tháng (Oct 19 - 1 = Oct 18) lẫn nhạc cụ (Violin) đều khớp 100% với Tchaikovsky Violin Concerto!"
+    },
+    "198": {
+      "answer": "B",
+      "explanationVi": "Tiếp nối câu 197: Dóng hàng Oct 18 (Tchaikovsky Violin Concerto) sang cột Conductor → Maestro Viktor Novak!",
+      "evidenceQuote": "Oct 18 (Sat) | Tchaikovsky Violin Concerto | Maestro Viktor Novak | David Kim (Violin)",
+      "trapNoteVi": "Đừng chọn nhầm David Kim (D — nghệ sĩ độc tấu violin, không phải nhạc trưởng) hay Maestro Sato (C — người chỉ huy buổi thứ Sáu tuần sau)!"
+    },
+    "199": {
+      "answer": "D",
+      "explanationVi": "Trong Doc 3, bà nói đang đếm ngược tới buổi diễn của \"Maestro Sato vào thứ Sáu tuần sau\" → Tra bảng Doc 2: Maestro Kenji Sato chỉ huy Beethoven Choral Finale vào Thứ Sáu 24/10!",
+      "evidenceQuote": "Doc 3: Maestro Sato’s concert next Friday | Doc 2: Oct 24 (Fri) -> Beethoven Choral Finale (Maestro Kenji Sato)",
+      "trapNoteVi": "Dóng tên nhạc trưởng Maestro Kenji Sato trên bảng Doc 2 sang cột Program!"
+    },
+    "200": {
+      "answer": "A",
+      "explanationVi": "Câu kết hợp cả 3 văn bản: Buổi hòa nhạc diễn ra Thứ Sáu 24/10; bà ghé Phòng vé chiều Thứ Ba 21/10 (trước 72 tiếng > 48 tiếng!) để đổi ghế trong cùng hạng vé (\"in the same tier\") → Theo Doc 1 được miễn hoàn toàn phí xử lý (\"no handling fee\")!",
+      "evidenceQuote": "Doc 1: up to 48 hours before showtime ... same price tier at no handling fee | Doc 3: Tuesday afternoon (Oct 21 -> 72 hrs before Fri Oct 24), same tier",
+      "trapNoteVi": "Kiểm tra đủ 2 điều kiện Doc 1: (1) Thứ Ba → Thứ Sáu là 72 giờ > 48 giờ; (2) Cùng hạng giá (\"same tier\") → hoàn toàn MIỄN PHÍ!"
+    }
+  }
+}

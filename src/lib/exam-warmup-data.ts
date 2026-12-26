@@ -1037,6 +1037,336 @@ export const TOEIC_750_T1_RC_WARMUP: ExamWarmupBundle = {
   ],
 };
 
+export const TOEIC_850_T1_LC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'M&A · Thẩm định & Quản trị Cấp cao',
+    'Chuỗi lạnh Dược phẩm & Hàng hải',
+    'Bán dẫn · Tài chính & Kiểm toán',
+    'Triển lãm Quốc tế & Điều phối Hàng không',
+  ],
+  grammarTags: [
+    'Tranh kiến trúc không người & từ C1 lumber/upholstered/span (Part 1)',
+    'Bẫy đa nghĩa sát thủ minutes/scale/pitch/table/quarters/issue (Part 2)',
+    'Thành ngữ C1 (Say no more, That’s all we need, dodge a bullet) & Lọc bảng 2 tiêu chí (Part 3–4)',
+  ],
+  vocabHighlights: [
+    {
+      word: 'take the minutes',
+      phonetic: '/teɪk ðə ˈmɪnɪts/',
+      meaning: 'ghi chép biên bản cuộc họp (bẫy đa nghĩa với "phút")',
+      example: 'Who took the minutes during yesterday’s steering committee?',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'table a discussion',
+      phonetic: '/ˈteɪbl ə dɪˈskʌʃn/',
+      meaning: 'tạm gác lại / hoãn cuộc thảo luận sang dịp sau',
+      example: 'Could we table the warehouse discussion until our director returns?',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'scale back',
+      phonetic: '/skeɪl bæk/',
+      meaning: 'thu hẹp quy mô, cắt giảm chi tiêu/sản lượng',
+      example: 'Should we scale back the autumn print ad spend?',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'caveat',
+      phonetic: '/ˈkæviæt/',
+      meaning: 'điểm lưu ý quan trọng, điều khoản rủi ro cần cảnh báo',
+      example: 'The one caveat is a change-of-control clause in the mill contract.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'stipulation',
+      phonetic: '/ˌstɪpjʊˈleɪʃn/',
+      meaning: 'điều kiện ràng buộc bắt buộc trong thỏa thuận/hợp đồng',
+      example: 'One stipulation from our conservation committee limits lighting to 50 lux.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'churn rate',
+      phonetic: '/tʃɜːrn reɪt/',
+      meaning: 'tỷ lệ khách hàng hủy gói / rời bỏ dịch vụ',
+      example: 'Our subscription churn rate edged up by two points this quarter.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'offset',
+      phonetic: '/ˌɒfˈset/',
+      meaning: 'bù đắp, cân bằng lại khoản giảm/tổn thất',
+      example: 'Retaining at-risk accounts more than offsets any downgrade revenue.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'lapse',
+      phonetic: '/læps/',
+      meaning: 'hết hạn, hết hiệu lực (hợp đồng, điều khoản độc quyền)',
+      example: 'When does the exclusivity clause in our European agreement lapse?',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'dodge a bullet',
+      phonetic: '/dɒdʒ ə ˈbʊlɪt/',
+      meaning: 'thoát nạn trong gang tấc / may né được sai lầm tốn kém',
+      example: 'Catching that height rule early—we really dodged a bullet there!',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'say no more',
+      phonetic: '/seɪ noʊ mɔːr/',
+      meaning: 'không cần nói thêm nữa, tôi hiểu rõ ngay rồi',
+      example: 'The button blends in at the bottom. — Say no more, let’s A/B test it.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'margin contraction',
+      phonetic: '/ˈmɑːrdʒɪn kənˈtrækʃn/',
+      meaning: 'sự thu hẹp / sụt giảm biên lợi nhuận',
+      example: 'Only one division experienced a margin contraction in Q3.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'intermodal',
+      phonetic: '/ˌɪntərˈmoʊdl/',
+      meaning: 'vận tải đa phương thức (chuyển container tàu biển ↔ tàu hỏa)',
+      example: 'Gantry cranes transfer intermodal containers directly onto freight trains.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'raise red flags',
+      phonetic: '/reɪz red flæɡz/',
+      meaning: 'làm dấy lên dấu hiệu cảnh báo đáng ngờ/rủi ro',
+      example: 'Their maintenance references raised several red flags.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'upholstered',
+      phonetic: '/ʌpˈhoʊlstərd/',
+      meaning: 'được bọc nệm vải/da (ghế khán phòng, ghế sofa)',
+      example: 'Rows of upholstered seats are arranged in an empty auditorium.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'travel_hotel',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-850-p2-polysemy',
+      title: 'Part 2 mức 850–990: Bẫy từ đa nghĩa thương mại 2 tầng',
+      pattern: 'minutes (biên bản ≠ phút) · table (hoãn ≠ bàn ăn) · pitch (gọi vốn ≠ sân bóng) · quarters (quý ≠ đồng xu)',
+      trapVi: 'Ở tốc độ +6%, hễ câu trả lời lặp lại nghĩa đời thường của từ trong câu hỏi (VD: "forty-five minutes", "corner table") → 100% là bẫy!',
+      example: 'Who took the minutes? → Clara’s intern drafted them and sent them out.',
+    },
+    {
+      id: 'toeic-850-p34-sarcasm',
+      title: 'Part 3–4: Nhận diện Sắc thái Mỉa mai & Thành ngữ Điều hành',
+      pattern: '"That’s all we need!" (bực bội vì thêm sự cố) · "Say no more" (hiểu ngay) · "dodge a bullet" (né rủi ro lớn)',
+      trapVi: 'Đừng bao giờ dịch nghĩa đen! "That’s all we need" ở giọng bực dọc mang nghĩa "Đúng là họa vô đơn chí", KHÔNG phải "Đã đủ đồ dùng rồi"!',
+      example: 'Freight elevator repair during recording → "Oh, that’s all we need!" (frustrated by new disruption).',
+    },
+    {
+      id: 'toeic-850-p34-dualfilter',
+      title: 'Part 3–4 Bảng biểu nâng cao: Lọc 2 điều kiện đồng thời',
+      pattern: 'Defect Rate ≤ 1% VÀ Unit Cost ≤ $40 → Kiểm tra cùng lúc 2 cột để loại sạch đối thủ!',
+      trapVi: 'Với bảng tài chính (Q95), nghe cụm "margin contraction" (= giảm so với năm ngoái) rồi so từng hàng Last Year vs. This Year!',
+      example: 'Urban Business Hotels: 19.5% → 16.0% (duy nhất bị thu hẹp biên lợi nhuận).',
+    },
+  ],
+};
+
+export const TOEIC_850_T1_RC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'Tài chính Doanh nghiệp & Kiểm toán CAM',
+    'Chuỗi cung ứng & Cước Lưu bãi Cảng biển',
+    'Tín chỉ Carbon & Báo cáo ESG',
+    'Sở hữu Trí tuệ & Hợp đồng Pháp lý',
+  ],
+  grammarTags: [
+    'Trọn bộ Đảo ngữ C1: Had S V3 · Were S to V · Not until · Little did · Only after',
+    'Giả định thức (imperative that S + V-bare) · Prep + which (by which) · Whichever',
+    'Cụm pháp lý (contingent upon, commensurate with, preclude from, irrespective of) & Toán 3 văn bản lọc chi phí loại trừ',
+  ],
+  vocabHighlights: [
+    {
+      word: 'contingent upon',
+      phonetic: '/kənˈtɪndʒənt əˈpɒn/',
+      meaning: 'tùy thuộc điều kiện tiên quyết vào (= dependent on)',
+      example: 'Grant disbursement is strictly contingent upon passing an audit.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'commensurate with',
+      phonetic: '/kəˈmenʃərət wɪð/',
+      meaning: 'tương xứng với (năng lực, kinh nghiệm, bằng cấp)',
+      example: 'We offer a salary package commensurate with your credentials.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'preclude',
+      phonetic: '/prɪˈkluːd/',
+      meaning: 'loại trừ, ngăn cấm không cho ai làm gì (preclude O from V-ing)',
+      example: 'The code precludes contractors with citations from bidding.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'corroborate',
+      phonetic: '/kəˈrɒbəreɪt/',
+      meaning: 'xác thực, chứng thực bằng chứng độc lập (kiểm toán, điều tra)',
+      example: 'Forensic accountants were hired to corroborate the expense figures.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'alleviate',
+      phonetic: '/əˈliːvieɪt/',
+      meaning: 'làm giảm nhẹ, xoa dịu (tắc nghẽn, áp lực chi phí)',
+      example: 'The automated hub will alleviate seasonal delivery congestion.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'stringent',
+      phonetic: '/ˈstrɪndʒənt/',
+      meaning: 'nghiêm ngặt, khắt khe (quy chuẩn phát thải, luật lệ)',
+      example: 'The agency imposed more stringent emissions limits on vessels.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'unprecedented',
+      phonetic: '/ʌnˈpresɪdentɪd/',
+      meaning: 'chưa từng có tiền lệ (nhu cầu tăng kỷ lục)',
+      example: 'Having experienced unprecedented demand, the plant added a third shift.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'irrespective of',
+      phonetic: '/ˌɪrɪˈspektɪv əv/',
+      meaning: 'bất kể, không phân biệt (= regardless of)',
+      example: 'The statute applies uniformly irrespective of headquarters location.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'phase out',
+      phonetic: '/feɪz aʊt/',
+      meaning: 'loại bỏ dần theo lộ trình (công nghệ/thiết bị cũ)',
+      example: 'The agency decided to phase out magnetic-stripe ticket readers.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'legally binding',
+      phonetic: '/ˈliːɡəli ˈbaɪndɪŋ/',
+      meaning: 'có giá trị ràng buộc về mặt pháp lý',
+      example: 'Verbal promises are not legally binding without a signed addendum.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'insulate against',
+      phonetic: '/ˈɪnsjʊleɪt əˈɡenst/',
+      meaning: 'bảo vệ, che chắn khỏi (cú sốc chuỗi cung ứng, biến động giá)',
+      example: 'Dual-sourcing insulates our supply chain against external shocks.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'reconcile',
+      phonetic: '/ˈrekənsaɪl/',
+      meaning: 'đối chiếu, đối soát số liệu sổ sách/hóa đơn',
+      example: 'Subcontractor invoices must be reconciled against signed manifests.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'demurrage',
+      phonetic: '/dɪˈmʌrɪdʒ/',
+      meaning: 'phí lưu container quá hạn miễn phí tại cảng biển',
+      example: 'Containers remaining past free time incur daily demurrage charges.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'pro-rata',
+      phonetic: '/ˌproʊ ˈrɑːtə/',
+      meaning: 'theo tỷ lệ phần trăm tương ứng (phân bổ chi phí tòa nhà)',
+      example: 'Tenant reimburses Landlord for its 15% pro-rata share of CAM costs.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-850-p5-inversions',
+      title: 'Bản đồ 5 công thức Đảo ngữ 900+ ăn trọn điểm Part 5',
+      pattern: 'Had S V3 (Loại 3) · Were S to V (Loại 2) · Little did S V · Not until [Clause] + Aux S V · Only after [Clause] + Aux S V',
+      trapVi: 'Với "Not until" và "Only after", CHỈ đảo trợ động từ ở mệnh đề CHÍNH phía sau, tuyệt đối không đảo ở mệnh đề ngay sau liên từ!',
+      example: 'Only after the board receives clearance will construction funds be released.',
+    },
+    {
+      id: 'toeic-850-p5-prepositions',
+      title: 'Cụm Pháp lý & Giới từ + Đại từ quan hệ (by which)',
+      pattern: 'mechanisms by which + S + V  |  preclude O from V-ing  |  contingent upon  |  commensurate with',
+      trapVi: 'Không bao giờ chọn "that" đứng ngay sau giới từ ("at that" sai 100%) — dùng "by which / in which"!',
+      example: 'The audit outlines three mechanisms by which warehouses can reconcile discrepancies.',
+    },
+    {
+      id: 'toeic-850-p7-audit-math',
+      title: 'Part 7 Đôi & Ba mức 900+: Trừ hạng mục Loại trừ & Áp mức trần',
+      pattern: 'Bước 1: Loại bỏ Ineligible / Excluded costs · Bước 2: Nhân tỷ lệ (% share / matching) · Bước 3: So với tiền đã ứng / trần (Cap)',
+      trapVi: 'VD kinh điển: Tổng CAM $520k trừ $120k mái (excluded) = $400k × 15% = $60k; đã ứng $62k → nộp thừa $2,000 (chứ không phải $18,000)!',
+      example: 'Carbon credits: 1,000t GL-204 ($22k) + 500t GL-308 ($17k) = $39,000 (loại GL-101 vintage cũ & GL-412 sai registry).',
+    },
+  ],
+};
+
 export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
   const curated =
     exam.id === 'toeic-ai-450-t1-lc'
@@ -1051,11 +1381,15 @@ export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
               ? TOEIC_750_T1_LC_WARMUP
               : exam.id === 'toeic-ai-750-t1-rc'
                 ? TOEIC_750_T1_RC_WARMUP
-                : exam.track === 'ielts_academic'
-                  ? IELTS_FALLBACK_WARMUP
-                  : exam.skill === 'listening'
-                    ? TOEIC_450_T1_LC_WARMUP
-                    : TOEIC_450_T1_RC_WARMUP;
+                : exam.id === 'toeic-ai-850-t1-lc'
+                  ? TOEIC_850_T1_LC_WARMUP
+                  : exam.id === 'toeic-ai-850-t1-rc'
+                    ? TOEIC_850_T1_RC_WARMUP
+                    : exam.track === 'ielts_academic'
+                      ? IELTS_FALLBACK_WARMUP
+                      : exam.skill === 'listening'
+                        ? TOEIC_450_T1_LC_WARMUP
+                        : TOEIC_450_T1_RC_WARMUP;
 
   return {
     topicTags:

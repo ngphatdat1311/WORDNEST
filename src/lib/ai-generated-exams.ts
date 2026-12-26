@@ -13,6 +13,8 @@ import {
   TOEIC_600_T1_RC_WARMUP,
   TOEIC_750_T1_LC_WARMUP,
   TOEIC_750_T1_RC_WARMUP,
+  TOEIC_850_T1_LC_WARMUP,
+  TOEIC_850_T1_RC_WARMUP,
 } from './exam-warmup-data.ts';
 
 export interface AiExamLevelMeta {
@@ -199,6 +201,42 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     coverImageUrl: '/exam-covers/toeic-ai-750-t1.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
   },
+  {
+    id: 'toeic-ai-850-t1-lc',
+    track: 'toeic_lr',
+    skill: 'listening',
+    targetLevel: '850-990',
+    bookGroup: 'WordNest TOEIC 850–990 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest TOEIC 850–990 · Bộ 1 — Listening (LC)',
+    subtitle: 'Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 850–990 Xuất sắc C1 (100 câu · 45 phút)',
+    badge: 'WORDNEST · 850–990 LC',
+    durationMin: 45,
+    description:
+      'Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (Xuất sắc C1): tốc độ cao (+6%) với 4 giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, bẫy đa nghĩa 2 tầng Part 2, thành ngữ mỉa mai & M&A Part 3–4, 5 bảng lọc 2 tiêu chí & 100/100 lời giải chi tiết.',
+    latexUrl: '/exams-latex/toeic-ai-850-t1-lc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-850-t1.jpg',
+    audioUrl: '/exam-audio/toeic-ai-850-t1-lc.mp3',
+    transcriptSegmentsUrl: '/exams-transcripts/toeic-ai-850-t1-lc.json',
+    qSpec: { startNum: 1, count: 100, track: 'toeic_lr', skill: 'listening' },
+  },
+  {
+    id: 'toeic-ai-850-t1-rc',
+    track: 'toeic_lr',
+    skill: 'reading',
+    targetLevel: '850-990',
+    bookGroup: 'WordNest TOEIC 850–990 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest TOEIC 850–990 · Bộ 1 — Reading (RC)',
+    subtitle: 'Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 850–990 Xuất sắc C1 (100 câu · 75 phút)',
+    badge: 'WORDNEST · 850–990 RC',
+    durationMin: 75,
+    description:
+      'Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (Xuất sắc C1): 5 dạng đảo ngữ & thuật ngữ pháp lý–kiểm toán, 4 đoạn Part 6, 15 bộ Part 7 tính kiểm toán CAM, cước lưu bãi & tín chỉ carbon + 100/100 lời giải chi tiết.',
+    latexUrl: '/exams-latex/toeic-ai-850-t1-rc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-850-t1.jpg',
+    qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
+  },
 ];
 
 const WARMUP_BY_EXAM_ID = {
@@ -208,6 +246,8 @@ const WARMUP_BY_EXAM_ID = {
   'toeic-ai-600-t1-rc': TOEIC_600_T1_RC_WARMUP,
   'toeic-ai-750-t1-lc': TOEIC_750_T1_LC_WARMUP,
   'toeic-ai-750-t1-rc': TOEIC_750_T1_RC_WARMUP,
+  'toeic-ai-850-t1-lc': TOEIC_850_T1_LC_WARMUP,
+  'toeic-ai-850-t1-rc': TOEIC_850_T1_RC_WARMUP,
 } as const;
 
 export function buildAiGeneratedExams(
