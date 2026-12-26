@@ -127,7 +127,7 @@ export function PricingInteractive() {
                   key={opt.id}
                   type="button"
                   onClick={() => setProCycle(opt.id)}
-                  className="relative px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                  className="relative px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                   style={{ color: active ? '#FFFFFF' : 'var(--text2)' }}
                 >
                   {active && (
@@ -241,7 +241,7 @@ export function PricingInteractive() {
                     type="button"
                     data-testid={`pricing-cta-${plan.id}`}
                     onClick={plan.checkoutAction}
-                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
+                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
                     style={{
                       backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
                       borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
@@ -259,7 +259,7 @@ export function PricingInteractive() {
                   <Link
                     href={plan.href}
                     data-testid={`pricing-cta-${plan.id}`}
-                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
+                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
                     style={{
                       backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
                       borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',

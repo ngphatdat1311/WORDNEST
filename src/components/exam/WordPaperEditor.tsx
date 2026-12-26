@@ -1020,6 +1020,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const [instantHighlight, setInstantHighlight] = useState(false);
   const [showCommentsPanel, setShowCommentsPanel] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [mobileToolsExpanded, setMobileToolsExpanded] = useState(false);
 
   // Floating Word mini-toolbar anchored smartly inside viewport (never clipped by scroll/header)
   const [floatMenu, setFloatMenu] = useState<{
@@ -1386,13 +1387,16 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
       className="flex flex-col h-full rounded-2xl border overflow-hidden"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      {/* ═══ COMPACT PAPER FORMATTING BAR ═══ */}
+      {/* ═══ COMPACT PAPER FORMATTING BAR (collapsed behind "Công cụ" toggle on Mobile < md for max reading space) ═══ */}
       <div
-        className="px-3 py-1.5 border-b flex items-center justify-between gap-2 flex-wrap shrink-0"
+        data-testid="paper-formatting-bar"
+        className={`${
+          mobileToolsExpanded ? 'flex' : 'hidden md:flex'
+        } px-3 py-1.5 border-b items-center justify-between gap-2 overflow-x-auto no-scrollbar md:flex-wrap shrink-0`}
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
         {/* Left: Highlight / Bold / Underline / Strike / Undo */}
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex items-center gap-1 shrink-0 md:flex-wrap">
           {isCustomPdf && onRequestAiTypeset && (
             <button
               type="button"
@@ -1527,7 +1531,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         </div>
 
         {/* Right: Font Size A-/A+ & LaTeX Source */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setFontSize((s) => Math.max(13, s - 1))}
@@ -1554,48 +1558,73 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         </div>
       </div>
 
-      {/* Optional Part-by-Part Practice Filter (shown cleanly when exam has 2+ Parts) */}
-      {partSections.length >= 2 && (
-        <div
-          data-testid="part-filter-bar"
-          className="px-3 py-1.5 border-b flex items-center gap-1.5 overflow-x-auto shrink-0"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+      {/* Unified Mobile Tools Toggle + Horizontal Part-by-Part Practice Filter (zero right-edge clipping) */}
+      <div
+        data-testid="part-filter-bar"
+        className={`${
+          partSections.length >= 2 ? 'flex' : 'flex md:hidden'
+        } px-2.5 sm:px-3 py-1.5 border-b items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0`}
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+      >
+        <button
+          type="button"
+          data-testid="mobile-paper-tools-toggle"
+          onClick={() => setMobileToolsExpanded((v) => !v)}
+          aria-expanded={mobileToolsExpanded}
+          className="md:hidden inline-flex items-center gap-1 px-2.5 min-h-[34px] py-1 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
+          style={{
+            backgroundColor: mobileToolsExpanded || instantHighlight ? 'var(--accent-soft)' : 'var(--bg)',
+            borderColor: mobileToolsExpanded || instantHighlight ? 'var(--accent)' : 'var(--border)',
+            color: mobileToolsExpanded || instantHighlight ? 'var(--accent-text)' : 'var(--text2)',
+          }}
         >
-          <span className="text-[10.5px] font-semibold shrink-0 mr-0.5" style={{ color: 'var(--text3)' }}>
-            Luyện từng phần:
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedPartIdx('all')}
-            className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--bg)',
-              borderColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--border)',
-              color: effectivePartIdx === 'all' ? '#fff' : 'var(--text2)',
-            }}
-          >
-            Toàn đề
-          </button>
-          {partSections.map((sec) => {
-            const active = effectivePartIdx === sec.idx;
-            return (
-              <button
-                key={sec.idx}
-                type="button"
-                onClick={() => setSelectedPartIdx(sec.idx)}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? 'var(--accent-text)' : 'var(--text2)',
-                }}
-              >
-                {sec.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+          <Highlighter className="w-3.5 h-3.5 shrink-0" />
+          <span>Công cụ</span>
+        </button>
+
+        {partSections.length >= 2 && (
+          <>
+            <span
+              className="hidden md:inline text-[10.5px] font-semibold shrink-0 mr-0.5"
+              style={{ color: 'var(--text3)' }}
+            >
+              Luyện từng phần:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedPartIdx('all')}
+              className="px-2.5 min-h-[34px] md:min-h-0 py-1 md:py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+              style={{
+                backgroundColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--bg)',
+                borderColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--border)',
+                color: effectivePartIdx === 'all' ? '#fff' : 'var(--text2)',
+              }}
+            >
+              Toàn đề
+            </button>
+            {partSections.map((sec) => {
+              const active = effectivePartIdx === sec.idx;
+              return (
+                <button
+                  key={sec.idx}
+                  type="button"
+                  onClick={() => setSelectedPartIdx(sec.idx)}
+                  className="px-2.5 min-h-[34px] md:min-h-0 py-1 md:py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
+            {/* Trailing spacer prevents right-edge clipping of the last pill (e.g. PART 4) when scrolled */}
+            <span className="w-3 shrink-0" aria-hidden="true" />
+          </>
+        )}
+      </div>
 
       {/* TOEIC / IELTS Listening Audio Player Bar */}
       {interactiveExam?.isListening && (

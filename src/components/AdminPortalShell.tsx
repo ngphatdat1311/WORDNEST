@@ -316,7 +316,7 @@ export function AdminPortalShell({
       items: [
         {
           id: 'ai_keys',
-          label: 'Khóa Gemini dùng chung',
+          label: 'Khóa Gemini chung',
           icon: KeyRound,
           badge: String(aiKeys.length),
         },
@@ -431,9 +431,9 @@ export function AdminPortalShell({
                         fontWeight: active ? 600 : 500,
                       }}
                     >
-                      <span className="flex items-center gap-2.5 truncate">
+                      <span className="flex items-center gap-2.5 min-w-0 text-left">
                         <Icon className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{item.label}</span>
+                        <span className="whitespace-normal leading-tight">{item.label}</span>
                       </span>
                       {item.badge !== undefined && (
                         <span

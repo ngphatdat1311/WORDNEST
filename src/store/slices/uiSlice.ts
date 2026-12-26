@@ -6,13 +6,23 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 export const createUiSlice: WordNestSliceCreator<UiSlice> = (set, get) => ({
   activeTab: 'home',
   activeDictationLessonId: null,
+  examStudioActive: false,
   theme: 'light',
   activePlanTier: 'free',
   toast: null,
 
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  setActiveTab: (tab) =>
+    set((s) => ({
+      activeTab: tab,
+      examStudioActive: tab === 'exam' ? s.examStudioActive : false,
+    })),
+  setExamStudioActive: (active) => set({ examStudioActive: active }),
   openDictationLesson: (lessonId) =>
-    set({ activeDictationLessonId: lessonId, activeTab: 'dictation' }),
+    set({
+      activeDictationLessonId: lessonId,
+      activeTab: 'dictation',
+      examStudioActive: false,
+    }),
 
   toggleTheme: () => {
     const next = get().theme === 'light' ? 'dark' : 'light';

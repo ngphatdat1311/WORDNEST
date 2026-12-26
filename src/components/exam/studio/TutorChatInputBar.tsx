@@ -431,7 +431,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
       className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
       style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
     >
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x pr-6 pb-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {activeReplyChips.slice(0, 3).map((chip) => (
           <button
             key={chip}
@@ -439,7 +439,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             data-testid="tutor-quick-prompt-chip"
             disabled={thinking}
             onClick={() => onSendMessage(chip)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] rounded-xl border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer whitespace-normal text-left leading-snug"
             style={{
               borderColor: 'var(--border)',
               backgroundColor: 'var(--card)',
@@ -479,7 +479,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         <button
           type="button"
           onClick={() => void handleVoiceMicInput()}
-          className="inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
           style={{
             borderColor: listeningMic ? '#DC2626' : 'var(--border)',
             backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
@@ -500,7 +500,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           value={chatInput}
           onChange={(e) => setChatInput(e.target.value)}
           placeholder={`Hỏi Cô My về câu ${questionNumber}...`}
-          className="flex-1 h-9 px-3 rounded-xl border text-xs outline-none"
+          className="flex-1 h-10 sm:h-9 px-3 rounded-xl border text-xs outline-none"
           style={{
             borderColor: 'var(--border)',
             backgroundColor: 'var(--card)',
@@ -511,7 +511,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <button
             type="button"
             onClick={onStopThinking}
-            className="h-9 w-9 rounded-xl border shrink-0 inline-flex items-center justify-center cursor-pointer hover:opacity-85"
+            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl border shrink-0 inline-flex items-center justify-center cursor-pointer hover:opacity-85"
             style={{
               borderColor: 'var(--border)',
               backgroundColor: 'var(--card)',
@@ -526,7 +526,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <button
             type="submit"
             disabled={!chatInput.trim()}
-            className="h-9 w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
+            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
             style={{ backgroundColor: accentColor }}
             aria-label="Gửi tin nhắn"
           >

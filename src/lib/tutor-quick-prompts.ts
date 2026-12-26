@@ -11,39 +11,39 @@ export interface QuickPromptContext {
 
 const PART_QUICK_PROMPTS: Record<ToeicPartId, readonly [string, string, string]> = {
   part1: [
-    'Soi hành động chính trong tranh giúp em',
-    'Câu này có bẫy tranh không người không Cô?',
-    'Dịch nhanh 4 câu mô tả A–D',
+    'Soi hành động chính trong tranh',
+    'Bẫy tranh không người?',
+    'Dịch nhanh 4 câu A–D',
   ],
   part2: [
-    'Câu này có bẫy đồng âm gì không Cô?',
-    'Vì sao đáp án trả lời gián tiếp lại đúng?',
-    'Dịch nhanh câu hỏi & 3 phương án giúp em',
+    'Soi bẫy đồng âm câu này',
+    'Vì sao đáp án gián tiếp đúng?',
+    'Dịch câu hỏi & 3 đáp án',
   ],
   part3: [
-    'Chỉ câu chứng cứ trong đoạn hội thoại',
-    'Bẫy paraphrase ở câu này là gì Cô?',
-    'Tóm tắt nhanh ngữ cảnh hội thoại này',
+    'Chỉ câu chứng cứ hội thoại',
+    'Bẫy paraphrase câu này?',
+    'Tóm tắt nhanh hội thoại',
   ],
   part4: [
-    'Tóm tắt ý chính bài nói này giúp em',
-    'Chỉ đúng câu chứa đáp án trong bài nói',
-    'Vì sao các phương án còn lại bị loại?',
+    'Tóm tắt ý chính bài nói',
+    'Chỉ câu chứa đáp án bài nói',
+    'Vì sao 3 phương án kia sai?',
   ],
   part5: [
-    'Nhắc công thức ngữ pháp câu này',
-    'Soi bẫy từ loại / giới từ câu này giúp em',
-    'Phân tích nhanh cả 4 đáp án A–D',
+    'Nhắc công thức ngữ pháp',
+    'Soi bẫy từ loại / giới từ',
+    'Phân tích 4 đáp án A–D',
   ],
   part6: [
-    'Mạch liên kết câu trước–sau ở đây là gì?',
-    'Dịch nhanh đoạn văn chứa chỗ trống này',
-    'Phân tích bẫy từ nối / chèn câu',
+    'Mạch liên kết câu trước–sau',
+    'Dịch đoạn chứa chỗ trống',
+    'Soi bẫy từ nối / chèn câu',
   ],
   part7: [
-    'Dịch nhanh đoạn chứng cứ giúp em',
-    'Chỉ cách đối chiếu thông tin chéo câu này',
-    'Vì sao 3 phương án còn lại sai chi tiết?',
+    'Dịch đoạn chứng cứ',
+    'Cách đối chiếu thông tin chéo',
+    'Vì sao 3 đáp án kia sai?',
   ],
 };
 

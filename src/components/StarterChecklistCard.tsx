@@ -168,7 +168,7 @@ export function StarterChecklistCard() {
             onClick={() => setDismissed(true)}
             aria-label="Ẩn bảng 5 bước làm quen"
             title="Ẩn khung này"
-            className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer"
+            className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-xl border flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',

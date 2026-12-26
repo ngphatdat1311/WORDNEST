@@ -41,11 +41,13 @@ export interface ToastState {
 export interface UiSlice {
   activeTab: NavTab;
   activeDictationLessonId: string | null;
+  examStudioActive: boolean;
   theme: 'light' | 'dark';
   activePlanTier: EffectivePlanTier;
   toast: ToastState | null;
 
   setActiveTab: (tab: NavTab) => void;
+  setExamStudioActive: (active: boolean) => void;
   openDictationLesson: (lessonId: string | null) => void;
   toggleTheme: () => void;
   setTheme: (theme: 'light' | 'dark') => void;

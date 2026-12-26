@@ -402,7 +402,7 @@ export function MobileTopHeader({
 }: MobileTopHeaderProps) {
   return (
     <header
-      className="lg:hidden sticky top-0 z-30 h-14 px-4 border-b flex items-center justify-between backdrop-blur-md"
+      className="lg:hidden sticky top-0 z-30 h-14 px-3 sm:px-4 border-b flex items-center justify-between gap-2 backdrop-blur-md"
       style={{
         backgroundColor: 'color-mix(in srgb, var(--card) 92%, transparent)',
         borderColor: 'var(--border)',
@@ -411,23 +411,23 @@ export function MobileTopHeader({
       <button
         type="button"
         onClick={onSelectHome}
-        className="flex items-center gap-2.5 cursor-pointer"
+        className="flex items-center gap-2 min-h-[40px] cursor-pointer shrink-0"
       >
         <WordNestLogo size={30} />
         <span
-          className="font-serif-display font-semibold text-lg"
+          className="font-serif-display font-semibold text-base sm:text-lg"
           style={{ color: 'var(--accent-text)' }}
         >
           WordNest
         </span>
       </button>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {currentUser.role === 'admin' && (
           <button
             type="button"
             onClick={onBackToAdmin}
-            className="px-2.5 h-8 rounded-xl text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="px-2.5 min-h-[40px] h-10 rounded-xl text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--accent)' }}
             aria-label="Quay lại Cổng Admin"
           >
@@ -439,7 +439,7 @@ export function MobileTopHeader({
           <button
             type="button"
             onClick={onOpenUpdateModal}
-            className="px-2 py-1 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 min-h-[40px] rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer"
             style={{
               backgroundColor: 'var(--green-soft)',
               borderColor: 'var(--green-border)',
@@ -456,7 +456,7 @@ export function MobileTopHeader({
           type="button"
           data-testid="mobile-quick-help-btn"
           onClick={onOpenQuickHelp}
-          className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--bg2)',
             borderColor: 'var(--border)',
@@ -471,7 +471,7 @@ export function MobileTopHeader({
         <button
           type="button"
           onClick={onOpenPalette}
-          className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--bg2)',
             borderColor: 'var(--border)',
@@ -484,7 +484,7 @@ export function MobileTopHeader({
 
         {activeTab !== 'home' && (
           <div
-            className="inline-flex items-center gap-1 px-2.5 h-9 rounded-full text-xs font-semibold border"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 h-10 rounded-full text-xs font-semibold border shrink-0"
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
@@ -500,7 +500,7 @@ export function MobileTopHeader({
           type="button"
           data-testid="mobile-account-profile-btn"
           onClick={onOpenAccountModal}
-          className="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--accent-soft)',
             borderColor: 'var(--border2)',
@@ -518,7 +518,7 @@ export function MobileTopHeader({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--bg2)',
             borderColor: 'var(--border)',

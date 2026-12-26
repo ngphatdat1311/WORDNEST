@@ -244,7 +244,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm tra cú pháp toàn bộ file JS trong `electron/` & `extension/`.
 
 ### Đợt Fix 23/30 — Sửa Triệt Để UI Responsive Mobile (390px), Modal Portal, Tap Targets & Contrast WCAG
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `419/419` tests PASS — `createPortal` cho Billing/Account modals, `--wood: #7A4F2B` đạt WCAG AA 6.20:1 trên `--bg` & 5.95:1 trên `--wood-soft`, ẩn `MobileBottomNav` + fix `flexBasis` Mobile trong `ExamStudio`, tap targets >= 40–44px, sửa 4 lỗi cắt chữ `T2-06`)*
 - **Mã lỗi đóng:** `T2-02`, `T2-03`, `T2-04`, `T2-05`, `T2-06`
 - **File dự kiến sửa:** `src/components/BillingCheckoutModal.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/exam/InlineAnswerDock.tsx`, `src/components/AppShell.tsx`, `src/components/marketing/MarketingChrome.tsx`, `src/components/marketing/PricingInteractive.tsx`, `src/components/LoginGate.tsx`, `src/app/globals.css`
 - **Nội dung chính:**

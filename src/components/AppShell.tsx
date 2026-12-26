@@ -92,6 +92,7 @@ const VOCAB_TABS: NavTab[] = ['flashcard', 'wordlist', 'quiz', 'spelling', 'game
 export function AppShell() {
   const activeTab = useWordNestStore((s) => s.activeTab);
   const activeDictationLessonId = useWordNestStore((s) => s.activeDictationLessonId);
+  const examStudioActive = useWordNestStore((s) => s.examStudioActive);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const theme = useWordNestStore((s) => s.theme);
   const toggleTheme = useWordNestStore((s) => s.toggleTheme);
@@ -214,6 +215,7 @@ export function AppShell() {
       (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
   const isVocabTab = VOCAB_TABS.includes(activeTab);
+  const hideMobileBottomNav = activeTab === 'exam' && examStudioActive;
 
   // Streamlined 5-item primary navigation (zero clutter on both Desktop & Mobile)
   const primaryNavItems: PrimaryNavItem[] = [
@@ -391,7 +393,11 @@ export function AppShell() {
         />
 
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
-        <main className="flex-1 min-w-0 lg:pl-64 pb-24 lg:pb-12">
+        <main
+          className={`flex-1 min-w-0 lg:pl-64 ${
+            hideMobileBottomNav ? 'pb-0 lg:pb-12' : 'pb-24 lg:pb-12'
+          }`}
+        >
           <div
             className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
               activeTab === 'dictation' ||
@@ -550,7 +556,9 @@ export function AppShell() {
         )}
 
         {/* ═══ MOBILE FIXED BOTTOM NAVIGATION BAR (< lg) ═══ */}
-        <MobileBottomNav primaryNavItems={primaryNavItems} onSelectTab={setActiveTab} />
+        {!hideMobileBottomNav && (
+          <MobileBottomNav primaryNavItems={primaryNavItems} onSelectTab={setActiveTab} />
+        )}
 
         {/* ═══ IN-APP UPDATE & WHAT'S NEW MODAL ═══ */}
         <ErrorBoundary
@@ -571,7 +579,9 @@ export function AppShell() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-50 px-4 lg:px-0 w-max max-w-[92vw] lg:max-w-md pointer-events-none"
+            className={`fixed ${
+              hideMobileBottomNav ? 'bottom-4' : 'bottom-20'
+            } lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-50 px-4 lg:px-0 w-max max-w-[92vw] lg:max-w-md pointer-events-none`}
           >
             <div
               className="pointer-events-auto rounded-2xl px-4 py-2.5 shadow-xl border flex items-center gap-2.5 text-xs sm:text-sm font-medium"

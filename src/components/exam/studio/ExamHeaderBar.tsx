@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   PanelLeft,
   PanelLeftClose,
   Save,
@@ -64,172 +65,269 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   onOpenSettings,
   onSubmitExam,
 }: ExamHeaderBarProps) {
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+
   return (
     <div
-      className="rounded-2xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0"
+      data-testid="exam-header-bar"
+      className="rounded-2xl border px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1.5 shrink-0"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-        <button
-          type="button"
-          onClick={() => {
-            if (document.fullscreenElement) {
-              document.exitFullscreen().catch(() => {});
-            }
-            onBack();
-          }}
-          className="w-8 h-8 rounded-xl border inline-flex items-center justify-center hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-          aria-label="Quay lại danh sách đề"
-          title="Quay lại kho đề"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <span
-          className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden sm:inline-block"
-          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-        >
-          {badge}
-        </span>
-        <h1 className="font-semibold text-xs sm:text-sm truncate" title={title}>
-          {title}
-        </h1>
-      </div>
-
-      <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap justify-end w-full sm:w-auto shrink-0">
-        {/* Compact segmented LaTeX / PDF switch directly in Top Bar */}
-        {hasPdfSource && (
-          <div
-            className="inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            role="group"
-            aria-label="Chế độ hiển thị đề"
-          >
-            <button
-              type="button"
-              onClick={() => onSetPaperMode('word')}
-              className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-              style={{
-                backgroundColor: paperMode === 'word' ? 'var(--accent)' : 'transparent',
-                color: paperMode === 'word' ? '#fff' : 'var(--text2)',
-              }}
-            >
-              LaTeX
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetPaperMode('pdf')}
-              className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-              style={{
-                backgroundColor: paperMode === 'pdf' ? 'var(--accent)' : 'transparent',
-                color: paperMode === 'pdf' ? '#fff' : 'var(--text2)',
-              }}
-            >
-              PDF
-            </button>
-          </div>
-        )}
-
-        {mode !== 'review' && answeredCount > 0 && (
-          <span
-            data-testid="exam-draft-saved-pill"
-            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold"
-            style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
-            title="Bài làm được tự động lưu sau mỗi câu chọn — lỡ tải lại trang hay mất mạng vẫn giữ nguyên"
-          >
-            <Save className="w-3 h-3" />
-            Đã tự lưu nháp
-          </span>
-        )}
-
-        <ExamCountdownTimer
-          key={timerResetKey}
-          durationSec={timerSeedSec}
-          mode={mode}
-          onTimeUp={onAutoSubmitOnTimeUp}
-          onTickSec={onTimerTickSec}
-        />
-
-        <button
-          type="button"
-          data-testid="btn-studio-warmup"
-          onClick={onOpenWarmup}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer"
-          style={{
-            borderColor: 'var(--accent)',
-            backgroundColor: 'var(--accent-soft)',
-            color: 'var(--accent-text)',
-          }}
-          title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào FSRS v5)"
-        >
-          <BookOpen className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden md:inline">Ôn từ vựng</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleExpandedWorkspace}
-          className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
-          style={{
-            borderColor: expandedWorkspace ? 'var(--accent)' : 'var(--border)',
-            backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'var(--bg)',
-            color: expandedWorkspace ? 'var(--accent)' : 'var(--text2)',
-          }}
-          title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
-          aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
-        >
-          {expandedWorkspace ? (
-            <PanelLeft className="w-4 h-4" />
-          ) : (
-            <PanelLeftClose className="w-4 h-4" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          className="hidden sm:inline-flex items-center justify-center p-1.5 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
-          style={{
-            borderColor: isFullscreen ? 'var(--accent)' : 'var(--border)',
-            backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'var(--bg)',
-            color: isFullscreen ? 'var(--accent)' : 'var(--text2)',
-          }}
-          title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
-          aria-label="Toàn màn hình"
-        >
-          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="p-1.5 rounded-xl border hover:opacity-80 transition-opacity cursor-pointer"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-          title="Cài đặt Cô My"
-          aria-label="Cài đặt Cô My"
-        >
-          <Settings2 className="w-4 h-4" />
-        </button>
-
-        {mode !== 'review' ? (
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <button
             type="button"
-            onClick={onSubmitExam}
-            className="px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'var(--accent)' }}
+            onClick={() => {
+              if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+              }
+              onBack();
+            }}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-9 sm:h-9 sm:min-w-0 sm:min-h-0 rounded-xl border inline-flex items-center justify-center hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+            aria-label="Quay lại danh sách đề"
+            title="Quay lại kho đề"
           >
-            <span className="sm:hidden">Nộp ({answeredCount}/{totalQuestions})</span>
-            <span className="hidden sm:inline">Nộp bài ({answeredCount}/{totalQuestions})</span>
+            <ArrowLeft className="w-4 h-4" />
           </button>
-        ) : (
           <span
-            className="text-xs font-bold px-3 py-1.5 rounded-xl"
-            style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+            className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden md:inline-block"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
-            {scoreLabel}
+            {badge}
           </span>
-        )}
+          <h1 className="font-semibold text-xs sm:text-sm truncate min-w-0" title={title}>
+            {title}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Compact segmented LaTeX / PDF switch directly in Top Bar (>= sm) */}
+          {hasPdfSource && (
+            <div
+              className="hidden sm:inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              role="group"
+              aria-label="Chế độ hiển thị đề"
+            >
+              <button
+                type="button"
+                onClick={() => onSetPaperMode('word')}
+                className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'word' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'word' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                LaTeX
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetPaperMode('pdf')}
+                className="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'pdf' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'pdf' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                PDF
+              </button>
+            </div>
+          )}
+
+          {mode !== 'review' && answeredCount > 0 && (
+            <span
+              data-testid="exam-draft-saved-pill"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold"
+              style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+              title="Bài làm được tự động lưu sau mỗi câu chọn — lỡ tải lại trang hay mất mạng vẫn giữ nguyên"
+            >
+              <Save className="w-3 h-3" />
+              Đã tự lưu nháp
+            </span>
+          )}
+
+          <ExamCountdownTimer
+            key={timerResetKey}
+            durationSec={timerSeedSec}
+            mode={mode}
+            onTimeUp={onAutoSubmitOnTimeUp}
+            onTickSec={onTimerTickSec}
+          />
+
+          <button
+            type="button"
+            data-testid="btn-studio-warmup"
+            onClick={onOpenWarmup}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 min-h-[36px] py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-text)',
+            }}
+            title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào FSRS v5)"
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden md:inline">Ôn từ vựng</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleExpandedWorkspace}
+            className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              borderColor: expandedWorkspace ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'var(--bg)',
+              color: expandedWorkspace ? 'var(--accent)' : 'var(--text2)',
+            }}
+            title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+            aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+          >
+            {expandedWorkspace ? (
+              <PanelLeft className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              borderColor: isFullscreen ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'var(--bg)',
+              color: isFullscreen ? 'var(--accent)' : 'var(--text2)',
+            }}
+            title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
+            aria-label="Toàn màn hình"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-80 transition-opacity cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+            title="Cài đặt Cô My"
+            aria-label="Cài đặt Cô My"
+          >
+            <Settings2 className="w-4 h-4" />
+          </button>
+
+          {/* Compact Mobile Secondary Tools Toggle (< sm) keeps header 1-row on 390px */}
+          <button
+            type="button"
+            data-testid="exam-header-mobile-tools-toggle"
+            onClick={() => setMobileToolsOpen((v) => !v)}
+            aria-expanded={mobileToolsOpen}
+            aria-label="Mở công cụ phụ phòng thi"
+            title="Công cụ phòng thi (Ôn từ, Cài đặt)"
+            className="sm:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center hover:opacity-85 cursor-pointer shrink-0"
+            style={{
+              borderColor: mobileToolsOpen ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: mobileToolsOpen ? 'var(--accent-soft)' : 'var(--bg)',
+              color: mobileToolsOpen ? 'var(--accent-text)' : 'var(--text2)',
+            }}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+
+          {mode !== 'review' ? (
+            <button
+              type="button"
+              onClick={onSubmitExam}
+              className="min-h-[40px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <span className="sm:hidden">Nộp ({answeredCount}/{totalQuestions})</span>
+              <span className="hidden sm:inline">Nộp bài ({answeredCount}/{totalQuestions})</span>
+            </button>
+          ) : (
+            <span
+              className="min-h-[40px] sm:min-h-[36px] inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl"
+              style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+            >
+              {scoreLabel}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* Collapsible Mobile Secondary Actions Row (< sm) */}
+      {mobileToolsOpen && (
+        <div
+          className="sm:hidden pt-1.5 border-t flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-2"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setMobileToolsOpen(false);
+              onOpenWarmup();
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            Ôn từ vựng
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileToolsOpen(false);
+              onOpenSettings();
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer"
+            style={{
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--bg)',
+              color: 'var(--text2)',
+            }}
+          >
+            <Settings2 className="w-3.5 h-3.5 shrink-0" />
+            Cài đặt Cô My
+          </button>
+
+          {hasPdfSource && (
+            <div
+              className="inline-flex items-center rounded-xl border p-0.5 text-xs font-bold shrink-0"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              role="group"
+              aria-label="Chế độ hiển thị đề"
+            >
+              <button
+                type="button"
+                onClick={() => onSetPaperMode('word')}
+                className="min-h-[36px] px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'word' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'word' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                LaTeX
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetPaperMode('pdf')}
+                className="min-h-[36px] px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: paperMode === 'pdf' ? 'var(--accent)' : 'transparent',
+                  color: paperMode === 'pdf' ? '#fff' : 'var(--text2)',
+                }}
+              >
+                PDF
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 });
@@ -333,7 +431,7 @@ export const ExamLockedGate = React.memo(function ExamLockedGate({
   return (
     <div
       data-testid="exam-studio-locked-gate"
-      className="fixed top-14 bottom-16 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex items-center justify-center p-4"
+      className="fixed top-14 bottom-0 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex items-center justify-center p-4"
       style={{ backgroundColor: 'var(--bg)' }}
     >
       <div

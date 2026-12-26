@@ -158,7 +158,7 @@ export function ForgotPasswordOtpForm({
                   setForgotDevOtp(null);
                 }
               }}
-              placeholder="tenban@gmail.com"
+              placeholder="email@gmail.com"
               className="w-full h-11 pl-10 pr-3 rounded-xl border text-sm outline-none"
               style={{
                 backgroundColor: 'var(--bg)',

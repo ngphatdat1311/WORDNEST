@@ -332,7 +332,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                   e.stopPropagation();
                   onSelectAnswer(qIndex, question, optId);
                 }}
-                className="px-2.5 h-7 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-[0.97]"
+                className="px-3 min-h-[40px] sm:min-h-0 sm:h-8 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-[0.97]"
                 style={{
                   borderColor:
                     isRightOpt || aiCircled
@@ -405,8 +405,8 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                     title="Bấm chọn đáp án · Chuột phải hoặc Shift+Click để gạch loại"
                     className={`${
                       hasFullText
-                        ? 'px-3 py-2 text-left flex items-center gap-2 text-[13px]'
-                        : 'min-w-[40px] h-8 px-3 text-[13px] justify-center inline-flex items-center'
+                        ? 'px-3 py-2 min-h-[44px] sm:min-h-[40px] text-left flex items-center gap-2 text-[13px]'
+                        : 'min-w-[44px] min-h-[40px] sm:min-w-[40px] sm:min-h-[36px] px-3 text-[13px] justify-center inline-flex items-center'
                     } rounded-lg font-medium border transition-all cursor-pointer active:scale-[0.98] ${
                       isStruck ? 'line-through opacity-40' : ''
                     }`}
@@ -474,7 +474,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                   e.stopPropagation();
                   controls.onPlayQuestionAudio?.(question.number);
                 }}
-                className="w-7 h-7 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
                 style={{
                   borderColor: isThisPlaying ? 'var(--accent)' : '#E2E8F0',
                   backgroundColor: isThisPlaying ? 'var(--accent)' : '#FFFFFF',
@@ -510,7 +510,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               e.stopPropagation();
               onToggleFlag(question);
             }}
-            className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-[32px] px-2 py-1 rounded-lg text-[10px] font-semibold hover:opacity-80 cursor-pointer"
             style={{
               color: isFlagged ? '#D97706' : '#6B7280',
               backgroundColor: isFlagged ? 'rgba(245,158,11,0.14)' : 'transparent',
@@ -528,7 +528,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               e.stopPropagation();
               setShowQuickExplanation((v) => !v);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{
               borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
               backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
@@ -551,7 +551,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               e.stopPropagation();
               onAskTeacherQuestion(qIndex, question);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
             title={`Hỏi Cô My giải thích & gạch đề Câu ${question.number}`}
           >
@@ -980,7 +980,7 @@ export function ListeningAudioBar({
     <div
       data-listening-bar="true"
       data-unified-audio="true"
-      className="border-b px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0"
+      className="border-b px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1.5 shrink-0"
       style={{
         borderColor: 'var(--border)',
         backgroundColor: 'var(--blue-soft)',
@@ -1071,200 +1071,209 @@ export function ListeningAudioBar({
         />
       )}
 
-      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
-        <span
-          className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
-          style={{ color: 'var(--blue-text)' }}
-          title={
-            isMergedStream
-              ? `Audio tổng gộp liền mạch (${activeTest.label})`
-              : `Audio đề nghe (${activeTest.label})`
-          }
-        >
-          <Headphones className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">Audio</span>
-        </span>
-
-        {/* Only show Test selector when a book bundles multiple distinct full Tests (never per-question tracks!) */}
-        {unifiedTests.length > 1 && (
-          <select
-            value={safeTestIdx}
-            onChange={(e) => handleSwitchTest(Number(e.target.value))}
-            aria-label="Chọn bài nghe theo Test"
-            className="h-7 max-w-[118px] px-2 rounded-lg border text-[11px] font-semibold outline-none cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0 flex-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 flex-nowrap">
+          <span
+            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
+            style={{ color: 'var(--blue-text)' }}
+            title={
+              isMergedStream
+                ? `Audio tổng gộp liền mạch (${activeTest.label})`
+                : `Audio đề nghe (${activeTest.label})`
+            }
           >
-            {unifiedTests.map((t, i) => (
-              <option key={t.id} value={i}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        )}
+            <Headphones className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Audio</span>
+          </span>
 
-        {/* Unified Single-Timeline Controls */}
-        <div
-          className="flex items-center gap-1.5 flex-1 min-w-[210px] max-w-[440px] h-8 px-2 rounded-full border"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
+          {/* Only show Test selector when a book bundles multiple distinct full Tests (never per-question tracks!) */}
+          {unifiedTests.length > 1 && (
+            <select
+              value={safeTestIdx}
+              onChange={(e) => handleSwitchTest(Number(e.target.value))}
+              aria-label="Chọn bài nghe theo Test"
+              className="h-10 sm:h-8 max-w-[96px] sm:max-w-[118px] px-1.5 sm:px-2 rounded-lg border text-[11px] font-semibold outline-none cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            >
+              {unifiedTests.map((t, i) => (
+                <option key={t.id} value={i}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Primary Play/Pause tap target (>= 40x40 on Mobile, crisp 32x32 on Desktop) */}
           <button
             type="button"
             onClick={handleTogglePlay}
             data-testid="unified-audio-play"
             aria-label={isPlaying ? 'Tạm dừng Audio' : 'Phát Audio'}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer hover:opacity-90"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer hover:opacity-90 shadow-xs"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             {isBuffering && isPlaying ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
             ) : isPlaying ? (
-              <Pause className="w-3 h-3 fill-current" />
+              <Pause className="w-4 h-4 sm:w-3.5 sm:h-3.5 fill-current" />
             ) : (
-              <Play className="w-3 h-3 fill-current ml-0.5" />
+              <Play className="w-4 h-4 sm:w-3.5 sm:h-3.5 fill-current ml-0.5" />
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
-            aria-label="Lùi 10 giây"
-            title="Lùi 10 giây"
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
+          {/* Unified Single-Timeline Scrubber (compact on 390px so Speed + Script stay on the SAME row) */}
+          <div
+            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[440px] h-10 sm:h-8 px-2 rounded-full border"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <RotateCcw className="w-3 h-3" />
-          </button>
-
-          <span
-            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
-            style={{ color: 'var(--text2)' }}
-          >
-            {formatAudioClock(globalCurrentSec)}
-          </span>
-
-          <div className="relative flex-1 flex items-center">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, Math.round(globalDurationSec))}
-              value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
-              onChange={(e) => handleSeekGlobal(Number(e.target.value))}
-              aria-label="Thanh thời gian Audio đề thi"
-              className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
-              style={{
-                background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
-              }}
-            />
-          </div>
-
-          <span
-            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
-            style={{ color: 'var(--text3)' }}
-            title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
-          >
-            {formatAudioClock(globalDurationSec)}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => handleSeekGlobal(globalCurrentSec + 10)}
-            aria-label="Tua tới 10 giây"
-            title="Tua tới 10 giây"
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
-          >
-            <RotateCw className="w-3 h-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
-          >
-            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        <select
-          value={rate}
-          data-testid="exam-audio-speed-select"
-          onChange={(e) => setRate(Number(e.target.value))}
-          aria-label="Tốc độ phát Audio"
-          title="Tốc độ phát Audio"
-          className="h-7 px-1.5 rounded-lg border text-[11px] font-mono font-bold outline-none cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--card)',
-            borderColor: 'var(--border)',
-            color: 'var(--blue-text)',
-          }}
-        >
-          {[0.8, 1.0, 1.2].map((r) => (
-            <option key={r} value={r}>
-              {r.toFixed(1)}x
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {controls.mode !== 'mock' && (
-        <div className="flex items-center gap-1 shrink-0">
-          {!onToggleTranscript && controls.transcriptPdfUrl && (
-            <a
-              href={controls.transcriptPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--blue-text)',
-              }}
-              title="Mở file Transcript PDF"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Script
-            </a>
-          )}
-          {controls.answerKeyPdfUrl && (
-            <a
-              href={controls.answerKeyPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--green-text)',
-              }}
-              title="Mở file Đáp án PDF"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Đáp án
-            </a>
-          )}
-          {onToggleTranscript && (
             <button
               type="button"
-              onClick={onToggleTranscript}
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--blue-text)',
-              }}
+              onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
+              aria-label="Lùi 10 giây"
+              title="Lùi 10 giây"
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
             >
-              {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              {showTranscript ? 'Ẩn' : 'Script'}
+              <RotateCcw className="w-3 h-3" />
             </button>
-          )}
+
+            <span
+              className="text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
+              style={{ color: 'var(--text2)' }}
+            >
+              {formatAudioClock(globalCurrentSec)}
+            </span>
+
+            <div className="relative flex-1 min-w-[42px] flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, Math.round(globalDurationSec))}
+                value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
+                onChange={(e) => handleSeekGlobal(Number(e.target.value))}
+                aria-label="Thanh thời gian Audio đề thi"
+                className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
+                style={{
+                  background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
+                }}
+              />
+            </div>
+
+            <span
+              className="text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
+              style={{ color: 'var(--text3)' }}
+              title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
+            >
+              {formatAudioClock(globalDurationSec)}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleSeekGlobal(globalCurrentSec + 10)}
+              aria-label="Tua tới 10 giây"
+              title="Tua tới 10 giây"
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
+            >
+              <RotateCw className="w-3 h-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <select
+            value={rate}
+            data-testid="exam-audio-speed-select"
+            onChange={(e) => setRate(Number(e.target.value))}
+            aria-label="Tốc độ phát Audio"
+            title="Tốc độ phát Audio"
+            className="min-w-[44px] min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-1.5 rounded-lg border text-[11px] font-mono font-bold outline-none cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--blue-text)',
+            }}
+          >
+            {[0.8, 1.0, 1.2].map((r) => (
+              <option key={r} value={r}>
+                {r.toFixed(1)}x
+              </option>
+            ))}
+          </select>
         </div>
-      )}
+
+        {controls.mode !== 'mock' && (
+          <div className="flex items-center gap-1 shrink-0">
+            {!onToggleTranscript && controls.transcriptPdfUrl && (
+              <a
+                href={controls.transcriptPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--blue-text)',
+                }}
+                title="Mở file Transcript PDF"
+              >
+                <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                <span>Script</span>
+              </a>
+            )}
+            {controls.answerKeyPdfUrl && (
+              <a
+                href={controls.answerKeyPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1 px-2 h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--green-text)',
+                }}
+                title="Mở file Đáp án PDF"
+              >
+                <ExternalLink className="w-3 h-3" />
+                Đáp án
+              </a>
+            )}
+            {onToggleTranscript && (
+              <button
+                type="button"
+                onClick={onToggleTranscript}
+                className="inline-flex items-center justify-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--blue-text)',
+                }}
+                aria-label={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}
+                title={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}
+              >
+                {showTranscript ? (
+                  <EyeOff className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                )}
+                <span>{showTranscript ? 'Ẩn' : 'Script'}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {audioError && (
         <div
@@ -1436,7 +1445,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
-                className="h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
@@ -1465,7 +1474,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
-                className="h-8 min-w-[40px] px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] min-w-[44px] sm:min-h-0 sm:min-w-[40px] sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',

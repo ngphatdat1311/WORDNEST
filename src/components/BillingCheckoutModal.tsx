@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -143,7 +144,7 @@ export function BillingCheckoutModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const copyText = (field: string, text: string) => {
     if (!text) return;
@@ -296,17 +297,20 @@ export function BillingCheckoutModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[2px]"
-      onClick={onClose}
+      className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[2px]"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="billing-checkout-title"
       data-testid="billing-checkout-modal"
     >
       <div
-        className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl border shadow-2xl"
+        className="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border2)',
@@ -316,21 +320,29 @@ export function BillingCheckoutModal({
       >
         {/* Header */}
         <div
-          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          className="sticky top-0 z-10 px-4 sm:px-6 py-3.5 sm:py-4 border-b flex items-start sm:items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <div
               className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Crown className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <h2 id="billing-checkout-title" className="text-base sm:text-lg font-bold truncate">
-                Nâng cấp WordNest · VietQR tự động
-              </h2>
-              <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="billing-checkout-title" className="text-base sm:text-lg font-bold leading-snug">
+                  Nâng cấp WordNest
+                </h2>
+                <span
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  VietQR 24/7
+                </span>
+              </div>
+              <p className="text-xs leading-snug" style={{ color: 'var(--text3)' }}>
                 Chuyển khoản QR mở gói sau ~5 giây · Hỗ trợ mã giảm giá &amp; mã CLB
               </p>
             </div>
@@ -339,7 +351,7 @@ export function BillingCheckoutModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại thanh toán"
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
             style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />
@@ -737,6 +749,7 @@ export function BillingCheckoutModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

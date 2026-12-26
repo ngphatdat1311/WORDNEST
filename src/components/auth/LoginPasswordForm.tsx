@@ -224,7 +224,7 @@ export function LoginPasswordForm({
             required
             value={username}
             onChange={(e) => onUsernameChange(e.target.value)}
-            placeholder="tenban@gmail.com hoặc tên đăng nhập"
+            placeholder="Email hoặc tên đăng nhập"
             className="w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm outline-none transition-colors"
             style={{
               backgroundColor: 'var(--bg)',
@@ -257,8 +257,8 @@ export function LoginPasswordForm({
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Nhập mật khẩu của bạn"
-            className="w-full h-11 pl-10 pr-11 rounded-xl border text-sm outline-none transition-colors"
+            placeholder="Nhập mật khẩu"
+            className="w-full h-11 pl-10 pr-12 rounded-xl border text-sm outline-none transition-colors"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
@@ -268,7 +268,7 @@ export function LoginPasswordForm({
           <button
             type="button"
             onClick={onToggleShowPassword}
-            className="w-9 h-9 absolute right-1 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] absolute right-0.5 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80"
             style={{ color: 'var(--text3)' }}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           >

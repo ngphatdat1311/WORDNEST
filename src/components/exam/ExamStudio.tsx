@@ -160,6 +160,7 @@ export function ExamStudio({
   const createFolder = useWordNestStore((s) => s.createFolder);
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
   const showToast = useWordNestStore((s) => s.showToast);
+  const setExamStudioActive = useWordNestStore((s) => s.setExamStudioActive);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const learnerLevel = useWordNestStore((s) => s.learnerLevel);
   const words = useWordNestStore((s) => s.words);
@@ -440,6 +441,14 @@ export function ExamStudio({
       setExpandedWorkspace((v) => !v);
     }
   }, []);
+
+  // Hide Mobile Bottom Navigation while ExamStudio is mounted to reclaim vertical reading space (T2-04)
+  useEffect(() => {
+    setExamStudioActive(true);
+    return () => {
+      setExamStudioActive(false);
+    };
+  }, [setExamStudioActive]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -1109,10 +1118,11 @@ export function ExamStudio({
 
   return (
     <div
+      data-testid="exam-studio-root"
       className={
         expandedWorkspace
-          ? 'fixed inset-0 z-40 flex flex-col gap-2.5 p-2.5 sm:p-3 overflow-hidden'
-          : 'fixed top-14 bottom-16 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex flex-col gap-2.5 p-2.5 sm:p-3 overflow-hidden'
+          ? 'fixed inset-0 z-40 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
+          : 'fixed top-14 bottom-0 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
       }
       style={{ backgroundColor: 'var(--bg)' }}
     >
@@ -1169,32 +1179,32 @@ export function ExamStudio({
       )}
 
       {/* Mobile Pane Toggle */}
-      <div className="flex lg:hidden gap-2 shrink-0">
+      <div className="flex lg:hidden gap-1.5 shrink-0">
         <button
           type="button"
           onClick={() => setMobilePane('paper')}
-          className="flex-1 py-2 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5"
+          className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
           style={{
             borderColor: mobilePane === 'paper' ? 'var(--accent)' : 'var(--border)',
             backgroundColor: mobilePane === 'paper' ? 'var(--accent-soft)' : 'var(--card)',
-            color: mobilePane === 'paper' ? 'var(--accent)' : 'var(--text2)',
+            color: mobilePane === 'paper' ? 'var(--accent-text)' : 'var(--text2)',
           }}
         >
-          <BookOpen className="w-3.5 h-3.5" />
-          Đề thi ({paperMode === 'word' ? 'Word · LaTeX' : 'PDF'})
+          <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          Đề thi ({paperMode === 'word' ? 'LaTeX' : 'PDF'})
         </button>
         <button
           type="button"
           onClick={() => setMobilePane('sheet')}
-          className="flex-1 py-2 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5"
+          className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
           style={{
             borderColor: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--border)',
             backgroundColor: mobilePane === 'sheet' ? 'var(--accent-soft)' : 'var(--card)',
-            color: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--text2)',
+            color: mobilePane === 'sheet' ? 'var(--accent-text)' : 'var(--text2)',
           }}
         >
-          <MessageCircle className="w-3.5 h-3.5" />
-          Chat Cô My ({answeredCount}/{exam.questions.length})
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          Cô My ({answeredCount}/{exam.questions.length})
         </button>
       </div>
 
@@ -1207,14 +1217,12 @@ export function ExamStudio({
       >
         {/* LEFT PANE: WORD-STYLE LATEX EXAM PAPER / ORIGINAL PDF */}
         <section
-          className={`min-h-[520px] lg:min-h-0 lg:h-full min-w-0 flex flex-col ${
-            mobilePane === 'paper' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
+          className={`min-h-0 h-full min-w-0 flex flex-col ${
+            mobilePane === 'paper'
+              ? 'flex flex-1 lg:flex-none lg:shrink-0 lg:basis-[var(--wn-paper-width)]'
+              : 'hidden lg:flex lg:flex-none lg:shrink-0 lg:basis-[var(--wn-paper-width)]'
           }`}
-          style={{
-            flexBasis: `${paperWidthPct}%`,
-            flexGrow: 0,
-            flexShrink: 0,
-          }}
+          style={{ '--wn-paper-width': `${paperWidthPct}%` } as React.CSSProperties}
         >
           {paperMode === 'word' && !latexSource && typesettingLatex ? (
             <div

@@ -159,7 +159,7 @@ export function RegisterOtpForm({
                   setRegDevOtp(null);
                 }
               }}
-              placeholder="tenban@gmail.com"
+              placeholder="email@gmail.com"
               className="w-full h-11 pl-10 pr-3 rounded-xl border text-sm outline-none"
               style={{
                 backgroundColor: 'var(--bg)',
@@ -256,7 +256,7 @@ export function RegisterOtpForm({
               maxLength={60}
               value={regDisplayName}
               onChange={(e) => setRegDisplayName(e.target.value)}
-              placeholder="Ví dụ: Nguyễn Minh Anh"
+              placeholder="VD: Minh Anh"
               className="w-full h-11 px-3.5 rounded-xl border text-sm outline-none"
               style={{
                 backgroundColor: 'var(--bg)',

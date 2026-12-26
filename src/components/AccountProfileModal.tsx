@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   Check,
@@ -157,7 +158,7 @@ export function AccountProfileModal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const trimmedName = displayName.trim();
   const canSaveName =
@@ -287,17 +288,18 @@ export function AccountProfileModal({
     ? Math.min(100, Math.round((remainingQuota / plan.tutorQuotaLimit) * 100))
     : 100;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/45 backdrop-blur-[2px]"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="account-profile-title"
-      data-testid="account-profile-modal"
-    >
+  return createPortal(
+    <>
       <div
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl"
+        className="fixed inset-0 m-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/45 backdrop-blur-[2px]"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="account-profile-title"
+        data-testid="account-profile-modal"
+      >
+      <div
+        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border2)',
@@ -338,7 +340,7 @@ export function AccountProfileModal({
             onClick={onClose}
             aria-label="Đóng hộp thoại tài khoản"
             data-testid="close-account-profile-btn"
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
             style={{
               backgroundColor: 'var(--bg2)',
               borderColor: 'var(--border)',
@@ -891,6 +893,7 @@ export function AccountProfileModal({
           </button>
         </div>
       </div>
+      </div>
 
       {checkoutOpen && (
         <BillingCheckoutModal
@@ -906,6 +909,7 @@ export function AccountProfileModal({
           }}
         />
       )}
-    </div>
+    </>,
+    document.body
   );
 }
