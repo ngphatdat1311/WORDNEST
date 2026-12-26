@@ -9,11 +9,11 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (1 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (2 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `1 / 5` |
+| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `2 / 5` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
@@ -36,7 +36,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + viết test concurrency `Promise.all` cho double-webhook & redeem 1-use coupon.
 
 ### Đợt Fix 2/30 — Vá Bảo Mật Auth, Chặn Bypass Admin 2FA, OTP Brute-Force, Devices & Seed Production
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `272/272` tests PASS)*
 - **Mã lỗi đóng:** `T7-04`, `T7-09`, `T7-13`, `T7-14`, `T7-16`, `T7-19`, `T7-21`, `T7-23` (phần forgot-password), `T7-24`
 - **File dự kiến sửa:** `src/app/api/auth/google/callback/route.ts`, `src/lib/auth-self-signup.server.ts`, `src/lib/auth-db.server.ts`, `src/lib/auth-session.server.ts`, `src/app/api/auth/register/verify/route.ts`, `src/app/api/auth/forgot-password/*`, `src/app/api/auth/profile/route.ts`, `src/lib/email-resend.server.ts`, `cloudflare/d1-worker/src/index.ts`
 - **Nội dung chính:**

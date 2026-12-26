@@ -347,9 +347,34 @@ function getLocalDbPath(): string {
   return path.join(baseDir, 'wordnest-auth-db.json');
 }
 
-function buildSeedUsers(): AuthUserRecord[] {
+export function buildSeedUsers(): AuthUserRecord[] {
   const now = new Date().toISOString();
-  const initialAdminPass = (process.env.WORDNEST_ADMIN_PASSWORD || '').trim() || 'WordNest@2026';
+  const isProd = process.env.NODE_ENV === 'production';
+  const configuredAdminPass = (process.env.WORDNEST_ADMIN_PASSWORD || '').trim();
+
+  if (isProd) {
+    if (configuredAdminPass.length < 12) {
+      throw new Error(
+        'WORDNEST_ADMIN_PASSWORD (tối thiểu 12 ký tự) là bắt buộc khi khởi tạo cơ sở dữ liệu ở môi trường production.'
+      );
+    }
+    return [
+      {
+        id: 'usr_admin',
+        username: 'admin',
+        displayName: 'Quản trị viên',
+        role: 'admin',
+        passwordHash: hashPassword(configuredAdminPass),
+        disabled: false,
+        mustChangePassword: false,
+        createdAt: now,
+        updatedAt: now,
+        lastLoginAt: null,
+      },
+    ];
+  }
+
+  const initialAdminPass = configuredAdminPass || 'WordNest@2026';
   const defaultLearnerPass = 'wordnest123';
   return [
     {
@@ -359,7 +384,7 @@ function buildSeedUsers(): AuthUserRecord[] {
       role: 'admin',
       passwordHash: hashPassword(initialAdminPass),
       disabled: false,
-      mustChangePassword: !process.env.WORDNEST_ADMIN_PASSWORD,
+      mustChangePassword: !configuredAdminPass,
       createdAt: now,
       updatedAt: now,
       lastLoginAt: null,
@@ -762,7 +787,8 @@ async function ensureD1Seeded(): Promise<void> {
   try {
     const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
     if (Array.isArray(res.users) && res.users.length === 0) {
-      for (const u of buildSeedUsers()) {
+      const seedUsers = buildSeedUsers();
+      for (const u of seedUsers) {
         await callD1Worker('/api/users', {
           method: 'POST',
           body: JSON.stringify(u),
@@ -775,7 +801,10 @@ async function ensureD1Seeded(): Promise<void> {
           actor: 'system',
           action: 'db_init',
           target: 'cloudflare_d1',
-          detail: 'Khởi tạo Cloudflare D1 với 1 Admin và 3 tài khoản học viên mặc định.',
+          detail:
+            seedUsers.length === 1
+              ? 'Khởi tạo Cloudflare D1 với 1 tài khoản Quản trị viên (production).'
+              : 'Khởi tạo Cloudflare D1 với 1 Admin và 3 tài khoản học viên mặc định.',
           createdAt: new Date().toISOString(),
         }),
       });
@@ -790,10 +819,50 @@ async function ensureD1Seeded(): Promise<void> {
 // ═══ SESSION SIGNING & VERIFICATION ═══
 
 let ephemeralCloudSessionSecret: string | null = null;
-function getSessionSecret(): string {
+let warnedLocalProdSessionSecret = false;
+
+export function resolveSessionSigningSecret(): string {
+  const isProd = process.env.NODE_ENV === 'production';
   const envSecret = (process.env.WORDNEST_SESSION_SECRET || '').trim();
-  if (envSecret.length >= 16) return envSecret;
   const d1 = getD1Config();
+
+  if (isProd) {
+    if (envSecret) {
+      if (envSecret.length < 32) {
+        throw new Error(
+          'WORDNEST_SESSION_SECRET ở môi trường production phải dài tối thiểu 32 ký tự.'
+        );
+      }
+      if (d1 && envSecret === d1.secret) {
+        throw new Error(
+          'WORDNEST_SESSION_SECRET ở môi trường production phải tách biệt hoàn toàn với WORDNEST_D1_API_SECRET.'
+        );
+      }
+      return envSecret;
+    }
+    if (d1) {
+      throw new Error(
+        'Thiếu WORDNEST_SESSION_SECRET (>= 32 ký tự) ở môi trường production. Không cho phép dùng chung WORDNEST_D1_API_SECRET làm khóa ký phiên.'
+      );
+    }
+    if (isCloudGatewayMode()) {
+      if (!ephemeralCloudSessionSecret) {
+        ephemeralCloudSessionSecret = crypto.randomBytes(32).toString('hex');
+      }
+      return ephemeralCloudSessionSecret;
+    }
+    const isElectronDesktop =
+      process.env.WORDNEST_ELECTRON_APP === '1' || Boolean(process.env.ELECTRON_RUN_AS_NODE);
+    if (!isElectronDesktop && !warnedLocalProdSessionSecret) {
+      warnedLocalProdSessionSecret = true;
+      console.warn(
+        '[WordNest Security] WORDNEST_SESSION_SECRET chưa được đặt ở production (local_file); đang dùng khóa ngẫu nhiên cục bộ riêng biệt.'
+      );
+    }
+    return readLocalDb().sessionSecret;
+  }
+
+  if (envSecret.length >= 16) return envSecret;
   if (d1) {
     return crypto.createHash('sha256').update(`wn-session::${d1.secret}`).digest('hex');
   }
@@ -804,6 +873,10 @@ function getSessionSecret(): string {
     return ephemeralCloudSessionSecret;
   }
   return readLocalDb().sessionSecret;
+}
+
+function getSessionSecret(): string {
+  return resolveSessionSigningSecret();
 }
 
 export interface SessionPayload {
@@ -1840,11 +1913,15 @@ export function buildAccountPlanSummary(user: PublicAuthUser, tutorQuotaUsed = 0
 
 export async function dbIsDeviceActive(userId: string, deviceId: string): Promise<boolean> {
   const cleanId = String(deviceId || '').trim();
-  if (!cleanId) return true;
-  const devices = await dbListUserDevices(userId);
-  // If user has no recorded devices yet (legacy pre-Phase 20 sessions), allow gracefully
-  if (devices.length === 0) return true;
-  return devices.some((d) => d.id === cleanId);
+  if (!cleanId) return false;
+  try {
+    const devices = await dbListUserDevices(userId);
+    // Fail-closed: if token carries a deviceId, it MUST exist in the user's active devices list
+    return devices.some((d) => d.id === cleanId);
+  } catch (err) {
+    console.error('[WordNest Auth] dbIsDeviceActive failed (fail-closed):', err);
+    return false;
+  }
 }
 
 export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {
@@ -1852,8 +1929,11 @@ export async function dbListUserDevices(userId: string): Promise<UserDeviceRecor
     const res = await callD1Worker<{ devices: UserDeviceRecord[] }>(
       `/api/commercial/devices/${encodeURIComponent(userId)}`,
       { method: 'GET' }
-    ).catch(() => ({ devices: [] }));
-    return Array.isArray(res.devices) ? res.devices : [];
+    );
+    if (!res || !Array.isArray(res.devices)) {
+      throw new Error('Phản hồi danh sách thiết bị từ Cloudflare D1 không hợp lệ.');
+    }
+    return res.devices;
   }
   const db = readLocalDb();
   const list = Array.isArray(db.devices?.[userId]) ? db.devices![userId] : [];
@@ -1984,6 +2064,7 @@ export async function dbSelfUpdateAccount(params: {
   displayName?: string;
   currentPassword?: string;
   newPassword?: string;
+  deviceId?: string;
 }): Promise<{
   user: PublicAuthUser;
   passwordChanged: boolean;
@@ -2024,9 +2105,11 @@ export async function dbSelfUpdateAccount(params: {
     ...(wantsPasswordChange ? { newPassword: params.newPassword } : {}),
   });
 
+  const cleanDeviceId = typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
   let refreshedSessionToken = updated._refreshedSessionToken;
-  if (wantsPasswordChange && !refreshedSessionToken && getStorageMode() === 'local_file') {
-    refreshedSessionToken = createSessionToken(updated, SESSION_REMEMBER_TTL_SEC);
+  if (wantsPasswordChange && !isCloudGatewayMode()) {
+    // Always embed current deviceId so changing password never drops the `did` device-cap claim
+    refreshedSessionToken = createSessionToken(updated, SESSION_REMEMBER_TTL_SEC, cleanDeviceId);
   }
 
   return {

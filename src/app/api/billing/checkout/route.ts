@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  requireAuthenticatedUser,
+  resolvePublicAppOrigin,
+} from '@/lib/auth-session.server';
 import { createVietQrCheckout } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -27,8 +31,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const body = JSON.parse(raw.text) as { skuId?: string; couponCode?: string };
-    const appOrigin =
-      (process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '') || req.nextUrl.origin;
+    const appOrigin = resolvePublicAppOrigin(req);
 
     const result = await createVietQrCheckout({
       user: auth.user,

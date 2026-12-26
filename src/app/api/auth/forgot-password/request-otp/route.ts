@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { dbFindUserByEmail, normalizeEmail } from '@/lib/auth-db.server';
 import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
@@ -11,6 +12,9 @@ import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-res
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
+
+const UNIFORM_RESET_OTP_MESSAGE =
+  'Nếu email này đã đăng ký WordNest, mã đặt lại 6 số đã được gửi tới hộp thư của bạn.';
 
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
@@ -44,15 +48,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const isProd = process.env.NODE_ENV === 'production';
     const user = await dbFindUserByEmail(email);
-    // Avoid user enumeration in production: return uniform OK message even if email does not exist
+    // Avoid user enumeration: return uniform response shape & message whether or not email exists
     if (!user || user.disabled) {
+      if (isProd) {
+        await new Promise((r) => setTimeout(r, 80 + crypto.randomInt(0, 70)));
+      }
       return NextResponse.json(
         {
           ok: true,
           email,
           expiresInMinutes: 10,
-          message: 'Nếu email này đã đăng ký WordNest, mã đặt lại 6 số đã được gửi tới hộp thư của bạn.',
+          message: UNIFORM_RESET_OTP_MESSAGE,
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
@@ -68,6 +76,18 @@ export async function POST(req: NextRequest) {
     });
 
     if (!sent.delivered) {
+      if (isProd) {
+        console.error('[POST /api/auth/forgot-password/request-otp] Email send failed:', sent.error);
+        return NextResponse.json(
+          {
+            ok: true,
+            email,
+            expiresInMinutes: 10,
+            message: UNIFORM_RESET_OTP_MESSAGE,
+          },
+          { headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
       return NextResponse.json(
         { error: sent.error || 'Chưa thể gửi email đặt lại mật khẩu lúc này.' },
         { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
@@ -79,9 +99,9 @@ export async function POST(req: NextRequest) {
         ok: true,
         email,
         expiresInMinutes: 10,
-        provider: sent.provider,
-        ...(sent.devOtpPreview ? { devOtpPreview: sent.devOtpPreview } : {}),
-        message: 'Đã gửi mã đặt lại mật khẩu 6 số tới hộp thư của bạn.',
+        ...(!isProd ? { provider: sent.provider } : {}),
+        ...(!isProd && sent.devOtpPreview ? { devOtpPreview: sent.devOtpPreview } : {}),
+        message: UNIFORM_RESET_OTP_MESSAGE,
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );

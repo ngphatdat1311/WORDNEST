@@ -27,6 +27,7 @@ import {
 import {
   getClientIp,
   PRIVATE_NO_STORE_HEADERS,
+  shouldUseSecureCookie,
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
       res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        secure: shouldUseSecureCookie(req),
         path: '/',
         ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
       });
@@ -203,7 +204,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+      secure: shouldUseSecureCookie(req),
       path: '/',
       ...(challenge.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
     });

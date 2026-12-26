@@ -1,9 +1,8 @@
-import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildAccountPlanSummary,
+  dbListUserDevices,
   dbSelfUpdateAccount,
-  dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
   getStorageMode,
   MAX_ACTIVE_DEVICES_PER_USER,
@@ -11,7 +10,11 @@ import {
   SESSION_REMEMBER_TTL_SEC,
 } from '@/lib/auth-db.server';
 import { getUserLiveTutorQuotaSummary } from '@/lib/ai-quota-guard.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  requireAuthenticatedUser,
+  shouldUseSecureCookie,
+} from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -22,24 +25,19 @@ export async function GET(req: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
-    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
-    const ua = req.headers.get('user-agent') || '';
-    const [touched, liveQuota] = await Promise.all([
-      dbTouchUserDevice({
-        userId: auth.user.id,
-        deviceId,
-        userAgent: ua,
-      }),
+    // Read-only GET handler (T7-24): never mutate DB, evict devices, or set cookies on GET
+    const currentDeviceId = auth.deviceId || req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || null;
+    const [rawDevices, liveQuota] = await Promise.all([
+      dbListUserDevices(auth.user.id),
       getUserLiveTutorQuotaSummary(auth.user),
     ]);
 
-    const devices = touched.devices.map((d) => ({
+    const devices = rawDevices.map((d) => ({
       ...d,
-      isCurrent: d.id === deviceId,
+      isCurrent: Boolean(currentDeviceId && d.id === currentDeviceId),
     }));
 
-    const res = NextResponse.json(
+    return NextResponse.json(
       {
         ok: true,
         user: auth.user,
@@ -49,24 +47,12 @@ export async function GET(req: NextRequest) {
           aoedeLimit: liveQuota.aoedeLimit,
         },
         devices,
-        currentDeviceId: deviceId,
+        currentDeviceId,
         maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
         storageMode: getStorageMode(),
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
-
-    if (!existingDeviceId) {
-      res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
-        path: '/',
-        maxAge: SESSION_REMEMBER_TTL_SEC,
-      });
-    }
-
-    return res;
   } catch (err) {
     console.error('[GET /api/auth/profile]', err);
     return NextResponse.json(
@@ -111,11 +97,13 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    const deviceId = auth.deviceId || req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
     const updated = await dbSelfUpdateAccount({
       userId: auth.user.id,
       displayName: body.displayName,
       currentPassword: body.currentPassword,
       newPassword: body.newPassword,
+      deviceId,
     });
 
     const res = NextResponse.json(
@@ -134,7 +122,7 @@ export async function PATCH(req: NextRequest) {
       res.cookies.set(SESSION_COOKIE_NAME, updated.refreshedSessionToken, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        secure: shouldUseSecureCookie(req),
         path: '/',
         maxAge: SESSION_REMEMBER_TTL_SEC,
       });

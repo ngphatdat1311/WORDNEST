@@ -115,7 +115,7 @@ let aiUsageTableReady = false;
 let users2faColumnsReady = false;
 let appSettingsTableReady = false;
 let examAiCacheTableReady = false;
-let commercialTablesReady = false;
+const commercialTablesReadyDbs = new WeakSet<D1Database>();
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const lastUsedTotpStep = new Map<string, number>();
@@ -411,7 +411,7 @@ async function ensureUsers2faColumns(db: D1Database): Promise<void> {
 }
 
 async function ensureCommercialTables(db: D1Database): Promise<void> {
-  if (commercialTablesReady) return;
+  if (commercialTablesReadyDbs.has(db)) return;
   await ensureUsers2faColumns(db);
   await db.batch([
     db.prepare(
@@ -429,7 +429,7 @@ async function ensureCommercialTables(db: D1Database): Promise<void> {
     db.prepare('CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC)'),
     db.prepare(
       `CREATE TABLE IF NOT EXISTS user_devices (
-         id TEXT PRIMARY KEY,
+         id TEXT NOT NULL,
          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
          device_label TEXT NOT NULL,
          browser TEXT NOT NULL,
@@ -437,7 +437,8 @@ async function ensureCommercialTables(db: D1Database): Promise<void> {
          session_version TEXT,
          last_active_at TEXT NOT NULL,
          revoked_at TEXT,
-         created_at TEXT NOT NULL
+         created_at TEXT NOT NULL,
+         PRIMARY KEY (user_id, id)
        )`
     ),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
@@ -537,7 +538,38 @@ async function ensureCommercialTables(db: D1Database): Promise<void> {
     ),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC)'),
   ]);
-  commercialTablesReady = true;
+
+  // Backwards-compatible migration for legacy D1 databases where `user_devices` had single-column PK `id`
+  const devCols = await db.prepare('PRAGMA table_info(user_devices)').all<{ name?: string; pk?: number }>();
+  const userIdCol = devCols.results.find((c) => String(c.name || '') === 'user_id');
+  if (userIdCol && Number(userIdCol.pk || 0) === 0) {
+    await db.batch([
+      db.prepare('DROP TABLE IF EXISTS user_devices_v2'),
+      db.prepare(
+        `CREATE TABLE user_devices_v2 (
+           id TEXT NOT NULL,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           device_label TEXT NOT NULL,
+           browser TEXT NOT NULL,
+           os TEXT NOT NULL,
+           session_version TEXT,
+           last_active_at TEXT NOT NULL,
+           revoked_at TEXT,
+           created_at TEXT NOT NULL,
+           PRIMARY KEY (user_id, id)
+         )`
+      ),
+      db.prepare(
+        `INSERT OR IGNORE INTO user_devices_v2 (id, user_id, device_label, browser, os, session_version, last_active_at, revoked_at, created_at)
+         SELECT id, user_id, device_label, browser, os, session_version, last_active_at, revoked_at, created_at FROM user_devices`
+      ),
+      db.prepare('DROP TABLE user_devices'),
+      db.prepare('ALTER TABLE user_devices_v2 RENAME TO user_devices'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+    ]);
+  }
+
+  commercialTablesReadyDbs.add(db);
 }
 
 async function ensureAiKeysTable(db: D1Database): Promise<void> {
@@ -1914,7 +1946,7 @@ const worker = {
           const email = String(body.email || '').trim().toLowerCase();
           const purpose = String(body.purpose || 'register');
           const codeHash = String(body.codeHash || '');
-          const maxAttempts = Number(body.maxAttempts) || 5;
+          const maxAttempts = Math.max(1, Math.min(10, Number(body.maxAttempts) || 5));
           const latest = await env.DB.prepare(
             `SELECT * FROM email_otps
              WHERE email = ? AND purpose = ? AND consumed_at IS NULL
@@ -1927,19 +1959,48 @@ const worker = {
           if (String(latest.expires_at) < nowIso) {
             return jsonResponse({ ok: false, reason: 'expired' });
           }
-          const attempts = Number(latest.attempts || 0);
-          if (attempts >= maxAttempts) {
+          const attemptsBefore = Number(latest.attempts || 0);
+          if (attemptsBefore >= maxAttempts) {
+            return jsonResponse({ ok: false, reason: 'too_many_attempts' });
+          }
+          // Atomic attempt increment BEFORE code comparison to block parallel brute-force race
+          const attemptUpdate = await env.DB.prepare(
+            `UPDATE email_otps
+             SET attempts = attempts + 1
+             WHERE id = ? AND consumed_at IS NULL AND attempts < ? AND expires_at >= ?`
+          )
+            .bind(latest.id, maxAttempts, nowIso)
+            .run();
+          if (Number(attemptUpdate.meta?.changes || 0) !== 1) {
+            const fresh = await env.DB.prepare(
+              'SELECT attempts, consumed_at, expires_at FROM email_otps WHERE id = ?'
+            )
+              .bind(latest.id)
+              .first<{ attempts?: number; consumed_at?: string | null; expires_at?: string }>();
+            if (!fresh || fresh.consumed_at) {
+              return jsonResponse({ ok: false, reason: 'not_found' });
+            }
+            if (String(fresh.expires_at || '') < nowIso) {
+              return jsonResponse({ ok: false, reason: 'expired' });
+            }
             return jsonResponse({ ok: false, reason: 'too_many_attempts' });
           }
           if (!timingSafeEqualStr(String(latest.code_hash), codeHash)) {
-            await env.DB.prepare('UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?')
-              .bind(latest.id)
-              .run();
-            return jsonResponse({ ok: false, reason: 'invalid_code', attemptsRemaining: maxAttempts - attempts - 1 });
+            return jsonResponse({
+              ok: false,
+              reason: 'invalid_code',
+              attemptsRemaining: Math.max(0, maxAttempts - (attemptsBefore + 1)),
+            });
           }
-          await env.DB.prepare('UPDATE email_otps SET consumed_at = ? WHERE id = ?')
+          // Atomic single-use consume to prevent parallel OTP replay
+          const consumeUpdate = await env.DB.prepare(
+            'UPDATE email_otps SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL'
+          )
             .bind(nowIso, latest.id)
             .run();
+          if (Number(consumeUpdate.meta?.changes || 0) !== 1) {
+            return jsonResponse({ ok: false, reason: 'not_found' });
+          }
           return jsonResponse({ ok: true, id: latest.id });
         }
 
@@ -1968,12 +2029,14 @@ const worker = {
           }
           if (request.method === 'PUT') {
             const body = (await request.json()) as Record<string, unknown>;
+            const deviceId = String(body.id || '').trim().slice(0, 64);
+            if (!deviceId) return jsonResponse({ error: 'Missing deviceId' }, 400);
             const maxDevices = Math.max(1, Math.min(5, Number(body.maxDevices) || 2));
             const now = new Date().toISOString();
             await env.DB.prepare(
               `INSERT INTO user_devices (id, user_id, device_label, browser, os, session_version, last_active_at, revoked_at, created_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)
-               ON CONFLICT(id) DO UPDATE SET
+               ON CONFLICT(user_id, id) DO UPDATE SET
                  device_label = excluded.device_label,
                  browser = excluded.browser,
                  os = excluded.os,
@@ -1982,7 +2045,7 @@ const worker = {
                  revoked_at = NULL`
             )
               .bind(
-                body.id,
+                deviceId,
                 userId,
                 body.deviceLabel || 'Trình duyệt Web',
                 body.browser || 'Trình duyệt Web',

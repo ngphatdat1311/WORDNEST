@@ -284,11 +284,11 @@ export async function commercialVerifyOtp(params: {
     if (latest.expiresAt < nowIso) return { ok: false, reason: 'expired' as const };
     if (latest.attempts >= maxAttempts) return { ok: false, reason: 'too_many_attempts' as const };
 
+    latest.attempts += 1;
     const a = Buffer.from(latest.codeHash, 'utf8');
     const b = Buffer.from(codeHash, 'utf8');
     const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!matched) {
-      latest.attempts += 1;
       writeLocalCommercialDb(db);
       return {
         ok: false,
