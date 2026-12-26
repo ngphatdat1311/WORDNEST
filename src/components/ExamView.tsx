@@ -30,6 +30,7 @@ import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
+import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
 import {
   deleteCustomPdfExam,
   listCustomPdfExams,
@@ -1177,7 +1178,11 @@ export function ExamView() {
                           </span>
                           {paper.audioUrl && <span>· Có audio 4 giọng</span>}
                           {hasKey && (
-                            <span data-testid="badge-has-key">· Có đáp án &amp; giải thích</span>
+                            <span data-testid="badge-has-key">
+                              {hasStaticExamExplanations(paper.id)
+                                ? `· Đáp án & giải thích chi tiết ${paper.questions.length}/${paper.questions.length} câu`
+                                : '· Có đáp án & giải thích'}
+                            </span>
                           )}
                           {lastAttempt && (
                             <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>

@@ -6,6 +6,24 @@
 
 ---
 
+## Đợt 12 / 30 (Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Full 200/200 Lời Giải Tĩnh Tiếng Việt (0đ API) Cho `WordNest TOEIC 450–550 · Bộ 1`
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Biên soạn hoàn chỉnh **200/200 lời giải tĩnh tiếng Việt chi tiết** cho bộ đề **`WordNest TOEIC 450–550 · Bộ 1`** (`public/exam-explanations/toeic-ai-450-t1-lc.json` đủ **100 câu Listening Q1–100** & `public/exam-explanations/toeic-ai-450-t1-rc.json` đủ **100 câu Reading Q101–200**), đối chiếu **khớp 100%** với bảng đáp án chuẩn (`OFFICIAL_EXAM_ANSWER_KEYS`): mỗi câu đều có giải thích tiếng Việt gọn dễ hiểu, trích dẫn dẫn chứng nguyên văn từ transcript/bài đọc, cảnh báo bẫy hay sai, và riêng **30 câu Part 5 (Q101–130)** có thêm khung **Ngữ pháp + Công thức ghi nhớ**.
+  - [x] Nâng cấp bộ tải lười **Tầng 1 (0đ API)** trong [`src/lib/exam-static-explanations.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/exam-static-explanations.ts) (`EXAMS_WITH_STATIC_EXPLANATIONS`, `loadStaticExamExplanations`, `hasStaticExamExplanations`) và kết nối trực tiếp vào [`ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx) + [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx):
+    - Nạp nền file JSON tĩnh (~35KB) ngay khi mở đề — không làm nặng gói JS ban đầu.
+    - Hiển thị tức thì trên cả thẻ **`Giải nhanh · Câu X`** bên bảng Cô My lẫn nút **`Giải thích`** ngay dưới từng câu hỏi trên tờ đề.
+    - Khóa chống tốn tiền AI ẩn: khi câu đã có lời giải tĩnh Tầng 1, bấm chọn đáp án hiện giải thích trong **0ms · 0đ API** (không tự động bắn `POST /api/exam-tutor`), chỉ gọi Cô My khi học viên bấm **`Hỏi sâu thêm Cô My`** hoặc nhắn hỏi riêng.
+  - [x] Làm sạch nốt chữ `"AI"` còn sót trong tiêu đề/nhãn LaTeX của `public/exams-latex/toeic-ai-450-t1-lc.tex` và `toeic-ai-450-t1-rc.tex` thành `WORDNEST · 450--550 LC/RC` & `WordNest TOEIC 450--550 · Bộ 1`, kèm nhãn `Đáp án & giải thích chi tiết 100/100 câu` trên thẻ bộ đề.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `public/exam-explanations/toeic-ai-450-t1-lc.json`, `public/exam-explanations/toeic-ai-450-t1-rc.json`, `public/exams-latex/toeic-ai-450-t1-lc.tex`, `public/exams-latex/toeic-ai-450-t1-rc.tex`, `src/lib/exam-static-explanations.ts`, `src/components/exam/ExamStudio.tsx`, `src/components/ExamView.tsx`, `tests/phase12-toeic-450-explanations.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **205/205 PASS** (kiểm định tự động đủ 200/200 câu khớp 100% đáp án chuẩn, đủ dẫn chứng/bẫy/ngữ pháp Part 5, đủ 6 ảnh Part 1 + ảnh bìa + audio MP3 + transcript, 0 chữ `"AI"` lọt ra tiêu đề đề).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận ảnh Part 1 nét (`naturalWidth: 640`), kiểm tra thực tế LC Câu 1 & Câu 96 (dóng bảng lịch), RC Câu 107 (có khung Ngữ pháp & công thức) & Câu 193 (tính cộng 3 văn bản `$550 + $25 = $575`), kiểm đếm **`0` lần gọi `POST /api/exam-tutor`** khi xem giải thích Tầng 1; soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 13 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 12 rồi chuyển sang **Đợt 13**: Biên soạn trọn gói bộ đề độc quyền thứ 2 **`WordNest TOEIC 600–700 · Bộ 1`** (LC 100 câu + RC 100 câu, 6 ảnh Part 1 + ảnh bìa, Audio 4 giọng US/UK/AU/CA + Transcript mốc giây, 200/200 lời giải tĩnh tiếng Việt, bộ từ vựng & cấu trúc Ôn nhanh trước khi thi).
+
+---
+
 ## Đợt 11 / 30 (Mở Đầu Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Phòng Thi Chống Mất Bài · Audio Di Động Chống Trùng Tiếng · Chữa Bài 2 Tầng & Báo Lỗi Câu Hỏi
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Xây dựng động cơ **Tự lưu nháp phòng thi chống mất bài ([`src/lib/exam-draft-storage.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/exam-draft-storage.ts))** và tích hợp vào [`ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx) + [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx): tự lưu tức thì sau từng cú bấm đáp án (kèm nhãn xanh **`Đã tự lưu nháp`**), tự xóa khi nộp bài, hiện băng rôn **"Bài thi đang làm dở"** ngay đầu kho đề và hộp thoại **"Tiếp tục từ Câu X (còn MM:SS) / Làm lại từ đầu"** nếu học viên lỡ F5, rớt mạng hoặc thoát ra vào lại.

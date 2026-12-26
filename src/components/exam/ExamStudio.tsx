@@ -42,7 +42,11 @@ import {
   saveExamDraft,
   type ExamDraftRecord,
 } from '@/lib/exam-draft-storage';
-import { getStaticQuestionExplanation } from '@/lib/exam-static-explanations';
+import {
+  STATIC_EXAM_EXPLANATIONS,
+  getStaticQuestionExplanation,
+  loadStaticExamExplanations,
+} from '@/lib/exam-static-explanations';
 import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
 import { isLeechWord } from '@/lib/srs';
 import {
@@ -567,19 +571,49 @@ export function ExamStudio({
 
   const staticKeyMap = staticKeyEntry?.examId === rawExam.id ? staticKeyEntry.map : null;
 
+  // Lazy-load 0đ Tier-1 static Vietnamese explanations JSON for full WordNest exams
+  const [staticExplRevision, setStaticExplRevision] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void loadStaticExamExplanations(rawExam.id).then((loaded) => {
+      if (!cancelled && loaded) {
+        setStaticExplRevision((v) => v + 1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawExam.id]);
+
   const exam = useMemo<ExamPaper>(() => {
-    if (!staticKeyMap) return rawExam;
+    const staticBank = STATIC_EXAM_EXPLANATIONS[rawExam.id];
+    if (!staticKeyMap && !staticBank) return rawExam;
     return {
       ...rawExam,
       questions: rawExam.questions.map((q) => {
-        const key = staticKeyMap[String(q.number)] ?? staticKeyMap[q.id];
-        if (typeof key === 'string' && key.trim()) {
-          return { ...q, correctAnswer: key.trim(), hasAnswerKey: true };
-        }
-        return q;
+        const key = staticKeyMap?.[String(q.number)] ?? staticKeyMap?.[q.id];
+        const expl = staticBank?.[q.number];
+        if (!key && !expl) return q;
+        return {
+          ...q,
+          ...(typeof key === 'string' && key.trim()
+            ? { correctAnswer: key.trim(), hasAnswerKey: true }
+            : {}),
+          ...(expl
+            ? {
+                explanationVi: expl.explanationVi || q.explanationVi,
+                evidenceQuote: expl.evidenceQuote || q.evidenceQuote,
+                trapNoteVi: expl.trapNoteVi || q.trapNoteVi,
+                theoryTitle: expl.theoryTitle || q.theoryTitle,
+                theoryFormula: expl.theoryFormula || q.theoryFormula,
+              }
+            : {}),
+        };
       }),
     };
-  }, [rawExam, staticKeyMap]);
+    // staticExplRevision triggers re-hydration once lazy JSON finishes loading
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawExam, staticKeyMap, staticExplRevision]);
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
@@ -2245,7 +2279,8 @@ export function ExamStudio({
       }
 
       if (mode === 'tutor' && val.trim() && !exam.isCustomPdf) {
-        if (teacherSettings.companionLevel === 'active') {
+        const hasInstantTier1 = Boolean(getStaticQuestionExplanation(exam.id, q));
+        if (teacherSettings.companionLevel === 'active' && !hasInstantTier1) {
           void requestTeacherTurn({
             trigger: 'after_answer',
             question: q,
@@ -2253,7 +2288,11 @@ export function ExamStudio({
             replaceAnnotations: true,
             recordInChat: true,
           });
-        } else if (teacherSettings.companionLevel === 'gentle' && changes === 3) {
+        } else if (
+          teacherSettings.companionLevel === 'gentle' &&
+          changes === 3 &&
+          !hasInstantTier1
+        ) {
           void requestTeacherTurn({
             trigger: 'proactive_stuck',
             question: q,
@@ -2264,7 +2303,7 @@ export function ExamStudio({
         }
       }
     },
-    [mode, exam.isCustomPdf, teacherSettings.companionLevel, pushStudentAction, requestTeacherTurn]
+    [mode, exam.id, exam.isCustomPdf, teacherSettings.companionLevel, pushStudentAction, requestTeacherTurn]
   );
 
   // Fast keyboard ticking (A/B/C/D for MCQ, T/F/N for TFNG) when not typing in an input or inside an open dialog
@@ -3398,6 +3437,7 @@ export function ExamStudio({
                     return (
                       <div
                         data-testid="tier1-static-explanation-card"
+                        data-expl-rev={staticExplRevision}
                         className="rounded-2xl border p-3.5 space-y-2 text-xs"
                         style={{
                           backgroundColor: 'var(--bg)',
@@ -3456,6 +3496,26 @@ export function ExamStudio({
                         {staticExpl ? (
                           <div className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text)' }}>
                             <p>{staticExpl.explanationVi}</p>
+                            {(staticExpl.theoryTitle || staticExpl.theoryFormula) && (
+                              <div
+                                data-testid="tier1-grammar-rule"
+                                className="px-2.5 py-1.5 rounded-lg border text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                                style={{
+                                  backgroundColor: 'var(--accent-soft)',
+                                  borderColor: 'var(--border)',
+                                  color: 'var(--accent-text)',
+                                }}
+                              >
+                                {staticExpl.theoryTitle && (
+                                  <span className="font-bold">Ngữ pháp: {staticExpl.theoryTitle}</span>
+                                )}
+                                {staticExpl.theoryFormula && (
+                                  <code className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-black/5">
+                                    {staticExpl.theoryFormula}
+                                  </code>
+                                )}
+                              </div>
+                            )}
                             {staticExpl.evidenceQuote && (
                               <div
                                 className="px-2.5 py-1.5 rounded-lg border text-[11px] italic"
