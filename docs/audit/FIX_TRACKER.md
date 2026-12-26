@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (29 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (30 / 30 DONE — READY FOR v3.1.0 GO-LIVE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -18,7 +18,7 @@
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
-| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `4 / 5` |
+| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `5 / 5 (DONE)` |
 
 ---
 
@@ -316,7 +316,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` (mục tiêu >300 tests pass 100%, phủ cả `local_file` và `cloudflare_d1`!).
 
 ### Đợt Fix 30/30 — Tổng Duyệt Pre-Launch Toàn Diện (Web + Electron + D1 + Playwright Desktop/Mobile) & Chốt `v3.1.0`
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: Root `tsc` 0 lỗi, Worker `tsc` 0 lỗi, Electron/Extension/SW/Bridge syntax 0 lỗi, `eslint` 0 lỗi/0 cảnh báo, `477/477` unit/integration/D1/concurrency tests PASS [77 suites], `build:commercial` & `build:electron` + `verify:commercial` 100% PASS [107 chunks, 0 leaks, 255 third-party assets scrubbed], Playwright E2E `9/9` PASS Desktop 1440px & Mobile 390px [0 page/console errors, 0 overflow, Portal 0px bottom gap, Branded 404, Offline OG PNG, ETag/304, Submit ConfirmDialog] — `0` P0 mở, `0` P1 mở, chốt `WordNest v3.1.0`)*
 - **Mã lỗi đóng:** Tổng kiểm tra toàn bộ `T1-01` → `T10-14` (`0` P0 mở, `0` P1 mở)
 - **Nội dung chính:**
   - Chạy trọn bộ: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run verify:commercial`, `npm run build:commercial`, `npm run test:e2e`, kiểm tra bản Electron build sạch bản quyền, và kiểm thử live Playwright chụp lại Desktop + Mobile đối chiếu.

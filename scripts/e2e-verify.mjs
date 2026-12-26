@@ -208,8 +208,52 @@ async function run() {
     const robotsBody = await robotsRes.text();
     assert.match(robotsBody, /user-agent/i, 'Expected /robots.txt to include User-Agent');
     assert.match(robotsBody, /sitemap/i, 'Expected /robots.txt to include Sitemap');
+
+    // T10-13: Offline local-font OpenGraph PNG
+    const ogRes = await fetch(`${baseUrl}/opengraph-image`);
+    assert.equal(ogRes.status, 200, `Expected /opengraph-image HTTP 200, got ${ogRes.status}`);
+    assert.match(
+      ogRes.headers.get('content-type') || '',
+      /image\/png/i,
+      'Expected /opengraph-image to serve image/png'
+    );
+    const ogBuf = Buffer.from(await ogRes.arrayBuffer());
+    assert.ok(
+      ogBuf.length > 1000 && ogBuf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+      'Expected /opengraph-image to return valid PNG bytes'
+    );
+
+    // T9-10: HTTP ETag + 304 caching on semi-static endpoints
+    for (const cacheEndpoint of ['/api/exam-catalog', '/api/auth/providers']) {
+      const firstRes = await fetch(`${baseUrl}${cacheEndpoint}`);
+      assert.equal(firstRes.status, 200, `Expected ${cacheEndpoint} HTTP 200`);
+      const etag = firstRes.headers.get('etag');
+      const cc = firstRes.headers.get('cache-control') || '';
+      assert.ok(etag, `Expected ${cacheEndpoint} to return ETag header`);
+      assert.match(cc, /public/i, `Expected ${cacheEndpoint} public Cache-Control, got ${cc}`);
+      const conditionalRes = await fetch(`${baseUrl}${cacheEndpoint}`, {
+        headers: { 'If-None-Match': etag },
+      });
+      assert.equal(
+        conditionalRes.status,
+        304,
+        `Expected ${cacheEndpoint} to return 304 on matching If-None-Match`
+      );
+    }
+
+    // T2-01 / T10-11: Branded Vietnamese 404 page
+    const notFoundRes = await fetch(`${baseUrl}/khong-ton-tai-404`);
+    assert.equal(notFoundRes.status, 404, 'Expected /khong-ton-tai-404 to return HTTP 404');
+    const notFoundHtml = await notFoundRes.text();
+    assert.match(notFoundHtml, /WordNest/i, 'Branded 404 page must display WordNest brand');
+    assert.equal(
+      notFoundHtml.includes('This page could not be found.'),
+      false,
+      'Branded 404 page must replace default English Next.js 404'
+    );
+
     console.log(
-      'PASS [1/9] Security & SEO guards (/api/drive-media 404, /api/billing/sandbox-confirm 403, sitemap.xml, robots.txt)'
+      'PASS [1/9] Security, SEO, OG PNG, ETag/304 & Branded 404 guards verified'
     );
 
     browser = await chromium.launch({
@@ -256,10 +300,55 @@ async function run() {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
       await assertNoHorizontalOverflow(page, `${route.path} (Mobile 390px)`);
+
+      // T10-12: Every public page must declare canonical link
+      const canonicalHref = await page
+        .locator('link[rel="canonical"]')
+        .first()
+        .getAttribute('href');
+      assert.ok(
+        canonicalHref && canonicalHref.endsWith(route.path),
+        `Expected canonical href ending with ${route.path}, got ${canonicalHref}`
+      );
     }
+
+    // T2-02 & T10-12: Verify /bang-gia JSON-LD + Portal BillingCheckoutModal has 0px bottom gap & Escape close
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/bang-gia`, { waitUntil: 'networkidle' });
+    const jsonLdTexts = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    assert.ok(
+      jsonLdTexts.some((t) => t.includes('"@type":"Product"') || t.includes('"@type": "Product"')),
+      'Expected /bang-gia to render Product/Offer JSON-LD'
+    );
+    assert.ok(
+      jsonLdTexts.some((t) => t.includes('"@type":"FAQPage"') || t.includes('"@type": "FAQPage"')),
+      'Expected /bang-gia to render FAQPage JSON-LD'
+    );
+    const pricingCta = page.getByRole('button', { name: /Nâng cấp|Chọn gói|Đăng ký|Mua ngay/i }).first();
+    if (await pricingCta.isVisible().catch(() => false)) {
+      await pricingCta.click();
+      const dialog = page.getByRole('dialog').first();
+      await dialog.waitFor({ state: 'visible', timeout: 5000 });
+      const portalCheck = await page.evaluate(() => {
+        const overlay = document.body.querySelector(':scope > div.fixed.inset-0');
+        if (!overlay) return { isDirectBodyChild: false, bottomGap: 999 };
+        const rect = overlay.getBoundingClientRect();
+        return {
+          isDirectBodyChild: overlay.parentElement === document.body,
+          bottomGap: Math.round(Math.abs(window.innerHeight - rect.bottom)),
+        };
+      });
+      assert.equal(portalCheck.isDirectBodyChild, true, 'BillingCheckoutModal must portal directly into document.body');
+      assert.equal(portalCheck.bottomGap, 0, `BillingCheckoutModal overlay bottom gap must be 0px, got ${portalCheck.bottomGap}px`);
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden', timeout: 4000 });
+    }
+
     await page.setViewportSize({ width: 1440, height: 900 });
     console.log(
-      'PASS [2/9] Commercial public pages (/gioi-thieu, /bang-gia, 3 legal pages) pass Desktop & Mobile 0 overflow'
+      'PASS [2/9] Commercial public pages, canonical/JSON-LD & Portal modal (0px gap, Escape) pass Desktop & Mobile'
     );
 
     // 3. Splash Intro + v3.0.0 Self-Signup LoginGate + Admin Portal + Create Test Learner
@@ -481,11 +570,15 @@ async function run() {
     const submitBtn = page.getByRole('button', { name: /Nộp bài \(1\/100\)/ });
     await submitBtn.waitFor({ state: 'visible', timeout: 5000 });
     await submitBtn.click();
+    // T3-03: Unanswered-questions ConfirmDialog must appear before submitting
+    const confirmDialog = page.locator('[data-testid="exam-submit-confirm-dialog"]');
+    await confirmDialog.waitFor({ state: 'visible', timeout: 5000 });
+    await confirmDialog.getByRole('button', { name: /Xác nhận nộp bài/i }).click();
     await page.getByText(/Đúng\s*1\/100/i).first().waitFor({ timeout: 8000 });
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
     await page.locator('[data-testid="exam-card"]').first().waitFor({ state: 'visible', timeout: 8000 });
     console.log(
-      'PASS [7/9] Exclusive WordNest TOEIC 450–550 · Bộ 1 (RC) LaTeX Paper + Q101 real grading pass cleanly'
+      'PASS [7/9] Exclusive WordNest TOEIC 450–550 · Bộ 1 (RC) LaTeX Paper + Submit ConfirmDialog + Q101 grading pass cleanly'
     );
 
     // 8. Progress Tab & Desktop 0 Horizontal Overflow

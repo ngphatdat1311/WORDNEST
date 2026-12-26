@@ -5,17 +5,18 @@ import test from 'node:test';
 
 const ROOT = process.cwd();
 
-test('Phase 30 Launch Readiness: package.json is v3.0.0 with commercial scripts and CHANGELOG updated', () => {
+test('Phase 30 Launch Readiness: package.json is v3.1.0 with commercial scripts and CHANGELOG updated', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
     version: string;
     scripts: Record<string, string>;
   };
-  assert.equal(pkg.version, '3.0.0');
+  assert.equal(pkg.version, '3.1.0');
   assert.ok(pkg.scripts['verify:commercial']);
   assert.ok(pkg.scripts['upload:r2']);
   assert.ok(pkg.scripts['build:commercial']);
 
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  assert.ok(changelog.includes('## [3.1.0]'));
   assert.ok(changelog.includes('## [3.0.0]'));
 });
 

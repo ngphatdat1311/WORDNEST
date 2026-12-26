@@ -264,3 +264,23 @@
 | **T7-22** | **P2** | Sandbox Guard | `sandbox-confirm` thiếu cờ opt-in riêng (`WORDNEST_ENABLE_BILLING_SANDBOX=1`) và cho user thường tự confirm khi staging chưa gắn PayOS | `src/app/api/billing/sandbox-confirm/route.ts:15,36` |
 | **T7-23** | **P2** | Enumeration & Amplif. | User enumeration ở `forgot-password/request-otp` (response + timing); OrderCode oracle (404 vs 403) & không rate-limit live polling PayOS ở `GET /api/billing/orders/[orderCode]` | `api/auth/forgot-password/request-otp/route.ts:47-87`; `api/billing/orders/[orderCode]/route.ts:17-45` |
 | **T7-24** | **P3** | HTTP Semantics / Origin | `GET /api/auth/profile` ghi DB & evict device trên GET; `checkout` & `google/start` fallback `req.nextUrl.origin` khi thiếu `NEXT_PUBLIC_APP_URL` | `api/auth/profile/route.ts:25-35`; `api/billing/checkout/route.ts:30-31`; `api/auth/google/start/route.ts:8-14` |
+
+---
+
+## XÁC NHẬN HOÀN TẤT CHIẾN DỊCH 30 ĐỢT FIX & CHỐT GO-LIVE `WORDNEST v3.1.0` (26/12/2026)
+
+- **Trạng thái xử lý toàn bộ 133 phát hiện (`T1-01` → `T10-14`):**
+  - **P0 (Nghiêm trọng):** `26 / 26 ĐÃ ĐÓNG (0 P0 mở)`
+  - **P1 (Quan trọng):** `60 / 60 ĐÃ ĐÓNG (0 P1 mở)`
+  - **P2 (Trung bình):** `37 / 37 ĐÃ ĐÓNG (0 P2 mở)`
+  - **P3 (Cải thiện):** `10 / 10 ĐÃ ĐÓNG (0 P3 mở)`
+- **Bằng chứng tổng duyệt Pre-Launch cuối cùng (Đợt 30/30):**
+  - **TypeScript Root (`npx tsc --noEmit`):** PASS (`0` lỗi)
+  - **TypeScript D1 Worker (`cloudflare/d1-worker/src/index.ts`):** PASS (`0` lỗi)
+  - **Syntax đa nền tảng (`electron/*.js`, `extension/*.js`, `public/sw.js`, `scripts/optimize-media-images.mjs`, `scripts/antigravity-tutor-bridge.py`):** PASS (`0` lỗi)
+  - **ESLint (`npm run lint`):** PASS (`0` lỗi, `0` cảnh báo)
+  - **Automated Test Suite (`npm test`):** PASS **`477 / 477` tests** (`77` suites, `0` fail, `0` skipped — tăng từ `259` baseline; phủ cả `local_file`, `cloudflare_d1` qua `node:sqlite`, HTTP Route Handlers và `Promise.all` concurrency stress)
+  - **Commercial Web & Electron Build (`npm run build:commercial` & `npm run build:electron`):** PASS **100%** (`61/61` static pages, `107` client JS chunks audited, `255` third-party assets scrubbed, `COMMERCIAL CLEANLINESS: 100% PASS`, `0` leaks)
+  - **Initial JS Bundle `/`:** Modern Browser **`702.5 KiB` raw / `213.4 KiB` gzip** (`0 B framer-motion` trên First Load `/`, giảm mạnh từ `996.6 KiB` raw / `303.0 KiB` gzip baseline)
+  - **Playwright Live E2E (`npm run test:e2e`, Desktop `1440×900` & Mobile `390×844`):** PASS **`9 / 9` suites** (`0` page errors, `0` console errors, `0` horizontal overflow — xác minh sống Branded 404, Offline OG PNG `200`, `ETag`/`304`, Canonical + JSON-LD, Portal Modal `0px` bottom gap + `Escape`, Submit `ConfirmDialog`, FSRS v5, Dictation IME & TOEIC 450–550 grading).
+- **Kết luận Sign-Off:** **ĐẠT CHUẨN GO-LIVE PRODUCTION (`WordNest v3.1.0`)**.

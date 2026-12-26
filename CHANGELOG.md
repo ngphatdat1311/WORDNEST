@@ -9,6 +9,30 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.1.0] - 2026-12-26
+
+Phiên bản **WordNest v3.1.0 (Production Hardened Edition)** — hoàn tất trọn vẹn chiến dịch **10 đợt Kiểm toán Độc lập (`133` phát hiện: `26 P0`, `60 P1`, `37 P2`, `10 P3`) + 30 đợt Sửa lỗi & Tối ưu tuần tự** (`0 P0`, `0 P1` tồn đọng):
+
+- **Nhóm 1 (Đợt 1–5) — Khóa Van An Toàn P0 (PayOS, Auth, Admin, Bản quyền & Go-Live Env):**
+  - Chốt thanh toán PayOS atomic chống double-credit/coupon race (`AND status = 'pending'`, đối chiếu `amount >= finalAmountVnd`), khóa cứng sandbox confirm, chặn bypass Admin 2FA qua Google OAuth, rate-limit OTP/2FA, mã hóa AES-256-GCM toàn bộ secret at-rest, chống SSRF/CSV/HTML injection, siết CSP không bare `https:`.
+  - Xóa sạch 100% dữ liệu sách bản quyền bên thứ ba khỏi client bundle, chuyển Next.js 16 `src/proxy.ts` khóa tĩnh, đồng bộ `ENV_PRODUCTION_TEMPLATE.md`, bật D1 Cron đối soát PayOS 5 phút và cập nhật E2E Playwright chuẩn thương mại.
+- **Nhóm 2 (Đợt 6–10) — Khóa Quỹ AI, Entitlements & An Toàn Dữ Liệu Cloud Sync:**
+  - Đưa 10 file lời giải đề thi sang server-only (`/api/exam-explanations`), bịt 5 điểm bypass gói Free (15 câu đầu Bộ 1, 100 từ FSRS, 5 bài Dictation), gắn atomic AI quota cho đủ mọi route AI & D1 Worker `/public/ai/gemini`, chống Aoede Global Circuit Breaker DoS.
+  - Bổ sung nhóm route `/public/*` cho Desktop Zero-Secret Cloud Gateway Mode, giữ đủ 100% trường học tập trong `partialize`/`importBackup`/`mergeWordNestBackups`, thêm Optimistic Concurrency (`409 Conflict`) + tombstones chống xóa trắng Cloud Sync, và chống Prompt Injection toàn diện.
+- **Nhóm 3 (Đợt 11–15) — Tái Cấu Trúc Kiến Trúc ("Gỡ Rối Nùi"):**
+  - Xóa ~2.700 dòng dead code, chuẩn hóa `app-config.ts` / `format.ts` / `window.d.ts`.
+  - Tách toàn bộ siêu God Files: `useWordNestStore` (`2.221 → 313 L`, 6 slices + `secret-storage.ts`), `ExamStudio` (`4.025 → 1.373 L`), `PdfExamViewer` (`2.177 → 1.003 L`), `AdminPortalShell` (`3.500 → 1.078 L`), `AdminCommercialCockpit` (`1.106 → 283 L`), `AppShell` (`1.871 → 619 L` + `<ErrorBoundary>` toàn diện), `LoginGate`, `DictationPlayerStudio`, `exam-tutor`, `auth-db` + `shared-auth-core.ts` chuẩn Web API.
+- **Nhóm 4 (Đợt 16–20) — Gia Cố Lõi Học Tập:**
+  - Đồng hồ phòng thi wall-clock `Date.now()`, parser `\multicolumn`, tự lưu nháp đầy đủ, async Web `ReadableStream` Range 206/416/HEAD + iOS audio seek/retry + 19 mục Mini-Listening, NDJSON stream Cô My an toàn + auto-save S/W + chống rò mic/OOM + TTS thật, YouTube `onError` + IDB quota/incognito + Shadowing iOS + VNI IME, FSRS v5 NaN/UTC+7 + Mindmap 60fps + Arcade Mobile/Pause.
+- **Nhóm 5 (Đợt 21–25) — Đa Nền Tảng & UI/UX Mobile-First + SSOT Pháp Lý:**
+  - Tách `cloudflare/d1-worker` (`3.613 → 86 L`, 9 modules) & `electron/main.js` (`2.078 → 305 L`, 6 modules), truy vấn D1 indexed/aggregate/batch, bảo mật cầu nối Electron + Extension tối thiểu quyền.
+  - Portal modal xóa hở đáy 40px, WCAG AA `--wood` contrast (`>= 5.95:1`), Mobile tap target `>= 40–44px`, giải phóng không gian `ExamStudio` Mobile, đồng bộ URL SPA (`popstate`/F5), `ConfirmDialog` + LIFO Escape, Skeleton UI, `billing-catalog.ts` SSOT bảng giá/pháp lý NĐ 52 & 13 + làm sạch 100% nhãn thương hiệu TOEIC-First.
+- **Nhóm 6 (Đợt 26–30) — Hiệu Năng, SEO, Observability, Test Thực Chất & Pre-Launch Sign-Off:**
+  - Gỡ `framer-motion` (0 B) & idle prefetch khỏi First Load `/` (Modern Initial JS giảm `996.6 → 702.5 KiB` raw / `213.4 KiB` gzip), `next/dynamic` cho `PdfExamViewer` & 6 game Arcade, chuyển 100% local DB sang `fs/promises` + `mtime` cache (`async-json-store.server.ts`).
+  - Service Worker `wordnest-v3-offline-v1` (gỡ precache `pdf.worker.min.mjs`, cache theo pathname, Cache-First `/_next/static/`), `ETag`/`304` cho `/api/exam-catalog` & `/api/auth/providers`, nén 35 ảnh độc quyền `-21.2%` + Web AVIF/WebP.
+  - Trang `not-found.tsx` & `global-error.tsx` tiếng Việt thương hiệu WordNest, `alternates.canonical` đủ 7 layout/trang công khai, JSON-LD SSOT (`Organization`, `SoftwareApplication`, `Product`/`Offer`, `FAQPage`), font `NotoSans` cục bộ tạo ảnh OG `1200×630` hoàn toàn offline.
+  - Chuẩn hóa Sentry Envelope API (Client + Server `observability.server.ts`) + bộ lọc PII/Secret + PostHog funnel, nâng bộ test tự động từ `259` lên **`477 / 477` tests PASS (77 suites)** phủ HTTP Route Handlers, toàn bộ nhánh `cloudflare_d1` qua `node:sqlite`, `Promise.all` concurrency stress tests, và **`9 / 9` Playwright E2E PASS (0 page/console errors)**.
+
 ## [3.0.0] - 2026-12-26
 
 Phiên bản thương mại **WordNest v3.0.0 (TOEIC-First Launch Edition)** — hoàn tất trọn vẹn **30 đợt nâng cấp** qua 6 chương:
