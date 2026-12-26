@@ -10,8 +10,16 @@
  * identical cryptographic formats, token envelopes, TOTP RFC 6238, and auth mappers.
  */
 
-export type SharedUserRole = 'admin' | 'learner';
+export type SharedUserRole = 'admin' | 'teacher' | 'club_leader' | 'learner';
 export type SharedPlanTier = 'free' | 'self_study' | 'pro' | 'club';
+
+export function isValidUserRole(role: unknown): role is SharedUserRole {
+  return role === 'admin' || role === 'teacher' || role === 'club_leader' || role === 'learner';
+}
+
+export function isTeacherOrClubLeaderRole(role: unknown): boolean {
+  return role === 'admin' || role === 'teacher' || role === 'club_leader';
+}
 
 export interface SharedSessionPayload {
   uid: string;
@@ -440,7 +448,7 @@ export async function verifySessionTokenAsync(
 ): Promise<SharedSessionPayload | null> {
   const parsed = await verifyScopedTokenAsync<SharedSessionPayload>(token, secret, nowSec);
   if (!parsed || typeof parsed.uid !== 'string' || typeof parsed.exp !== 'number') return null;
-  if (parsed.role !== 'admin' && parsed.role !== 'learner') return null;
+  if (!isValidUserRole(parsed.role)) return null;
   return parsed;
 }
 

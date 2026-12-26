@@ -154,6 +154,9 @@ export function ExamView() {
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [warmupExam, setWarmupExam] = useState<ExamPaper | null>(null);
+  const [liveEventOpen, setLiveEventOpen] = useState(false);
+  const [liveEventCode, setLiveEventCode] = useState('LIVE-BEC-2027');
+  const [liveEventExamId, setLiveEventExamId] = useState('toeic-ai-450-t1-rc');
   const filterKey = `${shelfMode}|${onlySaved}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
   const [visibleState, setVisibleState] = useState<{ key: string; count: number }>({
     key: filterKey,
@@ -905,6 +908,39 @@ export function ExamView() {
             </button>
           );
         })}
+
+        <div className="ml-auto flex items-center gap-1.5 pl-2 pb-1 shrink-0">
+          <button
+            type="button"
+            data-testid="btn-live-mock-event"
+            onClick={() => setLiveEventOpen(true)}
+            className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+            title="Chế độ Thi Thử Đồng Loạt cho CLB & Lớp học"
+          >
+            <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+            <span>Thi thử CLB</span>
+          </button>
+          <button
+            type="button"
+            data-testid="btn-open-toeic-sw-studio"
+            onClick={() => setActiveSwSkill('speaking')}
+            className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--border2)',
+              color: 'var(--accent-text)',
+            }}
+            title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>TOEIC Nói &amp; Viết</span>
+          </button>
+        </div>
       </nav>
 
       {/* ═══ TAB CONTENT ═══ */}
@@ -1634,6 +1670,103 @@ export function ExamView() {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Live Mock Exam Event Modal for Clubs & Classrooms (UX-603) */}
+      {liveEventOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+          onClick={() => setLiveEventOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            data-testid="live-mock-event-modal"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="space-y-1">
+              <span
+                className="text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                Live Mock Exam Event · CLB 300–500 SV
+              </span>
+              <h3 className="font-serif-display text-lg font-bold">
+                Thi Thử Đồng Loạt Theo Mã Sự Kiện
+              </h3>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Đồng bộ cùng một bộ đề thi chuẩn và chế độ thi nghiêm túc (ẩn lời giải + bấm giờ thật) cho toàn bộ thành viên CLB tham dự sự kiện.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+                  Mã sự kiện CLB (do BCN cung cấp)
+                </span>
+                <input
+                  type="text"
+                  data-testid="live-event-code-input"
+                  value={liveEventCode}
+                  onChange={(e) => setLiveEventCode(e.target.value.toUpperCase())}
+                  className="w-full px-3 py-2 rounded-xl border font-mono text-xs uppercase"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+                  Chọn bộ đề thi sự kiện
+                </span>
+                <select
+                  value={liveEventExamId}
+                  onChange={(e) => setLiveEventExamId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  {allExams
+                    .filter((ex) => ex.id.startsWith('toeic-ai-'))
+                    .map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setLiveEventOpen(false)}
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                data-testid="btn-start-live-mock-event"
+                onClick={() => {
+                  const chosen =
+                    allExams.find((ex) => ex.id === liveEventExamId) ||
+                    allExams.find((ex) => ex.id.startsWith('toeic-ai-'));
+                  if (!chosen) return;
+                  setLiveEventOpen(false);
+                  showToast(
+                    `Đã vào phòng Thi Thử Đồng Loạt [${liveEventCode || 'CLB'}] — Chúc bạn đạt điểm cao!`,
+                    'success'
+                  );
+                  handleStartExam(chosen, 'mock');
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Vào phòng thi đồng loạt →
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

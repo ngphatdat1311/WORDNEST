@@ -4,7 +4,7 @@ export interface AdminUserOption {
   id: string;
   username: string;
   displayName: string;
-  role: 'admin' | 'learner';
+  role: 'admin' | 'teacher' | 'club_leader' | 'learner';
   planTier?: PlanTier;
 }
 

@@ -39,6 +39,59 @@ export function CommercialCouponsTab({
   const [generatedBatch, setGeneratedBatch] = useState<CouponRecord[]>([]);
   const [copiedBatch, setCopiedBatch] = useState(false);
 
+  // Affiliate Partner Portal form (UX-602 — 20-30% commission built directly on coupons)
+  const [affPartnerSlug, setAffPartnerSlug] = useState('');
+  const [affDiscountPct, setAffDiscountPct] = useState<number>(10);
+  const [affCommissionPct, setAffCommissionPct] = useState<number>(25);
+  const [affMaxUses, setAffMaxUses] = useState<number>(200);
+
+  const affiliateCoupons = coupons.filter((c) => c.code.startsWith('AFF-'));
+
+  const handleCreateAffiliateCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSlug = affPartnerSlug
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 12);
+    if (!cleanSlug) {
+      onNotify('Vui lòng nhập mã định danh đối tác/GV/CLB (VD: THAYHUNG, BEC2027).', 'err');
+      return;
+    }
+    const code = `AFF-${cleanSlug}-${affCommissionPct}`;
+    setBusyAction('create_affiliate');
+    try {
+      const res = await fetch('/api/admin/commercial/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'discount',
+          code,
+          kind: 'percent',
+          discountValue: affDiscountPct,
+          maxUses: affMaxUses,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể tạo mã đối tác Affiliate.', 'err');
+        return;
+      }
+      setAffPartnerSlug('');
+      onNotify(
+        `Đã cấp mã Affiliate ${code} (HV giảm ${affDiscountPct}% · Đối tác nhận ${affCommissionPct}% hoa hồng)!`,
+        'ok'
+      );
+      await onReloadDashboard();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleCreateDiscountCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponCode.trim()) {
@@ -248,6 +301,113 @@ export function CommercialCouponsTab({
             Xuất nhanh {clubCount} mã CLB
           </button>
         </form>
+      </div>
+
+      {/* Affiliate Partner Portal (20–30% commission on existing coupons infra · UX-602) */}
+      <div
+        data-testid="admin-affiliate-portal-box"
+        className="rounded-2xl border p-4 sm:p-5 space-y-4"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Tag className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Cổng Đối tác Affiliate (Giảng viên · BCN CLB · KOC · Hoa hồng 20–30%)
+            </div>
+            <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+              Cấp mã <code>AFF-&lt;ĐỐITÁC&gt;-&lt;20|25|30&gt;</code> trực tiếp trên hệ thống coupon — tự theo dõi số lượt dùng &amp; tính hoa hồng ước tính (trên đơn TB 149.000đ).
+            </p>
+          </div>
+          <span
+            className="text-[11px] font-bold px-2.5 py-1 rounded-full"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          >
+            {affiliateCoupons.length} mã đối tác đang chạy
+          </span>
+        </div>
+
+        <form onSubmit={handleCreateAffiliateCoupon} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input
+            type="text"
+            data-testid="affiliate-partner-slug"
+            value={affPartnerSlug}
+            onChange={(e) => setAffPartnerSlug(e.target.value.toUpperCase())}
+            placeholder="Tên đối tác (VD: THAYHUNG)"
+            className="h-10 px-3 rounded-xl border text-xs font-mono uppercase outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+          />
+          <select
+            value={affCommissionPct}
+            onChange={(e) => setAffCommissionPct(Number(e.target.value))}
+            className="h-10 px-3 rounded-xl border text-xs outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+          >
+            <option value={20}>Hoa hồng đối tác: 20%</option>
+            <option value={25}>Hoa hồng đối tác: 25%</option>
+            <option value={30}>Hoa hồng đối tác: 30%</option>
+          </select>
+          <select
+            value={affDiscountPct}
+            onChange={(e) => setAffDiscountPct(Number(e.target.value))}
+            className="h-10 px-3 rounded-xl border text-xs outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+          >
+            <option value={10}>Giảm cho học viên: 10%</option>
+            <option value={15}>Giảm cho học viên: 15%</option>
+            <option value={20}>Giảm cho học viên: 20%</option>
+          </select>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              min={10}
+              max={5000}
+              value={affMaxUses}
+              onChange={(e) => setAffMaxUses(Number(e.target.value) || 200)}
+              className="w-20 h-10 px-2 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+              title="Giới hạn lượt dùng"
+            />
+            <button
+              type="submit"
+              data-testid="btn-create-affiliate-code"
+              disabled={busyAction === 'create_affiliate'}
+              className="flex-1 h-10 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-55"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Cấp mã AFF
+            </button>
+          </div>
+        </form>
+
+        {affiliateCoupons.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {affiliateCoupons.map((c) => {
+              const pctMatch = c.code.match(/-(\d{2})$/);
+              const commPct = pctMatch ? Number(pctMatch[1]) : 25;
+              const estRevenue = c.usedCount * 149_000;
+              const estCommission = Math.round((estRevenue * commPct) / 100);
+              return (
+                <div
+                  key={c.code}
+                  className="rounded-xl border p-3 text-xs space-y-1"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold">{c.code}</span>
+                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      HH {commPct}%
+                    </span>
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                    Lượt dùng: <strong>{c.usedCount}/{c.maxUses}</strong> · Ước tính HH:{' '}
+                    <strong>{formatVnd(estCommission)}</strong>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Newly Generated Club Batch Box */}

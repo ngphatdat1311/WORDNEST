@@ -57,6 +57,54 @@ export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
 export const CLUB_PRICE_PER_MEMBER_VND = 39_000;
 export const CLUB_MIN_MEMBERS = 20;
 
+export interface B2bGroupPricingTier {
+  id: 'group_small' | 'class_small' | 'semester_campus' | 'club_large';
+  name: string;
+  sizeLabel: string;
+  priceText: string;
+  unitLabel: string;
+  highlight: string;
+}
+
+/**
+ * Flexible group, classroom, campus semester, and large-club tiers (UX-602)
+ * solving the hard 20-member floor while preserving `CLUB_MIN_MEMBERS` for 39k rate.
+ */
+export const B2B_GROUP_PRICING_TIERS: readonly B2bGroupPricingTier[] = [
+  {
+    id: 'group_small',
+    name: 'Nhóm Bạn / Phòng KTX',
+    sizeLabel: '3–5 thành viên',
+    priceText: formatVnd(49_000),
+    unitLabel: '/ người / tháng',
+    highlight: 'Rủ bạn cùng phòng mua chung · Giảm 17% so với lẻ · Kích hoạt mã nhóm 5 giây',
+  },
+  {
+    id: 'class_small',
+    name: 'Lớp Kèm Nhỏ / Gia Sư',
+    sizeLabel: '10–19 học viên',
+    priceText: formatVnd(45_000),
+    unitLabel: '/ HV / tháng',
+    highlight: 'Tặng Cổng Giáo viên /giao-vien, nhập CSV 0đ OTP & thu hồi/chuyển ghế linh hoạt',
+  },
+  {
+    id: 'semester_campus',
+    name: 'Gói Học Kỳ Đại Học',
+    sizeLabel: 'Từ 15 sinh viên · 4 tháng',
+    priceText: formatVnd(129_000),
+    unitLabel: '/ SV / trọn kỳ 4 tháng',
+    highlight: 'Khớp trọn 1 học kỳ luyện chuẩn đầu ra · Xuất biên lai Đoàn–Hội / VAT theo yêu cầu',
+  },
+  {
+    id: 'club_large',
+    name: 'CLB Tiếng Anh & Trung tâm',
+    sizeLabel: `Từ ${CLUB_MIN_MEMBERS} thành viên`,
+    priceText: formatVnd(CLUB_PRICE_PER_MEMBER_VND),
+    unitLabel: '/ HV / tháng',
+    highlight: 'Giá tốt nhất · In Tên & Logo CLB lên Thẻ Chứng Nhận HD + Live Mock Exam Event',
+  },
+] as const;
+
 export const PRO_QUARTER_SAVINGS_PCT = Math.round(
   (1 - BILLING_SKUS.pro_quarter.amountVnd / (BILLING_SKUS.pro_month.amountVnd * 3)) * 100
 );

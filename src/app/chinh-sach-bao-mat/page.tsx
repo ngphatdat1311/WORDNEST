@@ -9,6 +9,7 @@ import {
   OPERATOR_LEGAL_NAME,
   POLICY_EFFECTIVE_DATE,
   SUPPORT_EMAIL,
+  SUPPORT_ZALO_OA,
 } from '@/lib/app-config';
 
 export const metadata: Metadata = {
@@ -77,6 +78,20 @@ export default function PrivacyPolicyPage() {
           <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
             WordNest tôn trọng quyền riêng tư của mọi học viên và tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Bản chính sách này giải thích bằng ngôn ngữ dễ hiểu cách chúng tôi bảo vệ email, mật khẩu và toàn bộ quá trình học của bạn.
           </p>
+
+          {/* 3-line Quick Summary Box (UX-602) */}
+          <div
+            data-testid="legal-quick-summary"
+            className="rounded-2xl border p-4 space-y-1.5 text-xs sm:text-sm"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="font-bold" style={{ color: 'var(--accent-text)' }}>
+              Tóm tắt nhanh 3 điểm quan trọng nhất:
+            </div>
+            <p>1. WordNest <strong>không bao giờ bán dữ liệu</strong>, không lưu số thẻ ngân hàng và mã hóa mật khẩu một chiều an toàn.</p>
+            <p>2. Khóa Gemini cá nhân (BYOK) chỉ lưu cục bộ trên trình duyệt của bạn, không chia sẻ cho bên thứ ba nào khác.</p>
+            <p>3. Bạn có quyền yêu cầu xuất hoặc xóa toàn bộ dữ liệu bất cứ lúc nào qua <strong>{SUPPORT_ZALO_OA}</strong> hoặc <strong>{SUPPORT_EMAIL}</strong>.</p>
+          </div>
         </div>
 
         <div className="space-y-5">

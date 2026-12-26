@@ -54,7 +54,10 @@ export async function POST(req: NextRequest) {
       username: body.username,
       displayName: body.displayName || body.username,
       password: body.password,
-      role: body.role === 'admin' ? 'admin' : 'learner',
+      role:
+        body.role === 'admin' || body.role === 'teacher' || body.role === 'club_leader'
+          ? body.role
+          : 'learner',
       actor: auth.user.username,
     });
     return NextResponse.json(

@@ -300,6 +300,13 @@ export function verifySessionTokenWithSecret(
 ): SessionPayload | null {
   const parsed = verifyScopedPayloadWithSecret<SessionPayload>(token, signingSecret);
   if (!parsed || typeof parsed.uid !== 'string' || typeof parsed.exp !== 'number') return null;
-  if (parsed.role !== 'admin' && parsed.role !== 'learner') return null;
+  if (
+    parsed.role !== 'admin' &&
+    parsed.role !== 'teacher' &&
+    parsed.role !== 'club_leader' &&
+    parsed.role !== 'learner'
+  ) {
+    return null;
+  }
   return parsed;
 }

@@ -29,13 +29,21 @@ import {
 import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import {
+  convertBandToToeicSwScore,
+  getToeicSwProficiencyLevel,
   SPEAKING_PART_FILTERS,
   SPEAKING_PROMPTS,
+  TOEIC_SPEAKING_FILTERS,
+  TOEIC_SPEAKING_PROMPTS,
+  TOEIC_SW_SCALE_MAX,
+  TOEIC_WRITING_FILTERS,
+  TOEIC_WRITING_PROMPTS,
   WRITING_PROMPTS,
   WRITING_TASK_FILTERS,
   type SpeakingPartType,
   type SwBandVocabItem,
 } from '@/lib/speaking-writing-prompts';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { speakEnglish } from '@/lib/speech';
 import { clearSwDraft, loadSwDraft, saveSwDraft } from '@/lib/sw-draft-storage';
 import { DEFAULT_TUTOR_VOICE_ID } from '@/lib/tutor-voices';
@@ -98,8 +106,14 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const showToast = useWordNestStore((s) => s.showToast);
 
   const [tab, setTab] = useState<StudioTab>(initialSkill);
+  const [swTrack, setSwTrack] = useState<'toeic_sw' | 'ielts_sw'>('toeic_sw');
   const [helperTab, setHelperTab] = useState<HelperPanelTab>('outline');
   const [showSample, setShowSample] = useState(false);
+
+  const activeSpPool = swTrack === 'toeic_sw' ? TOEIC_SPEAKING_PROMPTS : SPEAKING_PROMPTS;
+  const activeWrPool = swTrack === 'toeic_sw' ? TOEIC_WRITING_PROMPTS : WRITING_PROMPTS;
+  const activeSpFilters = swTrack === 'toeic_sw' ? TOEIC_SPEAKING_FILTERS : SPEAKING_PART_FILTERS;
+  const activeWrFilters = swTrack === 'toeic_sw' ? TOEIC_WRITING_FILTERS : WRITING_TASK_FILTERS;
 
   // Filters
   const [spPartFilter, setSpPartFilter] = useState<'all' | SpeakingPartType>('all');
@@ -107,28 +121,28 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const [historyFilter, setHistoryFilter] = useState<'all' | 'speaking' | 'writing'>('all');
 
   // Speaking state (lazy-hydrated per promptId from localStorage — T5-09)
-  const [spId, setSpId] = useState<string>(SPEAKING_PROMPTS[0].id);
+  const [spId, setSpId] = useState<string>(TOEIC_SPEAKING_PROMPTS[0].id);
   const [customSpQuestion, setCustomSpQuestion] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [spDraftText, setSpDraftText] = useState<string>(
-    () => loadSwDraft('speaking', SPEAKING_PROMPTS[0].id)?.text ?? ''
+    () => loadSwDraft('speaking', TOEIC_SPEAKING_PROMPTS[0].id)?.text ?? ''
   );
   const [spDraftRestored, setSpDraftRestored] = useState<boolean>(() =>
-    Boolean(loadSwDraft('speaking', SPEAKING_PROMPTS[0].id)?.text.trim())
+    Boolean(loadSwDraft('speaking', TOEIC_SPEAKING_PROMPTS[0].id)?.text.trim())
   );
   const [spLoading, setSpLoading] = useState(false);
   const [spResult, setSpResult] = useState<SpeakingEvalResponse | null>(null);
 
   // Writing state (lazy-hydrated per promptId from localStorage — T5-09)
-  const [wrId, setWrId] = useState<string>(WRITING_PROMPTS[0].id);
+  const [wrId, setWrId] = useState<string>(TOEIC_WRITING_PROMPTS[0].id);
   const [essay, setEssay] = useState<string>(
-    () => loadSwDraft('writing', WRITING_PROMPTS[0].id)?.text ?? ''
+    () => loadSwDraft('writing', TOEIC_WRITING_PROMPTS[0].id)?.text ?? ''
   );
   const [wrDraftRestored, setWrDraftRestored] = useState<boolean>(() =>
-    Boolean(loadSwDraft('writing', WRITING_PROMPTS[0].id)?.text.trim())
+    Boolean(loadSwDraft('writing', TOEIC_WRITING_PROMPTS[0].id)?.text.trim())
   );
   const [wrLoading, setWrLoading] = useState(false);
   const [wrResult, setWrResult] = useState<WritingEvalResponse | null>(null);
@@ -175,35 +189,35 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const filteredSpPrompts = useMemo(
     () =>
       spPartFilter === 'all'
-        ? SPEAKING_PROMPTS
-        : SPEAKING_PROMPTS.filter((p) => p.partType === spPartFilter),
-    [spPartFilter]
+        ? activeSpPool
+        : activeSpPool.filter((p) => p.partType === spPartFilter),
+    [activeSpPool, spPartFilter]
   );
 
   const filteredWrPrompts = useMemo(
     () =>
       wrTaskFilter === 'all'
-        ? WRITING_PROMPTS
-        : WRITING_PROMPTS.filter((p) => p.taskGroup === wrTaskFilter),
-    [wrTaskFilter]
+        ? activeWrPool
+        : activeWrPool.filter((p) => p.taskGroup === wrTaskFilter),
+    [activeWrPool, wrTaskFilter]
   );
 
   const currentSp = useMemo(
     () =>
       filteredSpPrompts.find((p) => p.id === spId) ||
-      SPEAKING_PROMPTS.find((p) => p.id === spId) ||
+      activeSpPool.find((p) => p.id === spId) ||
       filteredSpPrompts[0] ||
-      SPEAKING_PROMPTS[0],
-    [filteredSpPrompts, spId]
+      activeSpPool[0],
+    [filteredSpPrompts, activeSpPool, spId]
   );
 
   const currentWr = useMemo(
     () =>
       filteredWrPrompts.find((p) => p.id === wrId) ||
-      WRITING_PROMPTS.find((p) => p.id === wrId) ||
+      activeWrPool.find((p) => p.id === wrId) ||
       filteredWrPrompts[0] ||
-      WRITING_PROMPTS[0],
-    [filteredWrPrompts, wrId]
+      activeWrPool[0],
+    [filteredWrPrompts, activeWrPool, wrId]
   );
 
   const activeSpQuestion = customSpQuestion || currentSp.question;
@@ -1006,7 +1020,12 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           <div className="inline-flex items-center gap-1 p-1 rounded-xl border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             {[
               { id: 'outline' as const, label: 'Dàn ý gợi ý', shortLabel: 'Dàn ý', icon: ListChecks },
-              { id: 'vocab' as const, label: `Từ vựng 7.5+ (${bandVocab.length})`, shortLabel: `Từ 7.5+ (${bandVocab.length})`, icon: BookOpen },
+              {
+                id: 'vocab' as const,
+                label: swTrack === 'toeic_sw' ? `Từ vựng công sở (${bandVocab.length})` : `Từ vựng 7.5+ (${bandVocab.length})`,
+                shortLabel: swTrack === 'toeic_sw' ? `Từ vựng (${bandVocab.length})` : `Từ 7.5+ (${bandVocab.length})`,
+                icon: BookOpen,
+              },
               { id: 'sample' as const, label: 'Bài mẫu', shortLabel: 'Bài mẫu', icon: Sparkles },
             ].map((item) => {
               const Icon = item.icon;
@@ -1202,11 +1221,35 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             Quay lại Phòng Đề
           </button>
           <div>
-            <h1 className="font-serif-display text-lg sm:text-xl font-bold leading-snug">
-              Phòng Luyện Speaking &amp; Writing (24 Đề Chuẩn Thi)
-            </h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-serif-display text-lg sm:text-xl font-bold leading-snug">
+                {swTrack === 'toeic_sw'
+                  ? 'Phòng Luyện TOEIC Speaking & Writing (Thang 0–200)'
+                  : 'Phòng Luyện IELTS Speaking & Writing (24 Đề)'}
+              </h1>
+              {SHOW_IELTS_TRACK && (
+                <button
+                  type="button"
+                  data-testid="sw-track-toggle"
+                  onClick={() => {
+                    const next = swTrack === 'toeic_sw' ? 'ielts_sw' : 'toeic_sw';
+                    setSwTrack(next);
+                    setSpPartFilter('all');
+                    setWrTaskFilter('all');
+                    setSpId(next === 'toeic_sw' ? TOEIC_SPEAKING_PROMPTS[0].id : SPEAKING_PROMPTS[0].id);
+                    setWrId(next === 'toeic_sw' ? TOEIC_WRITING_PROMPTS[0].id : WRITING_PROMPTS[0].id);
+                  }}
+                  className="px-2 py-0.5 rounded-lg border text-[10.5px] font-bold cursor-pointer"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--accent-text)' }}
+                >
+                  Đổi sang {swTrack === 'toeic_sw' ? 'IELTS' : 'TOEIC S&W'}
+                </button>
+              )}
+            </div>
             <p className="text-xs" style={{ color: 'var(--text3)' }}>
-              12 đề Speaking + 12 đề Writing · Đủ dàn ý, từ vựng Band 7.5+ lưu 1 chạm FSRS &amp; Cô My chấm 4 tiêu chí
+              {swTrack === 'toeic_sw'
+                ? '11 câu TOEIC Speaking (Q1–11) + 8 câu TOEIC Writing (Q1–8) · Chấm chuẩn thang 0–200 kèm Cô My 1-1'
+                : '12 đề Speaking + 12 đề Writing · Đủ dàn ý, từ vựng Band 7.5+ lưu 1 chạm FSRS & Cô My chấm 4 tiêu chí'}
             </p>
           </div>
         </div>
@@ -1231,7 +1274,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             }}
           >
             <Mic className="w-3.5 h-3.5 shrink-0" />
-            <span>Speaking (12)</span>
+            <span>Speaking ({activeSpPool.length})</span>
           </button>
           <button
             type="button"
@@ -1249,7 +1292,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             }}
           >
             <PenTool className="w-3.5 h-3.5 shrink-0" />
-            <span>Writing (12)</span>
+            <span>Writing ({activeWrPool.length})</span>
           </button>
           <button
             type="button"
@@ -1282,7 +1325,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {SPEAKING_PART_FILTERS.map((f) => {
+                {activeSpFilters.map((f) => {
                   const active = spPartFilter === f.id;
                   return (
                     <button
@@ -1293,8 +1336,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         setSpPartFilter(f.id);
                         const nextList =
                           f.id === 'all'
-                            ? SPEAKING_PROMPTS
-                            : SPEAKING_PROMPTS.filter((p) => p.partType === f.id);
+                            ? activeSpPool
+                            : activeSpPool.filter((p) => p.partType === f.id);
                         if (nextList[0] && !nextList.some((p) => p.id === spId)) {
                           handleSelectSpeakingPrompt(nextList[0].id);
                         }
@@ -1453,7 +1496,11 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     style={{ backgroundColor: '#1E5648' }}
                   >
                     {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
-                    {spLoading ? 'Cô My đang chấm...' : 'Gửi Cô My chấm Band'}
+                    {spLoading
+                      ? 'Cô My đang chấm...'
+                      : swTrack === 'toeic_sw'
+                        ? 'Gửi Cô My chấm điểm'
+                        : 'Gửi Cô My chấm Band'}
                   </button>
                 </div>
                 {isRecording && MAX_SPEAKING_RECORD_SEC - recordSec <= SPEAKING_WARN_REMAINING_SEC && (
@@ -1526,10 +1573,14 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2.5">
                   <GraduationCap className="w-9 h-9" style={{ color: 'var(--teal-text)' }} />
                   <div className="font-serif-display font-bold text-base">
-                    Bảng chấm chuẩn 4 tiêu chí IELTS Speaking
+                    {swTrack === 'toeic_sw'
+                      ? 'Bảng chấm chuẩn TOEIC Speaking (Thang 0–200)'
+                      : 'Bảng chấm chuẩn 4 tiêu chí IELTS Speaking'}
                   </div>
                   <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                    Xem nhanh <strong>Dàn ý gợi ý</strong> &amp; cụm từ Band 7.5+ bên trái, rồi bấm <strong>Micro</strong> trả lời trong 30–120 giây. Cô My sẽ chấm đủ 4 tiêu chí, đọc nhận xét và lưu tự động vào <strong>Lịch sử</strong>.
+                    {swTrack === 'toeic_sw'
+                      ? 'Xem nhanh Dàn ý gợi ý & cụm từ công sở bên trái, rồi bấm Micro trả lời đúng thời lượng Q1–Q11. Cô My sẽ chấm điểm quy đổi thang 0–200 và gợi ý câu nâng cấp.'
+                      : 'Xem nhanh Dàn ý gợi ý & cụm từ Band 7.5+ bên trái, rồi bấm Micro trả lời trong 30–120 giây. Cô My sẽ chấm đủ 4 tiêu chí, đọc nhận xét và lưu tự động vào Lịch sử.'}
                   </p>
                 </div>
               ) : (
@@ -1537,11 +1588,20 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
-                        Điểm ước lượng IELTS Speaking
+                        {swTrack === 'toeic_sw'
+                          ? 'Điểm quy đổi TOEIC Speaking (Thang 0–200)'
+                          : 'Điểm ước lượng IELTS Speaking'}
                       </div>
                       <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
-                        Band {spResult.estimatedBand.toFixed(1)}
+                        {swTrack === 'toeic_sw'
+                          ? `${convertBandToToeicSwScore(spResult.estimatedBand)} / ${TOEIC_SW_SCALE_MAX}`
+                          : `Band ${spResult.estimatedBand.toFixed(1)}`}
                       </div>
+                      {swTrack === 'toeic_sw' && (
+                        <div className="text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                          {getToeicSwProficiencyLevel(convertBandToToeicSwScore(spResult.estimatedBand)).labelVi}
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -1695,7 +1755,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {WRITING_TASK_FILTERS.map((f) => {
+                {activeWrFilters.map((f) => {
                   const active = wrTaskFilter === f.id;
                   return (
                     <button
@@ -1706,8 +1766,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         setWrTaskFilter(f.id);
                         const nextList =
                           f.id === 'all'
-                            ? WRITING_PROMPTS
-                            : WRITING_PROMPTS.filter((p) => p.taskGroup === f.id);
+                            ? activeWrPool
+                            : activeWrPool.filter((p) => p.taskGroup === f.id);
                         if (nextList[0] && !nextList.some((p) => p.id === wrId)) {
                           handleSelectWritingPrompt(nextList[0].id);
                         }
@@ -1886,10 +1946,14 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                 <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-2.5">
                   <PenTool className="w-9 h-9" style={{ color: 'var(--teal-text)' }} />
                   <div className="font-serif-display font-bold text-base">
-                    Bảng chấm chuẩn 4 tiêu chí IELTS Writing
+                    {swTrack === 'toeic_sw'
+                      ? 'Bảng chấm chuẩn TOEIC Writing (Thang 0–200)'
+                      : 'Bảng chấm chuẩn 4 tiêu chí IELTS Writing'}
                   </div>
                   <p className="text-xs max-w-sm leading-relaxed" style={{ color: 'var(--text3)' }}>
-                    Xem <strong>Dàn ý gợi ý</strong>, lưu cụm từ Band 7.5+ rồi viết thử ít nhất 15 từ. Cô My sẽ chấm đủ 4 tiêu chí (TR, CC, LR, GRA), gạch đỏ lỗi sai → nâng cấp xanh từng câu và lưu vào <strong>Lịch sử</strong>.
+                    {swTrack === 'toeic_sw'
+                      ? 'Luyện trọn bộ 8 câu chuẩn thi (Q1–5 Viết câu tả tranh · Q6–7 Trả lời Email · Q8 Luận 300 từ). Cô My sẽ chấm điểm quy đổi thang 0–200 và sửa từng câu viết sai.'
+                      : 'Xem Dàn ý gợi ý, lưu cụm từ Band 7.5+ rồi viết thử ít nhất 15 từ. Cô My sẽ chấm đủ 4 tiêu chí (TR, CC, LR, GRA), gạch đỏ lỗi sai → nâng cấp xanh từng câu và lưu vào Lịch sử.'}
                   </p>
                 </div>
               ) : (
@@ -1897,11 +1961,20 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text3)' }}>
-                        Điểm ước lượng IELTS Writing ({wrResult.wordCount} từ)
+                        {swTrack === 'toeic_sw'
+                          ? `Điểm quy đổi TOEIC Writing (${wrResult.wordCount} từ)`
+                          : `Điểm ước lượng IELTS Writing (${wrResult.wordCount} từ)`}
                       </div>
                       <div className="font-serif-display text-2xl font-bold" style={{ color: 'var(--teal-text)' }}>
-                        Band {wrResult.estimatedBand.toFixed(1)}
+                        {swTrack === 'toeic_sw'
+                          ? `${convertBandToToeicSwScore(wrResult.estimatedBand)} / ${TOEIC_SW_SCALE_MAX}`
+                          : `Band ${wrResult.estimatedBand.toFixed(1)}`}
                       </div>
+                      {swTrack === 'toeic_sw' && (
+                        <div className="text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                          {getToeicSwProficiencyLevel(convertBandToToeicSwScore(wrResult.estimatedBand)).labelVi}
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"

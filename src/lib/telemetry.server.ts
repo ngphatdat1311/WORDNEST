@@ -99,7 +99,7 @@ export interface UserTokenUsageRow {
   userId: string;
   username: string;
   displayName: string;
-  role: 'admin' | 'learner';
+  role: 'admin' | 'teacher' | 'club_leader' | 'learner';
   requests: number;
   promptTokens: number;
   completionTokens: number;
@@ -122,7 +122,7 @@ export interface UserDbSizeRow {
   userId: string;
   username: string;
   displayName: string;
-  role: 'admin' | 'learner';
+  role: 'admin' | 'teacher' | 'club_leader' | 'learner';
   payloadBytes: number;
   prevBytes: number;
   deltaBytes: number;

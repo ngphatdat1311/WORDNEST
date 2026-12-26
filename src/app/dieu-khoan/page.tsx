@@ -9,6 +9,7 @@ import {
   OPERATOR_LEGAL_NAME,
   POLICY_EFFECTIVE_DATE,
   SUPPORT_EMAIL,
+  SUPPORT_ZALO_OA,
 } from '@/lib/app-config';
 import { BILLING_SKUS, FREE_TOEIC_SAMPLE_SET_COUNT } from '@/lib/billing-catalog';
 import { formatVnd } from '@/lib/format';
@@ -86,6 +87,18 @@ export default function TermsPage() {
           <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
             Khi đăng ký và sử dụng WordNest, bạn đồng ý với các nguyên tắc rõ ràng, công bằng dưới đây nhằm bảo vệ quyền lợi chung của cả cộng đồng học viên.
           </p>
+          <div
+            data-testid="legal-quick-summary"
+            className="rounded-2xl border p-4 space-y-1.5 text-xs sm:text-sm"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="font-bold" style={{ color: 'var(--accent-text)' }}>
+              Tóm tắt nhanh 3 điểm quan trọng nhất:
+            </div>
+            <p>1. Gói Trải Nghiệm dùng {FREE_PLAN.maxActiveDevices} thiết bị; gói trả phí (Tự Học / Pro / CLB) đăng nhập đồng thời <strong>{PRO_PLAN.maxActiveDevices} thiết bị</strong>.</p>
+            <p>2. 100% kho Đề Thực Chiến, lời giải 4 lớp &amp; âm thanh là tài sản độc quyền WordNest — phục vụ tự học cá nhân, không sao chép thương mại.</p>
+            <p>3. Mọi thắc mắc/khiếu nại phản hồi trong 24h qua <strong>{SUPPORT_ZALO_OA}</strong> hoặc <strong>{SUPPORT_EMAIL}</strong>.</p>
+          </div>
         </div>
 
         <div className="space-y-5">

@@ -1,0 +1,96 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { PRIVATE_NO_STORE_HEADERS, requireTeacherOrAdminUser } from '@/lib/auth-session.server';
+import {
+  createClassAssignment,
+  importMembersFromCsv,
+  reallocateClassSeat,
+} from '@/lib/teacher-portal-db.server';
+
+export const runtime = 'nodejs';
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireTeacherOrAdminUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const { id } = await context.params;
+  const isAdmin = auth.user.role === 'admin';
+
+  try {
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: 'import_csv' | 'create_assignment' | 'reallocate_seat';
+      csvText?: string;
+      title?: string;
+      examId?: string;
+      targetLabel?: string;
+      dueAt?: string;
+      antiTabSwitch?: boolean;
+      fromMemberId?: string;
+      newDisplayName?: string;
+      newEmail?: string;
+      newStudentCode?: string;
+    };
+
+    if (body.action === 'import_csv') {
+      const result = await importMembersFromCsv({
+        classId: id,
+        actorUserId: auth.user.id,
+        isAdmin,
+        actorUsername: auth.user.username,
+        csvText: String(body.csvText || ''),
+      });
+      return NextResponse.json({ ok: true, ...result }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'create_assignment') {
+      if (!body.title?.trim()) {
+        return NextResponse.json(
+          { error: 'Vui lòng nhập tiêu đề bài tập tuần.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const classroom = await createClassAssignment({
+        classId: id,
+        actorUserId: auth.user.id,
+        isAdmin,
+        title: body.title,
+        examId: body.examId || 'toeic-ai-450-t1-rc',
+        targetLabel: body.targetLabel || 'Hoàn thành 100 câu',
+        dueAt: body.dueAt || new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10),
+        antiTabSwitch: Boolean(body.antiTabSwitch),
+      });
+      return NextResponse.json({ ok: true, classroom }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'reallocate_seat') {
+      if (!body.fromMemberId || !body.newDisplayName?.trim() || !body.newEmail?.trim()) {
+        return NextResponse.json(
+          { error: 'Cần chọn thành viên cũ và nhập đủ Họ tên, Email thành viên mới.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const classroom = await reallocateClassSeat({
+        classId: id,
+        actorUserId: auth.user.id,
+        isAdmin,
+        fromMemberId: body.fromMemberId,
+        newDisplayName: body.newDisplayName,
+        newEmail: body.newEmail,
+        newStudentCode: body.newStudentCode || 'SVNEW',
+      });
+      return NextResponse.json({ ok: true, classroom }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    return NextResponse.json(
+      { error: 'Hành động không hợp lệ.' },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Không thể cập nhật lớp học.' },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+}

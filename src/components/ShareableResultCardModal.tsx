@@ -1,7 +1,21 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Image as ImageIcon, Moon, Share2, Sparkles, Sun, X } from 'lucide-react';
+import QRCode from 'qrcode';
+import {
+  Building2,
+  Check,
+  Copy,
+  Download,
+  Image as ImageIcon,
+  Moon,
+  QrCode,
+  Share2,
+  Sparkles,
+  Sun,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 
 export interface ShareableCertificateData {
@@ -13,6 +27,8 @@ export interface ShareableCertificateData {
   metrics: Array<{ label: string; value: string }>;
   footerNote?: string;
   defaultLearnerName?: string;
+  clubName?: string;
+  referralCode?: string;
 }
 
 interface ShareableResultCardModalProps {
@@ -64,12 +80,20 @@ function wrapText(
   return lines;
 }
 
+interface CertificateBrandOptions {
+  clubName?: string;
+  clubLogoImg?: HTMLImageElement | null;
+  qrImg?: HTMLImageElement | null;
+  referralLabel?: string;
+}
+
 function renderCertificateCanvas(
   canvas: HTMLCanvasElement,
   data: ShareableCertificateData,
   learnerName: string,
   aspect: CardAspect,
-  cardTheme: CardTheme
+  cardTheme: CardTheme,
+  brand?: CertificateBrandOptions
 ) {
   const isStory = aspect === 'story';
   const isLandscape = aspect === 'landscape';
@@ -345,6 +369,44 @@ function renderCertificateCanvas(
   ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
   ctx.font = '700 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
+
+  // 9. Club Co-Branding (Name & Logo) + Referral QR Code (UX-603)
+  const clubLabel = (brand?.clubName || '').trim();
+  if (clubLabel || brand?.clubLogoImg) {
+    const bx = isLandscape ? 72 : cardX;
+    const by = isLandscape ? 42 : pad + 26;
+    if (brand?.clubLogoImg) {
+      ctx.save();
+      drawRoundedRect(ctx, bx, by, 44, 44, 10);
+      ctx.clip();
+      ctx.drawImage(brand.clubLogoImg, bx, by, 44, 44);
+      ctx.restore();
+    }
+    if (clubLabel) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+      ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        `ĐỒNG HÀNH CÙNG: ${clubLabel.toUpperCase()}`,
+        brand?.clubLogoImg ? bx + 54 : bx,
+        by + 28
+      );
+    }
+  }
+
+  if (brand?.qrImg) {
+    const qrSize = isLandscape ? 88 : 104;
+    const qx = W - pad - qrSize - 22;
+    const qy = isLandscape ? H - pad - qrSize - 18 : footerY - qrSize - 62;
+    ctx.fillStyle = '#FFFFFF';
+    drawRoundedRect(ctx, qx - 8, qy - 8, qrSize + 16, qrSize + 32, 14);
+    ctx.fill();
+    ctx.drawImage(brand.qrImg, qx, qy, qrSize, qrSize);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#174B46';
+    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(brand.referralLabel || 'Quét nhận 7 ngày Pro', qx + qrSize / 2, qy + qrSize + 16);
+  }
 }
 
 export function ShareableResultCardModal({
@@ -363,6 +425,17 @@ export function ShareableResultCardModal({
       return '';
     }
   });
+  const [clubName, setClubName] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.localStorage.getItem('wn_share_club_name') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [clubLogoDataUrl, setClubLogoDataUrl] = useState<string | null>(null);
+  const [showRefQr, setShowRefQr] = useState<boolean>(true);
+  const [copiedRefLink, setCopiedRefLink] = useState<boolean>(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -371,11 +444,53 @@ export function ShareableResultCardModal({
   useDialogA11y(open, dialogRef);
 
   const effectiveName = customName || data?.defaultLearnerName || 'Học viên WordNest';
+  const effectiveClubName = clubName || data?.clubName || '';
+  const refSlug =
+    data?.referralCode ||
+    effectiveName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 14) ||
+    'wordnest';
+  const referralUrl = `https://wordnest.vn/?ref=${encodeURIComponent(refSlug)}`;
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
-    renderCertificateCanvas(canvasRef.current, data, effectiveName, aspect, cardTheme);
-  }, [open, data, effectiveName, aspect, cardTheme]);
+    let cancelled = false;
+    const canvasEl = canvasRef.current;
+
+    const loadImg = (src: string): Promise<HTMLImageElement | null> =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+    (async () => {
+      const [logoImg, qrImg] = await Promise.all([
+        clubLogoDataUrl ? loadImg(clubLogoDataUrl) : Promise.resolve(null),
+        showRefQr
+          ? QRCode.toDataURL(referralUrl, { width: 160, margin: 1 })
+              .then((url) => loadImg(url))
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (cancelled || !canvasEl) return;
+      renderCertificateCanvas(canvasEl, data, effectiveName, aspect, cardTheme, {
+        clubName: effectiveClubName,
+        clubLogoImg: logoImg,
+        qrImg,
+        referralLabel: 'Quét +7 ngày Pro',
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, data, effectiveName, effectiveClubName, clubLogoDataUrl, showRefQr, referralUrl, aspect, cardTheme]);
 
   useEffect(() => {
     if (!open) return;
@@ -552,6 +667,89 @@ export function ShareableResultCardModal({
                 Story 9:16
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Club Co-Branding & Referral QR Controls (UX-603) */}
+        <div
+          className="rounded-2xl border p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <input
+              type="text"
+              data-testid="cert-club-name-input"
+              value={clubName}
+              onChange={(e) => {
+                const next = e.target.value;
+                setClubName(next);
+                try {
+                  window.localStorage.setItem('wn_share_club_name', next);
+                } catch {
+                  // ignore
+                }
+              }}
+              placeholder="Tên CLB / Lớp (VD: BEC Bách Khoa)"
+              maxLength={36}
+              className="flex-1 h-8 px-2.5 rounded-lg border text-xs outline-none"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+            <label
+              className="h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 hover:opacity-85"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              title="Tải ảnh logo CLB (PNG/JPG)"
+            >
+              <Upload className="w-3 h-3" />
+              <span>Logo</span>
+              <input
+                type="file"
+                data-testid="cert-club-logo-input"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') setClubLogoDataUrl(reader.result);
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="cert-toggle-ref-qr"
+                checked={showRefQr}
+                onChange={(e) => setShowRefQr(e.target.checked)}
+              />
+              <QrCode className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              <span>QR mời bạn (+7 ngày Pro)</span>
+            </label>
+            <button
+              type="button"
+              data-testid="cert-copy-ref-link"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(referralUrl);
+                  setCopiedRefLink(true);
+                  onToast?.('Đã sao chép link mời bạn bè (?ref=...) — tặng 7 ngày Pro cho cả 2 bên!', 'success');
+                  window.setTimeout(() => setCopiedRefLink(false), 1800);
+                } catch {
+                  onToast?.(`Link mời của bạn: ${referralUrl}`, 'default');
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+            >
+              {copiedRefLink ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedRefLink ? 'Đã chép link' : 'Chép link ?ref'}</span>
+            </button>
           </div>
         </div>
 

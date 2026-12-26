@@ -9,6 +9,7 @@ import {
   OPERATOR_LEGAL_NAME,
   POLICY_EFFECTIVE_DATE,
   SUPPORT_EMAIL,
+  SUPPORT_ZALO_OA,
 } from '@/lib/app-config';
 import { BILLING_SKUS } from '@/lib/billing-catalog';
 import { formatVnd } from '@/lib/format';
@@ -92,6 +93,18 @@ export default function RefundPolicyPage() {
           <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
             WordNest mong muốn bạn nâng cấp gói học với sự an tâm tuyệt đối. Mọi quy định về kích hoạt tự động PayOS, xử lý sự cố chuyển khoản và hoàn tiền đều được trình bày rõ ràng tại đây.
           </p>
+          <div
+            data-testid="legal-quick-summary"
+            className="rounded-2xl border p-4 space-y-1.5 text-xs sm:text-sm"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="font-bold" style={{ color: 'var(--accent-text)' }}>
+              Tóm tắt nhanh 3 điểm quan trọng nhất:
+            </div>
+            <p>1. Thanh toán 1 lần qua VietQR (PayOS), kích hoạt sau 5–15 giây, <strong>không tự gia hạn trừ tiền ngầm</strong>.</p>
+            <p>2. <strong>Hoàn tiền 100% trong 7 ngày đầu</strong> (chuyển thẳng về tài khoản ngân hàng trong 2–3 ngày làm việc, 0đ phí ẩn).</p>
+            <p>3. Hỗ trợ xử lý nhanh qua <strong>{SUPPORT_ZALO_OA}</strong> hoặc email <strong>{SUPPORT_EMAIL}</strong>.</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

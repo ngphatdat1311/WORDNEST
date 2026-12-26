@@ -232,6 +232,29 @@ export async function requireAdminUser(
   return auth;
 }
 
+export async function requireTeacherOrAdminUser(
+  req: NextRequest
+): Promise<
+  | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
+  | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
+> {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth;
+  if (
+    auth.user.role !== 'admin' &&
+    auth.user.role !== 'teacher' &&
+    auth.user.role !== 'club_leader'
+  ) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: 'Chỉ tài khoản Giáo viên, Ban Chủ Nhiệm CLB hoặc Admin mới có quyền truy cập.' },
+        { status: 403 }
+      ),
+    };
+  }
+  return auth;
+}
+
 export function getClientIp(req: NextRequest): string {
   // Security (W1-02 / T7-17): Unified trusted-proxy IP resolution (TRUSTED_PROXY_HEADER ->
   // Vercel x-vercel-forwarded-for -> CF_PAGES cf-connecting-ip) with per-client fingerprint

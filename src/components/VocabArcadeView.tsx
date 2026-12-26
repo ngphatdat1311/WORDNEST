@@ -3,8 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
+  Calendar,
   CheckCircle2,
   FolderOpen,
+  Maximize2,
+  Minimize2,
   Music,
   Play,
   Sparkles,
@@ -154,6 +157,28 @@ export function VocabArcadeView() {
   const [muted, setMuted] = useState<boolean>(() => isArcadeSfxMuted());
   const [bgmOn, setBgmOn] = useState<boolean>(() => isArcadeBgmEnabled());
   const [questsOpen, setQuestsOpen] = useState(false);
+  const [dailySeedMode, setDailySeedMode] = useState(false);
+  const [projectorMode, setProjectorMode] = useState(false);
+
+  const todaySeedKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  const toggleProjectorMode = () => {
+    const next = !projectorMode;
+    setProjectorMode(next);
+    if (typeof document !== 'undefined') {
+      if (next && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+    showToast(
+      next
+        ? 'Đã bật Chế độ Trình chiếu Fullscreen — lý tưởng cho sinh hoạt CLB & máy chiếu lớp học!'
+        : 'Đã tắt Chế độ Trình chiếu Fullscreen.',
+      'default'
+    );
+  };
 
   // Sync soft cozy background music with active game mood & stop cleanly on exit
   useEffect(() => {
@@ -217,8 +242,22 @@ export function VocabArcadeView() {
   }, [sourceFilter, personalActiveWords.length]);
 
   const selectedWords = useMemo((): { list: WordItem[]; isCurated: boolean } => {
-    if (effectiveSource === 'curated') {
-      return { list: CURATED_ARCADE_WORDS, isCurated: true };
+    const applyDailySeed = (list: WordItem[]): WordItem[] => {
+      if (!dailySeedMode || list.length <= 4) return list;
+      let hash = 2166136261;
+      for (let i = 0; i < todaySeedKey.length; i++) {
+        hash ^= todaySeedKey.charCodeAt(i);
+        hash = Math.imul(hash, 16777619) >>> 0;
+      }
+      return [...list].sort((a, b) => {
+        const ha = ((a.word.charCodeAt(0) * 31 + a.word.length * 17 + hash) >>> 0) % 997;
+        const hb = ((b.word.charCodeAt(0) * 31 + b.word.length * 17 + hash) >>> 0) % 997;
+        return ha - hb;
+      });
+    };
+
+    if (dailySeedMode || effectiveSource === 'curated') {
+      return { list: applyDailySeed(CURATED_ARCADE_WORDS), isCurated: true };
     }
     let filtered = personalActiveWords;
     if (effectiveSource === 'due') {
@@ -233,7 +272,7 @@ export function VocabArcadeView() {
       return { list: CURATED_ARCADE_WORDS, isCurated: true };
     }
     return { list: filtered, isCurated: false };
-  }, [effectiveSource, personalActiveWords]);
+  }, [dailySeedMode, todaySeedKey, effectiveSource, personalActiveWords]);
 
   const handleWordResult = useCallback(
     (word: WordItem, correct: boolean) => {
@@ -328,18 +367,54 @@ export function VocabArcadeView() {
     };
 
     return (
-      <div className="max-w-4xl mx-auto">
-        {activeGame === 'wordle' && <WordleVocabGame {...commonProps} />}
-        {activeGame === 'match_rush' && <MatchRushGame {...commonProps} />}
-        {activeGame === 'word_scramble' && <WordScrambleGame {...commonProps} />}
-        {activeGame === 'boss_battle' && <VocabBossBattleGame {...commonProps} />}
-        {activeGame === 'word_bomb' && <WordBombGame {...commonProps} />}
+      <div
+        className={
+          projectorMode
+            ? 'fixed inset-0 z-50 overflow-y-auto p-6 sm:p-10'
+            : 'max-w-4xl mx-auto'
+        }
+        style={projectorMode ? { backgroundColor: 'var(--bg)' } : undefined}
+        data-projector-mode={projectorMode ? 'on' : 'off'}
+      >
+        {projectorMode && (
+          <div className="max-w-5xl mx-auto mb-4 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}>
+              Chế độ Trình Chiếu CLB {dailySeedMode ? `· Daily Seed ${todaySeedKey}` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={toggleProjectorMode}
+              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <Minimize2 className="w-3.5 h-3.5" />
+              Thoát trình chiếu
+            </button>
+          </div>
+        )}
+        <div className={projectorMode ? 'max-w-5xl mx-auto text-lg' : ''}>
+          {activeGame === 'wordle' && <WordleVocabGame {...commonProps} />}
+          {activeGame === 'match_rush' && <MatchRushGame {...commonProps} />}
+          {activeGame === 'word_scramble' && <WordScrambleGame {...commonProps} />}
+          {activeGame === 'boss_battle' && <VocabBossBattleGame {...commonProps} />}
+          {activeGame === 'word_bomb' && <WordBombGame {...commonProps} />}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5" data-testid="vocab-arcade-hub">
+    <div
+      className={
+        projectorMode
+          ? 'fixed inset-0 z-50 overflow-y-auto p-6 sm:p-10 space-y-5'
+          : 'max-w-6xl mx-auto space-y-5'
+      }
+      style={projectorMode ? { backgroundColor: 'var(--bg)' } : undefined}
+      data-testid="vocab-arcade-hub"
+      data-projector-mode={projectorMode ? 'on' : 'off'}
+      data-daily-seed={dailySeedMode ? todaySeedKey : 'off'}
+    >
       {/* Compact Game Storefront Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -412,6 +487,49 @@ export function VocabArcadeView() {
               })}
             </select>
           </div>
+
+          {/* Club Daily Seed & Fullscreen Projector Controls (UX-603) */}
+          <button
+            type="button"
+            data-testid="btn-arcade-daily-seed"
+            onClick={() => {
+              const next = !dailySeedMode;
+              setDailySeedMode(next);
+              playArcadeSfx('pop');
+              showToast(
+                next
+                  ? `Đã bật Đề Chung Hôm Nay (${todaySeedKey}) — cả CLB thi đua trên cùng 1 bộ từ!`
+                  : 'Đã tắt Đề Chung Hôm Nay.',
+                'default'
+              );
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 min-h-[36px] text-xs font-semibold cursor-pointer transition-colors"
+            style={{
+              backgroundColor: dailySeedMode ? 'var(--accent-soft)' : 'var(--card)',
+              borderColor: dailySeedMode ? 'var(--accent)' : 'var(--border)',
+              color: dailySeedMode ? 'var(--accent-text)' : 'var(--text2)',
+            }}
+            title="Cả CLB chơi cùng 1 bộ từ cố định theo ngày hôm nay"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{dailySeedMode ? `Daily Seed · ${todaySeedKey.slice(5)}` : 'Daily Seed CLB'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="btn-arcade-projector-mode"
+            onClick={toggleProjectorMode}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 min-h-[36px] text-xs font-semibold cursor-pointer transition-colors"
+            style={{
+              backgroundColor: projectorMode ? 'var(--accent)' : 'var(--card)',
+              borderColor: projectorMode ? 'var(--accent)' : 'var(--border)',
+              color: projectorMode ? '#fff' : 'var(--text2)',
+            }}
+            title="Phóng lớn toàn màn hình để chiếu lên máy chiếu lớp học/CLB"
+          >
+            {projectorMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{projectorMode ? 'Thoát chiếu' : 'Trình chiếu'}</span>
+          </button>
 
           {/* Compact Daily Quests Button + Popover */}
           <div className="relative">

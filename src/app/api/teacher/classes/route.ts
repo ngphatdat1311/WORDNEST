@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  requireAuthenticatedUser,
+  requireTeacherOrAdminUser,
+} from '@/lib/auth-session.server';
+import {
+  createTeacherClassroom,
+  joinClassByCode,
+  listTeacherClasses,
+} from '@/lib/teacher-portal-db.server';
+
+export const runtime = 'nodejs';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireTeacherOrAdminUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const classes = await listTeacherClasses(auth.user.id, auth.user.role === 'admin');
+  return NextResponse.json({ ok: true, classes }, { headers: PRIVATE_NO_STORE_HEADERS });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: 'create' | 'join';
+      name?: string;
+      clubName?: string;
+      seatLimit?: number;
+      joinCode?: string;
+      studentCode?: string;
+    };
+
+    // Any authenticated learner can join a class using a 6-character join code
+    if (body.action === 'join') {
+      const auth = await requireAuthenticatedUser(req);
+      if (auth.errorResponse) return auth.errorResponse;
+      const joined = await joinClassByCode({
+        joinCode: String(body.joinCode || ''),
+        userId: auth.user.id,
+        username: auth.user.username,
+        displayName: auth.user.displayName,
+        email: auth.user.email,
+        studentCode: body.studentCode,
+      });
+      return NextResponse.json(
+        { ok: true, classroom: { id: joined.id, name: joined.name, clubName: joined.clubName, joinCode: joined.joinCode } },
+        { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const auth = await requireTeacherOrAdminUser(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    if (!body.name || !body.name.trim()) {
+      return NextResponse.json(
+        { error: 'Vui lòng nhập tên lớp học hoặc Câu lạc bộ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const created = await createTeacherClassroom({
+      ownerUserId: auth.user.id,
+      ownerName: auth.user.displayName,
+      name: body.name,
+      clubName: body.clubName,
+      seatLimit: body.seatLimit,
+    });
+
+    return NextResponse.json(
+      { ok: true, classroom: created },
+      { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Không thể xử lý yêu cầu lớp học.' },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+}

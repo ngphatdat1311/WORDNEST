@@ -8,6 +8,15 @@ export type {
 
 export { SPEAKING_PROMPTS } from './sw-speaking-prompts.ts';
 export { WRITING_PROMPTS } from './sw-writing-prompts.ts';
+export {
+  convertBandToToeicSwScore,
+  getToeicSwProficiencyLevel,
+  TOEIC_SPEAKING_FILTERS,
+  TOEIC_SPEAKING_PROMPTS,
+  TOEIC_SW_SCALE_MAX,
+  TOEIC_WRITING_FILTERS,
+  TOEIC_WRITING_PROMPTS,
+} from './toeic-sw-prompts.ts';
 
 export const SPEAKING_PART_FILTERS = [
   { id: 'all', label: 'Tất cả (12)' },

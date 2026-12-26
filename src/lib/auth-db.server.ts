@@ -349,7 +349,10 @@ export async function dbCreateUser(params: {
     id: `usr_${crypto.randomBytes(6).toString('hex')}`,
     username,
     displayName,
-    role: params.role === 'admin' ? 'admin' : 'learner',
+    role:
+      params.role === 'admin' || params.role === 'teacher' || params.role === 'club_leader'
+        ? params.role
+        : 'learner',
     passwordHash: hashPassword(params.password),
     disabled: false,
     mustChangePassword: false,
@@ -432,10 +435,10 @@ export async function dbUpdateUser(params: {
   if (params.userId === params.actorId && params.disabled === true) {
     throw new Error('Không thể tự khóa tài khoản Admin đang đăng nhập.');
   }
-  if (params.userId === params.actorId && params.role === 'learner') {
+  if (params.userId === params.actorId && params.role && params.role !== 'admin') {
     throw new Error('Không thể tự hạ quyền tài khoản Admin đang đăng nhập.');
   }
-  if (target.role === 'admin' && (params.role === 'learner' || params.disabled === true)) {
+  if (target.role === 'admin' && ((params.role && params.role !== 'admin') || params.disabled === true)) {
     const users = await dbListUsers(true);
     const activeAdmins = users.filter(
       (u) => u.role === 'admin' && !u.disabled && u.id !== target.id
@@ -453,11 +456,16 @@ export async function dbUpdateUser(params: {
     patch.displayName = params.displayName.trim().slice(0, 60);
     changes.push(`tên="${patch.displayName}"`);
   }
-  if (params.role === 'admin' || params.role === 'learner') {
+  if (
+    params.role === 'admin' ||
+    params.role === 'teacher' ||
+    params.role === 'club_leader' ||
+    params.role === 'learner'
+  ) {
     patch.role = params.role;
     changes.push(`quyền=${params.role}`);
-    // 2FA Authenticator applies strictly to admin accounts; clear if demoted to learner
-    if (params.role === 'learner' && target.totpEnabled) {
+    // 2FA Authenticator applies strictly to admin accounts; clear if demoted from admin
+    if (params.role !== 'admin' && target.totpEnabled) {
       patch.totpEnabled = false;
       patch.totpSecret = null;
       patch.totpRecoveryHashes = [];

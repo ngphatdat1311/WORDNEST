@@ -479,6 +479,23 @@ export function AdminPortalShell({
             </button>
           )}
 
+          <a
+            href="/giao-vien"
+            data-testid="admin-open-teacher-portal"
+            className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors hover:opacity-90"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span className="truncate">Cổng Giáo viên &amp; CLB</span>
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-65" />
+          </a>
+
           <div
             className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
