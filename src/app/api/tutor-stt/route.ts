@@ -3,7 +3,10 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_MULTIMODAL_MODELS,
+  isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
+  isTransientGeminiStatus,
+  waitTransientGeminiBackoff,
 } from '@/lib/ai-models';
 import {
   getClientIp,
@@ -129,82 +132,122 @@ Rules:
 3. If the audio is silent or unintelligible noise, return an empty string.`;
 
   const startedAt = Date.now();
-  for (const model of GEMINI_MULTIMODAL_MODELS) {
-    if (request.signal.aborted) {
-      return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499, headers: PRIVATE_NO_STORE_HEADERS });
-    }
-    const remainingMs = deadlineMs - Date.now();
-    if (remainingMs < 1500) break;
+  let currentKey = keyInfo;
+  const isSharedPool = !currentKey.fromClientHeader && !currentKey.viaCloudProxy;
+  const triedKeyIds = new Set<string>(currentKey.keyId ? [currentKey.keyId] : []);
 
-    try {
-      const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetchGeminiApi({
-        model,
-        apiKey: keyInfo.apiKey,
-        bearerToken: keyInfo.cloudBearerToken,
-        body: {
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: instruction },
-                { inlineData: { mimeType, data: base64Audio } },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.0,
-            maxOutputTokens: 256,
-            ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
-          },
-        },
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
-      });
+  modelLoop: for (let modelIdx = 0; modelIdx < GEMINI_MULTIMODAL_MODELS.length; modelIdx++) {
+    const model = GEMINI_MULTIMODAL_MODELS[modelIdx];
+    let keyRetriesForModel = 0;
 
-      if (isNonRetryableGeminiStatus(res.status)) {
-        markGeminiKeyCooldown(keyInfo.keyId, res.status);
-        return NextResponse.json(
-          { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
-          { status: res.status, headers: PRIVATE_NO_STORE_HEADERS }
-        );
+    while (keyRetriesForModel <= 2) {
+      if (request.signal.aborted) {
+        return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499, headers: PRIVATE_NO_STORE_HEADERS });
       }
-      if (res.status === 429) {
-        markGeminiKeyCooldown(keyInfo.keyId, 429);
-        continue;
-      }
-      if (!res.ok) continue;
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs < 1500) break modelLoop;
 
-      const json = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
-        usageMetadata?: Record<string, unknown>;
-      };
-      const usage = extractGeminiUsageMetadata(json);
-      if (usage) {
-        void recordAiTokenUsage({
-          userId: auth.user.id,
-          username: auth.user.username,
-          endpoint: 'tutor-stt',
+      try {
+        const thinkingCfg = buildGeminiThinkingConfig(model, false);
+        const res = await fetchGeminiApi({
           model,
-          promptTokens: usage.promptTokens,
-          completionTokens: usage.completionTokens,
-          totalTokens: usage.totalTokens,
-          latencyMs: Date.now() - startedAt,
+          apiKey: currentKey.apiKey,
+          bearerToken: currentKey.cloudBearerToken,
+          body: {
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: instruction },
+                  { inlineData: { mimeType, data: base64Audio } },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.0,
+              maxOutputTokens: 256,
+              ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
+            },
+          },
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
         });
-      }
-      const transcript = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts)
-        .replace(/^["'`]+|["'`]+$/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
 
-      return NextResponse.json(
-        {
-          transcript,
-          provider: `gemini:${model}`,
-        },
-        { headers: PRIVATE_NO_STORE_HEADERS }
-      );
-    } catch {
-      continue;
+        if (isNonRetryableGeminiStatus(res.status)) {
+          markGeminiKeyCooldown(currentKey.keyId, res.status);
+          if (isSharedPool && keyRetriesForModel < 2) {
+            const rotated = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
+            if (rotated.apiKey && rotated.keyId && !triedKeyIds.has(rotated.keyId)) {
+              currentKey = rotated;
+              triedKeyIds.add(rotated.keyId);
+              keyRetriesForModel++;
+              continue;
+            }
+          }
+          return NextResponse.json(
+            { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
+            { status: res.status, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+        if (res.status === 400) {
+          const errBody = await res.text().catch(() => '');
+          if (isNonRetryableGeminiBadRequest(res.status, errBody)) {
+            break modelLoop;
+          }
+          break;
+        }
+        if (res.status === 429) {
+          markGeminiKeyCooldown(currentKey.keyId, 429);
+          if (isSharedPool && keyRetriesForModel < 2) {
+            const rotated = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
+            if (rotated.apiKey && rotated.keyId && !triedKeyIds.has(rotated.keyId)) {
+              currentKey = rotated;
+              triedKeyIds.add(rotated.keyId);
+              keyRetriesForModel++;
+              continue;
+            }
+          }
+          break;
+        }
+        if (isTransientGeminiStatus(res.status)) {
+          if (modelIdx < GEMINI_MULTIMODAL_MODELS.length - 1 && deadlineMs - Date.now() > 2000) {
+            await waitTransientGeminiBackoff(request.signal);
+          }
+          break;
+        }
+        if (!res.ok) break;
+
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+          usageMetadata?: Record<string, unknown>;
+        };
+        const usage = extractGeminiUsageMetadata(json);
+        if (usage) {
+          void recordAiTokenUsage({
+            userId: auth.user.id,
+            username: auth.user.username,
+            endpoint: 'tutor-stt',
+            model,
+            promptTokens: usage.promptTokens,
+            completionTokens: usage.completionTokens,
+            totalTokens: usage.totalTokens,
+            latencyMs: Date.now() - startedAt,
+          });
+        }
+        const transcript = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts)
+          .replace(/^["'`]+|["'`]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        return NextResponse.json(
+          {
+            transcript,
+            provider: `gemini:${model}`,
+          },
+          { headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      } catch {
+        break;
+      }
     }
   }
 

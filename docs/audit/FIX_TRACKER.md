@@ -9,12 +9,12 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (9 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (10 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
-| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `4 / 5` |
+| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
@@ -122,7 +122,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + viết round-trip test persist/rehydrate, export/import, và test 500 GET không ghi đè Cloud.
 
 ### Đợt Fix 10/30 — Chống Prompt Injection Toàn Diện & Khóa Lỗ Hổng Shared Cache
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `316/316` tests PASS)*
 - **Mã lỗi đóng:** `T5-08`, `T5-12`, `T5-13`, `T5-15`
 - **File dự kiến sửa:** `src/app/api/tutor-companion/route.ts`, `src/app/api/exam-tutor/route.ts`, `src/app/api/lookup/route.ts`, `src/app/api/ai/verify-key/route.ts`, `src/lib/ai-models.ts`, `src/lib/tutor-stream-parser.ts`
 - **Nội dung chính:**

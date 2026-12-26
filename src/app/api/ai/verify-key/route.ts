@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildGeminiGenerateUrl, GEMINI_FAST_MODELS } from '@/lib/ai-models';
+import {
+  buildGeminiGenerateUrl,
+  GEMINI_FAST_MODELS,
+  isTransientGeminiStatus,
+  waitTransientGeminiBackoff,
+} from '@/lib/ai-models';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
@@ -68,43 +73,78 @@ export async function POST(req: NextRequest) {
     }
 
     const startedAt = Date.now();
-    const model = GEMINI_FAST_MODELS[0];
-    const url = `${buildGeminiGenerateUrl(model)}?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
-        generationConfig: { maxOutputTokens: 4, temperature: 0 },
-      }),
-      signal: AbortSignal.timeout(8_000),
-    });
-    const latencyMs = Date.now() - startedAt;
+    const candidateModels = GEMINI_FAST_MODELS.slice(0, 2);
+    let lastStatus = 500;
+    let lastRawMsg = '';
 
-    if (res.ok) {
-      return NextResponse.json(
-        {
-          ok: true,
-          latencyMs,
-          model,
-          messageVi: `Khóa Gemini hợp lệ và đang hoạt động tốt (${latencyMs}ms)! Bạn có thể hỏi Cô My không giới hạn.`,
+    for (let i = 0; i < candidateModels.length; i++) {
+      const model = candidateModels[i];
+      // Security (T5-13): Pass API key via x-goog-api-key header, NEVER in URL query string
+      const url = buildGeminiGenerateUrl(model);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-        { headers: PRIVATE_NO_STORE_HEADERS }
-      );
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }],
+          generationConfig: { maxOutputTokens: 4, temperature: 0 },
+        }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const latencyMs = Date.now() - startedAt;
+
+      if (res.ok) {
+        return NextResponse.json(
+          {
+            ok: true,
+            latencyMs,
+            model,
+            messageVi: `Khóa Gemini hợp lệ và đang hoạt động tốt (${latencyMs}ms)! Bạn có thể hỏi Cô My không giới hạn.`,
+          },
+          { headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+
+      lastStatus = res.status;
+      const errData = (await res.json().catch(() => ({}))) as {
+        error?: { message?: string; status?: string };
+      };
+      lastRawMsg = String(errData?.error?.message || '');
+
+      // Stop immediately on invalid key / bad request / auth error / quota exceeded
+      if (
+        res.status === 400 ||
+        res.status === 401 ||
+        res.status === 403 ||
+        res.status === 429 ||
+        /api key not valid|quota|rate/i.test(lastRawMsg)
+      ) {
+        break;
+      }
+
+      // Only retry the second fast model on transient 503/5xx overload
+      if (isTransientGeminiStatus(res.status) && i < candidateModels.length - 1) {
+        await waitTransientGeminiBackoff(undefined, 150, 280);
+        continue;
+      }
+      break;
     }
 
-    const errData = (await res.json().catch(() => ({}))) as {
-      error?: { message?: string; status?: string };
-    };
-    const rawMsg = String(errData?.error?.message || '');
-    const isQuota = res.status === 429 || /quota|rate/i.test(rawMsg);
-    const isInvalid = res.status === 400 || res.status === 401 || res.status === 403 || /api key not valid/i.test(rawMsg);
+    const latencyMs = Date.now() - startedAt;
+    const isQuota = lastStatus === 429 || /quota|rate/i.test(lastRawMsg);
+    const isInvalid =
+      lastStatus === 400 ||
+      lastStatus === 401 ||
+      lastStatus === 403 ||
+      /api key not valid/i.test(lastRawMsg);
 
     const messageVi = isQuota
       ? 'Khóa Gemini này đúng định dạng nhưng đang tạm hết hạn mức miễn phí phút này. Đợi 1 phút rồi thử lại hoặc tạo khóa mới.'
       : isInvalid
         ? 'Khóa Gemini không hợp lệ hoặc đã bị thu hồi. Hãy sao chép lại đúng mã từ Google AI Studio.'
-        : `Google AI tạm phản hồi lỗi (HTTP ${res.status}). Vui lòng thử lại sau vài giây.`;
+        : `Google AI tạm phản hồi lỗi (HTTP ${lastStatus}). Vui lòng thử lại sau vài giây.`;
 
     return NextResponse.json(
       {
