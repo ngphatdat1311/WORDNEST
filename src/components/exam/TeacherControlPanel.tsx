@@ -21,6 +21,7 @@ import {
   TUTOR_VOICE_SAMPLE_SCRIPT,
 } from '@/lib/tutor-voices';
 import { useDialogA11y } from '@/lib/use-focus-trap';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   CompanionLevel,
   PedagogyStyle,
@@ -74,6 +75,7 @@ export function TeacherControlPanel({
   onChange,
   onClose,
 }: TeacherControlPanelProps) {
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -113,9 +115,12 @@ export function TeacherControlPanel({
     stopSample();
     setSamplingVoiceId(voiceId);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+      if (cleanKey) headers['x-gemini-key'] = cleanKey;
       const res = await fetch('/api/tutor-tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           text: TUTOR_VOICE_SAMPLE_SCRIPT,
           voiceId,

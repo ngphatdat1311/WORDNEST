@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildGeminiGenerateUrl, GEMINI_FAST_MODELS } from '@/lib/ai-models';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -12,6 +13,23 @@ const GEMINI_KEY_FORMAT_RE = /^(?:AIza[0-9A-Za-z_-]{20,80}|AQ\.[0-9A-Za-z._-]{20
 export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  const tier = resolveEffectivePlanTier(auth.user);
+  const spec = getPlanEntitlements(tier);
+  if (!spec.canUsePersonalGeminiKey) {
+    return NextResponse.json(
+      {
+        ok: false,
+        reason: 'plan_upgrade_required',
+        error:
+          'Tính năng gắn khóa Gemini cá nhân chỉ áp dụng từ gói Tự Học (149k/năm) hoặc Gia Sư Pro trở lên.',
+        messageVi:
+          'Gói Trải Nghiệm chưa hỗ trợ gắn khóa Gemini cá nhân. Nâng cấp gói Tự Học (149k/năm) hoặc Gia Sư Pro để hỏi Cô My không giới hạn nhé!',
+        upgradeUrl: '/bang-gia',
+      },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   const rl = checkApiRateLimit(API_RATE_LIMITS.authWrite, `verify_key:${auth.user.id}`);
   if (!rl.allowed) {

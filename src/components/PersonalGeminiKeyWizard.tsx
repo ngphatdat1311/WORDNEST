@@ -13,6 +13,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
+import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface PersonalGeminiKeyWizardProps {
@@ -20,11 +21,15 @@ interface PersonalGeminiKeyWizardProps {
 }
 
 export function PersonalGeminiKeyWizard({
-  canUsePersonalKey = true,
+  canUsePersonalKey,
 }: PersonalGeminiKeyWizardProps) {
   const savedKey = useWordNestStore((s) => s.cloudSync.geminiApiKey || '');
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
   const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
   const showToast = useWordNestStore((s) => s.showToast);
+
+  const effectiveCanUsePersonalKey =
+    canUsePersonalKey ?? getPlanEntitlements(activePlanTier).canUsePersonalGeminiKey;
 
   const [draftKey, setDraftKey] = useState(savedKey);
   const [revealKey, setRevealKey] = useState(false);
@@ -36,6 +41,14 @@ export function PersonalGeminiKeyWizard({
   } | null>(null);
 
   const handleTestAndSave = async () => {
+    if (!effectiveCanUsePersonalKey) {
+      setStatus({
+        tone: 'red',
+        message:
+          'Gói Trải Nghiệm chưa hỗ trợ gắn khóa Gemini cá nhân. Nâng cấp gói Tự Học (149k/năm) hoặc Gia Sư Pro để hỏi Cô My không giới hạn nhé!',
+      });
+      return;
+    }
     const clean = draftKey.trim();
     if (!clean) {
       setStatus({
@@ -118,9 +131,9 @@ export function PersonalGeminiKeyWizard({
               Gắn khóa Gemini cá nhân trong 60 giây (Tùy chọn)
             </h3>
             <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
-              {canUsePersonalKey
+              {effectiveCanUsePersonalKey
                 ? 'Hỏi Cô My không giới hạn bằng khóa miễn phí của chính Google AI Studio — không trừ lượt gói.'
-                : 'Dành cho học viên gói Tự Học & Gia Sư Pro muốn hỏi Cô My không giới hạn khi hết lượt tháng.'}
+                : 'Dành cho học viên gói Tự Học (149k/năm) & Gia Sư Pro muốn hỏi Cô My không giới hạn khi hết lượt.'}
             </p>
           </div>
         </div>
@@ -201,20 +214,39 @@ export function PersonalGeminiKeyWizard({
 
       {/* Input + Green/Red Test Button */}
       <div className="space-y-2.5">
+        {!effectiveCanUsePersonalKey && (
+          <div
+            data-testid="personal-key-upgrade-notice"
+            className="rounded-xl border px-3.5 py-2.5 text-xs leading-snug"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--border)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            Tính năng gắn khóa Gemini cá nhân mở khóa từ gói <strong>Tự Học (149k/năm)</strong> hoặc{' '}
+            <strong>Gia Sư Pro</strong> trở lên.
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1 min-w-0">
             <input
               type={revealKey ? 'text' : 'password'}
               data-testid="personal-gemini-key-input"
               value={draftKey}
+              disabled={!effectiveCanUsePersonalKey}
               onChange={(e) => {
                 setDraftKey(e.target.value);
                 setStatus(null);
               }}
-              placeholder="Dán mã khóa Gemini của bạn (AIza...)"
+              placeholder={
+                effectiveCanUsePersonalKey
+                  ? 'Dán mã khóa Gemini của bạn (AIza...)'
+                  : 'Cần gói Tự Học hoặc Gia Sư Pro để gắn khóa cá nhân'
+              }
               autoComplete="off"
               spellCheck={false}
-              className="w-full h-10 pl-3.5 pr-10 rounded-xl border text-xs sm:text-sm font-mono outline-none"
+              className="w-full h-10 pl-3.5 pr-10 rounded-xl border text-xs sm:text-sm font-mono outline-none disabled:opacity-55 disabled:cursor-not-allowed"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border2)',
@@ -223,9 +255,10 @@ export function PersonalGeminiKeyWizard({
             />
             <button
               type="button"
+              disabled={!effectiveCanUsePersonalKey}
               onClick={() => setRevealKey((v) => !v)}
               aria-label={revealKey ? 'Ẩn mã khóa' : 'Hiện mã khóa'}
-              className="w-8 h-8 absolute right-1 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80"
+              className="w-8 h-8 absolute right-1 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ color: 'var(--text3)' }}
             >
               {revealKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -234,9 +267,9 @@ export function PersonalGeminiKeyWizard({
           <button
             type="button"
             data-testid="verify-personal-key-btn"
-            disabled={testing}
+            disabled={testing || !effectiveCanUsePersonalKey}
             onClick={() => void handleTestAndSave()}
-            className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 shrink-0"
+            className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             {testing ? (

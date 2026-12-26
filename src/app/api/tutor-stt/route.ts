@@ -9,6 +9,10 @@ import {
   getClientIp,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
+import {
+  checkAndConsumeGeneralAiQuota,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
@@ -48,23 +52,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
-  if (keyInfo.invalidHeaderKey) {
-    return NextResponse.json(
-      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
-      { status: 400 }
-    );
-  }
-  if (!keyInfo.apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          'Hệ thống nhận diện giọng nói AI chưa sẵn sàng lúc này. Vui lòng thử lại sau vài giây hoặc liên hệ Admin kiểm tra kết nối AI.',
-      },
-      { status: 400 }
-    );
-  }
-
   // Guard against unbounded multipart DoS before parsing formData() (S3)
   const declaredLen = Number(request.headers.get('content-length') || '0');
   if (Number.isFinite(declaredLen) && declaredLen > MAX_AUDIO_BYTES + 256 * 1024) {
@@ -84,6 +71,50 @@ export async function POST(request: NextRequest) {
   }
   if (file.size > MAX_AUDIO_BYTES) {
     return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
+  }
+
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+
+  const quota = await checkAndConsumeGeneralAiQuota(auth.user, {
+    hasValidPersonalKey: byok.hasValidPersonalKey,
+  });
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        error: quota.reasonVi || 'Bạn đã dùng hết lượt trợ lý AI hôm nay.',
+        quotaExceeded: true,
+        tier: quota.tier,
+        used: quota.used,
+        limit: quota.limit,
+        period: quota.period,
+        canUsePersonalKey: quota.canUsePersonalKey,
+        upgradeUrl: '/bang-gia',
+      },
+      { status: 429, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
+  if (keyInfo.invalidHeaderKey) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+  if (!keyInfo.apiKey) {
+    return NextResponse.json(
+      {
+        error:
+          'Hệ thống nhận diện giọng nói AI chưa sẵn sàng lúc này. Vui lòng thử lại sau vài giây hoặc liên hệ Admin kiểm tra kết nối AI.',
+      },
+      { status: 400 }
+    );
   }
 
   const mimeType = normalizeAudioMime(file.type);

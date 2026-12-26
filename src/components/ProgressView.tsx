@@ -29,6 +29,7 @@ import {
   type ShareableCertificateData,
 } from '@/components/ShareableResultCardModal';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
+import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { buildToeicAnalyticsReport, type ToeicPartStat } from '@/lib/toeic-analytics';
@@ -57,7 +58,9 @@ export function ProgressView() {
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const cloudSync = useWordNestStore((s) => s.cloudSync);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
   const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
+  const canUsePersonalGeminiKey = getPlanEntitlements(activePlanTier).canUsePersonalGeminiKey;
   const bulkUpdateWords = useWordNestStore((s) => s.bulkUpdateWords);
   const resetLearningProgress = useWordNestStore((s) => s.resetLearningProgress);
   const showToast = useWordNestStore((s) => s.showToast);
@@ -261,6 +264,13 @@ export function ProgressView() {
   };
 
   const handleSaveAndTestGemini = async () => {
+    if (!canUsePersonalGeminiKey) {
+      showToast(
+        'Gói Trải Nghiệm chưa hỗ trợ gắn khóa Gemini cá nhân. Nâng cấp gói Tự Học hoặc Gia Sư Pro để mở khóa nhé!',
+        'error'
+      );
+      return;
+    }
     const cleanKey = effectiveGeminiDraft.trim().replace(/[^\x21-\x7E]/g, '');
     setGeminiDraft(cleanKey);
     updateCloudSync({ geminiApiKey: cleanKey });
@@ -1003,7 +1013,9 @@ export function ProgressView() {
               Khóa Gemini cá nhân (Tùy chọn)
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-              Mặc định Cô My đã sẵn sàng hoạt động. Nếu bạn muốn dùng khóa Gemini miễn phí của riêng mình, dán vào ô dưới đây rồi bấm lưu.
+              {canUsePersonalGeminiKey
+                ? 'Mặc định Cô My đã sẵn sàng hoạt động. Nếu bạn muốn dùng khóa Gemini miễn phí của riêng mình, dán vào ô dưới đây rồi bấm lưu.'
+                : 'Tính năng gắn khóa Gemini cá nhân mở khóa từ gói Tự Học (149k/năm) hoặc Gia Sư Pro trở lên.'}
             </p>
           </div>
           <a
@@ -1023,16 +1035,22 @@ export function ProgressView() {
             <input
               type={showGeminiKey ? 'text' : 'password'}
               value={effectiveGeminiDraft}
+              disabled={!canUsePersonalGeminiKey}
               onChange={(e) => setGeminiDraft(e.target.value)}
-              placeholder="Để trống để dùng mặc định, hoặc dán khóa AIza..."
-              className="w-full h-10 rounded-xl pl-3 pr-9 text-xs border outline-none"
+              placeholder={
+                canUsePersonalGeminiKey
+                  ? 'Để trống để dùng mặc định, hoặc dán khóa AIza...'
+                  : 'Cần gói Tự Học hoặc Gia Sư Pro để gắn khóa cá nhân'
+              }
+              className="w-full h-10 rounded-xl pl-3 pr-9 text-xs border outline-none disabled:opacity-55 disabled:cursor-not-allowed"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
             />
             <button
               type="button"
+              disabled={!canUsePersonalGeminiKey}
               onClick={() => setShowGeminiKey((v) => !v)}
               aria-label={showGeminiKey ? 'Ẩn khóa' : 'Hiện khóa'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 opacity-70 hover:opacity-100 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 opacity-70 hover:opacity-100 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
               style={{ color: 'var(--text2)' }}
             >
               {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -1040,9 +1058,9 @@ export function ProgressView() {
           </div>
           <button
             type="button"
-            disabled={testingGemini}
+            disabled={testingGemini || !canUsePersonalGeminiKey}
             onClick={() => void handleSaveAndTestGemini()}
-            className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0"
+            className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             {testingGemini ? (

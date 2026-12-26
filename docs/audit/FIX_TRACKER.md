@@ -9,12 +9,12 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (6 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (7 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
-| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `1 / 5` |
+| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `2 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
@@ -92,7 +92,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + test gói `free` chỉ nhận 15 câu lời giải Bộ 1, bị chặn Bộ 2–5, và tôn trọng giới hạn 100 từ / 5 bài.
 
 ### Đợt Fix 7/30 — Khóa Chặt Quỹ AI Toàn Hệ Thống (6 Route AI + Worker `/public/ai/gemini` + Chống Global Aoede DoS)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `298/298` tests PASS)*
 - **Mã lỗi đóng:** `T5-01`, `T5-03`, `T5-04`, `T5-05`, `T5-06`, `T6-02`, `T7-05`, `T7-06` (phần AI), `T8-01`, `T8-04`
 - **File dự kiến sửa:** `src/lib/ai-quota-guard.server.ts`, `src/app/api/exam-tutor/route.ts`, `src/app/api/tutor-tts/route.ts`, `src/app/api/tutor-companion/route.ts`, `src/app/api/tutor-stt/route.ts`, `src/app/api/ai-coach/route.ts`, `src/app/api/translate/route.ts`, `src/app/api/lookup/route.ts`, `src/app/api/youtube/transcript/route.ts`, `src/app/api/ai/verify-key/route.ts`, `src/components/PersonalGeminiKeyWizard.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/exam/TeacherControlPanel.tsx`, `cloudflare/d1-worker/src/index.ts`
 - **Nội dung chính:**

@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { evaluateAndConsumeAoedePolicy } from '@/lib/ai-quota-guard.server';
+import {
+  evaluateAndConsumeAoedePolicy,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
@@ -77,7 +80,7 @@ async function synthesizeGeminiHumanVoice(params: {
   userId: string;
   username: string;
   signal: AbortSignal;
-}): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+}): Promise<{ bytes: Uint8Array; contentType: string; usedClientByok: boolean } | null> {
   const plainText = params.text
     .replace(/<\/?en>/gi, '')
     .replace(/[*_`#~•]+/g, '')
@@ -85,19 +88,24 @@ async function synthesizeGeminiHumanVoice(params: {
     .trim();
   if (!plainText) return null;
 
-  // Fast circuit breaker: skip Gemini TTS immediately (<1ms) if recently throttled/timed out
-  if (!shouldAttemptGeminiTts()) {
-    return null;
-  }
-
   // CRITICAL: Send ONLY pure verbatim text to gemini-3.8-flash-lite-tts!
   // Passing instruction prose inside `contents` causes the TTS model to speak/act out an intro.
   // Retry at most once on HTTP 429 with tight timeout (4.5s -> 3.2s) so failover to Hoài My/Ava stays crisp.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (params.signal.aborted) return null;
     const keyRes = await resolveSharedGeminiApiKey(params.headers);
+    const isClientByok = Boolean(keyRes.fromClientHeader || keyRes.invalidHeaderKey);
+
+    // Fast circuit breaker applies ONLY to the shared server key pool.
+    // Client BYOK requests NEVER read or mutate the global server circuit breaker (T5-03).
+    if (!isClientByok && !shouldAttemptGeminiTts()) {
+      return null;
+    }
+
     if (!keyRes.apiKey || keyRes.invalidHeaderKey) {
-      recordGeminiTtsFailure('missing-or-invalid-key', 401);
+      if (!isClientByok) {
+        recordGeminiTtsFailure('missing-or-invalid-key', 401);
+      }
       return null;
     }
 
@@ -128,10 +136,12 @@ async function synthesizeGeminiHumanVoice(params: {
 
       if (!res.ok) {
         if (keyRes.keyId) markGeminiKeyCooldown(keyRes.keyId, res.status);
-        if (res.status === 429 && !keyRes.fromClientHeader && !keyRes.viaCloudProxy && attempt === 0) {
+        if (res.status === 429 && !isClientByok && !keyRes.viaCloudProxy && attempt === 0) {
           continue;
         }
-        recordGeminiTtsFailure(`http-${res.status}`, res.status);
+        if (!isClientByok) {
+          recordGeminiTtsFailure(`http-${res.status}`, res.status);
+        }
         return null;
       }
 
@@ -148,17 +158,23 @@ async function synthesizeGeminiHumanVoice(params: {
 
       const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
       if (!inline?.data) {
-        recordGeminiTtsFailure('empty-inline-audio');
+        if (!isClientByok) {
+          recordGeminiTtsFailure('empty-inline-audio');
+        }
         return null;
       }
 
       const rawBytes = new Uint8Array(Buffer.from(inline.data, 'base64'));
       if (rawBytes.byteLength < 1024) {
-        recordGeminiTtsFailure('audio-too-short');
+        if (!isClientByok) {
+          recordGeminiTtsFailure('audio-too-short');
+        }
         return null;
       }
 
-      recordGeminiTtsSuccess();
+      if (!isClientByok) {
+        recordGeminiTtsSuccess();
+      }
 
       const mime = String(inline.mimeType || 'audio/wav').toLowerCase();
       let finalBytes: Uint8Array = rawBytes;
@@ -188,9 +204,9 @@ async function synthesizeGeminiHumanVoice(params: {
         });
       }
 
-      return { bytes: finalBytes, contentType };
+      return { bytes: finalBytes, contentType, usedClientByok: isClientByok };
     } catch {
-      if (!params.signal.aborted) {
+      if (!isClientByok && !params.signal.aborted) {
         recordGeminiTtsFailure('timeout-or-network');
       }
       return null;
@@ -264,9 +280,14 @@ export async function POST(request: NextRequest) {
       { status: rawBody.status }
     );
   }
-  let body: { text?: unknown; voiceId?: unknown; rate?: unknown };
+  let body: { text?: unknown; voiceId?: unknown; rate?: unknown; turnId?: unknown };
   try {
-    body = JSON.parse(rawBody.text) as { text?: unknown; voiceId?: unknown; rate?: unknown };
+    body = JSON.parse(rawBody.text) as {
+      text?: unknown;
+      voiceId?: unknown;
+      rate?: unknown;
+      turnId?: unknown;
+    };
   } catch {
     return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 400 });
   }
@@ -276,18 +297,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Thiếu nội dung lời giảng.' }, { status: 400 });
   }
 
+  const turnId =
+    typeof body.turnId === 'string' && body.turnId.trim()
+      ? body.turnId.trim().slice(0, 80)
+      : undefined;
+
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+
   const preset = findTutorVoicePreset(typeof body.voiceId === 'string' ? body.voiceId : undefined);
   const numericRate =
     typeof body.rate === 'number' && Number.isFinite(body.rate)
       ? Math.max(0.85, Math.min(1.25, body.rate))
       : 1.0;
 
-  const cacheKey = crypto
+  // Separate cache namespaces by actual provider so Edge Neural fallback audio NEVER poisons Aoede cache (T5-06)
+  const baseCacheHash = crypto
     .createHash('sha1')
     .update(
       `${preset.id}|${preset.provider || 'edge'}|${preset.geminiVoiceName || ''}|${numericRate}|${preset.defaultRateOffset}|${preset.enRateOffset ?? -10}|${preset.viPitchHz ?? 0}|${rawText}`
     )
     .digest('hex');
+  const geminiCacheKey = `gemini-tts:${baseCacheHash}`;
+  const edgeCacheKey = `edge-neural:${baseCacheHash}`;
 
   const baseVoiceHeaders = {
     'X-WordNest-Voice-Preset': preset.id,
@@ -297,67 +334,95 @@ export async function POST(request: NextRequest) {
     'X-WordNest-Voice-Rate-EN': String(preset.enRateOffset ?? -10),
   };
 
-  const cached = tutorTtsCache.get(cacheKey);
-  if (cached) {
-    return new NextResponse(Buffer.from(cached.bytes), {
-      status: 200,
-      headers: {
-        'Content-Type': cached.contentType,
-        'Cache-Control': 'private, max-age=3600',
-        'X-WordNest-TTS-Cache': 'HIT',
-        'X-WordNest-TTS-Provider': cached.provider,
-        ...baseVoiceHeaders,
-      },
-    });
-  }
-
   const routeStartedAt = Date.now();
   let fellBackFromGemini = false;
   let voicePolicyHeader = 'edge_default';
 
   // 1. Primary path for Gemini 3.8 Flash Lite TTS human voices (e.g. Cô My · Aoede)
-  // Budget Guard (Phase 24): Pro turns 1..200/month use Aoede; turns 201..600 route seamlessly to 0đ Hoài My + Ava.
+  // Budget Guard (Phase 24 + Fix 07):
+  // - Pro turns 1..200/month use Aoede; turns 201..600 route seamlessly to 0đ Edge Neural Hoài My + Ava.
+  // - Skip consuming aoede_turns when global Gemini TTS circuit breaker is open (for shared pool).
+  // - Multiple clauses sharing the same `turnId` consume at most 1 aoede_turns.
   if (preset.provider === 'gemini' && preset.geminiVoiceName) {
-    const personalGeminiKey = (request.headers.get('x-gemini-key') || '').trim();
-    const voicePolicy = await evaluateAndConsumeAoedePolicy(auth.user, {
-      hasPersonalKey: personalGeminiKey.length >= 20,
-    });
-    voicePolicyHeader = voicePolicy.voicePolicyHeader;
+    const serverCircuitOpen = !byok.hasValidPersonalKey && !shouldAttemptGeminiTts();
 
-    if (voicePolicy.allowAoede) {
-      const geminiAudio = await synthesizeGeminiHumanVoice({
-        text: rawText,
-        voiceName: preset.geminiVoiceName,
-        rate: numericRate,
-        headers: request.headers,
-        userId: auth.user.id,
-        username: auth.user.username,
-        signal: request.signal,
+    if (serverCircuitOpen) {
+      voicePolicyHeader = 'circuit_open_edge';
+    } else {
+      const voicePolicy = await evaluateAndConsumeAoedePolicy(auth.user, {
+        hasValidPersonalKey: byok.hasValidPersonalKey,
+        turnId,
       });
-      if (geminiAudio) {
-        tutorTtsCache.set(cacheKey, {
-          bytes: geminiAudio.bytes,
-          contentType: geminiAudio.contentType,
-          provider: 'gemini-tts',
+      voicePolicyHeader = voicePolicy.voicePolicyHeader;
+
+      if (voicePolicy.allowAoede) {
+        const cachedGemini = tutorTtsCache.get(geminiCacheKey);
+        if (cachedGemini && cachedGemini.provider === 'gemini-tts') {
+          return new NextResponse(Buffer.from(cachedGemini.bytes), {
+            status: 200,
+            headers: {
+              'Content-Type': cachedGemini.contentType,
+              'Cache-Control': 'private, max-age=3600',
+              'X-WordNest-TTS-Cache': 'HIT',
+              'X-WordNest-TTS-Provider': 'gemini-tts',
+              'X-WordNest-Voice-Policy': voicePolicyHeader,
+              ...baseVoiceHeaders,
+            },
+          });
+        }
+
+        const geminiAudio = await synthesizeGeminiHumanVoice({
+          text: rawText,
+          voiceName: preset.geminiVoiceName,
+          rate: numericRate,
+          headers: byok.effectiveHeaders,
+          userId: auth.user.id,
+          username: auth.user.username,
+          signal: request.signal,
         });
-        return new NextResponse(Buffer.from(geminiAudio.bytes), {
-          status: 200,
-          headers: {
-            'Content-Type': geminiAudio.contentType,
-            'Cache-Control': 'private, max-age=3600',
-            'X-WordNest-TTS-Cache': 'MISS',
-            'X-WordNest-TTS-Provider': 'gemini-tts',
-            'X-WordNest-Voice-Policy': voicePolicyHeader,
-            'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
-            ...baseVoiceHeaders,
-          },
-        });
+        if (geminiAudio) {
+          if (!geminiAudio.usedClientByok) {
+            tutorTtsCache.set(geminiCacheKey, {
+              bytes: geminiAudio.bytes,
+              contentType: geminiAudio.contentType,
+              provider: 'gemini-tts',
+            });
+          }
+          return new NextResponse(Buffer.from(geminiAudio.bytes), {
+            status: 200,
+            headers: {
+              'Content-Type': geminiAudio.contentType,
+              'Cache-Control': 'private, max-age=3600',
+              'X-WordNest-TTS-Cache': 'MISS',
+              'X-WordNest-TTS-Provider': 'gemini-tts',
+              'X-WordNest-Voice-Policy': voicePolicyHeader,
+              'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
+              ...baseVoiceHeaders,
+            },
+          });
+        }
       }
     }
     fellBackFromGemini = true;
   }
 
   // 2. Edge Neural TTS (direct choice for 0-token presets OR sub-second parallel fallback)
+  const cachedEdge = tutorTtsCache.get(edgeCacheKey);
+  if (cachedEdge && cachedEdge.provider === 'edge-neural') {
+    return new NextResponse(Buffer.from(cachedEdge.bytes), {
+      status: 200,
+      headers: {
+        'Content-Type': cachedEdge.contentType,
+        'Cache-Control': 'private, max-age=3600',
+        'X-WordNest-TTS-Cache': 'HIT',
+        'X-WordNest-TTS-Provider': 'edge-neural',
+        'X-WordNest-Voice-Policy': voicePolicyHeader,
+        ...(fellBackFromGemini ? { 'X-WordNest-TTS-Fallback': 'aoede->edge' } : {}),
+        ...baseVoiceHeaders,
+      },
+    });
+  }
+
   let audioBytes: Uint8Array | null = null;
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
@@ -405,7 +470,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  tutorTtsCache.set(cacheKey, {
+  tutorTtsCache.set(edgeCacheKey, {
     bytes: audioBytes,
     contentType: 'audio/mpeg',
     provider: 'edge-neural',

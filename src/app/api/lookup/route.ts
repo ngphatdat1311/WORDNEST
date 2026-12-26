@@ -5,6 +5,10 @@ import {
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
 } from '@/lib/ai-models';
+import {
+  checkAndConsumeGeneralAiQuota,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
@@ -412,13 +416,22 @@ export async function GET(request: NextRequest) {
       let posHint = trans.posHint;
 
       if (!phonetic || examples.length === 0) {
-        const enriched = await enrichLookupWithGemini(
-          cleanWord,
-          !phonetic,
-          examples.length === 0,
-          { id: auth.user.id, username: auth.user.username },
-          request.headers
-        );
+        const byok = resolveByokHeaderForUser(auth.user, request.headers);
+        const allowAiFallback = !(byok.canUsePersonalKey && byok.invalidKeyFormat);
+        const aiQuota = allowAiFallback
+          ? await checkAndConsumeGeneralAiQuota(auth.user, {
+              hasValidPersonalKey: byok.hasValidPersonalKey,
+            })
+          : { allowed: false };
+        const enriched = aiQuota.allowed
+          ? await enrichLookupWithGemini(
+              cleanWord,
+              !phonetic,
+              examples.length === 0,
+              { id: auth.user.id, username: auth.user.username },
+              byok.effectiveHeaders
+            )
+          : null;
         if (enriched) {
           if (!phonetic && enriched.phonetic) phonetic = enriched.phonetic;
           if (examples.length === 0 && enriched.examples && enriched.examples.length > 0) {

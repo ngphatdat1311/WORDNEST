@@ -1206,16 +1206,20 @@ export function ExamStudio({
   }, []);
 
   const fetchVoiceClauseBlobUrl = useCallback(
-    async (text: string, signal: AbortSignal): Promise<string | null> => {
+    async (text: string, signal: AbortSignal, turnId?: string): Promise<string | null> => {
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+        if (cleanKey) headers['x-gemini-key'] = cleanKey;
         const res = await fetch('/api/tutor-tts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           signal,
           body: JSON.stringify({
             text,
             voiceId: teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
             rate: teacherSettings.voiceRate || 1.0,
+            ...(turnId ? { turnId } : {}),
           }),
         });
         if (!res.ok || signal.aborted) return null;
@@ -1226,7 +1230,7 @@ export function ExamStudio({
         return null;
       }
     },
-    [teacherSettings.tutorVoiceId, teacherSettings.voiceRate]
+    [geminiApiKey, teacherSettings.tutorVoiceId, teacherSettings.voiceRate]
   );
 
   const drainTutorVoiceQueue = useCallback(
@@ -1240,9 +1244,9 @@ export function ExamStudio({
           const ctrl = tutorVoiceAbortRef.current || new AbortController();
           tutorVoiceAbortRef.current = ctrl;
           // Start current item if not yet prefetched, and prefetch at most 1 lookahead clause
-          const currentPromise = item.promise || fetchVoiceClauseBlobUrl(item.text, ctrl.signal);
+          const currentPromise = item.promise || fetchVoiceClauseBlobUrl(item.text, ctrl.signal, msgId);
           if (q.items[0] && !q.items[0].promise) {
-            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal);
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal, msgId);
           }
 
           if (voicePlayingMsgIdRef.current !== msgId) {
@@ -1257,7 +1261,7 @@ export function ExamStudio({
 
           // Ensure lookahead starts while current clause is actively playing
           if (q.items[0] && !q.items[0].promise) {
-            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal);
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal, msgId);
           }
 
           tutorAudioUrlRef.current = url;
@@ -1323,7 +1327,7 @@ export function ExamStudio({
       const shouldStartNow = !q.draining || q.items.length === 0;
       q.items.push({
         text: clean,
-        promise: shouldStartNow ? fetchVoiceClauseBlobUrl(clean, ctrl.signal) : undefined,
+        promise: shouldStartNow ? fetchVoiceClauseBlobUrl(clean, ctrl.signal, msgId) : undefined,
       });
       void drainTutorVoiceQueue(sessionId, msgId);
     },

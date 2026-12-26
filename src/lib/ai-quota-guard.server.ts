@@ -1,13 +1,138 @@
 import type { PublicAuthUser } from './auth-db.server.ts';
 import {
+  commercialConsumeQuotaIfBelowLimit,
   commercialGetQuotaCount,
-  commercialIncrementQuota,
+  type QuotaMetric,
 } from './commercial-db.server.ts';
+import { isValidGeminiKeyFormat } from './gemini-key-pool.server.ts';
 import {
   getPlanEntitlements,
   resolveEffectivePlanTier,
   type EffectivePlanTier,
 } from './plan-entitlements.ts';
+
+// Matches standard Google AI Studio (`AIza...`) and Google Gemini Express (`AQ....`) keys
+const STRICT_PERSONAL_GEMINI_KEY_RE = /^(?:AIza[0-9A-Za-z_-]{20,80}|AQ\.[0-9A-Za-z._-]{20,120})$/;
+
+export const GENERAL_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
+  free: 15,
+  self_study: 80,
+  pro: 400,
+  club: 400,
+  admin: 99999,
+};
+
+export const YOUTUBE_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
+  free: 2,
+  self_study: 10,
+  pro: 30,
+  club: 30,
+  admin: 99999,
+};
+
+// Short-TTL dedupe cache so 1 Cô My reply (2-5 TTS clauses with same turnId) deducts at most 1 aoede_turns.
+const AOEDE_TURN_DEDUPE_TTL_MS = 15 * 60_000;
+const AOEDE_TURN_DEDUPE_MAX_ENTRIES = 2000;
+const consumedAoedeTurnIds = new Map<string, number>();
+const inFlightAoedeTurnDecisions = new Map<string, Promise<VoiceQuotaPolicyDecision>>();
+
+function pruneExpiredAoedeTurnIds(nowMs: number): void {
+  if (consumedAoedeTurnIds.size <= AOEDE_TURN_DEDUPE_MAX_ENTRIES) return;
+  for (const [k, exp] of consumedAoedeTurnIds.entries()) {
+    if (exp <= nowMs) {
+      consumedAoedeTurnIds.delete(k);
+    }
+  }
+  while (consumedAoedeTurnIds.size > AOEDE_TURN_DEDUPE_MAX_ENTRIES) {
+    const oldestKey = consumedAoedeTurnIds.keys().next().value;
+    if (oldestKey === undefined) break;
+    consumedAoedeTurnIds.delete(oldestKey);
+  }
+}
+
+export function resetAoedeTurnDedupeForTests(): void {
+  consumedAoedeTurnIds.clear();
+  inFlightAoedeTurnDecisions.clear();
+}
+
+export function isStrictPersonalGeminiKeyFormat(raw: string | null | undefined): boolean {
+  const k = String(raw || '').trim();
+  return isValidGeminiKeyFormat(k) && STRICT_PERSONAL_GEMINI_KEY_RE.test(k);
+}
+
+/**
+ * Evaluates a caller's `x-gemini-key` BYOK header against their plan entitlement (`canUsePersonalGeminiKey`).
+ * - If the user's plan does NOT permit BYOK (e.g. `free`), strips `x-gemini-key` from `effectiveHeaders`
+ *   so downstream key resolution NEVER uses it to bypass quotas or mutate shared state.
+ * - If the user's plan DOES permit BYOK (`self_study`, `pro`, `club`, `admin`), validates strict key format.
+ */
+export function resolveByokHeaderForUser(
+  user: PublicAuthUser,
+  headers: Headers,
+  now: Date = new Date()
+): {
+  tier: EffectivePlanTier;
+  canUsePersonalKey: boolean;
+  hasRawHeaderKey: boolean;
+  hasValidPersonalKey: boolean;
+  blockedByPlan: boolean;
+  invalidKeyFormat: boolean;
+  effectiveHeaders: Headers;
+} {
+  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const spec = getPlanEntitlements(tier);
+  const rawKey = (headers.get('x-gemini-key') || '').trim();
+  const hasRawHeaderKey = rawKey.length > 0;
+
+  if (!hasRawHeaderKey) {
+    return {
+      tier,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      hasRawHeaderKey: false,
+      hasValidPersonalKey: false,
+      blockedByPlan: false,
+      invalidKeyFormat: false,
+      effectiveHeaders: headers,
+    };
+  }
+
+  if (!spec.canUsePersonalGeminiKey) {
+    const stripped = new Headers(headers);
+    stripped.delete('x-gemini-key');
+    return {
+      tier,
+      canUsePersonalKey: false,
+      hasRawHeaderKey: true,
+      hasValidPersonalKey: false,
+      blockedByPlan: true,
+      invalidKeyFormat: false,
+      effectiveHeaders: stripped,
+    };
+  }
+
+  const validFormat = isStrictPersonalGeminiKeyFormat(rawKey);
+  if (!validFormat) {
+    return {
+      tier,
+      canUsePersonalKey: true,
+      hasRawHeaderKey: true,
+      hasValidPersonalKey: false,
+      blockedByPlan: false,
+      invalidKeyFormat: true,
+      effectiveHeaders: headers,
+    };
+  }
+
+  return {
+    tier,
+    canUsePersonalKey: true,
+    hasRawHeaderKey: true,
+    hasValidPersonalKey: true,
+    blockedByPlan: false,
+    invalidKeyFormat: false,
+    effectiveHeaders: headers,
+  };
+}
 
 export function getQuotaPeriodKeys(now: Date = new Date()): {
   dayKey: string;
@@ -33,6 +158,20 @@ export interface TutorQuotaCheckResult {
   period: 'ngày' | 'tháng';
   bypassedByPersonalKey: boolean;
   canUsePersonalKey: boolean;
+  reasonVi?: string;
+}
+
+export interface AiFeatureQuotaResult {
+  allowed: boolean;
+  tier: EffectivePlanTier;
+  used: number;
+  limit: number;
+  remaining: number;
+  period: 'ngày' | 'tháng';
+  metric: QuotaMetric;
+  bypassedByPersonalKey: boolean;
+  canUsePersonalKey: boolean;
+  requiredPlanUpgrade?: boolean;
   reasonVi?: string;
 }
 
@@ -65,7 +204,7 @@ export async function getUserLiveTutorQuotaSummary(
   const periodKey = spec.tutorQuotaPeriod === 'ngày' ? dayKey : monthKey;
   const [used, aoedeUsed] = await Promise.all([
     commercialGetQuotaCount({ userId: user.id, periodKey, metric: 'tutor_turns' }),
-    commercialGetQuotaCount({ userId: user.id, periodKey: monthKey, metric: 'aoede_turns' }),
+    commercialGetQuotaCount({ userId: user.id, periodKey, metric: 'aoede_turns' }),
   ]);
   return {
     tier,
@@ -80,14 +219,15 @@ export async function getUserLiveTutorQuotaSummary(
 
 export async function checkAndConsumeTutorQuota(
   user: PublicAuthUser,
-  options: { hasPersonalKey?: boolean; now?: Date } = {}
+  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; now?: Date } = {}
 ): Promise<TutorQuotaCheckResult> {
   const now = options.now || new Date();
   const tier = resolveEffectivePlanTier(user, now.getTime());
   const spec = getPlanEntitlements(tier);
+  const hasByok = Boolean(options.hasValidPersonalKey ?? options.hasPersonalKey);
 
-  // Admin or learners using their own personal Gemini key never consume shared system budget
-  if (tier === 'admin' || options.hasPersonalKey) {
+  // Admin always bypasses; personal Gemini key bypasses ONLY when the plan permits BYOK
+  if (tier === 'admin') {
     return {
       allowed: true,
       tier,
@@ -95,20 +235,34 @@ export async function checkAndConsumeTutorQuota(
       limit: spec.tutorQuotaLimit,
       remaining: spec.tutorQuotaLimit,
       period: spec.tutorQuotaPeriod,
-      bypassedByPersonalKey: Boolean(options.hasPersonalKey && tier !== 'admin'),
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: true,
+    };
+  }
+  if (spec.canUsePersonalGeminiKey && hasByok) {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit: spec.tutorQuotaLimit,
+      remaining: spec.tutorQuotaLimit,
+      period: spec.tutorQuotaPeriod,
+      bypassedByPersonalKey: true,
       canUsePersonalKey: true,
     };
   }
 
   const { dayKey, monthKey } = getQuotaPeriodKeys(now);
   const periodKey = spec.tutorQuotaPeriod === 'ngày' ? dayKey : monthKey;
-  const currentUsed = await commercialGetQuotaCount({
+  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
     userId: user.id,
     periodKey,
     metric: 'tutor_turns',
+    maxLimit: spec.tutorQuotaLimit,
+    delta: 1,
   });
 
-  if (currentUsed >= spec.tutorQuotaLimit) {
+  if (!consumedRes.consumed) {
     const reasonVi =
       tier === 'pro' || tier === 'club'
         ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My tháng này. Bạn có thể gắn tạm khóa Gemini miễn phí cá nhân (chỉ mất 60 giây trong Hồ sơ tài khoản) để tiếp tục hỏi Cô My không bị gián đoạn!`
@@ -118,7 +272,7 @@ export async function checkAndConsumeTutorQuota(
     return {
       allowed: false,
       tier,
-      used: currentUsed,
+      used: consumedRes.usedCount,
       limit: spec.tutorQuotaLimit,
       remaining: 0,
       period: spec.tutorQuotaPeriod,
@@ -128,20 +282,283 @@ export async function checkAndConsumeTutorQuota(
     };
   }
 
-  const nextUsed = await commercialIncrementQuota({
+  return {
+    allowed: true,
+    tier,
+    used: consumedRes.usedCount,
+    limit: spec.tutorQuotaLimit,
+    remaining: Math.max(0, spec.tutorQuotaLimit - consumedRes.usedCount),
+    period: spec.tutorQuotaPeriod,
+    bypassedByPersonalKey: false,
+    canUsePersonalKey: spec.canUsePersonalGeminiKey,
+  };
+}
+
+/**
+ * Enforces Speaking & Writing 1-1 evaluation quota (`swGradeLimit`):
+ * - Free: 0/month (cannot bypass via BYOK because `canUsePersonalGeminiKey === false`).
+ * - Self-Study: 0/month from shared budget (allowed only with valid personal BYOK key).
+ * - Pro / Club: 15/month from shared budget (or unlimited with personal BYOK key).
+ * - Admin: unlimited.
+ */
+export async function checkAndConsumeSwGradeQuota(
+  user: PublicAuthUser,
+  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; now?: Date } = {}
+): Promise<AiFeatureQuotaResult> {
+  const now = options.now || new Date();
+  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const spec = getPlanEntitlements(tier);
+  const hasByok = Boolean(options.hasValidPersonalKey ?? options.hasPersonalKey);
+
+  if (tier === 'admin') {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit: spec.swGradeLimit,
+      remaining: spec.swGradeLimit,
+      period: 'tháng',
+      metric: 'sw_grades',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: true,
+    };
+  }
+
+  if (spec.canUsePersonalGeminiKey && hasByok) {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit: spec.swGradeLimit,
+      remaining: spec.swGradeLimit,
+      period: 'tháng',
+      metric: 'sw_grades',
+      bypassedByPersonalKey: true,
+      canUsePersonalKey: true,
+    };
+  }
+
+  if (spec.swGradeLimit <= 0) {
+    const reasonVi =
+      tier === 'self_study'
+        ? 'Gói Tự Học chưa bao gồm lượt chấm Speaking & Writing 1-1 từ quỹ AI hệ thống. Bạn có thể gắn khóa Gemini cá nhân miễn phí trong 60 giây hoặc nâng cấp Gia Sư Pro (15 lượt/tháng)!'
+        : 'Tính năng chấm Speaking & Writing 1-1 bằng Cô My dành cho gói Gia Sư Pro (15 lượt/tháng). Nâng cấp ngay để được chấm chi tiết từng tiêu chí nhé!';
+    return {
+      allowed: false,
+      tier,
+      used: 0,
+      limit: 0,
+      remaining: 0,
+      period: 'tháng',
+      metric: 'sw_grades',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      requiredPlanUpgrade: true,
+      reasonVi,
+    };
+  }
+
+  const { monthKey } = getQuotaPeriodKeys(now);
+  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
     userId: user.id,
-    periodKey,
-    metric: 'tutor_turns',
+    periodKey: monthKey,
+    metric: 'sw_grades',
+    maxLimit: spec.swGradeLimit,
     delta: 1,
   });
+
+  if (!consumedRes.consumed) {
+    return {
+      allowed: false,
+      tier,
+      used: consumedRes.usedCount,
+      limit: spec.swGradeLimit,
+      remaining: 0,
+      period: 'tháng',
+      metric: 'sw_grades',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      requiredPlanUpgrade: false,
+      reasonVi: `Bạn đã dùng hết ${spec.swGradeLimit} lượt chấm Speaking & Writing 1-1 tháng này. Bạn có thể gắn tạm khóa Gemini cá nhân trong Hồ sơ tài khoản để tiếp tục chấm không giới hạn!`,
+    };
+  }
 
   return {
     allowed: true,
     tier,
-    used: nextUsed,
-    limit: spec.tutorQuotaLimit,
-    remaining: Math.max(0, spec.tutorQuotaLimit - nextUsed),
-    period: spec.tutorQuotaPeriod,
+    used: consumedRes.usedCount,
+    limit: spec.swGradeLimit,
+    remaining: Math.max(0, spec.swGradeLimit - consumedRes.usedCount),
+    period: 'tháng',
+    metric: 'sw_grades',
+    bypassedByPersonalKey: false,
+    canUsePersonalKey: spec.canUsePersonalGeminiKey,
+  };
+}
+
+/**
+ * Enforces daily quota for auxiliary Gemini AI routes (translate AI, lookup AI fallback,
+ * tutor-stt, ai-coach, tutor-companion dictation/shadowing/leech coach).
+ * Uses `periodKey = util:<dayKey>` with `metric = 'tutor_turns'` to remain 100% compatible
+ * with existing D1 `quota_counters` CHECK constraints without conflicting with Cô My turns.
+ */
+export async function checkAndConsumeGeneralAiQuota(
+  user: PublicAuthUser,
+  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; now?: Date } = {}
+): Promise<AiFeatureQuotaResult> {
+  const now = options.now || new Date();
+  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const spec = getPlanEntitlements(tier);
+  const limit = GENERAL_AI_DAILY_LIMITS[tier] ?? GENERAL_AI_DAILY_LIMITS.free;
+  const hasByok = Boolean(options.hasValidPersonalKey ?? options.hasPersonalKey);
+
+  if (tier === 'admin') {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit,
+      remaining: limit,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: true,
+    };
+  }
+
+  if (spec.canUsePersonalGeminiKey && hasByok) {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit,
+      remaining: limit,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: true,
+      canUsePersonalKey: true,
+    };
+  }
+
+  const { dayKey } = getQuotaPeriodKeys(now);
+  const periodKey = `util:${dayKey}`;
+  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+    userId: user.id,
+    periodKey,
+    metric: 'tutor_turns',
+    maxLimit: limit,
+    delta: 1,
+  });
+
+  if (!consumedRes.consumed) {
+    const reasonVi = spec.canUsePersonalGeminiKey
+      ? `Bạn đã dùng hết ${limit} lượt trợ lý AI bổ trợ hôm nay. Gắn khóa Gemini cá nhân trong Hồ sơ tài khoản để tiếp tục không giới hạn hoặc quay lại vào ngày mai nhé!`
+      : `Gói Trải Nghiệm giới hạn ${limit} lượt trợ lý AI bổ trợ mỗi ngày. Nâng cấp gói Tự Học hoặc Gia Sư Pro để mở rộng hạn mức ngay nhé!`;
+    return {
+      allowed: false,
+      tier,
+      used: consumedRes.usedCount,
+      limit,
+      remaining: 0,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      reasonVi,
+    };
+  }
+
+  return {
+    allowed: true,
+    tier,
+    used: consumedRes.usedCount,
+    limit,
+    remaining: Math.max(0, limit - consumedRes.usedCount),
+    period: 'ngày',
+    metric: 'tutor_turns',
+    bypassedByPersonalKey: false,
+    canUsePersonalKey: spec.canUsePersonalGeminiKey,
+  };
+}
+
+/**
+ * Enforces strict daily quota for heavy multimodal YouTube audio AI transcription (`forceAi=1` / Layer 3).
+ * Free tier is capped at 2 videos/day so unbounded 15-minute multimodal calls cannot drain AI budget.
+ */
+export async function checkAndConsumeYoutubeAiQuota(
+  user: PublicAuthUser,
+  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; now?: Date } = {}
+): Promise<AiFeatureQuotaResult> {
+  const now = options.now || new Date();
+  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const spec = getPlanEntitlements(tier);
+  const limit = YOUTUBE_AI_DAILY_LIMITS[tier] ?? YOUTUBE_AI_DAILY_LIMITS.free;
+  const hasByok = Boolean(options.hasValidPersonalKey ?? options.hasPersonalKey);
+
+  if (tier === 'admin') {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit,
+      remaining: limit,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: true,
+    };
+  }
+
+  if (spec.canUsePersonalGeminiKey && hasByok) {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit,
+      remaining: limit,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: true,
+      canUsePersonalKey: true,
+    };
+  }
+
+  const { dayKey } = getQuotaPeriodKeys(now);
+  const periodKey = `ytai:${dayKey}`;
+  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+    userId: user.id,
+    periodKey,
+    metric: 'tutor_turns',
+    maxLimit: limit,
+    delta: 1,
+  });
+
+  if (!consumedRes.consumed) {
+    const reasonVi = spec.canUsePersonalGeminiKey
+      ? `Bạn đã dùng hết ${limit} lượt AI nghe & bóc phụ đề YouTube hôm nay. Bạn có thể gắn khóa Gemini cá nhân để nghe thêm không giới hạn hoặc quay lại vào ngày mai nhé!`
+      : `Gói Trải Nghiệm hỗ trợ tối đa ${limit} lượt AI nghe & tạo phụ đề video YouTube mỗi ngày. Nâng cấp gói Tự Học hoặc Gia Sư Pro để bóc thêm video nhé!`;
+    return {
+      allowed: false,
+      tier,
+      used: consumedRes.usedCount,
+      limit,
+      remaining: 0,
+      period: 'ngày',
+      metric: 'tutor_turns',
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      reasonVi,
+    };
+  }
+
+  return {
+    allowed: true,
+    tier,
+    used: consumedRes.usedCount,
+    limit,
+    remaining: Math.max(0, limit - consumedRes.usedCount),
+    period: 'ngày',
+    metric: 'tutor_turns',
     bypassedByPersonalKey: false,
     canUsePersonalKey: spec.canUsePersonalGeminiKey,
   };
@@ -152,6 +569,7 @@ export interface VoiceQuotaPolicyDecision {
   voicePolicyHeader: 'admin' | 'personal_key' | 'aoede_quota_ok' | 'pro_hoaimy_eco' | 'free_hoaimy_eco';
   aoedeUsed: number;
   aoedeLimit: number;
+  deduplicatedByTurnId?: boolean;
 }
 
 /**
@@ -159,15 +577,18 @@ export interface VoiceQuotaPolicyDecision {
  * - Pro / Club turns 1..200/month -> exclusive Gemini Aoede voice.
  * - Pro / Club turns 201..600/month -> seamlessly routes to 0đ Edge Neural Hoài My + Ava.
  * - Free / Self-Study -> first 3 Aoede tastes/day, then seamless Hoài My + Ava.
- * - Admin or learner with personal Gemini key -> always Aoede without deducting system quota.
+ * - Admin or learner with valid personal Gemini key (when plan allows BYOK) -> always Aoede without deducting system quota.
+ * - Multiple TTS clauses sharing the same `turnId` deduct at most 1 `aoede_turns`!
  */
 export async function evaluateAndConsumeAoedePolicy(
   user: PublicAuthUser,
-  options: { hasPersonalKey?: boolean; now?: Date } = {}
+  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; turnId?: string; now?: Date } = {}
 ): Promise<VoiceQuotaPolicyDecision> {
   const now = options.now || new Date();
-  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const nowMs = now.getTime();
+  const tier = resolveEffectivePlanTier(user, nowMs);
   const spec = getPlanEntitlements(tier);
+  const hasByok = Boolean(options.hasValidPersonalKey ?? options.hasPersonalKey);
 
   if (tier === 'admin') {
     return {
@@ -177,7 +598,7 @@ export async function evaluateAndConsumeAoedePolicy(
       aoedeLimit: spec.aoedeQuotaLimit,
     };
   }
-  if (options.hasPersonalKey) {
+  if (spec.canUsePersonalGeminiKey && hasByok) {
     return {
       allowAoede: true,
       voicePolicyHeader: 'personal_key',
@@ -188,32 +609,78 @@ export async function evaluateAndConsumeAoedePolicy(
 
   const { dayKey, monthKey } = getQuotaPeriodKeys(now);
   const periodKey = spec.tutorQuotaPeriod === 'ngày' ? dayKey : monthKey;
-  const used = await commercialGetQuotaCount({
-    userId: user.id,
-    periodKey,
-    metric: 'aoede_turns',
-  });
+  const cleanTurnId =
+    typeof options.turnId === 'string' && options.turnId.trim()
+      ? options.turnId.trim().slice(0, 80)
+      : '';
+  const dedupeKey = cleanTurnId ? `${user.id}::${periodKey}::${cleanTurnId}` : '';
 
-  if (used >= spec.aoedeQuotaLimit) {
-    return {
-      allowAoede: false,
-      voicePolicyHeader: tier === 'pro' || tier === 'club' ? 'pro_hoaimy_eco' : 'free_hoaimy_eco',
-      aoedeUsed: used,
-      aoedeLimit: spec.aoedeQuotaLimit,
-    };
+  if (dedupeKey) {
+    const exp = consumedAoedeTurnIds.get(dedupeKey);
+    if (exp && exp > nowMs) {
+      const currentUsed = await commercialGetQuotaCount({
+        userId: user.id,
+        periodKey,
+        metric: 'aoede_turns',
+      });
+      return {
+        allowAoede: true,
+        voicePolicyHeader: 'aoede_quota_ok',
+        aoedeUsed: currentUsed,
+        aoedeLimit: spec.aoedeQuotaLimit,
+        deduplicatedByTurnId: true,
+      };
+    }
+
+    const existingFlight = inFlightAoedeTurnDecisions.get(dedupeKey);
+    if (existingFlight) {
+      const decision = await existingFlight;
+      return decision.allowAoede
+        ? { ...decision, deduplicatedByTurnId: true }
+        : decision;
+    }
   }
 
-  const nextUsed = await commercialIncrementQuota({
-    userId: user.id,
-    periodKey,
-    metric: 'aoede_turns',
-    delta: 1,
-  });
+  const runConsume = async (): Promise<VoiceQuotaPolicyDecision> => {
+    const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+      userId: user.id,
+      periodKey,
+      metric: 'aoede_turns',
+      maxLimit: spec.aoedeQuotaLimit,
+      delta: 1,
+    });
 
-  return {
-    allowAoede: true,
-    voicePolicyHeader: 'aoede_quota_ok',
-    aoedeUsed: nextUsed,
-    aoedeLimit: spec.aoedeQuotaLimit,
+    if (!consumedRes.consumed) {
+      return {
+        allowAoede: false,
+        voicePolicyHeader: tier === 'pro' || tier === 'club' ? 'pro_hoaimy_eco' : 'free_hoaimy_eco',
+        aoedeUsed: consumedRes.usedCount,
+        aoedeLimit: spec.aoedeQuotaLimit,
+      };
+    }
+
+    if (dedupeKey) {
+      consumedAoedeTurnIds.set(dedupeKey, nowMs + AOEDE_TURN_DEDUPE_TTL_MS);
+      pruneExpiredAoedeTurnIds(nowMs);
+    }
+
+    return {
+      allowAoede: true,
+      voicePolicyHeader: 'aoede_quota_ok',
+      aoedeUsed: consumedRes.usedCount,
+      aoedeLimit: spec.aoedeQuotaLimit,
+    };
   };
+
+  if (!dedupeKey) {
+    return runConsume();
+  }
+
+  const flight = runConsume();
+  inFlightAoedeTurnDecisions.set(dedupeKey, flight);
+  try {
+    return await flight;
+  } finally {
+    inFlightAoedeTurnDecisions.delete(dedupeKey);
+  }
 }

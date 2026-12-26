@@ -898,6 +898,60 @@ export async function commercialIncrementQuota(params: {
   });
 }
 
+/**
+ * Atomically increments a quota counter ONLY IF `usedCount + delta <= maxLimit`.
+ * Prevents TOCTOU race conditions when concurrent requests hit the final remaining turn.
+ */
+export async function commercialConsumeQuotaIfBelowLimit(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  maxLimit: number;
+  delta?: number;
+}): Promise<{ consumed: boolean; usedCount: number }> {
+  const delta = Math.max(1, Math.round(params.delta ?? 1));
+  const maxLimit = Math.max(0, Math.floor(params.maxLimit));
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(
+      '/api/commercial/quota',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: params.userId,
+          periodKey: params.periodKey,
+          metric: params.metric,
+          delta,
+          maxLimit,
+        }),
+      }
+    );
+    return {
+      consumed: Boolean(res.consumed),
+      usedCount: Number(res.usedCount ?? 0),
+    };
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const key = quotaKey(params.userId, params.periodKey, params.metric);
+    const prev = db.quotaCounters[key]?.usedCount || 0;
+    if (prev + delta > maxLimit) {
+      return { consumed: false, usedCount: prev };
+    }
+    const next = prev + delta;
+    db.quotaCounters[key] = {
+      userId: params.userId,
+      periodKey: params.periodKey,
+      metric: params.metric,
+      usedCount: next,
+      updatedAt: new Date().toISOString(),
+    };
+    writeLocalCommercialDb(db);
+    return { consumed: true, usedCount: next };
+  });
+}
+
 // ─── 6. QUESTION FEEDBACK ────────────────────────────────────────────────────
 
 export async function commercialCreateQuestionFeedback(params: {

@@ -10,6 +10,10 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import {
+  checkAndConsumeGeneralAiQuota,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
@@ -447,7 +451,14 @@ export async function POST(request: NextRequest) {
     : [];
   const preferAi = Boolean(body.preferAi);
 
-  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+  const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json({ error: 'Gemini API key không đúng định dạng.' }, { status: 400 });
   }
@@ -470,36 +481,58 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Tier 2: Gemini context-aware batch translation (if API key available)
+  // Tier 2: Gemini context-aware batch translation (if API key available & within AI utility quota)
   let remaining = uncached;
   if (remaining.length > 0 && apiKey) {
-    const aiMap = await translateBatchWithGemini(
-      apiKey,
-      remaining,
-      title,
-      channel,
-      prevContext,
-      request.signal,
-      deadlineMs,
-      {
-        keyId: keyInfo.keyId,
-        actor: { id: auth.user.id, username: auth.user.username },
+    const aiQuota = await checkAndConsumeGeneralAiQuota(auth.user, {
+      hasValidPersonalKey: byok.hasValidPersonalKey,
+    });
+    if (!aiQuota.allowed) {
+      if (preferAi) {
+        return NextResponse.json(
+          {
+            error: aiQuota.reasonVi || 'Bạn đã dùng hết lượt dịch AI hôm nay.',
+            quotaExceeded: true,
+            tier: aiQuota.tier,
+            used: aiQuota.used,
+            limit: aiQuota.limit,
+            period: aiQuota.period,
+            canUsePersonalKey: aiQuota.canUsePersonalKey,
+            upgradeUrl: '/bang-gia',
+          },
+          { status: 429, headers: { 'Cache-Control': 'no-store' } }
+        );
       }
-    );
-    if (aiMap) {
-      for (const seg of remaining) {
-        const res = aiMap[seg.id];
-        if (res?.vi) {
-          translations[seg.id] = res.vi;
-          sources[seg.id] = res.source;
-          // Do not populate the global shared cache from unauthenticated caller-supplied prompts/keys
-          // (prevents cross-user AI translation cache poisoning).
-          if (!keyInfo.fromClientHeader) {
-            translateCache.set(makeCacheKey(seg.text, title), res);
+      // Automatic background Vietsub gracefully skips Gemini and falls through to 0đ Google NMT
+    } else {
+      const aiMap = await translateBatchWithGemini(
+        apiKey,
+        remaining,
+        title,
+        channel,
+        prevContext,
+        request.signal,
+        deadlineMs,
+        {
+          keyId: keyInfo.keyId,
+          actor: { id: auth.user.id, username: auth.user.username },
+        }
+      );
+      if (aiMap) {
+        for (const seg of remaining) {
+          const res = aiMap[seg.id];
+          if (res?.vi) {
+            translations[seg.id] = res.vi;
+            sources[seg.id] = res.source;
+            // Do not populate the global shared cache from caller-supplied keys
+            // (prevents cross-user AI translation cache poisoning).
+            if (!keyInfo.fromClientHeader) {
+              translateCache.set(makeCacheKey(seg.text, title), res);
+            }
           }
         }
+        remaining = remaining.filter((seg) => !translations[seg.id]);
       }
-      remaining = remaining.filter((seg) => !translations[seg.id]);
     }
   }
 

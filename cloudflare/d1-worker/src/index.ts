@@ -111,7 +111,29 @@ const MAX_RATE_KEYS = 5000;
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const TOTP_STEP_SECONDS = 30;
 const TOTP_DIGITS = 6;
-const ALLOWED_GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{2,64}$/i;
+const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB
+const GEMINI_PROXY_RATE_WINDOW_MS = 60_000;
+const GEMINI_PROXY_MAX_PER_MIN_LEARNER = 30;
+const GEMINI_PROXY_MAX_PER_MIN_ADMIN = 120;
+const GEMINI_TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
+const ALLOWED_GEMINI_MODELS = new Set<string>([
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-flash-latest',
+  GEMINI_TTS_MODEL_NAME,
+]);
+const WORKER_GEMINI_PROXY_LIMITS: Record<
+  PlanTier,
+  { textLimit: number; ttsLimit: number; period: 'day' | 'month' }
+> = {
+  free: { textLimit: 15, ttsLimit: 3, period: 'day' },
+  self_study: { textLimit: 80, ttsLimit: 3, period: 'day' },
+  pro: { textLimit: 1000, ttsLimit: 200, period: 'month' },
+  club: { textLimit: 1000, ttsLimit: 200, period: 'month' },
+};
 
 // Per-isolate schema flags & short-TTL caches (no cross-request user leakage)
 let aiKeysTableReady = false;
@@ -122,6 +144,7 @@ let examAiCacheTableReady = false;
 const commercialTablesReadyDbs = new WeakSet<D1Database>();
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const aiProxyRateLimits = new Map<string, { count: number; resetAt: number }>();
 const lastUsedTotpStep = new Map<string, number>();
 const aiKeyCooldownUntil = new Map<string, number>();
 let cachedAiKeys: { keys: AiKeyRow[]; fetchedAt: number } | null = null;
@@ -668,6 +691,104 @@ function parseRecoveryHashes(raw: unknown): string[] {
 function normalizePlanTier(raw: unknown): PlanTier {
   if (raw === 'self_study' || raw === 'pro' || raw === 'club') return raw;
   return 'free';
+}
+
+function resolveEffectivePlanTierWorker(user: UserRow, nowMs = Date.now()): PlanTier | 'admin' {
+  if (user.role === 'admin') return 'admin';
+  const raw = normalizePlanTier(user.planTier);
+  if (raw === 'free') return 'free';
+  if (user.planExpiresAt) {
+    const expMs = Date.parse(user.planExpiresAt);
+    if (Number.isFinite(expMs) && expMs < nowMs) {
+      return 'free';
+    }
+  }
+  return raw;
+}
+
+function getWorkerQuotaPeriodKeys(now: Date = new Date()): { dayKey: string; monthKey: string } {
+  const vnTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const yyyy = vnTime.getUTCFullYear();
+  const mm = String(vnTime.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(vnTime.getUTCDate()).padStart(2, '0');
+  return {
+    dayKey: `${yyyy}-${mm}-${dd}`,
+    monthKey: `${yyyy}-${mm}`,
+  };
+}
+
+function checkAiProxyUserRateLimit(
+  userId: string,
+  isAdmin: boolean,
+  nowMs = Date.now()
+): { allowed: boolean; retryAfterSec: number } {
+  if (aiProxyRateLimits.size > MAX_RATE_KEYS) {
+    for (const [k, v] of aiProxyRateLimits.entries()) {
+      if (v.resetAt <= nowMs) aiProxyRateLimits.delete(k);
+    }
+    if (aiProxyRateLimits.size > MAX_RATE_KEYS) {
+      aiProxyRateLimits.clear();
+    }
+  }
+  const maxPerMin = isAdmin ? GEMINI_PROXY_MAX_PER_MIN_ADMIN : GEMINI_PROXY_MAX_PER_MIN_LEARNER;
+  const entry = aiProxyRateLimits.get(userId);
+  if (!entry || entry.resetAt <= nowMs) {
+    aiProxyRateLimits.set(userId, { count: 1, resetAt: nowMs + GEMINI_PROXY_RATE_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= maxPerMin) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - nowMs) / 1000)),
+    };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+async function consumeQuotaAtomicD1(
+  db: D1Database,
+  params: {
+    userId: string;
+    periodKey: string;
+    metric: string;
+    delta: number;
+    maxLimit: number;
+  }
+): Promise<{ consumed: boolean; usedCount: number }> {
+  const delta = Math.max(1, Math.round(params.delta));
+  const maxLimit = Math.max(0, Math.floor(params.maxLimit));
+  if (maxLimit < delta) {
+    const existing = await db
+      .prepare('SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?')
+      .bind(params.userId, params.periodKey, params.metric)
+      .first<{ used_count?: number }>();
+    return { consumed: false, usedCount: Number(existing?.used_count || 0) };
+  }
+  const now = new Date().toISOString();
+  const res = await db
+    .prepare(
+      `INSERT INTO quota_counters (user_id, period_key, metric, used_count, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, period_key, metric) DO UPDATE SET
+         used_count = quota_counters.used_count + excluded.used_count,
+         updated_at = excluded.updated_at
+       WHERE quota_counters.used_count + excluded.used_count <= ?`
+    )
+    .bind(params.userId, params.periodKey, params.metric, delta, now, maxLimit)
+    .run();
+  const row = await db
+    .prepare('SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?')
+    .bind(params.userId, params.periodKey, params.metric)
+    .first<{ used_count?: number }>();
+  const usedCount = Number(row?.used_count || 0);
+  const hasD1ChangesMeta = typeof res.meta?.changes === 'number';
+  return {
+    consumed: hasD1ChangesMeta
+      ? res.meta?.changes === 1
+      : Boolean(res.success && usedCount + delta <= maxLimit),
+    usedCount,
+  };
 }
 
 function mapUserRow(r: Record<string, unknown>): UserRow {
@@ -1251,21 +1372,87 @@ const worker = {
           const auth = await authenticateBearerUser(request, env);
           if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-          const body = (await request.json().catch(() => null)) as {
+          const rate = checkAiProxyUserRateLimit(auth.user.id, auth.user.role === 'admin');
+          if (!rate.allowed) {
+            return jsonResponse(
+              { error: 'Bạn gọi AI quá nhanh, vui lòng chờ vài giây rồi thử lại.' },
+              429,
+              { 'Retry-After': String(rate.retryAfterSec) }
+            );
+          }
+
+          const declaredLen = Number(request.headers.get('content-length') || '0');
+          if (Number.isFinite(declaredLen) && declaredLen > MAX_GEMINI_PROXY_BYTES) {
+            return jsonResponse({ error: 'Nội dung gửi tới AI vượt quá giới hạn 4MB.' }, 413);
+          }
+
+          const rawText = await request.text();
+          if (Buffer.byteLength(rawText, 'utf8') > MAX_GEMINI_PROXY_BYTES) {
+            return jsonResponse({ error: 'Nội dung gửi tới AI vượt quá giới hạn 4MB.' }, 413);
+          }
+
+          let body: {
             model?: string;
             stream?: boolean;
             payload?: Record<string, unknown>;
-          } | null;
+          } | null = null;
+          try {
+            body = JSON.parse(rawText) as {
+              model?: string;
+              stream?: boolean;
+              payload?: Record<string, unknown>;
+            };
+          } catch {
+            body = null;
+          }
 
           const model = String(body?.model || '').trim();
           const stream = Boolean(body?.stream);
           const payload = body?.payload;
 
-          if (!ALLOWED_GEMINI_MODEL_RE.test(model)) {
-            return jsonResponse({ error: 'Tên model Gemini không hợp lệ.' }, 400);
+          if (!ALLOWED_GEMINI_MODELS.has(model)) {
+            return jsonResponse(
+              { error: 'Model Gemini không nằm trong danh sách cho phép của WordNest.' },
+              400
+            );
           }
           if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
             return jsonResponse({ error: 'Thiếu nội dung payload cho Gemini API.' }, 400);
+          }
+
+          // Enforce plan tier + atomic quota directly in D1 `quota_counters` BEFORE touching `ai_keys` (T7-05, T8-01)
+          const effectiveTier = resolveEffectivePlanTierWorker(auth.user);
+          if (effectiveTier !== 'admin') {
+            await ensureCommercialTables(env.DB);
+            const isTts = model === GEMINI_TTS_MODEL_NAME;
+            const tierSpec = WORKER_GEMINI_PROXY_LIMITS[effectiveTier];
+            const { dayKey, monthKey } = getWorkerQuotaPeriodKeys();
+            const periodKey = `proxy:${tierSpec.period === 'day' ? dayKey : monthKey}`;
+            const metric = isTts ? 'aoede_turns' : 'tutor_turns';
+            const maxLimit = isTts ? tierSpec.ttsLimit : tierSpec.textLimit;
+
+            const quotaRes = await consumeQuotaAtomicD1(env.DB, {
+              userId: auth.user.id,
+              periodKey,
+              metric,
+              delta: 1,
+              maxLimit,
+            });
+            if (!quotaRes.consumed) {
+              return jsonResponse(
+                {
+                  error:
+                    effectiveTier === 'free'
+                      ? `Tài khoản Trải Nghiệm đã dùng hết ${maxLimit} lượt AI ${isTts ? 'giọng Aoede ' : ''}hôm nay. Nâng cấp gói Tự Học hoặc Gia Sư Pro để tiếp tục nhé!`
+                      : `Bạn đã đạt giới hạn ${maxLimit} lượt AI ${isTts ? 'giọng Aoede ' : ''}trong chu kỳ này.`,
+                  quotaExceeded: true,
+                  tier: effectiveTier,
+                  used: quotaRes.usedCount,
+                  limit: maxLimit,
+                },
+                429
+              );
+            }
           }
 
           const dbPool = await getEnabledAiKeysPool(env);
@@ -1398,12 +1585,12 @@ const worker = {
           return jsonResponse({ ok: true }, 201);
         }
 
-        // GET / PUT /public/cache/exam-knowledge — Authenticated shared D1 cache for extracted transcripts (saves ~85% audio tokens!)
+        // GET / PUT /public/cache/exam-knowledge — Shared D1 cache for extracted transcripts (GET: any authed user; PUT: Server/Admin ONLY to block poisoning T8-04)
         if (url.pathname === '/public/cache/exam-knowledge') {
-          const auth = await authenticateBearerUser(request, env);
-          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
-          await ensureExamAiCacheTable(env.DB);
           if (request.method === 'GET') {
+            const auth = await authenticateBearerUser(request, env);
+            if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+            await ensureExamAiCacheTable(env.DB);
             const key = String(url.searchParams.get('key') || '').trim().slice(0, 140);
             if (!key) return jsonResponse({ error: 'Missing cache key' }, 400);
             const row = await env.DB.prepare('SELECT payload_json, updated_at FROM exam_ai_cache WHERE cache_key = ?')
@@ -1420,6 +1607,11 @@ const worker = {
             return jsonResponse({ ok: true, key, value, updatedAt: row?.updated_at || null });
           }
           if (request.method === 'PUT') {
+            const adminWriteAuth = await authorizeAdminRequest(request, env);
+            if (!adminWriteAuth.ok) {
+              return jsonResponse({ error: adminWriteAuth.error }, adminWriteAuth.status);
+            }
+            await ensureExamAiCacheTable(env.DB);
             const body = (await request.json().catch(() => null)) as {
               key?: string;
               kind?: string;
@@ -2448,11 +2640,29 @@ const worker = {
               periodKey?: string;
               metric?: string;
               delta?: number;
+              maxLimit?: number;
             };
             const userId = String(q.userId || '').trim();
             const periodKey = String(q.periodKey || '').trim();
             const metric = String(q.metric || 'tutor_turns').trim();
             const delta = Math.max(1, Number(q.delta) || 1);
+            if (!userId || !periodKey) {
+              return jsonResponse({ error: 'Missing userId or periodKey' }, 400);
+            }
+            if (typeof q.maxLimit === 'number' && Number.isFinite(q.maxLimit)) {
+              const atomic = await consumeQuotaAtomicD1(env.DB, {
+                userId,
+                periodKey,
+                metric,
+                delta,
+                maxLimit: Math.max(0, Math.floor(q.maxLimit)),
+              });
+              return jsonResponse({
+                ok: true,
+                consumed: atomic.consumed,
+                usedCount: atomic.usedCount,
+              });
+            }
             const now = new Date().toISOString();
             await env.DB.prepare(
               `INSERT INTO quota_counters (user_id, period_key, metric, used_count, updated_at)
@@ -2468,7 +2678,11 @@ const worker = {
             )
               .bind(userId, periodKey, metric)
               .first<{ used_count?: number }>();
-            return jsonResponse({ ok: true, usedCount: Number(row?.used_count || delta) });
+            return jsonResponse({
+              ok: true,
+              consumed: true,
+              usedCount: Number(row?.used_count || delta),
+            });
           }
         }
 

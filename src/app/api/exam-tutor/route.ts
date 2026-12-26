@@ -45,7 +45,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
-import { checkAndConsumeTutorQuota } from '@/lib/ai-quota-guard.server';
+import { checkAndConsumeTutorQuota, resolveByokHeaderForUser } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import type {
@@ -664,7 +664,8 @@ export async function GET(request: NextRequest) {
     pingEndpoint(`${openAiBase}/models`, 1500),
   ]);
 
-  const geminiCheck = await resolveSharedGeminiApiKey(request.headers);
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  const geminiCheck = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   const geminiConfigured = Boolean(geminiCheck.apiKey);
 
   let activeProvider: 'antigravity_local' | 'local_openai' | 'gemini' | 'offline' = 'offline';
@@ -716,26 +717,6 @@ export async function POST(request: NextRequest) {
   const ct = (request.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('application/json')) {
     return NextResponse.json({ error: 'Content-Type must be application/json' }, { status: 415 });
-  }
-
-  const personalGeminiKey = (request.headers.get('x-gemini-key') || '').trim();
-  const quotaCheck = await checkAndConsumeTutorQuota(auth.user, {
-    hasPersonalKey: personalGeminiKey.length >= 20,
-  });
-  if (!quotaCheck.allowed) {
-    return NextResponse.json(
-      {
-        error: quotaCheck.reasonVi || 'Bạn đã dùng hết lượt hỏi Cô My trong chu kỳ này.',
-        quotaExceeded: true,
-        tier: quotaCheck.tier,
-        used: quotaCheck.used,
-        limit: quotaCheck.limit,
-        period: quotaCheck.period,
-        canUsePersonalKey: quotaCheck.canUsePersonalKey,
-        upgradeUrl: '/bang-gia',
-      },
-      { status: 429 }
-    );
   }
 
   const bodyRead = await readRequestTextWithByteLimit(request, 850 * 1024);
@@ -1040,6 +1021,33 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // Enforce BYOK entitlement & atomic tutor quota ONLY AFTER body/exam/offline checks succeed (T5-04, T5-05)
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+  const quotaCheck = await checkAndConsumeTutorQuota(auth.user, {
+    hasValidPersonalKey: byok.hasValidPersonalKey,
+  });
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: quotaCheck.reasonVi || 'Bạn đã dùng hết lượt hỏi Cô My trong chu kỳ này.',
+        quotaExceeded: true,
+        tier: quotaCheck.tier,
+        used: quotaCheck.used,
+        limit: quotaCheck.limit,
+        period: quotaCheck.period,
+        canUsePersonalKey: quotaCheck.canUsePersonalKey,
+        upgradeUrl: '/bang-gia',
+      },
+      { status: 429 }
+    );
+  }
+
   // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER: Static LaTeX + Static/D1-Cached Transcript + Compact Audio Slice ═══
   const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
@@ -1292,7 +1300,7 @@ export async function POST(request: NextRequest) {
 
   // 3. Try Gemini (BYOK x-gemini-key or server GEMINI_API_KEY) using x-goog-api-key header
   if (backendMode === 'auto' || backendMode === 'gemini') {
-    const geminiKeyRes = await resolveSharedGeminiApiKey(request.headers);
+    const geminiKeyRes = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
     if (geminiKeyRes.invalidHeaderKey) {
       return NextResponse.json(
         { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
