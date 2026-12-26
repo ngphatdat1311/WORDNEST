@@ -122,6 +122,7 @@ export function AirCombatView({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasSizeRef = useRef({ w: CANVAS_W, h: CANVAS_H, dpr: 1 });
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const sessionWordsRef = useRef<WordItem[]>([]);
   const sessionFallbackWordsRef = useRef<WordItem[]>([]);
   const typedRef = useRef('');
@@ -129,6 +130,23 @@ export function AirCombatView({
   useEffect(() => {
     controlModeRef.current = controlMode;
   }, [controlMode]);
+
+  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const id of timers) clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
 
   // Mutable high-frequency game state (60fps loop without React re-render overhead)
   const gameRef = useRef({
@@ -375,7 +393,7 @@ export function AirCombatView({
     setPracticedWords([]);
     setPhase('playing');
     playArcadeSfx('victory');
-    setTimeout(() => inputRef.current?.focus(), 60);
+    scheduleTimeout(() => inputRef.current?.focus(), 60);
   };
 
   const triggerEmpBlast = useCallback(() => {
@@ -403,14 +421,19 @@ export function AirCombatView({
       bestComboRef.current = g.combo;
       setBestCombo(g.combo);
     }
+    const nextWave = Math.floor(g.destroyed / 6) + 1;
+    if (nextWave > g.wave) {
+      g.wave = nextWave;
+    }
     g.enemies = [];
     g.lockedId = null;
+    g.spawnTimer = Math.min(g.spawnTimer, 0.45);
     typedRef.current = '';
     setTyped('');
     setScore(g.score);
     setCombo(g.combo);
     setDestroyed(g.destroyed);
-    setWave(Math.floor(g.destroyed / 6) + 1);
+    setWave(g.wave);
     setLockedEnemy(null);
     setTapOptions([]);
     showToast(`Xung EMP quét sạch ${targets.length} đĩa bay UFO!`, 'success');
@@ -438,9 +461,9 @@ export function AirCombatView({
       }
       g.running = true;
       setPhase('playing');
-      setTimeout(() => inputRef.current?.focus(), 60);
+      scheduleTimeout(() => inputRef.current?.focus(), 60);
     }
-  }, [phase]);
+  }, [phase, scheduleTimeout]);
 
   // Auto-pause if tab becomes hidden or window loses focus while playing
   useEffect(() => {
@@ -667,6 +690,45 @@ export function AirCombatView({
     }
   };
 
+  // Tap directly on an enemy ship or its word pill on the canvas to lock target (Mobile/Touch + Desktop)
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (phase !== 'playing') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const g = gameRef.current;
+    if (!g.running || g.enemies.length === 0) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+
+    let bestHit: EnemyShip | null = null;
+    let bestDistSq = Number.POSITIVE_INFINITY;
+    for (const enemy of g.enemies) {
+      const ex = enemy.x * rect.width;
+      const ey = enemy.y * rect.height;
+      // Cover both UFO body and floating speech-pill label directly above the UFO
+      const dx = px - ex;
+      const dy = py - (ey - 16);
+      if (Math.abs(dx) <= 78 && dy >= -68 && dy <= 52) {
+        const distSq = dx * dx + dy * dy;
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestHit = enemy;
+        }
+      }
+    }
+
+    if (bestHit && bestHit.id !== g.lockedId) {
+      g.lockedId = bestHit.id;
+      setLockedEnemy({ ...bestHit });
+      setTapOptions(buildTapOptions(bestHit.word));
+      playArcadeSfx('pop');
+      vibrateLight(10);
+    }
+  };
+
   return (
     <div className={`${expandedArena ? 'max-w-none' : 'max-w-5xl'} mx-auto space-y-4 transition-all`}>
       {/* Header */}
@@ -715,7 +777,7 @@ export function AirCombatView({
                   onClick={() => {
                     setControlMode(m.id);
                     if (m.id === 'type' && phase === 'playing') {
-                      setTimeout(() => inputRef.current?.focus(), 40);
+                      scheduleTimeout(() => inputRef.current?.focus(), 40);
                     }
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all"
@@ -736,7 +798,7 @@ export function AirCombatView({
             onClick={() => {
               setExpandedArena((v) => !v);
               if (phase === 'playing' && controlMode === 'type') {
-                setTimeout(() => inputRef.current?.focus(), 40);
+                scheduleTimeout(() => inputRef.current?.focus(), 40);
               }
             }}
             className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -832,224 +894,231 @@ export function AirCombatView({
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
+          onPointerDown={handleCanvasPointerDown}
           aria-label="Sân đấu game Không chiến từ vựng"
-          className={`block bg-[#131018] aspect-[1100/620] min-h-[320px] w-full ${
-            expandedArena ? 'max-w-[1260px] mx-auto' : 'max-w-[1024px] mx-auto'
-          }`}
+          className={`block bg-[#131018] aspect-[1100/620] min-h-[280px] sm:min-h-[320px] w-full touch-manipulation ${
+            phase === 'playing' ? 'cursor-crosshair' : ''
+          } ${expandedArena ? 'max-w-[1260px] mx-auto' : 'max-w-[1024px] mx-auto'}`}
         />
 
         {/* READY OVERLAY with Folder & Speed Selection */}
         {phase === 'ready' && (
-          <div className="absolute inset-0 bg-black/72 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 sm:p-8 text-center text-white space-y-4 overflow-y-auto">
-            <div className="w-14 h-14 rounded-2xl bg-[#CEA056]/20 border border-[#CEA056]/50 flex items-center justify-center shrink-0">
-              <Rocket className="w-7 h-7 text-[#DEB054]" />
-            </div>
-            <div>
-              <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">Sẵn sàng cất cánh!</h2>
-              <p className="text-xs sm:text-sm text-white/75 mt-1 max-w-lg">
-                {controlMode === 'type'
-                  ? 'Gõ nhanh từ tiếng Anh hiện trên phi thuyền để pháo laser tự động khai hỏa. Bấm Esc bất kỳ lúc nào để tạm dừng.'
-                  : 'Đọc nghĩa tiếng Việt trên phi thuyền bị khóa mục tiêu rồi chạm đúng từ tiếng Anh bên dưới để bắn hạ!'}
-              </p>
-            </div>
-
-            {/* Folder / Word Source Selector & Speed Preset */}
-            <div className="w-full max-w-xl bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 space-y-3 text-left">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-                  <FolderOpen className="w-3.5 h-3.5" />
-                  Chọn nguồn từ / Thư mục để chiến đấu ({playableWords.length} từ):
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSourceFilter('all')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      sourceFilter === 'all'
-                        ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                        : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
-                    }`}
-                  >
-                    Tất cả ({allActiveWords.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSourceFilter('due')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      sourceFilter === 'due'
-                        ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                        : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
-                    }`}
-                  >
-                    Đến hạn SRS ({dueCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSourceFilter('hard')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      sourceFilter === 'hard'
-                        ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                        : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
-                    }`}
-                  >
-                    Chưa thuộc ({unmasteredCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSourceFilter('curated')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      sourceFilter === 'curated'
-                        ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                        : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
-                    }`}
-                  >
-                    Kho TOEIC · IELTS ({CURATED_ARCADE_WORDS.length})
-                  </button>
-                  {folders.map((folder) => {
-                    const count = folderCounts.get(folder.id) || 0;
-                    const key = `folder:${folder.id}`;
-                    return (
-                      <button
-                        key={folder.id}
-                        type="button"
-                        onClick={() => setSourceFilter(key)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                          sourceFilter === key
-                            ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                            : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
-                        }`}
-                      >
-                        📁 {folder.name} ({count})
-                      </button>
-                    );
-                  })}
-                </div>
+          <div className="absolute inset-0 bg-black/72 backdrop-blur-[3px] overflow-y-auto flex justify-center items-start sm:items-center py-4 px-4 sm:px-8 text-center text-white">
+            <div className="w-full max-w-xl flex flex-col items-center space-y-3.5 sm:space-y-4 my-auto">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#CEA056]/20 border border-[#CEA056]/50 flex items-center justify-center shrink-0">
+                <Rocket className="w-6 h-6 sm:w-7 sm:h-7 text-[#DEB054]" />
+              </div>
+              <div>
+                <h2 className="font-serif-display text-xl sm:text-3xl font-semibold">Sẵn sàng cất cánh!</h2>
+                <p className="text-xs sm:text-sm text-white/75 mt-1 max-w-lg">
+                  {controlMode === 'type'
+                    ? 'Gõ nhanh từ tiếng Anh hiện trên phi thuyền để pháo laser tự động khai hỏa. Bấm Esc bất kỳ lúc nào để tạm dừng.'
+                    : 'Chạm trực tiếp vào phi thuyền để khóa mục tiêu, đọc nghĩa tiếng Việt rồi chạm đúng từ tiếng Anh bên dưới để bắn hạ!'}
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/15">
-                <span className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-                  <Gauge className="w-3.5 h-3.5" />
-                  Tốc độ phi thuyền:
-                </span>
-                <div className="inline-flex gap-1.5">
-                  {(
-                    [
-                      { id: 'slow', label: 'Chậm (Dễ đánh)' },
-                      { id: 'normal', label: 'Vừa (Chuẩn)' },
-                      { id: 'fast', label: 'Nhanh (Thử thách)' },
-                    ] as const
-                  ).map((sp) => (
+              {/* Folder / Word Source Selector & Speed Preset */}
+              <div className="w-full bg-white/10 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 border border-white/15 space-y-3 text-left">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    Chọn nguồn từ / Thư mục để chiến đấu ({playableWords.length} từ):
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={sp.id}
                       type="button"
-                      onClick={() => setSpeedPreset(sp.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
-                        speedPreset === sp.id
+                      onClick={() => setSourceFilter('all')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        sourceFilter === 'all'
                           ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
-                          : 'bg-black/30 text-white/80 border-white/20 hover:bg-white/15'
+                          : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
                       }`}
                     >
-                      {sp.label}
+                      Tất cả ({allActiveWords.length})
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setSourceFilter('due')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        sourceFilter === 'due'
+                          ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                          : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
+                      }`}
+                    >
+                      Đến hạn SRS ({dueCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSourceFilter('hard')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        sourceFilter === 'hard'
+                          ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                          : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
+                      }`}
+                    >
+                      Chưa thuộc ({unmasteredCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSourceFilter('curated')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        sourceFilter === 'curated'
+                          ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                          : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
+                      }`}
+                    >
+                      Kho TOEIC · IELTS ({CURATED_ARCADE_WORDS.length})
+                    </button>
+                    {folders.map((folder) => {
+                      const count = folderCounts.get(folder.id) || 0;
+                      const key = `folder:${folder.id}`;
+                      return (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          onClick={() => setSourceFilter(key)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                            sourceFilter === key
+                              ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                              : 'bg-black/30 text-white/85 border-white/20 hover:bg-white/15'
+                          }`}
+                        >
+                          📁 {folder.name} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/15">
+                  <span className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+                    <Gauge className="w-3.5 h-3.5" />
+                    Tốc độ phi thuyền:
+                  </span>
+                  <div className="inline-flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'slow', label: 'Chậm (Dễ đánh)' },
+                        { id: 'normal', label: 'Vừa (Chuẩn)' },
+                        { id: 'fast', label: 'Nhanh (Thử thách)' },
+                      ] as const
+                    ).map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() => setSpeedPreset(sp.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                          speedPreset === sp.id
+                            ? 'bg-[#DEB054] text-[#1A1510] border-[#DEB054] font-semibold'
+                            : 'bg-black/30 text-white/80 border-white/20 hover:bg-white/15'
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-4 text-xs text-white/75">
-              <span className="inline-flex items-center gap-1">
-                <Trophy className="w-3.5 h-3.5 text-[#DEB054]" /> Kỷ lục: {stats.bestScore}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5 text-[#DEB054]" /> WPM cao nhất: {stats.bestWpm}
-              </span>
-            </div>
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-white/75">
+                <span className="inline-flex items-center gap-1">
+                  <Trophy className="w-3.5 h-3.5 text-[#DEB054]" /> Kỷ lục: {stats.bestScore}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Zap className="w-3.5 h-3.5 text-[#DEB054]" /> WPM cao nhất: {stats.bestWpm}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              onClick={startGame}
-              className="px-7 py-3 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer transition-transform hover:scale-105 shadow-lg"
-              style={{ backgroundColor: '#DEB054' }}
-            >
-              <Play className="w-4 h-4 fill-current" />
-              Bắt đầu chiến đấu ({playableWords.length} từ)
-            </button>
+              <button
+                type="button"
+                onClick={startGame}
+                className="px-7 py-3 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer transition-transform hover:scale-105 shadow-lg"
+                style={{ backgroundColor: '#DEB054' }}
+              >
+                <Play className="w-4 h-4 fill-current" />
+                Bắt đầu chiến đấu ({playableWords.length} từ)
+              </button>
+            </div>
           </div>
         )}
 
         {/* PAUSED OVERLAY */}
         {phase === 'paused' && (
-          <div className="absolute inset-0 bg-black/72 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#DEB054]/20 border border-[#DEB054]/50 flex items-center justify-center">
-              <Pause className="w-7 h-7 text-[#DEB054]" />
-            </div>
-            <div>
-              <h2 className="font-serif-display text-2xl font-semibold">Đã tạm dừng</h2>
-              <p className="text-xs sm:text-sm text-white/75 mt-1">
-                Điểm hiện tại: <strong className="text-[#DEB054]">{score}</strong> · Wave {wave} · Đã hạ {destroyed} phi thuyền
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={togglePause}
-                className="px-6 py-2.5 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer"
-                style={{ backgroundColor: '#DEB054' }}
-              >
-                <Play className="w-4 h-4 fill-current" />
-                Tiếp tục chiến đấu
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  gameRef.current.running = false;
-                  setPhase('ready');
-                }}
-                className="px-5 py-2.5 rounded-2xl text-sm font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
-              >
-                Đổi thư mục / Tốc độ
-              </button>
+          <div className="absolute inset-0 bg-black/72 backdrop-blur-xs overflow-y-auto flex justify-center items-start sm:items-center py-4 px-5 text-center text-white">
+            <div className="w-full max-w-md flex flex-col items-center space-y-4 my-auto">
+              <div className="w-14 h-14 rounded-2xl bg-[#DEB054]/20 border border-[#DEB054]/50 flex items-center justify-center shrink-0">
+                <Pause className="w-7 h-7 text-[#DEB054]" />
+              </div>
+              <div>
+                <h2 className="font-serif-display text-2xl font-semibold">Đã tạm dừng</h2>
+                <p className="text-xs sm:text-sm text-white/75 mt-1">
+                  Điểm hiện tại: <strong className="text-[#DEB054]">{score}</strong> · Wave {wave} · Đã hạ {destroyed} phi thuyền
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={togglePause}
+                  className="px-6 py-2.5 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer"
+                  style={{ backgroundColor: '#DEB054' }}
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  Tiếp tục chiến đấu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameRef.current.running = false;
+                    setPhase('ready');
+                  }}
+                  className="px-5 py-2.5 rounded-2xl text-sm font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                >
+                  Đổi thư mục / Tốc độ
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {/* GAME OVER OVERLAY */}
         {phase === 'gameover' && (
-          <div className="absolute inset-0 bg-black/82 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center text-white space-y-3 overflow-y-auto">
-            <Shield className="w-10 h-10 text-[#DF706B] shrink-0" />
-            <div>
-              <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">Khiên đã vỡ!</h2>
-              <p className="text-sm text-white/80 mt-1">
-                Điểm: <strong className="text-[#DEB054]">{score}</strong> · Hạ gục:{' '}
-                <strong>{destroyed}</strong> đĩa bay · Tốc độ: <strong>{wpm} WPM</strong>
-              </p>
-            </div>
-            <div className="w-full max-w-md text-left">
-              <GameReviewStrip
-                stars={computeGameStars('air_combat', score)}
-                xpEarned={computeSessionXp(score, bestCombo)}
-                missedWords={missedWords}
-                practicedWords={practicedWords}
-                onSaveWord={onSaveWord}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={startGame}
-                className="px-6 py-2.5 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer"
-                style={{ backgroundColor: '#DEB054' }}
-              >
-                <RotateCcw className="w-4 h-4" />
-                Chơi lượt mới
-              </button>
-              <button
-                type="button"
-                onClick={() => setPhase('ready')}
-                className="px-5 py-2.5 rounded-2xl text-sm font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
-              >
-                Đổi thư mục / Tốc độ
-              </button>
+          <div className="absolute inset-0 bg-black/82 backdrop-blur-xs overflow-y-auto flex justify-center items-start sm:items-center py-4 px-4 sm:px-6 text-center text-white">
+            <div className="w-full max-w-md flex flex-col items-center space-y-3 my-auto">
+              <Shield className="w-10 h-10 text-[#DF706B] shrink-0" />
+              <div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">Khiên đã vỡ!</h2>
+                <p className="text-sm text-white/80 mt-1">
+                  Điểm: <strong className="text-[#DEB054]">{score}</strong> · Hạ gục:{' '}
+                  <strong>{destroyed}</strong> đĩa bay · Tốc độ: <strong>{wpm} WPM</strong>
+                </p>
+              </div>
+              <div className="w-full text-left">
+                <GameReviewStrip
+                  stars={computeGameStars('air_combat', score)}
+                  xpEarned={computeSessionXp(score, bestCombo)}
+                  missedWords={missedWords}
+                  practicedWords={practicedWords}
+                  onSaveWord={onSaveWord}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={startGame}
+                  className="px-6 py-2.5 rounded-2xl text-sm font-bold text-[#1A1510] inline-flex items-center gap-2 cursor-pointer"
+                  style={{ backgroundColor: '#DEB054' }}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Chơi lượt mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhase('ready')}
+                  className="px-5 py-2.5 rounded-2xl text-sm font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                >
+                  Đổi thư mục / Tốc độ
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1057,17 +1126,17 @@ export function AirCombatView({
 
       {/* Controls Below Arena */}
       {phase === 'playing' && (
-        <div className="bg-warm-card rounded-2xl p-4 space-y-3">
+        <div className="bg-warm-card rounded-2xl p-3.5 sm:p-4 space-y-3">
           {controlMode === 'type' ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--text3)' }}>
-                <span className="truncate">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                <span className="min-w-0 break-words">
                   Mục tiêu đang khóa:{' '}
                   <strong style={{ color: 'var(--accent-text)' }}>
                     {lockedEnemy ? `${lockedEnemy.word.word} — ${lockedEnemy.word.meaning}` : 'Đang quét radar...'}
                   </strong>
                 </span>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={empCharges <= 0}
@@ -1109,7 +1178,7 @@ export function AirCombatView({
                 autoCapitalize="off"
                 spellCheck={false}
                 placeholder="Gõ chính xác từ tiếng Anh trên phi thuyền để khai hỏa laser..."
-                className="w-full rounded-xl px-4 py-3.5 text-lg font-medium border-2 outline-none transition-colors"
+                className="w-full rounded-xl px-4 py-3.5 text-base sm:text-lg font-medium border-2 outline-none transition-colors"
                 style={{
                   backgroundColor: 'var(--bg)',
                   borderColor: 'var(--accent)',
@@ -1119,17 +1188,17 @@ export function AirCombatView({
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent-text)' }}>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Chạm đúng từ tiếng Anh ứng với nghĩa:
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium min-w-0" style={{ color: 'var(--accent-text)' }}>
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chạm đúng từ ứng với nghĩa (chạm phi thuyền để đổi mục tiêu):</span>
                 </span>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <button
                     type="button"
                     disabled={empCharges <= 0}
                     onClick={triggerEmpBlast}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold cursor-pointer disabled:opacity-40 shrink-0"
                     style={{
                       backgroundColor: empCharges > 0 ? '#0284C7' : 'var(--bg2)',
                       borderColor: empCharges > 0 ? '#0284C7' : 'var(--border)',
@@ -1139,18 +1208,18 @@ export function AirCombatView({
                     <Zap className="w-3 h-3" />
                     EMP ({empCharges})
                   </button>
-                  <span className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
+                  <span className="font-semibold text-sm break-words min-w-0" style={{ color: 'var(--text)' }}>
                     {lockedEnemy ? `"${lockedEnemy.word.meaning}"` : '...'}
                   </span>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 {tapOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => handleTapAmmo(opt)}
-                    className="py-3.5 px-4 rounded-xl border text-base font-serif-display font-semibold cursor-pointer transition-all active:scale-95 hover:border-[var(--accent)]"
+                    className="min-w-0 py-3 sm:py-3.5 px-2.5 sm:px-4 rounded-xl border text-sm sm:text-base font-serif-display font-semibold cursor-pointer transition-all active:scale-95 hover:border-[var(--accent)] break-words leading-snug"
                     style={{
                       backgroundColor: 'var(--bg)',
                       borderColor: 'var(--border2)',

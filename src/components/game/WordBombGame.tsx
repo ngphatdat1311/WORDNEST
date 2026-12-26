@@ -127,7 +127,7 @@ export function WordBombGame({
       statusFlash === 'defused' ? 'defused' : statusFlash === 'exploded' ? 'exploded' : 'ticking';
   }, [fuseLeftMs, fuseMaxMs, statusFlash]);
 
-  // 60fps 2D Animated Bomb Workshop Canvas Loop
+  // 60fps 2D Animated Bomb Workshop Canvas Loop (auto-pauses rAF when tab is hidden)
   useEffect(() => {
     if (phase !== 'playing') return;
     const canvas = canvasRef.current;
@@ -137,9 +137,14 @@ export function WordBombGame({
 
     let rafId = 0;
     let lastTs = performance.now();
+    let paused = typeof document !== 'undefined' && document.hidden;
 
     const drawLoop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       const t = now / 1000;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -255,11 +260,34 @@ export function WordBombGame({
 
       stepAndDrawParticles(ctx, st.particles, st.popups, dt);
       ctx.restore();
-      rafId = requestAnimationFrame(drawLoop);
+      if (!paused) {
+        rafId = requestAnimationFrame(drawLoop);
+      }
     };
 
-    rafId = requestAnimationFrame(drawLoop);
-    return () => cancelAnimationFrame(rafId);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (paused) {
+        paused = false;
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(drawLoop);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!paused) {
+      rafId = requestAnimationFrame(drawLoop);
+    }
+    return () => {
+      paused = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [phase]);
 
   const spawnNextBomb = useCallback(
@@ -416,10 +444,16 @@ export function WordBombGame({
     });
   }, [phase, statusFlash, freezesLeft]);
 
-  // Smooth 50ms countdown loop (side-effects kept strictly outside React state updaters)
+  // Smooth 50ms countdown loop (auto-pauses when browser tab is hidden via visibilitychange!)
   useEffect(() => {
     if (phase !== 'playing' || statusFlash !== 'none') return;
+    let isTabHidden = typeof document !== 'undefined' && document.hidden;
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     const interval = setInterval(() => {
+      if (isTabHidden || (typeof document !== 'undefined' && document.hidden)) return;
       if (frozenMsRef.current > 0) {
         const nextFreeze = Math.max(0, frozenMsRef.current - 50);
         frozenMsRef.current = nextFreeze;
@@ -439,7 +473,10 @@ export function WordBombGame({
         handleExplode();
       }
     }, 50);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [phase, statusFlash, handleExplode]);
 
   const handleTypedChange = (raw: string) => {
@@ -612,7 +649,7 @@ export function WordBombGame({
           >
             <canvas
               ref={canvasRef}
-              className="w-full h-[195px] sm:h-[235px] block"
+              className="w-full aspect-[880/245] block"
             />
           </div>
 

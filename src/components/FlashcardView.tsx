@@ -59,6 +59,8 @@ export function FlashcardView() {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevWordsCountRef = useRef(words.length);
   const isAdvancingRef = useRef(false);
   const didDragRef = useRef(false);
 
@@ -73,6 +75,7 @@ export function FlashcardView() {
   useEffect(() => {
     return () => {
       if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
+      if (dragResetTimeoutRef.current) clearTimeout(dragResetTimeoutRef.current);
     };
   }, []);
 
@@ -115,17 +118,18 @@ export function FlashcardView() {
     [words]
   );
 
+  // Auto re-init session when vocabulary transitions from empty -> populated (e.g. Starter Pack loaded)
+  useEffect(() => {
+    const prevCount = prevWordsCountRef.current;
+    prevWordsCountRef.current = words.length;
+    if (prevCount === 0 && words.length > 0 && sessionIds.length === 0) {
+      startSession(modeFilter, folderFilter, shuffleSeed);
+    }
+  }, [words.length, sessionIds.length, startSession, modeFilter, folderFilter, shuffleSeed]);
+
   const safeIndex = deck.length > 0 ? Math.min(index, deck.length - 1) : 0;
   const currentEntry = sessionDone ? undefined : deckEntries[safeIndex];
   const current: WordItem | undefined = currentEntry?.word;
-
-  // Track seen count only when moving to a new card (not when toggling studyDir!)
-  useEffect(() => {
-    if (current) {
-      markWordSeen(current.id);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id, safeIndex]);
 
   // Auto-speak in audio-only listening mode (keyed on card id/word so rating updates never re-speak)
   const currentId = current?.id;
@@ -141,6 +145,8 @@ export function FlashcardView() {
     (rating: SrsRating) => {
       if (!current || !currentEntry || isAdvancingRef.current) return;
       isAdvancingRef.current = true;
+      // Only increment `seen` when the learner actually rates recall (never on passive card browse)
+      markWordSeen(current.id);
       reviewWordSrs(current.id, rating);
       vibrateLight(14);
       playChime(rating === 'again' ? 'error' : 'success');
@@ -172,11 +178,13 @@ export function FlashcardView() {
         showToast('Tuyệt vời! Bạn đã ôn hết bộ thẻ này!', 'success');
       }
     },
-    [current, currentEntry, reviewWordSrs, safeIndex, deck.length, showToast]
+    [current, currentEntry, markWordSeen, reviewWordSrs, safeIndex, deck.length, showToast]
   );
 
   const handleSwipeEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    setTimeout(() => {
+    if (dragResetTimeoutRef.current) clearTimeout(dragResetTimeoutRef.current);
+    dragResetTimeoutRef.current = setTimeout(() => {
+      dragResetTimeoutRef.current = null;
       didDragRef.current = false;
     }, 120);
     if (!flipped || isAdvancingRef.current) return;

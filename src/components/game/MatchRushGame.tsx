@@ -108,8 +108,24 @@ export function MatchRushGame({
   const [matchedCount, setMatchedCount] = useState(0);
   const [missedWords, setMissedWords] = useState<WordItem[]>([]);
   const [practicedWords, setPracticedWords] = useState<WordItem[]>([]);
+  const [mobileBoard, setMobileBoard] = useState<{
+    leftSlots: BalloonSlot[];
+    rightSlots: BalloonSlot[];
+    selectedLeft: string | null;
+    selectedRight: string | null;
+    wrongLeft: string | null;
+    wrongRight: string | null;
+  }>({
+    leftSlots: [],
+    rightSlots: [],
+    selectedLeft: null,
+    selectedRight: null,
+    wrongLeft: null,
+    wrongRight: null,
+  });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wrongClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deckQueueRef = useRef<WordItem[]>([]);
   const slotSeqRef = useRef(0);
   const scoreRef = useRef(0);
@@ -117,6 +133,12 @@ export function MatchRushGame({
   const bestComboRef = useRef(0);
   const phaseRef = useRef<'ready' | 'playing' | 'finished'>('ready');
   const timeLeftRef = useRef(ROUND_SECONDS);
+
+  useEffect(() => {
+    return () => {
+      if (wrongClearTimerRef.current) clearTimeout(wrongClearTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -183,6 +205,18 @@ export function MatchRushGame({
     return { x, y: baseY + bob, w: colW, h: rowH, cx: x + colW / 2, cy: baseY + bob + rowH / 2 };
   };
 
+  const syncMobileBoard = useCallback(() => {
+    const ar = arenaRef.current;
+    setMobileBoard({
+      leftSlots: [...ar.leftSlots],
+      rightSlots: [...ar.rightSlots],
+      selectedLeft: ar.selectedLeft,
+      selectedRight: ar.selectedRight,
+      wrongLeft: ar.wrongLeft,
+      wrongRight: ar.wrongRight,
+    });
+  }, []);
+
   const startGame = useCallback(() => {
     deckQueueRef.current = shuffleArr(pool);
     const initial: BalloonSlot[] = [];
@@ -225,14 +259,21 @@ export function MatchRushGame({
     scoreRef.current = 0;
     comboRef.current = 0;
     bestComboRef.current = 0;
+    syncMobileBoard();
     setPhase('playing');
     playArcadeSfx('victory');
-  }, [pool, drawNextWord]);
+  }, [pool, drawNextWord, syncMobileBoard]);
 
-  // Countdown timer (side-effects kept strictly outside React state updaters)
+  // Countdown timer (auto-pauses when browser tab is hidden via visibilitychange!)
   useEffect(() => {
     if (phase !== 'playing') return;
+    let isTabHidden = typeof document !== 'undefined' && document.hidden;
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     const timer = setInterval(() => {
+      if (isTabHidden || (typeof document !== 'undefined' && document.hidden)) return;
       const next = Math.max(0, timeLeftRef.current - 1);
       timeLeftRef.current = next;
       setTimeLeft(next);
@@ -250,7 +291,10 @@ export function MatchRushGame({
         }
       }
     }, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [phase, onGameComplete]);
 
   const tryEvaluatePair = useCallback(
@@ -356,6 +400,7 @@ export function MatchRushGame({
         // Gently swap 2 positions on right so positions stay lively
         const swapWith = (rIdx + 2) % ar.rightSlots.length;
         [ar.rightSlots[rIdx], ar.rightSlots[swapWith]] = [ar.rightSlots[swapWith], ar.rightSlots[rIdx]];
+        syncMobileBoard();
       } else {
         comboRef.current = 0;
         setCombo(0);
@@ -371,9 +416,17 @@ export function MatchRushGame({
         playArcadeSfx('bonk');
         vibrateLight(25);
         onWordResult(leftItem.word, false);
+        syncMobileBoard();
+        if (wrongClearTimerRef.current) clearTimeout(wrongClearTimerRef.current);
+        wrongClearTimerRef.current = setTimeout(() => {
+          wrongClearTimerRef.current = null;
+          arenaRef.current.wrongLeft = null;
+          arenaRef.current.wrongRight = null;
+          syncMobileBoard();
+        }, 360);
       }
     },
-    [drawNextWord, onWordResult]
+    [drawNextWord, onWordResult, syncMobileBoard]
   );
 
   const selectLeftIndex = useCallback(
@@ -386,9 +439,10 @@ export function MatchRushGame({
         tryEvaluatePair(id, ar.selectedRight);
       } else {
         ar.selectedLeft = ar.selectedLeft === id ? null : id;
+        syncMobileBoard();
       }
     },
-    [tryEvaluatePair]
+    [tryEvaluatePair, syncMobileBoard]
   );
 
   const selectRightIndex = useCallback(
@@ -401,9 +455,10 @@ export function MatchRushGame({
         tryEvaluatePair(ar.selectedLeft, id);
       } else {
         ar.selectedRight = ar.selectedRight === id ? null : id;
+        syncMobileBoard();
       }
     },
-    [tryEvaluatePair]
+    [tryEvaluatePair, syncMobileBoard]
   );
 
   // Keyboard 1-5 & Q/W/E/R/T shortcuts
@@ -454,7 +509,7 @@ export function MatchRushGame({
     }
   };
 
-  // Main 60fps 2D Cartoon Sky-Balloon Render Loop
+  // Main 60fps 2D Cartoon Sky-Balloon Render Loop (auto-pauses rAF when tab is hidden)
   useEffect(() => {
     if (phase !== 'playing') return;
     const canvas = canvasRef.current;
@@ -464,9 +519,14 @@ export function MatchRushGame({
 
     let rafId = 0;
     let lastTs = performance.now();
+    let paused = typeof document !== 'undefined' && document.hidden;
 
     const drawLoop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       const t = now / 1000;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -668,7 +728,7 @@ export function MatchRushGame({
 
         // Meaning text
         ctx.fillStyle = INK;
-        ctx.font = '800 16px Inter, sans-serif';
+        ctx.font = '800 18px Inter, sans-serif';
         drawTruncatedCenteredText(ctx, s.word.meaning, 14, 1, r.w - 68);
         ctx.restore();
       }
@@ -686,11 +746,34 @@ export function MatchRushGame({
       stepAndDrawParticles(ctx, ar.particles, ar.popups, dt);
 
       ctx.restore();
-      rafId = requestAnimationFrame(drawLoop);
+      if (!paused) {
+        rafId = requestAnimationFrame(drawLoop);
+      }
     };
 
-    rafId = requestAnimationFrame(drawLoop);
-    return () => cancelAnimationFrame(rafId);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (paused) {
+        paused = false;
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(drawLoop);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!paused) {
+      rafId = requestAnimationFrame(drawLoop);
+    }
+    return () => {
+      paused = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [phase]);
 
   const multiplier = combo >= 10 ? 5 : combo >= 5 ? 3 : combo >= 3 ? 2 : 1;
@@ -793,18 +876,102 @@ export function MatchRushGame({
         </div>
       )}
 
-      {/* Full 60fps Interactive 2D Cartoon Canvas Arena! */}
+      {/* Full 60fps Interactive 2D Cartoon Canvas Arena (Desktop/Tablet) + Crisp Readable Touch Grid (Mobile <640px) */}
       {phase === 'playing' && (
-        <div
-          className="rounded-2xl overflow-hidden border-[3px] shadow-lg select-none"
-          style={{ borderColor: INK }}
-        >
-          <canvas
-            ref={canvasRef}
-            onClick={handleCanvasClick}
-            className="w-full aspect-[920/510] block cursor-pointer touch-manipulation"
-          />
-        </div>
+        <>
+          <div
+            className="hidden sm:block rounded-2xl overflow-hidden border-[3px] shadow-lg select-none"
+            style={{ borderColor: INK }}
+          >
+            <canvas
+              ref={canvasRef}
+              onClick={handleCanvasClick}
+              className="w-full aspect-[920/510] block cursor-pointer touch-manipulation"
+            />
+          </div>
+
+          <div
+            className="sm:hidden rounded-2xl border-[3px] p-3 space-y-2.5 shadow-lg select-none"
+            style={{
+              borderColor: INK,
+              background:
+                combo >= 5
+                  ? 'linear-gradient(180deg, #9A3412 0%, #EA580C 55%, #FDE047 100%)'
+                  : 'linear-gradient(180deg, #0284C7 0%, #38BDF8 60%, #FEF9C3 100%)',
+            }}
+          >
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="text-xs font-black uppercase tracking-wide text-white drop-shadow-[0_1px_0_#2B1D14]">
+                Tiếng Anh
+              </div>
+              <div className="text-xs font-black uppercase tracking-wide text-white drop-shadow-[0_1px_0_#2B1D14]">
+                Nghĩa Việt
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2 min-w-0">
+                {mobileBoard.leftSlots.map((slot, idx) => {
+                  const pal = BALLOON_PALETTE[slot.paletteIdx % BALLOON_PALETTE.length];
+                  const isSel = mobileBoard.selectedLeft === slot.slotId;
+                  const isWrong = mobileBoard.wrongLeft === slot.slotId;
+                  return (
+                    <button
+                      key={slot.slotId}
+                      type="button"
+                      onClick={() => selectLeftIndex(idx)}
+                      className="w-full min-h-[54px] px-2.5 py-2 rounded-2xl border-2 text-left transition-transform active:scale-95 cursor-pointer flex flex-col justify-center"
+                      style={{
+                        backgroundColor: isWrong
+                          ? '#EF4444'
+                          : isSel
+                            ? '#FACC15'
+                            : slot.isGolden
+                              ? '#F59E0B'
+                              : pal.fill,
+                        borderColor: INK,
+                        boxShadow: `0 3px 0 ${isWrong ? '#991B1B' : isSel || slot.isGolden ? '#B45309' : pal.shade}`,
+                        color: isSel ? INK : '#FFFFFF',
+                      }}
+                    >
+                      <span className="text-sm font-black leading-tight break-words">
+                        {slot.word.word}
+                      </span>
+                      {slot.word.phonetic && (
+                        <span className="text-xs font-mono opacity-85 truncate mt-0.5">
+                          {slot.word.phonetic}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="space-y-2 min-w-0">
+                {mobileBoard.rightSlots.map((slot, idx) => {
+                  const isSel = mobileBoard.selectedRight === slot.slotId;
+                  const isWrong = mobileBoard.wrongRight === slot.slotId;
+                  return (
+                    <button
+                      key={`${slot.slotId}_r`}
+                      type="button"
+                      onClick={() => selectRightIndex(idx)}
+                      className="w-full min-h-[54px] px-2.5 py-2 rounded-2xl border-2 text-left transition-transform active:scale-95 cursor-pointer flex items-center"
+                      style={{
+                        backgroundColor: isWrong ? '#FEE2E2' : isSel ? '#FEF08A' : '#FFFDF9',
+                        borderColor: INK,
+                        boxShadow: `0 3px 0 ${isWrong ? '#991B1B' : isSel ? '#B45309' : '#CBD5E1'}`,
+                        color: INK,
+                      }}
+                    >
+                      <span className="text-[13px] font-extrabold leading-snug break-words line-clamp-2">
+                        {slot.word.meaning}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Summary */}

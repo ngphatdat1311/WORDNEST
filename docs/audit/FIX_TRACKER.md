@@ -9,14 +9,14 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (19 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (20 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
-| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `4 / 5` |
+| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
 
@@ -212,7 +212,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test`.
 
 ### Đợt Fix 20/30 — Gia Cố FSRS v5, Mindmap (500–2000 Từ), Không Chiến 2.0 & Mini-Games Mobile
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `398/398` tests PASS — FSRS `NaN`/invalid-date/SM-2/UTC+7, Mindmap auto-collapse >80 node + pan ref 60fps + PNG cap + 2-finger guard, `arcade-sfx` `{ once: true }` cleanup, AirCombat & Mini-Games Mobile/touch/`visibilitychange` pause, Flashcard/Quiz/Spelling lifecycle)*
 - **Mã lỗi đóng:** `T6-04`, `T6-05`, `T6-09`, `T6-10`, `T6-12` (phần Flashcard/Game), `T6-13`, `T9-07` (phần `arcade-sfx`)
 - **File dự kiến sửa:** `src/lib/srs.ts`, `src/lib/arcade-sfx.ts`, `src/components/mindmap/XMindCanvas.tsx`, `src/components/wordlist/VocabMindMap.tsx`, `src/components/AirCombatView.tsx`, `src/components/game/*.tsx`, `src/components/FlashcardView.tsx`, `src/components/QuizView.tsx`, `src/components/SpellingView.tsx`
 - **Nội dung chính:**

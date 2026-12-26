@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Download,
   FileText,
   GitBranch,
@@ -17,9 +18,15 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildAutoCollapsedXMindMap,
   buildXMindExportSvg,
+  collectCollapsibleXMindIds,
+  computeSafePngExportDimensions,
   computeXMindLayout,
+  countXMindNodes,
   type PositionedXMindNode,
+  type XMindEdge,
+  XMIND_AUTO_COLLAPSE_THRESHOLD,
   type XMindLayoutMode,
   type XMindNodeInput,
 } from '@/lib/xmind-layout';
@@ -35,7 +42,220 @@ interface XMindCanvasProps {
   onToast?: (msg: string, tone?: 'default' | 'success' | 'error') => void;
   heightClassName?: string;
   testId?: string;
+  autoCollapseThreshold?: number;
 }
+
+function badgeToneStyle(tone?: PositionedXMindNode['badgeTone']) {
+  if (tone === 'green') return { backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' };
+  if (tone === 'amber') return { backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' };
+  if (tone === 'blue') return { backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' };
+  return { backgroundColor: 'var(--bg2)', color: 'var(--text3)' };
+}
+
+const XMindEdgesLayer = memo(function XMindEdgesLayer({
+  width,
+  height,
+  edges,
+}: {
+  width: number;
+  height: number;
+  edges: XMindEdge[];
+}) {
+  return (
+    <svg
+      width={width}
+      height={height}
+      className="absolute inset-0 pointer-events-none overflow-visible"
+    >
+      {edges.map((edge) => (
+        <path
+          key={edge.id}
+          d={edge.pathD}
+          fill="none"
+          stroke={edge.color}
+          strokeWidth={edge.strokeWidth}
+          strokeLinecap="round"
+          strokeOpacity={edge.depth === 1 ? 0.88 : 0.52}
+        />
+      ))}
+    </svg>
+  );
+});
+
+const XMindNodesLayer = memo(function XMindNodesLayer({
+  nodes,
+  selectedNodeId,
+  onSelectNode,
+  onToggleCollapse,
+}: {
+  nodes: PositionedXMindNode[];
+  selectedNodeId: string | null;
+  onSelectNode: (node: PositionedXMindNode | null) => void;
+  onToggleCollapse: (nodeId: string, e: React.MouseEvent) => void;
+}) {
+  return (
+    <>
+      {nodes.map((node) => {
+        const isSelected = selectedNodeId === node.id;
+        const hasChildren = node.totalChildren > 0 && node.depth > 0;
+        const isLeft = node.side === 'left';
+
+        return (
+          <div
+            key={node.id}
+            data-xmind-node="true"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectNode(node);
+            }}
+            style={{
+              position: 'absolute',
+              left: `${node.x}px`,
+              top: `${node.y}px`,
+              width: `${node.width}px`,
+              height: `${node.height}px`,
+            }}
+            className="group"
+          >
+            {node.depth === 0 ? (
+              /* Central Topic (XMind Signature Hero Pill) */
+              <button
+                type="button"
+                className="w-full h-full rounded-2xl px-5 flex flex-col items-center justify-center text-center cursor-pointer transition-transform hover:scale-[1.02]"
+                style={{
+                  backgroundColor: node.color,
+                  color: '#FFFFFF',
+                  boxShadow: isSelected
+                    ? `0 0 0 3px var(--card), 0 0 0 5px ${node.color}, 0 12px 28px rgba(0,0,0,0.18)`
+                    : '0 10px 26px rgba(0,0,0,0.16)',
+                }}
+              >
+                <span className="font-serif-display font-bold text-[15px] leading-tight line-clamp-1">
+                  {node.label}
+                </span>
+                {node.sublabel && (
+                  <span className="text-[11px] opacity-85 mt-0.5 line-clamp-1">
+                    {node.sublabel}
+                  </span>
+                )}
+              </button>
+            ) : node.depth === 1 ? (
+              /* Main Topic (Color-coded XMind Branch Node) */
+              <button
+                type="button"
+                className="w-full h-full rounded-xl px-3.5 flex flex-col justify-center text-left cursor-pointer border-2 transition-all hover:brightness-95"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: node.color,
+                  boxShadow: isSelected
+                    ? `0 0 0 2px ${node.color}55, 0 6px 16px rgba(0,0,0,0.08)`
+                    : '0 3px 10px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <span
+                    className="font-bold text-[13px] leading-tight truncate"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {node.label}
+                  </span>
+                  {node.badge && (
+                    <span
+                      className="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 text-white"
+                      style={{ backgroundColor: node.color }}
+                    >
+                      {node.badge}
+                    </span>
+                  )}
+                </div>
+                {node.sublabel && (
+                  <span
+                    className="text-[11px] truncate mt-0.5"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    {node.sublabel}
+                  </span>
+                )}
+              </button>
+            ) : (
+              /* Subtopic / Leaf Node (Clean XMind Floating Pill with Colored Edge Bar) */
+              <button
+                type="button"
+                className="w-full h-full rounded-xl border px-3 flex flex-col justify-center text-left cursor-pointer transition-all hover:shadow-md relative overflow-hidden"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: isSelected ? node.color : 'var(--border)',
+                  boxShadow: isSelected
+                    ? `0 0 0 2px ${node.color}44, 0 4px 12px rgba(0,0,0,0.08)`
+                    : '0 1px 4px rgba(0,0,0,0.04)',
+                }}
+              >
+                <span
+                  className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full"
+                  style={{
+                    backgroundColor: node.color,
+                    left: isLeft ? undefined : '4px',
+                    right: isLeft ? '4px' : undefined,
+                  }}
+                />
+                <div
+                  className={`flex items-center justify-between gap-1.5 w-full ${
+                    isLeft ? 'pr-1.5' : 'pl-1.5'
+                  }`}
+                >
+                  <span
+                    className="font-semibold text-[12.5px] leading-tight truncate"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {node.label}
+                  </span>
+                  {node.badge && (
+                    <span
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0"
+                      style={badgeToneStyle(node.badgeTone)}
+                    >
+                      {node.badge}
+                    </span>
+                  )}
+                </div>
+                {node.sublabel && (
+                  <span
+                    className={`text-[11px] truncate mt-0.5 ${isLeft ? 'pr-1.5' : 'pl-1.5'}`}
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    {node.sublabel}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {/* XMind Signature Collapse/Expand Pill Badge on Outer Branch Edge */}
+            {hasChildren && (
+              <button
+                type="button"
+                data-xmind-ui="true"
+                onClick={(e) => onToggleCollapse(node.id, e)}
+                title={node.collapsed ? `Mở rộng ${node.totalChildren} nhánh con` : 'Thu gọn nhánh'}
+                className={`absolute top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center border shadow-xs cursor-pointer transition-opacity ${
+                  node.collapsed ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'
+                }`}
+                style={{
+                  left: isLeft ? '-11px' : undefined,
+                  right: isLeft ? undefined : '-11px',
+                  backgroundColor: node.collapsed ? node.color : 'var(--card)',
+                  borderColor: node.color,
+                  color: node.collapsed ? '#FFFFFF' : node.color,
+                }}
+              >
+                {node.collapsed ? node.totalChildren : '−'}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+});
 
 function buildMarkdownOutline(node: XMindNodeInput, depth = 0): string {
   const indent = '  '.repeat(depth);
@@ -60,17 +280,60 @@ export function XMindCanvas({
   onToast,
   heightClassName = 'h-[560px] sm:h-[640px]',
   testId,
+  autoCollapseThreshold = XMIND_AUTO_COLLAPSE_THRESHOLD,
 }: XMindCanvasProps) {
+  const totalNodeCount = useMemo(() => countXMindNodes(root), [root]);
+  const collapsibleIds = useMemo(() => collectCollapsibleXMindIds(root), [root]);
+  const isLargeTree = totalNodeCount > autoCollapseThreshold;
+
   const [layoutMode, setLayoutMode] = useState<XMindLayoutMode>(defaultLayout);
-  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>(() =>
+    buildAutoCollapsedXMindMap(root, autoCollapseThreshold)
+  );
   const [zoom, setZoom] = useState(0.92);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const dragOriginRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  const canvasLayerRef = useRef<HTMLDivElement | null>(null);
+  const panRef = useRef({ x: 0, y: 0 });
+  const zoomRef = useRef(0.92);
+  const activePointersRef = useRef<Set<number>>(new Set());
+  const dragOriginRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
   const hasAutoFittedRef = useRef(false);
+  const autoCollapseKeyRef = useRef<string>(`${root.id}:${isLargeTree}`);
+
+  useEffect(() => {
+    panRef.current = pan;
+  }, [pan]);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  // Auto-collapse depth 2+ branches whenever switching to a different root or crossing the large-tree threshold (>80 nodes)
+  useEffect(() => {
+    const nextKey = `${root.id}:${isLargeTree}`;
+    if (autoCollapseKeyRef.current === nextKey) return;
+    autoCollapseKeyRef.current = nextKey;
+    setCollapsedMap(buildAutoCollapsedXMindMap(root, autoCollapseThreshold));
+  }, [root, isLargeTree, autoCollapseThreshold]);
+
+  const applyTransformToDom = useCallback((nextX: number, nextY: number, nextZoom: number) => {
+    if (canvasLayerRef.current) {
+      canvasLayerRef.current.style.transform = `translate3d(${nextX}px, ${nextY}px, 0) scale(${nextZoom})`;
+    }
+    if (viewportRef.current) {
+      viewportRef.current.style.backgroundPosition = `${nextX}px ${nextY}px`;
+    }
+  }, []);
 
   const layout = useMemo(
     () => computeXMindLayout(root, layoutMode, collapsedMap),
@@ -92,19 +355,24 @@ export function XMindCanvas({
       const scaleX = (rect.width - pad * 2) / layout.width;
       const scaleY = (rect.height - pad * 2) / layout.height;
       const fitScale = Math.min(scaleX, scaleY);
-      const nextZoom = Math.max(minZoomFloor, Math.min(smoothZoomLimit, fitScale));
-      const nextX =
+      const nextZoom = Number(Math.max(minZoomFloor, Math.min(smoothZoomLimit, fitScale)).toFixed(3));
+      const nextX = Math.round(
         nextZoom > fitScale
           ? rect.width / 2 - layout.rootCx * nextZoom
-          : (rect.width - layout.width * nextZoom) / 2;
-      const nextY =
+          : (rect.width - layout.width * nextZoom) / 2
+      );
+      const nextY = Math.round(
         nextZoom > fitScale
           ? rect.height / 2 - layout.rootCy * nextZoom
-          : (rect.height - layout.height * nextZoom) / 2;
-      setZoom(Number(nextZoom.toFixed(3)));
-      setPan({ x: Math.round(nextX), y: Math.round(nextY) });
+          : (rect.height - layout.height * nextZoom) / 2
+      );
+      panRef.current = { x: nextX, y: nextY };
+      zoomRef.current = nextZoom;
+      applyTransformToDom(nextX, nextY, nextZoom);
+      setZoom(nextZoom);
+      setPan({ x: nextX, y: nextY });
     },
-    [layout.width, layout.height, layout.rootCx, layout.rootCy]
+    [layout.width, layout.height, layout.rootCx, layout.rootCy, applyTransformToDom]
   );
 
   const centerOnRoot = useCallback(() => {
@@ -112,12 +380,14 @@ export function XMindCanvas({
     if (!vp) return;
     const rect = vp.getBoundingClientRect();
     const nextZoom = 0.95;
+    const nextX = Math.round(rect.width / 2 - layout.rootCx * nextZoom);
+    const nextY = Math.round(rect.height / 2 - layout.rootCy * nextZoom);
+    panRef.current = { x: nextX, y: nextY };
+    zoomRef.current = nextZoom;
+    applyTransformToDom(nextX, nextY, nextZoom);
     setZoom(nextZoom);
-    setPan({
-      x: Math.round(rect.width / 2 - layout.rootCx * nextZoom),
-      y: Math.round(rect.height / 2 - layout.rootCy * nextZoom),
-    });
-  }, [layout.rootCx, layout.rootCy]);
+    setPan({ x: nextX, y: nextY });
+  }, [layout.rootCx, layout.rootCy, applyTransformToDom]);
 
   // Fit automatically on mount, layout switch, root change, or fullscreen toggle
   useEffect(() => {
@@ -155,63 +425,109 @@ export function XMindCanvas({
       const pointerX = e.clientX - rect.left;
       const pointerY = e.clientY - rect.top;
       const factor = e.deltaY < 0 ? 1.1 : 0.91;
-      setZoom((prevZoom) => {
-        const nextZoom = Math.max(0.28, Math.min(2.0, Number((prevZoom * factor).toFixed(3))));
-        const ratio = nextZoom / prevZoom;
-        setPan((prevPan) => ({
-          x: Math.round(pointerX - (pointerX - prevPan.x) * ratio),
-          y: Math.round(pointerY - (pointerY - prevPan.y) * ratio),
-        }));
-        return nextZoom;
-      });
+      const prevZoom = zoomRef.current;
+      const nextZoom = Math.max(0.28, Math.min(2.0, Number((prevZoom * factor).toFixed(3))));
+      const ratio = nextZoom / prevZoom;
+      const nextX = Math.round(pointerX - (pointerX - panRef.current.x) * ratio);
+      const nextY = Math.round(pointerY - (pointerY - panRef.current.y) * ratio);
+      panRef.current = { x: nextX, y: nextY };
+      zoomRef.current = nextZoom;
+      applyTransformToDom(nextX, nextY, nextZoom);
+      setZoom(nextZoom);
+      setPan({ x: nextX, y: nextY });
     },
-    [isFullscreen]
+    [isFullscreen, applyTransformToDom]
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.add(e.pointerId);
+
+    // Multi-touch guard (T6-13): cancel pan immediately when >= 2 fingers touch or non-primary pointer fires
+    if (activePointersRef.current.size >= 2 || !e.isPrimary) {
+      if (dragOriginRef.current) {
+        dragOriginRef.current = null;
+        setIsDragging(false);
+        setPan({ ...panRef.current });
+      }
+      return;
+    }
+
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('[data-xmind-node="true"]') || target.closest('[data-xmind-ui="true"]')) {
       return;
     }
     dragOriginRef.current = {
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      panX: pan.x,
-      panY: pan.y,
+      panX: panRef.current.x,
+      panY: panRef.current.y,
     };
     setIsDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture edge errors on synthetic events
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOriginRef.current) return;
+    if (
+      activePointersRef.current.size >= 2 ||
+      !e.isPrimary ||
+      !dragOriginRef.current ||
+      dragOriginRef.current.pointerId !== e.pointerId
+    ) {
+      return;
+    }
     const dx = e.clientX - dragOriginRef.current.startX;
     const dy = e.clientY - dragOriginRef.current.startY;
-    setPan({
-      x: Math.round(dragOriginRef.current.panX + dx),
-      y: Math.round(dragOriginRef.current.panY + dy),
-    });
+    const nextX = Math.round(dragOriginRef.current.panX + dx);
+    const nextY = Math.round(dragOriginRef.current.panY + dy);
+    panRef.current = { x: nextX, y: nextY };
+    // 60fps zero-re-render pan: mutate transform directly on DOM layer, commit state on pointerup
+    applyTransformToDom(nextX, nextY, zoomRef.current);
   };
 
-  const handlePointerUp = () => {
-    dragOriginRef.current = null;
-    setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (dragOriginRef.current && dragOriginRef.current.pointerId === e.pointerId) {
+      dragOriginRef.current = null;
+      setIsDragging(false);
+      setPan({ ...panRef.current });
+    } else if (activePointersRef.current.size === 0) {
+      dragOriginRef.current = null;
+      setIsDragging(false);
+    }
   };
 
-  const toggleCollapse = (nodeId: string, e: React.MouseEvent) => {
+  const toggleCollapse = useCallback((nodeId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setCollapsedMap((prev) => ({ ...prev, [nodeId]: !prev[nodeId] }));
-  };
+  }, []);
+
+  const anyCollapsibleCollapsed = useMemo(
+    () => collapsibleIds.some((id) => Boolean(collapsedMap[id])),
+    [collapsibleIds, collapsedMap]
+  );
 
   const toggleAllBranches = () => {
-    const mainIds = (root.children || []).map((c) => c.id);
-    const anyExpanded = mainIds.some((id) => !collapsedMap[id]);
-    const next: Record<string, boolean> = {};
-    for (const id of mainIds) {
-      next[id] = anyExpanded;
+    if (anyCollapsibleCollapsed) {
+      setCollapsedMap({});
+      if (isLargeTree) {
+        onToast?.(
+          `Đang mở rộng ${totalNodeCount} mục — nếu thấy hơi nặng trên điện thoại, bấm "Thu gọn" để mượt hơn nhé!`,
+          'default'
+        );
+      }
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const id of collapsibleIds) {
+        next[id] = true;
+      }
+      setCollapsedMap(next);
     }
-    setCollapsedMap(next);
   };
 
   const zoomStep = (delta: number) => {
@@ -220,15 +536,16 @@ export function XMindCanvas({
     const rect = vp.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
-    setZoom((prevZoom) => {
-      const nextZoom = Math.max(0.28, Math.min(2.0, Number((prevZoom + delta).toFixed(2))));
-      const ratio = nextZoom / prevZoom;
-      setPan((prevPan) => ({
-        x: Math.round(cx - (cx - prevPan.x) * ratio),
-        y: Math.round(cy - (cy - prevPan.y) * ratio),
-      }));
-      return nextZoom;
-    });
+    const prevZoom = zoomRef.current;
+    const nextZoom = Math.max(0.28, Math.min(2.0, Number((prevZoom + delta).toFixed(2))));
+    const ratio = nextZoom / prevZoom;
+    const nextX = Math.round(cx - (cx - panRef.current.x) * ratio);
+    const nextY = Math.round(cy - (cy - panRef.current.y) * ratio);
+    panRef.current = { x: nextX, y: nextY };
+    zoomRef.current = nextZoom;
+    applyTransformToDom(nextX, nextY, nextZoom);
+    setZoom(nextZoom);
+    setPan({ x: nextX, y: nextY });
   };
 
   const isDarkTheme = () =>
@@ -247,27 +564,66 @@ export function XMindCanvas({
   };
 
   const handleExportPng = () => {
+    const dims = computeSafePngExportDimensions(layout.width, layout.height, 2);
     const svg = buildXMindExportSvg(layout, { dark: isDarkTheme() });
     const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
     const img = new Image();
     img.onload = () => {
-      const scale = 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = layout.width * scale;
-      canvas.height = layout.height * scale;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(scale, scale);
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = dims.width;
+        canvas.height = dims.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          onToast?.('Không thể khởi tạo khung vẽ PNG — hãy thử xuất file SVG!', 'error');
+          return;
+        }
+        ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
         ctx.drawImage(img, 0, 0);
-        const pngUrl = canvas.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `${exportFilename}.png`;
-        a.click();
-        onToast?.('Đã xuất ảnh sơ đồ XMind (PNG 2x)!', 'success');
+        URL.revokeObjectURL(url);
+
+        const triggerDownload = (href: string, revokeAfter = false) => {
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = `${exportFilename}.png`;
+          a.click();
+          if (revokeAfter) {
+            setTimeout(() => URL.revokeObjectURL(href), 1500);
+          }
+          onToast?.(
+            dims.downscaled
+              ? `Đã xuất ảnh sơ đồ XMind (PNG tự tối ưu ${dims.width}×${dims.height}px)!`
+              : 'Đã xuất ảnh sơ đồ XMind (PNG 2x)!',
+            'success'
+          );
+        };
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size === 0) {
+              onToast?.(
+                'Không thể xuất PNG vì sơ đồ vượt giới hạn bộ nhớ trình duyệt — hãy thu gọn nhánh hoặc xuất SVG!',
+                'error'
+              );
+              return;
+            }
+            const pngObjectUrl = URL.createObjectURL(blob);
+            triggerDownload(pngObjectUrl, true);
+          }, 'image/png');
+        } else {
+          const pngUrl = canvas.toDataURL('image/png');
+          if (!pngUrl || !pngUrl.startsWith('data:image/png;base64,') || pngUrl.length <= 64) {
+            onToast?.('Xuất PNG thất bại — hãy thử thu gọn nhánh hoặc xuất file SVG!', 'error');
+            return;
+          }
+          triggerDownload(pngUrl, false);
+        }
+      } catch {
+        URL.revokeObjectURL(url);
+        onToast?.('Xuất PNG thất bại — hãy thử thu gọn nhánh hoặc xuất file SVG!', 'error');
       }
-      URL.revokeObjectURL(url);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -288,14 +644,8 @@ export function XMindCanvas({
     onToast?.('Đã xuất dàn ý sơ đồ (.md) — có thể mở bằng XMind/Obsidian!', 'success');
   };
 
-  const badgeToneStyle = (tone?: PositionedXMindNode['badgeTone']) => {
-    if (tone === 'green') return { backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' };
-    if (tone === 'amber') return { backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' };
-    if (tone === 'blue') return { backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' };
-    return { backgroundColor: 'var(--bg2)', color: 'var(--text3)' };
-  };
-
-  const anyMainCollapsed = (root.children || []).some((c) => collapsedMap[c.id]);
+  const anyMainCollapsed = anyCollapsibleCollapsed;
+  const showLargeExpandedBanner = isLargeTree && layout.nodes.length > autoCollapseThreshold;
 
   const shellClass = isFullscreen
     ? 'fixed inset-0 z-50 flex flex-col p-3 sm:p-4'
@@ -425,6 +775,7 @@ export function XMindCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onLostPointerCapture={handlePointerUp}
         className={`relative overflow-hidden select-none touch-none ${
           isFullscreen ? 'flex-1 rounded-b-2xl' : heightClassName
         } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
@@ -438,6 +789,7 @@ export function XMindCanvas({
       >
         {/* Transformed Infinite Layer */}
         <div
+          ref={canvasLayerRef}
           style={{
             position: 'absolute',
             left: 0,
@@ -446,187 +798,45 @@ export function XMindCanvas({
             height: `${layout.height}px`,
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             transformOrigin: '0 0',
+            willChange: isDragging ? 'transform' : undefined,
           }}
         >
-          {/* SVG Organic Bézier Branches */}
-          <svg
-            width={layout.width}
-            height={layout.height}
-            className="absolute inset-0 pointer-events-none overflow-visible"
-          >
-            {layout.edges.map((edge) => (
-              <path
-                key={edge.id}
-                d={edge.pathD}
-                fill="none"
-                stroke={edge.color}
-                strokeWidth={edge.strokeWidth}
-                strokeLinecap="round"
-                strokeOpacity={edge.depth === 1 ? 0.88 : 0.52}
-              />
-            ))}
-          </svg>
+          {/* SVG Organic Bézier Branches (memoized) */}
+          <XMindEdgesLayer width={layout.width} height={layout.height} edges={layout.edges} />
 
-          {/* Positioned Crisp XMind Nodes */}
-          {layout.nodes.map((node) => {
-            const isSelected = selectedNodeId === node.id;
-            const hasChildren = node.totalChildren > 0 && node.depth > 0;
-            const isLeft = node.side === 'left';
-
-            return (
-              <div
-                key={node.id}
-                data-xmind-node="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectNode(node);
-                }}
-                style={{
-                  position: 'absolute',
-                  left: `${node.x}px`,
-                  top: `${node.y}px`,
-                  width: `${node.width}px`,
-                  height: `${node.height}px`,
-                }}
-                className="group"
-              >
-                {node.depth === 0 ? (
-                  /* Central Topic (XMind Signature Hero Pill) */
-                  <button
-                    type="button"
-                    className="w-full h-full rounded-2xl px-5 flex flex-col items-center justify-center text-center cursor-pointer transition-transform hover:scale-[1.02]"
-                    style={{
-                      backgroundColor: node.color,
-                      color: '#FFFFFF',
-                      boxShadow: isSelected
-                        ? `0 0 0 3px var(--card), 0 0 0 5px ${node.color}, 0 12px 28px rgba(0,0,0,0.18)`
-                        : '0 10px 26px rgba(0,0,0,0.16)',
-                    }}
-                  >
-                    <span className="font-serif-display font-bold text-[15px] leading-tight line-clamp-1">
-                      {node.label}
-                    </span>
-                    {node.sublabel && (
-                      <span className="text-[11px] opacity-85 mt-0.5 line-clamp-1">
-                        {node.sublabel}
-                      </span>
-                    )}
-                  </button>
-                ) : node.depth === 1 ? (
-                  /* Main Topic (Color-coded XMind Branch Node) */
-                  <button
-                    type="button"
-                    className="w-full h-full rounded-xl px-3.5 flex flex-col justify-center text-left cursor-pointer border-2 transition-all hover:brightness-95"
-                    style={{
-                      backgroundColor: 'var(--card)',
-                      borderColor: node.color,
-                      boxShadow: isSelected
-                        ? `0 0 0 2px ${node.color}55, 0 6px 16px rgba(0,0,0,0.08)`
-                        : '0 3px 10px rgba(0,0,0,0.05)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <span
-                        className="font-bold text-[13px] leading-tight truncate"
-                        style={{ color: 'var(--text)' }}
-                      >
-                        {node.label}
-                      </span>
-                      {node.badge && (
-                        <span
-                          className="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 text-white"
-                          style={{ backgroundColor: node.color }}
-                        >
-                          {node.badge}
-                        </span>
-                      )}
-                    </div>
-                    {node.sublabel && (
-                      <span
-                        className="text-[11px] truncate mt-0.5"
-                        style={{ color: 'var(--text3)' }}
-                      >
-                        {node.sublabel}
-                      </span>
-                    )}
-                  </button>
-                ) : (
-                  /* Subtopic / Leaf Node (Clean XMind Floating Pill with Colored Edge Bar) */
-                  <button
-                    type="button"
-                    className="w-full h-full rounded-xl border px-3 flex flex-col justify-center text-left cursor-pointer transition-all hover:shadow-md relative overflow-hidden"
-                    style={{
-                      backgroundColor: 'var(--card)',
-                      borderColor: isSelected ? node.color : 'var(--border)',
-                      boxShadow: isSelected
-                        ? `0 0 0 2px ${node.color}44, 0 4px 12px rgba(0,0,0,0.08)`
-                        : '0 1px 4px rgba(0,0,0,0.04)',
-                    }}
-                  >
-                    <span
-                      className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full"
-                      style={{
-                        backgroundColor: node.color,
-                        left: isLeft ? undefined : '4px',
-                        right: isLeft ? '4px' : undefined,
-                      }}
-                    />
-                    <div
-                      className={`flex items-center justify-between gap-1.5 w-full ${
-                        isLeft ? 'pr-1.5' : 'pl-1.5'
-                      }`}
-                    >
-                      <span
-                        className="font-semibold text-[12.5px] leading-tight truncate"
-                        style={{ color: 'var(--text)' }}
-                      >
-                        {node.label}
-                      </span>
-                      {node.badge && (
-                        <span
-                          className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0"
-                          style={badgeToneStyle(node.badgeTone)}
-                        >
-                          {node.badge}
-                        </span>
-                      )}
-                    </div>
-                    {node.sublabel && (
-                      <span
-                        className={`text-[11px] truncate mt-0.5 ${isLeft ? 'pr-1.5' : 'pl-1.5'}`}
-                        style={{ color: 'var(--text3)' }}
-                      >
-                        {node.sublabel}
-                      </span>
-                    )}
-                  </button>
-                )}
-
-                {/* XMind Signature Collapse/Expand Pill Badge on Outer Branch Edge */}
-                {hasChildren && (
-                  <button
-                    type="button"
-                    data-xmind-ui="true"
-                    onClick={(e) => toggleCollapse(node.id, e)}
-                    title={node.collapsed ? `Mở rộng ${node.totalChildren} nhánh con` : 'Thu gọn nhánh'}
-                    className={`absolute top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center border shadow-xs cursor-pointer transition-opacity ${
-                      node.collapsed ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'
-                    }`}
-                    style={{
-                      left: isLeft ? '-11px' : undefined,
-                      right: isLeft ? undefined : '-11px',
-                      backgroundColor: node.collapsed ? node.color : 'var(--card)',
-                      borderColor: node.color,
-                      color: node.collapsed ? '#FFFFFF' : node.color,
-                    }}
-                  >
-                    {node.collapsed ? node.totalChildren : '−'}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          {/* Positioned Crisp XMind Nodes (memoized) */}
+          <XMindNodesLayer
+            nodes={layout.nodes}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={onSelectNode}
+            onToggleCollapse={toggleCollapse}
+          />
         </div>
+
+        {/* Gentle large-tree warning badge when expanding >80 nodes */}
+        {showLargeExpandedBanner && (
+          <div
+            data-xmind-ui="true"
+            className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-medium shadow-sm"
+            style={{
+              backgroundColor: 'var(--amber-soft)',
+              borderColor: 'var(--border)',
+              color: 'var(--amber-text)',
+            }}
+          >
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Đang hiển thị {layout.nodes.length}/{totalNodeCount} nhánh
+            </span>
+            <button
+              type="button"
+              onClick={toggleAllBranches}
+              className="underline font-bold ml-1 cursor-pointer"
+            >
+              Thu gọn
+            </button>
+          </div>
+        )}
 
         {/* Floating Subtle Hint (Top-Left) */}
         <div

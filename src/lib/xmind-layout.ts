@@ -58,6 +58,78 @@ export interface XMindLayoutResult {
   rootCy: number;
 }
 
+export const XMIND_AUTO_COLLAPSE_THRESHOLD = 80;
+export const XMIND_PNG_MAX_DIM = 12_000;
+export const XMIND_PNG_MAX_AREA = 64_000_000;
+
+export function countXMindNodes(root: XMindNodeInput): number {
+  let total = 0;
+  const stack: XMindNodeInput[] = [root];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    total += 1;
+    if (cur.children && cur.children.length > 0) {
+      for (let i = 0; i < cur.children.length; i++) {
+        stack.push(cur.children[i]);
+      }
+    }
+  }
+  return total;
+}
+
+export function collectCollapsibleXMindIds(root: XMindNodeInput): string[] {
+  const ids: string[] = [];
+  const stack: Array<{ node: XMindNodeInput; depth: number }> = [{ node: root, depth: 0 }];
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop()!;
+    const children = node.children || [];
+    if (depth >= 1 && children.length > 0) {
+      ids.push(node.id);
+    }
+    for (let i = 0; i < children.length; i++) {
+      stack.push({ node: children[i], depth: depth + 1 });
+    }
+  }
+  return ids;
+}
+
+export function buildAutoCollapsedXMindMap(
+  root: XMindNodeInput,
+  threshold = XMIND_AUTO_COLLAPSE_THRESHOLD
+): Record<string, boolean> {
+  if (countXMindNodes(root) <= threshold) return {};
+  const map: Record<string, boolean> = {};
+  for (const id of collectCollapsibleXMindIds(root)) {
+    map[id] = true;
+  }
+  return map;
+}
+
+export function computeSafePngExportDimensions(
+  width: number,
+  height: number,
+  desiredScale = 2
+): { width: number; height: number; scale: number; downscaled: boolean } {
+  const safeW = Number.isFinite(width) && width > 0 ? width : 1;
+  const safeH = Number.isFinite(height) && height > 0 ? height : 1;
+  const targetScale = Number.isFinite(desiredScale) && desiredScale > 0 ? desiredScale : 1;
+
+  const dimScale = Math.min(XMIND_PNG_MAX_DIM / safeW, XMIND_PNG_MAX_DIM / safeH);
+  const areaScale = Math.sqrt(XMIND_PNG_MAX_AREA / (safeW * safeH));
+  const rawScale = Math.min(targetScale, dimScale, areaScale);
+  const scale = Number(Math.max(0.05, rawScale).toFixed(4));
+
+  const outWidth = Math.max(1, Math.min(XMIND_PNG_MAX_DIM, Math.floor(safeW * scale)));
+  const outHeight = Math.max(1, Math.min(XMIND_PNG_MAX_DIM, Math.floor(safeH * scale)));
+
+  return {
+    width: outWidth,
+    height: outHeight,
+    scale,
+    downscaled: scale < targetScale - 0.01,
+  };
+}
+
 export const XMIND_BRANCH_COLORS = [
   '#2563EB', // Cobalt Blue
   '#0F766E', // Deep Teal
