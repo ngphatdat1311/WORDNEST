@@ -19,10 +19,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
+import { ALL_VOCAB_DECKS } from '@/lib/vocab-deck-catalog';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { NavTab } from '@/types/wordnest';
 
@@ -34,7 +37,7 @@ interface CommandPaletteProps {
 
 interface PaletteEntry {
   id: string;
-  group: 'action' | 'lesson' | 'word' | 'lookup';
+  group: 'action' | 'exam' | 'deck' | 'lesson' | 'word' | 'lookup';
   title: string;
   subtitle?: string;
   icon: React.ReactNode;
@@ -122,6 +125,75 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           onSelect: () => {
             handleClose();
             onLookupWord(w.word);
+          },
+        });
+      }
+    }
+
+    // 2.5. Matching WordNest TOEIC Practice Exams (UX-303)
+    const matchedExams = (
+      q
+        ? AI_GENERATED_EXAM_SPECS.filter(
+            (ex) =>
+              ex.title.toLowerCase().includes(q) ||
+              ex.bookGroup.toLowerCase().includes(q) ||
+              ex.targetLevel.toLowerCase().includes(q) ||
+              ex.badge.toLowerCase().includes(q) ||
+              ex.skill.toLowerCase().includes(q)
+          )
+        : AI_GENERATED_EXAM_SPECS.slice(0, 4)
+    ).slice(0, 6);
+
+    for (const ex of matchedExams) {
+      list.push({
+        id: `exam:${ex.id}`,
+        group: 'exam',
+        title: ex.title,
+        subtitle: `${ex.bookGroup} · ${ex.durationMin} phút · ${ex.skill === 'listening' ? 'Nghe LC' : 'Đọc RC'}`,
+        icon: <GraduationCap className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />,
+        onSelect: () => {
+          try {
+            window.sessionStorage.setItem('wn_exam_jump_id', ex.id);
+          } catch {
+            // ignore
+          }
+          setActiveTab('exam');
+          window.dispatchEvent(new CustomEvent('wordnest:open-exam-id', { detail: { examId: ex.id } }));
+          handleClose();
+        },
+      });
+    }
+
+    // 2.6. Matching Curated Vocab Decks (respecting SHOW_IELTS_TRACK — UX-303)
+    if (q) {
+      const visibleDecks = SHOW_IELTS_TRACK
+        ? ALL_VOCAB_DECKS
+        : ALL_VOCAB_DECKS.filter((d) => d.shelf !== 'ielts');
+      const matchedDecks = visibleDecks
+        .filter(
+          (d) =>
+            d.title.toLowerCase().includes(q) ||
+            d.subtitle.toLowerCase().includes(q) ||
+            d.category.toLowerCase().includes(q) ||
+            d.previewWords.some((pw) => pw.toLowerCase().includes(q))
+        )
+        .slice(0, 5);
+      for (const deck of matchedDecks) {
+        list.push({
+          id: `deck:${deck.id}`,
+          group: 'deck',
+          title: `Bộ từ: ${deck.title}`,
+          subtitle: `${deck.wordCount} từ · ${deck.badge}`,
+          icon: <Layers className="w-4 h-4" style={{ color: 'var(--wood)' }} />,
+          onSelect: () => {
+            try {
+              window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+            } catch {
+              // ignore
+            }
+            window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
+            setActiveTab('flashcard');
+            handleClose();
           },
         });
       }
@@ -266,7 +338,7 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
               setQuery(e.target.value);
               setSelectedIdx(0);
             }}
-            placeholder="Tìm từ vựng, mở nhanh video YouTube, tra từ mới hoặc chuyển mục..."
+            placeholder="Tìm bộ đề TOEIC, bộ từ vựng, từ đã lưu, video nghe hoặc chuyển mục..."
             className="flex-1 bg-transparent text-sm outline-none"
             style={{ color: 'var(--text)' }}
           />

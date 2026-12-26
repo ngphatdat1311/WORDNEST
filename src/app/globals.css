@@ -551,3 +551,56 @@
     transition: none !important;
   }
 }
+
+/* ═══ UX-303: 3-Mode Academic Paper Surface (Giấy in / Sepia / Tối Dark Mode) ═══ */
+[data-paper-surface="sepia"] {
+  background-color: #F4ECDD !important;
+  color: #2B2118 !important;
+  border-color: #DFD2BA !important;
+}
+
+[data-paper-surface="dark"] {
+  background-color: #1B1815 !important;
+  color: #EFE9DF !important;
+  border-color: #3A332B !important;
+  --bg: #1B1815;
+  --bg2: #24201B;
+  --card: #24201B;
+  --card2: #2C2721;
+  --text: #F3EDE2;
+  --text2: #CFC5B5;
+  --text3: #9E9382;
+  --border: #3E372E;
+  --border2: #52493D;
+}
+
+[data-paper-surface="dark"] .text-neutral-950,
+[data-paper-surface="dark"] .text-neutral-900,
+[data-paper-surface="dark"] .text-neutral-800 {
+  color: #F5EFE6 !important;
+}
+
+[data-paper-surface="dark"] .text-neutral-700,
+[data-paper-surface="dark"] .text-neutral-600 {
+  color: #C9BFAE !important;
+}
+
+[data-paper-surface="dark"] .text-neutral-500 {
+  color: #A59A89 !important;
+}
+
+[data-paper-surface="dark"] .bg-neutral-50\/90,
+[data-paper-surface="dark"] .bg-neutral-50,
+[data-paper-surface="dark"] .bg-neutral-100,
+[data-paper-surface="dark"] .bg-white {
+  background-color: #24201B !important;
+}
+
+[data-paper-surface="dark"] .border-neutral-900,
+[data-paper-surface="dark"] .border-neutral-800,
+[data-paper-surface="dark"] .border-neutral-700,
+[data-paper-surface="dark"] .border-neutral-400,
+[data-paper-surface="dark"] .border-neutral-300,
+[data-paper-surface="dark"] .border-neutral-200 {
+  border-color: #4A4136 !important;
+}

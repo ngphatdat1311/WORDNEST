@@ -9,6 +9,7 @@ import {
   withLocalDbLock,
   writeLocalDb,
 } from './auth-storage.server.ts';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '../plan-entitlements.ts';
 import { MAX_ACTIVE_DEVICES_PER_USER, type UserDeviceRecord } from './auth-types.ts';
 
 export { parseUserAgentDeviceInfo };
@@ -46,10 +47,15 @@ export async function dbTouchUserDevice(params: {
   userId: string;
   deviceId: string;
   userAgent: string;
+  maxDevices?: number;
 }): Promise<{ devices: UserDeviceRecord[]; evictedDevice?: UserDeviceRecord }> {
   const cleanId = String(params.deviceId || '').trim().slice(0, 64);
   const info = parseUserAgentDeviceInfo(params.userAgent);
   const now = new Date().toISOString();
+  const requestedMaxDevices =
+    typeof params.maxDevices === 'number' && Number.isFinite(params.maxDevices) && params.maxDevices >= 1
+      ? Math.floor(params.maxDevices)
+      : undefined;
 
   if (getStorageMode() === 'cloudflare_d1') {
     const endpoint = isCloudGatewayMode()
@@ -65,7 +71,7 @@ export async function dbTouchUserDevice(params: {
         deviceLabel: info.deviceLabel,
         browser: info.browser,
         os: info.os,
-        maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+        maxDevices: requestedMaxDevices ?? MAX_ACTIVE_DEVICES_PER_USER,
         createdAt: now,
       }),
     });
@@ -78,6 +84,12 @@ export async function dbTouchUserDevice(params: {
   return withLocalDbLock(async () => {
     const db = await readLocalDb();
     if (!db.devices) db.devices = {};
+    const userRecord = db.users.find((u) => u.id === params.userId);
+    const effectiveMaxDevices =
+      requestedMaxDevices ??
+      (userRecord
+        ? getPlanEntitlements(resolveEffectivePlanTier(userRecord)).maxActiveDevices
+        : MAX_ACTIVE_DEVICES_PER_USER);
     const existing = Array.isArray(db.devices[params.userId]) ? [...db.devices[params.userId]] : [];
     const idx = existing.findIndex((d) => d.id === cleanId);
 
@@ -103,7 +115,7 @@ export async function dbTouchUserDevice(params: {
 
     existing.sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
     let evictedDevice: UserDeviceRecord | undefined;
-    if (existing.length > MAX_ACTIVE_DEVICES_PER_USER) {
+    while (existing.length > effectiveMaxDevices) {
       evictedDevice = existing.pop();
     }
 

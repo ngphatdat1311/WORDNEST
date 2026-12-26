@@ -11,6 +11,7 @@ import type {
   TutorChatMessage,
 } from '@/types/exam';
 import { EducatorPortraitCard } from './EducatorPortraitCard';
+import { MockOmrSheet } from './MockOmrSheet';
 import { QuickExplanationCard, TutorTheoryCard } from './QuickExplanationCard';
 import { formatQuestionNavLabel, type TutorFallbackNotice } from './studio-helpers';
 import { TutorChatInputBar } from './TutorChatInputBar';
@@ -24,6 +25,7 @@ interface TutorDrawerPanelProps {
   currentQuestionOrder: number;
   qIndex: number;
   answers: Record<string, string>;
+  flagged?: Record<string, boolean>;
   answeredCount: number;
   mode: ExamMode;
   activePlanTier: EffectivePlanTier;
@@ -68,6 +70,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   currentQuestionOrder,
   qIndex,
   answers,
+  flagged = {},
   answeredCount,
   mode,
   activePlanTier,
@@ -250,20 +253,15 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
           </div>
         </div>
 
-        {/* Main 1-on-1 Dialogue Feed */}
+        {/* Main 1-on-1 Dialogue Feed (or 100-Q OMR Sheet in Mock mode — UX-302) */}
         {mode === 'mock' ? (
-          <div
-            className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2 text-xs"
-            style={{ color: 'var(--text3)' }}
-          >
-            <GraduationCap className="w-8 h-8 opacity-50" />
-            <p className="font-semibold" style={{ color: 'var(--text2)' }}>
-              Đang ở chế độ Thi Thử chuẩn phòng thi
-            </p>
-            <p>
-              Chọn đáp án trực tiếp trên đề bên trái. Nộp bài xong để chữa từng câu cùng Cô My nhé!
-            </p>
-          </div>
+          <MockOmrSheet
+            questions={questions}
+            answers={answers}
+            flagged={flagged}
+            activeQIndex={qIndex}
+            onSelectQuestion={onSelectQuestionRow}
+          />
         ) : (
           <>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5">

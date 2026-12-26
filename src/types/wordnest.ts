@@ -240,4 +240,11 @@ export interface WordNestBackupV1 {
   seenTours?: Record<string, boolean>;
   starterChecklistDismissed?: boolean;
   settingsUpdatedAt?: string;
+  /** Synced unfinished exam drafts across devices (UX-304) */
+  examDrafts?: Record<string, unknown>;
+  /** Synced 6-game Vocab Arcade profile & scoreboard across devices (UX-304) */
+  arcadeSync?: {
+    profile?: Record<string, unknown>;
+    scoreBoard?: Record<string, Record<string, unknown>>;
+  };
 }

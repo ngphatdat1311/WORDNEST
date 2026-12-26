@@ -69,7 +69,7 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: false,
-    maxActiveDevices: 2,
+    maxActiveDevices: 3,
   },
   pro: {
     tier: 'pro',
@@ -88,7 +88,7 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: false,
-    maxActiveDevices: 2,
+    maxActiveDevices: 3,
   },
   club: {
     tier: 'club',
@@ -107,7 +107,7 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: true,
-    maxActiveDevices: 2,
+    maxActiveDevices: 3,
   },
   admin: {
     tier: 'admin',
@@ -131,7 +131,13 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
 };
 
 export function resolveEffectivePlanTier(
-  user: Pick<PublicAuthUser, 'role' | 'planTier' | 'planExpiresAt'> | null | undefined,
+  user:
+    | (Pick<PublicAuthUser, 'role'> & {
+        planTier?: PublicAuthUser['planTier'];
+        planExpiresAt?: PublicAuthUser['planExpiresAt'];
+      })
+    | null
+    | undefined,
   nowMs: number = Date.now()
 ): EffectivePlanTier {
   if (!user) return 'free';

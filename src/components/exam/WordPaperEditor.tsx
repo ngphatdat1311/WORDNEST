@@ -23,6 +23,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
 import {
   parseLatexExamDocument,
   type LatexBlockNode,
@@ -56,7 +57,16 @@ interface WordPaperEditorProps {
   onUpdateLatexSource?: (nextTex: string) => void;
   onAskTeacherSelection?: (payload: { quote: string; note?: string }) => void;
   onWordLookup?: (word: string, sentence: string) => void;
+  /** Optional Part number (1..7) to focus on initial open (UX-301) */
+  initialPartNumber?: number | null;
+  /** Notifies parent when learner filters to a single Part so grading & audio seek scope to that Part (UX-301) */
+  onActivePartChange?: (
+    part: { partNum: number; label: string; questionNumbers: number[] } | null
+  ) => void;
 }
+
+type PaperSurfaceMode = 'paper' | 'sepia' | 'dark';
+type ReviewFilterMode = 'all' | 'wrong' | 'flagged';
 
 type HighlightColor = 'gold' | 'green' | 'red' | 'blue';
 
@@ -212,7 +222,8 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
 function renderBlockNodes(
   blocks: LatexBlockNode[],
   interactiveExam?: InteractiveExamControls,
-  hideListeningScript = false
+  hideListeningScript = false,
+  reviewFilter: ReviewFilterMode = 'all'
 ): React.ReactNode {
   return blocks.map((block) => {
     if (block.kind === 'title') {
@@ -296,7 +307,7 @@ function renderBlockNodes(
             </div>
           )}
           <div className="space-y-2">
-            {renderBlockNodes(block.body, interactiveExam, hideListeningScript)}
+            {renderBlockNodes(block.body, interactiveExam, hideListeningScript, reviewFilter)}
           </div>
         </div>
       );
@@ -494,6 +505,26 @@ function renderBlockNodes(
 
             const isFocusedQuestion =
               matchedQIdx >= 0 && interactiveExam && interactiveExam.activeQIndex === matchedQIdx;
+
+            // Post-submit Review Filter (All / Wrong only / Flagged only — UX-302)
+            if (
+              interactiveExam?.mode === 'review' &&
+              reviewFilter !== 'all' &&
+              effectiveMatchedQ
+            ) {
+              if (reviewFilter === 'flagged' && !interactiveExam.flagged[effectiveMatchedQ.id]) {
+                return null;
+              }
+              if (reviewFilter === 'wrong') {
+                const userAns = (interactiveExam.answers[effectiveMatchedQ.id] || '').trim();
+                const hasKey =
+                  effectiveMatchedQ.hasAnswerKey !== false &&
+                  Boolean(effectiveMatchedQ.correctAnswer.trim());
+                if (hasKey && isQuestionAnswerCorrect(effectiveMatchedQ, userAns)) {
+                  return null;
+                }
+              }
+            }
 
             return (
               <div
@@ -1014,12 +1045,19 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   onRequestAiTypeset,
   onAskTeacherSelection,
   onWordLookup,
+  initialPartNumber,
+  onActivePartChange,
 }: WordPaperEditorProps) {
   const paperRef = useRef<HTMLDivElement | null>(null);
   const scrollWrapRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const [fontSize, setFontSize] = useState(17);
+  const [paperSurface, setPaperSurface] = useState<PaperSurfaceMode>(() => {
+    if (typeof document === 'undefined') return 'paper';
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'paper';
+  });
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilterMode>('all');
   const [activeHlColor, setActiveHlColor] = useState<HighlightColor>('gold');
   const [instantHighlight, setInstantHighlight] = useState(false);
   const [showCommentsPanel, setShowCommentsPanel] = useState(false);
@@ -1050,26 +1088,83 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const [selectedPartIdx, setSelectedPartIdx] = useState<'all' | number>('all');
 
   const partSections = useMemo(() => {
-    const out: Array<{ idx: number; label: string; blockStart: number; blockEnd: number }> = [];
+    const out: Array<{
+      idx: number;
+      partNum: number;
+      label: string;
+      blockStart: number;
+      blockEnd: number;
+      questionNumbers: number[];
+    }> = [];
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
       if (b.kind === 'section') {
         const clean = b.text.replace(/\s+/g, ' ').trim();
-        const shortMatch = clean.match(/^(PART\s*\d+|PASSAGE\s*\d+|SECTION\s*\d+)/i);
+        const shortMatch = clean.match(/^(PART\s*(\d+)|PASSAGE\s*(\d+)|SECTION\s*(\d+))/i);
+        const partNum = shortMatch
+          ? Number(shortMatch[2] || shortMatch[3] || shortMatch[4] || out.length + 1)
+          : out.length + 1;
         const label = shortMatch
           ? shortMatch[1].replace(/\s+/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
           : clean.slice(0, 18);
-        out.push({ idx: out.length, label, blockStart: i, blockEnd: blocks.length });
+        out.push({
+          idx: out.length,
+          partNum,
+          label,
+          blockStart: i,
+          blockEnd: blocks.length,
+          questionNumbers: [],
+        });
       }
     }
-    for (let i = 0; i < out.length - 1; i++) {
-      out[i].blockEnd = out[i + 1].blockStart;
+    for (let i = 0; i < out.length; i++) {
+      if (i < out.length - 1) out[i].blockEnd = out[i + 1].blockStart;
+      const nums = new Set<number>();
+      const collectQNums = (nodes: LatexBlockNode[]) => {
+        for (const node of nodes) {
+          if (node.kind === 'list') {
+            for (const item of node.items) {
+              const m = (item.label || '').match(/(\d+)/);
+              if (m) nums.add(Number(m[1]));
+            }
+          } else if (node.kind === 'box') {
+            collectQNums(node.body);
+          }
+        }
+      };
+      collectQNums(blocks.slice(out[i].blockStart, out[i].blockEnd));
+      out[i].questionNumbers = Array.from(nums).sort((a, b) => a - b);
     }
     return out;
   }, [blocks]);
 
+  const appliedInitialPartRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!initialPartNumber || partSections.length < 2) return;
+    if (appliedInitialPartRef.current === initialPartNumber) return;
+    const found = partSections.find((s) => s.partNum === initialPartNumber);
+    if (found) {
+      appliedInitialPartRef.current = initialPartNumber;
+      queueMicrotask(() => setSelectedPartIdx(found.idx));
+    }
+  }, [initialPartNumber, partSections]);
+
   const effectivePartIdx =
     selectedPartIdx !== 'all' && selectedPartIdx < partSections.length ? selectedPartIdx : 'all';
+
+  useEffect(() => {
+    if (!onActivePartChange) return;
+    if (effectivePartIdx === 'all' || partSections.length < 2) {
+      onActivePartChange(null);
+      return;
+    }
+    const sec = partSections[effectivePartIdx];
+    onActivePartChange(
+      sec
+        ? { partNum: sec.partNum, label: sec.label, questionNumbers: sec.questionNumbers }
+        : null
+    );
+  }, [effectivePartIdx, partSections, onActivePartChange]);
 
   const visibleBlocks = useMemo(() => {
     if (effectivePartIdx === 'all' || partSections.length < 2) return blocks;
@@ -1082,8 +1177,8 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const hideListeningScript = Boolean(interactiveExam?.isListening && !showTranscript);
   // Render paper body with live interactive inline answer buttons
   const renderedPaperTree = useMemo(
-    () => renderBlockNodes(visibleBlocks, interactiveExam, hideListeningScript),
-    [visibleBlocks, interactiveExam, hideListeningScript]
+    () => renderBlockNodes(visibleBlocks, interactiveExam, hideListeningScript, reviewFilter),
+    [visibleBlocks, interactiveExam, hideListeningScript, reviewFilter]
   );
 
   // Replay persisted Word annotations onto fresh DOM after Word <-> PDF view switches
@@ -1534,8 +1629,40 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           )}
         </div>
 
-        {/* Right: Font Size A-/A+ & LaTeX Source */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right: 3-Mode Paper Surface (Giấy / Sepia / Tối) + Font Size A-/A+ (UX-303) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            data-testid="paper-surface-toggle"
+            role="group"
+            aria-label="Màu nền tờ đề thi"
+            className="inline-flex items-center rounded-lg border p-0.5 text-[10.5px] font-semibold"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+          >
+            {(
+              [
+                { id: 'paper' as const, label: 'Giấy' },
+                { id: 'sepia' as const, label: 'Sepia' },
+                { id: 'dark' as const, label: 'Tối' },
+              ] as const
+            ).map((s) => {
+              const active = paperSurface === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  data-testid={`paper-surface-${s.id}`}
+                  onClick={() => setPaperSurface(s.id)}
+                  className="px-2 py-0.5 rounded-md cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'transparent',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
           <button
             type="button"
             onClick={() => setFontSize((s) => Math.max(13, s - 1))}
@@ -1628,6 +1755,61 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
             <span className="w-3 shrink-0" aria-hidden="true" />
           </>
         )}
+
+        {/* Post-Submit Review Filter Chips (All / Wrong / Flagged — UX-302) */}
+        {interactiveExam?.mode === 'review' && (
+          <div
+            data-testid="review-filter-bar"
+            className="flex items-center gap-1 ml-auto pl-2 border-l shrink-0"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            {(
+              [
+                { id: 'all' as const, label: 'Tất cả' },
+                { id: 'wrong' as const, label: 'Chỉ câu sai' },
+                { id: 'flagged' as const, label: 'Cắm cờ' },
+              ] as const
+            ).map((rf) => {
+              const active = reviewFilter === rf.id;
+              return (
+                <button
+                  key={rf.id}
+                  type="button"
+                  data-testid={`review-filter-${rf.id}`}
+                  onClick={() => setReviewFilter(rf.id)}
+                  className="px-2.5 min-h-[34px] md:min-h-0 py-1 md:py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer whitespace-nowrap"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {rf.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Mobile 1-tap Paper Surface cycle button (Giấy → Sepia → Tối — UX-303) */}
+        <button
+          type="button"
+          data-testid="mobile-paper-surface-btn"
+          onClick={() =>
+            setPaperSurface((prev) =>
+              prev === 'paper' ? 'sepia' : prev === 'sepia' ? 'dark' : 'paper'
+            )
+          }
+          className="md:hidden ml-auto px-2.5 min-h-[34px] py-1 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer whitespace-nowrap"
+          style={{
+            backgroundColor: paperSurface === 'dark' ? '#1E293B' : paperSurface === 'sepia' ? '#F5ECD7' : 'var(--bg)',
+            borderColor: 'var(--border)',
+            color: paperSurface === 'dark' ? '#F1F5F9' : paperSurface === 'sepia' ? '#5C4328' : 'var(--text2)',
+          }}
+          title="Đổi màu nền tờ đề (Giấy / Sepia / Tối)"
+        >
+          {paperSurface === 'paper' ? 'Nền: Giấy' : paperSurface === 'sepia' ? 'Nền: Sepia' : 'Nền: Tối'}
+        </button>
       </div>
 
       {/* TOEIC / IELTS Listening Audio Player Bar */}
@@ -2008,12 +2190,13 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           </div>
         )}
 
-        {/* The A4 White Paper Sheet (natural Word-style selection; no forced lookup on double-click) */}
+        {/* The A4 Academic Paper Sheet (supports Paper / Sepia / Dark Mode — UX-303) */}
         <article
           ref={paperRef}
+          data-paper-surface={paperSurface}
           onMouseUp={handlePaperMouseUp}
           onTouchEnd={handlePaperTouchEnd}
-          className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text"
+          className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text transition-colors"
           style={{
             fontSize: `${fontSize}px`,
             lineHeight: 1.72,

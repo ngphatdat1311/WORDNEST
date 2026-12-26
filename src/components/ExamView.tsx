@@ -175,6 +175,7 @@ export function ExamView() {
     exam: ExamPaper;
     mode: 'tutor' | 'mock';
     questionId?: string;
+    initialPartNumber?: number;
   } | null>(() => {
     if (typeof window === 'undefined') return null;
     const parsed = parseSpaUrlState(window.location.search);
@@ -610,12 +611,63 @@ export function ExamView() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Listen for CommandPalette (`Ctrl+K`) direct exam launch & ProgressView weak-Part direct launch (UX-301 & UX-303)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const openByExamId = (examId: string, partNum?: number) => {
+      const target = allExamsRef.current.find((e) => e.id === examId);
+      if (!target) return;
+      const access = canAccessExam(activePlanTierRef.current, target.id, {
+        isCustomExam: isCustomExamPaper(target),
+      });
+      if (!access.allowed) {
+        showToast(access.reasonVi || 'Nâng cấp gói Tự Học để mở trọn bộ đề này nhé!', 'error');
+        return;
+      }
+      setActiveSession({ exam: target, mode: 'tutor', initialPartNumber: partNum });
+    };
+
+    try {
+      const jumpId = window.sessionStorage.getItem('wn_exam_jump_id');
+      if (jumpId) {
+        window.sessionStorage.removeItem('wn_exam_jump_id');
+        openByExamId(jumpId);
+      }
+      const targetPartRaw = window.sessionStorage.getItem('wn_exam_target_part');
+      const targetSec = window.sessionStorage.getItem('wn_exam_target_section');
+      if (targetPartRaw) {
+        window.sessionStorage.removeItem('wn_exam_target_part');
+        window.sessionStorage.removeItem('wn_exam_target_section');
+        const partNum = Number(targetPartRaw);
+        const preferredSkill = targetSec === 'listening' ? 'listening' : 'reading';
+        const accessible = allExamsRef.current.find(
+          (e) =>
+            (e.skill || 'reading') === preferredSkill &&
+            canAccessExam(activePlanTierRef.current, e.id, { isCustomExam: isCustomExamPaper(e) }).allowed
+        );
+        if (accessible && Number.isFinite(partNum) && partNum >= 1 && partNum <= 7) {
+          setActiveSession({ exam: accessible, mode: 'tutor', initialPartNumber: partNum });
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const onOpenExamEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ examId?: string }>).detail;
+      if (detail?.examId) openByExamId(detail.examId);
+    };
+    window.addEventListener('wordnest:open-exam-id', onOpenExamEvent);
+    return () => window.removeEventListener('wordnest:open-exam-id', onOpenExamEvent);
+  }, [showToast]);
+
   if (activeSession) {
     return (
       <ExamStudio
         exam={activeSession.exam}
         initialMode={activeSession.mode}
         initialQuestionId={activeSession.questionId}
+        initialPartNumber={activeSession.initialPartNumber}
         onBack={handleExitExamStudio}
         onMockSessionActiveChange={handleMockSessionActiveChange}
         externalLeaveRequestTick={leaveRequestTick}
@@ -1030,31 +1082,51 @@ export function ExamView() {
               </div>
             ) : (
               <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => (
-                  <div
-                    key={att.id}
-                    className="p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate" style={{ color: 'var(--text)' }}>
-                        {att.examTitle}
+                {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => {
+                  const matchedPaper = allExams.find((e) => e.id === att.examId);
+                  return (
+                    <div
+                      key={att.id}
+                      className="p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold truncate" style={{ color: 'var(--text)' }}>
+                          {att.examTitle}
+                        </div>
+                        <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                          {att.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'} ·{' '}
+                          {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
+                            ? 'Chưa có đáp án tự chấm'
+                            : `${att.correctCount}/${att.totalCount} câu đúng`}
+                        </div>
                       </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                        {att.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My'} ·{' '}
-                        {att.unkeyed || (att.numericScore === 0 && att.scoreLabel.startsWith('Đã hoàn thành'))
-                          ? 'Chưa có đáp án tự chấm'
-                          : `${att.correctCount}/${att.totalCount} câu đúng`}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className="px-2.5 py-1 rounded-lg font-semibold text-[11px]"
+                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                        >
+                          {att.scoreLabel}
+                        </span>
+                        {matchedPaper && (
+                          <button
+                            type="button"
+                            data-testid="btn-reopen-history-exam"
+                            onClick={() => handleStartExam(matchedPaper, 'tutor')}
+                            className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+                            style={{
+                              backgroundColor: 'var(--card)',
+                              borderColor: 'var(--border2)',
+                              color: 'var(--text)',
+                            }}
+                          >
+                            Mở lại đề
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <span
-                      className="px-2.5 py-1 rounded-lg font-semibold shrink-0 text-[11px]"
-                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                    >
-                      {att.scoreLabel}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
                 {examHistory.length > 8 && (
                   <button
                     type="button"

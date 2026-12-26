@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Pause, Play } from 'lucide-react';
 import { computeRemainingSecondsFromDeadline, formatClock } from './studio-helpers';
 
 export interface ExamCountdownTimerProps {
   durationSec: number;
   mode: 'tutor' | 'mock' | 'review';
+  paused?: boolean;
+  onTogglePause?: () => void;
   onTimeUp: () => void;
   onTickSec?: (sec: number) => void;
 }
@@ -22,6 +24,8 @@ export interface ExamCountdownTimerProps {
 export const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
   durationSec,
   mode,
+  paused = false,
+  onTogglePause,
   onTimeUp,
   onTickSec,
 }: ExamCountdownTimerProps) {
@@ -43,7 +47,7 @@ export const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
   }, []);
 
   useEffect(() => {
-    if (mode === 'review') {
+    if (mode === 'review' || paused) {
       deadlineAtRef.current = null;
       return;
     }
@@ -91,21 +95,48 @@ export const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
         deadlineAtRef.current = null;
       }
     };
-  }, [mode]);
+  }, [mode, paused]);
 
   const isLowTime = mode !== 'review' && remainingSec <= 180;
   return (
-    <div
-      data-testid="exam-countdown-timer"
-      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
-      style={{
-        borderColor: isLowTime ? 'rgba(220,38,38,0.45)' : 'var(--border)',
-        backgroundColor: isLowTime ? 'rgba(220,38,38,0.08)' : 'var(--bg)',
-        color: isLowTime ? '#DC2626' : 'var(--text)',
-      }}
-    >
-      <Clock className="w-3.5 h-3.5" />
-      {formatClock(remainingSec)}
+    <div className="inline-flex items-center gap-1">
+      <div
+        data-testid="exam-countdown-timer"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
+        style={{
+          borderColor: paused
+            ? 'var(--accent)'
+            : isLowTime
+              ? 'rgba(220,38,38,0.45)'
+              : 'var(--border)',
+          backgroundColor: paused
+            ? 'var(--accent-soft)'
+            : isLowTime
+              ? 'rgba(220,38,38,0.08)'
+              : 'var(--bg)',
+          color: paused ? 'var(--accent-text)' : isLowTime ? '#DC2626' : 'var(--text)',
+        }}
+      >
+        <Clock className="w-3.5 h-3.5" />
+        {formatClock(remainingSec)}
+      </div>
+      {mode !== 'review' && onTogglePause && (
+        <button
+          type="button"
+          data-testid="btn-exam-pause-timer"
+          onClick={onTogglePause}
+          aria-label={paused ? 'Tiếp tục làm bài' : 'Tạm dừng đồng hồ'}
+          title={paused ? 'Tiếp tục làm bài' : 'Tạm dừng đồng hồ khi có việc bận'}
+          className="w-8 h-8 rounded-xl border inline-flex items-center justify-center cursor-pointer hover:opacity-85 shrink-0"
+          style={{
+            borderColor: paused ? 'var(--accent)' : 'var(--border)',
+            backgroundColor: paused ? 'var(--accent)' : 'var(--bg)',
+            color: paused ? '#fff' : 'var(--text2)',
+          }}
+        >
+          {paused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+        </button>
+      )}
     </div>
   );
 });

@@ -18,6 +18,7 @@ import {
   shouldUseSecureCookie,
 } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 
 export const runtime = 'nodejs';
 
@@ -107,6 +108,7 @@ export async function GET(req: NextRequest) {
       userId: user.id,
       deviceId,
       userAgent: req.headers.get('user-agent') || '',
+      maxDevices: getPlanEntitlements(resolveEffectivePlanTier(user)).maxActiveDevices,
     }).catch(() => {});
 
     const sessionToken = createSessionToken(user, SESSION_REMEMBER_TTL_SEC, deviceId);

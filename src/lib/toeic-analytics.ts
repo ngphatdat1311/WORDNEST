@@ -137,6 +137,8 @@ export interface ToeicAnalyticsReport {
   hasExamData: boolean;
   totalKeyedAttempts: number;
   trendPoints: ScoreTrendPoint[];
+  /** Indicates whether the 990 forecast is anchored on Full/Section exams vs small drills (UX-305) */
+  forecastBasis: 'full_exam' | 'drill_estimate' | 'placement' | 'none';
 }
 
 export function resolveToeicPartId(input: {
@@ -352,14 +354,33 @@ export function buildToeicAnalyticsReport(params: {
   const weakestPart = sortedByAcc.length > 0 ? sortedByAcc[0] : null;
   const strongestPart = sortedByAcc.length > 0 ? sortedByAcc[sortedByAcc.length - 1] : null;
 
-  // 3) Predicted TOEIC 990 Score (recent attempts weighted cleanly + fallback to placement profile)
+  // 3) Predicted TOEIC 990 Score: prioritize authentic Full/Section exams (>= 30 Qs) over small drills (UX-305)
   const listeningScores: number[] = [];
   const readingScores: number[] = [];
 
   // examHistory is typically newest-first; sort chronologically for trend & take recent 3 for current prediction
-  const chronological = [...toeicAttempts].sort(
+  const chronologicalAll = [...toeicAttempts].sort(
     (a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime()
   );
+  const isSmallDrillAttempt = (att: ExamAttemptSummary) => {
+    const idLow = (att.examId || '').toLowerCase();
+    return (
+      idLow.startsWith('wn-custom') ||
+      idLow.startsWith('wn-mistake-drill') ||
+      att.totalCount < 30
+    );
+  };
+  const fullOrSectionAttempts = chronologicalAll.filter((att) => !isSmallDrillAttempt(att));
+  const chronological =
+    fullOrSectionAttempts.length > 0 ? fullOrSectionAttempts : chronologicalAll;
+  const forecastBasis: ToeicAnalyticsReport['forecastBasis'] =
+    fullOrSectionAttempts.length > 0
+      ? 'full_exam'
+      : chronologicalAll.length > 0
+        ? 'drill_estimate'
+        : placementProfile && placementProfile.total > 0
+          ? 'placement'
+          : 'none';
 
   for (const att of chronological) {
     const sec = classifyAttemptSection(att);
@@ -461,5 +482,6 @@ export function buildToeicAnalyticsReport(params: {
     hasExamData,
     totalKeyedAttempts: toeicAttempts.length,
     trendPoints,
+    forecastBasis,
   };
 }

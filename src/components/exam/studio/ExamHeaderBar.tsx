@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   PanelLeft,
   PanelLeftClose,
+  Play,
   Save,
   Settings2,
   Sparkles,
@@ -29,6 +30,8 @@ interface ExamHeaderBarProps {
   scoreLabel?: string;
   timerResetKey: number;
   timerSeedSec: number;
+  isPaused?: boolean;
+  onTogglePause?: () => void;
   expandedWorkspace: boolean;
   isFullscreen: boolean;
   onBack: () => void;
@@ -53,6 +56,8 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   scoreLabel,
   timerResetKey,
   timerSeedSec,
+  isPaused = false,
+  onTogglePause,
   expandedWorkspace,
   isFullscreen,
   onBack,
@@ -147,6 +152,8 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             key={timerResetKey}
             durationSec={timerSeedSec}
             mode={mode}
+            paused={isPaused}
+            onTogglePause={onTogglePause}
             onTimeUp={onAutoSubmitOnTimeUp}
             onTickSec={onTimerTickSec}
           />
@@ -323,6 +330,48 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Full-screen blurred Pause Curtain when timer is paused (UX-302) */}
+      {isPaused && mode !== 'review' && onTogglePause && (
+        <div
+          data-testid="exam-paused-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đang tạm dừng bài thi"
+          className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(20, 17, 13, 0.62)' }}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border p-6 text-center space-y-4 shadow-2xl"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="space-y-1">
+              <div
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                Đã tạm dừng đồng hồ
+              </div>
+              <h2 className="font-serif-display text-xl font-bold pt-1">
+                Đang tạm nghỉ giữa bài
+              </h2>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Nội dung đề thi tạm ẩn và đồng hồ đã dừng lại. Toàn bộ đáp án đã chọn vẫn được lưu an toàn.
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="btn-resume-paused-exam"
+              onClick={onTogglePause}
+              className="w-full min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer hover:opacity-92"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Tiếp tục làm bài</span>
+            </button>
+          </div>
         </div>
       )}
     </div>

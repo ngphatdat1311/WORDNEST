@@ -33,6 +33,7 @@ import {
   shouldUseSecureCookie,
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { captureServerError } from '@/lib/observability.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -175,6 +176,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       deviceId,
       userAgent: req.headers.get('user-agent') || '',
+      maxDevices: getPlanEntitlements(resolveEffectivePlanTier(user)).maxActiveDevices,
     }).catch(() => {});
 
     const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;

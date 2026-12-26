@@ -82,7 +82,7 @@ test('Phase 23: 4-tier commercial entitlements engine & automatic expiration fal
   assert.equal(activeTier, 'pro');
 });
 
-test('Phase 23: 2-device concurrent cap embeds deviceId in session token & evicts device #1 on 3rd login', async () => {
+test('Phase 23: Device concurrent cap (2 for Free, 3 for Paid) embeds deviceId & evicts oldest device on overflow', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-phase23-'));
   const prevDbPath = process.env.WORDNEST_AUTH_DB_PATH;
   const prevAuthMode = process.env.WORDNEST_AUTH_MODE;
@@ -95,32 +95,54 @@ test('Phase 23: 2-device concurrent cap embeds deviceId in session token & evict
     const hv3 = await dbFindUserByUsername('hocvien3');
     assert.ok(hv1 && hv2 && hv3);
 
-    // Seeded learners represent Pro, Self-Study, and Free tiers
+    // Seeded learners represent Pro (3 devices), Self-Study (3 devices), and Free (2 devices)
     assert.equal(buildAccountPlanSummary(toPublicUser(hv1)).tier, 'pro');
     assert.equal(buildAccountPlanSummary(toPublicUser(hv2)).tier, 'self_study');
     assert.equal(buildAccountPlanSummary(toPublicUser(hv3)).tier, 'free');
 
-    // Login Device #1 & Device #2
+    // Free user (hocvien3): 2-device cap evicts device #1 on 3rd login
+    await dbTouchUserDevice({ userId: hv3.id, deviceId: 'free_laptop_1', userAgent: 'Chrome Windows' });
+    await new Promise((r) => setTimeout(r, 15));
+    await dbTouchUserDevice({ userId: hv3.id, deviceId: 'free_phone_2', userAgent: 'Safari iPhone' });
+    await new Promise((r) => setTimeout(r, 15));
+    const freeTouch3 = await dbTouchUserDevice({
+      userId: hv3.id,
+      deviceId: 'free_tablet_3',
+      userAgent: 'Safari iPad',
+    });
+    assert.equal(freeTouch3.evictedDevice?.id, 'free_laptop_1');
+    assert.equal(await dbIsDeviceActive(hv3.id, 'free_laptop_1'), false);
+
+    // Pro user (hocvien1): 3-device cap keeps Laptop + Phone + iPad active, evicts #1 on 4th login (UX-304)
     await dbTouchUserDevice({ userId: hv1.id, deviceId: 'dev_laptop_1', userAgent: 'Chrome Windows' });
     const tok1 = createSessionToken(hv1, 3600, 'dev_laptop_1');
     assert.equal(verifySessionToken(tok1)?.did, 'dev_laptop_1');
     await new Promise((r) => setTimeout(r, 15));
 
     await dbTouchUserDevice({ userId: hv1.id, deviceId: 'dev_phone_2', userAgent: 'Safari iPhone' });
-    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_laptop_1'), true);
-    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_phone_2'), true);
     await new Promise((r) => setTimeout(r, 15));
-
-    // Login Device #3 -> Device #1 MUST be evicted immediately!
     const touch3 = await dbTouchUserDevice({
       userId: hv1.id,
       deviceId: 'dev_tablet_3',
       userAgent: 'Safari iPad',
     });
-    assert.equal(touch3.evictedDevice?.id, 'dev_laptop_1');
+    assert.equal(touch3.evictedDevice, undefined);
+    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_laptop_1'), true);
+    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_phone_2'), true);
+    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_tablet_3'), true);
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Login Device #4 -> Device #1 MUST be evicted immediately!
+    const touch4 = await dbTouchUserDevice({
+      userId: hv1.id,
+      deviceId: 'dev_office_4',
+      userAgent: 'Edge Office',
+    });
+    assert.equal(touch4.evictedDevice?.id, 'dev_laptop_1');
     assert.equal(await dbIsDeviceActive(hv1.id, 'dev_laptop_1'), false);
     assert.equal(await dbIsDeviceActive(hv1.id, 'dev_phone_2'), true);
     assert.equal(await dbIsDeviceActive(hv1.id, 'dev_tablet_3'), true);
+    assert.equal(await dbIsDeviceActive(hv1.id, 'dev_office_4'), true);
   } finally {
     if (prevDbPath === undefined) delete process.env.WORDNEST_AUTH_DB_PATH;
     else process.env.WORDNEST_AUTH_DB_PATH = prevDbPath;

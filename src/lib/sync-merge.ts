@@ -819,6 +819,58 @@ export function mergeWordNestBackups(
       ? Boolean(local.starterChecklistDismissed) || Boolean(remote.starterChecklistDismissed)
       : undefined;
 
+  // Merge unfinished exam drafts by newest updatedAt (UX-304)
+  const mergedExamDrafts: Record<string, unknown> = {};
+  for (const src of [local.examDrafts, remote.examDrafts]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const [examId, rec] of Object.entries(src)) {
+      if (!rec || typeof rec !== 'object') continue;
+      const prev = mergedExamDrafts[examId] as { updatedAt?: string } | undefined;
+      const cur = rec as { updatedAt?: string };
+      if (!prev || parseIsoMs(cur.updatedAt) >= parseIsoMs(prev.updatedAt)) {
+        mergedExamDrafts[examId] = rec;
+      }
+    }
+  }
+
+  // Merge 6-game Vocab Arcade profile & scoreboard keeping max XP / bestScore / bestStreak (UX-304)
+  const mergeArcadeSync = (): WordNestBackupV1['arcadeSync'] | undefined => {
+    const lp = local.arcadeSync?.profile;
+    const rp = remote.arcadeSync?.profile;
+    const ls = local.arcadeSync?.scoreBoard;
+    const rs = remote.arcadeSync?.scoreBoard;
+    if (!lp && !rp && !ls && !rs) return undefined;
+    const mergedProfile: Record<string, unknown> | undefined =
+      lp || rp
+        ? {
+            ...(lp || {}),
+            ...(rp || {}),
+            xp: Math.max(safeNum(lp?.xp), safeNum(rp?.xp)),
+            totalGamesPlayed: Math.max(safeNum(lp?.totalGamesPlayed), safeNum(rp?.totalGamesPlayed)),
+            bestComboEver: Math.max(safeNum(lp?.bestComboEver), safeNum(rp?.bestComboEver)),
+          }
+        : undefined;
+    const mergedScoreBoard: Record<string, Record<string, unknown>> = {};
+    const gameIds = new Set([...Object.keys(ls || {}), ...Object.keys(rs || {})]);
+    for (const gid of gameIds) {
+      const a = ls?.[gid];
+      const b = rs?.[gid];
+      if (!a && !b) continue;
+      mergedScoreBoard[gid] = {
+        ...(a || {}),
+        ...(b || {}),
+        bestScore: Math.max(safeNum(a?.bestScore), safeNum(b?.bestScore)),
+        bestStreak: Math.max(safeNum(a?.bestStreak), safeNum(b?.bestStreak)),
+        plays: Math.max(safeNum(a?.plays), safeNum(b?.plays)),
+      };
+    }
+    return {
+      ...(mergedProfile ? { profile: mergedProfile } : {}),
+      ...(Object.keys(mergedScoreBoard).length > 0 ? { scoreBoard: mergedScoreBoard } : {}),
+    };
+  };
+  const mergedArcadeSync = mergeArcadeSync();
+
   return {
     version: '2.8.2',
     exportedAt: new Date().toISOString(),
@@ -860,5 +912,7 @@ export function mergeWordNestBackups(
     ...(mergedSettingsUpdatedAt !== undefined
       ? { settingsUpdatedAt: mergedSettingsUpdatedAt }
       : {}),
+    ...(Object.keys(mergedExamDrafts).length > 0 ? { examDrafts: mergedExamDrafts } : {}),
+    ...(mergedArcadeSync ? { arcadeSync: mergedArcadeSync } : {}),
   };
 }

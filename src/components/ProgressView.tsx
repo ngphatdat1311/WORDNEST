@@ -184,15 +184,17 @@ export function ProgressView() {
   const handlePracticePart = (part: ToeicPartStat) => {
     if (typeof window !== 'undefined') {
       try {
-        window.sessionStorage.setItem('wn_exam_initial_shelf', part.meta.practiceTarget);
+        window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+        window.sessionStorage.setItem('wn_exam_target_part', String(part.meta.partNum));
+        window.sessionStorage.setItem('wn_exam_target_section', part.meta.section);
       } catch {
         // ignore
       }
     }
     setActiveTab('exam');
     showToast(
-      `Đã mở khu luyện ${part.meta.shortLabel} (${part.meta.labelVi}) — chọn đề để bắt đầu nhé!`,
-      'default'
+      `Đang mở thẳng ${part.meta.shortLabel} (${part.meta.labelVi}) để bạn luyện tập ngay!`,
+      'success'
     );
   };
 
@@ -628,33 +630,33 @@ export function ProgressView() {
               {toeicAnalytics.partStats.map((stat) => {
                 const isWeakest =
                   toeicAnalytics.weakestPart?.meta.id === stat.meta.id && stat.accuracyPct !== null;
-                const barColor =
-                  stat.status === 'strong'
-                    ? '#16A34A'
-                    : stat.status === 'average'
-                      ? '#D97706'
-                      : stat.status === 'weak'
-                        ? '#DC2626'
-                        : 'var(--bg3)';
-                return (
-                  <div key={stat.meta.id} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold shrink-0" style={{ color: 'var(--text)' }}>
-                          {stat.meta.shortLabel}
-                        </span>
-                        <span className="truncate text-[11.5px]" style={{ color: 'var(--text2)' }}>
-                          {stat.meta.labelVi}
-                        </span>
-                        {isWeakest && (
-                          <span
-                            className="text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"
-                            style={{ backgroundColor: 'rgba(220,38,38,0.1)', color: '#B91C1C' }}
-                          >
-                            Cần kéo điểm
+                  const barColor =
+                    stat.status === 'strong'
+                      ? 'var(--green)'
+                      : stat.status === 'average'
+                        ? 'var(--gold)'
+                        : stat.status === 'weak'
+                          ? 'var(--red)'
+                          : 'var(--bg3)';
+                  return (
+                    <div key={stat.meta.id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold shrink-0" style={{ color: 'var(--text)' }}>
+                            {stat.meta.shortLabel}
                           </span>
-                        )}
-                      </div>
+                          <span className="truncate text-[11.5px]" style={{ color: 'var(--text2)' }}>
+                            {stat.meta.labelVi}
+                          </span>
+                          {isWeakest && (
+                            <span
+                              className="text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"
+                              style={{ backgroundColor: 'rgba(220,38,38,0.14)', color: 'var(--red-text)' }}
+                            >
+                              Cần kéo điểm
+                            </span>
+                          )}
+                        </div>
                       <span className="text-[11.5px] font-semibold tabular-nums shrink-0" style={{ color: 'var(--text2)' }}>
                         {stat.accuracyPct !== null
                           ? `${stat.accuracyPct}% (${stat.correct}/${stat.total})`

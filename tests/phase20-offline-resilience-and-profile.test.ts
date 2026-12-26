@@ -164,10 +164,10 @@ test('Phase 20: Device tracking (max 2 devices), remote revoke & self-service pr
     );
     assert.equal(infoIos.deviceLabel, 'Safari · iPhone');
 
-    const learner = await dbFindUserByUsername('hocvien1');
-    assert.ok(learner, 'Seeded learner hocvien1 must exist');
+    const learner = await dbFindUserByUsername('hocvien3');
+    assert.ok(learner, 'Seeded free learner hocvien3 must exist');
 
-    // Touch 3 devices -> max 2 devices retained, oldest evicted
+    // Free tier: Touch 3 devices -> max 2 devices retained, oldest evicted
     await dbTouchUserDevice({
       userId: learner.id,
       deviceId: 'dev_1',
@@ -230,7 +230,7 @@ test('Phase 20: Device tracking (max 2 devices), remote revoke & self-service pr
     assert.equal(pwChanged.passwordChanged, true);
     assert.ok(pwChanged.refreshedSessionToken, 'Must issue refreshed session token on password change');
 
-    const freshRecord = await dbFindUserByUsername('hocvien1');
+    const freshRecord = await dbFindUserByUsername('hocvien3');
     assert.ok(freshRecord && verifyPassword('NewStrongPassword123', freshRecord.passwordHash));
   } finally {
     if (prevDbPath === undefined) delete process.env.WORDNEST_AUTH_DB_PATH;

@@ -155,3 +155,34 @@ export function listExamDrafts(storage?: StorageLike): ExamDraftRecord[] {
     .filter((d) => !isEphemeralDraftExamId(d.examId) && hasMeaningfulDraftContent(d))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
+
+export function exportExamDraftsMap(storage?: StorageLike): Record<string, ExamDraftRecord> {
+  const map: Record<string, ExamDraftRecord> = {};
+  for (const d of listExamDrafts(storage)) {
+    map[d.examId] = d;
+  }
+  return map;
+}
+
+export function importExamDraftsMap(
+  incoming: Record<string, ExamDraftRecord> | undefined,
+  mode: 'merge' | 'replace' = 'merge',
+  storage?: StorageLike
+): void {
+  if (!incoming || typeof incoming !== 'object') return;
+  const base = mode === 'replace' ? {} : readAllDrafts(storage);
+  for (const [id, rec] of Object.entries(incoming)) {
+    if (!rec || typeof rec !== 'object' || !rec.examId || isEphemeralDraftExamId(rec.examId)) {
+      continue;
+    }
+    const norm = normalizeLoadedDraft(rec);
+    if (!hasMeaningfulDraftContent(norm)) continue;
+    const prev = base[id];
+    const prevMs = prev ? Date.parse(prev.updatedAt || '') || 0 : 0;
+    const nextMs = Date.parse(norm.updatedAt || '') || 0;
+    if (!prev || nextMs >= prevMs) {
+      base[id] = norm;
+    }
+  }
+  writeAllDrafts(base, storage);
+}

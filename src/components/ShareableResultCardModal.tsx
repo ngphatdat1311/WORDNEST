@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Share2, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, Image as ImageIcon, Moon, Share2, Sparkles, Sun, X } from 'lucide-react';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 
 export interface ShareableCertificateData {
@@ -22,7 +22,8 @@ interface ShareableResultCardModalProps {
   onToast?: (msg: string, tone?: 'default' | 'success' | 'error') => void;
 }
 
-type CardAspect = 'square' | 'story';
+type CardAspect = 'square' | 'story' | 'landscape';
+type CardTheme = 'light' | 'dark';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -67,48 +68,159 @@ function renderCertificateCanvas(
   canvas: HTMLCanvasElement,
   data: ShareableCertificateData,
   learnerName: string,
-  aspect: CardAspect
+  aspect: CardAspect,
+  cardTheme: CardTheme
 ) {
-  const W = 1080;
-  const H = aspect === 'story' ? 1920 : 1080;
+  const isStory = aspect === 'story';
+  const isLandscape = aspect === 'landscape';
+  const isDark = cardTheme === 'dark';
+  const W = isLandscape ? 1200 : 1080;
+  const H = isStory ? 1920 : isLandscape ? 630 : 1080;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // 1. Warm Editorial Ivory Gradient Background
+  // 1. Warm Editorial Ivory OR Midnight Forest Dark Background
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#FBF7EE');
-  bg.addColorStop(0.55, '#F3EBD9');
-  bg.addColorStop(1, '#E9DEC7');
+  if (isDark) {
+    bg.addColorStop(0, '#0F1B1A');
+    bg.addColorStop(0.55, '#132624');
+    bg.addColorStop(1, '#1A1714');
+  } else {
+    bg.addColorStop(0, '#FBF7EE');
+    bg.addColorStop(0.55, '#F3EBD9');
+    bg.addColorStop(1, '#E9DEC7');
+  }
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle decorative warm radial glow
   const glow = ctx.createRadialGradient(W * 0.5, H * 0.36, 40, W * 0.5, H * 0.36, W * 0.65);
-  glow.addColorStop(0, 'rgba(166, 123, 67, 0.14)');
+  glow.addColorStop(0, isDark ? 'rgba(218, 179, 114, 0.16)' : 'rgba(166, 123, 67, 0.14)');
   glow.addColorStop(1, 'rgba(166, 123, 67, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
   // 2. Luxury Double Border Frame
-  const pad = 54;
-  ctx.strokeStyle = 'rgba(139, 111, 71, 0.65)';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 28);
+  const pad = isLandscape ? 28 : 54;
+  ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.55)' : 'rgba(139, 111, 71, 0.65)';
+  ctx.lineWidth = isLandscape ? 2.5 : 3;
+  drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, isLandscape ? 22 : 28);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(23, 75, 70, 0.28)';
+  ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.22)' : 'rgba(23, 75, 70, 0.28)';
   ctx.lineWidth = 1.5;
-  drawRoundedRect(ctx, pad + 14, pad + 14, W - (pad + 14) * 2, H - (pad + 14) * 2, 20);
+  drawRoundedRect(ctx, pad + 10, pad + 10, W - (pad + 10) * 2, H - (pad + 10) * 2, isLandscape ? 16 : 20);
   ctx.stroke();
 
-  const isStory = aspect === 'story';
+  const cleanName = learnerName.trim() || 'Học viên WordNest';
+  const todayStr = new Date().toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+  // Dedicated crisp 1200x630 LinkedIn / Facebook Landscape Layout (UX-305)
+  if (isLandscape) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', 72, 92);
+
+    const pillText = data.badgeText.toUpperCase();
+    ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+    const pillW = Math.min(480, ctx.measureText(pillText).width + 40);
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+    drawRoundedRect(ctx, 72, 114, pillW, 36, 18);
+    ctx.fill();
+    ctx.fillStyle = isDark ? '#112220' : '#FBF7EE';
+    ctx.fillText(pillText, 92, 138);
+
+    ctx.fillStyle = isDark ? '#C8B89A' : '#7A5B36';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('CHỨNG NHẬN THÀNH TÍCH HỌC TẬP', 72, 206);
+
+    ctx.fillStyle = isDark ? '#FBF7EE' : '#1C2422';
+    ctx.font = '700 44px Georgia, "Times New Roman", serif';
+    ctx.fillText(cleanName, 72, 260);
+
+    ctx.fillStyle = isDark ? 'rgba(251,247,238,0.82)' : '#4B4136';
+    ctx.font = '500 20px system-ui, -apple-system, sans-serif';
+    const subLines = wrapText(ctx, data.subtitle, 520).slice(0, 2);
+    subLines.forEach((line, i) => {
+      ctx.fillText(line, 72, 304 + i * 28);
+    });
+
+    // 3 metrics strip on bottom left
+    const metrics = data.metrics.slice(0, 3);
+    const tileW = 166;
+    const gap = 14;
+    metrics.forEach((m, i) => {
+      const tx = 72 + i * (tileW + gap);
+      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.86)';
+      drawRoundedRect(ctx, tx, 386, tileW, 108, 16);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(218,179,114,0.3)' : 'rgba(139,111,71,0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+      ctx.font = '700 28px Georgia, "Times New Roman", serif';
+      ctx.fillText(m.value, tx + tileW / 2, 434);
+      ctx.fillStyle = isDark ? '#D5DDD9' : '#5D5348';
+      ctx.font = '600 15px system-ui, -apple-system, sans-serif';
+      ctx.fillText(m.label, tx + tileW / 2, 468);
+    });
+
+    // Right Score Showcase Card
+    const cardX = 650;
+    const cardY = 82;
+    const cardW = 478;
+    const cardH = 412;
+    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    cardGrad.addColorStop(0, '#174B46');
+    cardGrad.addColorStop(1, '#0E2E2B');
+    ctx.fillStyle = cardGrad;
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(218, 179, 114, 0.55)';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 18);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#DFC38E';
+    ctx.font = '600 21px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.headline, cardX + cardW / 2, cardY + 94);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 110px Georgia, "Times New Roman", serif';
+    ctx.fillText(data.scoreBig, cardX + cardW / 2, cardY + 236);
+    if (data.scoreUnit) {
+      ctx.fillStyle = '#D5E7E4';
+      ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(data.scoreUnit, cardX + cardW / 2, cardY + 292);
+    }
+    ctx.fillStyle = 'rgba(251, 247, 238, 0.78)';
+    ctx.font = 'italic 18px Georgia, "Times New Roman", serif';
+    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW / 2, cardY + 356);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.footerNote || `Ghi nhận ngày ${todayStr}`, 72, 560);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText('wordnest.vn', W - 72, 560);
+    return;
+  }
+
   const topY = isStory ? 180 : 122;
 
   // 3. Top Brand Row
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#174B46';
+  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
   ctx.font = '700 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', W / 2, topY);
 
@@ -117,26 +229,25 @@ function renderCertificateCanvas(
   ctx.font = '700 22px system-ui, -apple-system, sans-serif';
   const pillW = Math.min(W - 220, ctx.measureText(pillText).width + 64);
   const pillY = topY + (isStory ? 56 : 36);
-  ctx.fillStyle = '#174B46';
+  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
   drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, 48, 24);
   ctx.fill();
-  ctx.fillStyle = '#FBF7EE';
+  ctx.fillStyle = isDark ? '#112220' : '#FBF7EE';
   ctx.fillText(pillText, W / 2, pillY + 32);
 
   // 4. Learner Name & Headline
   const nameY = pillY + (isStory ? 165 : 108);
-  ctx.fillStyle = '#7A5B36';
+  ctx.fillStyle = isDark ? '#C8B89A' : '#7A5B36';
   ctx.font = '600 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('CHỨNG NHẬN THÀNH TÍCH HỌC TẬP', W / 2, nameY);
 
-  const cleanName = learnerName.trim() || 'Học viên WordNest';
-  ctx.fillStyle = '#1C2422';
+  ctx.fillStyle = isDark ? '#FBF7EE' : '#1C2422';
   ctx.font = '700 54px Georgia, "Times New Roman", serif';
   ctx.fillText(cleanName, W / 2, nameY + 70);
 
   // Ornamental gold divider
   const divY = nameY + 104;
-  ctx.strokeStyle = 'rgba(166, 123, 67, 0.7)';
+  ctx.strokeStyle = 'rgba(218, 179, 114, 0.7)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(W / 2 - 140, divY);
@@ -183,7 +294,7 @@ function renderCertificateCanvas(
     ctx.fillText(line, W / 2, cardY + (isStory ? 365 : 254) + i * 32);
   });
 
-  // 6. Metrics Strip (3 warm ivory tiles)
+  // 6. Metrics Strip (3 tiles)
   const metrics = data.metrics.slice(0, 3);
   const gap = 24;
   const tileW = (cardW - gap * (metrics.length - 1)) / Math.max(1, metrics.length);
@@ -192,18 +303,18 @@ function renderCertificateCanvas(
 
   metrics.forEach((m, i) => {
     const tx = cardX + i * (tileW + gap);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+    ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.84)';
     drawRoundedRect(ctx, tx, tileY, tileW, tileH, 20);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(139, 111, 71, 0.28)';
+    ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.28)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#174B46';
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = `700 ${isStory ? 44 : 34}px Georgia, "Times New Roman", serif`;
     ctx.fillText(m.value, tx + tileW / 2, tileY + (isStory ? 84 : 62));
 
-    ctx.fillStyle = '#5D5348';
+    ctx.fillStyle = isDark ? '#D5DDD9' : '#5D5348';
     ctx.font = '600 20px system-ui, -apple-system, sans-serif';
     ctx.fillText(m.label, tx + tileW / 2, tileY + (isStory ? 128 : 96));
   });
@@ -211,32 +322,27 @@ function renderCertificateCanvas(
   // 7. Motivational quote on Story layout
   if (isStory) {
     const quoteY = tileY + tileH + 115;
-    ctx.fillStyle = '#4B4136';
+    ctx.fillStyle = isDark ? '#D5DDD9' : '#4B4136';
     ctx.font = 'italic 30px Georgia, "Times New Roman", serif';
     ctx.fillText('“Mỗi ngày tiến bộ một bước, mục tiêu TOEIC sẽ trong tầm tay.”', W / 2, quoteY);
   }
 
   // 8. Footer with Date & Domain
   const footerY = H - (isStory ? 135 : 98);
-  ctx.strokeStyle = 'rgba(139, 111, 71, 0.35)';
+  ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.35)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(cardX, footerY - 46);
   ctx.lineTo(cardX + cardW, footerY - 46);
   ctx.stroke();
 
-  const todayStr = new Date().toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#5D5348';
+  ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
   ctx.font = '600 22px system-ui, -apple-system, sans-serif';
   ctx.fillText(data.footerNote || `Ghi nhận ngày ${todayStr}`, cardX, footerY);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#174B46';
+  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
   ctx.font = '700 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
 }
@@ -248,6 +354,7 @@ export function ShareableResultCardModal({
   onToast,
 }: ShareableResultCardModalProps) {
   const [aspect, setAspect] = useState<CardAspect>('square');
+  const [cardTheme, setCardTheme] = useState<CardTheme>('light');
   const [customName, setCustomName] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     try {
@@ -257,6 +364,7 @@ export function ShareableResultCardModal({
     }
   });
   const [copiedCaption, setCopiedCaption] = useState(false);
+  const [copiedImage, setCopiedImage] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -266,8 +374,8 @@ export function ShareableResultCardModal({
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
-    renderCertificateCanvas(canvasRef.current, data, effectiveName, aspect);
-  }, [open, data, effectiveName, aspect]);
+    renderCertificateCanvas(canvasRef.current, data, effectiveName, aspect, cardTheme);
+  }, [open, data, effectiveName, aspect, cardTheme]);
 
   useEffect(() => {
     if (!open) return;
@@ -289,6 +397,24 @@ export function ShareableResultCardModal({
     a.download = `wordnest-thanh-tich-${aspect}-${Date.now().toString(36)}.png`;
     a.click();
     onToast?.('Đã tải ảnh Thẻ Thành Tích sắc nét về máy!', 'success');
+  };
+
+  const handleCopyImage = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob || typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+        onToast?.('Trình duyệt chưa hỗ trợ sao chép ảnh trực tiếp — bạn bấm Tải ảnh PNG nhé!', 'default');
+        return;
+      }
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setCopiedImage(true);
+      onToast?.('Đã sao chép ảnh vào bộ nhớ tạm — Ctrl+V dán thẳng lên Facebook/Zalo/LinkedIn!', 'success');
+      window.setTimeout(() => setCopiedImage(false), 2000);
+    } catch {
+      onToast?.('Không sao chép được ảnh trực tiếp — bạn dùng nút Tải ảnh PNG nhé!', 'default');
+    }
   };
 
   const handleCopyCaption = async () => {
@@ -366,35 +492,64 @@ export function ShareableResultCardModal({
           </label>
 
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold block" style={{ color: 'var(--text2)' }}>
-              Chọn khung ảnh xuất
-            </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold block" style={{ color: 'var(--text2)' }}>
+                Chọn khung ảnh &amp; tông màu
+              </span>
+              <button
+                type="button"
+                data-testid="share-card-theme-toggle"
+                onClick={() => setCardTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+                className="px-2 py-0.5 rounded-lg border text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                {cardTheme === 'light' ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
+                <span>{cardTheme === 'light' ? 'Nền Tối' : 'Nền Sáng'}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 data-testid="share-aspect-square"
                 onClick={() => setAspect('square')}
-                className="h-9 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                className="h-9 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors"
                 style={{
                   backgroundColor: aspect === 'square' ? 'var(--accent-soft)' : 'var(--bg)',
                   borderColor: aspect === 'square' ? 'var(--accent)' : 'var(--border)',
                   color: aspect === 'square' ? 'var(--accent-text)' : 'var(--text2)',
                 }}
               >
-                Vuông 1:1 (Facebook)
+                Vuông 1:1
+              </button>
+              <button
+                type="button"
+                data-testid="share-aspect-landscape"
+                onClick={() => setAspect('landscape')}
+                className="h-9 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: aspect === 'landscape' ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: aspect === 'landscape' ? 'var(--accent)' : 'var(--border)',
+                  color: aspect === 'landscape' ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                Ngang 1200×630
               </button>
               <button
                 type="button"
                 data-testid="share-aspect-story"
                 onClick={() => setAspect('story')}
-                className="h-9 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                className="h-9 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors"
                 style={{
                   backgroundColor: aspect === 'story' ? 'var(--accent-soft)' : 'var(--bg)',
                   borderColor: aspect === 'story' ? 'var(--accent)' : 'var(--border)',
                   color: aspect === 'story' ? 'var(--accent-text)' : 'var(--text2)',
                 }}
               >
-                Dọc 9:16 (Story/TikTok)
+                Story 9:16
               </button>
             </div>
           </div>
@@ -409,7 +564,11 @@ export function ShareableResultCardModal({
             ref={canvasRef}
             data-testid="share-card-canvas"
             className={`rounded-xl shadow-md border ${
-              aspect === 'story' ? 'max-h-[420px] w-auto' : 'max-w-[380px] w-full h-auto'
+              aspect === 'story'
+                ? 'max-h-[420px] w-auto'
+                : aspect === 'landscape'
+                  ? 'max-w-[540px] w-full h-auto'
+                  : 'max-w-[380px] w-full h-auto'
             }`}
             style={{ borderColor: 'var(--border)' }}
           />
@@ -429,13 +588,23 @@ export function ShareableResultCardModal({
           </button>
           <button
             type="button"
+            data-testid="btn-copy-share-image"
+            onClick={() => void handleCopyImage()}
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--accent-text)' }}
+          >
+            {copiedImage ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <ImageIcon className="w-3.5 h-3.5" />}
+            {copiedImage ? 'Đã sao chép ảnh' : 'Sao chép ảnh'}
+          </button>
+          <button
+            type="button"
             data-testid="btn-download-share-png"
             onClick={handleDownloadPng}
             className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <Download className="w-3.5 h-3.5" />
-            Tải ảnh PNG ({aspect === 'story' ? 'Story 9:16' : 'Vuông 1:1'})
+            Tải ảnh PNG ({aspect === 'story' ? '9:16' : aspect === 'landscape' ? '1200×630' : '1:1'})
           </button>
         </div>
       </div>

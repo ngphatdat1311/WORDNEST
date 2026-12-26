@@ -1,3 +1,8 @@
+import {
+  exportExamDraftsMap,
+  importExamDraftsMap,
+  type ExamDraftRecord,
+} from '@/lib/exam-draft-storage';
 import { deleteLocalAudioBlob } from '@/lib/storage-adapter';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
@@ -83,6 +88,21 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
 
   exportBackup: () => {
     const s = get();
+    const examDrafts = exportExamDraftsMap();
+    let arcadeSync: WordNestBackupV1['arcadeSync'];
+    if (typeof window !== 'undefined') {
+      try {
+        const rawP = window.localStorage.getItem('wordnest-arcade-profile-v1');
+        const rawS = window.localStorage.getItem('wordnest-arcade-scores-v1');
+        const profile = rawP ? (JSON.parse(rawP) as Record<string, unknown>) : undefined;
+        const scoreBoard = rawS
+          ? (JSON.parse(rawS) as Record<string, Record<string, unknown>>)
+          : undefined;
+        if (profile || scoreBoard) arcadeSync = { profile, scoreBoard };
+      } catch {
+        // ignore storage errors
+      }
+    }
     // Never include cloudSync / geminiApiKey / OAuth tokens in exported backups
     return {
       version: '2.8.2',
@@ -111,6 +131,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       seenTours: s.seenTours,
       starterChecklistDismissed: s.starterChecklistDismissed,
       ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
+      ...(Object.keys(examDrafts).length > 0 ? { examDrafts } : {}),
+      ...(arcadeSync ? { arcadeSync } : {}),
     };
   },
 
@@ -138,11 +160,19 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     let incomingSeenTours: Record<string, boolean> | undefined;
     let incomingStarterChecklistDismissed: boolean | undefined;
     let incomingSettingsUpdatedAt: string | undefined;
+    let incomingExamDrafts: Record<string, unknown> | undefined;
+    let incomingArcadeSync: WordNestBackupV1['arcadeSync'];
 
     if (Array.isArray(raw)) {
       rawWords = raw;
     } else if (raw && typeof raw === 'object') {
       const obj = raw as WordNestBackupV1;
+      if (obj.examDrafts && typeof obj.examDrafts === 'object' && !Array.isArray(obj.examDrafts)) {
+        incomingExamDrafts = obj.examDrafts;
+      }
+      if (obj.arcadeSync && typeof obj.arcadeSync === 'object') {
+        incomingArcadeSync = obj.arcadeSync;
+      }
       if (Array.isArray(obj.words)) rawWords = obj.words;
       if (Array.isArray(obj.folders)) {
         incomingFolders = obj.folders.filter(
@@ -346,7 +376,32 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       seenTours: incomingSeenTours,
       starterChecklistDismissed: incomingStarterChecklistDismissed,
       settingsUpdatedAt: incomingSettingsUpdatedAt,
+      ...(incomingExamDrafts ? { examDrafts: incomingExamDrafts } : {}),
+      ...(incomingArcadeSync ? { arcadeSync: incomingArcadeSync } : {}),
     });
+
+    // Persist merged drafts & 6-game Arcade stats back to localStorage (UX-304)
+    if (merged.examDrafts) {
+      importExamDraftsMap(merged.examDrafts as Record<string, ExamDraftRecord>, 'merge');
+    }
+    if (merged.arcadeSync && typeof window !== 'undefined') {
+      try {
+        if (merged.arcadeSync.profile) {
+          window.localStorage.setItem(
+            'wordnest-arcade-profile-v1',
+            JSON.stringify(merged.arcadeSync.profile)
+          );
+        }
+        if (merged.arcadeSync.scoreBoard) {
+          window.localStorage.setItem(
+            'wordnest-arcade-scores-v1',
+            JSON.stringify(merged.arcadeSync.scoreBoard)
+          );
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
 
     const mergedWords = merged.words
       .map(normalizeImportedWord)

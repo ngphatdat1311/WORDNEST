@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import confetti from 'canvas-confetti';
-import { BookOpen, GraduationCap, MessageCircle, Sparkles } from 'lucide-react';
+import { BookOpen, MessageCircle, Sparkles } from 'lucide-react';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
@@ -73,6 +73,7 @@ import { TutorDrawerPanel } from './studio/TutorDrawerPanel';
 import { useExamAnnotations } from './studio/useExamAnnotations';
 import { useExamDraft } from './studio/useExamDraft';
 import { useExamPaperResources } from './studio/useExamPaperResources';
+import { useExamShortcuts } from './studio/useExamShortcuts';
 import { useExamTutorTurn } from './studio/useExamTutorTurn';
 import { useTutorVoice } from './studio/useTutorVoice';
 
@@ -80,6 +81,7 @@ interface ExamStudioProps {
   exam: ExamPaper;
   initialMode: 'tutor' | 'mock';
   initialQuestionId?: string;
+  initialPartNumber?: number;
   onBack: () => void;
   onMockSessionActiveChange?: (active: boolean) => void;
   externalLeaveRequestTick?: number;
@@ -89,11 +91,18 @@ export function ExamStudio({
   exam: rawExam,
   initialMode,
   initialQuestionId,
+  initialPartNumber,
   onBack,
   onMockSessionActiveChange,
   externalLeaveRequestTick = 0,
 }: ExamStudioProps) {
   const [mode, setMode] = useState<ExamMode>(initialMode);
+  const [isPaused, setIsPaused] = useState(false);
+  const [activePartScope, setActivePartScope] = useState<{
+    partNum: number;
+    label: string;
+    questionNumbers: number[];
+  } | null>(null);
   const [staticKeyEntry, setStaticKeyEntry] = useState<{
     examId: string;
     map: Record<string, string>;
@@ -651,10 +660,20 @@ export function ExamStudio({
 
       const elapsedSec = getElapsedExamSec();
       const freeExplLimit = getPlanEntitlements(activePlanTier).staticExplanationFreeLimit;
-      const maxExplanations =
-        isCustomExam || !Number.isFinite(freeExplLimit) ? null : freeExplLimit;
+      const maxExplanations = isCustomExam || !Number.isFinite(freeExplLimit) ? null : freeExplLimit;
+      // Scope grading & mistake logging to ONLY the selected Part when practicing a single Part (UX-301)
+      const scopedExam =
+        activePartScope && activePartScope.questionNumbers.length > 0
+          ? (() => {
+              const allowedSet = new Set(activePartScope.questionNumbers);
+              const partQs = exam.questions.filter((q) => allowedSet.has(q.number));
+              return partQs.length > 0
+                ? { ...exam, title: `${exam.title} · ${activePartScope.label}`, questions: partQs }
+                : exam;
+            })()
+          : exam;
       const { summary, mistakes, perQuestionCorrect } = gradeExamAttempt({
-        exam,
+        exam: scopedExam,
         answers: answersRef.current,
         mode: initialMode,
         durationSec: elapsedSec,
@@ -705,6 +724,7 @@ export function ExamStudio({
     },
     [
       exam,
+      activePartScope,
       initialMode,
       activePlanTier,
       isCustomExam,
@@ -885,39 +905,7 @@ export function ExamStudio({
     ]
   );
 
-  // Fast keyboard ticking (A/B/C/D for MCQ, T/F/N for TFNG)
-  useEffect(() => {
-    if (mode === 'review') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (document.querySelector('[role="dialog"]')) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      const q = exam.questions[qIndex];
-      if (!q || q.type === 'gap_fill') return;
-      const key = e.key.toUpperCase();
-      if (q.type === 'tfng') {
-        if (key === 'T') handleSelectAnswer(qIndex, q, 'TRUE');
-        else if (key === 'F') handleSelectAnswer(qIndex, q, 'FALSE');
-        else if (key === 'N') handleSelectAnswer(qIndex, q, 'NOT GIVEN');
-      } else if (['A', 'B', 'C', 'D'].includes(key)) {
-        const allowedIds = q.options?.length ? q.options.map((o) => o.id) : ['A', 'B', 'C', 'D'];
-        if (allowedIds.includes(key)) {
-          handleSelectAnswer(qIndex, q, key);
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [qIndex, mode, exam.questions, handleSelectAnswer]);
+  useExamShortcuts({ questions: exam.questions, qIndex, mode, isPaused, onChangeIndex: setQIndex, onSelectAnswer: handleSelectAnswer, onToggleFlag: handleToggleFlag });
 
   // Smooth Draggable Split Divider handlers
   const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1217,6 +1205,17 @@ export function ExamStudio({
     [exam.questions, currentQuestion?.id]
   );
 
+  const handleActivePartChange = useCallback(
+    (part: { partNum: number; label: string; questionNumbers: number[] } | null) => {
+      setActivePartScope(part);
+      if (part?.questionNumbers[0] && exam.skill === 'listening') {
+        const cue = questionAudioMap[part.questionNumbers[0]];
+        if (cue) handleRestoreAudioSec(cue.startSec);
+      }
+    },
+    [exam.skill, questionAudioMap, handleRestoreAudioSec]
+  );
+
   if (!examAccess.allowed) {
     return <ExamLockedGate reasonVi={examAccess.reasonVi} onBack={onBack} />;
   }
@@ -1245,16 +1244,23 @@ export function ExamStudio({
       )}
 
       <ExamHeaderBar
-        badge={exam.badge}
+        badge={activePartScope ? `${exam.badge} · ${activePartScope.label}` : exam.badge}
         title={exam.title}
         mode={mode}
         paperMode={paperMode}
         hasPdfSource={hasPdfSource}
         answeredCount={answeredCount}
-        totalQuestions={exam.questions.length}
+        totalQuestions={activePartScope?.questionNumbers.length || exam.questions.length}
         scoreLabel={attemptResult?.summary.scoreLabel}
         timerResetKey={timerResetKey}
         timerSeedSec={timerSeedSec}
+        isPaused={isPaused}
+        onTogglePause={() => {
+          setIsPaused((prev) => {
+            if (!prev) stopAllAudioChannels();
+            return !prev;
+          });
+        }}
         expandedWorkspace={expandedWorkspace}
         isFullscreen={isFullscreen}
         onBack={handleRequestBack}
@@ -1373,6 +1379,8 @@ export function ExamStudio({
               onUpdateLatexSource={handleUpdateLatexSourceSync}
               onAskTeacherSelection={handleAskTeacherSelection}
               onWordLookup={handleWordLookup}
+              initialPartNumber={initialPartNumber}
+              onActivePartChange={handleActivePartChange}
             />
           ) : (
             <div className="flex flex-col h-full min-h-0">
@@ -1427,6 +1435,7 @@ export function ExamStudio({
           currentQuestionOrder={currentQuestionOrder}
           qIndex={qIndex}
           answers={answers}
+          flagged={flagged}
           answeredCount={answeredCount}
           mode={mode}
           activePlanTier={activePlanTier}
@@ -1465,22 +1474,11 @@ export function ExamStudio({
       </div>
 
       {/* Word Lookup Popover */}
-      {lookupCtx && (
-        <WordLookupPopover
-          word={lookupCtx.word}
-          contextSentence={lookupCtx.sentence}
-          onClose={() => setLookupCtx(null)}
-        />
-      )}
+      {lookupCtx && <WordLookupPopover word={lookupCtx.word} contextSentence={lookupCtx.sentence} onClose={() => setLookupCtx(null)} />}
 
       {/* Modals */}
       {pendingDraft && mode !== 'review' && (
-        <ExamDraftResumeModal
-          pendingDraft={pendingDraft}
-          questions={exam.questions}
-          onResume={handleResumeDraft}
-          onDiscard={handleDiscardDraft}
-        />
+        <ExamDraftResumeModal pendingDraft={pendingDraft} questions={exam.questions} onResume={handleResumeDraft} onDiscard={handleDiscardDraft} />
       )}
 
       {reportModalOpen && currentQuestion && (
@@ -1497,9 +1495,7 @@ export function ExamStudio({
         />
       )}
 
-      {showWarmupModal && (
-        <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />
-      )}
+      {showWarmupModal && <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />}
 
       {showUpgradeModal && (
         <BillingCheckoutModal
@@ -1539,20 +1535,6 @@ export function ExamStudio({
           onChangeSettings={updateTeacherSettings}
           onClose={() => setShowConnectModal(false)}
         />
-      )}
-
-      {mode === 'mock' && (
-        <div
-          className="fixed bottom-4 right-4 z-30 rounded-full border px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 shadow-sm"
-          style={{
-            backgroundColor: 'var(--card)',
-            borderColor: 'var(--border)',
-            color: 'var(--text3)',
-          }}
-        >
-          <GraduationCap className="w-3.5 h-3.5" />
-          Chế độ Thi Thử chuẩn
-        </div>
       )}
 
       {/* T3-03: In-app Submit Confirmation Dialog */}
