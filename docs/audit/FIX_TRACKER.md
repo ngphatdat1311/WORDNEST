@@ -9,13 +9,13 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (14 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (15 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
-| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `4 / 5` |
+| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
@@ -162,7 +162,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test`.
 
 ### Đợt Fix 15/30 — Tách `DictationPlayerStudio.tsx` (2.838 L), `api/exam-tutor/route.ts` (1.716 L), `auth-db.server.ts` (2.037 L) & Shared Auth Core
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `346/346` tests PASS — `auth-db.server` 2.405→749L, `exam-tutor` 2.064→702L, `DictationPlayerStudio` 2.810→1.003L + `shared-auth-core.ts` 100% Web-standard)*
 - **Mã lỗi đóng:** `T1-03` (Dictation/ExamTutor/AuthDb), `T1-06`
 - **File dự kiến sửa:** Trích xuất `src/lib/shared-auth-core.ts` (PBKDF2/HMAC/TOTP/mappers dùng chung giữa Next.js và Cloudflare D1 Worker — xóa Dual-Brain Debt); tách `api/exam-tutor` thành `tutor-prompt.server.ts`, `tutor-stream.server.ts`, `tutor-offline.server.ts`; tách `DictationPlayerStudio` thành hooks (YouTube player, Vietsub pipeline, input modes) & sub-views; tách `auth-db.server.ts` theo domain (storage, session, users, devices).
 - **Tiêu chí Verify:** `tsc + lint + npm test`.

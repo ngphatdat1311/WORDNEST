@@ -15,6 +15,29 @@
  */
 
 import crypto from 'node:crypto';
+import {
+  computePasswordVersionAsync,
+  constantTimeEqualStrings,
+  decryptSecretAtRestWeb,
+  hashPasswordPbkdf2,
+  isPbkdf2PasswordHash,
+  MAX_ACTIVE_DEVICES_PER_USER,
+  normalizePlanTier,
+  normalizeRecoveryCode,
+  normalizeUsername,
+  parseUserAgentDeviceInfo,
+  SESSION_REMEMBER_TTL_SEC,
+  SESSION_SHORT_TTL_SEC,
+  signScopedTokenAsync,
+  toPublicAuthUser,
+  verifyPasswordPbkdf2,
+  verifyRecoveryCodePbkdf2,
+  verifyScopedTokenAsync,
+  verifyTotpCodeAsync,
+  type SharedPlanTier,
+  type SharedSessionPayload,
+  type SharedTwoFactorChallengePayload,
+} from '../../../src/lib/shared-auth-core.ts';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -43,7 +66,7 @@ interface Env {
   CRON_SECRET?: string;
 }
 
-type PlanTier = 'free' | 'self_study' | 'pro' | 'club';
+type PlanTier = SharedPlanTier;
 
 interface UserRow {
   id: string;
@@ -81,28 +104,9 @@ interface AiKeyRow {
   updatedAt: string;
 }
 
-interface SessionPayload {
-  uid: string;
-  u: string;
-  role: 'admin' | 'learner';
-  pv: string;
-  did?: string;
-  exp: number;
-}
+type SessionPayload = SharedSessionPayload;
+type TwoFactorChallengePayload = SharedTwoFactorChallengePayload;
 
-interface TwoFactorChallengePayload {
-  kind: '2fa_login';
-  uid: string;
-  u: string;
-  role: 'admin';
-  pv: string;
-  rememberMe: boolean;
-  exp: number;
-}
-
-const SESSION_REMEMBER_TTL_SEC = 60 * 60 * 24 * 90; // 90 days
-const SESSION_SHORT_TTL_SEC = 60 * 60 * 12; // 12 hours
-const MAX_ACTIVE_DEVICES_PER_USER = 2;
 const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5 MB
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 12;
@@ -115,9 +119,6 @@ const MAX_PUBLIC_REDEEM_CLUB_PER_WINDOW = 10;
 const MAX_RATE_KEYS = 5000;
 const ALLOWED_QUOTA_METRICS = new Set(['tutor_turns', 'aoede_turns', 'sw_grades']);
 const ALLOWED_FEEDBACK_REASONS = new Set(['wrong_answer', 'typo_display', 'audio_image_mismatch', 'other']);
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const TOTP_STEP_SECONDS = 30;
-const TOTP_DIGITS = 6;
 const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB
 const GEMINI_PROXY_RATE_WINDOW_MS = 60_000;
 const GEMINI_PROXY_MAX_PER_MIN_LEARNER = 30;
@@ -169,28 +170,14 @@ function jsonResponse(data: unknown, status = 200, extraHeaders: Record<string, 
 }
 
 function timingSafeEqualStr(a: string, b: string): boolean {
-  const ab = Buffer.from(a, 'utf8');
-  const bb = Buffer.from(b, 'utf8');
-  if (ab.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ab, bb);
+  return constantTimeEqualStrings(a, b);
 }
 
-function normalizeUsername(raw: unknown): string {
-  return String(raw || '').trim().toLowerCase();
-}
-
-function computePasswordVersion(passwordHash: string): string {
-  return crypto.createHash('sha256').update(`wn-pv::${passwordHash}`).digest('base64url').slice(0, 12);
-}
-
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `scrypt$${salt}$${derived}`;
-}
-
-function verifyPassword(password: string, storedHash: string): boolean {
+async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   if (!storedHash || typeof password !== 'string') return false;
+  if (isPbkdf2PasswordHash(storedHash)) {
+    return verifyPasswordPbkdf2(password, storedHash);
+  }
   const parts = storedHash.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, expectedHex] = parts;
@@ -211,139 +198,71 @@ function getSessionSigningSecret(env: Env): string {
   return crypto.createHash('sha256').update(`wn-session::${env.WORKER_SECRET}`).digest('hex');
 }
 
-function signScopedPayload(payload: object, env: Env): string {
-  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', getSessionSigningSecret(env))
-    .update(data)
-    .digest('base64url');
-  return `${data}.${sig}`;
+async function signScopedPayload(payload: object, env: Env): Promise<string> {
+  return signScopedTokenAsync(payload, getSessionSigningSecret(env), { versioned: false });
 }
 
-function verifyScopedPayload<T extends { exp?: number }>(token: string | undefined | null, env: Env): T | null {
-  if (!token || typeof token !== 'string') return null;
-  const dot = token.indexOf('.');
-  if (dot <= 0) return null;
-  const data = token.slice(0, dot);
-  const sig = token.slice(dot + 1);
-  if (!data || !sig) return null;
-  const expectedSig = crypto
-    .createHmac('sha256', getSessionSigningSecret(env))
-    .update(data)
-    .digest('base64url');
-  if (!timingSafeEqualStr(sig, expectedSig)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as T;
-    if (!parsed || typeof parsed.exp !== 'number') return null;
-    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+async function verifyScopedPayload<T extends { exp?: number }>(
+  token: string | undefined | null,
+  env: Env
+): Promise<T | null> {
+  return verifyScopedTokenAsync<T>(token, getSessionSigningSecret(env));
 }
 
-function createSessionToken(
+async function createSessionToken(
   user: UserRow,
   ttlSeconds: number,
   env: Env,
   deviceId?: string | null
-): string {
+): Promise<string> {
   const cleanDid = deviceId ? String(deviceId).trim().slice(0, 64) : undefined;
   const payload: SessionPayload = {
     uid: user.id,
     u: user.username,
     role: user.role,
-    pv: computePasswordVersion(user.passwordHash),
+    pv: await computePasswordVersionAsync(user.passwordHash),
     ...(cleanDid ? { did: cleanDid } : {}),
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   return signScopedPayload(payload, env);
 }
 
-function createTwoFactorChallengeToken(user: UserRow, rememberMe: boolean, env: Env): string {
+async function createTwoFactorChallengeToken(
+  user: UserRow,
+  rememberMe: boolean,
+  env: Env
+): Promise<string> {
   const payload: TwoFactorChallengePayload = {
     kind: '2fa_login',
     uid: user.id,
     u: user.username,
     role: 'admin',
-    pv: computePasswordVersion(user.passwordHash),
+    pv: await computePasswordVersionAsync(user.passwordHash),
     rememberMe: Boolean(rememberMe),
     exp: Math.floor(Date.now() / 1000) + 300,
   };
   return signScopedPayload(payload, env);
 }
 
-// ═══ TOTP 2FA & RECOVERY CODE VERIFICATION (Matches admin-totp.server.ts) ═══
+// ═══ TOTP 2FA & RECOVERY CODE VERIFICATION (Shared via shared-auth-core.ts) ═══
 
-function decodeBase32(raw: string): Buffer {
-  const cleaned = String(raw || '')
-    .toUpperCase()
-    .replace(/[\s=-]+/g, '');
-  let bits = 0;
-  let value = 0;
-  const bytes: number[] = [];
-  for (let i = 0; i < cleaned.length; i++) {
-    const idx = BASE32_ALPHABET.indexOf(cleaned[i]);
-    if (idx < 0) throw new Error('Invalid Base32 secret');
-    value = (value << 5) | idx;
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
+async function verifyTotpCode(
+  secret: string,
+  rawInput: string,
+  userId: string
+): Promise<{ valid: boolean; replayed?: boolean }> {
+  return verifyTotpCodeAsync(secret, rawInput, {
+    replayMap: lastUsedTotpStep,
+    userIdForReplayGuard: userId,
+    maxReplayEntries: 1000,
+  });
+}
+
+async function verifyRecoveryCodeHash(inputCode: string, storedHash: string): Promise<boolean> {
+  if (storedHash.startsWith('rec_pbkdf2$')) {
+    return verifyRecoveryCodePbkdf2(inputCode, storedHash);
   }
-  return Buffer.from(bytes);
-}
-
-function computeHotp(secret: string, counter: number): string {
-  const key = decodeBase32(secret);
-  const counterBuf = Buffer.alloc(8);
-  const high = Math.floor(counter / 0x100000000);
-  const low = counter >>> 0;
-  counterBuf.writeUInt32BE(high, 0);
-  counterBuf.writeUInt32BE(low, 4);
-  const hmac = crypto.createHmac('sha1', key).update(counterBuf).digest();
-  const offset = hmac[hmac.length - 1] & 0x0f;
-  const binary =
-    ((hmac[offset] & 0x7f) << 24) |
-    ((hmac[offset + 1] & 0xff) << 16) |
-    ((hmac[offset + 2] & 0xff) << 8) |
-    (hmac[offset + 3] & 0xff);
-  return String(binary % 10 ** TOTP_DIGITS).padStart(TOTP_DIGITS, '0');
-}
-
-function verifyTotpCode(secret: string, rawInput: string, userId: string): { valid: boolean; replayed?: boolean } {
-  const code = String(rawInput || '').replace(/[\s-]+/g, '').trim();
-  if (!/^\d{6}$/.test(code) || !secret) return { valid: false };
-  const currentStep = Math.floor(Date.now() / 1000 / TOTP_STEP_SECONDS);
-  for (let delta = -1; delta <= 1; delta++) {
-    const step = currentStep + delta;
-    if (step < 0) continue;
-    let candidate: string;
-    try {
-      candidate = computeHotp(secret, step);
-    } catch {
-      return { valid: false };
-    }
-    if (timingSafeEqualStr(candidate, code)) {
-      const prevStep = lastUsedTotpStep.get(userId);
-      if (prevStep !== undefined && step <= prevStep) {
-        return { valid: false, replayed: true };
-      }
-      lastUsedTotpStep.delete(userId);
-      lastUsedTotpStep.set(userId, step);
-      if (lastUsedTotpStep.size > 1000) {
-        const oldest = lastUsedTotpStep.keys().next().value;
-        if (oldest !== undefined) lastUsedTotpStep.delete(oldest);
-      }
-      return { valid: true };
-    }
-  }
-  return { valid: false };
-}
-
-function verifyRecoveryCodeHash(inputCode: string, storedHash: string): boolean {
-  const norm = String(inputCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const norm = normalizeRecoveryCode(inputCode);
   if (norm.length < 6 || !storedHash) return false;
   const parts = storedHash.split('$');
   if (parts.length !== 3 || parts[0] !== 'rec') return false;
@@ -359,16 +278,16 @@ function verifyRecoveryCodeHash(inputCode: string, storedHash: string): boolean 
   }
 }
 
-function verifyAndConsumeRecoveryCode(
+async function verifyAndConsumeRecoveryCode(
   inputCode: string,
   storedHashes: string[]
-): { valid: boolean; remainingHashes: string[] } {
+): Promise<{ valid: boolean; remainingHashes: string[] }> {
   if (!Array.isArray(storedHashes) || storedHashes.length === 0) {
     return { valid: false, remainingHashes: storedHashes || [] };
   }
   let matchedIdx = -1;
   for (let i = 0; i < storedHashes.length; i++) {
-    if (verifyRecoveryCodeHash(inputCode, storedHashes[i]) && matchedIdx === -1) {
+    if ((await verifyRecoveryCodeHash(inputCode, storedHashes[i])) && matchedIdx === -1) {
       matchedIdx = i;
     }
   }
@@ -691,35 +610,6 @@ async function ensureExamAiCacheTable(db: D1Database): Promise<void> {
   examAiCacheTableReadyDbs.add(db);
 }
 
-function parseUserAgentDeviceInfo(userAgent: string): {
-  browser: string;
-  os: string;
-  deviceLabel: string;
-} {
-  const ua = String(userAgent || '');
-  let browser = 'Trình duyệt Web';
-  if (/Electron/i.test(ua)) browser = 'WordNest Desktop';
-  else if (/Edg\//i.test(ua)) browser = 'Microsoft Edge';
-  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
-  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
-  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Google Chrome';
-  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
-
-  let os = 'Máy tính';
-  if (/iPhone/i.test(ua)) os = 'iPhone';
-  else if (/iPad/i.test(ua)) os = 'iPad';
-  else if (/Android/i.test(ua)) os = 'Android';
-  else if (/Windows/i.test(ua)) os = 'Windows';
-  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'macOS';
-  else if (/Linux/i.test(ua)) os = 'Linux';
-
-  return {
-    browser,
-    os,
-    deviceLabel: `${browser} · ${os}`,
-  };
-}
-
 function computeNextExpirationIsoWorker(
   currentPlanTier: PlanTier | undefined,
   currentExpiresAt: string | null | undefined,
@@ -845,11 +735,6 @@ function parseRecoveryHashes(raw: unknown): string[] {
   return [];
 }
 
-function normalizePlanTier(raw: unknown): PlanTier {
-  if (raw === 'self_study' || raw === 'pro' || raw === 'club') return raw;
-  return 'free';
-}
-
 function resolveEffectivePlanTierWorker(user: UserRow, nowMs = Date.now()): PlanTier | 'admin' {
   if (user.role === 'admin') return 'admin';
   const raw = normalizePlanTier(user.planTier);
@@ -973,27 +858,7 @@ function mapUserRow(r: Record<string, unknown>): UserRow {
 }
 
 function toPublicUser(u: UserRow) {
-  const isAdmin = u.role === 'admin';
-  const totpEnabled = isAdmin && Boolean(u.totpEnabled && u.totpSecret);
-  return {
-    id: u.id,
-    username: u.username,
-    displayName: u.displayName,
-    role: u.role,
-    disabled: Boolean(u.disabled),
-    mustChangePassword: Boolean(u.mustChangePassword),
-    totpEnabled,
-    totpRecoveryCount: totpEnabled ? u.totpRecoveryHashes.length : 0,
-    email: u.email ?? null,
-    emailVerified: Boolean(u.emailVerified),
-    googleSub: u.googleSub ?? null,
-    planTier: u.planTier || 'free',
-    planExpiresAt: u.planExpiresAt ?? null,
-    clubName: u.clubName ?? null,
-    createdAt: u.createdAt,
-    updatedAt: u.updatedAt,
-    lastLoginAt: u.lastLoginAt ?? null,
-  };
+  return toPublicAuthUser(u);
 }
 
 function mapProgressRow(r: Record<string, unknown>) {
@@ -1009,40 +874,11 @@ function mapProgressRow(r: Record<string, unknown>) {
   };
 }
 
-const SECRET_ENC_PREFIX = 'enc:v1:';
-
-function decryptSecretAtRest(stored: string | null | undefined, env: Env): string {
-  const raw = String(stored || '');
-  if (!raw) return '';
-  if (!raw.startsWith(SECRET_ENC_PREFIX)) return raw;
-  const payload = raw.slice(SECRET_ENC_PREFIX.length);
-  const parts = payload.split(':');
-  if (parts.length !== 3) return '';
-  let iv: Buffer;
-  let tag: Buffer;
-  let data: Buffer;
-  try {
-    iv = Buffer.from(parts[0], 'base64url');
-    tag = Buffer.from(parts[1], 'base64url');
-    data = Buffer.from(parts[2], 'base64url');
-    if (iv.length !== 12 || tag.length !== 16) return '';
-  } catch {
-    return '';
-  }
+async function decryptSecretAtRest(stored: string | null | undefined, env: Env): Promise<string> {
   const candidates = [env.SECRETS_ENC_KEY, env.SESSION_SECRET, env.WORKER_SECRET]
     .map((v) => String(v || '').trim())
     .filter(Boolean);
-  for (const material of candidates) {
-    try {
-      const key = crypto.createHash('sha256').update(`wn-secrets-v1::${material}`).digest();
-      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-      decipher.setAuthTag(tag);
-      return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
-    } catch {
-      // Try next key candidate
-    }
-  }
-  return '';
+  return decryptSecretAtRestWeb(stored, candidates);
 }
 
 function maskApiKeyValue(raw: string): string {
@@ -1051,8 +887,11 @@ function maskApiKeyValue(raw: string): string {
   return `${k.slice(0, 7)}••••${k.slice(-4)}`;
 }
 
-function maskAiKeyRowForBearer(row: AiKeyRow, env: Env): AiKeyRow & { maskedKey: string } {
-  const plain = decryptSecretAtRest(row.apiKey, env);
+async function maskAiKeyRowForBearer(
+  row: AiKeyRow,
+  env: Env
+): Promise<AiKeyRow & { maskedKey: string }> {
+  const plain = await decryptSecretAtRest(row.apiKey, env);
   const masked = maskApiKeyValue(plain);
   return {
     ...row,
@@ -1106,7 +945,7 @@ async function authenticateBearerUser(
   if (!token) {
     return { ok: false, status: 401, error: 'Chưa đăng nhập hoặc thiếu mã phiên.' };
   }
-  const payload = verifyScopedPayload<SessionPayload>(token, env);
+  const payload = await verifyScopedPayload<SessionPayload>(token, env);
   if (!payload || typeof payload.uid !== 'string' || (payload.role !== 'admin' && payload.role !== 'learner')) {
     return { ok: false, status: 401, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
   }
@@ -1119,7 +958,7 @@ async function authenticateBearerUser(
   if (user.disabled) {
     return { ok: false, status: 403, error: 'Tài khoản đã bị Admin tạm khóa.' };
   }
-  const expectedPv = computePasswordVersion(user.passwordHash);
+  const expectedPv = await computePasswordVersionAsync(user.passwordHash);
   if (!payload.pv || payload.pv !== expectedPv) {
     return { ok: false, status: 401, error: 'Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.' };
   }
@@ -1175,12 +1014,14 @@ async function getEnabledAiKeysPool(env: Env): Promise<AiKeyRow[]> {
   const { results } = await env.DB.prepare(
     'SELECT * FROM ai_keys WHERE enabled = 1 ORDER BY created_at ASC'
   ).all();
-  const keys = results
-    .map((r) => {
-      const mapped = mapAiKeyRow(r);
-      return { ...mapped, apiKey: decryptSecretAtRest(mapped.apiKey, env) };
-    })
-    .filter((k) => k.enabled && Boolean(k.apiKey));
+  const keys = (
+    await Promise.all(
+      results.map(async (r) => {
+        const mapped = mapAiKeyRow(r);
+        return { ...mapped, apiKey: await decryptSecretAtRest(mapped.apiKey, env) };
+      })
+    )
+  ).filter((k) => k.enabled && Boolean(k.apiKey));
   cachedAiKeys = { keys, fetchedAt: now };
   return keys;
 }
@@ -1308,7 +1149,7 @@ const worker = {
           }
           const user = row ? mapUserRow(row) : null;
 
-          if (!user || !verifyPassword(password, user.passwordHash)) {
+          if (!user || !(await verifyPassword(password, user.passwordHash))) {
             recordRateFailure(rateKey);
             recordRateFailure(`ip::${ip}`);
             recordRateFailure(`user::${username}`);
@@ -1327,7 +1168,7 @@ const worker = {
 
           // Admin-only 2FA Authenticator challenge
           if (user.role === 'admin' && user.totpEnabled && user.totpSecret) {
-            const challengeToken = createTwoFactorChallengeToken(user, rememberMe, env);
+            const challengeToken = await createTwoFactorChallengeToken(user, rememberMe, env);
             return jsonResponse({
               ok: true,
               requiresTwoFactor: true,
@@ -1365,7 +1206,7 @@ const worker = {
             }
           }
 
-          const sessionToken = createSessionToken(user, tokenTtl, env, sessionDeviceId);
+          const sessionToken = await createSessionToken(user, tokenTtl, env, sessionDeviceId);
 
           ctx.waitUntil(
             Promise.all([
@@ -1405,7 +1246,7 @@ const worker = {
             );
           }
 
-          const challenge = verifyScopedPayload<TwoFactorChallengePayload>(challengeToken, env);
+          const challenge = await verifyScopedPayload<TwoFactorChallengePayload>(challengeToken, env);
           if (
             !challenge ||
             challenge.kind !== '2fa_login' ||
@@ -1443,7 +1284,7 @@ const worker = {
             user.role !== 'admin' ||
             !user.totpEnabled ||
             !user.totpSecret ||
-            computePasswordVersion(user.passwordHash) !== challenge.pv
+            (await computePasswordVersionAsync(user.passwordHash)) !== challenge.pv
           ) {
             return jsonResponse(
               { error: 'Trạng thái tài khoản Admin đã thay đổi. Vui lòng đăng nhập lại từ đầu.' },
@@ -1451,8 +1292,8 @@ const worker = {
             );
           }
 
-          const plainTotpSecret = decryptSecretAtRest(user.totpSecret, env);
-          const totpCheck = verifyTotpCode(plainTotpSecret, code, user.id);
+          const plainTotpSecret = await decryptSecretAtRest(user.totpSecret, env);
+          const totpCheck = await verifyTotpCode(plainTotpSecret, code, user.id);
           let usedRecoveryCode = false;
           let remainingRecoveryHashes = user.totpRecoveryHashes;
 
@@ -1463,7 +1304,7 @@ const worker = {
                 401
               );
             }
-            const recoveryCheck = verifyAndConsumeRecoveryCode(code, user.totpRecoveryHashes);
+            const recoveryCheck = await verifyAndConsumeRecoveryCode(code, user.totpRecoveryHashes);
             if (!recoveryCheck.valid) {
               recordRateFailure(rateKey);
               recordRateFailure(user2faKey);
@@ -1485,7 +1326,7 @@ const worker = {
 
           const now = new Date().toISOString();
           const tokenTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
-          const sessionToken = createSessionToken(user, tokenTtl, env);
+          const sessionToken = await createSessionToken(user, tokenTtl, env);
 
           ctx.waitUntil(
             Promise.all([
@@ -2137,7 +1978,7 @@ const worker = {
             if (
               typeof body.currentPassword !== 'string' ||
               !body.currentPassword ||
-              !verifyPassword(body.currentPassword, auth.user.passwordHash)
+              !(await verifyPassword(body.currentPassword, auth.user.passwordHash))
             ) {
               return jsonResponse({ error: 'Mật khẩu hiện tại chưa chính xác.' }, 400);
             }
@@ -2159,7 +2000,9 @@ const worker = {
 
           const now = new Date().toISOString();
           const nextDisplayName = trimmedName !== undefined ? trimmedName : auth.user.displayName;
-          const nextPasswordHash = wantsPasswordChange ? hashPassword(body.newPassword!) : auth.user.passwordHash;
+          const nextPasswordHash = wantsPasswordChange
+            ? await hashPasswordPbkdf2(body.newPassword!)
+            : auth.user.passwordHash;
           const nextMustChange = wantsPasswordChange ? 0 : auth.user.mustChangePassword ? 1 : 0;
 
           await env.DB.prepare(
@@ -2182,7 +2025,7 @@ const worker = {
           };
 
           const refreshedSessionToken = wantsPasswordChange
-            ? createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env, auth.payload.did)
+            ? await createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env, auth.payload.did)
             : undefined;
 
           ctx.waitUntil(
@@ -2666,7 +2509,7 @@ const worker = {
           adminAuth.user.id === id &&
           typeof patch.passwordHash === 'string' &&
           updatedUser
-            ? createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env)
+            ? await createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env)
             : undefined;
 
         return jsonResponse({
@@ -2891,7 +2734,7 @@ const worker = {
           return jsonResponse({
             keys:
               adminAuth.mode === 'admin_bearer'
-                ? mapped.map((k) => maskAiKeyRowForBearer(k, env))
+                ? await Promise.all(mapped.map((k) => maskAiKeyRowForBearer(k, env)))
                 : mapped,
           });
         }
@@ -2963,7 +2806,7 @@ const worker = {
             ok: true,
             key: mappedKey
               ? adminAuth.mode === 'admin_bearer'
-                ? maskAiKeyRowForBearer(mappedKey, env)
+                ? await maskAiKeyRowForBearer(mappedKey, env)
                 : mappedKey
               : null,
           });
