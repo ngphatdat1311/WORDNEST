@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { AI_GENERATED_EXAM_SPECS } from '../src/lib/ai-generated-exams.ts';
 import { isCommercialBuild, isExternalCopyrightedExamsEnabled } from '../src/lib/feature-flags.ts';
 import { getMediaBaseUrl, isR2EligibleMediaPath, resolveMediaUrl } from '../src/lib/media-url.ts';
 import { parseSentryDsn, sanitizeTelemetryMessage } from '../src/lib/observability.client.ts';
@@ -38,15 +39,16 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   const errors = auditCommercialSpecs();
   assert.deepEqual(errors, []);
 
+  const setCount = AI_GENERATED_EXAM_SPECS.length / 2;
   const allowed = collectCommercialAllowedRelativePaths();
-  // 10 .tex + 5 covers + 5 mp3 + 5 transcripts + 30 Part 1 photos = 55 exclusive public files (10 explanations are server-only)
-  assert.equal(allowed.size, 55);
+  // Each full TOEIC set has 2 .tex + 1 cover + 1 mp3 + 1 transcript + 6 Part 1 photos = 11 exclusive public files
+  assert.equal(allowed.size, setCount * 11);
 
   const r2Files = listR2CommercialMediaFiles();
-  // 5 MP3 + 30 Part 1 photos + 5 covers = 40 R2 binary media files
-  assert.equal(r2Files.length, 40);
-  assert.equal(r2Files.filter((f) => f.contentType === 'audio/mpeg').length, 5);
-  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, 35);
+  // Each full TOEIC set has 1 MP3 + 6 Part 1 photos + 1 cover = 8 R2 binary media files
+  assert.equal(r2Files.length, setCount * 8);
+  assert.equal(r2Files.filter((f) => f.contentType === 'audio/mpeg').length, setCount);
+  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, setCount * 7);
 
   // Simulate scrubbing a staged standalone public/ directory containing a leaked third-party book
   const tmpPub = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-scrub-'));

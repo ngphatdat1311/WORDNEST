@@ -11,14 +11,14 @@ export interface ExamCatalogManifest {
  * Bump both this constant and public/exams-manifest.json whenever Admin adds new exams!
  */
 export const LOCAL_EXAM_CATALOG_MANIFEST: ExamCatalogManifest = {
-  catalogVersion: '2026.12.27-1',
+  catalogVersion: '2026.12.27-2',
   updatedAt: '2026-12-27',
-  totalExams: 69,
-  totalMediaFiles: 1238,
+  totalExams: 75,
+  totalMediaFiles: 1268,
   highlights: [
-    'Nâng cấp toàn bộ 1.000/1.000 lời giải tĩnh TOEIC lên chuẩn 4 lớp (ngữ cảnh, lý do & dẫn chứng soi trực tiếp trên đề, loại trừ đáp án nhiễu, công thức 100% Part 1–7 + nút lưu 1 chạm FSRS)',
-    'Chuẩn hóa độ dài Part 7 bộ 600–700 Bộ 2, làm sạch 100% LaTeX escape & đồng bộ nhãn speaker [speaker1/2/3] và khớp 100% từ vựng Ôn nhanh Warmup kèm Mini-Quiz 60 giây',
-    'Mở rộng Ngân hàng Đi chợ Tự lắp đề lên 367 câu (bổ sung 36 câu Mini-Part 7 + 50 câu Mini-Listening phát MP3 giọng người thật US/UK/AU/CA)',
+    'Phát hành mới 3 Bộ Đề Thực Chiến TOEIC (600 câu, 100% nguyên bản đã qua Hội Đồng Thầy Cô Khảo Thí thẩm định mù độc lập): WordNest TOEIC 450–550 · Bộ 2, 750–850 · Bộ 2 và 850–990 · Bộ 2 (nâng tổng kho độc quyền lên 8 bộ · 1.600 câu)',
+    'Mỗi bộ mới kèm trọn bộ 6 ảnh chụp thực tế Part 1, Audio MP3 4 giọng Mỹ·Anh·Úc·Canada liền mạch có Transcript mốc từng giây, 200 lời giải 4 lớp + bộ từ vựng Warmup khớp 100% mặt đề',
+    'Kích hoạt dây chuyền sản xuất 2 Phiên độc lập (Xưởng Ra Đề ↔ Hội Đồng Thầy Cô) hướng tới mốc 50+ bộ đề thực chiến trước ngày ra mắt',
   ],
 };
 

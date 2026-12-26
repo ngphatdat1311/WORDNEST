@@ -5,12 +5,22 @@
  * third-party publisher keys (ETS / Hackers / YBM / Sinagong).
  */
 
+import { GENERATED_EXAM_REGISTRY } from './generated-exams-registry.ts';
+
 export function expandAnswerKeyString(startNum: number, compact: string): Record<number, string> {
   const out: Record<number, string> = {};
   for (let i = 0; i < compact.length; i++) {
     out[startNum + i] = compact[i];
   }
   return out;
+}
+
+const GENERATED_EXPANDED_KEYS: Record<string, Record<number, string>> = {};
+for (const spec of GENERATED_EXAM_REGISTRY.specs) {
+  const compact = GENERATED_EXAM_REGISTRY.answerKeys[spec.id];
+  if (compact) {
+    GENERATED_EXPANDED_KEYS[spec.id] = expandAnswerKeyString(spec.qSpec.startNum, compact);
+  }
 }
 
 export const AI_EXAM_ANSWER_KEYS: Record<string, Record<number, string>> = {
@@ -54,4 +64,5 @@ export const AI_EXAM_ANSWER_KEYS: Record<string, Record<number, string>> = {
     101,
     'CABDCABDACDBCDBACBDACBADCBADCABDACACDBCABDDBACBCDABCDACBDCABDBCADBCADBCBCADDBACBCDBADBADCADCBADBDACC'
   ),
+  ...GENERATED_EXPANDED_KEYS,
 };

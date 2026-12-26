@@ -1,0 +1,2406 @@
+{
+  "examId": "toeic-ai-450-t2-lc",
+  "count": 100,
+  "questions": {
+    "1": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp một người đàn ông mặc áo dài tay đang ngồi tại chiếc bàn gỗ cạnh cửa sổ, hai tay đặt trên bàn phím gõ máy tính xách tay đang mở.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một người đàn ông đang kéo đóng rèm cửa sổ. · (B) Một người đàn ông đang gõ máy tính xách tay tại bàn gỗ. · (C) Một người đàn ông đang nói chuyện điện thoại di động. · (D) Một người đàn ông đang tưới một chậu cây.",
+      "distractorAnalysisVi": "Loại (A) vì cửa sổ mở sáng không có rèm và người đàn ông không chạm vào cửa sổ; loại (C) vì anh ấy không cầm điện thoại nghe gọi; loại (D) vì trên bàn có chậu cây nhỏ nhưng anh ấy không tưới nước.",
+      "evidenceQuote": "A man is typing on a laptop at a wooden table.",
+      "trapNoteVi": "Bẫy đồ vật xuất hiện trong ảnh ở (D): trên bàn có một chậu cây nhỏ (potted plant) để đánh lừa thí sinh chỉ bắt danh từ. Hãy nghe đúng động từ hành động là typing on a laptop.",
+      "theoryTitle": "Part 1 · Tranh tả người làm việc với máy tính",
+      "theoryFormula": "S (A man) + is + V-ing (typing on a laptop) + Place (at a wooden table)",
+      "vocabItems": [
+        {
+          "word": "type",
+          "phonetic": "/taɪp/",
+          "meaning": "gõ bàn phím",
+          "type": "verb"
+        },
+        {
+          "word": "potted plant",
+          "phonetic": "/ˈpɒtɪd plænt/",
+          "meaning": "chậu cây cảnh",
+          "type": "noun"
+        }
+      ]
+    },
+    "2": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp từ trên xuống mặt bàn gỗ hoàn toàn không có người, trên đó bày sẵn một chiếc thớt gỗ lớn và một chiếc chảo rán bằng gang cùng dao và gia vị.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một đầu bếp đang thái rau trên thớt. · (B) Vài con dao đang được rửa trong bồn. · (C) Thức ăn đang được nấu trong chảo rán. · (D) Một chiếc thớt và một chiếc chảo rán đã được đặt trên bàn gỗ.",
+      "distractorAnalysisVi": "Loại (A) ngay lập tức vì không có đầu bếp hay người nào trong ảnh; loại (B) vì dao nằm trên bàn chứ không ở bồn rửa và không ai đang rửa; loại (C) vì chiếc chảo đang trống rỗng, không có đồ ăn đang nấu.",
+      "evidenceQuote": "A cutting board and a frying pan have been placed on a wooden table.",
+      "trapNoteVi": "Đây là tranh KHÔNG CÓ NGƯỜI (0 người): loại thẳng đáp án tả người làm (A chef is chopping) và bị động tiếp diễn (are being washed). Chọn cấu trúc trạng thái have been placed.",
+      "theoryTitle": "Part 1 · Tranh tả đồ vật nhà bếp không có người",
+      "theoryFormula": "Vật + have/has been placed + vị trí ≠ Người + is V-ing / Vật + are being V3",
+      "vocabItems": [
+        {
+          "word": "cutting board",
+          "phonetic": "/ˈkʌtɪŋ bɔːrd/",
+          "meaning": "cái thớt thái đồ ăn",
+          "type": "noun"
+        },
+        {
+          "word": "frying pan",
+          "phonetic": "/ˈfraɪɪŋ pæn/",
+          "meaning": "chảo rán, chảo chiên",
+          "type": "noun"
+        }
+      ]
+    },
+    "3": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì bức ảnh chụp mặt bàn gỗ từ trên xuống cho thấy một cây bút màu đen đang đặt ngang trên quyển sổ tay kẻ ô mở rộng ngay bên cạnh chiếc máy tính xách tay.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một cây bút đang nằm trên quyển sổ tay mở bên cạnh máy tính xách tay. · (B) Một người phụ nữ đang ghi chú vào sổ tay. · (C) Một chiếc máy tính xách tay đã được gập lại trên bàn. · (D) Một nhiếp ảnh gia đang cầm máy ảnh.",
+      "distractorAnalysisVi": "Loại (B) và (D) vì trong ảnh hoàn toàn không có người phụ nữ hay nhiếp ảnh gia nào; loại (C) vì chiếc máy tính xách tay đang mở sáng màn hình chứ không hề đóng lại.",
+      "evidenceQuote": "A pen is resting on an open notebook beside a laptop.",
+      "trapNoteVi": "Động từ is resting on (đang nằm yên trên bề mặt) thường dùng để miêu tả đồ vật nằm trên bàn hoặc trên sách vở trong tranh không người ở Part 1.",
+      "theoryTitle": "Part 1 · Miêu tả vị trí đồ vật trên bàn làm việc",
+      "theoryFormula": "[Vật A] + is resting on / is lying on + [Vật B] + beside + [Vật C]",
+      "vocabItems": [
+        {
+          "word": "notebook",
+          "phonetic": "/ˈnoʊtbʊk/",
+          "meaning": "quyển sổ tay ghi chép",
+          "type": "noun"
+        },
+        {
+          "word": "rest on",
+          "phonetic": "/rest ɒn/",
+          "meaning": "đặt yên, nằm tựa trên bề mặt",
+          "type": "phrase"
+        }
+      ]
+    },
+    "4": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì trong ảnh là một nhân viên bán đồ ăn đeo găng tay xanh đang dùng kẹp gắp mì nóng từ khay kim loại lớn cho vào một hộp nhựa trong suốt.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhân viên đang lau mặt quầy kim loại. · (B) Một khách hàng đang thanh toán tại máy tính tiền. · (C) Một nhân viên đang gắp mì phục vụ vào hộp nhựa. · (D) Một nhân viên đang xếp chồng các khay rỗng lên kệ.",
+      "distractorAnalysisVi": "Loại (A) vì nhân viên đang gắp thức ăn chứ không lau quầy; loại (B) vì không có máy tính tiền hay cảnh trả tiền; loại (D) vì các khay đều đầy thức ăn nóng, không có cảnh xếp khay trống.",
+      "evidenceQuote": "A worker is serving noodles into a plastic container.",
+      "trapNoteVi": "Động từ serve trong bối cảnh quán ăn có nghĩa là múc, gắp hoặc dọn thức ăn cho khách (serving noodles into a plastic container).",
+      "theoryTitle": "Part 1 · Hành động phục vụ tại quầy thức ăn",
+      "theoryFormula": "A worker + is serving + [món ăn] + into + [hộp/đĩa đựng]",
+      "vocabItems": [
+        {
+          "word": "serve",
+          "phonetic": "/sɜːrv/",
+          "meaning": "phục vụ, múc/gắp đồ ăn",
+          "type": "verb"
+        },
+        {
+          "word": "plastic container",
+          "phonetic": "/ˈplæstɪk kənˈteɪnər/",
+          "meaning": "hộp nhựa đựng thực phẩm",
+          "type": "noun"
+        }
+      ]
+    },
+    "5": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp cận cảnh đôi bàn tay đeo găng len màu xám đang ôm giữ một chiếc cốc màu trắng đựng đồ uống nóng đang bốc hơi.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một chiếc cốc đang được rót đầy từ ấm cà phê. · (B) Vài chiếc cốc rỗng đang xếp hàng trên khay. · (C) Ai đó đang khuấy đồ uống bằng thìa kim loại. · (D) Một người đeo găng tay đang cầm một chiếc cốc trắng.",
+      "distractorAnalysisVi": "Loại (A) vì không có bình cà phê hay hành động rót nước vào cốc; loại (B) vì chỉ có một cốc đầy đồ uống nóng đang được cầm chứ không phải nhiều cốc rỗng trên khay; loại (C) vì không có thìa khuấy trong ảnh.",
+      "evidenceQuote": "A person wearing gloves is holding a white cup.",
+      "trapNoteVi": "Cấu trúc mệnh đề rút gọn A person wearing gloves (người đang đeo găng tay) rất hay xuất hiện ở Part 1 để chỉ rõ trang phục hoặc phụ kiện trên người nhân vật.",
+      "theoryTitle": "Part 1 · Miêu tả phụ kiện và động tác cầm nắm",
+      "theoryFormula": "A person wearing [phụ kiện] + is holding + [đồ vật]",
+      "vocabItems": [
+        {
+          "word": "glove",
+          "phonetic": "/ɡlʌv/",
+          "meaning": "găng tay",
+          "type": "noun"
+        },
+        {
+          "word": "hold",
+          "phonetic": "/hoʊld/",
+          "meaning": "cầm, giữ trên tay",
+          "type": "verb"
+        }
+      ]
+    },
+    "6": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bức ảnh chụp gian hàng nông sản ngoài trời không có người, với rất nhiều táo tươi đựng trong thùng gỗ và vô số quả bí ngô đủ màu sắc được bày bán trên dãy bàn dài dưới tán cây.",
+      "translationVi": "4 câu mô tả nghe được: (A) Vài người mua sắm đang cân táo tại chợ. · (B) Một nông dân đang chất bí ngô lên xe tải. · (C) Táo tươi và bí ngô được trưng bày ngoài trời. · (D) Mọi người đang ngồi tại các bàn dã ngoại ngoài trời.",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) ngay lập tức vì trong bức ảnh hoàn toàn không có người mua sắm, nông dân hay ai đang ngồi ở bàn gỗ phía sau.",
+      "evidenceQuote": "Fresh apples and pumpkins are displayed outdoors.",
+      "trapNoteVi": "Mẹo cực nhanh cho tranh chợ/quầy hàng không có người: loại hết các câu nhắc Some shoppers, A farmer, People và chọn cấu trúc bị động trạng thái are displayed outdoors.",
+      "theoryTitle": "Part 1 · Tranh trưng bày hàng hóa ngoài trời (0 người)",
+      "theoryFormula": "[Hàng hóa] + are displayed / are arranged + outdoors (trưng bày ngoài trời)",
+      "vocabItems": [
+        {
+          "word": "display",
+          "phonetic": "/dɪˈspleɪ/",
+          "meaning": "trưng bày, bày bán",
+          "type": "verb"
+        },
+        {
+          "word": "outdoors",
+          "phonetic": "/ˌaʊtˈdɔːrz/",
+          "meaning": "ở ngoài trời",
+          "type": "adv"
+        }
+      ]
+    },
+    "7": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi dùng từ để hỏi Who (Ai) để hỏi người phụ trách quầy lễ tân sáng nay, và phương án A trả lời trực tiếp tên người là Sarah đang trực ca đó.",
+      "translationVi": "Câu hỏi: Sáng nay ai đang phụ trách quầy lễ tân vậy? · (A) Sarah đang trực ca đó. · (B) Đúng tám giờ. · (C) Ở tầng hai.",
+      "distractorAnalysisVi": "Loại (B) vì trả lời về thời gian (phù hợp với câu hỏi When); loại (C) vì trả lời về địa điểm (phù hợp với câu hỏi Where), không trả lời câu hỏi Who.",
+      "evidenceQuote": "Sarah is covering that shift.",
+      "trapNoteVi": "Câu hỏi Who thường gài phương án nhiễu về giờ giấc (At eight o'clock) hoặc vị trí (On the second floor). Nghe chữ Who đầu câu thì ưu tiên bắt tên riêng hoặc chức danh.",
+      "theoryTitle": "Part 2 · Câu hỏi Who (Hỏi người)",
+      "theoryFormula": "Who + ...? → Tên riêng / Chức vụ / Tên phòng ban (Sarah, the manager...)",
+      "vocabItems": [
+        {
+          "word": "front desk",
+          "phonetic": "/frʌnt desk/",
+          "meaning": "quầy lễ tân",
+          "type": "noun"
+        },
+        {
+          "word": "shift",
+          "phonetic": "/ʃɪft/",
+          "meaning": "ca làm việc",
+          "type": "noun"
+        }
+      ]
+    },
+    "8": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi bắt đầu bằng Where (Ở đâu) hỏi chỗ mua tem thư, và phương án B chỉ rõ địa điểm là bưu điện ở bên kia đường.",
+      "translationVi": "Câu hỏi: Tôi có thể mua tem cho những lá thư này ở đâu? · (A) Vâng, tôi đã gửi thư hôm qua rồi. · (B) Ở bưu điện bên kia đường. · (C) Năm đô la cho một tập tem.",
+      "distractorAnalysisVi": "Loại (A) vì mở đầu bằng Yes (câu hỏi Wh- không trả lời Yes/No) và lặp từ letter; loại (C) vì trả lời về giá tiền (How much) và lặp từ stamps.",
+      "evidenceQuote": "At the post office across the street.",
+      "trapNoteVi": "Bẫy lặp từ rất phổ biến ở Part 2: (A) lặp letter, (C) lặp stamps nhưng đều sai trọng tâm địa điểm của câu hỏi Where.",
+      "theoryTitle": "Part 2 · Câu hỏi Where (Hỏi địa điểm)",
+      "theoryFormula": "Where + ...? → Giới từ chỉ nơi chốn (At / In / Across / Near + địa điểm)",
+      "vocabItems": [
+        {
+          "word": "stamp",
+          "phonetic": "/stæmp/",
+          "meaning": "tem thư",
+          "type": "noun"
+        },
+        {
+          "word": "post office",
+          "phonetic": "/ˈpoʊst ɒfɪs/",
+          "meaning": "bưu điện",
+          "type": "noun"
+        }
+      ]
+    },
+    "9": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi dùng When (Khi nào) hỏi giờ mở cửa phòng tập thể dục vào ngày Chủ nhật, và phương án C nêu rõ mốc thời gian 7 giờ sáng.",
+      "translationVi": "Câu hỏi: Phòng tập gym mở cửa lúc mấy giờ vào các ngày Chủ nhật? · (A) Gần ga tàu điện ngầm. · (B) Bằng cách đi xe buýt số bốn. · (C) Phòng tập mở cửa lúc bảy giờ sáng.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm (Where); loại (B) vì trả lời phương tiện/cách thức di chuyển (How), không khớp câu hỏi thời gian When.",
+      "evidenceQuote": "It opens at seven in the morning.",
+      "trapNoteVi": "Nghe rõ từ đầu câu When để chọn mốc giờ hoặc ngày cụ thể, bỏ qua ngay các cụm chỉ vị trí (Near...) hay cách thức (By...).",
+      "theoryTitle": "Part 2 · Câu hỏi When (Hỏi thời gian)",
+      "theoryFormula": "When + ...? → Giờ / Thứ / Ngày tháng (at seven, on Monday, next week)",
+      "vocabItems": [
+        {
+          "word": "gym",
+          "phonetic": "/dʒɪm/",
+          "meaning": "phòng tập thể dục",
+          "type": "noun"
+        },
+        {
+          "word": "subway station",
+          "phonetic": "/ˈsʌbweɪ ˈsteɪʃn/",
+          "meaning": "ga tàu điện ngầm",
+          "type": "noun"
+        }
+      ]
+    },
+    "10": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi How much hỏi giá tiền ở lại một đêm tại khách sạn, và phương án A trả lời đúng số tiền là 95 đô la đã bao gồm bữa sáng.",
+      "translationVi": "Câu hỏi: Chi phí ở lại một đêm ở đây là bao nhiêu? · (A) Chín mươi lăm đô la, bao gồm bữa sáng. · (B) Trong hai đêm vào tuần tới. · (C) Ở phòng 304.",
+      "distractorAnalysisVi": "Loại (B) vì trả lời khoảng thời gian (How long) và lặp từ nights; loại (C) vì trả lời số phòng/vị trí (Where), không trả lời giá tiền.",
+      "evidenceQuote": "Ninety-five dollars, including breakfast.",
+      "trapNoteVi": "Phân biệt kỹ How much (hỏi giá tiền → dollars/cents) và How long (hỏi thời lượng → for two nights). Đừng để từ nights ở (B) đánh lừa.",
+      "theoryTitle": "Part 2 · Câu hỏi How much (Hỏi giá tiền)",
+      "theoryFormula": "How much + does/is + ...? → Con số kèm đơn vị tiền tệ (dollars, free)",
+      "vocabItems": [
+        {
+          "word": "cost",
+          "phonetic": "/kɒst/",
+          "meaning": "có giá, tốn chi phí",
+          "type": "verb"
+        },
+        {
+          "word": "including",
+          "phonetic": "/ɪnˈkluːdɪŋ/",
+          "meaning": "bao gồm cả",
+          "type": "prep"
+        }
+      ]
+    },
+    "11": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi What kind of bread hỏi loại bánh mì đã đặt mua ở tiệm bánh, và phương án C trả lời cụ thể là hai ổ bánh mì lúa mì nguyên cám.",
+      "translationVi": "Câu hỏi: Bạn đã đặt loại bánh mì nào từ tiệm bánh vậy? · (A) Lúc mười giờ rưỡi sáng nay. · (B) Phía sau quán cà phê. · (C) Hai ổ bánh mì nguyên cám.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian (When); loại (B) vì trả lời vị trí địa điểm (Where), không nêu tên loại bánh mì.",
+      "evidenceQuote": "Two loaves of whole wheat bread.",
+      "trapNoteVi": "Với câu hỏi What kind of + danh từ, đáp án đúng thường nêu tên sản phẩm, hương vị hoặc phân loại cụ thể của danh từ đó.",
+      "theoryTitle": "Part 2 · Câu hỏi What kind of (Hỏi chủng loại)",
+      "theoryFormula": "What kind of + N? → Cụm danh từ chỉ loại cụ thể (whole wheat bread)",
+      "vocabItems": [
+        {
+          "word": "bakery",
+          "phonetic": "/ˈbeɪkəri/",
+          "meaning": "tiệm bánh mì, tiệm bánh ngọt",
+          "type": "noun"
+        },
+        {
+          "word": "whole wheat",
+          "phonetic": "/ˌhoʊl ˈwiːt/",
+          "meaning": "lúa mì nguyên cám",
+          "type": "noun"
+        }
+      ]
+    },
+    "12": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi Why (Tại sao) hỏi nguyên nhân xe tải giao hàng đến muộn hôm nay, và phương án B giải thích trực tiếp bằng Because do kẹt xe nặng trên đường Main.",
+      "translationVi": "Câu hỏi: Tại sao xe tải giao hàng hôm nay đến muộn vậy? · (A) Tên tài xế là Paul. · (B) Bởi vì đường Main bị kẹt xe nặng. · (C) Vâng, các thùng hàng ở phía sau.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời tên người (Who); loại (C) vì bắt đầu bằng Yes (sai quy tắc câu hỏi Wh-) và chỉ nói vị trí thùng hàng.",
+      "evidenceQuote": "Because there was heavy traffic on Main Street.",
+      "trapNoteVi": "Câu hỏi Why rất dễ ghi điểm ở mức 450–550 khi đáp án mở đầu bằng Because hoặc Due to để nêu lý do trực tiếp.",
+      "theoryTitle": "Part 2 · Câu hỏi Why (Hỏi lý do)",
+      "theoryFormula": "Why + ...? → Because + mệnh đề / Due to + danh từ / To + V",
+      "vocabItems": [
+        {
+          "word": "delivery truck",
+          "phonetic": "/dɪˈlɪvəri trʌk/",
+          "meaning": "xe tải giao hàng",
+          "type": "noun"
+        },
+        {
+          "word": "heavy traffic",
+          "phonetic": "/ˈhevi ˈtræfɪk/",
+          "meaning": "giao thông đông đúc, kẹt xe",
+          "type": "noun"
+        }
+      ]
+    },
+    "13": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì đây là câu hỏi lựa chọn có từ or (nóng hay đá), và phương án A chọn trực tiếp cà phê đá kèm thêm một chút sữa.",
+      "translationVi": "Câu hỏi: Bạn muốn uống cà phê nóng hay cà phê đá? · (A) Cho tôi cà phê đá với một ít sữa nhé. · (B) Vâng, tôi thích quán cà phê đó. · (C) Khoảng buổi trưa là được.",
+      "distractorAnalysisVi": "Loại (B) vì câu hỏi lựa chọn A or B không bao giờ trả lời Yes/No, đồng thời có bẫy lặp từ like và coffee/cafe; loại (C) vì trả lời giờ giấc.",
+      "evidenceQuote": "Iced, please, with a little milk.",
+      "trapNoteVi": "Luôn nhớ quy tắc vàng cho câu hỏi lựa chọn (A or B): tuyệt đối loại ngay các đáp án mở đầu bằng Yes hoặc No!",
+      "theoryTitle": "Part 2 · Câu hỏi lựa chọn (Choice Question)",
+      "theoryFormula": "Would you like X or Y? → Chọn X / Chọn Y / Either / Neither (KHÔNG dùng Yes/No)",
+      "vocabItems": [
+        {
+          "word": "iced",
+          "phonetic": "/aɪst/",
+          "meaning": "ướp lạnh, có đá",
+          "type": "adj"
+        },
+        {
+          "word": "cafe",
+          "phonetic": "/kæˈfeɪ/",
+          "meaning": "quán cà phê",
+          "type": "noun"
+        }
+      ]
+    },
+    "14": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi Yes/No mở đầu bằng Did hỏi thợ sửa ống nước đã sửa xong bồn rửa bếp chưa, và phương án B xác nhận trực tiếp là anh ấy đã làm xong khoảng một tiếng trước.",
+      "translationVi": "Câu hỏi: Thợ sửa ống nước đã sửa xong bồn rửa nhà bếp chưa? · (A) Trong tủ ở tầng hầm. · (B) Rồi, anh ấy làm xong khoảng một tiếng trước. · (C) Một chiếc vòi nước màu bạc mới.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nói nơi chốn không liên quan; loại (C) vì chỉ nhắc đến đồ vật vòi nước (bẫy liên tưởng với bồn rửa sink) mà không trả lời đã sửa xong hay chưa.",
+      "evidenceQuote": "Yes, he finished about an hour ago.",
+      "trapNoteVi": "Từ faucet (vòi nước) ở câu (C) cùng chủ đề nhà bếp với sink (bồn rửa) để gây nhiễu. Hãy chú ý câu hỏi Did... yet? cần câu trả lời xác nhận đã hoàn thành chưa.",
+      "theoryTitle": "Part 2 · Câu hỏi Yes/No thì quá khứ đơn",
+      "theoryFormula": "Did + S + V (yet)? → Yes/No + thông tin xác nhận tiến độ",
+      "vocabItems": [
+        {
+          "word": "plumber",
+          "phonetic": "/ˈplʌmər/",
+          "meaning": "thợ sửa ống nước",
+          "type": "noun"
+        },
+        {
+          "word": "sink",
+          "phonetic": "/sɪŋk/",
+          "meaning": "bồn rửa bát, bồn rửa mặt",
+          "type": "noun"
+        }
+      ]
+    },
+    "15": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi How do you get to... hỏi phương tiện đi làm hàng ngày đến văn phòng, và phương án C trả lời trực tiếp là đi bằng tàu ngoại ô.",
+      "translationVi": "Câu hỏi: Hàng ngày bạn đi đến văn phòng bằng cách nào? · (A) Thường là vào chín giờ sáng. · (B) Đó là một văn phòng rất sáng sủa. · (C) Tôi đi bằng tàu đi làm hằng ngày.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian (When); loại (B) vì chỉ miêu tả văn phòng và dùng bẫy lặp lại từ office.",
+      "evidenceQuote": "I ride the commuter train.",
+      "trapNoteVi": "Cụm How do you get to + địa điểm luôn hỏi phương tiện đi lại (bus, train, drive, walk), đừng nhầm với câu hỏi giờ đến (When).",
+      "theoryTitle": "Part 2 · Câu hỏi How (Hỏi phương tiện di chuyển)",
+      "theoryFormula": "How do you get to + Place? → I take/ride/drive + phương tiện / By + phương tiện",
+      "vocabItems": [
+        {
+          "word": "commuter train",
+          "phonetic": "/kəˈmjuːtər treɪn/",
+          "meaning": "tàu chở người đi làm hằng ngày",
+          "type": "noun"
+        },
+        {
+          "word": "bright",
+          "phonetic": "/braɪt/",
+          "meaning": "sáng sủa, nhiều ánh sáng",
+          "type": "adj"
+        }
+      ]
+    },
+    "16": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi Who hỏi người đã đặt mua các hộp mực máy in dự phòng này, và phương án B nêu rõ tên người và phòng ban là ông Patel ở nhóm kế toán.",
+      "translationVi": "Câu hỏi: Ai đã đặt mua những hộp mực máy in thêm này vậy? · (A) Chúng ở cạnh máy photocopy. · (B) Ông Patel thuộc nhóm kế toán. · (C) Không, máy in vẫn hoạt động tốt.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời vị trí đặt đồ (Where); loại (C) vì dùng No cho câu hỏi Wh- và lặp từ printer để gây nhiễu.",
+      "evidenceQuote": "Mr. Patel from the accounting team.",
+      "trapNoteVi": "Câu (C) lặp lại từ printer từ câu hỏi nhưng lại trả lời bằng No. Luôn ghi nhớ câu hỏi Who/What/Where/When không bao giờ trả lời Yes/No.",
+      "theoryTitle": "Part 2 · Câu hỏi Who kèm tên và bộ phận",
+      "theoryFormula": "Who + V-ed + ...? → Tên riêng (Mr./Ms. ...) + phòng ban (from accounting)",
+      "vocabItems": [
+        {
+          "word": "cartridge",
+          "phonetic": "/ˈkɑːrtrɪdʒ/",
+          "meaning": "hộp mực máy in",
+          "type": "noun"
+        },
+        {
+          "word": "accounting",
+          "phonetic": "/əˈkaʊntɪŋ/",
+          "meaning": "bộ phận kế toán",
+          "type": "noun"
+        }
+      ]
+    },
+    "17": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi When hỏi thời gian cuộc hẹn khám nha sĩ, và phương án A đưa ra trực tiếp thứ và giờ cụ thể là thứ Năm tuần này lúc 2 giờ 30.",
+      "translationVi": "Câu hỏi: Lịch hẹn khám nha sĩ của bạn được xếp vào khi nào? · (A) Thứ Năm tuần này lúc hai giờ rưỡi. · (B) Bác sĩ Miller rất tốt bụng. · (C) Trên đại lộ Oak.",
+      "distractorAnalysisVi": "Loại (B) vì nhắc đến tên bác sĩ (nhiễu từ vựng liên quan tới dentist); loại (C) vì trả lời tên đường/địa điểm (Where).",
+      "evidenceQuote": "This Thursday at two-thirty.",
+      "trapNoteVi": "Phương án (B) dùng từ Dr. (bác sĩ) để đánh lừa liên tưởng với dentist (nha sĩ), nhưng câu hỏi là When nên chỉ chọn thời gian.",
+      "theoryTitle": "Part 2 · Câu hỏi When về lịch hẹn",
+      "theoryFormula": "When is + appointment/meeting? → Thứ trong tuần + giờ cụ thể",
+      "vocabItems": [
+        {
+          "word": "dentist",
+          "phonetic": "/ˈdentɪst/",
+          "meaning": "nha sĩ",
+          "type": "noun"
+        },
+        {
+          "word": "appointment",
+          "phonetic": "/əˈpɔɪntmənt/",
+          "meaning": "cuộc hẹn, lịch hẹn",
+          "type": "noun"
+        }
+      ]
+    },
+    "18": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi Where hỏi vị trí cần đặt các kiện hàng khách trả lại, và phương án C hướng dẫn rõ nơi để là trên kệ cạnh cửa sau.",
+      "translationVi": "Câu hỏi: Tôi nên đặt những kiện hàng trả lại này ở đâu? · (A) Hãy trả lại trong vòng ba mươi ngày. · (B) Vì chiếc hộp bị hư hỏng. · (C) Cứ để chúng trên kệ cạnh cửa sau.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ return và nói về thời hạn; loại (B) vì trả lời lý do (Why) chứ không chỉ vị trí.",
+      "evidenceQuote": "Leave them on the shelf by the back door.",
+      "trapNoteVi": "Cẩn thận bẫy lặp từ: câu hỏi có returned thì (A) cố tình lặp lại Return để đánh lạc hướng. Câu hỏi Where phải chọn nơi chốn cụ thể như on the shelf.",
+      "theoryTitle": "Part 2 · Câu hỏi Where xin hướng dẫn vị trí",
+      "theoryFormula": "Where should I put...? → Put/Leave it/them + giới từ chỉ vị trí",
+      "vocabItems": [
+        {
+          "word": "package",
+          "phonetic": "/ˈpækɪdʒ/",
+          "meaning": "kiện hàng, bưu kiện",
+          "type": "noun"
+        },
+        {
+          "word": "damaged",
+          "phonetic": "/ˈdæmɪdʒd/",
+          "meaning": "bị hư hỏng, móp méo",
+          "type": "adj"
+        }
+      ]
+    },
+    "19": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi yêu cầu chọn một trong hai địa điểm họp (quán cà phê hay phòng họp B), và phương án B chọn phòng họp B kèm lý do yên tĩnh hơn.",
+      "translationVi": "Câu hỏi: Chúng ta nên gặp nhau ở quán cà phê hay ở Phòng họp B? · (A) Khoảng hai mươi phút. · (B) Hãy dùng Phòng họp B để yên tĩnh hơn. · (C) Vâng, tôi đã gặp anh ấy thứ Ba tuần trước.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời thời lượng (How long); loại (C) vì trả lời Yes cho câu hỏi lựa chọn và dùng bẫy từ cùng họ meet/met.",
+      "evidenceQuote": "Let's use Conference Room B so it's quieter.",
+      "trapNoteVi": "Đáp án đúng của câu hỏi lựa chọn thường chọn thẳng một trong hai vế và thêm một lý do ngắn gọn hợp logic như so it's quieter.",
+      "theoryTitle": "Part 2 · Câu hỏi lựa chọn địa điểm",
+      "theoryFormula": "Should we + V + Place A or Place B? → Let's use Place B (+ lý do)",
+      "vocabItems": [
+        {
+          "word": "conference room",
+          "phonetic": "/ˈkɒnfərəns ruːm/",
+          "meaning": "phòng họp, phòng hội nghị",
+          "type": "noun"
+        },
+        {
+          "word": "quiet",
+          "phonetic": "/ˈkwaɪət/",
+          "meaning": "yên tĩnh",
+          "type": "adj"
+        }
+      ]
+    },
+    "20": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi xin phép thanh toán tiền tạp hóa bằng thẻ tín dụng, và phương án A đồng ý ngay lập tức kèm hướng dẫn chạm thẻ lên màn hình.",
+      "translationVi": "Câu hỏi: Tôi có thể trả tiền đồ tạp hóa bằng thẻ tín dụng không? · (A) Tất nhiên rồi, bạn chỉ cần chạm thẻ vào màn hình. · (B) Táo có giá ba đô la một túi. · (C) Không, tôi đã mua đồ tạp hóa rồi.",
+      "distractorAnalysisVi": "Loại (B) vì chỉ báo giá trái cây không trả lời cách thanh toán; loại (C) vì lệch ngữ cảnh người mua-bán và lặp lại từ groceries.",
+      "evidenceQuote": "Of course, just tap your card on the screen.",
+      "trapNoteVi": "Trong câu hỏi Can I...?, đáp án đồng ý không nhất thiết phải dùng chữ Yes mà thường dùng Of course, Sure, hoặc Certainly rất tự nhiên.",
+      "theoryTitle": "Part 2 · Câu hỏi xin phép với Can I",
+      "theoryFormula": "Can I + V...? → Of course / Sure + hướng dẫn ngắn gọn",
+      "vocabItems": [
+        {
+          "word": "groceries",
+          "phonetic": "/ˈɡroʊsəriz/",
+          "meaning": "hàng tạp hóa, thực phẩm thiết yếu",
+          "type": "noun"
+        },
+        {
+          "word": "credit card",
+          "phonetic": "/ˈkredɪt kɑːrd/",
+          "meaning": "thẻ tín dụng",
+          "type": "noun"
+        }
+      ]
+    },
+    "21": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi đuôi (Tag Question) dùng để xác nhận giờ đóng cửa của tiệm bánh mới là 6 giờ tối, và phương án C xác nhận đúng kèm lưu ý ngoại lệ ngày thứ Bảy.",
+      "translationVi": "Câu hỏi: Tiệm bánh mới đóng cửa lúc sáu giờ tối phải không? · (A) Một tá bánh nướng xốp sô-cô-la. · (B) Ngay cạnh cửa hàng hoa. · (C) Đúng vậy, trừ các ngày thứ Bảy mở đến tám giờ.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nêu món bánh (bẫy liên tưởng bakery/muffins); loại (B) vì trả lời vị trí cửa hàng (Where) thay vì xác nhận giờ đóng cửa.",
+      "evidenceQuote": "Yes, except on Saturdays when it stays open until eight.",
+      "trapNoteVi": "Với câu hỏi đuôi (..., doesn't it?), hãy nghe ý chính ở vế đầu (đóng cửa lúc 6 giờ) để chọn câu xác nhận Yes/No hợp lý về giờ giấc.",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi xác nhận thông tin (Tag Question)",
+      "theoryFormula": "Mệnh đề khẳng định, doesn't it? → Yes/No + bổ sung chi tiết thực tế",
+      "vocabItems": [
+        {
+          "word": "except",
+          "phonetic": "/ɪkˈsept/",
+          "meaning": "ngoại trừ",
+          "type": "prep"
+        },
+        {
+          "word": "stay open",
+          "phonetic": "/steɪ ˈoʊpən/",
+          "meaning": "mở cửa, duy trì hoạt động",
+          "type": "phrase"
+        }
+      ]
+    },
+    "22": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi How long hỏi thời gian vận chuyển nhanh đến Chicago mất bao lâu, và phương án B trả lời trực tiếp là thường mất hai ngày làm việc.",
+      "translationVi": "Câu hỏi: Giao hàng nhanh đến Chicago mất bao lâu? · (A) Khoảng bốn ki-lô-gam. · (B) Thường mất hai ngày làm việc. · (C) Tại trung tâm vận chuyển ở trung tâm thành phố.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời cân nặng (How heavy); loại (C) vì trả lời địa điểm (Where) và cố tình lặp từ shipping.",
+      "evidenceQuote": "It usually takes two business days.",
+      "trapNoteVi": "Cụm business days (ngày làm việc, từ thứ Hai đến thứ Sáu) cực kỳ hay gặp trong các câu hỏi về giao hàng và dịch vụ bưu điện.",
+      "theoryTitle": "Part 2 · Câu hỏi How long (Hỏi thời lượng)",
+      "theoryFormula": "How long does ... take? → It takes + khoảng thời gian (days/hours/minutes)",
+      "vocabItems": [
+        {
+          "word": "express shipping",
+          "phonetic": "/ɪkˈspres ˈʃɪpɪŋ/",
+          "meaning": "dịch vụ giao hàng hỏa tốc, chuyển phát nhanh",
+          "type": "noun"
+        },
+        {
+          "word": "business day",
+          "phonetic": "/ˈbɪznəs deɪ/",
+          "meaning": "ngày làm việc hành chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "23": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì đây là kiểu trả lời gián tiếp rất tự nhiên trong giao tiếp: thay vì nói giờ cụ thể, người nghe trả lời rằng họ vẫn chưa nhận được tin từ tiệm sửa chữa.",
+      "translationVi": "Câu hỏi: Khi nào tiệm sửa chữa sẽ gọi báo về chiếc máy giặt của tôi? · (A) Tôi vẫn chưa nghe tin gì từ họ cả. · (B) Nó giặt quần áo rất nhanh. · (C) Gần cửa hàng dụng cụ kim khí.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ washing/washes và chỉ khen máy giặt; loại (C) vì trả lời vị trí địa điểm (Where) không ăn nhập với câu hỏi When.",
+      "evidenceQuote": "I haven't heard from them yet.",
+      "trapNoteVi": "Trong Part 2, các câu trả lời gián tiếp mang nghĩa chưa biết hoặc chưa có thông tin (I haven't heard yet, I'm not sure) có tỷ lệ đúng rất cao khi hai câu còn lại lạc đề.",
+      "theoryTitle": "Part 2 · Câu trả lời gián tiếp dạng chưa có thông tin",
+      "theoryFormula": "Wh-question → I haven't heard/checked yet / I'm not sure",
+      "vocabItems": [
+        {
+          "word": "repair shop",
+          "phonetic": "/rɪˈper ʃɒp/",
+          "meaning": "tiệm sửa chữa",
+          "type": "noun"
+        },
+        {
+          "word": "washing machine",
+          "phonetic": "/ˈwɒʃɪŋ məʃiːn/",
+          "meaning": "máy giặt",
+          "type": "noun"
+        }
+      ]
+    },
+    "24": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi phủ định Didn't you... hỏi người nghe có đặt bàn nhà hàng Ý chưa, và phương án C trả lời gián tiếp đính chính rằng thực ra Tom đã nhận sẽ gọi đặt bàn.",
+      "translationVi": "Câu hỏi: Không phải bạn đã đặt bàn ở nhà hàng Ý rồi sao? · (A) Món mì Ý ngon tuyệt vời. · (B) Vâng, chiếc bàn làm bằng gỗ. · (C) Thực ra, Tom nói anh ấy sẽ gọi cho họ.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ khen món ăn (liên tưởng tới Italian restaurant); loại (B) vì dùng bẫy đa nghĩa của từ table (đặt bàn ăn ≠ cái bàn gỗ).",
+      "evidenceQuote": "Actually, Tom said he would call them.",
+      "trapNoteVi": "Bẫy từ đa nghĩa rất hay ở (B): book a table là đặt chỗ ở nhà hàng, không phải hỏi chất liệu chiếc bàn (made of wood). Từ Actually thường mở đầu đáp án đúng cho câu hỏi phủ định.",
+      "theoryTitle": "Part 2 · Câu hỏi phủ định (Negative Question)",
+      "theoryFormula": "Didn't you / Isn't it...? → Actually, ... (đính chính thông tin nhẹ nhàng)",
+      "vocabItems": [
+        {
+          "word": "book a table",
+          "phonetic": "/bʊk ə ˈteɪbl/",
+          "meaning": "đặt bàn tại nhà hàng",
+          "type": "phrase"
+        },
+        {
+          "word": "actually",
+          "phonetic": "/ˈæktʃuəli/",
+          "meaning": "thực ra, thực tế là",
+          "type": "adv"
+        }
+      ]
+    },
+    "25": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người trả lời không giữ chìa khóa nên hướng dẫn gián tiếp người hỏi sang hỏi Hannah ở quầy lễ tân để lấy chìa khóa tủ văn phòng phẩm.",
+      "translationVi": "Câu hỏi: Bạn đã để chìa khóa tủ văn phòng phẩm ở đâu vậy? · (A) Chúng ta cần thêm bút mực xanh. · (B) Hãy hỏi Hannah ở quầy lễ tân ấy. · (C) Chiếc tủ nằm ở bên trái.",
+      "distractorAnalysisVi": "Loại (A) vì lạc đề sang việc mua thêm bút; loại (C) vì chỉ vị trí của cái tủ (the closet) thay vì vị trí của chùm chìa khóa (the keys) mà người hỏi đang tìm.",
+      "evidenceQuote": "Ask Hannah at the reception desk.",
+      "trapNoteVi": "Cẩn thận bẫy ở (C): câu hỏi hỏi Where... the keys (chìa khóa ở đâu), còn (C) lại chỉ vị trí cái tủ. Đáp án chuyển sang hỏi người khác (Ask + tên) là kiểu gián tiếp cực phổ biến.",
+      "theoryTitle": "Part 2 · Câu trả lời gián tiếp chỉ sang người khác",
+      "theoryFormula": "Where/Who/When...? → Ask + [Tên người] / Check with + [Phòng ban]",
+      "vocabItems": [
+        {
+          "word": "supply closet",
+          "phonetic": "/səˈplaɪ ˈklɒzɪt/",
+          "meaning": "tủ đựng đồ dùng văn phòng phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "reception desk",
+          "phonetic": "/rɪˈsepʃn desk/",
+          "meaning": "quầy tiếp tân",
+          "type": "noun"
+        }
+      ]
+    },
+    "26": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người nói nêu một vấn đề (không tìm thấy hóa đơn mua áo khoác), và nhân viên cửa hàng đưa ra giải pháp ngay lập tức là tra cứu đơn hàng bằng số điện thoại.",
+      "translationVi": "Câu trần thuật: Tôi không tìm thấy hóa đơn cho chiếc áo khoác mùa đông này. · (A) Chúng tôi có thể tra cứu đơn hàng bằng số điện thoại của bạn. · (B) Thời tiết bên ngoài đang lạnh. · (C) Vâng, chiếc áo khoác mặc rất vừa vặn.",
+      "distractorAnalysisVi": "Loại (B) vì chỉ liên tưởng từ winter (mùa đông) sang cold (lạnh); loại (C) vì lặp từ coat nhưng không giải quyết chuyện mất hóa đơn.",
+      "evidenceQuote": "We can look up your order with your phone number.",
+      "trapNoteVi": "Với câu trần thuật nêu rắc rối (Statement), đáp án đúng thường là một lời đề nghị giúp đỡ hoặc giải pháp thực tế chứ không lặp lại từ khóa trong đề.",
+      "theoryTitle": "Part 2 · Câu trần thuật nêu vấn đề (Statement)",
+      "theoryFormula": "I can't find / There is a problem... → Giải pháp hỗ trợ thực tế (We can look up...)",
+      "vocabItems": [
+        {
+          "word": "receipt",
+          "phonetic": "/rɪˈsiːt/",
+          "meaning": "hóa đơn, biên lai mua hàng",
+          "type": "noun"
+        },
+        {
+          "word": "look up",
+          "phonetic": "/lʊk ʌp/",
+          "meaning": "tra cứu thông tin",
+          "type": "phrase"
+        }
+      ]
+    },
+    "27": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thay vì nói thẳng No, người nghe trả lời gián tiếp rằng họ vẫn cần kiểm tra lại những con số cuối cùng, tức là báo cáo bán hàng tháng vẫn chưa hoàn tất hẳn.",
+      "translationVi": "Câu hỏi: Bạn đã làm xong báo cáo doanh số tháng rồi phải không? · (A) Doanh số đã tăng vào mùa hè năm ngoái. · (B) Tôi vẫn cần kiểm tra các con số cuối cùng. · (C) Trên bàn làm việc của người quản lý.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ sales nhưng kể chuyện mùa hè năm ngoái, sai thời điểm; loại (C) vì trả lời địa điểm (Where) không phù hợp câu hỏi xác nhận tiến độ.",
+      "evidenceQuote": "I still need to check the final numbers.",
+      "trapNoteVi": "Câu hỏi đuôi không bắt buộc có chữ Yes/No ở đầu câu trả lời. Cụm I still need to... ngầm báo việc vẫn đang làm dở.",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi trả lời gián tiếp về tiến độ",
+      "theoryFormula": "You finished X, didn't you? → I still need to... / Almost done",
+      "vocabItems": [
+        {
+          "word": "monthly",
+          "phonetic": "/ˈmʌnθli/",
+          "meaning": "hàng tháng",
+          "type": "adj"
+        },
+        {
+          "word": "sales report",
+          "phonetic": "/seɪlz rɪˈpɔːrt/",
+          "meaning": "báo cáo doanh số bán hàng",
+          "type": "noun"
+        }
+      ]
+    },
+    "28": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì khách hỏi xem quanh khách sạn có hiệu thuốc nào mở cửa muộn không, và người nghe đáp lại lịch sự bằng hành động tra cứu bản đồ khu vực giúp khách.",
+      "translationVi": "Câu hỏi: Có hiệu thuốc nào mở cửa muộn gần khách sạn không? · (A) Phòng của tôi ở tầng năm. · (B) Trong ba đêm bắt đầu từ thứ Sáu. · (C) Để tôi kiểm tra bản đồ khu vực xung quanh giúp bạn nhé.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nói vị trí phòng ngủ (liên tưởng với hotel); loại (B) vì nói số đêm lưu trú không liên quan đến hiệu thuốc.",
+      "evidenceQuote": "Let me check the neighborhood map for you.",
+      "trapNoteVi": "Mẫu câu Let me check... for you (Để tôi kiểm tra giúp bạn) là câu trả lời gián tiếp cực kỳ phổ biến trong các tình huống dịch vụ khách sạn và văn phòng.",
+      "theoryTitle": "Part 2 · Câu trả lời gián tiếp đề nghị kiểm tra giúp",
+      "theoryFormula": "Is there...? → Let me check... for you / I'll look it up",
+      "vocabItems": [
+        {
+          "word": "pharmacy",
+          "phonetic": "/ˈfɑːrməsi/",
+          "meaning": "hiệu thuốc, nhà thuốc",
+          "type": "noun"
+        },
+        {
+          "word": "neighborhood",
+          "phonetic": "/ˈneɪbərhʊd/",
+          "meaning": "khu vực lân cận, khu phố",
+          "type": "noun"
+        }
+      ]
+    },
+    "29": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi phủ định hỏi lớp yoga có phải sắp bắt đầu sau mười phút nữa không, và phương án A cập nhật thông tin mới rằng lớp đã được dời sang bảy giờ tối nay.",
+      "translationVi": "Câu hỏi: Không phải lớp yoga sẽ bắt đầu sau mười phút nữa sao? · (A) Lớp đã được dời sang bảy giờ tối nay rồi. · (B) Vâng, tôi đã mua một tấm thảm yoga mới. · (C) Mười đô la mỗi buổi học.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ yoga nhưng nói sang chuyện mua thảm tập; loại (C) vì dùng bẫy lặp số ten (ten minutes ≠ ten dollars) và nói về học phí.",
+      "evidenceQuote": "It was moved to seven o'clock tonight.",
+      "trapNoteVi": "Cẩn thận bẫy lặp con số ở (C): câu hỏi có ten minutes (mười phút), phương án sai cố tình nhắc Ten dollars (mười đô la). Hãy nghe kỹ đơn vị đi kèm.",
+      "theoryTitle": "Part 2 · Câu hỏi phủ định cập nhật thay đổi lịch",
+      "theoryFormula": "Isn't + sự kiện + starting...? → It was moved / rescheduled to + giờ mới",
+      "vocabItems": [
+        {
+          "word": "yoga mat",
+          "phonetic": "/ˈjoʊɡə mæt/",
+          "meaning": "thảm tập yoga",
+          "type": "noun"
+        },
+        {
+          "word": "move",
+          "phonetic": "/muːv/",
+          "meaning": "dời lịch, chuyển sang giờ khác",
+          "type": "verb"
+        }
+      ]
+    },
+    "30": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì thay vì đọc tên một người cụ thể, người trả lời hướng dẫn gián tiếp người hỏi xem bảng lịch phân công tài xế dán trên tường để biết ai đi đón khách.",
+      "translationVi": "Câu hỏi: Ai sẽ đi đón vị khách hàng từ sân bay vậy? · (A) Chuyến bay hạ cánh ở Nhà ga số Hai. · (B) Bằng taxi hoặc xe buýt trung chuyển. · (C) Hãy kiểm tra lịch phân công tài xế trên tường ấy.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nói nhà ga hạ cánh (liên tưởng với airport); loại (B) vì trả lời phương tiện đi lại (How), không giúp xác định ai là người đón.",
+      "evidenceQuote": "Check the driver schedule on the wall.",
+      "trapNoteVi": "Khi câu hỏi Who không có phương án nào chứa tên người, hãy chọn ngay câu chỉ nơi tra cứu thông tin như Check the schedule hoặc Ask the manager.",
+      "theoryTitle": "Part 2 · Câu hỏi Who trả lời gián tiếp bằng nguồn tra cứu",
+      "theoryFormula": "Who is going to...? → Check the schedule / list / e-mail",
+      "vocabItems": [
+        {
+          "word": "pick up",
+          "phonetic": "/pɪk ʌp/",
+          "meaning": "đến đón ai đó bằng xe",
+          "type": "phrase"
+        },
+        {
+          "word": "schedule",
+          "phonetic": "/ˈskedʒuːl/",
+          "meaning": "lịch trình, bảng phân công",
+          "type": "noun"
+        }
+      ]
+    },
+    "31": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người nói phàn nàn máy điều hòa phòng họp tỏa ra hơi ấm (có dấu hiệu hỏng), nên phản hồi hợp lý nhất là gọi ngay bộ phận bảo trì tòa nhà đến kiểm tra.",
+      "translationVi": "Câu trần thuật: Máy điều hòa trong phòng họp có vẻ rất ấm. · (A) Cuộc họp bắt đầu lúc mười giờ. · (B) Tôi sẽ gọi bộ phận bảo trì tòa nhà ngay lập tức. · (C) Vâng, tôi đã mặc một chiếc áo len ấm.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ meeting nhưng chỉ báo giờ họp; loại (C) vì lặp từ warm nhưng nói về áo len đang mặc, hoàn toàn lạc đề.",
+      "evidenceQuote": "I'll call building maintenance right away.",
+      "trapNoteVi": "Câu trần thuật phàn nàn về thiết bị văn phòng (máy lạnh, máy in, đèn) luôn đi kèm đáp án gọi kỹ thuật hoặc bảo trì (call maintenance / report it).",
+      "theoryTitle": "Part 2 · Câu trần thuật phàn nàn sự cố văn phòng",
+      "theoryFormula": "[Thiết bị] feels warm / isn't working → I'll call maintenance / IT right away",
+      "vocabItems": [
+        {
+          "word": "air conditioner",
+          "phonetic": "/ˈer kəndɪʃənər/",
+          "meaning": "máy điều hòa nhiệt độ",
+          "type": "noun"
+        },
+        {
+          "word": "maintenance",
+          "phonetic": "/ˈmeɪntənəns/",
+          "meaning": "bộ phận bảo trì, sửa chữa",
+          "type": "noun"
+        }
+      ]
+    },
+    "32": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người phụ nữ muốn gửi hộp quà sang Canada và nhân viên hướng dẫn đặt kiện hàng lên cân, chọn gói chuyển phát nhanh cùng tờ khai hải quan tại bưu điện.",
+      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (A) Tại cửa hàng quà tặng · (B) Tại công ty du lịch · (C) Tại cổng sân bay · (D) Tại một bưu điện",
+      "distractorAnalysisVi": "Loại (A) vì cô ấy đã mang sẵn hộp quà đến để gửi chứ không đi mua; loại (B) và (C) vì từ Canada là nơi nhận bưu kiện, không phải chuyến bay hay tour du lịch.",
+      "evidenceQuote": "I would like to mail this box to my sister in Canada.",
+      "trapNoteVi": "Đừng nghe thấy tên quốc gia Canada rồi vội chọn công ty du lịch hay sân bay. Cụm từ mail this box và express mail chỉ rõ bối cảnh bưu điện.",
+      "theoryTitle": "Part 3 · Câu hỏi xác định địa điểm (Where)",
+      "theoryFormula": "Nghe cụm từ khóa bối cảnh: mail this box + scale + express mail → post office",
+      "vocabItems": [
+        {
+          "word": "scale",
+          "phonetic": "/skeɪl/",
+          "meaning": "cái cân hàng hóa",
+          "type": "noun"
+        },
+        {
+          "word": "customs form",
+          "phonetic": "/ˈkʌstəmz fɔːrm/",
+          "meaning": "tờ khai hải quan",
+          "type": "noun"
+        }
+      ]
+    },
+    "33": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người phụ nữ nói sinh nhật của em gái cô vào thứ Sáu tuần này nên cô cần kiện hàng đến nhanh và quyết định chọn chuyển phát nhanh.",
+      "translationVi": "Tại sao người phụ nữ chọn dịch vụ chuyển phát nhanh? · (A) Món quà cần đến trước thứ Sáu. · (B) Nó rẻ hơn giao hàng tiêu chuẩn. · (C) Cô ấy muốn thùng các-tông miễn phí. · (D) Giao hàng tiêu chuẩn không có trong tuần này.",
+      "distractorAnalysisVi": "Loại (B) vì chuyển phát nhanh đắt hơn ($32 so với $18); loại (C) và (D) không hề được nhắc đến trong cuộc nói chuyện.",
+      "evidenceQuote": "Her birthday is this Friday, so I need it to arrive quickly.",
+      "trapNoteVi": "Câu hỏi Why thường được giải thích trực tiếp bằng từ nối so hoặc because ngay trước quyết định của nhân vật.",
+      "theoryTitle": "Part 3 · Câu hỏi lý do (Why)",
+      "theoryFormula": "Lý do (birthday is this Friday) + so + Quyết định (go with express mail)",
+      "vocabItems": [
+        {
+          "word": "arrive",
+          "phonetic": "/əˈraɪv/",
+          "meaning": "đến nơi, tới địa điểm",
+          "type": "verb"
+        },
+        {
+          "word": "standard",
+          "phonetic": "/ˈstændərd/",
+          "meaning": "tiêu chuẩn, thông thường",
+          "type": "adj"
+        }
+      ]
+    },
+    "34": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ở lượt lời cuối, nhân viên yêu cầu người phụ nữ điền vào tờ khai hải quan ngắn gồm tên của cô, địa chỉ người nhận và đồ vật bên trong hộp.",
+      "translationVi": "Người đàn ông yêu cầu người phụ nữ làm gì? · (A) Xuất trình hộ chiếu · (B) Chỉ thanh toán bằng tiền mặt · (C) Điền vào tờ khai hải quan · (D) Gói lại chiếc hộp",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì nhân viên không hề yêu cầu hộ chiếu, tiền mặt hay việc gói lại thùng hàng.",
+      "evidenceQuote": "Please fill out this short customs form with your name, her address, and what is inside the box.",
+      "trapNoteVi": "Chú ý cặp từ đồng nghĩa cực hay gặp trong TOEIC: fill out (trong bài nghe) được diễn đạt lại thành complete (trong đáp án).",
+      "theoryTitle": "Part 3 · Paraphrase động từ cơ bản (fill out = complete)",
+      "theoryFormula": "Audio: fill out a form ↔ Đáp án: complete a form",
+      "vocabItems": [
+        {
+          "word": "fill out",
+          "phonetic": "/fɪl aʊt/",
+          "meaning": "điền thông tin vào biểu mẫu",
+          "type": "phrase"
+        },
+        {
+          "word": "inside",
+          "phonetic": "/ɪnˈsaɪd/",
+          "meaning": "ở bên trong",
+          "type": "prep"
+        }
+      ]
+    },
+    "35": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người đàn ông gọi đến dịch vụ sửa chữa CoolAir để báo chiếc máy điều hòa phòng khách đang thổi gió nóng và phát ra tiếng ồn lớn.",
+      "translationVi": "Tại sao người đàn ông gọi cho CoolAir Home Repair? · (A) Để mua một chiếc quạt phòng khách mới · (B) Để báo một chiếc máy điều hòa bị hỏng · (C) Để hủy lịch hẹn sửa chữa · (D) Để hỏi về vị trí tuyển dụng",
+      "distractorAnalysisVi": "Loại (A) vì anh ấy muốn sửa máy lạnh chứ không mua quạt; loại (C) vì anh ấy đặt lịch mới chứ không hủy; loại (D) sai hoàn toàn bối cảnh khách hàng.",
+      "evidenceQuote": "My living room air conditioner is blowing warm air and making a loud noise.",
+      "trapNoteVi": "Trong Part 3, câu hỏi mục đích cuộc gọi (Why is... calling?) luôn có đáp án ngay trong 1–2 câu đầu tiên của bài nghe.",
+      "theoryTitle": "Part 3 · Câu hỏi mục đích cuộc gọi",
+      "theoryFormula": "Lắng nghe ngay câu mở đầu sau lời chào để bắt vấn đề chính",
+      "vocabItems": [
+        {
+          "word": "technician",
+          "phonetic": "/tekˈnɪʃn/",
+          "meaning": "kỹ thuật viên, thợ sửa chữa",
+          "type": "noun"
+        },
+        {
+          "word": "loud",
+          "phonetic": "/laʊd/",
+          "meaning": "to, ồn ào",
+          "type": "adj"
+        }
+      ]
+    },
+    "36": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì nhân viên đưa ra hai khung giờ ngày mai là 9 giờ sáng hoặc 2 giờ chiều, và người đàn ông bận họp buổi sáng nên chốt lịch 2 giờ chiều ngày mai.",
+      "translationVi": "Khi nào kỹ thuật viên sẽ đến nhà người đàn ông? · (A) Chiều nay lúc 2 giờ · (B) Ngày mai lúc 9 giờ sáng · (C) Tối nay lúc 6 giờ · (D) Ngày mai lúc 2 giờ chiều",
+      "distractorAnalysisVi": "Loại (A) vì nhầm ngày (chiều nay thay vì ngày mai); loại (B) vì 9 giờ sáng là giờ anh ấy bận họp; loại (C) không được nhắc tới.",
+      "evidenceQuote": "Great, I have booked you for two P.M. tomorrow.",
+      "trapNoteVi": "Khi hội thoại nhắc đến hai mốc giờ (9 A.M. và 2 P.M.), đừng vội chọn mốc giờ đầu tiên mà phải nghe câu chốt cuối cùng.",
+      "theoryTitle": "Part 3 · Nghe kỹ mốc thời gian chốt cuối",
+      "theoryFormula": "Bỏ qua lựa chọn bị từ chối (9 A.M. - busy) → chọn giờ được xác nhận (2 P.M. tomorrow)",
+      "vocabItems": [
+        {
+          "word": "book",
+          "phonetic": "/bʊk/",
+          "meaning": "đặt lịch hẹn, đặt chỗ",
+          "type": "verb"
+        },
+        {
+          "word": "important",
+          "phonetic": "/ɪmˈpɔːrtnt/",
+          "meaning": "quan trọng",
+          "type": "adj"
+        }
+      ]
+    },
+    "37": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ở câu cuối, nhân viên nữ nói cô ấy sẽ gửi một tin nhắn văn bản chứa thông tin đặt lịch và mức phí kiểm tra 40 đô la cho khách.",
+      "translationVi": "Người phụ nữ sẽ gửi gì cho người đàn ông? · (A) Một tin nhắn văn bản kèm thông tin đặt lịch · (B) Hóa đơn giấy qua bưu điện · (C) Bản đồ đến tiệm sửa chữa · (D) Phiếu giảm giá linh kiện",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì cô ấy chỉ nhắc đến việc nhắn tin điện thoại xác nhận lịch hẹn và phí kiểm tra, không gửi thư giấy, bản đồ hay phiếu giảm giá.",
+      "evidenceQuote": "I will send you a text message with the booking details and our forty-dollar inspection fee.",
+      "trapNoteVi": "Câu hỏi thứ ba của đoạn Part 3 thường rơi vào hành động tiếp theo (will send / will do next) nằm ở lượt thoại cuối cùng.",
+      "theoryTitle": "Part 3 · Câu hỏi hành động tiếp theo (will do)",
+      "theoryFormula": "Tập trung vào thì tương lai đơn (I will + V) ở câu cuối hội thoại",
+      "vocabItems": [
+        {
+          "word": "text message",
+          "phonetic": "/tekst ˈmesɪdʒ/",
+          "meaning": "tin nhắn điện thoại",
+          "type": "noun"
+        },
+        {
+          "word": "inspection fee",
+          "phonetic": "/ɪnˈspekʃn fiː/",
+          "meaning": "phí kiểm tra kỹ thuật",
+          "type": "noun"
+        }
+      ]
+    },
+    "38": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ngay câu đầu tiên, người phụ nữ nói cô muốn đặt một chiếc bánh vị dâu cho bữa tiệc sinh nhật của đồng nghiệp tại văn phòng.",
+      "translationVi": "Tại sao người phụ nữ lại đặt bánh? · (A) Cho buổi khai trương cửa hàng · (B) Cho đám cưới gia đình · (C) Cho sinh nhật của một đồng nghiệp · (D) Cho bữa tối với khách hàng",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nghe nêu rõ mục đích là coworker's birthday party, không phải lễ khai trương, đám cưới hay tiếp khách.",
+      "evidenceQuote": "Hi, I'd like to order a strawberry cake for my coworker's birthday party.",
+      "trapNoteVi": "Từ coworker (đồng nghiệp) là từ khóa rất phổ biến trong các đề TOEIC mức 450–550, đôi khi được đổi thành colleague.",
+      "theoryTitle": "Part 3 · Xác định dịp sự kiện (Occasion)",
+      "theoryFormula": "order X + for + [sự kiện] (birthday party / retirement / meeting)",
+      "vocabItems": [
+        {
+          "word": "coworker",
+          "phonetic": "/ˌkoʊˈwɜːrkər/",
+          "meaning": "đồng nghiệp",
+          "type": "noun"
+        },
+        {
+          "word": "recommend",
+          "phonetic": "/ˌrekəˈmend/",
+          "meaning": "gợi ý, đề xuất",
+          "type": "verb"
+        }
+      ]
+    },
+    "39": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người bán bánh hỏi khách có muốn tiệm viết một lời chúc ngắn lên mặt bánh miễn phí không (for free = at no extra cost).",
+      "translationVi": "Dịch vụ nào được cung cấp mà không mất thêm phí? · (A) Giao hàng tận văn phòng · (B) Viết lời chúc lên mặt bánh · (C) Tặng thêm nến và đĩa · (D) Nâng cấp lên hộp lớn hơn",
+      "distractorAnalysisVi": "Loại (A) vì cô ấy tự đến lấy bánh vào thứ Năm; loại (C) và (D) hoàn toàn không được nhắc đến trong lời thoại.",
+      "evidenceQuote": "Would you like us to write a short message on top for free?",
+      "trapNoteVi": "Nhớ cụm từ đồng nghĩa kinh điển trong TOEIC: for free = at no extra cost = complimentary (miễn phí).",
+      "theoryTitle": "Part 3 · Paraphrase cụm từ miễn phí",
+      "theoryFormula": "Audio: for free ↔ Đáp án: at no extra cost / free of charge",
+      "vocabItems": [
+        {
+          "word": "for free",
+          "phonetic": "/fɔːr friː/",
+          "meaning": "miễn phí, không mất tiền",
+          "type": "phrase"
+        },
+        {
+          "word": "message",
+          "phonetic": "/ˈmesɪdʒ/",
+          "meaning": "lời nhắn, lời chúc",
+          "type": "noun"
+        }
+      ]
+    },
+    "40": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì khi nhân viên hỏi giờ lấy bánh, người phụ nữ trả lời rõ cô sẽ ghé qua vào chiều thứ Năm khoảng ba giờ.",
+      "translationVi": "Khi nào người phụ nữ sẽ đến lấy bánh? · (A) Sáng thứ Ba · (B) Trưa thứ Tư · (C) Tối thứ Sáu · (D) Chiều thứ Năm",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều sai thứ trong tuần so với thông tin Thursday afternoon ở câu cuối.",
+      "evidenceQuote": "I'll come by on Thursday afternoon around three o'clock.",
+      "trapNoteVi": "Cụm come by (ghé qua) đồng nghĩa với pick up / visit trong ngữ cảnh đến cửa hàng lấy đồ đã đặt.",
+      "theoryTitle": "Part 3 · Bắt chính xác thứ và buổi trong ngày",
+      "theoryFormula": "come by / pick up + on + Thứ + buổi (Thursday afternoon)",
+      "vocabItems": [
+        {
+          "word": "come by",
+          "phonetic": "/kʌm baɪ/",
+          "meaning": "ghé qua, tạt qua",
+          "type": "phrase"
+        },
+        {
+          "word": "pick up",
+          "phonetic": "/pɪk ʌp/",
+          "meaning": "đến lấy hàng đã đặt",
+          "type": "phrase"
+        }
+      ]
+    },
+    "41": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người đàn ông giới thiệu mình vừa chuyển đến khu phố này và muốn đăng ký tham gia trung tâm thể dục (join your fitness center = sign up for a gym membership).",
+      "translationVi": "Tại sao người đàn ông đến trung tâm thể dục? · (A) Để đăng ký thẻ thành viên phòng gym · (B) Để ứng tuyển vị trí huấn luyện viên · (C) Để sửa máy tập thể dục · (D) Để lấy túi đồ tập bị quên",
+      "distractorAnalysisVi": "Loại (B) vì personal trainer là ưu đãi tặng kèm cho hội viên mới; loại (C) vì exercise machines là phần giới thiệu gói Basic; loại (D) không được nhắc tới.",
+      "evidenceQuote": "Hello, I just moved to this neighborhood and I want to join your fitness center.",
+      "trapNoteVi": "Để ý cách đổi từ: join your fitness center trong bài nghe được viết lại thành sign up for a gym membership trong đáp án A.",
+      "theoryTitle": "Part 3 · Nhận diện động từ đồng nghĩa đăng ký",
+      "theoryFormula": "join a fitness center ↔ sign up for a gym membership",
+      "vocabItems": [
+        {
+          "word": "fitness center",
+          "phonetic": "/ˈfɪtnəs ˈsentər/",
+          "meaning": "trung tâm thể dục thể hình",
+          "type": "noun"
+        },
+        {
+          "word": "monthly plan",
+          "phonetic": "/ˈmʌnθli plæn/",
+          "meaning": "gói dịch vụ theo tháng",
+          "type": "noun"
+        }
+      ]
+    },
+    "42": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì nhân viên vừa giải thích chỉ có gói Full ($50) mới bao gồm hồ bơi; khi người đàn ông nói mình bơi gần như mỗi sáng, hàm ý của anh là muốn chọn gói Full.",
+      "translationVi": "Người đàn ông có ý gì khi nói \"Tôi bơi gần như mỗi sáng trước giờ làm\"? · (A) Anh ấy muốn hủy các lớp học buổi sáng. · (B) Anh ấy đến văn phòng muộn mỗi ngày. · (C) Anh ấy thích tập thể dục ngoài trời. · (D) Anh ấy muốn chọn gói thành viên Đầy đủ (Full).",
+      "distractorAnalysisVi": "Loại (A) vì anh ấy mới đăng ký chưa có lớp nào để hủy; loại (B) và (C) suy diễn sai hoàn toàn so với lời nhân viên chốt lại ở câu tiếp theo.",
+      "evidenceQuote": "Then the Full plan is definitely right for you.",
+      "trapNoteVi": "Mẹo làm câu hỏi Implied Meaning (hàm ý): luôn nghe cả câu TRƯỚC (giới thiệu gói Full có hồ bơi) và câu SAU (nhân viên chốt gói Full) để hiểu đúng ý người nói.",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning cơ bản)",
+      "theoryFormula": "Câu trước (nêu điều kiện) + Câu trích dẫn + Câu sau (xác nhận quyết định) → Hàm ý",
+      "vocabItems": [
+        {
+          "word": "include",
+          "phonetic": "/ɪnˈkluːd/",
+          "meaning": "bao gồm",
+          "type": "verb"
+        },
+        {
+          "word": "definitely",
+          "phonetic": "/ˈdefɪnətli/",
+          "meaning": "chắc chắn, rõ ràng là",
+          "type": "adv"
+        }
+      ]
+    },
+    "43": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì ở lượt thoại cuối, nhân viên thông báo mọi hội viên mới đều được tặng một buổi tập miễn phí cùng huấn luyện viên cá nhân.",
+      "translationVi": "Tất cả hội viên mới nhận được quyền lợi tặng thêm nào? · (A) Một bình nước miễn phí · (B) Một buổi tập miễn phí với huấn luyện viên cá nhân · (C) Hai tuần gửi xe miễn phí · (D) Giảm năm mươi phần trăm tháng đầu tiên",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nghe không nhắc tới bình nước, bãi gửi xe hay mức giảm 50% (con số 50 trong bài là $50 giá gói Full).",
+      "evidenceQuote": "Here is the sign-up form, and every new member also gets one free session with a personal trainer.",
+      "trapNoteVi": "Cẩn thận bẫy con số ở (D): bài nghe có số fifty dollars (giá gói Full $50), không phải fifty percent discount (giảm 50%).",
+      "theoryTitle": "Part 3 · Nghe chi tiết ưu đãi tặng kèm",
+      "theoryFormula": "every new member also gets + [ưu đãi] (one free session with a personal trainer)",
+      "vocabItems": [
+        {
+          "word": "personal trainer",
+          "phonetic": "/ˈpɜːrsənl ˈtreɪnər/",
+          "meaning": "huấn luyện viên cá nhân",
+          "type": "noun"
+        },
+        {
+          "word": "session",
+          "phonetic": "/ˈseʃn/",
+          "meaning": "buổi tập, phiên làm việc",
+          "type": "noun"
+        }
+      ]
+    },
+    "44": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ngay câu mở đầu, người đàn ông đầu tiên mời Clara và Ben chốt kế hoạch cho bữa tiệc trưa chào mừng ba nhân viên mới vào thứ Sáu.",
+      "translationVi": "Những người nói đang chuẩn bị cho sự kiện gì? · (A) Bữa tối trao giải doanh số thường niên · (B) Sự kiện báo chí ra mắt sản phẩm · (C) Bữa trưa chào mừng nhân viên mới · (D) Tiệc nghỉ hưu của quản lý",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều sai sự kiện so với thông tin welcome lunch for our three new employees (new employees = new staff).",
+      "evidenceQuote": "Clara and Ben, let's finalize the plan for Friday's welcome lunch for our three new employees.",
+      "trapNoteVi": "Trong hội thoại 3 người, hãy nắm nhanh vai trò từng nhân vật ngay khi họ được gọi tên (Clara đặt đồ ăn, Ben lo máy chiếu, người còn lại in bảng tên).",
+      "theoryTitle": "Part 3 · Hội thoại 3 người — Xác định chủ đề chung",
+      "theoryFormula": "new employees (audio) ↔ new staff (đáp án)",
+      "vocabItems": [
+        {
+          "word": "finalize",
+          "phonetic": "/ˈfaɪnəlaɪz/",
+          "meaning": "chốt lại, hoàn tất kế hoạch",
+          "type": "verb"
+        },
+        {
+          "word": "welcome lunch",
+          "phonetic": "/ˈwelkəm lʌntʃ/",
+          "meaning": "bữa trưa chào mừng",
+          "type": "noun"
+        }
+      ]
+    },
+    "45": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì Ben (giọng nam thứ hai) cho biết anh ấy đã kiểm tra máy chiếu trong phòng họp lớn sáng nay và thấy hình ảnh chiếu ra rất mờ/tối.",
+      "translationVi": "Ben nhắc đến vấn đề gì? · (A) Máy chiếu phòng họp quá mờ tối. · (B) Quán ăn quên kèm theo món salad. · (C) Không có đủ ghế cho mọi người. · (D) Phòng công nghệ thông tin đóng cửa vào thứ Sáu.",
+      "distractorAnalysisVi": "Loại (B) vì Clara đã đặt đủ sandwich, trái cây và salad; loại (C) vì chỉ nhắc sắp xếp ghế chứ không thiếu ghế; loại (D) vì Ben sẽ mượn máy chiếu từ phòng IT.",
+      "evidenceQuote": "By the way, I tested the projector in the big meeting room this morning, and the picture looked very dim.",
+      "trapNoteVi": "Cụm By the way thường báo hiệu nhân vật sắp nêu thêm một sự cố hoặc chi tiết quan trọng mà câu hỏi sẽ xoáy vào.",
+      "theoryTitle": "Part 3 · Nhận diện vấn đề của từng nhân vật",
+      "theoryFormula": "Chú ý tên riêng trong câu hỏi (Ben) → nghe đúng lượt lời của giọng nam thứ 2",
+      "vocabItems": [
+        {
+          "word": "projector",
+          "phonetic": "/prəˈdʒektər/",
+          "meaning": "máy chiếu",
+          "type": "noun"
+        },
+        {
+          "word": "dim",
+          "phonetic": "/dɪm/",
+          "meaning": "mờ, thiếu sáng",
+          "type": "adj"
+        }
+      ]
+    },
+    "46": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở lượt thoại cuối, người đàn ông đầu tiên nói trong lúc Ben lo máy chiếu thì anh ấy sẽ in bảng tên và sắp xếp ghế trong phòng họp.",
+      "translationVi": "Người đàn ông đầu tiên sẽ làm gì để phụ giúp? · (A) Đặt bánh sandwich từ Green Bowl Cafe · (B) Đi lấy đồ ăn lúc 11 giờ 30 · (C) Mượn máy chiếu dự phòng từ phòng IT · (D) In bảng tên và xếp ghế",
+      "distractorAnalysisVi": "Loại (A) vì đó là việc Clara đã làm; loại (B) vì quán ăn sẽ tự giao đến lúc 11:30; loại (C) là việc của Ben chứ không phải người đàn ông đầu tiên.",
+      "evidenceQuote": "While you handle the projector, I'll print the name tags and arrange the chairs in the meeting room.",
+      "trapNoteVi": "Trong hội thoại 3 người, đáp án nhiễu thường lấy chính công việc của hai người còn lại để bẫy thí sinh nhầm lẫn nhân vật.",
+      "theoryTitle": "Part 3 · Phân biệt việc làm của 3 người nói",
+      "theoryFormula": "arrange the chairs (audio) ↔ set up chairs (đáp án)",
+      "vocabItems": [
+        {
+          "word": "name tag",
+          "phonetic": "/neɪm tæɡ/",
+          "meaning": "bảng tên đeo áo",
+          "type": "noun"
+        },
+        {
+          "word": "arrange",
+          "phonetic": "/əˈreɪndʒ/",
+          "meaning": "sắp xếp, bố trí",
+          "type": "verb"
+        }
+      ]
+    },
+    "47": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì nhân viên lễ tân thông báo bữa sáng miễn phí (complimentary breakfast) được phục vụ tại khu vực ăn uống ở sảnh từ 6 giờ 30 đến 9 giờ 30 sáng.",
+      "translationVi": "Dịch vụ nào đi kèm với kỳ nghỉ khách sạn của cô Kim? · (A) Taxi sân bay miễn phí · (B) Bữa sáng miễn phí · (C) Dịch vụ giặt ủi miễn phí · (D) Chuyến du thuyền bến cảng miễn phí",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều không được nhắc đến (từ Harbor chỉ là tên nhà hàng Harbor Grill chứ không phải tour tàu).",
+      "evidenceQuote": "Complimentary breakfast is served in the lobby dining area from six-thirty to nine-thirty A.M.",
+      "trapNoteVi": "Tính từ complimentary xuất hiện rất đều đặn ở mọi cấp độ TOEIC, luôn mang nghĩa miễn phí (free).",
+      "theoryTitle": "Part 3 · Từ vựng khách sạn (Complimentary = Free)",
+      "theoryFormula": "Complimentary breakfast (audio) ↔ Free morning breakfast (đáp án)",
+      "vocabItems": [
+        {
+          "word": "reservation",
+          "phonetic": "/ˌrezərˈveɪʃn/",
+          "meaning": "sự đặt phòng, đặt chỗ trước",
+          "type": "noun"
+        },
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɒmplɪˈmentri/",
+          "meaning": "miễn phí, tặng kèm",
+          "type": "adj"
+        }
+      ]
+    },
+    "48": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì cô Kim hỏi nhân viên lễ tân gợi ý một nhà hàng hải sản ngon gần khách sạn cho bữa tối hôm nay.",
+      "translationVi": "Cô Kim hỏi người đàn ông về điều gì? · (A) Mật khẩu Wi-Fi khách sạn · (B) Giờ trả phòng vào Chủ nhật · (C) Một nơi ăn hải sản ở gần đó · (D) Đường đến ga tàu điện ngầm gần nhất",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì cô Kim không hỏi mật khẩu mạng, giờ trả phòng hay ga tàu điện ngầm.",
+      "evidenceQuote": "Could you recommend a good seafood restaurant nearby for dinner tonight?",
+      "trapNoteVi": "Cụm Could you recommend...? là dấu hiệu trực tiếp cho câu hỏi khách hàng đang hỏi xin gợi ý điều gì.",
+      "theoryTitle": "Part 3 · Câu hỏi yêu cầu / xin gợi ý của khách",
+      "theoryFormula": "Could you recommend + [địa điểm/dịch vụ]?",
+      "vocabItems": [
+        {
+          "word": "seafood",
+          "phonetic": "/ˈsiːfuːd/",
+          "meaning": "hải sản",
+          "type": "noun"
+        },
+        {
+          "word": "nearby",
+          "phonetic": "/ˌnɪrˈbaɪ/",
+          "meaning": "ở gần đây, lân cận",
+          "type": "adv"
+        }
+      ]
+    },
+    "49": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì nhân viên lễ tân nói nhà hàng Harbor Grill cuối tuần khá đông nên anh đề nghị gọi điện đặt bàn trước giúp cô Kim.",
+      "translationVi": "Người đàn ông đề nghị làm giúp cô Kim việc gì? · (A) Gọi cho Harbor Grill để đặt bàn · (B) Mang hành lý lên phòng 408 giúp cô · (C) Chở cô đi hai dãy phố tới nhà hàng · (D) Tặng cô phiếu giảm giá nhà hàng",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì tuy có nhắc phòng 408 và khoảng cách hai dãy phố, anh ấy không đề nghị mang hành lý, chở đi hay tặng phiếu giảm giá.",
+      "evidenceQuote": "It gets busy on weekends, so I can call and reserve a table for you if you like.",
+      "trapNoteVi": "Cụm I can + V + for you if you like là mẫu câu đề nghị giúp đỡ kinh điển ứng với câu hỏi What does X offer to do?.",
+      "theoryTitle": "Part 3 · Nhận diện lời đề nghị giúp đỡ (Offer)",
+      "theoryFormula": "I can + reserve a table (audio) ↔ book a table (đáp án)",
+      "vocabItems": [
+        {
+          "word": "reserve",
+          "phonetic": "/rɪˈzɜːrv/",
+          "meaning": "đặt trước (bàn, phòng)",
+          "type": "verb"
+        },
+        {
+          "word": "block",
+          "phonetic": "/blɒk/",
+          "meaning": "dãy phố, khu nhà",
+          "type": "noun"
+        }
+      ]
+    },
+    "50": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người đàn ông đặt mua đôi giày chạy bộ màu xanh cỡ 9 nhưng hộp hàng giao tới hôm nay lại là cỡ 8.",
+      "translationVi": "Người đàn ông báo cáo sự cố gì? · (A) Kiện hàng của anh bị thất lạc qua bưu điện. · (B) Anh nhận nhầm màu giày. · (C) Anh bị trừ tiền hai lần trên thẻ. · (D) Anh nhận nhầm cỡ giày.",
+      "distractorAnalysisVi": "Loại (A) vì hộp hàng đã giao tới hôm nay; loại (B) vì màu xanh không bị nhầm mà là nhầm kích cỡ (size eight thay vì size nine); loại (C) không được nhắc tới.",
+      "evidenceQuote": "I ordered a pair of blue running shoes online in size nine, but the box that arrived today has size eight inside.",
+      "trapNoteVi": "Chú ý liên từ but trong câu mở đầu: thông tin ngay sau chữ but luôn là sự cố thực sự khách hàng gặp phải.",
+      "theoryTitle": "Part 3 · Bắt sự cố đặt hàng sau liên từ but",
+      "theoryFormula": "Ordered X, but received Y → vấn đề chính nằm ngay sau but",
+      "vocabItems": [
+        {
+          "word": "warehouse",
+          "phonetic": "/ˈwerhaʊs/",
+          "meaning": "nhà kho chứa hàng",
+          "type": "noun"
+        },
+        {
+          "word": "available",
+          "phonetic": "/əˈveɪləbl/",
+          "meaning": "có sẵn, còn hàng",
+          "type": "adj"
+        }
+      ]
+    },
+    "51": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì sau khi kiểm tra kho hàng, nhân viên nữ báo tin vui rằng đôi giày cỡ 9 vẫn còn sẵn trong kho (still have size nine available = currently in stock).",
+      "translationVi": "Người phụ nữ nói gì về đôi giày cỡ chín? · (A) Chúng sẽ về hàng vào thứ Hai tới. · (B) Chúng hiện đang còn trong kho. · (C) Chúng chỉ bán tại cửa hàng bán lẻ. · (D) Chúng đắt hơn mười đô la.",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì hàng đã có sẵn ngay hôm nay để gửi đi miễn phí, không phải chờ thứ Hai hay trả thêm tiền.",
+      "evidenceQuote": "Good news—we still have size nine available.",
+      "trapNoteVi": "Cặp từ đồng nghĩa mua sắm cực hay gặp: have X available = in stock (còn hàng trong kho).",
+      "theoryTitle": "Part 3 · Từ vựng tồn kho & giao hàng",
+      "theoryFormula": "still have X available (audio) ↔ currently in stock (đáp án)",
+      "vocabItems": [
+        {
+          "word": "in stock",
+          "phonetic": "/ɪn stɒk/",
+          "meaning": "còn hàng trong kho",
+          "type": "phrase"
+        },
+        {
+          "word": "mistake",
+          "phonetic": "/mɪˈsteɪk/",
+          "meaning": "lỗi sai, sự nhầm lẫn",
+          "type": "noun"
+        }
+      ]
+    },
+    "52": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì nhân viên chăm sóc khách hàng nói rõ cô ấy sẽ gửi email nhãn trả hàng miễn phí để khách mang đôi giày nhầm ra bất kỳ bưu điện nào gửi lại.",
+      "translationVi": "Người đàn ông sẽ nhận nhãn trả hàng bằng cách nào? · (A) Bên trong hộp giày mới · (B) Qua thư bưu điện thông thường · (C) Trong một tin nhắn e-mail · (D) Tại cửa hàng bán lẻ địa phương",
+      "distractorAnalysisVi": "Loại (A) và (D) vì không được nhắc tới; loại (B) dễ nhầm với cụm post office ở cuối câu, nhưng bưu điện là nơi anh mang giày ra gửi lại chứ không phải cách nhận nhãn.",
+      "evidenceQuote": "I'll send out the correct pair today at no charge, and I'll e-mail you a free return label so you can drop the wrong pair off at any post office.",
+      "trapNoteVi": "Động từ e-mail trong lời nói (I'll e-mail you) được chuyển thành danh từ (In an e-mail message) trong đáp án C.",
+      "theoryTitle": "Part 3 · Nghe phương thức gửi tài liệu (How)",
+      "theoryFormula": "I'll e-mail you X ↔ In an e-mail message",
+      "vocabItems": [
+        {
+          "word": "return label",
+          "phonetic": "/rɪˈtɜːrn ˈleɪbl/",
+          "meaning": "nhãn/phiếu gửi trả hàng",
+          "type": "noun"
+        },
+        {
+          "word": "drop off",
+          "phonetic": "/drɒp ɒf/",
+          "meaning": "mang đến gửi lại, bỏ lại",
+          "type": "phrase"
+        }
+      ]
+    },
+    "53": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người đàn ông ban đầu đặt bàn cho 6 người nhưng có thêm 4 người họ hàng đến chơi nên gọi điện xin đổi tăng lên 10 người.",
+      "translationVi": "Tại sao người đàn ông gọi cho nhà hàng? · (A) Để tăng số lượng người trong nhóm ăn tối · (B) Để đổi lịch đặt bàn sang tối Chủ nhật · (C) Để hỏi về các món chay trong thực đơn · (D) Để hủy đặt tiệc gia đình",
+      "distractorAnalysisVi": "Loại (B) vì vẫn giữ nguyên 7 giờ tối thứ Bảy; loại (C) và (D) không hề được nhắc tới trong hội thoại.",
+      "evidenceQuote": "Can we change it to ten people?",
+      "trapNoteVi": "Phép cộng nhỏ dễ hiểu (6 người + 4 họ hàng = 10 người) ứng với động từ increase the size (tăng quy mô nhóm).",
+      "theoryTitle": "Part 3 · Câu hỏi thay đổi đặt chỗ nhà hàng",
+      "theoryFormula": "from 6 to 10 people ↔ increase the size of his group",
+      "vocabItems": [
+        {
+          "word": "relative",
+          "phonetic": "/ˈrelətɪv/",
+          "meaning": "người thân, họ hàng",
+          "type": "noun"
+        },
+        {
+          "word": "seating chart",
+          "phonetic": "/ˈsiːtɪŋ tʃɑːrt/",
+          "meaning": "sơ đồ bàn ghế chỗ ngồi",
+          "type": "noun"
+        }
+      ]
+    },
+    "54": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì phòng ăn chính đã kín chỗ cho nhóm đông, nhưng phòng riêng cạnh khu vườn vẫn còn trống lúc 7 giờ và người đàn ông đã vui vẻ đồng ý.",
+      "translationVi": "Gia đình người đàn ông sẽ ngồi ở đâu vào thứ Bảy? · (A) Trong phòng ăn chính · (B) Tại quầy bar ngoài trời · (C) Trên ban công tầng hai · (D) Trong một phòng riêng gần khu vườn",
+      "distractorAnalysisVi": "Loại (A) vì main dining room đã kín chỗ (completely full); loại (B) và (C) không được nhắc tới.",
+      "evidenceQuote": "Our main dining room is completely full for large groups, but our private room beside the garden is open at seven.",
+      "trapNoteVi": "Đừng mắc bẫy từ nghe trước (main dining room): hãy nghe trọn vế sau chữ but để biết phương án còn trống thật sự.",
+      "theoryTitle": "Part 3 · Chú ý thông tin đảo chiều sau từ but",
+      "theoryFormula": "Phòng A full, but Phòng B open → chọn Phòng B (beside = near)",
+      "vocabItems": [
+        {
+          "word": "private room",
+          "phonetic": "/ˈpraɪvət ruːm/",
+          "meaning": "phòng riêng",
+          "type": "noun"
+        },
+        {
+          "word": "completely",
+          "phonetic": "/kəmˈpliːtli/",
+          "meaning": "hoàn toàn",
+          "type": "adv"
+        }
+      ]
+    },
+    "55": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì khi khách hỏi chỗ đậu xe, nhân viên cho biết nhà hàng có bãi đậu xe miễn phí ngay phía sau dành cho toàn bộ khách dùng bữa tối.",
+      "translationVi": "Người phụ nữ nói gì với người đàn ông về chỗ đậu xe? · (A) Khách phải trả năm đô la mỗi giờ. · (B) Có một bãi đậu xe miễn phí phía sau nhà hàng. · (C) Bãi đậu xe ven đường đang đóng cửa sửa chữa. · (D) Cuối tuần chỉ có dịch vụ đỗ xe hộ.",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều trái ngược với thông tin bãi đậu xe miễn phí ngay phía sau nhà hàng.",
+      "evidenceQuote": "Yes, we have a free parking lot right behind the restaurant for all dinner guests.",
+      "trapNoteVi": "Nghe đúng giới từ chỉ vị trí right behind (ngay phía sau) và tính từ free (miễn phí) ở câu kết thúc đoạn.",
+      "theoryTitle": "Part 3 · Câu hỏi tiện ích bổ sung ở lượt thoại cuối",
+      "theoryFormula": "Also, is there...? → Nghe câu trả lời ngay sau đó cho câu hỏi thứ 3",
+      "vocabItems": [
+        {
+          "word": "parking lot",
+          "phonetic": "/ˈpɑːrkɪŋ lɒt/",
+          "meaning": "bãi đậu xe",
+          "type": "noun"
+        },
+        {
+          "word": "guest",
+          "phonetic": "/ɡest/",
+          "meaning": "khách mời, thực khách",
+          "type": "noun"
+        }
+      ]
+    },
+    "56": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì hai đồng nghiệp trao đổi về thời gian họp với nhóm khách hàng công ty GreenLeaf vào thứ Tư và quyết định dời từ 10 giờ sáng sang 1 giờ chiều.",
+      "translationVi": "Những người nói chủ yếu đang thảo luận về việc gì? · (A) Mua vé tàu đi Boston · (B) Đặt bữa trưa cho hội thảo · (C) Sắp xếp lịch họp với khách hàng · (D) Tuyển nhà thiết kế mới cho GreenLeaf",
+      "distractorAnalysisVi": "Loại (A) vì chuyến tàu từ Boston chỉ là lý do cô ấy đến muộn; loại (B) vì after lunch chỉ là mốc thời gian; loại (D) không được đề cập.",
+      "evidenceQuote": "Hannah, are you ready for our meeting with the GreenLeaf clients on Wednesday morning at ten?",
+      "trapNoteVi": "Câu hỏi mainly discussing yêu cầu chọn bao quát toàn cuộc nói chuyện (lịch họp với khách hàng), tránh chọn chi tiết phụ như vé tàu hay bữa trưa.",
+      "theoryTitle": "Part 3 · Câu hỏi ý chính cuộc hội thoại (Main Topic)",
+      "theoryFormula": "Nhìn tổng thể hành động chính: check time → move meeting → confirm new time",
+      "vocabItems": [
+        {
+          "word": "client",
+          "phonetic": "/ˈklaɪənt/",
+          "meaning": "khách hàng (dịch vụ/công ty)",
+          "type": "noun"
+        },
+        {
+          "word": "confirm",
+          "phonetic": "/kənˈfɜːrm/",
+          "meaning": "xác nhận lại",
+          "type": "verb"
+        }
+      ]
+    },
+    "57": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì cuộc họp được hẹn lúc 10 giờ sáng nhưng tàu của cô Hannah tận 10 giờ 30 mới tới nơi, ngụ ý rằng cô ấy không thể có mặt dự họp lúc 10 giờ sáng được.",
+      "translationVi": "Người phụ nữ ngụ ý gì khi nói \"chuyến tàu từ Boston của tôi tận mười giờ rưỡi mới tới\"? · (A) Cô ấy không thể tham dự cuộc họp lúc 10 giờ sáng. · (B) Cô ấy muốn tổ chức cuộc họp ở Boston. · (C) Cô ấy bị lỡ chuyến tàu sáng nay. · (D) Cô ấy cần người đón từ ga tàu.",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều suy đoán quá đà những điều không có trong ngữ cảnh; ngay sau đó người đàn ông đề nghị dời họp sang 1 giờ chiều càng xác nhận đáp án A.",
+      "evidenceQuote": "How about moving the meeting to one P.M. after lunch?",
+      "trapNoteVi": "Khi nhân vật đưa ra một mốc giờ đến muộn hơn giờ hẹn, hàm ý chuẩn TOEIC luôn là họ không thể tham dự vào giờ ban đầu (cannot attend at the scheduled time).",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý về xung đột lịch trình",
+      "theoryFormula": "Giờ họp 10:00 vs. Tàu tới 10:30 → Không thể tham dự lúc 10:00",
+      "vocabItems": [
+        {
+          "word": "attend",
+          "phonetic": "/əˈtend/",
+          "meaning": "tham dự, có mặt",
+          "type": "verb"
+        },
+        {
+          "word": "review",
+          "phonetic": "/rɪˈvjuː/",
+          "meaning": "xem lại, rà soát lại",
+          "type": "verb"
+        }
+      ]
+    },
+    "58": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở câu cuối cùng, người đàn ông nói anh ấy sẽ gửi email cho nhóm khách hàng GreenLeaf ngay bây giờ để xác nhận giờ họp mới lúc 1 giờ chiều.",
+      "translationVi": "Người đàn ông sẽ làm gì tiếp theo? · (A) Đặt phòng hội nghị · (B) Xem lại bài trình chiếu của người phụ nữ · (C) Gọi cho ga tàu · (D) Gửi e-mail cho khách hàng về giờ mới",
+      "distractorAnalysisVi": "Loại (B) vì xem lại slide là việc của người phụ nữ (review my slides); loại (A) và (C) không được nhắc đến.",
+      "evidenceQuote": "All right, I'll send an e-mail to the GreenLeaf team right now to confirm the new time.",
+      "trapNoteVi": "Chú ý phân biệt người làm: cô Hannah sẽ review slides, còn người đàn ông (the man) sẽ e-mail the clients.",
+      "theoryTitle": "Part 3 · Câu hỏi hành động tiếp theo của nhân vật nam",
+      "theoryFormula": "I'll send an e-mail to [the team] ↔ E-mail the clients",
+      "vocabItems": [
+        {
+          "word": "slide",
+          "phonetic": "/slaɪd/",
+          "meaning": "trang trình chiếu thuyết trình",
+          "type": "noun"
+        },
+        {
+          "word": "plenty of",
+          "phonetic": "/ˈplenti ʌv/",
+          "meaning": "nhiều, dư dả",
+          "type": "phrase"
+        }
+      ]
+    },
+    "59": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì cô Laura Chen đến nhận chiếc xe cỡ nhỏ đã đặt thuê trong 3 ngày, được nâng cấp miễn phí lên xe SUV và thuê thêm thiết bị định vị GPS.",
+      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (A) Tại quầy lễ tân khách sạn · (B) Tại quầy cho thuê ô tô · (C) Tại xưởng sửa chữa ô tô · (D) Tại văn phòng du lịch ven biển",
+      "distractorAnalysisVi": "Loại (A) vì cô đặt xe chứ không đặt phòng; loại (C) vì thuê xe mới chứ không sửa xe; loại (D) vì the coast chỉ là điểm cô sắp lái xe đến.",
+      "evidenceQuote": "Hello, I reserved a compact car for three days under the name Laura Chen.",
+      "trapNoteVi": "Cụm từ khóa đặc trưng cho dịch vụ thuê xe: compact car (xe nhỏ), SUV, upgrade, rental, keys.",
+      "theoryTitle": "Part 3 · Bối cảnh du lịch & thuê xe (Car Rental)",
+      "theoryFormula": "reserved a compact car + upgrade to SUV + rental → car rental counter",
+      "vocabItems": [
+        {
+          "word": "compact car",
+          "phonetic": "/ˈkɒmpækt kɑːr/",
+          "meaning": "xe ô tô cỡ nhỏ tiết kiệm",
+          "type": "noun"
+        },
+        {
+          "word": "upgrade",
+          "phonetic": "/ˈʌpɡreɪd/",
+          "meaning": "nâng cấp lên hạng cao hơn",
+          "type": "verb"
+        }
+      ]
+    },
+    "60": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì nhân viên giải thích do cuối tuần lễ đông khách nên quầy vừa hết sạch xe cỡ nhỏ (ran out of compact cars = all compact cars have been rented out), nên nâng cấp miễn phí cho cô.",
+      "translationVi": "Tại sao người đàn ông đề nghị giao xe SUV cho cô Chen? · (A) Chiếc xe nhỏ của cô bị xẹp lốp. · (B) Cô ấy yêu cầu xe lớn hơn trên mạng. · (C) Xe SUV rẻ hơn vào cuối tuần lễ. · (D) Toàn bộ xe cỡ nhỏ đã được thuê hết.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì không có chuyện xẹp lốp, cô không đặt xe lớn từ trước và SUV không hề rẻ hơn mà được nâng cấp miễn phí do hết xe nhỏ.",
+      "evidenceQuote": "Because it is a busy holiday weekend, we just ran out of compact cars.",
+      "trapNoteVi": "Cụm động từ ran out of (hết sạch, cạn kiệt) là từ khóa cực kỳ quan trọng ở mức 450–550, thường được diễn đạt lại thành have been rented out hoặc sold out.",
+      "theoryTitle": "Part 3 · Cụm động từ run out of (hết hàng/hết xe)",
+      "theoryFormula": "ran out of compact cars ↔ all compact cars have been rented out",
+      "vocabItems": [
+        {
+          "word": "run out of",
+          "phonetic": "/rʌn aʊt ʌv/",
+          "meaning": "hết sạch, không còn nữa",
+          "type": "phrase"
+        },
+        {
+          "word": "navigation",
+          "phonetic": "/ˌnævɪˈɡeɪʃn/",
+          "meaning": "định vị dẫn đường",
+          "type": "noun"
+        }
+      ]
+    },
+    "61": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì cô Chen hỏi thêm một thiết bị dẫn đường GPS vào hợp đồng thuê xe và nhân viên báo giá 8 đô la mỗi ngày.",
+      "translationVi": "Cô Chen quyết định trả thêm tiền cho món đồ nào? · (A) Ghế an toàn cho trẻ em · (B) Bảo hiểm du lịch toàn diện · (C) Thiết bị định vị GPS · (D) Một bình xăng trả trước",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều là các mục thường gặp khi thuê xe nhưng không hề xuất hiện trong đoạn hội thoại này.",
+      "evidenceQuote": "Also, could I add a GPS navigation device to my rental?",
+      "trapNoteVi": "Cụm Also, could I add...? ở nửa sau đoạn hội thoại là tín hiệu rõ ràng cho câu hỏi về dịch vụ mua thêm.",
+      "theoryTitle": "Part 3 · Bắt yêu cầu bổ sung (add X to my rental)",
+      "theoryFormula": "Also, could I add [item]? → Món đồ khách mua thêm",
+      "vocabItems": [
+        {
+          "word": "device",
+          "phonetic": "/dɪˈvaɪs/",
+          "meaning": "thiết bị điện tử",
+          "type": "noun"
+        },
+        {
+          "word": "rental",
+          "phonetic": "/ˈrentl/",
+          "meaning": "đơn thuê, hợp đồng thuê",
+          "type": "noun"
+        }
+      ]
+    },
+    "62": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người đàn ông nói mắt anh bị mỏi khi đọc sách nên muốn đặt lịch khám mắt để làm cặp kính mới (schedule an eye exam = make an appointment for an eye exam).",
+      "translationVi": "Tại sao người đàn ông gọi cho phòng khám mắt ClearView? · (A) Để đặt lịch hẹn khám mắt · (B) Để đến lấy một cặp kính râm · (C) Để hủy buổi khám chiều thứ Ba · (D) Để xin bản sao hóa đơn y tế",
+      "distractorAnalysisVi": "Loại (B) vì anh mới đi khám để đo kính mới; loại (C) vì anh xác nhận đến chiều thứ Ba chứ không hủy; loại (D) không có trong bài.",
+      "evidenceQuote": "My eyes feel tired when I read, so I'd like to schedule an eye exam for new glasses.",
+      "trapNoteVi": "Động từ schedule (lên lịch) thường xuyên được đổi thành make an appointment (đặt lịch hẹn) trong đáp án đúng.",
+      "theoryTitle": "Part 3 · Đặt lịch khám sức khỏe (Clinic)",
+      "theoryFormula": "schedule an exam ↔ make an appointment for an exam",
+      "vocabItems": [
+        {
+          "word": "clinic",
+          "phonetic": "/ˈklɪnɪk/",
+          "meaning": "phòng khám",
+          "type": "noun"
+        },
+        {
+          "word": "eye exam",
+          "phonetic": "/aɪ ɪɡˈzæm/",
+          "meaning": "buổi khám mắt, đo thị lực",
+          "type": "noun"
+        }
+      ]
+    },
+    "63": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì lễ tân thông báo bác sĩ Lee có khung giờ trống chiều thứ Ba lúc 3 giờ 15, và người đàn ông xác nhận lại Tuesday at three-fifteen is great.",
+      "translationVi": "Lịch hẹn của người đàn ông vào lúc nào? · (A) Thứ Hai lúc 3:15 chiều · (B) Thứ Ba lúc 1:15 chiều · (C) Thứ Ba lúc 3:15 chiều · (D) Thứ Năm lúc 3:15 chiều",
+      "distractorAnalysisVi": "Loại (A) và (D) vì sai thứ (Tuesday dễ bị nhầm nghe thành Thursday); loại (B) vì sai giờ (3:15 chứ không phải 1:15).",
+      "evidenceQuote": "Dr. Lee has an open slot this Tuesday afternoon at three-fifteen.",
+      "trapNoteVi": "Luôn phân biệt kỹ phát âm giữa Tuesday (thứ Ba) và Thursday (thứ Năm) — đây là cặp từ gây nhầm nhiều nhất ở trình độ 450–550.",
+      "theoryTitle": "Part 3 · Phân biệt ngày giờ (Tuesday vs. Thursday)",
+      "theoryFormula": "Nghe kỹ cả Thứ (Tuesday) lẫn Giờ (3:15) để không chọn nhầm câu bẫy gần giống",
+      "vocabItems": [
+        {
+          "word": "open slot",
+          "phonetic": "/ˈoʊpən slɒt/",
+          "meaning": "khung giờ còn trống",
+          "type": "noun"
+        },
+        {
+          "word": "current",
+          "phonetic": "/ˈkɜːrənt/",
+          "meaning": "hiện tại, đang dùng",
+          "type": "adj"
+        }
+      ]
+    },
+    "64": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì nhân viên phòng khám dặn anh mang theo cặp kính đang đeo (current pair of glasses = old glasses) và thẻ bảo hiểm y tế để cập nhật hồ sơ.",
+      "translationVi": "Người đàn ông được nhắc mang theo gì đến phòng khám? · (A) Danh sách sách đọc · (B) Giấy tờ tùy thân có ảnh và tiền mặt · (C) Giấy giới thiệu từ bác sĩ · (D) Cặp kính cũ và thẻ bảo hiểm",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không được nhân viên nhắc đến trong câu hướng dẫn cuối cùng.",
+      "evidenceQuote": "Yes, please bring your current pair of glasses and your health insurance card so we can update your file.",
+      "trapNoteVi": "Cụm current pair of glasses (cặp kính hiện đang dùng) được diễn đạt lại ngắn gọn là his old glasses trong đáp án D.",
+      "theoryTitle": "Part 3 · Nghe vật dụng cần mang theo",
+      "theoryFormula": "please bring X and Y → bắt đủ cả 2 vật dụng để chọn đúng đáp án",
+      "vocabItems": [
+        {
+          "word": "health insurance",
+          "phonetic": "/helθ ɪnˈʃʊrəns/",
+          "meaning": "bảo hiểm y tế",
+          "type": "noun"
+        },
+        {
+          "word": "update",
+          "phonetic": "/ʌpˈdeɪt/",
+          "meaning": "cập nhật thông tin",
+          "type": "verb"
+        }
+      ]
+    },
+    "65": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người phụ nữ nói cô muốn ăn cá (fish) thay vì thịt gà hay thịt bò tuần này; đối chiếu bảng thực đơn, món cá hồi nướng (Baked Salmon with Rice) được phục vụ vào thứ Tư (Wednesday).",
+      "translationVi": "Nhìn vào bảng biểu. Những người nói có khả năng cao nhất sẽ ăn ở Riverside Cafe vào thứ mấy? · (A) Thứ Hai · (B) Thứ Tư · (C) Thứ Ba · (D) Thứ Năm",
+      "distractorAnalysisVi": "Loại (A) vì thứ Hai là món gà (Chicken); loại (C) vì thứ Ba là mì Ý (Pasta - họ vừa ăn hôm qua); loại (D) vì thứ Năm là món bò (Beef).",
+      "evidenceQuote": "Well, we just ate pasta yesterday, and I'm trying to eat more fish instead of chicken or beef this week.",
+      "trapNoteVi": "Với câu hỏi bảng biểu, bài nghe thường không đọc thẳng chữ Wednesday mà nói đặc điểm món ăn (fish = Salmon) để thí sinh tự dóng sang cột Day.",
+      "theoryTitle": "Part 3 · Câu hỏi Bảng biểu — Đối chiếu loại món ăn",
+      "theoryFormula": "Audio: eat more fish ↔ Bảng: Baked Salmon with Rice → Wednesday",
+      "vocabItems": [
+        {
+          "word": "salmon",
+          "phonetic": "/ˈsæmən/",
+          "meaning": "cá hồi",
+          "type": "noun"
+        },
+        {
+          "word": "reasonable",
+          "phonetic": "/ˈriːznəbl/",
+          "meaning": "hợp lý, phải chăng (giá cả)",
+          "type": "adj"
+        }
+      ]
+    },
+    "66": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người đàn ông đề nghị rời văn phòng sớm lúc 11:45 để kịp có bàn trước giờ cao điểm buổi trưa (before the noon rush = gets crowded at noon).",
+      "translationVi": "Tại sao người đàn ông gợi ý đi lúc 11:45 sáng? · (A) Quán có ưu đãi giảm giá đi sớm. · (B) Anh ấy có cuộc gọi khách hàng lúc 1 giờ. · (C) Món đặc biệt buổi trưa nhanh hết. · (D) Nhà hàng rất đông vào buổi trưa.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài nghe không nhắc đến giảm giá, cuộc gọi lúc 1 giờ hay việc hết món ăn.",
+      "evidenceQuote": "Let's leave the office early at eleven forty-five so we can get a table before the noon rush.",
+      "trapNoteVi": "Cụm từ the noon rush (giờ cao điểm đông đúc buổi trưa) là cách nói rất tự nhiên tương đương gets crowded at noon.",
+      "theoryTitle": "Part 3 · Diễn đạt lại giờ cao điểm (noon rush)",
+      "theoryFormula": "before the noon rush ↔ gets crowded at noon",
+      "vocabItems": [
+        {
+          "word": "noon rush",
+          "phonetic": "/nuːn rʌʃ/",
+          "meaning": "giờ cao điểm đông khách buổi trưa",
+          "type": "noun"
+        },
+        {
+          "word": "special",
+          "phonetic": "/ˈspeʃl/",
+          "meaning": "món đặc biệt trong ngày",
+          "type": "noun"
+        }
+      ]
+    },
+    "67": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ở câu cuối, người phụ nữ nói cô sẽ rủ David, thực tập sinh mới (the new intern), xem cậu ấy có muốn đi ăn trưa cùng không.",
+      "translationVi": "Người phụ nữ sẽ mời ai đi ăn cùng họ? · (A) Một thực tập sinh mới · (B) Trưởng phòng của cô ấy · (C) Một khách hàng đang ghé thăm · (D) Chủ quán cà phê",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều sai chức vụ của David được giới thiệu rõ trong bài là the new intern.",
+      "evidenceQuote": "I'll ask David, the new intern, if he wants to join us.",
+      "trapNoteVi": "Khi bài nghe nhắc tên riêng đi kèm chức danh (David, the new intern), đáp án thường bỏ tên riêng và chỉ hỏi chức danh.",
+      "theoryTitle": "Part 3 · Bắt chức danh đi kèm tên riêng",
+      "theoryFormula": "ask [Tên], the [chức danh] ↔ invite a [chức danh]",
+      "vocabItems": [
+        {
+          "word": "intern",
+          "phonetic": "/ˈɪntɜːrn/",
+          "meaning": "thực tập sinh",
+          "type": "noun"
+        },
+        {
+          "word": "join",
+          "phonetic": "/dʒɔɪn/",
+          "meaning": "tham gia cùng",
+          "type": "verb"
+        }
+      ]
+    },
+    "68": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì nhân viên lễ tân thông báo lớp giãn cơ hôm nay đông học viên nên chuyển sang căn phòng lớn hơn nằm ngay cạnh hồ bơi trong nhà; nhìn sơ đồ, phòng cạnh Room 101 (Indoor Swimming Pool) là Room 102.",
+      "translationVi": "Nhìn vào sơ đồ. Lớp giãn cơ hôm nay sẽ được tổ chức ở phòng nào? · (A) Phòng 101 · (B) Phòng 103 · (C) Phòng 102 · (D) Phòng 104",
+      "distractorAnalysisVi": "Loại (A) vì Room 101 chính là hồ bơi; loại (B) vì Room 103 là phòng Yoga cũ (lớp đã chuyển đi); loại (D) là phòng thay đồ tủ khóa.",
+      "evidenceQuote": "Actually, more than twenty people signed up today, so we moved the class to the larger room right next to the indoor swimming pool.",
+      "trapNoteVi": "Mẹo giải câu hỏi bản đồ/sơ đồ: tìm mốc cố định (Indoor Swimming Pool = Room 101) rồi nhìn ngay ô kế bên (next to) để chốt Room 102.",
+      "theoryTitle": "Part 3 · Câu hỏi Sơ đồ mặt bằng (Floor Plan)",
+      "theoryFormula": "Mốc chuẩn (Room 101: Pool) + Giới từ vị trí (next to) → Room 102",
+      "vocabItems": [
+        {
+          "word": "stretching",
+          "phonetic": "/ˈstretʃɪŋ/",
+          "meaning": "bài tập giãn cơ",
+          "type": "noun"
+        },
+        {
+          "word": "sign up",
+          "phonetic": "/saɪn ʌp/",
+          "meaning": "đăng ký tham gia",
+          "type": "phrase"
+        }
+      ]
+    },
+    "69": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì nhân viên cho biết thảm tập đã bày sẵn miễn phí bên trong, người đàn ông chỉ cần mang theo bình nước cá nhân và một chiếc khăn nhỏ.",
+      "translationVi": "Người phụ nữ nói người đàn ông nên mang gì vào lớp học? · (A) Thảm yoga của riêng anh ấy · (B) Một bình nước và một chiếc khăn · (C) Giày chạy bộ và tất · (D) Biên lai hội viên",
+      "distractorAnalysisVi": "Loại (A) vì nhân viên nói rõ thảm tập đã có sẵn miễn phí (No, exercise mats are already set up inside for free); loại (C) và (D) không được nhắc đến.",
+      "evidenceQuote": "You just need to bring your own water bottle and a small towel.",
+      "trapNoteVi": "Đừng nghe thấy từ mat rồi chọn (A) ngay — câu trả lời có chữ No phủ định việc thuê/mang thảm và đưa ra yêu cầu đúng ở câu kế tiếp.",
+      "theoryTitle": "Part 3 · Phân biệt đồ có sẵn và đồ cần tự mang",
+      "theoryFormula": "No, [X] is free. You just need to bring [Y] → Chọn [Y]",
+      "vocabItems": [
+        {
+          "word": "towel",
+          "phonetic": "/ˈtaʊəl/",
+          "meaning": "khăn tắm, khăn lau mồ hôi",
+          "type": "noun"
+        },
+        {
+          "word": "rent",
+          "phonetic": "/rent/",
+          "meaning": "thuê mượn có trả phí",
+          "type": "verb"
+        }
+      ]
+    },
+    "70": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở câu cuối cùng, người đàn ông nói anh ấy sẽ vào phòng tủ khóa (the locker room) để cất ba lô trước, rồi mới đi thẳng tới lớp học.",
+      "translationVi": "Người đàn ông sẽ đi đâu tiếp theo? · (A) Đến quầy lễ tân · (B) Đến hồ bơi · (C) Đến phòng tập Yoga · (D) Đến phòng tủ khóa",
+      "distractorAnalysisVi": "Loại (A) vì anh ấy đang đứng sẵn ở quầy lễ tân nói chuyện; loại (B) và (C) sai với trình tự hành động first (cất ba lô ở phòng tủ đồ trước).",
+      "evidenceQuote": "I'll go store my backpack in the locker room first, and then head straight to class.",
+      "trapNoteVi": "Khi nhân vật kể 2 việc nối tiếp nhau (do A first, and then do B), câu hỏi Where will he go next? luôn hỏi hành động diễn ra ĐẦU TIÊN (first).",
+      "theoryTitle": "Part 3 · Xác định trình tự hành động (first ... then)",
+      "theoryFormula": "go to [A] first, and then [B] → Hành động tiếp theo là [A]",
+      "vocabItems": [
+        {
+          "word": "backpack",
+          "phonetic": "/ˈbækpæk/",
+          "meaning": "ba lô đeo vai",
+          "type": "noun"
+        },
+        {
+          "word": "store",
+          "phonetic": "/stɔːr/",
+          "meaning": "cất giữ, gửi đồ",
+          "type": "verb"
+        }
+      ]
+    },
+    "71": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ngay câu thứ hai, cô Megan từ cửa hàng Maple Home Furniture nói rõ mục đích gọi điện là xác nhận chiếc bàn ăn gỗ mới sẽ được giao vào sáng thứ Tư từ 9 đến 11 giờ.",
+      "translationVi": "Mục đích chính của tin nhắn là gì? · (A) Để xác nhận thời gian giao đồ nội thất · (B) Để quảng cáo đợt giảm giá bàn cuối tuần · (C) Để xin lỗi vì một chiếc ghế bị hỏng · (D) Để nhắc khách hàng thanh toán hóa đơn",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì tin nhắn hoàn toàn không nhắc đến khuyến mãi, ghế hỏng hay việc đòi thanh toán hóa đơn.",
+      "evidenceQuote": "I am calling to confirm that your new wooden dining table will be delivered this Wednesday morning between nine and eleven o'clock.",
+      "trapNoteVi": "Trong Part 4 tin nhắn thoại (Telephone message), cụm I am calling to... ở đầu bài luôn đưa ra trực tiếp đáp án cho câu hỏi mục đích.",
+      "theoryTitle": "Part 4 · Xác định mục đích tin nhắn thoại",
+      "theoryFormula": "I am calling to confirm + [nội dung chính] → Đáp án câu hỏi Purpose",
+      "vocabItems": [
+        {
+          "word": "furniture",
+          "phonetic": "/ˈfɜːrnɪtʃər/",
+          "meaning": "đồ nội thất trong nhà",
+          "type": "noun"
+        },
+        {
+          "word": "dining table",
+          "phonetic": "/ˈdaɪnɪŋ ˈteɪbl/",
+          "meaning": "bàn ăn",
+          "type": "noun"
+        }
+      ]
+    },
+    "72": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì nhân viên yêu cầu ông Rivera dọn trống lối đi hành lang phía trước (clear the front hallway) để tài xế có thể khiêng bàn vào nhà an toàn.",
+      "translationVi": "Ông Rivera được yêu cầu làm gì trước khi tài xế đến? · (A) Trả phí giao hàng bằng tiền mặt · (B) Ra gặp xe tải ở góc đường · (C) Giữ cho hành lang phía trước thông thoáng · (D) Dọn bỏ chiếc bàn ăn cũ của ông ấy",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói không yêu cầu trả tiền mặt, ra góc đường hay dọn bàn ăn cũ.",
+      "evidenceQuote": "Also, please clear the front hallway so our drivers can carry the table inside safely.",
+      "trapNoteVi": "Từ please + động từ nguyên mẫu (please clear...) luôn là dấu hiệu của câu hỏi yêu cầu dành cho người nghe.",
+      "theoryTitle": "Part 4 · Nghe yêu cầu hướng dẫn (please + V)",
+      "theoryFormula": "Also, please clear the front hallway ↔ Keep the front hallway clear",
+      "vocabItems": [
+        {
+          "word": "hallway",
+          "phonetic": "/ˈhɔːlweɪ/",
+          "meaning": "hành lang, lối đi vào nhà",
+          "type": "noun"
+        },
+        {
+          "word": "safely",
+          "phonetic": "/ˈseɪfli/",
+          "meaning": "một cách an toàn",
+          "type": "adv"
+        }
+      ]
+    },
+    "73": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì câu cuối bài nói dặn rõ nếu ông cần đổi ngày giao hàng (change the delivery day = reschedule), hãy gọi về văn phòng trước 5 giờ chiều hôm nay.",
+      "translationVi": "Ông Rivera nên gọi lại khi nào nếu muốn đổi lịch giao hàng? · (A) Trước 9 giờ sáng thứ Tư · (B) Trước 11 giờ trưa thứ Tư · (C) Trước buổi trưa ngày mai · (D) Trước 5 giờ chiều hôm nay",
+      "distractorAnalysisVi": "Loại (A) và (B) vì 9–11 giờ sáng thứ Tư là khung giờ xe đến giao hàng; loại (C) không xuất hiện trong bài.",
+      "evidenceQuote": "If you need to change the delivery day, please call our office at five-five-five, zero-one-four-eight before five P.M. today.",
+      "trapNoteVi": "Cụm change the delivery day (đổi ngày giao hàng) tương đương động từ reschedule (đổi lịch) trong câu hỏi.",
+      "theoryTitle": "Part 4 · Mốc hạn chót ở cuối tin nhắn thoại",
+      "theoryFormula": "change the delivery day ↔ reschedule → bắt mốc giờ đi kèm before 5 P.M. today",
+      "vocabItems": [
+        {
+          "word": "reschedule",
+          "phonetic": "/ˌriːˈskedʒuːl/",
+          "meaning": "đổi lịch, sắp xếp lại thời gian",
+          "type": "verb"
+        },
+        {
+          "word": "sign for",
+          "phonetic": "/saɪn fɔːr/",
+          "meaning": "ký tên xác nhận đã nhận hàng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "74": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thông báo tại siêu thị FreshMart cho biết quầy bánh vừa nướng xong bánh sừng bò bơ tươi và giảm giá 20% chỉ trong vòng một giờ tới.",
+      "translationVi": "Mặt hàng nào đang được giảm giá trong một giờ tới? · (A) Rau củ tươi · (B) Bánh sừng bò bơ · (C) Ô màu xanh lá · (D) Nước ép trái cây đóng chai",
+      "distractorAnalysisVi": "Loại (A) và (C) vì quầy rau củ là nơi tìm thấy chiếc ô xanh bị bỏ quên chứ không phải hàng giảm giá; loại (D) không có trong bài.",
+      "evidenceQuote": "Our in-store bakery has just finished baking fresh butter croissants, and they are twenty percent off for the next hour only.",
+      "trapNoteVi": "Cụm twenty percent off (giảm 20%) tương đương offered at a discount (được bán giảm giá) trong câu hỏi.",
+      "theoryTitle": "Part 4 · Thông báo khuyến mãi siêu thị",
+      "theoryFormula": "20% off (audio) ↔ at a discount (câu hỏi)",
+      "vocabItems": [
+        {
+          "word": "aisle",
+          "phonetic": "/aɪl/",
+          "meaning": "lối đi giữa các quầy hàng siêu thị",
+          "type": "noun"
+        },
+        {
+          "word": "discount",
+          "phonetic": "/ˈdɪskaʊnt/",
+          "meaning": "sự giảm giá, chiết khấu",
+          "type": "noun"
+        }
+      ]
+    },
+    "75": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người thông báo hướng dẫn khách hàng ghé quầy bánh ở gần lối đi số 6 (near aisle six) để mua bánh nóng.",
+      "translationVi": "Quầy bánh mì nằm ở đâu? · (A) Gần lối đi số sáu · (B) Bên cạnh lối ra chính · (C) Phía sau các quầy thu ngân · (D) Trong bãi đỗ xe",
+      "distractorAnalysisVi": "Loại (B) vì gần lối ra chính là vị trí của quầy dịch vụ khách hàng (customer service desk), không phải quầy bánh; loại (C) và (D) không được nhắc đến.",
+      "evidenceQuote": "Please visit the bakery counter near aisle six to pick up a warm box while supplies last.",
+      "trapNoteVi": "Bài thông báo nhắc 2 địa điểm khác nhau (quầy bánh ở aisle six, quầy dịch vụ ở main exit). Đọc kỹ câu hỏi hỏi nơi nào để tránh chọn nhầm!",
+      "theoryTitle": "Part 4 · Phân biệt hai vị trí trong cửa hàng",
+      "theoryFormula": "bakery counter → near aisle six ≠ customer service desk → near main exit",
+      "vocabItems": [
+        {
+          "word": "supplies",
+          "phonetic": "/səˈplaɪz/",
+          "meaning": "lượng hàng có sẵn",
+          "type": "noun"
+        },
+        {
+          "word": "section",
+          "phonetic": "/ˈsekʃn/",
+          "meaning": "khu vực trưng bày hàng hóa",
+          "type": "noun"
+        }
+      ]
+    },
+    "76": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở câu cuối, thông báo mời chủ nhân chiếc ô màu xanh lá ghé qua quầy dịch vụ khách hàng gần lối ra chính để nhận lại.",
+      "translationVi": "Chủ nhân của chiếc ô bị thất lạc nên làm gì? · (A) Kiểm tra quầy bánh mì · (B) Tìm ở khu vực rau củ · (C) Gọi cho quản lý cửa hàng vào ngày mai · (D) Đến quầy dịch vụ khách hàng",
+      "distractorAnalysisVi": "Loại (A) vì đó là nơi mua bánh giảm giá; loại (B) vì khu rau củ chỉ là chỗ chiếc ô được nhặt thấy lúc trước; loại (C) không được nhắc đến.",
+      "evidenceQuote": "If this umbrella belongs to you, please stop by the customer service desk near the main exit to claim it.",
+      "trapNoteVi": "Cụm stop by (ghé qua) và claim it (nhận lại đồ thất lạc) xuất hiện rất thường xuyên trong thông báo cửa hàng/sân bay.",
+      "theoryTitle": "Part 4 · Thông báo đồ thất lạc (Lost & Found)",
+      "theoryFormula": "stop by [nơi nhận] to claim it ↔ Go to [nơi nhận]",
+      "vocabItems": [
+        {
+          "word": "belong to",
+          "phonetic": "/bɪˈlɒŋ tuː/",
+          "meaning": "thuộc về ai đó",
+          "type": "phrase"
+        },
+        {
+          "word": "claim",
+          "phonetic": "/kleɪm/",
+          "meaning": "đến nhận lại tài sản",
+          "type": "verb"
+        }
+      ]
+    },
+    "77": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì hướng dẫn viên Chloe giới thiệu đoàn sắp bước vào Nhà kính Hoa lan nổi tiếng (about to walk into our famous Orchid Greenhouse) trước khi dạo hồ hoa súng.",
+      "translationVi": "Đoàn tham quan sẽ ghé thăm nơi nào đầu tiên? · (A) Khu vực dã ngoại · (B) Hồ hoa súng · (C) Nhà kính Hoa lan · (D) Cửa hàng quà tặng",
+      "distractorAnalysisVi": "Loại (A) vì khu dã ngoại là điểm đến cuối cùng để ăn trưa; loại (B) vì hồ hoa súng đi tham quan sau nhà kính; loại (D) không có trong bài.",
+      "evidenceQuote": "We are about to walk into our famous Orchid Greenhouse, which holds over three hundred types of rare flowers.",
+      "trapNoteVi": "Cấu trúc be about to + V (sắp sửa làm gì) chỉ hoạt động diễn ra ngay đầu tiên trong lịch trình tour.",
+      "theoryTitle": "Part 4 · Hướng dẫn du lịch — Xác định điểm đến đầu tiên",
+      "theoryFormula": "We are about to walk into [X] → Điểm tham quan đầu tiên là [X]",
+      "vocabItems": [
+        {
+          "word": "greenhouse",
+          "phonetic": "/ˈɡriːnhaʊs/",
+          "meaning": "nhà kính trồng cây",
+          "type": "noun"
+        },
+        {
+          "word": "rare",
+          "phonetic": "/rer/",
+          "meaning": "quý hiếm",
+          "type": "adj"
+        }
+      ]
+    },
+    "78": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì hướng dẫn viên nhắc rõ rằng nhà kính khá ấm và ẩm, đồng thời đề nghị du khách không chạm tay vào bất kỳ cây hoa nào (not to touch any of the plants).",
+      "translationVi": "Du khách được yêu cầu KHÔNG làm gì bên trong nhà kính? · (A) Chụp ảnh · (B) Chạm vào các loại cây · (C) Mang theo ba lô · (D) Nói chuyện to",
+      "distractorAnalysisVi": "Loại (A) vì bài nói cho phép chụp ảnh quanh hồ hoa súng chứ không cấm chụp ảnh; loại (C) và (D) hoàn toàn không được nhắc đến.",
+      "evidenceQuote": "Please remember that the greenhouse is quite warm and humid, and we kindly ask visitors not to touch any of the plants.",
+      "trapNoteVi": "Với câu hỏi NOT to do trong tour tham quan, hãy nghe kỹ cụm phủ định not to + V hoặc please do not + V.",
+      "theoryTitle": "Part 4 · Quy định nội quy tham quan (not to V)",
+      "theoryFormula": "kindly ask visitors not to touch the plants → Đáp án: Touch the plants",
+      "vocabItems": [
+        {
+          "word": "humid",
+          "phonetic": "/ˈhjuːmɪd/",
+          "meaning": "ẩm ướt (không khí)",
+          "type": "adj"
+        },
+        {
+          "word": "pond",
+          "phonetic": "/pɒnd/",
+          "meaning": "ao, hồ nhỏ",
+          "type": "noun"
+        }
+      ]
+    },
+    "79": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ở câu cuối, hướng dẫn viên dặn cả đoàn tập trung lại tại cổng chính (at the main gate) lúc 12 giờ 15 để cùng di chuyển sang khu dã ngoại ăn trưa.",
+      "translationVi": "Du khách nên tập trung ở đâu lúc 12:15 trưa? · (A) Tại cổng chính · (B) Bên cạnh hồ hoa súng · (C) Trong nhà kính · (D) Ở bãi đậu xe",
+      "distractorAnalysisVi": "Loại (B) và (C) vì đó là hai nơi tham quan trước 12:15; loại (D) không được đề cập.",
+      "evidenceQuote": "Please meet back at the main gate at twelve-fifteen so we can head to the picnic area for lunch together.",
+      "trapNoteVi": "Câu kết của bài hướng dẫn tour gần như luôn chốt giờ tập trung và địa điểm gặp lại (meet back at + địa điểm + giờ).",
+      "theoryTitle": "Part 4 · Nghe điểm tập kết cuối tour",
+      "theoryFormula": "meet back at [địa điểm] at [giờ] → At the main gate",
+      "vocabItems": [
+        {
+          "word": "main gate",
+          "phonetic": "/meɪn ɡeɪt/",
+          "meaning": "cổng chính",
+          "type": "noun"
+        },
+        {
+          "word": "head to",
+          "phonetic": "/hed tuː/",
+          "meaning": "di chuyển đến, đi tới",
+          "type": "phrase"
+        }
+      ]
+    },
+    "80": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì đầu bếp Marco giới thiệu tối nay lớp sẽ cùng tự tay làm món mì Ý tươi và nước sốt cà chua đơn giản từ nguyên liệu cơ bản.",
+      "translationVi": "Các học viên tối nay sẽ học làm món gì? · (A) Bánh mì Pháp và súp · (B) Bánh sô-cô-la và bánh quy · (C) Cá nướng và salad · (D) Mì Ý tươi và sốt cà chua",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều sai món ăn so với fresh homemade pasta and a simple tomato sauce.",
+      "evidenceQuote": "I'm Chef Marco, and tonight we are going to make fresh homemade pasta and a simple tomato sauce from scratch.",
+      "trapNoteVi": "Cụm from scratch có nghĩa là tự làm từ đầu bằng nguyên liệu thô chứ không dùng đồ đóng gói sẵn.",
+      "theoryTitle": "Part 4 · Giới thiệu khóa học / Workshop",
+      "theoryFormula": "tonight we are going to make [X] → Nội dung chính của buổi học",
+      "vocabItems": [
+        {
+          "word": "homemade",
+          "phonetic": "/ˌhoʊmˈmeɪd/",
+          "meaning": "tự làm tại nhà, thủ công",
+          "type": "adj"
+        },
+        {
+          "word": "from scratch",
+          "phonetic": "/frəm skrætʃ/",
+          "meaning": "tự làm hoàn toàn từ đầu",
+          "type": "phrase"
+        }
+      ]
+    },
+    "81": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì ngay vế trước, đầu bếp nói \"Đừng lo nếu bạn không mang dụng cụ nấu ăn tối nay\", rồi tiếp lời rằng trên bàn có sẵn rất nhiều tạp dề và dao để trấn an học viên rằng dụng cụ đã được cung cấp đầy đủ.",
+      "translationVi": "Tại sao người nói lại nói \"chúng tôi có sẵn rất nhiều tạp dề và dao ngay trên bàn đây\"? · (A) Để yêu cầu học viên mua dụng cụ bếp · (B) Để trấn an học viên rằng đồ dùng đã được chuẩn bị sẵn · (C) Để cảnh báo học viên rằng dao rất nguy hiểm · (D) Để thông báo lớp học bắt đầu muộn",
+      "distractorAnalysisVi": "Loại (A) vì dụng cụ có sẵn miễn phí chứ không bán; loại (C) và (D) không đúng ngữ cảnh câu nói Don't worry phía trước.",
+      "evidenceQuote": "Don't worry if you didn't bring any cooking gear tonight—we have plenty of aprons and knives right here on the tables.",
+      "trapNoteVi": "Mẹo giải câu Implied Meaning Part 4: chú ý cụm mở đầu Don't worry (Đừng lo) → mục đích của người nói luôn là trấn an (to reassure).",
+      "theoryTitle": "Part 4 · Câu hỏi Ngụ ý mục đích câu nói (Why does the speaker say...)",
+      "theoryFormula": "Don't worry + [có sẵn đồ] → To reassure students that supplies are provided",
+      "vocabItems": [
+        {
+          "word": "apron",
+          "phonetic": "/ˈeɪprən/",
+          "meaning": "tạp dề nấu ăn",
+          "type": "noun"
+        },
+        {
+          "word": "reassure",
+          "phonetic": "/ˌriːəˈʃʊr/",
+          "meaning": "trấn an, làm yên tâm",
+          "type": "verb"
+        }
+      ]
+    },
+    "82": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ở câu kết thúc, đầu bếp Marco cho biết cuối buổi mọi người sẽ ngồi nếm thử món ăn và mỗi học viên sẽ nhận một thẻ công thức in sẵn để mang về nhà.",
+      "translationVi": "Mỗi người tham gia sẽ nhận được gì vào cuối buổi học? · (A) Phiếu giảm giá nhà hàng · (B) Một túi bột mì Ý · (C) Một thẻ công thức in sẵn · (D) Giấy chứng nhận hoàn thành",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều không được đề cập ở cuối bài giới thiệu.",
+      "evidenceQuote": "At the end of class, we will sit down together to taste our dishes, and everyone will get a printed recipe card to take home.",
+      "trapNoteVi": "Cụm At the end of class + everyone will get... là tín hiệu trực tiếp cho câu hỏi thứ ba về quyền lợi cuối buổi.",
+      "theoryTitle": "Part 4 · Nghe thông tin quà tặng / tài liệu cuối buổi",
+      "theoryFormula": "everyone will get [X] ↔ each participant will receive [X]",
+      "vocabItems": [
+        {
+          "word": "recipe",
+          "phonetic": "/ˈresəpi/",
+          "meaning": "công thức nấu ăn",
+          "type": "noun"
+        },
+        {
+          "word": "dish",
+          "phonetic": "/dɪʃ/",
+          "meaning": "món ăn",
+          "type": "noun"
+        }
+      ]
+    },
+    "83": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì thông báo nhà ga nêu rõ lý do tàu bị chậm 15 phút là do việc sửa chữa tín hiệu đường ray gần cầu Bắc (Due to track signal repairs).",
+      "translationVi": "Tại sao chuyến tàu 8:15 sáng đi Lakeside bị chậm? · (A) Hệ thống tín hiệu đường ray đang được sửa chữa. · (B) Có tuyết rơi dày trên đường ray. · (C) Tài xế đến ga muộn. · (D) Cửa tàu cần bảo trì.",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì thông báo không nhắc đến thời tiết tuyết, tài xế đến muộn hay cửa tàu hỏng.",
+      "evidenceQuote": "Due to track signal repairs near the North Bridge, this train is delayed by approximately fifteen minutes.",
+      "trapNoteVi": "Cụm giới từ Due to (Bởi vì, do) trong thông báo giao thông luôn đứng ngay trước nguyên nhân trễ chuyến.",
+      "theoryTitle": "Part 4 · Thông báo giao thông — Bắt nguyên nhân sau Due to",
+      "theoryFormula": "Due to + [nguyên nhân] (track signal repairs) → Đáp án câu Why",
+      "vocabItems": [
+        {
+          "word": "delay",
+          "phonetic": "/dɪˈleɪ/",
+          "meaning": "làm chậm trễ, hoãn chuyến",
+          "type": "verb"
+        },
+        {
+          "word": "signal",
+          "phonetic": "/ˈsɪɡnəl/",
+          "meaning": "đèn/hệ thống tín hiệu",
+          "type": "noun"
+        }
+      ]
+    },
+    "84": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì thông báo hướng dẫn hành khách đi Lakeside hãy chuyển sang đợi ở Sân ga số 4 thay vì Sân ga số 2 (Platform Four instead of Platform Two).",
+      "translationVi": "Hành khách đi tàu Lakeside hiện nên đợi ở đâu? · (A) Tại Sân ga số 1 · (B) Tại Sân ga số 2 · (C) Tại Sân ga số 3 · (D) Tại Sân ga số 4",
+      "distractorAnalysisVi": "Loại (B) vì Platform Two là sân ga cũ bị thay đổi (instead of Platform Two); loại (A) và (C) không được nhắc đến.",
+      "evidenceQuote": "Passengers going to Lakeside should now wait at Platform Four instead of Platform Two.",
+      "trapNoteVi": "Chú ý cấu trúc A instead of B (chọn A thay vì B): nhiều thí sinh nghe thấy chữ Platform Two ở cuối câu rồi chọn nhầm (B).",
+      "theoryTitle": "Part 4 · Bẫy thay đổi địa điểm với instead of",
+      "theoryFormula": "wait at [Mới] instead of [Cũ] → Luôn chọn [Mới] (Platform Four)",
+      "vocabItems": [
+        {
+          "word": "platform",
+          "phonetic": "/ˈplætfɔːrm/",
+          "meaning": "sân ga tàu hỏa",
+          "type": "noun"
+        },
+        {
+          "word": "instead of",
+          "phonetic": "/ɪnˈsted ʌv/",
+          "meaning": "thay vì",
+          "type": "prep"
+        }
+      ]
+    },
+    "85": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thông báo cho biết hành khách đang vội có thể xuất trình vé tàu để lên xe buýt tốc hành đậu ngay ngoài Cổng Đông mà không mất thêm phí.",
+      "translationVi": "Lựa chọn thay thế nào được cung cấp cho hành khách đang vội? · (A) Nhận hoàn tiền mặt toàn bộ · (B) Đi xe buýt tốc hành miễn phí · (C) Nâng cấp lên ghế hạng nhất · (D) Ngồi chờ ở quán cà phê nhà ga",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nói không đề cập hoàn tiền, ghế hạng nhất hay quán cà phê.",
+      "evidenceQuote": "If you are in a hurry, you may show your train ticket to board the express shuttle bus waiting right outside the East Entrance at no extra charge.",
+      "trapNoteVi": "Cụm in a hurry (đang vội) + board the express shuttle bus... at no extra charge tương đương taking a free express shuttle bus.",
+      "theoryTitle": "Part 4 · Phương án thay thế khi sự cố giao thông",
+      "theoryFormula": "board the express shuttle bus at no extra charge ↔ taking a free express shuttle bus",
+      "vocabItems": [
+        {
+          "word": "in a hurry",
+          "phonetic": "/ɪn ə ˈhɜːri/",
+          "meaning": "đang vội vàng, gấp gáp",
+          "type": "phrase"
+        },
+        {
+          "word": "board",
+          "phonetic": "/bɔːrd/",
+          "meaning": "lên xe buýt, tàu, máy bay",
+          "type": "verb"
+        }
+      ]
+    },
+    "86": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì trưởng nhóm thông báo tin từ ban quản lý tòa nhà rằng thứ Sáu này đội bảo trì sẽ sơn lại toàn bộ hành lang tầng ba.",
+      "translationVi": "Chuyện gì sẽ diễn ra ở tầng ba vào thứ Sáu này? · (A) Bàn làm việc mới sẽ được giao đến. · (B) Thang máy sẽ ngừng hoạt động. · (C) Một buổi diễn tập phòng cháy sẽ diễn ra. · (D) Hành lang sẽ được sơn lại.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều là các tình huống văn phòng hay gặp nhưng không xuất hiện trong bài thông báo này.",
+      "evidenceQuote": "This Friday, a maintenance crew will be repainting the entire third-floor hallway, so the smell of fresh paint may be strong.",
+      "trapNoteVi": "Câu chủ động a maintenance crew will be repainting the hallway được chuyển thành câu bị động The hallway will be repainted ở đáp án D.",
+      "theoryTitle": "Part 4 · Chuyển đổi Chủ động ↔ Bị động trong thông báo văn phòng",
+      "theoryFormula": "crew will be repainting the hallway ↔ The hallway will be repainted",
+      "vocabItems": [
+        {
+          "word": "repaint",
+          "phonetic": "/ˌriːˈpeɪnt/",
+          "meaning": "sơn lại",
+          "type": "verb"
+        },
+        {
+          "word": "notice",
+          "phonetic": "/ˈnoʊtɪs/",
+          "meaning": "thông báo ngắn",
+          "type": "noun"
+        }
+      ]
+    },
+    "87": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người nói cho biết nhân viên tầng ba có thể làm việc tại nhà hoặc sử dụng phòng đọc sách yên tĩnh ở tầng hai (the quiet reading room on the second floor).",
+      "translationVi": "Nhân viên tầng ba có thể làm việc ở đâu vào thứ Sáu nếu họ lên văn phòng? · (A) Trong phòng đọc sách ở tầng hai · (B) Trong căng-tin tầng một · (C) Trong phòng hội nghị tầng bốn · (D) Ở khu vực chờ tại sảnh",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều sai tên phòng và số tầng so với second floor reading room.",
+      "evidenceQuote": "Employees who normally sit on the third floor are welcome to work from home on Friday, or you can use the quiet reading room on the second floor.",
+      "trapNoteVi": "Chú ý hai lựa chọn được nối bằng chữ or (work from home OR use the quiet reading room on the second floor); câu hỏi hỏi \"nếu lên văn phòng\" nên chọn vế thứ hai.",
+      "theoryTitle": "Part 4 · Nghe điều kiện phân nhánh (work from home or...)",
+      "theoryFormula": "if they come to the office → bỏ qua work from home → chọn second-floor reading room",
+      "vocabItems": [
+        {
+          "word": "normally",
+          "phonetic": "/ˈnɔːrməli/",
+          "meaning": "thông thường, hằng ngày",
+          "type": "adv"
+        },
+        {
+          "word": "entire",
+          "phonetic": "/ɪnˈtaɪər/",
+          "meaning": "toàn bộ, cả",
+          "type": "adj"
+        }
+      ]
+    },
+    "88": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ở câu cuối, nhân viên được dặn dọn sạch mọi đồ dùng cá nhân và thùng hộp khỏi các kệ hành lang trước 5 giờ chiều thứ Năm (remove all personal items = clear personal belongings).",
+      "translationVi": "Nhân viên được yêu cầu làm gì trước 5 giờ chiều thứ Năm? · (A) Khóa máy tính văn phòng · (B) Nộp bảng chấm công tuần · (C) Dọn đồ cá nhân khỏi kệ hành lang · (D) Nộp lại chìa khóa bàn dự phòng",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói không đề cập đến máy tính, chấm công hay chìa khóa.",
+      "evidenceQuote": "Please remember to remove all personal items and boxes from the hallway shelves by five P.M. this Thursday so the painters can start early Friday morning.",
+      "trapNoteVi": "Ghi nhớ cặp từ đồng nghĩa thông dụng: personal items (đồ cá nhân) = personal belongings; remove (dọn đi) = clear.",
+      "theoryTitle": "Part 4 · Paraphrase đồ cá nhân (personal items = personal belongings)",
+      "theoryFormula": "remove personal items from hallway shelves ↔ clear personal belongings from hallway shelves",
+      "vocabItems": [
+        {
+          "word": "remove",
+          "phonetic": "/rɪˈmuːv/",
+          "meaning": "dọn đi, lấy ra khỏi vị trí",
+          "type": "verb"
+        },
+        {
+          "word": "personal items",
+          "phonetic": "/ˈpɜːrsənl ˈaɪtəmz/",
+          "meaning": "đồ dùng cá nhân",
+          "type": "noun"
+        }
+      ]
+    },
+    "89": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì quảng cáo giới thiệu dịch vụ giặt là CleanWave nhận đồ bẩn tận cửa nhà và giao lại đồ sạch, thơm, gấp gọn trong vòng 24 giờ.",
+      "translationVi": "Dịch vụ nào đang được quảng cáo? · (A) Công ty dọn dẹp nhà cửa · (B) Dịch vụ giặt ủi nhận và giao tận nơi · (C) Tiệm may chỉnh sửa quần áo · (D) Trung tâm sửa chữa máy giặt",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều là các dịch vụ gia dụng khác, không phải giặt ủi nhận giao tận nhà (CleanWave Laundry Service).",
+      "evidenceQuote": "We pick up your dirty laundry right from your front door and deliver it back clean, fresh, and neatly folded within twenty-four hours.",
+      "trapNoteVi": "Quảng cáo trên radio thường mở đầu bằng câu hỏi gợi nỗi đau của khách hàng (Tired of washing clothes?) rồi gọi thẳng tên dịch vụ ngay câu thứ 2.",
+      "theoryTitle": "Part 4 · Quảng cáo Radio — Bắt tên loại hình dịch vụ",
+      "theoryFormula": "Try [Tên thương hiệu] + Laundry Service → Dịch vụ giặt là nhận & giao hàng",
+      "vocabItems": [
+        {
+          "word": "laundry",
+          "phonetic": "/ˈlɔːndri/",
+          "meaning": "quần áo cần giặt, dịch vụ giặt là",
+          "type": "noun"
+        },
+        {
+          "word": "fold",
+          "phonetic": "/foʊld/",
+          "meaning": "gấp gọn quần áo",
+          "type": "verb"
+        }
+      ]
+    },
+    "90": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người quảng cáo nhấn mạnh mọi đơn hàng đều được giặt bằng nước giặt dịu nhẹ, thân thiện môi trường và hoàn toàn an toàn cho làn da nhạy cảm.",
+      "translationVi": "Người nói nói gì về loại xà phòng CleanWave sử dụng? · (A) Nó được nhập khẩu từ Ý. · (B) Nó tẩy sạch vết dầu mỡ nặng. · (C) Nó có năm mùi hương hoa. · (D) Nó an toàn cho làn da nhạy cảm.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không được nhắc tới trong đoạn quảng cáo.",
+      "evidenceQuote": "Every order is washed with gentle, eco-friendly soap that is completely safe for sensitive skin.",
+      "trapNoteVi": "Các cụm tính từ mô tả chất lượng sản phẩm (gentle, eco-friendly, safe for sensitive skin) luôn là điểm rơi của câu hỏi chi tiết trong bài quảng cáo.",
+      "theoryTitle": "Part 4 · Bắt đặc điểm nổi bật của sản phẩm/dịch vụ",
+      "theoryFormula": "washed with gentle soap that is safe for sensitive skin → Chọn đúng cụm tương ứng",
+      "vocabItems": [
+        {
+          "word": "eco-friendly",
+          "phonetic": "/ˌiːkoʊ ˈfrendli/",
+          "meaning": "thân thiện với môi trường",
+          "type": "adj"
+        },
+        {
+          "word": "sensitive",
+          "phonetic": "/ˈsensətɪv/",
+          "meaning": "nhạy cảm",
+          "type": "adj"
+        }
+      ]
+    },
+    "91": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì quảng cáo nêu rõ khách hàng mới tải ứng dụng di động của công ty trong tháng này sẽ được giảm 10 đô la cho đơn hàng đầu tiên.",
+      "translationVi": "Khách hàng mới có thể nhận ưu đãi giảm 10 đô la bằng cách nào? · (A) Bằng cách tải ứng dụng di động của công ty · (B) Bằng cách ghé cửa hàng vào Chủ nhật · (C) Bằng cách giới thiệu một người bạn · (D) Bằng cách đặt giặt ba túi đồ",
+      "distractorAnalysisVi": "Loại (B) vì Sunday chỉ là thông tin cửa hàng mở cửa cả tuần; loại (C) và (D) không có trong bài.",
+      "evidenceQuote": "Best of all, new customers who download our mobile app this month will receive ten dollars off their first order.",
+      "trapNoteVi": "Cụm Best of all (Tuyệt vời hơn nữa) luôn báo hiệu ưu đãi giảm giá dành cho khách hàng mới.",
+      "theoryTitle": "Part 4 · Điều kiện nhận ưu đãi trong quảng cáo",
+      "theoryFormula": "who download our mobile app → receive $10 off ↔ get a discount by downloading the app",
+      "vocabItems": [
+        {
+          "word": "download",
+          "phonetic": "/ˈdaʊnloʊd/",
+          "meaning": "tải xuống (ứng dụng)",
+          "type": "verb"
+        },
+        {
+          "word": "operate",
+          "phonetic": "/ˈɒpəreɪt/",
+          "meaning": "hoạt động, mở cửa kinh doanh",
+          "type": "verb"
+        }
+      ]
+    },
+    "92": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ngay câu đầu tiên, người gọi tự xưng là Y tá Kelly gọi từ Phòng khám Sức khỏe Westside (Nurse Kelly calling from Westside Health Clinic).",
+      "translationVi": "Ai đang gọi điện cho ông Garcia? · (A) Nhân viên thu ngân hiệu thuốc · (B) Trợ lý nha khoa · (C) Một y tá phòng khám · (D) Một huấn luyện viên phòng gym",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều sai nghề nghiệp so với chức danh Nurse Kelly tại Westside Health Clinic.",
+      "evidenceQuote": "This is Nurse Kelly calling from Westside Health Clinic to remind you about your annual health checkup this Friday at ten A.M. with Dr. Brown.",
+      "trapNoteVi": "Câu hỏi Who is calling? gần như luôn nằm ngay trong câu giới thiệu đầu tiên theo mẫu This is [Chức danh + Tên] calling from [Nơi làm việc].",
+      "theoryTitle": "Part 4 · Xác định danh tính người gọi (Who is calling)",
+      "theoryFormula": "This is Nurse Kelly calling from Health Clinic → A clinic nurse",
+      "vocabItems": [
+        {
+          "word": "checkup",
+          "phonetic": "/ˈtʃekʌp/",
+          "meaning": "buổi khám sức khỏe tổng quát",
+          "type": "noun"
+        },
+        {
+          "word": "annual",
+          "phonetic": "/ˈænjuəl/",
+          "meaning": "hàng năm, định kỳ mỗi năm",
+          "type": "adj"
+        }
+      ]
+    },
+    "93": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì y tá dặn ông Garcia không ăn bất kỳ thức ăn nào trong 8 tiếng trước buổi xét nghiệm máu, nhưng uống nước lọc (drinking plain water) thì hoàn toàn được phép.",
+      "translationVi": "Ông Garcia được phép dùng gì trong vòng tám tiếng trước buổi khám? · (A) Cà phê sữa · (B) Nước lọc · (C) Bữa sáng nhẹ · (D) Nước cam",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nói yêu cầu không ăn gì (do not eat any food) và chỉ cho phép duy nhất nước lọc (plain water).",
+      "evidenceQuote": "Because Dr. Brown ordered a routine blood test, please do not eat any food for eight hours before your appointment, although drinking plain water is completely fine.",
+      "trapNoteVi": "Chú ý liên từ although (mặc dù): vế trước nói thứ bị cấm (no food), vế sau nói thứ được phép (plain water is fine = permitted).",
+      "theoryTitle": "Part 4 · Nghe ngoại lệ được phép sau although",
+      "theoryFormula": "do not eat food, although plain water is fine → Permitted: Plain water",
+      "vocabItems": [
+        {
+          "word": "blood test",
+          "phonetic": "/blʌd test/",
+          "meaning": "xét nghiệm máu",
+          "type": "noun"
+        },
+        {
+          "word": "plain water",
+          "phonetic": "/pleɪn ˈwɔːtər/",
+          "meaning": "nước lọc tinh khiết",
+          "type": "noun"
+        }
+      ]
+    },
+    "94": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ông Garcia mới chuyển sang nhà mới nên y tá dặn ông đến sớm 15 phút để điền phiếu cập nhật địa chỉ tại quầy lễ tân.",
+      "translationVi": "Tại sao ông Garcia nên đến sớm mười lăm phút? · (A) Để trả tiền xét nghiệm máu · (B) Để chờ chỗ đậu xe · (C) Để gặp một bác sĩ mới · (D) Để cập nhật địa chỉ nhà của ông ấy",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không phải lý do được nêu trong câu Also, since you recently moved....",
+      "evidenceQuote": "Also, since you recently moved to a new home, please arrive fifteen minutes early to fill out an updated address form at the front desk.",
+      "trapNoteVi": "Cụm to fill out an updated address form (điền mẫu cập nhật địa chỉ) được rút gọn súc tích thành to update his home address trong đáp án D.",
+      "theoryTitle": "Part 4 · Lý do yêu cầu đến sớm (arrive early to + V)",
+      "theoryFormula": "arrive 15 minutes early to fill out an updated address form ↔ update his home address",
+      "vocabItems": [
+        {
+          "word": "recently",
+          "phonetic": "/ˈriːsntli/",
+          "meaning": "gần đây, mới đây",
+          "type": "adv"
+        },
+        {
+          "word": "routine",
+          "phonetic": "/ruːˈtiːn/",
+          "meaning": "định kỳ, thường lệ",
+          "type": "adj"
+        }
+      ]
+    },
+    "95": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thông báo cho biết chuyến xe buýt lúc 7 giờ 30 sáng đi nhà ga quốc tế (the seven-thirty A.M. bus to the international terminal) sẽ đón khách ở cửa hông; tra bảng lịch trình, đó chính là Bus 12.",
+      "translationVi": "Nhìn vào bảng biểu. Chuyến xe buýt nào sẽ đón hành khách ở cửa bên hông hôm nay? · (A) Xe buýt số 10 · (B) Xe buýt số 12 · (C) Xe buýt số 14 · (D) Xe buýt số 16",
+      "distractorAnalysisVi": "Loại (A) vì Bus 10 chạy lúc 6:00 A.M. (Terminal 1); loại (C) vì Bus 14 chạy lúc 9:00 A.M.; loại (D) vì Bus 16 chạy lúc 10:30 A.M. (cũng đi Terminal 2 nhưng sai giờ).",
+      "evidenceQuote": "However, please note that the seven-thirty A.M. bus to the international terminal will pick up passengers at the side door today because a large delivery truck is parked at the main entrance.",
+      "trapNoteVi": "Cẩn thận bẫy ở (D): cả Bus 12 và Bus 16 đều đi Terminal 2 (International), nên bạn bắt buộc phải dóng thêm mốc giờ 7:30 A.M. để chốt đúng Bus 12!",
+      "theoryTitle": "Part 4 · Bảng lịch xe buýt — Đối chiếu 2 cột (Giờ + Nhà ga)",
+      "theoryFormula": "7:30 A.M. + International Terminal → Dóng bảng → Bus 12",
+      "vocabItems": [
+        {
+          "word": "shuttle bus",
+          "phonetic": "/ˈʃʌtl bʌs/",
+          "meaning": "xe buýt trung chuyển đưa đón",
+          "type": "noun"
+        },
+        {
+          "word": "departure",
+          "phonetic": "/dɪˈpɑːrtʃər/",
+          "meaning": "sự khởi hành",
+          "type": "noun"
+        }
+      ]
+    },
+    "96": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì thông báo giải thích rõ ngay sau chữ because rằng một chiếc xe tải giao hàng lớn đang đậu ở cửa chính (a large delivery truck is parked at the main entrance).",
+      "translationVi": "Tại sao điểm đón khách lại bị thay đổi? · (A) Một chiếc xe tải giao hàng đang đậu ở cửa chính. · (B) Sảnh khách sạn đang được lau dọn. · (C) Công trình làm đường chặn con phố bên cạnh. · (D) Một đoàn du lịch đã đặt trước cửa chính.",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì không được nhắc đến trong bài thông báo.",
+      "evidenceQuote": "However, please note that the seven-thirty A.M. bus to the international terminal will pick up passengers at the side door today because a large delivery truck is parked at the main entrance.",
+      "trapNoteVi": "Từ nối because xuất hiện trực tiếp trong cùng câu nói về cửa hông, giúp thí sinh mức 450–550 dễ dàng bắt lý do ngay lập tức.",
+      "theoryTitle": "Part 4 · Bắt lý do trực tiếp sau từ because",
+      "theoryFormula": "pick up at the side door + because + [lý do] (delivery truck is parked)",
+      "vocabItems": [
+        {
+          "word": "main entrance",
+          "phonetic": "/meɪn ˈentrəns/",
+          "meaning": "lối vào chính, cửa chính",
+          "type": "noun"
+        },
+        {
+          "word": "luggage",
+          "phonetic": "/ˈlʌɡɪdʒ/",
+          "meaning": "hành lý",
+          "type": "noun"
+        }
+      ]
+    },
+    "97": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì câu cuối cùng nhắc khách nhớ xuất trình thẻ chìa khóa phòng khách sạn (hotel room key card) cho tài xế để được đi xe trung chuyển miễn phí.",
+      "translationVi": "Khách phải xuất trình gì cho tài xế để được đi xe miễn phí? · (A) Thẻ lên máy bay của họ · (B) Vé xe buýt in sẵn · (C) Giấy tờ tùy thân có ảnh · (D) Thẻ chìa khóa phòng khách sạn của họ",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài nói chỉ yêu cầu duy nhất thẻ chìa khóa phòng khách sạn (hotel room key card).",
+      "evidenceQuote": "Finally, remember to show your hotel room key card to the driver so you can ride the shuttle for free.",
+      "trapNoteVi": "Từ chuyển tiếp Finally (Cuối cùng) ở cuối bài nói luôn đánh dấu đáp án của câu hỏi thứ ba.",
+      "theoryTitle": "Part 4 · Bắt thông tin cuối bài sau từ Finally",
+      "theoryFormula": "Finally, remember to show [X] to the driver → hotel room key card",
+      "vocabItems": [
+        {
+          "word": "key card",
+          "phonetic": "/kiː kɑːrd/",
+          "meaning": "thẻ từ mở cửa phòng khách sạn",
+          "type": "noun"
+        },
+        {
+          "word": "terminal",
+          "phonetic": "/ˈtɜːrmɪnl/",
+          "meaning": "nhà ga sân bay",
+          "type": "noun"
+        }
+      ]
+    },
+    "98": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì tin nhắn ghi âm thông báo bảo tàng mở cửa từ thứ Ba đến Chủ nhật và đóng cửa vào các ngày thứ Hai để bảo trì tòa nhà (closed on Mondays).",
+      "translationVi": "Bảo tàng đóng cửa vào thứ mấy? · (A) Thứ Hai · (B) Thứ Ba · (C) Thứ Bảy · (D) Chủ nhật",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì từ thứ Ba đến Chủ nhật là những ngày bảo tàng mở cửa đón khách bình thường.",
+      "evidenceQuote": "We are open from Tuesday through Sunday, from nine A.M. to five P.M., and we are closed on Mondays for building maintenance.",
+      "trapNoteVi": "Đọc kỹ câu hỏi hỏi ngày MỞ cửa hay ĐÓNG cửa (closed) để không chọn nhầm Tuesday hay Sunday được đọc trước đó.",
+      "theoryTitle": "Part 4 · Thông báo giờ mở cửa / đóng cửa tự động",
+      "theoryFormula": "open Tuesday–Sunday, closed on Mondays → Chọn Monday",
+      "vocabItems": [
+        {
+          "word": "museum",
+          "phonetic": "/mjuːˈziːəm/",
+          "meaning": "viện bảo tàng",
+          "type": "noun"
+        },
+        {
+          "word": "exhibit",
+          "phonetic": "/ɪɡˈzɪbɪt/",
+          "meaning": "triển lãm, khu trưng bày",
+          "type": "noun"
+        }
+      ]
+    },
+    "99": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bài nói khuyên nhóm 3 hoặc 4 thành viên gia đình nên mua loại vé có kèm sẵn máy thuyết minh âm thanh (comes with a free audio guide); dóng trên bảng giá, vé Family Pass (Main Exhibits & Audio Guide) có giá $35.",
+      "translationVi": "Nhìn vào bảng giá. Loại vé được khuyên dùng cho ba hoặc bốn thành viên gia đình có giá bao nhiêu? · (A) 6 đô la · (B) 15 đô la · (C) 35 đô la · (D) 10 đô la",
+      "distractorAnalysisVi": "Loại (A) là vé trẻ em ($6); loại (B) là vé người lớn ($15); loại (D) là vé người cao tuổi ($10) — cả ba loại này đều không bao gồm máy Audio Guide.",
+      "evidenceQuote": "If you are visiting with three or four family members, we recommend buying the ticket option that comes with a free audio guide to save money.",
+      "trapNoteVi": "Bài nói không đọc giá tiền mà nêu 2 đặc điểm nhận diện rõ ràng (3–4 family members + audio guide) để thí sinh đối chiếu sang cột Price là $35.",
+      "theoryTitle": "Part 4 · Bảng giá vé — Đối chiếu quyền lợi sang giá tiền",
+      "theoryFormula": "3–4 family members + audio guide → Hàng Family Pass → $35",
+      "vocabItems": [
+        {
+          "word": "audio guide",
+          "phonetic": "/ˈɔːdioʊ ɡaɪd/",
+          "meaning": "máy thuyết minh âm thanh tự động",
+          "type": "noun"
+        },
+        {
+          "word": "admission",
+          "phonetic": "/ədˈmɪʃn/",
+          "meaning": "vé vào cổng, phí vào cửa",
+          "type": "noun"
+        }
+      ]
+    },
+    "100": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì câu cuối của tin nhắn tự động hướng dẫn: để đặt tour nhóm trường học từ 15 học sinh trở lên, vui lòng nhấn phím 2 ngay bây giờ (please press two now).",
+      "translationVi": "Người gọi nên làm gì để đặt tour tham quan cho nhóm trường học? · (A) Truy cập trang web bảo tàng · (B) Giữ máy để gặp tổng đài viên · (C) Để lại lời nhắn sau tiếng bíp · (D) Nhấn phím hai trên điện thoại",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều là các câu thường thấy ở tổng đài tự động nhưng không được nói trong bản ghi âm này.",
+      "evidenceQuote": "To book a school group tour for fifteen or more students, please press two now.",
+      "trapNoteVi": "Cấu trúc mục đích To + V..., please press [số] là dạng kết bài cực quen thuộc của các tin nhắn tổng đài tự động (Recorded message).",
+      "theoryTitle": "Part 4 · Hướng dẫn nhấn phím tổng đài tự động",
+      "theoryFormula": "To book a school group tour, please press two → Press two on their phone",
+      "vocabItems": [
+        {
+          "word": "recorded message",
+          "phonetic": "/rɪˈkɔːrdɪd ˈmesɪdʒ/",
+          "meaning": "tin nhắn thoại ghi âm tự động",
+          "type": "noun"
+        },
+        {
+          "word": "press",
+          "phonetic": "/pres/",
+          "meaning": "nhấn, bấm phím",
+          "type": "verb"
+        }
+      ]
+    }
+  }
+}

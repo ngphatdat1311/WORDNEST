@@ -1,4 +1,5 @@
 import type { ExamPaper, ExamPreStructure, ExamVocabItem } from '../types/exam.ts';
+import { GENERATED_EXAM_REGISTRY } from './generated-exams-registry.ts';
 
 export interface ExamWarmupBundle {
   topicTags: string[];
@@ -1816,7 +1817,8 @@ export const TOEIC_600_T2_RC_WARMUP: ExamWarmupBundle = {
 
 export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
   const curated =
-    exam.id === 'toeic-ai-450-t1-lc'
+    GENERATED_EXAM_REGISTRY.warmups[exam.id] ||
+    (exam.id === 'toeic-ai-450-t1-lc'
       ? TOEIC_450_T1_LC_WARMUP
       : exam.id === 'toeic-ai-450-t1-rc'
         ? TOEIC_450_T1_RC_WARMUP
@@ -1840,7 +1842,7 @@ export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
                           ? IELTS_FALLBACK_WARMUP
                           : exam.skill === 'listening'
                             ? TOEIC_450_T1_LC_WARMUP
-                            : TOEIC_450_T1_RC_WARMUP;
+                            : TOEIC_450_T1_RC_WARMUP);
 
   return {
     topicTags:

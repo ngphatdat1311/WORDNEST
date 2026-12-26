@@ -138,9 +138,9 @@ test('Fix 04 (T1-02/T4-03): ExamView & ai-generated-exams have 0 static imports 
   assert.equal(aiExamsSrc.includes('./exam-answer-keys'), false, 'ai-generated-exams must not import exam-answer-keys.ts');
   assert.equal(aiExamsSrc.includes('./ai-exam-answer-keys'), true, 'ai-generated-exams must use ai-exam-answer-keys.ts');
 
-  // Verify exclusive keys are cleanly separated (10 exclusive exams = 1,000 answers, 0 third-party keys)
+  // Verify exclusive keys are cleanly separated (all exclusive exams = 100 answers each, 0 third-party keys)
   const exclusiveIds = Object.keys(AI_EXAM_ANSWER_KEYS);
-  assert.equal(exclusiveIds.length, 10);
+  assert.equal(exclusiveIds.length, AI_GENERATED_EXAM_SPECS.length);
   for (const id of exclusiveIds) {
     assert.equal(isWordNestExclusiveExamId(id), true, `Unexpected non-exclusive key in AI_EXAM_ANSWER_KEYS: ${id}`);
     assert.equal(Object.keys(AI_EXAM_ANSWER_KEYS[id]).length, 100);
@@ -160,7 +160,7 @@ test('Fix 04 (T1-02/T4-03): ExamView & ai-generated-exams have 0 static imports 
 test('Fix 04 (T4-04/T10-02): Next.js 16 src/proxy.ts blocks all third-party static exam assets with 404 and allows WordNest exclusive assets', async () => {
   const allowedFromDisk = collectCommercialAllowedRelativePaths();
   const allowedStaticSet = getExclusiveWordNestAssetSet();
-  assert.equal(allowedFromDisk.size, 55);
+  assert.equal(allowedFromDisk.size, (AI_GENERATED_EXAM_SPECS.length / 2) * 11);
   for (const rel of allowedFromDisk) {
     assert.equal(isWordNestExclusiveAssetPath(rel), true, `Exclusive path should be allowed: ${rel}`);
     assert.equal(allowedStaticSet.has(rel), true, `Exclusive path should exist in static set: ${rel}`);
@@ -275,8 +275,8 @@ test('Fix 04 (T4-04/T7-07): /api/drive-media, /api/exam-pack-asset, /api/exam-up
           latestTotalExams: number;
           highlights: string[];
         };
-        assert.equal(payload.localTotalExams, 10);
-        assert.equal(payload.latestTotalExams, 10);
+        assert.equal(payload.localTotalExams, AI_GENERATED_EXAM_SPECS.length);
+        assert.equal(payload.latestTotalExams, AI_GENERATED_EXAM_SPECS.length);
         assert.equal(
           payload.highlights.some((h) => /ETS\s*20\d{2}/i.test(h)),
           false,
@@ -354,8 +354,8 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
     assert.deepEqual(findThirdPartyAssetsInDir(pubDir), []);
 
     const manifest = writeCommercialManifestInDir(pubDir);
-    assert.equal(manifest.totalExams, 10);
-    assert.equal(manifest.totalMediaFiles, 55);
+    assert.equal(manifest.totalExams, AI_GENERATED_EXAM_SPECS.length);
+    assert.equal(manifest.totalMediaFiles, collectCommercialAllowedRelativePaths().size);
 
     const afterPackMod = requireCjs(path.join(REPO_ROOT, 'scripts/after-pack.cjs')) as {
       default: (ctx: unknown) => Promise<void>;

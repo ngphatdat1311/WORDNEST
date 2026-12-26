@@ -1,0 +1,2406 @@
+{
+  "examId": "toeic-ai-850-t2-lc",
+  "count": 100,
+  "questions": {
+    "1": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp một nữ khoa học gia mặc áo blouse trắng và đeo kính bảo hộ đang cúi xuống quan sát qua kính hiển vi trong phòng thí nghiệm, bên cạnh dãy ống nghiệm thủy tinh.",
+      "translationVi": "4 câu mô tả nghe được: (A) Cô ấy đang đóng nút cao su vào các ống nghiệm thủy tinh. · (B) Một nhà khoa học đang quan sát qua kính hiển vi trong phòng thí nghiệm. · (C) Cô ấy đang treo áo blouse trắng lên móc tường. · (D) Cô ấy đang lau kính bảo hộ bằng một chiếc khăn.",
+      "distractorAnalysisVi": "Loại (A) vì cô ấy đang thao tác với kính hiển vi chứ không đóng nút cao su vào ống nghiệm; loại (C) vì cô ấy đang mặc áo blouse trên người chứ không treo lên móc tường; loại (D) vì cô ấy đang đeo kính bảo hộ chứ không dùng khăn lau kính.",
+      "evidenceQuote": "A scientist is looking through a microscope in a laboratory.",
+      "trapNoteVi": "Bẫy danh từ thật nhưng sai hành động (glass test tubes, white lab coat, protective goggles): các vật này đều xuất hiện trong khung hình nhưng động từ đi kèm (sealing, hanging, cleaning) hoàn toàn sai.",
+      "theoryTitle": "Part 1 · Khớp động từ chính với danh từ bối cảnh phòng thí nghiệm",
+      "theoryFormula": "S (1 người) + is + V-ing (looking through) + vật đang thao tác trực tiếp",
+      "vocabItems": [
+        {
+          "word": "microscope",
+          "phonetic": "/ˈmaɪkrəskoʊp/",
+          "meaning": "kính hiển vi",
+          "type": "noun"
+        },
+        {
+          "word": "protective goggles",
+          "phonetic": "/prəˈtektɪv ˈɡɒɡlz/",
+          "meaning": "kính bảo hộ phòng thí nghiệm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "2": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh cho thấy đúng hai kỹ sư kiến trúc đội mũ bảo hộ trắng đang cúi xem các bản vẽ kỹ thuật trải rộng trên mặt bàn gỗ tạm tại công trường cải tạo tòa nhà kính.",
+      "translationVi": "4 câu mô tả nghe được: (A) Các công nhân đang cẩu tấm kính lên khung thép. · (B) Hai người đang cuộn bản vẽ lại bên cạnh một chiếc thang. · (C) Mũ bảo hộ đã được xếp chồng bên trong một thùng gỗ. · (D) Hai kỹ sư đang xem xét các bản vẽ trải rộng trên bàn.",
+      "distractorAnalysisVi": "Loại (A) vì không ai đang cẩu tấm kính lên khung thép trong ảnh; loại (B) vì hai người đang mở phẳng bản vẽ để xem chứ không cuộn lại cạnh thang; loại (C) vì hai kỹ sư đang đội mũ bảo hộ trên đầu chứ không xếp mũ vào thùng gỗ.",
+      "evidenceQuote": "Two engineers are reviewing plans spread out on a table.",
+      "trapNoteVi": "Bẫy cụm phân từ bị động rút gọn \"plans spread out on a table\" (các bản vẽ được trải rộng trên bàn) và phân biệt \"reviewing\" (đang xem xét) với \"rolling up\" (đang cuộn lại).",
+      "theoryTitle": "Part 1 · Mệnh đề phân từ rút gọn mô tả trạng thái đồ vật",
+      "theoryFormula": "Two engineers + are reviewing + plans [which are] spread out on a table",
+      "vocabItems": [
+        {
+          "word": "blueprint",
+          "phonetic": "/ˈbluːprɪnt/",
+          "meaning": "bản vẽ thiết kế kỹ thuật",
+          "type": "noun"
+        },
+        {
+          "word": "spread out",
+          "phonetic": "/spred aʊt/",
+          "meaning": "trải rộng ra trên bề mặt",
+          "type": "phrase"
+        }
+      ]
+    },
+    "3": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ảnh chụp một nhân viên kho lạnh mặc áo khoác giữ nhiệt đang dùng máy quét mã vạch cầm tay kiểm tra các thùng hàng xếp chồng trên các pallet gỗ đặt trên kệ kho.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhân viên đang quét mã các thùng hàng xếp trên các pallet gỗ. · (B) Một nhân viên đang quấn màng nhựa quanh một container vận chuyển. · (C) Các pallet trống đang được chất lên xe tải giao hàng. · (D) Một nhân viên đang cởi áo khoác giữ nhiệt trong hành lang.",
+      "distractorAnalysisVi": "Loại (B) vì không có hành động quấn màng bọc nhựa quanh container; loại (C) vì các pallet gỗ đang chứa đầy thùng carton trên kệ kho lạnh chứ không trống và không được chất lên xe tải; loại (D) vì nhân viên vẫn đang mặc kín áo khoác giữ nhiệt khi làm việc.",
+      "evidenceQuote": "A worker is scanning boxes stacked on wooden pallets.",
+      "trapNoteVi": "Phân biệt động tác mặc/cởi trang phục: \"wearing\" (đang mặc) khác hoàn toàn \"taking off\" (đang cởi ra — động tác phải diễn ra rõ ràng mới chọn).",
+      "theoryTitle": "Part 1 · Hành động đang diễn ra vs. Trạng thái trang phục",
+      "theoryFormula": "A worker is scanning + N + V3 (stacked on wooden pallets)",
+      "vocabItems": [
+        {
+          "word": "pallet",
+          "phonetic": "/ˈpælɪt/",
+          "meaning": "tấm kê hàng trong kho vận",
+          "type": "noun"
+        },
+        {
+          "word": "insulated",
+          "phonetic": "/ˈɪnsjʊleɪtɪd/",
+          "meaning": "cách nhiệt, giữ nhiệt",
+          "type": "adj"
+        }
+      ]
+    },
+    "4": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bức ảnh mô tả một diễn giả nam đứng cạnh bục phát biểu, giơ tay chỉ hướng về phía biểu đồ trên màn chiếu lớn trong lúc thuyết trình trước khán phòng hội thảo.",
+      "translationVi": "4 câu mô tả nghe được: (A) Khán giả đang chuyền micro lên sân khấu. · (B) Một diễn giả đang rút dây máy chiếu khỏi bục phát biểu. · (C) Một diễn giả đang chỉ tay về phía màn chiếu trong lúc thuyết trình. · (D) Vài chiếc ghế gấp đang được xếp chồng ở cuối hội trường.",
+      "distractorAnalysisVi": "Loại (A) vì khán giả đang ngồi lắng nghe chứ không chuyền micro lên sân khấu; loại (B) vì diễn giả không cúi rút dây máy chiếu ở bục phát biểu; loại (D) vì không ai đang xếp chồng ghế gấp ở cuối hội trường.",
+      "evidenceQuote": "A speaker is gesturing toward a screen during a presentation.",
+      "trapNoteVi": "Động từ C1 hay gặp ở Part 1 mức 850+: \"gesturing toward\" (ra hiệu, chỉ tay về phía) thường thay thế cho từ cơ bản \"pointing at\".",
+      "theoryTitle": "Part 1 · Từ vựng nâng cao tả cử chỉ thuyết trình",
+      "theoryFormula": "gesturing toward a screen = pointing toward a screen while speaking",
+      "vocabItems": [
+        {
+          "word": "gesture",
+          "phonetic": "/ˈdʒestʃər/",
+          "meaning": "ra hiệu, dùng cử chỉ tay",
+          "type": "verb"
+        },
+        {
+          "word": "podium",
+          "phonetic": "/ˈpoʊdiəm/",
+          "meaning": "bục phát biểu của diễn giả",
+          "type": "noun"
+        }
+      ]
+    },
+    "5": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp phòng họp hội đồng quản trị hoàn toàn không có người, cho thấy sổ ghi chú và cốc thủy tinh đã được sắp đặt ngay ngắn quanh chiếc bàn họp oval lớn.",
+      "translationVi": "4 câu mô tả nghe được: (A) Những chiếc ghế lãnh đạo đang được đẩy vào tủ kho. · (B) Đồ uống đang được nhân viên phục vụ rót vào ly. · (C) Các cặp tài liệu đã bị để mở dưới sàn phòng họp. · (D) Sổ ghi chú và cốc thủy tinh đã được sắp xếp quanh bàn họp hội nghị.",
+      "distractorAnalysisVi": "Loại (A) và (B) ngay lập tức vì trong phòng KHÔNG CÓ NGƯỜI nên cấu trúc bị động tiếp diễn \"are being pushed / are being poured\" sai hoàn toàn; loại (C) vì không có cặp tài liệu nào để mở dưới sàn phòng họp.",
+      "evidenceQuote": "Notebooks and glasses have been arranged around a conference table.",
+      "trapNoteVi": "Bẫy kinh điển tranh 0 người mức 850+: loại ngay toàn bộ câu chứa \"is/are being + V3\" (đang có người làm), tập trung xác minh câu trạng thái hoàn tất \"have/has been + V3\" đúng vật và đúng vị trí.",
+      "theoryTitle": "Part 1 · Tranh không người: Hiện tại hoàn thành bị động (have been V3)",
+      "theoryFormula": "0 người trong ảnh -> Loại is/are being V3; Chọn N + have/has been + V3 đúng vị trí",
+      "vocabItems": [
+        {
+          "word": "arrange",
+          "phonetic": "/əˈreɪndʒ/",
+          "meaning": "sắp xếp, bày trí ngay ngắn",
+          "type": "verb"
+        },
+        {
+          "word": "conference table",
+          "phonetic": "/ˈkɒnfərəns ˈteɪbl/",
+          "meaning": "bàn họp hội nghị",
+          "type": "phrase"
+        }
+      ]
+    },
+    "6": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh ghi lại cảnh đúng hai nhân viên lưu trữ đang đứng phân loại các tập hồ sơ màu nâu trên xe đẩy sách bằng inox ngay cạnh dãy kệ gỗ cao.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một thủ thư đang leo thang gấp để với kệ trên cao. · (B) Hai nhân viên đang phân loại các tập hồ sơ trên một xe đẩy kim loại. · (C) Các thùng lưu trữ đang được dán băng keo kín trên quầy gỗ. · (D) Hai khách tham quan đang đọc tạp chí tại bàn học.",
+      "distractorAnalysisVi": "Loại (A) vì không có thang gấp hay ai đang leo lên kệ cao; loại (C) vì hai nhân viên đang sắp xếp tập hồ sơ trên xe đẩy kim loại chứ không dán băng keo thùng lưu trữ trên quầy gỗ; loại (D) vì họ là nhân viên đang đứng phân loại tài liệu, không phải khách ngồi đọc tạp chí.",
+      "evidenceQuote": "Two staff members are sorting folders on a metal cart.",
+      "trapNoteVi": "Chú ý khớp cả số lượng người (Two staff members) lẫn đồ vật chính (sorting folders on a metal cart) để tránh bẫy hành động tương tự bối cảnh thư viện ở (A) và (D).",
+      "theoryTitle": "Part 1 · Kiểm tra đồng thời Số lượng người, Động từ và Đồ vật",
+      "theoryFormula": "Khớp 3/3 tiêu chí: Two staff members + sorting folders + on a metal cart",
+      "vocabItems": [
+        {
+          "word": "sort",
+          "phonetic": "/sɔːrt/",
+          "meaning": "phân loại, sắp xếp theo nhóm",
+          "type": "verb"
+        },
+        {
+          "word": "archive",
+          "phonetic": "/ˈɑːrkaɪv/",
+          "meaning": "kho lưu trữ, hồ sơ lưu trữ",
+          "type": "noun"
+        }
+      ]
+    },
+    "7": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"When\" hỏi thời điểm ủy ban đạo đức công bố kết quả thử nghiệm Giai đoạn 3. Đáp án C trả lời gián tiếp bằng điều kiện mốc thời gian (\"Chưa đâu, phải đợi các chuyên gia thống kê sinh học kiểm toán xong nhật ký biến cố bất lợi\").",
+      "translationVi": "Câu hỏi: Khi nào ủy ban đạo đức sẽ công bố kết quả về thử nghiệm Giai đoạn 3? · (A) Ở khu lâm sàng tầng ba. · (B) TS. Patel chủ trì hội đồng rà soát. · (C) Chưa đâu, cho tới khi các chuyên gia thống kê sinh học kiểm toán xong nhật ký biến cố bất lợi.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm và lặp âm \"three/third\"; loại (B) vì trả lời tên chủ tọa (Who) thay vì mốc thời gian (When).",
+      "evidenceQuote": "Not until the biostatisticians finish auditing the adverse-event logs.",
+      "trapNoteVi": "Cấu trúc \"Not until + mệnh đề\" là mẫu trả lời gián tiếp cực chuẩn cho câu hỏi When ở mức 850–990.",
+      "theoryTitle": "Part 2 · Hồi đáp When bằng cấu trúc điều kiện thời gian (Not until...)",
+      "theoryFormula": "When will...? -> Not until [sự kiện tiền đề hoàn tất]",
+      "vocabItems": [
+        {
+          "word": "ethics committee",
+          "phonetic": "/ˈeθɪks kəˈmɪti/",
+          "meaning": "ủy ban đạo đức nghiên cứu",
+          "type": "phrase"
+        },
+        {
+          "word": "audit",
+          "phonetic": "/ˈɔːdɪt/",
+          "meaning": "kiểm toán, rà soát độc lập số liệu",
+          "type": "verb"
+        }
+      ]
+    },
+    "8": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Who\" hỏi ai có thẩm quyền đồng ký phụ lục độc quyền. Đáp án A nêu đúng nhóm đối tượng có thẩm quyền (\"Chỉ các đối tác cấp cao tại văn phòng pháp chế Zurich của chúng ta\").",
+      "translationVi": "Câu hỏi: Ai có thẩm quyền đồng ký phụ lục độc quyền với NordPharm? · (A) Chỉ các đối tác cấp cao tại văn phòng pháp chế Zurich của chúng ta. · (B) Biển hiệu phía trên quầy lễ tân đã được thay mới. · (C) Có, phụ lục hết hạn vào tháng Mười Một.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa gần âm \"countersign\" (đồng ký) vs. \"sign\" (biển hiệu); loại (C) vì mở đầu bằng \"Yes\" cho câu hỏi Who và chỉ lặp từ \"amendment\".",
+      "evidenceQuote": "Only senior partners in our Zurich legal office.",
+      "trapNoteVi": "Bẫy tách gốc từ cực hiểm ở mức C1: \"countersign\" (ký xác nhận chung) khác hoàn toàn danh từ \"sign\" (biển chỉ dẫn).",
+      "theoryTitle": "Part 2 · Bẫy đa nghĩa tách gốc từ trong câu hỏi Who",
+      "theoryFormula": "Who is authorized...? -> Nhóm chức danh/bộ phận có thẩm quyền (không chọn Yes/No)",
+      "vocabItems": [
+        {
+          "word": "countersign",
+          "phonetic": "/ˈkaʊntərsaɪn/",
+          "meaning": "đồng ký xác nhận văn bản pháp lý",
+          "type": "verb"
+        },
+        {
+          "word": "amendment",
+          "phonetic": "/əˈmendmənt/",
+          "meaning": "phụ lục sửa đổi hợp đồng",
+          "type": "noun"
+        }
+      ]
+    },
+    "9": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi phủ định (\"Không phải hãng vận tải lạnh đã lắp cảm biến đo từ xa dự phòng rồi sao?\"). Đáp án B phủ định ngầm bằng cách nêu nguyên nhân chưa lắp xong (\"Họ vẫn đang chờ hải quan thông quan các bộ cảm biến thay thế\").",
+      "translationVi": "Câu hỏi: Không phải hãng vận tải chuỗi lạnh đã lắp cảm biến đo từ xa dự phòng trên các xe tải lạnh rồi sao? · (A) Chiếc túi xách nằm cạnh cổng xếp hàng. · (B) Họ vẫn đang chờ hải quan thông quan các bộ cảm biến thay thế. · (C) Âm mười tám độ C suốt toàn tuyến.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"carrier\" (đơn vị vận tải vs. túi xách); loại (C) vì nêu mức nhiệt độ lạnh liên tưởng từ \"refrigerated\" nhưng không trả lời việc lắp đặt.",
+      "evidenceQuote": "They're waiting for customs to clear the replacement units.",
+      "trapNoteVi": "Câu hỏi phủ định \"Didn't...?\" mức 850+ thường bỏ luôn \"No\" và giải thích thẳng lý do tiến độ bị chặn lại.",
+      "theoryTitle": "Part 2 · Câu hỏi Phủ định (Didn't...?) & Phủ định ngầm bằng nguyên nhân",
+      "theoryFormula": "Didn't S + V? -> Trình bày trở ngại hiện tại (hàm ý: Chưa làm xong)",
+      "vocabItems": [
+        {
+          "word": "telemetry",
+          "phonetic": "/təˈlemətri/",
+          "meaning": "hệ thống đo đạc truyền dữ liệu từ xa",
+          "type": "noun"
+        },
+        {
+          "word": "clear customs",
+          "phonetic": "/klɪr ˈkʌstəmz/",
+          "meaning": "thông quan hải quan",
+          "type": "phrase"
+        }
+      ]
+    },
+    "10": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi lựa chọn cấu trúc thương vụ M&A (mua bằng tiền mặt hay hoán đổi cổ phiếu). Đáp án C chọn gián tiếp phương án tiền mặt thông qua sở thích thanh khoản của cổ đông tổ chức (\"Các cổ đông tổ chức hiện ưu tiên mạnh tính thanh khoản\").",
+      "translationVi": "Câu hỏi: Chúng ta nên cấu trúc thương vụ thâu tóm theo hướng chào mua tiền mặt hay hoán đổi toàn bộ cổ phiếu? · (A) Nhà kho hoàn toàn hết hàng tồn rồi. · (B) Có, vụ sáp nhập đã được công bố hôm qua. · (C) Các cổ đông tổ chức của chúng ta hiện ưu tiên mạnh tính thanh khoản.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa kinh điển \"stock\" (cổ phiếu vs. hàng tồn kho); loại (B) vì câu hỏi lựa chọn không trả lời \"Yes\" và chỉ ăn theo chủ đề M&A.",
+      "evidenceQuote": "Our institutional shareholders strongly prefer liquidity right now.",
+      "trapNoteVi": "Paraphrase tài chính mức C1: \"cash tender\" (chào mua bằng tiền mặt) tương ứng gián tiếp với \"liquidity\" (tính thanh khoản tiền mặt)!",
+      "theoryTitle": "Part 2 · Câu hỏi Lựa chọn Tài chính & Paraphrase Gián tiếp",
+      "theoryFormula": "A (cash) or B (stock)? -> Gợi ý đặc tính của 1 vế (liquidity -> cash)",
+      "vocabItems": [
+        {
+          "word": "acquisition",
+          "phonetic": "/ˌækwɪˈzɪʃn/",
+          "meaning": "thương vụ mua lại doanh nghiệp",
+          "type": "noun"
+        },
+        {
+          "word": "liquidity",
+          "phonetic": "/lɪˈkwɪdəti/",
+          "meaning": "tính thanh khoản, khả năng chuyển thành tiền mặt",
+          "type": "noun"
+        }
+      ]
+    },
+    "11": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi đuôi kiểm tra xem hội đồng quy hoạch đô thị đã phê duyệt dàn pin mặt trời mái nhà chưa. Đáp án A xác nhận có điều kiện gián tiếp (\"Chỉ được duyệt với điều kiện nộp báo cáo tải trọng kết cấu cập nhật\").",
+      "translationVi": "Câu hỏi: Hội đồng quy hoạch đô thị đã phê duyệt dàn pin mặt trời sân thượng rồi, đúng không? · (A) Chỉ với điều kiện có báo cáo tải trọng kết cấu cập nhật. · (B) Ông ấy đã lên chuyến bay buổi chiều tới Geneva. · (C) Khu vườn sân thượng mở cửa lúc bảy giờ.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa \"board\" (hội đồng vs. động từ lên máy bay); loại (C) vì lặp từ \"rooftop\" nhưng lạc sang giờ mở cửa vườn sân thượng.",
+      "evidenceQuote": "Only contingent on an updated structural load report.",
+      "trapNoteVi": "Tính từ C1 \"contingent on\" (= dependent on / conditional upon: tùy thuộc vào điều kiện) là chìa khóa giải câu hỏi xác nhận ở mức 850–990.",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi (Tag Question) & Phê duyệt có điều kiện",
+      "theoryFormula": "..., haven't they? -> Only contingent on / Provided that [điều kiện]",
+      "vocabItems": [
+        {
+          "word": "zoning board",
+          "phonetic": "/ˈzoʊnɪŋ bɔːrd/",
+          "meaning": "hội đồng quy hoạch phân khu đô thị",
+          "type": "phrase"
+        },
+        {
+          "word": "contingent on",
+          "phonetic": "/kənˈtɪndʒənt ɒn/",
+          "meaning": "phụ thuộc vào, có điều kiện là",
+          "type": "phrase"
+        }
+      ]
+    },
+    "12": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Why\" hỏi lý do ban biên tập tạm giữ lại bản thảo tim mạch của TS. Sato. Đáp án B nêu nguyên nhân chuyên môn trực diện mà không cần dùng \"Because\" (\"Hai phản biện độc lập đã gắn cờ các điểm thiếu nhất quán ở nhóm đối chứng\").",
+      "translationVi": "Câu hỏi: Tại sao ban biên tập lại tạm giữ bản thảo tim mạch của TS. Sato? · (A) Bà ấy có bằng tiến sĩ sinh học phân tử. · (B) Hai chuyên gia phản biện đã gắn cờ những điểm thiếu nhất quán ở nhóm đối chứng. · (C) Vui lòng để bật chiếc đèn bàn.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy lặp động từ \"hold/holds\" khác nghĩa (tạm giữ vs. có bằng cấp); loại (C) vì lặp từ \"desk\" sang chuyện đèn bàn.",
+      "evidenceQuote": "Two peer reviewers flagged inconsistencies in the control group.",
+      "trapNoteVi": "Động từ \"flag\" trong ngữ cảnh kiểm định/biên tập mang nghĩa \"đánh dấu cảnh báo sai sót\", không liên quan đến lá cờ.",
+      "theoryTitle": "Part 2 · Câu hỏi Why bỏ \"Because\" trong ngữ cảnh Học thuật",
+      "theoryFormula": "Why did...? -> Nêu thẳng sự cố hoặc kết quả rà soát gây ra quyết định đó",
+      "vocabItems": [
+        {
+          "word": "manuscript",
+          "phonetic": "/ˈmænjuskrɪpt/",
+          "meaning": "bản thảo bài báo hoặc sách học thuật",
+          "type": "noun"
+        },
+        {
+          "word": "peer reviewer",
+          "phonetic": "/pɪr rɪˈvjuːər/",
+          "meaning": "chuyên gia phản biện khoa học đồng cấp",
+          "type": "phrase"
+        }
+      ]
+    },
+    "13": {
+      "answer": "A",
+      "explanationVi": "Đây là câu trần thuật cảnh báo rủi ro xâm phạm bằng sáng chế. Đáp án A phản hồi bằng bước hành động pháp lý tương ứng rất tự nhiên (\"Vậy tốt hơn hết ta nên xin lệnh cấm tạm thời trước khi sản phẩm của họ xuất xưởng\").",
+      "translationVi": "Câu trần thuật: Luật sư sáng chế của chúng ta cho rằng hồ sơ của đối thủ xâm phạm yêu cầu bảo hộ van làm mát của mình. · (A) Vậy tốt hơn hết ta nên xin lệnh cấm tạm thời trước khi sản phẩm của họ xuất xưởng. · (B) Hội đồng thành phố họp vào thứ Ba cách tuần. · (C) Không, điều hòa trong phòng này khá dễ chịu.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đồng âm kinh điển C1 \"counsel\" (luật sư cố vấn) vs. \"council\" (hội đồng thành phố); loại (C) vì ăn theo từ \"cooling\" sang chuyện điều hòa phòng.",
+      "evidenceQuote": "Then we'd better request an injunction before their product ships.",
+      "trapNoteVi": "Cặp từ đồng âm dễ gây nhiễu nhất trong đề Luật/Doanh nghiệp TOEIC 900+: \"counsel\" /ˈkaʊnsl/ (cố vấn pháp lý) ≠ \"council\" /ˈkaʊnsl/ (hội đồng).",
+      "theoryTitle": "Part 2 · Câu trần thuật (Statement) & Đề xuất phản ứng tiếp theo",
+      "theoryFormula": "Thông báo rủi ro/vấn đề -> \"Then we'd better...\" (đề xuất hành động ứng phó)",
+      "vocabItems": [
+        {
+          "word": "infringe on",
+          "phonetic": "/ɪnˈfrɪndʒ ɒn/",
+          "meaning": "xâm phạm (quyền sở hữu trí tuệ)",
+          "type": "phrase"
+        },
+        {
+          "word": "injunction",
+          "phonetic": "/ɪnˈdʒʌŋkʃn/",
+          "meaning": "lệnh cấm tạm thời của tòa án",
+          "type": "noun"
+        }
+      ]
+    },
+    "14": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"Where\" hỏi nơi lưu trữ các thỏa thuận bảo mật (NDA) đã ký sau khi chốt thương vụ. Đáp án C chỉ rõ địa điểm lưu trữ số hóa (\"Bên trong kho lưu trữ tuân thủ có mã hóa trên SharePoint\").",
+      "translationVi": "Câu hỏi: Các thỏa thuận bảo mật thông tin đã ký được lưu trữ ở đâu sau khi thương vụ hoàn tất? · (A) Phòng tranh đóng cửa đúng sáu giờ. · (B) Mọi chuyên viên tư vấn đều đã ký vào bảng điểm danh. · (C) Bên trong kho lưu trữ tuân thủ có mã hóa trên SharePoint.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"closes\" (hoàn tất thương vụ vs. đóng cửa phòng tranh); loại (B) vì lặp động từ \"signed\" nhưng sai đối tượng tài liệu.",
+      "evidenceQuote": "Inside the encrypted compliance vault on SharePoint.",
+      "trapNoteVi": "Ở môi trường công sở hiện đại mức 850+, câu trả lời cho \"Where\" thường là vị trí kỹ thuật số (encrypted vault, cloud portal) chứ không chỉ là phòng vật lý.",
+      "theoryTitle": "Part 2 · Câu hỏi Where với địa điểm lưu trữ số hóa",
+      "theoryFormula": "Where are [documents] archived? -> Inside the [digital portal / vault]",
+      "vocabItems": [
+        {
+          "word": "non-disclosure agreement",
+          "phonetic": "/ˌnɒn dɪsˈkloʊʒər əˈɡriːmənt/",
+          "meaning": "thỏa thuận bảo mật thông tin (NDA)",
+          "type": "phrase"
+        },
+        {
+          "word": "encrypted",
+          "phonetic": "/ɪnˈkrɪptɪd/",
+          "meaning": "được mã hóa bảo mật",
+          "type": "adj"
+        }
+      ]
+    },
+    "15": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi phủ định hỏi xem tổ hợp bảo lãnh phát hành đã chốt phí bảo lãnh cho đợt trái phiếu xanh chưa. Đáp án B trả lời gián tiếp bằng một câu hỏi ngược nhắc khéo nguồn thông tin vừa được gửi (\"Không phải Marcus vừa gửi bản điều khoản sửa đổi cách đây một tiếng sao?\").",
+      "translationVi": "Câu hỏi: Tổ hợp bảo lãnh vẫn chưa chốt mức phí bảo lãnh cho đợt phát hành trái phiếu xanh sao? · (A) Họ đã hạ thủy một chiếc phà đi làm qua bến cảng. · (B) Không phải Marcus vừa gửi bản điều khoản sửa đổi cách đây một tiếng sao? · (C) Không, mực trên biểu ngữ vẫn còn ướt.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"launch\" (phát hành trái phiếu vs. hạ thủy phà); loại (C) vì bẫy liên tưởng chữ \"underwriting\" (bảo lãnh tài chính) sang chuyện mực viết.",
+      "evidenceQuote": "Didn't Marcus circulate a revised term sheet an hour ago?",
+      "trapNoteVi": "Khi gặp câu hỏi ngược bắt đầu bằng \"Didn't [Tên người]...\" trong Part 2 mức 850+, khả năng cao đó là đáp án đúng để nhắc lại hành động đã hoàn tất.",
+      "theoryTitle": "Part 2 · Trả lời Câu hỏi Phủ định bằng Câu hỏi ngược (Counter-Question)",
+      "theoryFormula": "Hasn't [Group] done X? -> Didn't [Person] already circulate/send Y?",
+      "vocabItems": [
+        {
+          "word": "underwriting",
+          "phonetic": "/ˈʌndərraɪtɪŋ/",
+          "meaning": "nghiệp vụ bảo lãnh phát hành chứng khoán",
+          "type": "noun"
+        },
+        {
+          "word": "term sheet",
+          "phonetic": "/tɜːrm ʃiːt/",
+          "meaning": "bản tóm tắt điều khoản giao dịch tài chính",
+          "type": "phrase"
+        }
+      ]
+    },
+    "16": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"How\" hỏi hiệu quả vận hành của giếng trời làm mát thụ động trong đợt nắng nóng tuần trước. Đáp án C cung cấp số liệu đo đạc thực tế để gián tiếp khẳng định hiệu suất xuất sắc (\"Nhiệt độ trong nhà giữ thấp hơn chuẩn đô thị tới sáu độ\").",
+      "translationVi": "Câu hỏi: Giếng trời làm mát thụ động hoạt động thế nào trong đợt nắng nóng tuần trước? · (A) Nhóm tứ tấu đàn dây biểu diễn thật tuyệt vời. · (B) Ít nhất bốn tầng phía trên mặt đường. · (C) Nhiệt độ trong nhà giữ thấp hơn chuẩn đô thị tới sáu độ.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"perform\" (vận hành kỹ thuật vs. biểu diễn âm nhạc); loại (B) vì trả lời chiều cao tòa nhà không liên quan hiệu suất.",
+      "evidenceQuote": "Indoor temperatures stayed six degrees below the municipal benchmark.",
+      "trapNoteVi": "Cẩn thận nghĩa kép của \"perform\": với máy móc/công trình kiến trúc, \"perform\" nghĩa là vận hành đạt hiệu suất ra sao, không phải biểu diễn nghệ thuật.",
+      "theoryTitle": "Part 2 · Câu hỏi How (Đánh giá hiệu suất) trả lời bằng số liệu thực tế",
+      "theoryFormula": "How did [system] perform? -> Số liệu kết quả (stayed X degrees below benchmark)",
+      "vocabItems": [
+        {
+          "word": "atrium",
+          "phonetic": "/ˈeɪtriəm/",
+          "meaning": "giếng trời, sảnh thông tầng tòa nhà",
+          "type": "noun"
+        },
+        {
+          "word": "benchmark",
+          "phonetic": "/ˈbentʃmɑːrk/",
+          "meaning": "mức chuẩn so sánh, tiêu chuẩn đánh giá",
+          "type": "noun"
+        }
+      ]
+    },
+    "17": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi đuôi xác nhận hạn nộp tóm tắt bài phát biểu chính vào thứ Sáu. Đáp án B đính chính lịch mới một cách khéo léo bằng \"Actually\" (\"Thực ra trưởng ban chương trình đã gia hạn thêm bốn mươi tám giờ\").",
+      "translationVi": "Câu hỏi: Bản tóm tắt bài diễn văn chính cho hội nghị Basel có hạn nộp vào thứ Sáu, đúng không? · (A) Cô ấy sưu tập tranh sơn dầu trừu tượng. · (B) Thực ra trưởng ban chương trình đã gia hạn thêm bốn mươi tám giờ. · (C) Có, chuyến bay tới Basel mất hai giờ.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa kinh điển \"abstract\" (bài tóm tắt khoa học vs. tranh trừu tượng); loại (C) vì lặp địa danh \"Basel\" nhưng lạc sang thời gian bay.",
+      "evidenceQuote": "Actually, the program chair granted a forty-eight-hour extension.",
+      "trapNoteVi": "Từ \"abstract\" trong học thuật là danh từ (bản tóm tắt nghiên cứu), khác hẳn tính từ \"abstract\" (trừu tượng) trong hội họa!",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi & Đính chính thông tin bằng \"Actually\"",
+      "theoryFormula": "...was due on Friday, wasn't it? -> Actually, [thay đổi/gia hạn mới nhất]",
+      "vocabItems": [
+        {
+          "word": "abstract",
+          "phonetic": "/ˈæbstrækt/",
+          "meaning": "bản tóm tắt bài nghiên cứu/thuyết trình",
+          "type": "noun"
+        },
+        {
+          "word": "symposium",
+          "phonetic": "/sɪmˈpoʊziəm/",
+          "meaning": "hội nghị chuyên đề khoa học",
+          "type": "noun"
+        }
+      ]
+    },
+    "18": {
+      "answer": "A",
+      "explanationVi": "Câu yêu cầu lịch sự (\"Would you mind walking... through...\" = Bạn vui lòng hướng dẫn kiểm toán viên xem qua hồ sơ lô kho lạnh được không?). Đáp án A nhận lời tự nhiên kèm mốc thực hiện (\"Tôi rất sẵn lòng — ngay sau khi tôi kết thúc cuộc gọi với cơ quan quản lý này\").",
+      "translationVi": "Câu hỏi: Bạn có phiền hướng dẫn kiểm toán viên tuân thủ xem qua hồ sơ lô kho lạnh không? · (A) Tôi rất sẵn lòng — ngay sau khi tôi kết thúc cuộc gọi pháp quy này. · (B) Đi bộ từ ga tàu điện ngầm mất mười phút. · (C) Khán phòng chứa được gần năm trăm đại biểu.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy nghĩa đen \"walking through\" (hướng dẫn chi tiết) vs. \"walk\" (đi bộ); loại (C) vì bẫy gần âm \"auditors\" (kiểm toán viên) vs. \"auditorium\" (khán phòng).",
+      "evidenceQuote": "I'd be glad to—right after I wrap up this regulatory call.",
+      "trapNoteVi": "Cụm động từ \"walk someone through something\" nghĩa là hướng dẫn ai đó từng bước qua quy trình/tài liệu, tuyệt đối không hiểu là đi bộ!",
+      "theoryTitle": "Part 2 · Cụm động từ \"walk someone through\" & Bẫy gần âm",
+      "theoryFormula": "Would you mind + V-ing? -> I'd be glad to / Not at all (đồng ý làm)",
+      "vocabItems": [
+        {
+          "word": "walk through",
+          "phonetic": "/wɔːk θruː/",
+          "meaning": "hướng dẫn chi tiết từng bước qua tài liệu",
+          "type": "phrase"
+        },
+        {
+          "word": "regulatory",
+          "phonetic": "/ˈreɡjələtɔːri/",
+          "meaning": "thuộc cơ quan quản lý, pháp quy",
+          "type": "adj"
+        }
+      ]
+    },
+    "19": {
+      "answer": "C",
+      "explanationVi": "Câu trần thuật bày tỏ việc vẫn chưa nhận được điều khoản bồi thường đã rà soát sửa đổi từ luật sư bên ngoài. Đáp án C chủ động đề nghị hỗ trợ xử lý ngay (\"Để tôi nhắn giục cộng sự bên họ trước phiên rà soát chiều nay\").",
+      "translationVi": "Câu trần thuật: Tôi vẫn chưa nhận được điều khoản bồi thường đã rà soát chỉnh sửa từ luật sư bên ngoài. · (A) Các chuyến tàu tuyến Đỏ ngừng chạy lúc nửa đêm. · (B) Mọi điều khoản đã được dịch sang tiếng Pháp mùa xuân năm ngoái. · (C) Để tôi nhắn giục cộng sự bên họ trước phiên rà soát chiều nay.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"redlined\" (đánh dấu chỉnh sửa hợp đồng) vs. \"red line trains\" (tuyến tàu đỏ); loại (B) vì lặp từ \"clause\" nhưng lạc sang chuyện dịch thuật năm ngoái.",
+      "evidenceQuote": "Let me ping their associate before our afternoon markup session.",
+      "trapNoteVi": "Thuật ngữ hợp đồng C1: \"redlined\" nghĩa là bản thảo đã đánh dấu theo dõi các nội dung chỉnh sửa giữa hai bên.",
+      "theoryTitle": "Part 2 · Câu trần thuật nêu thiếu sót -> Đề nghị can thiệp ngay",
+      "theoryFormula": "I still haven't received X. -> Let me ping/follow up with [người phụ trách]",
+      "vocabItems": [
+        {
+          "word": "indemnity clause",
+          "phonetic": "/ɪnˈdemnəti klɔːz/",
+          "meaning": "điều khoản bồi thường thiệt hại",
+          "type": "phrase"
+        },
+        {
+          "word": "redlined",
+          "phonetic": "/ˈredlaɪnd/",
+          "meaning": "đã được đánh dấu chỉnh sửa trong văn bản",
+          "type": "adj"
+        }
+      ]
+    },
+    "20": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi xin phép (\"Chúng ta có thể phân bổ lại kinh phí phòng thí nghiệm dư sang đẩy nhanh xét nghiệm mẫu không?\"). Đáp án A từ chối gián tiếp bằng cách viện dẫn quy định tài trợ (\"Hướng dẫn khoản tài trợ cấm chuyển tiền giữa các hạng mục ngân sách\").",
+      "translationVi": "Câu hỏi: Chúng ta có thể phân bổ lại kinh phí phòng thí nghiệm dư để đẩy nhanh xét nghiệm mẫu lâm sàng không? · (A) Quy định khoản tài trợ cấm chuyển tiền giữa các hạng mục ngân sách. · (B) Áo blouse phòng thí nghiệm được cất trong Tủ số 4. · (C) Khoảng hai trăm lọ mẫu máu mỗi lô vận chuyển.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ \"lab/laboratory\" nhưng lạc sang tủ áo blouse; loại (C) vì trả lời số lượng mẫu (How many) không trả lời tính khả thi.",
+      "evidenceQuote": "Grant guidelines prohibit shifting money between budget categories.",
+      "trapNoteVi": "Dạng từ chối gián tiếp cực phổ biến ở band 850+: không nói \"No\", mà nêu thẳng quy định hoặc rào cản pháp lý (prohibit / restrict).",
+      "theoryTitle": "Part 2 · Từ chối gián tiếp bằng Quy định ràng buộc",
+      "theoryFormula": "Can we + [hành động]? -> [Policy/Guidelines] prohibit/forbid + V-ing",
+      "vocabItems": [
+        {
+          "word": "reallocate",
+          "phonetic": "/ˌriːˈæləkeɪt/",
+          "meaning": "phân bổ lại ngân sách hoặc nguồn lực",
+          "type": "verb"
+        },
+        {
+          "word": "expedite",
+          "phonetic": "/ˈekspədaɪt/",
+          "meaning": "đẩy nhanh tiến độ xử lý",
+          "type": "verb"
+        }
+      ]
+    },
+    "21": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi phủ định kiểm tra lịch trình bày đề xuất lưới điện thông minh hôm nay. Đáp án B đính chính gián tiếp bằng việc báo tin dời lịch (\"Phiên điều trần đó bị lùi sang thứ Tư tuần sau vì cuộc đình công giao thông\").",
+      "translationVi": "Câu hỏi: Không phải liên danh kiến trúc sẽ trình bày đề xuất lưới điện thông minh trước thị trưởng hôm nay sao? · (A) Bức chân dung thị trưởng treo ở sảnh chính. · (B) Phiên điều trần đó đã bị dời sang thứ Tư tuần sau do đình công giao thông. · (C) Có, chúng tôi đã mua một món quà nghỉ hưu rất chu đáo.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"mayor\" nhưng nói về bức chân dung ở sảnh; loại (C) vì bẫy đa nghĩa \"presenting\" (trình bày) vs. \"present\" (món quà).",
+      "evidenceQuote": "That hearing was bumped to next Wednesday due to the transit strike.",
+      "trapNoteVi": "Động từ khẩu ngữ công sở \"be bumped to [ngày mới]\" (= be postponed/pushed back to) thường xuyên xuất hiện trong Part 2 mức điểm cao.",
+      "theoryTitle": "Part 2 · Câu hỏi Phủ định kiểm tra Lịch & Thành ngữ dời lịch",
+      "theoryFormula": "Isn't [event] happening today? -> It was bumped/pushed back to [ngày mới]",
+      "vocabItems": [
+        {
+          "word": "consortium",
+          "phonetic": "/kənˈsɔːrtiəm/",
+          "meaning": "liên danh, tập đoàn hợp tác dự án",
+          "type": "noun"
+        },
+        {
+          "word": "hearing",
+          "phonetic": "/ˈhɪrɪŋ/",
+          "meaning": "phiên điều trần, buổi trình bày chính thức",
+          "type": "noun"
+        }
+      ]
+    },
+    "22": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"What\" hỏi hệ số định giá mà nhóm tư vấn M&A đã áp dụng cho công ty mục tiêu. Đáp án C chuyển trách nhiệm gián tiếp vì người nói không nắm dữ liệu (\"Bạn phải hỏi Priya rồi — tôi không được thêm vào bản mô hình định giá cuối cùng\").",
+      "translationVi": "Câu hỏi: Nhóm tư vấn đã áp dụng hệ số định giá nào cho công ty mục tiêu? · (A) Có nhiều chuyến tàu khởi hành đi Frankfurt mỗi giờ. · (B) Họ đã đạt chỉ tiêu doanh số quý vào tháng Tư. · (C) Bạn phải hỏi Priya rồi — tôi không được thêm vào bản mô hình định giá cuối cùng.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"multiple\" (hệ số định giá tài chính vs. nhiều chuyến tàu); loại (B) vì bẫy đa nghĩa \"target\" (công ty mục tiêu thâu tóm vs. chỉ tiêu doanh số).",
+      "evidenceQuote": "You'll have to ask Priya—I wasn't looped into the final model.",
+      "trapNoteVi": "Thành ngữ công sở C1 \"not looped into\" (= not included in the communication/file) là mẫu chuyển trách nhiệm kinh điển của TOEIC 850–990.",
+      "theoryTitle": "Part 2 · Chuyển trách nhiệm & Bẫy đa nghĩa thuật ngữ M&A",
+      "theoryFormula": "What/Who...? -> Ask [Person] — I wasn't looped into / copied on [tài liệu]",
+      "vocabItems": [
+        {
+          "word": "valuation",
+          "phonetic": "/ˌvæljuˈeɪʃn/",
+          "meaning": "sự định giá tài sản hoặc doanh nghiệp",
+          "type": "noun"
+        },
+        {
+          "word": "looped into",
+          "phonetic": "/luːpt ˈɪntuː/",
+          "meaning": "được cập nhật, thêm vào luồng trao đổi",
+          "type": "phrase"
+        }
+      ]
+    },
+    "23": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi đuôi xác nhận nghĩa vụ nộp dữ liệu ổn định nhiệt của các đơn vị giao nhận chuỗi lạnh. Đáp án A xác nhận tuyệt đối kèm phạm vi áp dụng (\"Không có ngoại lệ nào, miễn là lô hàng chứa vắc-xin sinh học\").",
+      "translationVi": "Câu hỏi: Mọi đơn vị giao nhận chuỗi lạnh đều phải nộp dữ liệu ổn định nhiệt, đúng không? · (A) Không có ngoại lệ nào, miễn là lô hàng chứa vắc-xin sinh học. · (B) Vui lòng chuyển tiếp tập giới thiệu đó cho thực tập sinh tiếp thị. · (C) Không, thang máy chở hàng đang được kiểm định.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa \"forwarder\" (đơn vị giao nhận) vs. động từ \"forward\" (chuyển tiếp); loại (C) vì lặp từ \"freight\" sang thang máy chở hàng.",
+      "evidenceQuote": "Without exception, if the cargo contains biologic vaccines.",
+      "trapNoteVi": "Cụm nhấn mạnh \"Without exception\" (không có ngoại lệ) thay thế cho \"Yes, every single one\" trong các câu hỏi đuôi về quy định bắt buộc.",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi về Quy định & Cụm khẳng định \"Without exception\"",
+      "theoryFormula": "Every X has to..., doesn't it? -> Without exception / Strictly mandatory",
+      "vocabItems": [
+        {
+          "word": "freight forwarder",
+          "phonetic": "/freɪt ˈfɔːrwərdər/",
+          "meaning": "đơn vị giao nhận vận tải hàng hóa",
+          "type": "phrase"
+        },
+        {
+          "word": "thermal stability",
+          "phonetic": "/ˈθɜːrml stəˈbɪləti/",
+          "meaning": "độ ổn định nhiệt độ trong bảo quản",
+          "type": "phrase"
+        }
+      ]
+    },
+    "24": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"How many\" hỏi số lượng trường đại học đã cam kết tham gia liên minh tạp chí truy cập mở. Đáp án B đưa con số cụ thể kèm trạng thái bổ sung rất sát thực tế (\"Mười bốn trường đã ký biên bản ghi nhớ, còn ba trường nữa đang chờ hội đồng phê duyệt\").",
+      "translationVi": "Câu hỏi: Tính đến nay đã có bao nhiêu trường đại học cam kết tham gia liên minh tạp chí truy cập mở? · (A) Có, thư viện khuôn viên mở cửa tới nửa đêm. · (B) Mười bốn trường đã ký biên bản ghi nhớ, còn ba trường nữa đang chờ hội đồng phê duyệt. · (C) Chúng tôi xuất bản số mùa đông hai tuần trước.",
+      "distractorAnalysisVi": "Loại (A) vì câu hỏi How many không bao giờ bắt đầu bằng \"Yes\" và lặp từ \"open\"; loại (C) vì trả lời mốc thời gian xuất bản thay vì số lượng trường.",
+      "evidenceQuote": "Fourteen have signed memoranda, with three more pending board approval.",
+      "trapNoteVi": "Danh từ số nhiều bất quy tắc học thuật C1: \"memoranda\" là dạng số nhiều chuẩn của \"memorandum\" (biên bản ghi nhớ).",
+      "theoryTitle": "Part 2 · Câu hỏi How many với Số liệu kèm Tiến độ bổ sung",
+      "theoryFormula": "How many...? -> [Số đã chốt] + with [số lượng] pending approval",
+      "vocabItems": [
+        {
+          "word": "memorandum",
+          "phonetic": "/ˌmeməˈrændəm/",
+          "meaning": "biên bản ghi nhớ hợp tác (số nhiều: memoranda)",
+          "type": "noun"
+        },
+        {
+          "word": "pending",
+          "phonetic": "/ˈpendɪŋ/",
+          "meaning": "đang chờ giải quyết hoặc phê duyệt",
+          "type": "adj"
+        }
+      ]
+    },
+    "25": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật báo tin nhà cung cấp gỗ kết cấu ép lớp bị tồn đọng đơn hàng sáu tuần tại xưởng. Đáp án B phản ứng tức thời bằng phương án quản trị rủi ro chuỗi cung ứng (\"Chúng ta nên tìm sẵn một xưởng dự phòng ở Áo trước khi cần trục tới công trường\").",
+      "translationVi": "Câu trần thuật: Nhà cung cấp gỗ kết cấu ép lớp vừa cảnh báo chúng ta về tình trạng tồn đọng đơn hàng sáu tuần tại xưởng. · (A) Những chiếc ghế gỗ rất hợp với vách ốp gỗ sồi. · (B) Chúng ta nên chuẩn bị sẵn một xưởng dự phòng ở Áo trước khi cần trục tới. · (C) Không, sáng nay tôi chưa đăng nhập tài khoản.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ ăn theo chủ đề gỗ (timber -> wooden/oak) nhưng vô nghĩa với sự cố tiến độ; loại (C) vì bẫy tách từ gần âm \"backlog\" (tồn đọng đơn hàng) vs. \"logged into\" (đăng nhập).",
+      "evidenceQuote": "We should line up a secondary Austrian mill before the crane arrives.",
+      "trapNoteVi": "Cụm động từ công sở \"line up\" (chuẩn bị sẵn, tìm trước nhà cung cấp dự phòng) và bẫy gần âm \"backlog\" ≠ \"logged into\" là đặc sản Part 2 band 900.",
+      "theoryTitle": "Part 2 · Câu trần thuật Sự cố Chuỗi cung ứng & Phương án dự phòng",
+      "theoryFormula": "Cảnh báo trễ hàng/backlog -> We should line up a secondary/backup vendor",
+      "vocabItems": [
+        {
+          "word": "backlog",
+          "phonetic": "/ˈbæklɒɡ/",
+          "meaning": "lượng đơn hàng hoặc công việc bị tồn đọng",
+          "type": "noun"
+        },
+        {
+          "word": "line up",
+          "phonetic": "/laɪn ʌp/",
+          "meaning": "sắp xếp, chuẩn bị sẵn phương án hoặc đối tác",
+          "type": "phrase"
+        }
+      ]
+    },
+    "26": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi lồng (\"Do you know whether...?\") hỏi xem thẩm định viên sáng chế đã chấp thuận ngôn từ yêu cầu bảo hộ thu hẹp hay chưa. Đáp án C hàm ý chưa có kết quả (\"Pháp chế phải tới sáng thứ Năm mới nhận được văn bản phản hồi chính thức\").",
+      "translationVi": "Câu hỏi: Bạn có biết liệu thẩm định viên sáng chế đã chấp nhận ngôn từ yêu cầu bảo hộ thu hẹp của chúng ta chưa? · (A) Cô ấy nói trôi chảy bốn thứ tiếng Châu Âu. · (B) Hành lang hơi hẹp so với xe nâng hàng. · (C) Bộ phận Pháp chế phải tới sáng thứ Năm mới nhận được văn bản phản hồi chính thức.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"language\" (ngôn từ pháp lý trong văn bằng vs. ngoại ngữ); loại (B) vì lặp từ \"narrowed/narrow\" sang chiều rộng hành lang.",
+      "evidenceQuote": "Legal won't receive the formal office action until Thursday morning.",
+      "trapNoteVi": "Trong luật sở hữu trí tuệ, \"claim language\" nghĩa là văn phong diễn đạt phạm vi yêu cầu bảo hộ, không liên quan đến năng lực nói ngoại ngữ!",
+      "theoryTitle": "Part 2 · Câu hỏi Lồng (Do you know whether...?) & Hồi đáp Chưa có thông tin",
+      "theoryFormula": "Do you know whether...? -> [Dept] won't receive the notice until [mốc thời gian]",
+      "vocabItems": [
+        {
+          "word": "patent examiner",
+          "phonetic": "/ˈpætnt ɪɡˈzæmɪnər/",
+          "meaning": "thẩm định viên đơn đăng ký sáng chế",
+          "type": "phrase"
+        },
+        {
+          "word": "narrowed",
+          "phonetic": "/ˈnæroʊd/",
+          "meaning": "được thu hẹp phạm vi cụ thể hơn",
+          "type": "adj"
+        }
+      ]
+    },
+    "27": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi phủ định mang tính đề xuất (\"Chẳng phải bán mảng chẩn đoán không cốt lõi trước kỳ kiểm toán sẽ khôn ngoan hơn sao?\"). Đáp án A phản biện gián tiếp bằng tính bất khả thi về thời gian (\"Dù ta có muốn đi nữa thì tìm người mua đủ năng lực cũng mất nhiều tháng\").",
+      "translationVi": "Câu hỏi: Chẳng phải sẽ khôn ngoan hơn nếu thoái vốn mảng chẩn đoán không cốt lõi trước kỳ kiểm toán sao? · (A) Dù chúng ta có muốn đi nữa thì tìm được người mua đủ năng lực cũng mất nhiều tháng. · (B) Họ mặc áo gi-lê phản quang bên trong kho. · (C) Có, phần mềm chẩn đoán chạy xuyên đêm.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy gần âm cực hiểm \"divest\" (thoái vốn, bán mảng kinh doanh) vs. \"vests\" (áo gi-lê); loại (C) vì lặp từ \"diagnostics/diagnostic\" nhưng lệch chủ đề.",
+      "evidenceQuote": "Even if we wanted to, finding a qualified buyer takes months.",
+      "trapNoteVi": "Cấu trúc phản biện C1 \"Even if we wanted to, [rào cản thực tế]\" là cách bác bỏ đề xuất lịch sự mà không cần nói \"No\".",
+      "theoryTitle": "Part 2 · Phản biện Đề xuất (Wouldn't it be...?) bằng Rào cản thực tế",
+      "theoryFormula": "Wouldn't it be wiser to...? -> Even if we wanted to, [trở ngại thời gian/chi phí]",
+      "vocabItems": [
+        {
+          "word": "divest",
+          "phonetic": "/daɪˈvest/",
+          "meaning": "thoái vốn, bán bớt mảng kinh doanh phụ",
+          "type": "verb"
+        },
+        {
+          "word": "non-core",
+          "phonetic": "/ˌnɒn ˈkɔːr/",
+          "meaning": "không thuộc lĩnh vực kinh doanh cốt lõi",
+          "type": "adj"
+        }
+      ]
+    },
+    "28": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Which\" hỏi tạp chí Dược lý Châu Âu bắt buộc dùng chuẩn trích dẫn nào cho danh mục tài liệu tham khảo. Đáp án B trả lời gián tiếp bằng cách chỉ chỗ tự tra cứu (\"Có sẵn tệp mẫu tải về ngay trên cổng dành cho tác giả của họ\").",
+      "translationVi": "Câu hỏi: Tạp chí Dược lý Châu Âu bắt buộc dùng kiểu trích dẫn nào cho danh mục tài liệu tham khảo? · (A) Đợt cải tạo tuân theo phong cách kiến trúc tối giản. · (B) Có sẵn tệp mẫu tải về ngay trên cổng dành cho tác giả của họ. · (C) Địa điểm nghiên cứu nằm bên ngoài Zurich.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy lặp từ \"style\" (quy chuẩn trích dẫn vs. phong cách kiến trúc); loại (C) vì bẫy đồng âm kinh điển \"citation/cite\" (trích dẫn) vs. \"site\" (địa điểm).",
+      "evidenceQuote": "There's a downloadable template right on their author portal.",
+      "trapNoteVi": "Cặp đồng âm học thuật kinh điển: \"cite\" (trích dẫn nguồn) /saɪt/ ≠ \"site\" (địa điểm, công trường) /saɪt/!",
+      "theoryTitle": "Part 2 · Câu hỏi Which trả lời gián tiếp bằng Nguồn tra cứu",
+      "theoryFormula": "Which [format/style] does...? -> There's a template/guide on [portal/handbook]",
+      "vocabItems": [
+        {
+          "word": "citation",
+          "phonetic": "/saɪˈteɪʃn/",
+          "meaning": "trích dẫn tài liệu khoa học",
+          "type": "noun"
+        },
+        {
+          "word": "mandate",
+          "phonetic": "/ˈmændeɪt/",
+          "meaning": "bắt buộc áp dụng theo quy định",
+          "type": "verb"
+        }
+      ]
+    },
+    "29": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi đuôi dạng phủ định trước (\"Chúng ta không nên tiết lộ số liệu lâm sàng tạm thời trước buổi báo cáo cơ quan quản lý, đúng không?\"). Đáp án C đồng tình cấm tiết lộ kèm hậu quả pháp lý (\"Chắc chắn là không — việc công bố sớm có thể vi phạm quy định chứng khoán\").",
+      "translationVi": "Câu hỏi: Chúng ta không nên tiết lộ số liệu lâm sàng tạm thời trước buổi báo cáo cơ quan quản lý, đúng không? · (A) Vui lòng đóng cửa phòng họp phía sau bạn. · (B) Giám đốc tạm quyền đã ở lại trong sáu tháng. · (C) Chắc chắn là không — việc công bố sớm có thể vi phạm quy định chứng khoán.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy gần âm tách từ \"disclose\" (tiết lộ) vs. \"close\" (đóng cửa); loại (B) vì lặp từ \"interim\" (tạm thời) nhưng lạc sang chức danh giám đốc lâm thời.",
+      "evidenceQuote": "Certainly not—premature disclosure could breach securities rules.",
+      "trapNoteVi": "Với câu hỏi đuôi mở đầu phủ định (\"We shouldn't..., should we?\"), cách đồng tình tự nhiên nhất là \"Certainly not\" hoặc \"Definitely not\" (Chắc chắn là không nên).",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi phủ định trước (We shouldn't..., should we?)",
+      "theoryFormula": "S + shouldn't + V, should S? -> Certainly not — [hệ quả nếu vi phạm]",
+      "vocabItems": [
+        {
+          "word": "disclose",
+          "phonetic": "/dɪsˈkloʊz/",
+          "meaning": "tiết lộ, công bố thông tin nhạy cảm",
+          "type": "verb"
+        },
+        {
+          "word": "breach",
+          "phonetic": "/briːtʃ/",
+          "meaning": "vi phạm hợp đồng hoặc quy định pháp luật",
+          "type": "verb"
+        }
+      ]
+    },
+    "30": {
+      "answer": "A",
+      "explanationVi": "Câu đề nghị hỗ trợ (\"Tôi đặt xe tiếp đá khô cho chặng quá cảnh Frankfurt nhé?\"). Đáp án A tạm hoãn khéo léo vì tình huống có thể đã thay đổi (\"Ta xác nhận xem hãng bay có chuyển lô hàng sang chuyến bay thẳng trước đã\").",
+      "translationVi": "Câu hỏi: Tôi đặt xe tiếp đá khô cho chặng quá cảnh Frankfurt nhé? · (A) Ta hãy xác nhận xem hãng bay có chuyển lô hàng sang chuyến bay thẳng trước đã. · (B) Tôi thích đọc sách bìa cứng trên các chuyến bay dài. · (C) Dự báo cho biết thời tiết khô ráo cả tuần.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa \"book\" (đặt dịch vụ vs. cuốn sách); loại (C) vì lặp từ \"dry\" (đá khô giữ lạnh vs. thời tiết khô ráo).",
+      "evidenceQuote": "Let's confirm whether the airline shifted the cargo onto a direct flight first.",
+      "trapNoteVi": "Câu đề nghị \"Shall I...?\" mức 850+ thường không đáp \"Yes/No\" ngay mà yêu cầu kiểm tra một biến số mới trước khi quyết định.",
+      "theoryTitle": "Part 2 · Câu đề nghị (Shall I...?) & Trì hoãn để xác minh điều kiện",
+      "theoryFormula": "Shall I [hành động]? -> Let's confirm/check [biến số] first.",
+      "vocabItems": [
+        {
+          "word": "replenishment",
+          "phonetic": "/rɪˈplenɪʃmənt/",
+          "meaning": "sự bổ sung, tiếp thêm vật tư tiêu hao",
+          "type": "noun"
+        },
+        {
+          "word": "layover",
+          "phonetic": "/ˈleɪoʊvər/",
+          "meaning": "chặng dừng quá cảnh giữa hai chuyến bay",
+          "type": "noun"
+        }
+      ]
+    },
+    "31": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật thông báo quỹ đầu tư quốc gia vừa xin gia hạn thẩm định doanh nghiệp thêm 48 giờ. Đáp án B thể hiện sự đồng thuận có điều kiện (\"Miễn là ngày chốt thương vụ vẫn đúng lịch, tôi không thấy có vấn đề gì\").",
+      "translationVi": "Câu trần thuật: Quỹ đầu tư quốc gia vừa đề nghị gia hạn thêm bốn mươi tám giờ cho quá trình thẩm định doanh nghiệp. · (A) Bữa tối gây quỹ từ thiện đã vượt chỉ tiêu đề ra. · (B) Miễn là ngày chốt thương vụ vẫn đúng tiến độ, tôi không thấy có vấn đề gì. · (C) Sách thư viện của tôi đến hạn trả vào thứ Sáu tới.",
+      "distractorAnalysisVi": "Loại (A) vì lặp gốc từ \"fund/fundraising\" nhưng lạc sang tiệc từ thiện; loại (C) vì bẫy đa nghĩa \"due diligence\" (thẩm định pháp lý/tài chính) vs. \"due\" (đến hạn trả sách).",
+      "evidenceQuote": "As long as the closing date stays on schedule, I don't see an issue.",
+      "trapNoteVi": "Thuật ngữ cốt lõi M&A mức C1: \"due diligence\" (quy trình thẩm định chuyên sâu trước thâu tóm) hoàn toàn khác tính từ \"due\" (đến hạn trả).",
+      "theoryTitle": "Part 2 · Câu trần thuật Đề nghị Gia hạn & Đồng thuận có điều kiện",
+      "theoryFormula": "[Partner] asked for an extension -> As long as [mốc cuối không đổi], I don't see an issue.",
+      "vocabItems": [
+        {
+          "word": "due diligence",
+          "phonetic": "/ˌduː ˈdɪlɪdʒəns/",
+          "meaning": "thẩm định chuyên sâu tài chính và pháp lý",
+          "type": "phrase"
+        },
+        {
+          "word": "closing date",
+          "phonetic": "/ˈkloʊzɪŋ deɪt/",
+          "meaning": "ngày hoàn tất ký kết chuyển giao thương vụ",
+          "type": "phrase"
+        }
+      ]
+    },
+    "32": {
+      "answer": "D",
+      "explanationVi": "Người phụ nữ giải thích rằng nhiều tình nguyện viên đủ điều kiện đã rút lui ngay ở vòng sàng lọc vì đề cương yêu cầu tới ba đêm lưu viện nội trú quan sát (\"dropped out during screening because the protocol requires three overnight inpatient observations\").",
+      "translationVi": "Câu hỏi: Tại sao việc tuyển bệnh nhân tại cơ sở Munich lại chậm lại? → Đáp án đúng (D): Các ứng viên rút lui vì yêu cầu lưu viện nội trú qua đêm bắt buộc.",
+      "distractorAnalysisVi": "Loại (A) vì thiết bị theo dõi đeo tay là giải pháp mới đề xuất chứ không bị thiếu; loại (B) vì TS. Weber vẫn trao đổi bình thường hôm thứ Ba; loại (C) vì chưa hề nhắc tới việc ủy ban đạo đức bác bỏ biểu mẫu sàng lọc.",
+      "evidenceQuote": "Several eligible volunteers dropped out during screening because the protocol requires three overnight inpatient observations.",
+      "trapNoteVi": "Paraphrase cụm y khoa mức C1: \"volunteers dropped out\" = \"candidates withdrew\", và \"three overnight inpatient observations\" = \"mandatory overnight hospital stays\".",
+      "theoryTitle": "Part 3 · Paraphrase Nguyên nhân trong Nghiên cứu Lâm sàng",
+      "theoryFormula": "dropped out -> withdrew · overnight inpatient observations -> overnight hospital stays",
+      "vocabItems": [
+        {
+          "word": "protocol",
+          "phonetic": "/ˈproʊtəkɒl/",
+          "meaning": "đề cương, quy trình thử nghiệm chuẩn",
+          "type": "noun"
+        },
+        {
+          "word": "inpatient",
+          "phonetic": "/ˈɪnpeɪʃnt/",
+          "meaning": "bệnh nhân lưu viện nội trú",
+          "type": "adj"
+        }
+      ]
+    },
+    "33": {
+      "answer": "A",
+      "explanationVi": "Khi người đàn ông gợi ý mở thêm phòng khám vệ tinh ở Vienna, người phụ nữ phản đối ngay vì việc bổ sung một cơ sở hoàn toàn mới tốn tới bốn tháng thẩm định của ủy ban đạo đức (\"Adding a brand-new site takes four months of ethics-board vetting\"), không kịp hạn tháng Chín.",
+      "translationVi": "Câu hỏi: Tại sao người phụ nữ phản đối việc mở thêm phòng khám tại Vienna? → Đáp án đúng (A): Xin phê duyệt của ủy ban đạo đức cho cơ sở mới sẽ mất quá nhiều thời gian.",
+      "distractorAnalysisVi": "Loại (B) vì nhóm thống kê sinh học là đội nội bộ chứ không phải của Vienna; loại (C) không đề cập lệnh cấm xuyên biên giới; loại (D) không bàn tới chi phí vận chuyển thuốc.",
+      "evidenceQuote": "Adding a brand-new site takes four months of ethics-board vetting.",
+      "trapNoteVi": "Danh động từ C1 \"vetting\" (thẩm định, xét duyệt kỹ lưỡng) được paraphrase thành \"securing approval\" ở đáp án A.",
+      "theoryTitle": "Part 3 · Lý do Bác bỏ Giải pháp Thay thế",
+      "theoryFormula": "vetting -> approval · four months -> take too long",
+      "vocabItems": [
+        {
+          "word": "vetting",
+          "phonetic": "/ˈvetɪŋ/",
+          "meaning": "quy trình thẩm định, kiểm tra tiêu chuẩn",
+          "type": "noun"
+        },
+        {
+          "word": "addendum",
+          "phonetic": "/əˈdendəm/",
+          "meaning": "phụ lục bổ sung vào tài liệu chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "34": {
+      "answer": "C",
+      "explanationVi": "Ở lượt lời cuối, người đàn ông phân công người phụ nữ soạn bản ghi nhớ giảm thiểu rủi ro, còn bản thân ông sẽ báo cho nhóm thống kê sinh học tạm giữ lại mốc chốt cơ sở dữ liệu tạm thời (\"I will alert the biostatistics group to hold the interim database cutoff\").",
+      "translationVi": "Câu hỏi: Người đàn ông sẽ làm gì tiếp theo? → Đáp án đúng (C): Đề nghị nhóm thống kê sinh học lùi mốc chốt cơ sở dữ liệu tạm thời.",
+      "distractorAnalysisVi": "Loại (A) vì soạn bản ghi nhớ là việc giao cho người phụ nữ (bẫy nhầm vai); loại (B) không nhắc tới việc gọi TS. Weber; loại (D) không đề cập đặt mua thiết bị ngay.",
+      "evidenceQuote": "Draft the risk-mitigation memo for the ethics board this afternoon, and I will alert the biostatistics group to hold the interim database cutoff.",
+      "trapNoteVi": "Bẫy phân chia vai trò ở câu cuối: \"Draft...\" (mệnh lệnh cho người phụ nữ) vs. \"and I will...\" (hành động của người đàn ông). Động từ \"hold\" = \"delay\".",
+      "theoryTitle": "Part 3 · Phân biệt Vai trò Người làm Hành động Tiếp theo",
+      "theoryFormula": "Mệnh lệnh (Draft...) = người nghe làm · \"I will...\" = người nói làm",
+      "vocabItems": [
+        {
+          "word": "risk-mitigation",
+          "phonetic": "/rɪsk ˌmɪtɪˈɡeɪʃn/",
+          "meaning": "giảm thiểu rủi ro",
+          "type": "adj"
+        },
+        {
+          "word": "cutoff",
+          "phonetic": "/ˈkʌtɒf/",
+          "meaning": "mốc chốt dữ liệu, hạn chót",
+          "type": "noun"
+        }
+      ]
+    },
+    "35": {
+      "answer": "B",
+      "explanationVi": "Luật sư sở hữu trí tuệ báo cáo rằng một công ty quang học tại Kyoto đang nắm giữ bằng sáng chế Châu Âu còn hiệu lực bao trùm chính xác công đoạn phủ bạc hai lớp của nhóm nghiên cứu, dễ dẫn tới kiện tụng xâm phạm sáng chế.",
+      "translationVi": "Câu hỏi: Người phụ nữ phát hiện vấn đề gì trong quá trình rà soát? → Đáp án đúng (B): Một công đoạn phủ quan trọng trùng lấn với bằng sáng chế Châu Âu hiện có.",
+      "distractorAnalysisVi": "Loại (A) vì tấm mẫu chưa hề trượt kiểm định độ bền; loại (C) vì công ty Kyoto là chủ bằng sáng chế đối thủ chứ không phải đối tác rút lui; loại (D) không đề cập giá bạc tăng.",
+      "evidenceQuote": "A Kyoto optics firm holds an active European patent covering the exact two-layer silver deposition step you use.",
+      "trapNoteVi": "Thuật ngữ IP C1: \"freedom-to-operate review\" là rà soát nguy cơ xâm phạm sáng chế của bên thứ ba trước khi thương mại hóa.",
+      "theoryTitle": "Part 3 · Vấn đề Sở hữu Trí tuệ (IP Clearance)",
+      "theoryFormula": "holds an active patent covering X -> overlaps with an existing patent",
+      "vocabItems": [
+        {
+          "word": "infringement",
+          "phonetic": "/ɪnˈfrɪndʒmənt/",
+          "meaning": "hành vi xâm phạm quyền sở hữu trí tuệ",
+          "type": "noun"
+        },
+        {
+          "word": "commercialize",
+          "phonetic": "/kəˈmɜːrʃəlaɪz/",
+          "meaning": "thương mại hóa sản phẩm ra thị trường",
+          "type": "verb"
+        }
+      ]
+    },
+    "36": {
+      "answer": "D",
+      "explanationVi": "Thành ngữ \"cross our fingers\" nghĩa là cầu may, trông chờ vào vận may. Khi nói câu này rồi yêu cầu ngay dữ liệu lớp phủ titan thay thế, cô hàm ý công ty không thể đánh cược liều lĩnh vào một vụ kiện sáng chế mà phải chủ động né phạm vi bảo hộ.",
+      "translationVi": "Câu hỏi: Người phụ nữ hàm ý gì khi nói \"Let's not cross our fingers on patent litigation\"? → Đáp án đúng (D): Công ty không thể mạo hiểm đánh cược vào việc thắng một vụ kiện xâm phạm sáng chế.",
+      "distractorAnalysisVi": "Loại (A) vì lớp titan đã được kiểm chứng từ quý trước; loại (B) ngược hoàn toàn thái độ thận trọng của cô; loại (C) vì cô vẫn muốn kiểm tra dữ liệu titan để tiếp tục cấp phép chứ không hủy bỏ vĩnh viễn.",
+      "evidenceQuote": "Let's not cross our fingers on patent litigation.",
+      "trapNoteVi": "Thành ngữ Implied Meaning mức 850+: \"not cross our fingers on X\" = không trông chờ vào may rủi / không đánh cược (cannot afford to gamble).",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý với Thành ngữ Khẩu ngữ (Idiom)",
+      "theoryFormula": "not cross our fingers -> avoid relying on luck / cannot gamble on legal risk",
+      "vocabItems": [
+        {
+          "word": "litigation",
+          "phonetic": "/ˌlɪtɪˈɡeɪʃn/",
+          "meaning": "quá trình kiện tụng tại tòa án",
+          "type": "noun"
+        },
+        {
+          "word": "claim boundaries",
+          "phonetic": "/kleɪm ˈbaʊndəriz/",
+          "meaning": "ranh giới phạm vi bảo hộ sáng chế",
+          "type": "phrase"
+        }
+      ]
+    },
+    "37": {
+      "answer": "A",
+      "explanationVi": "Ở câu cuối, người phụ nữ yêu cầu Grant gửi dữ liệu thử nghiệm lớp phủ titan trước buổi trưa để cô kiểm chứng nó nằm ngoài phạm vi bảo hộ của bằng sáng chế Kyoto (\"Send me the titanium test data by noon\").",
+      "translationVi": "Câu hỏi: Người phụ nữ yêu cầu Grant gửi gì trước buổi trưa? → Đáp án đúng (A): Kết quả thử nghiệm của lớp phủ titan một lớp.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới danh sách đối tác thương mại; loại (C) không yêu cầu bảng so sánh giá; loại (D) không hề có ý định soạn hợp đồng cấp phép cho công ty Kyoto.",
+      "evidenceQuote": "Send me the titanium test data by noon so I can verify we sit well outside the Kyoto patent's claim boundaries.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"titanium test data\" = \"test results for the single-layer titanium coating\".",
+      "theoryTitle": "Part 3 · Yêu cầu Tài liệu Cụ thể kèm Mốc thời gian",
+      "theoryFormula": "Send me [tài liệu] by [mốc giờ] -> Yêu cầu trực tiếp ở lượt cuối",
+      "vocabItems": [
+        {
+          "word": "validate",
+          "phonetic": "/ˈvælɪdeɪt/",
+          "meaning": "xác thực, kiểm chứng tính hợp lệ kỹ thuật",
+          "type": "verb"
+        },
+        {
+          "word": "temperate",
+          "phonetic": "/ˈtempərət/",
+          "meaning": "ôn hòa (khí hậu)",
+          "type": "adj"
+        }
+      ]
+    },
+    "38": {
+      "answer": "C",
+      "explanationVi": "Khi kiểm toán lịch trả nợ dài hạn, Nadia phát hiện điều khoản thay đổi quyền kiểm soát trên khoản vay hợp vốn 80 triệu euro cho phép các bên cho vay đòi hoàn trả toàn bộ trong vòng 30 ngày nếu thương vụ thâu tóm hoàn tất.",
+      "translationVi": "Câu hỏi: Nadia phát hiện rủi ro nào trong hồ sơ tài chính của Helvetia Diagnostics? → Đáp án đúng (C): Một điều khoản vay có thể kích hoạt nghĩa vụ trả nợ gấp sau khi thâu tóm.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới nợ thuế chưa khai báo; loại (B) không bàn về doanh số thuốc thử; loại (D) không nói tới hợp đồng cấp phép hết hạn.",
+      "evidenceQuote": "If our acquisition closes, the lenders can demand full repayment within thirty days.",
+      "trapNoteVi": "Thuật ngữ M&A mức 900: \"change-of-control covenant\" (điều khoản thay đổi quyền kiểm soát) cho phép chủ nợ đòi tiền sớm khi công ty bị thâu tóm (\"takeover\").",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Xác định Rủi ro Tài chính Cốt lõi",
+      "theoryFormula": "acquisition closes -> after the takeover · demand full repayment within 30 days -> trigger rapid debt repayment",
+      "vocabItems": [
+        {
+          "word": "covenant",
+          "phonetic": "/ˈkʌvənənt/",
+          "meaning": "điều khoản ràng buộc trong hợp đồng vay",
+          "type": "noun"
+        },
+        {
+          "word": "syndicated loan",
+          "phonetic": "/ˈsɪndɪkeɪtɪd loʊn/",
+          "meaning": "khoản vay hợp vốn từ nhiều ngân hàng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "39": {
+      "answer": "A",
+      "explanationVi": "Người đàn ông thứ nhất nhận định thẳng rằng hạn mức tín dụng bắc cầu của chính công ty rẻ hơn so với việc chịu mức phụ trội lãi suất 50 điểm cơ bản từ nhóm ngân hàng hiện hữu (\"Our bridge credit line is cheaper than paying a fifty-basis-point penalty\").",
+      "translationVi": "Câu hỏi: Tại sao người đàn ông thứ nhất nghiêng về việc dùng hạn mức tín dụng bắc cầu của công ty? → Đáp án đúng (A): Chi phí thấp hơn so với việc chấp nhận mức biên lãi suất cao hơn của nhóm ngân hàng cho vay.",
+      "distractorAnalysisVi": "Loại (B) vì vẫn phải trình ủy ban đầu tư phê duyệt ngày mai; loại (C) vì hai trong bốn ngân hàng thực tế sẵn sàng lắng nghe nếu tăng lãi suất; loại (D) vì 30 ngày là thời hạn trả nợ chứ không phải gia hạn chốt thương vụ.",
+      "evidenceQuote": "Our bridge credit line is cheaper than paying a fifty-basis-point penalty.",
+      "trapNoteVi": "Thuật ngữ ngân hàng C1: \"basis point\" (điểm cơ bản = 0,01% lãi suất), nên \"fifty-basis-point penalty\" tương ứng \"higher interest margin\".",
+      "theoryTitle": "Part 3 · So sánh Chi phí Phương án Tài chính",
+      "theoryFormula": "cheaper than paying a fifty-basis-point penalty -> costs less than the higher interest margin",
+      "vocabItems": [
+        {
+          "word": "bridge credit line",
+          "phonetic": "/brɪdʒ ˈkredɪt laɪn/",
+          "meaning": "hạn mức tín dụng bắc cầu ngắn hạn",
+          "type": "phrase"
+        },
+        {
+          "word": "refinance",
+          "phonetic": "/ˌriːfaɪˈnæns/",
+          "meaning": "tái cấp vốn, đảo nợ sang khoản vay mới",
+          "type": "verb"
+        }
+      ]
+    },
+    "40": {
+      "answer": "D",
+      "explanationVi": "Ở cuối cuộc họp, trưởng nhóm yêu cầu Owen chạy mô hình cả hai kịch bản tái cấp vốn ngay trong bộ slide định giá tối nay (\"model both refinancing scenarios in the valuation deck tonight\").",
+      "translationVi": "Câu hỏi: Owen được yêu cầu chuẩn bị gì vào tối nay? → Đáp án đúng (D): Các mô hình tài chính so sánh hai phương án tái cấp vốn trong bộ tài liệu trình chiếu.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu gửi đơn xin miễn trừ cho đội ngân quỹ Helvetia; loại (B) không nhắc tới việc hạ giá chào mua; loại (C) là kiểm toán dữ liệu mà Nadia đã làm trước đó.",
+      "evidenceQuote": "Owen, please model both refinancing scenarios in the valuation deck tonight so the committee can sign off cleanly.",
+      "trapNoteVi": "Từ vựng công sở tài chính: \"valuation deck\" = bộ slide thuyết trình định giá (\"presentation\").",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Bắt tên riêng & Nhiệm vụ được giao",
+      "theoryFormula": "Nghe gọi tên trực tiếp (\"Owen, please...\") để chốt đúng hành động của nhân vật",
+      "vocabItems": [
+        {
+          "word": "valuation deck",
+          "phonetic": "/ˌvæljuˈeɪʃn dek/",
+          "meaning": "bộ tài liệu trình chiếu định giá doanh nghiệp",
+          "type": "phrase"
+        },
+        {
+          "word": "sign off",
+          "phonetic": "/saɪn ɒf/",
+          "meaning": "phê duyệt chính thức",
+          "type": "phrase"
+        }
+      ]
+    },
+    "41": {
+      "answer": "B",
+      "explanationVi": "Lô thuốc sinh học trên Pallet 14 bị báo động nhiệt vì nhiệt độ tăng lên 9 độ C trong 40 phút khi trung chuyển ngoài sân đỗ, vượt ngưỡng trần bảo quản 8 độ C trên nhãn nên lập tức bị cách ly.",
+      "translationVi": "Câu hỏi: Tại sao Pallet 14 bị đưa vào khu cách ly tại trung tâm Zurich? → Đáp án đúng (B): Nhiệt độ của lô hàng tạm thời vượt quá giới hạn cho phép.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới mã vạch hỏng; loại (C) chuyến bay không hủy mà lô hàng bị giữ lại để đánh giá; loại (D) không đề cập rò rỉ đá khô.",
+      "evidenceQuote": "The biologics shipment climbed to nine degrees Celsius for forty minutes during tarmac transfer.",
+      "trapNoteVi": "Thuật ngữ chuỗi lạnh C1: \"temperature excursion\" là sự cố nhiệt độ vượt khỏi dải giới hạn cho phép trong thời gian ngắn.",
+      "theoryTitle": "Part 3 · Sự cố Chuỗi cung ứng Lạnh (Threshold & Excursion)",
+      "theoryFormula": "climbed to 9°C (limit 8°C) for 40 minutes -> temporarily rose above the permitted limit",
+      "vocabItems": [
+        {
+          "word": "quarantine",
+          "phonetic": "/ˈkwɒrəntiːn/",
+          "meaning": "cách ly tạm thời lô hàng để kiểm định",
+          "type": "verb"
+        },
+        {
+          "word": "excursion",
+          "phonetic": "/ɪkˈskɜːrʒn/",
+          "meaning": "sự dao động vượt ngưỡng chuẩn (nhiệt độ)",
+          "type": "noun"
+        }
+      ]
+    },
+    "42": {
+      "answer": "D",
+      "explanationVi": "Sau khi tra chuyên luận độ ổn định của Lô B-409, Martin xác nhận tin vui rằng công thức thuốc chịu được tối đa 2 giờ dưới 12 độ C (trong khi thực tế chỉ 40 phút ở 9 độ C), nên thuốc vẫn đảm bảo an toàn.",
+      "translationVi": "Câu hỏi: Martin xác nhận điều gì sau khi kiểm tra chuyên luận độ ổn định? → Đáp án đúng (D): Sản phẩm vẫn an toàn vì thời gian phơi nhiệt nằm trong ngưỡng chịu đựng.",
+      "distractorAnalysisVi": "Loại (A) và (B) vì lô hàng không bị hủy hay hỏng một nửa; loại (C) không hề nói cảm biến bị lệch chuẩn.",
+      "evidenceQuote": "Good news: that formulation tolerates up to two hours below twelve degrees, provided it returns to cold storage promptly.",
+      "trapNoteVi": "Đối chiếu nhanh số liệu nghe: thực tế 40 phút ở 9°C < giới hạn chịu đựng 2 giờ dưới 12°C -> nằm hoàn toàn trong ngưỡng an toàn (\"stayed within tolerance\").",
+      "theoryTitle": "Part 3 · Đối chiếu Con số với Ngưỡng Chấp nhận Kỹ thuật",
+      "theoryFormula": "40 min @ 9°C <= 2 hrs @ <12°C -> safe / within tolerance",
+      "vocabItems": [
+        {
+          "word": "potency",
+          "phonetic": "/ˈpoʊtnsi/",
+          "meaning": "hiệu lực, hoạt tính sinh học của dược phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "deviation report",
+          "phonetic": "/ˌdiːviˈeɪʃn rɪˈpɔːrt/",
+          "meaning": "báo cáo sai lệch quy chuẩn chất lượng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "43": {
+      "answer": "C",
+      "explanationVi": "Cả Martin lẫn người phụ nữ đều chốt rõ điều kiện giải phóng lô hàng: cần đính kèm và được bộ phận Đảm bảo chất lượng (QA) ký duyệt hồ sơ báo cáo sai lệch trước khi chuyển đi Milan sáng hôm sau.",
+      "translationVi": "Câu hỏi: Điều gì phải diễn ra trước khi lô hàng được chuyển tiếp tới Milan? → Đáp án đúng (C): Bộ phận Đảm bảo chất lượng phải ký duyệt báo cáo sai lệch chính thức.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc thay gel lạnh; loại (B) không bàn chuyện giảm giá hóa đơn; loại (D) 40 phút là thời gian phơi nhiệt chứ không phải kiểm nghiệm lại.",
+      "evidenceQuote": "I'll notify our Milan hospital distributor that the lot will arrive on tomorrow morning's freighter instead, once QA signs the deviation paperwork.",
+      "trapNoteVi": "Liên từ điều kiện thời gian \"once\" (= as soon as / after) thường đánh dấu bước điều kiện bắt buộc cho câu hỏi \"What must happen before...\".",
+      "theoryTitle": "Part 3 · Mệnh đề Điều kiện Bắt buộc (\"provided / once\")",
+      "theoryFormula": "once QA signs the deviation paperwork -> must sign off on a formal deviation report",
+      "vocabItems": [
+        {
+          "word": "freighter",
+          "phonetic": "/ˈfreɪtər/",
+          "meaning": "máy bay hoặc tàu chuyên chở hàng hóa",
+          "type": "noun"
+        },
+        {
+          "word": "transshipment",
+          "phonetic": "/trænzˈʃɪpmənt/",
+          "meaning": "sự trung chuyển hàng hóa giữa các chặng",
+          "type": "noun"
+        }
+      ]
+    },
+    "44": {
+      "answer": "A",
+      "explanationVi": "Người phụ nữ giải thích quy chuẩn đô thị đã sửa đổi quy định công trình tập trung đông người từ mùa thu năm ngoái, buộc kết cấu từ tầng bốn trở lên phải bọc vật liệu chống cháy hoặc sơn phủ chống cháy dày hơn.",
+      "translationVi": "Câu hỏi: Tại sao các kiến trúc sư phải chỉnh sửa các cột gỗ ở giếng trời tầng trên? → Đáp án đúng (A): Quy định phòng cháy địa phương cập nhật áp đặt tiêu chuẩn bảo vệ nghiêm ngặt hơn trên tầng bốn.",
+      "distractorAnalysisVi": "Loại (B) không nhắc việc nhà cung cấp gỗ trễ hẹn; loại (C) không đề cập nền móng chống động đất; loại (D) thiết kế ban đầu vốn đã đạt mục tiêu LEED Platinum.",
+      "evidenceQuote": "The municipal code amended its high-occupancy rules last autumn, so anything above the fourth floor now requires non-combustible mineral-wool cladding or a thicker intumescent coating.",
+      "trapNoteVi": "Paraphrase pháp quy xây dựng: \"municipal code amended its rules\" = \"updated local regulations\".",
+      "theoryTitle": "Part 3 · Nguyên nhân Điều chỉnh Thiết kế Kiến trúc",
+      "theoryFormula": "municipal code amended rules -> updated local fire regulations",
+      "vocabItems": [
+        {
+          "word": "cladding",
+          "phonetic": "/ˈklædɪŋ/",
+          "meaning": "lớp ốp bọc bảo vệ bên ngoài kết cấu",
+          "type": "noun"
+        },
+        {
+          "word": "embodied carbon",
+          "phonetic": "/ɪmˈbɒdid ˈkɑːrbən/",
+          "meaning": "lượng phát thải carbon tích tụ trong vật liệu xây dựng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "45": {
+      "answer": "B",
+      "explanationVi": "Liam nhấn mạnh rằng việc ốp bọc sẽ che mất vẻ đẹp gỗ ấm áp — yếu tố cốt lõi giúp văn phòng thắng cuộc thi thiết kế, và ngay sau đó anh đề xuất sơn phủ chống cháy trong suốt để giữ nguyên vân gỗ. Hàm ý rõ ràng: anh kiên quyết phản đối phương án ốp bọc vì nó phá hỏng giá trị thẩm mỹ cốt lõi.",
+      "translationVi": "Câu hỏi: Liam hàm ý gì khi nói \"Cladding would bury the warm timber look that won us the design competition in the first place\"? → Đáp án đúng (B): Anh kịch liệt phản đối việc ốp bọc gỗ vì giá trị thẩm mỹ của gỗ là yếu tố cốt lõi của dự án.",
+      "distractorAnalysisVi": "Loại (A) vì anh không nói tới trọng lượng chịu tải; loại (C) không hề chỉ trích ban giám khảo; loại (D) không có ý định rút khỏi dự án.",
+      "evidenceQuote": "Cladding would bury the warm timber look that won us the design competition in the first place.",
+      "trapNoteVi": "Động từ hình ảnh \"bury\" (chôn vùi, che khuất hoàn toàn) thể hiện thái độ phản đối rõ rệt trong câu Implied Meaning.",
+      "theoryTitle": "Part 3 · Ngụ ý Phản đối bằng Giá trị Cốt lõi",
+      "theoryFormula": "X would bury the feature that won us the competition -> strongly opposes option X",
+      "vocabItems": [
+        {
+          "word": "non-combustible",
+          "phonetic": "/ˌnɒn kəmˈbʌstəbl/",
+          "meaning": "không bắt lửa, chống cháy",
+          "type": "adj"
+        },
+        {
+          "word": "grain",
+          "phonetic": "/ɡreɪn/",
+          "meaning": "vân gỗ tự nhiên",
+          "type": "noun"
+        }
+      ]
+    },
+    "46": {
+      "answer": "D",
+      "explanationVi": "Ở câu kết, người phụ nữ nói giải pháp sơn phủ làm tăng ngân sách hoàn thiện thêm khoảng 45.000 USD nên cô sẽ hẹn gọi cho đại diện chủ đầu tư thành phố vào ngày mai để trình bày khoản chênh lệch chi phí (\"cost delta\").",
+      "translationVi": "Câu hỏi: Người phụ nữ sẽ làm gì vào ngày mai? → Đáp án đúng (D): Thảo luận khoản chi phí hoàn thiện phát sinh với đại diện chủ đầu tư thành phố.",
+      "distractorAnalysisVi": "Loại (A) không hẹn nộp bản vẽ cho thanh tra ngay ngày mai; loại (B) không nhắc tới lấy mẫu sơn; loại (C) không đề cập tính lại chỉ số carbon.",
+      "evidenceQuote": "I'll schedule a call with the city's project sponsor tomorrow to walk through the cost delta.",
+      "trapNoteVi": "Thuật ngữ quản trị dự án C1: \"cost delta\" = khoản chênh lệch tăng/giảm chi phí (\"extra finishing expense\").",
+      "theoryTitle": "Part 3 · Thuật ngữ Quản trị Dự án ở Câu kết",
+      "theoryFormula": "walk through the cost delta -> discuss the extra expense",
+      "vocabItems": [
+        {
+          "word": "cost delta",
+          "phonetic": "/kɒst ˈdeltə/",
+          "meaning": "mức chênh lệch chi phí so với dự toán gốc",
+          "type": "phrase"
+        },
+        {
+          "word": "sponsor",
+          "phonetic": "/ˈspɒnsər/",
+          "meaning": "đơn vị bảo trợ hoặc đại diện chủ đầu tư dự án",
+          "type": "noun"
+        }
+      ]
+    },
+    "47": {
+      "answer": "C",
+      "explanationVi": "Người phụ nữ báo cáo rằng trong ba phản biện còn thiếu, hai người im lặng suốt 10 ngày còn người thứ ba vừa rút lui vì có xung đột lợi ích với một trong các đồng tác giả (\"stepped down citing a conflict of interest with one of the co-authors\").",
+      "translationVi": "Câu hỏi: Tại sao một trong các phản biện được mời lại từ chối hoàn thành báo cáo? → Đáp án đúng (C): Người phản biện khai báo có xung đột lợi ích liên quan đến một tác giả.",
+      "distractorAnalysisVi": "Loại (A) vì 15/5 là lịch lên khuôn in sắp tới chứ không phải hạn quá khứ; loại (B) hội nghị là nơi dự kiến ra mắt sách; loại (D) khoản thù lao là đề xuất mới về sau cho phản biện thay thế.",
+      "evidenceQuote": "Two haven't responded to reminder emails in ten days, and the third just stepped down citing a conflict of interest with one of the co-authors.",
+      "trapNoteVi": "Cụm học thuật C1: \"stepped down citing...\" (= rút lui với lý do là...) -> \"declined... disclosed\".",
+      "theoryTitle": "Part 3 · Xuất bản Học thuật & Quy chuẩn Phản biện",
+      "theoryFormula": "stepped down citing X -> declined because of X",
+      "vocabItems": [
+        {
+          "word": "monograph",
+          "phonetic": "/ˈmɒnəɡræf/",
+          "meaning": "chuyên khảo học thuật về một đề tài sâu",
+          "type": "noun"
+        },
+        {
+          "word": "conflict of interest",
+          "phonetic": "/ˈkɒnflɪkt əv ˈɪntrəst/",
+          "meaning": "xung đột lợi ích cá nhân/chuyên môn",
+          "type": "phrase"
+        }
+      ]
+    },
+    "48": {
+      "answer": "A",
+      "explanationVi": "Để không lỡ dịp ra mắt sách tại Đại hội Ung thư Châu Âu, Arthur đề nghị huy động phản biện phản hồi nhanh ngay từ ban biên tập liên kết kèm khoản thù lao khiêm tốn (\"pull rapid-turnaround referees from our associate editorial board and offer them a modest honorarium\").",
+      "translationVi": "Câu hỏi: Arthur đề xuất làm gì để kịp hạn in ấn? → Đáp án đúng (A): Huy động biên tập viên liên kết phản biện nhanh kèm khoản thù lao.",
+      "distractorAnalysisVi": "Loại (B) không hề nói cắt bớt còn 9 bài; loại (C) ngược ý vì anh muốn giữ đúng lịch in; loại (D) không đề xuất gửi tiếp email nhắc nhở.",
+      "evidenceQuote": "Let's pull rapid-turnaround referees from our associate editorial board and offer them a modest honorarium.",
+      "trapNoteVi": "Từ vựng học thuật C1: \"honorarium\" (thù lao danh dự cho chuyên gia/phản biện) và \"rapid-turnaround\" (xử lý siêu tốc = fast-track).",
+      "theoryTitle": "Part 3 · Giải pháp Xử lý Nút thắt Tiến độ",
+      "theoryFormula": "rapid-turnaround -> fast-track · honorarium -> fee",
+      "vocabItems": [
+        {
+          "word": "honorarium",
+          "phonetic": "/ˌɒnəˈreriəm/",
+          "meaning": "khoản thù lao danh dự trả cho chuyên gia",
+          "type": "noun"
+        },
+        {
+          "word": "typesetting",
+          "phonetic": "/ˈtaɪpsetɪŋ/",
+          "meaning": "công đoạn dàn trang, sắp chữ trước khi in",
+          "type": "noun"
+        }
+      ]
+    },
+    "49": {
+      "answer": "B",
+      "explanationVi": "Người phụ nữ nói cô phải kiểm tra trần ngân sách cộng tác viên trước vì giám đốc xuất bản yêu cầu ký duyệt đối với mọi khoản thù lao phản biện hỏa tốc vượt quá 300 USD.",
+      "translationVi": "Câu hỏi: Người phụ nữ sẽ kiểm chứng điều gì trước khi triển khai kế hoạch của Arthur? → Đáp án đúng (B): Liệu mức thù lao phản biện đề xuất có vượt trần phê duyệt chi tiêu hay không.",
+      "distractorAnalysisVi": "Loại (A) giám đốc xuất bản chỉ ký duyệt chi phí chứ không tự phản biện bài; loại (C) không hỏi ý kiến đồng tác giả dời in; loại (D) không bàn về diện tích quầy sách.",
+      "evidenceQuote": "I'll check our freelance budget cap first—our managing publisher requires sign-off on any expedited review stipends over three hundred dollars.",
+      "trapNoteVi": "Paraphrase tài chính: \"budget cap / requires sign-off over $300\" = \"spending approval limit\".",
+      "theoryTitle": "Part 3 · Kiểm tra Trần Ngân sách (Budget Cap)",
+      "theoryFormula": "stipends over $300 require sign-off -> verify whether fees exceed the approval limit",
+      "vocabItems": [
+        {
+          "word": "stipend",
+          "phonetic": "/ˈstaɪpend/",
+          "meaning": "khoản phụ cấp hoặc thù lao cố định",
+          "type": "noun"
+        },
+        {
+          "word": "expedited",
+          "phonetic": "/ˈekspədaɪtɪd/",
+          "meaning": "được đẩy nhanh, xử lý hỏa tốc",
+          "type": "adj"
+        }
+      ]
+    },
+    "50": {
+      "answer": "D",
+      "explanationVi": "Cơ quan giao thông đô thị đã phê duyệt hành lang ban ngày, ngoại trừ nút giao Cầu Cảng vì sương mù biển dày đôi khi làm suy giảm độ phản xạ của cảm biến lidar (\"heavy sea fog occasionally degrades lidar reflectivity\").",
+      "translationVi": "Câu hỏi: Tại sao cơ quan quản lý giao thông lo ngại về nút giao Cầu Cảng? → Đáp án đúng (D): Sương mù ven biển dày có thể làm giảm độ chính xác của cảm biến lidar.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới mật độ người đi bộ; loại (B) ngược dữ kiện vì phần mềm phanh đã vượt qua mọi bài kiểm tra hôm thứ Sáu; loại (C) không đề cập thi công thu hẹp làn.",
+      "evidenceQuote": "Almost—they approved the daytime corridor, except at the Harbor Bridge intersection, where heavy sea fog occasionally degrades lidar reflectivity.",
+      "trapNoteVi": "Động từ kỹ thuật C1 \"degrades\" (làm suy giảm chất lượng tín hiệu) = \"reduce the accuracy\".",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Sự cố Hạ tầng Đô thị Thông minh",
+      "theoryFormula": "heavy sea fog degrades lidar reflectivity -> dense coastal fog reduces sensor accuracy",
+      "vocabItems": [
+        {
+          "word": "degrade",
+          "phonetic": "/dɪˈɡreɪd/",
+          "meaning": "làm suy giảm hiệu năng hoặc chất lượng tín hiệu",
+          "type": "verb"
+        },
+        {
+          "word": "corridor",
+          "phonetic": "/ˈkɒrɪdɔːr/",
+          "meaning": "hành lang tuyến giao thông đô thị",
+          "type": "noun"
+        }
+      ]
+    },
+    "51": {
+      "answer": "C",
+      "explanationVi": "Mei cho biết đội kỹ thuật đã lường trước sương mù ven biển và đề xuất kết hợp radar ảnh nhiệt với dàn cảm biến lidar hiện có để giữ độ nhận diện ổn định ngay cả khi tầm nhìn xuống 15 mét.",
+      "translationVi": "Câu hỏi: Mei đề xuất giải pháp kỹ thuật gì? → Đáp án đúng (C): Kết hợp radar ảnh nhiệt với các cảm biến lidar hiện có.",
+      "distractorAnalysisVi": "Loại (A) không đề xuất đổi tuyến; loại (B) không nhắc tới việc giảm tốc độ tối đa; loại (D) không nói bố trí tài xế đứng tại ngã tư.",
+      "evidenceQuote": "If we fuse thermal-imaging radar with the existing lidar array, detection stays rock-solid down to fifteen meters of visibility.",
+      "trapNoteVi": "Động từ kỹ thuật \"fuse [A] with [B]\" (tích hợp, hợp nhất dữ liệu hai cảm biến) được paraphrase thành \"combining [A] with [B]\".",
+      "theoryTitle": "Part 3 · Paraphrase Giải pháp Kỹ thuật trong Hội thoại 3 người",
+      "theoryFormula": "fuse A with existing B -> combine A with current B",
+      "vocabItems": [
+        {
+          "word": "recalibrate",
+          "phonetic": "/ˌriːˈkælɪbreɪt/",
+          "meaning": "hiệu chuẩn lại thông số kỹ thuật thiết bị",
+          "type": "verb"
+        },
+        {
+          "word": "retrofit",
+          "phonetic": "/ˈretroʊfɪt/",
+          "meaning": "nâng cấp lắp bổ sung phần cứng vào hệ thống có sẵn",
+          "type": "noun"
+        }
+      ]
+    },
+    "52": {
+      "answer": "A",
+      "explanationVi": "Ở lượt cuối, Devon bảo Mei bắt đầu nâng cấp phần cứng trên Xe số 1 vào ngày mai, còn chính anh sẽ nộp hồ sơ dự phòng cảm biến cập nhật lên cơ quan quản lý (\"I'll submit the updated sensor-redundancy dossier to the regulators\").",
+      "translationVi": "Câu hỏi: Devon sẽ làm gì tiếp theo? → Đáp án đúng (A): Nộp hồ sơ an toàn cảm biến cập nhật cho cơ quan quản lý giao thông.",
+      "distractorAnalysisVi": "Loại (B) vì việc lắp đặt phần cứng trên Shuttle One là nhiệm vụ giao cho Mei; loại (C) ngược ý vì anh khẳng định 10 ngày vẫn còn đủ quỹ thời gian dự phòng trước 1/7; loại (D) bài thử phanh đã xong tuần trước.",
+      "evidenceQuote": "Mei, start the hardware retrofit on Shuttle One tomorrow, and I'll submit the updated sensor-redundancy dossier to the regulators.",
+      "trapNoteVi": "Chú ý từ vựng học thuật/pháp lý C1 \"dossier\" (bộ hồ sơ kỹ thuật đầy đủ) = \"documentation\", và phân tách rõ việc của Mei vs. Devon.",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Tách rạch ròi Việc của 2 Nhân vật",
+      "theoryFormula": "[Tên A], start X, and I'll submit Y -> Việc của người nói là Y",
+      "vocabItems": [
+        {
+          "word": "redundancy",
+          "phonetic": "/rɪˈdʌndənsi/",
+          "meaning": "cơ chế dự phòng đảm bảo an toàn khi có sự cố",
+          "type": "noun"
+        },
+        {
+          "word": "dossier",
+          "phonetic": "/ˈdɒsieɪ/",
+          "meaning": "bộ hồ sơ tài liệu chuyên sâu nộp thẩm định",
+          "type": "noun"
+        }
+      ]
+    },
+    "53": {
+      "answer": "B",
+      "explanationVi": "Clara giải thích đơn vị xác minh ESG độc lập vừa gắn cờ Slide 14, yêu cầu tách riêng khoản chi truyền tải điện gió với khoản phân bổ cho lưu trữ pin (\"break out the wind-farm transmission spending separately from the battery-storage allocation\").",
+      "translationVi": "Câu hỏi: Tại sao Slide 14 của tài liệu chào bán cần được chỉnh sửa? → Đáp án đúng (B): Đơn vị đánh giá ESG bên ngoài yêu cầu tách riêng hai hạng mục chi tiêu dự án.",
+      "distractorAnalysisVi": "Loại (A) vì 400 triệu USD là tổng quy mô đợt trái phiếu chứ không phải mức tăng thêm; loại (C) CFO chỉ gửi bảng số liệu chi tiết chứ không báo lỗi tiền tệ; loại (D) không đề cập lỗi máy in khách sạn.",
+      "evidenceQuote": "They want us to break out the wind-farm transmission spending separately from the battery-storage allocation.",
+      "trapNoteVi": "Cụm động từ tài chính C1 \"break out [A] separately from [B]\" (= tách riêng hạng mục A khỏi B) được paraphrase thành \"separating two project-spending categories\".",
+      "theoryTitle": "Part 3 · Nghiệp vụ Trái phiếu Xanh & Yêu cầu Chỉnh sửa Tài liệu",
+      "theoryFormula": "break out X separately from Y -> separate two spending categories",
+      "vocabItems": [
+        {
+          "word": "roadshow",
+          "phonetic": "/ˈroʊdʃoʊ/",
+          "meaning": "chuỗi buổi thuyết trình chào bán chứng khoán tới nhà đầu tư",
+          "type": "noun"
+        },
+        {
+          "word": "scrutinize",
+          "phonetic": "/ˈskruːtənaɪz/",
+          "meaning": "soi xét, kiểm tra từng chi tiết rất kỹ lưỡng",
+          "type": "verb"
+        }
+      ]
+    },
+    "54": {
+      "answer": "D",
+      "explanationVi": "Khi nói nhóm đồ họa hiện ngập đầu với hai thương vụ trái phiếu chính phủ ngay sau khi nhận bảng tính, và người đàn ông lập tức đáp sẽ tự làm lại Slide 14 sau bữa trưa, Clara hàm ý bộ phận thiết kế nội bộ không đủ thời gian sửa slide kịp chuyến đi.",
+      "translationVi": "Câu hỏi: Clara hàm ý gì khi nói \"our graphics team is already swamped with two sovereign debt mandates\"? → Đáp án đúng (D): Đội ngũ thiết kế nội bộ sẽ không có thời gian sửa slide kịp trước chuyến công tác.",
+      "distractorAnalysisVi": "Loại (A) cô không hề bảo gác việc khách hàng chính phủ lại; loại (B) slide vẫn được sửa lại đầy đủ số liệu; loại (C) không có việc thuê ngoài một hãng thiết kế tại Zurich.",
+      "evidenceQuote": "He emailed the audited spreadsheet twenty minutes ago, though our graphics team is already swamped with two sovereign debt mandates.",
+      "trapNoteVi": "Tính từ khẩu ngữ \"swamped with\" (ngập đầu, quá tải việc) dẫn tới phản hồi tự xử lý của người đàn ông -> khẳng định hàm ý nhóm thiết kế không rảnh kịp tiến độ.",
+      "theoryTitle": "Part 3 · Implied Meaning qua Phản hồi của Người đối thoại",
+      "theoryFormula": "Team is swamped + Người nghe đáp \"I'll rebuild it myself\" -> Team has no time",
+      "vocabItems": [
+        {
+          "word": "disaggregated",
+          "phonetic": "/ˌdɪsˈæɡrɪɡeɪtɪd/",
+          "meaning": "được bóc tách chi tiết theo từng hạng mục",
+          "type": "adj"
+        },
+        {
+          "word": "mandate",
+          "phonetic": "/ˈmændeɪt/",
+          "meaning": "thương vụ ủy thác tư vấn tài chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "55": {
+      "answer": "C",
+      "explanationVi": "Người đàn ông chốt phương án gửi thẳng tệp PDF cuối cùng tới bộ phận lễ tân hỗ trợ (concierge) của khách sạn ở Zurich để đóng quyển sẵn (\"send the final PDF straight to the Zurich hotel concierge for binding\").",
+      "translationVi": "Câu hỏi: Hai người sẽ có bản in tài liệu chào bán đã sửa kịp thời bằng cách nào? → Đáp án đúng (C): Gửi tệp PDF cập nhật tới nhân viên khách sạn ở Zurich để in và đóng quyển.",
+      "distractorAnalysisVi": "Loại (A) không kịp in đóng quyển mang từ văn phòng nhà; loại (B) không thuê chuyển phát nhanh ra sân bay; loại (D) không phát máy tính bảng thay bản in.",
+      "evidenceQuote": "I'll rebuild Slide Fourteen myself after lunch and send the final PDF straight to the Zurich hotel concierge for binding.",
+      "trapNoteVi": "Paraphrase dịch vụ khách sạn: \"hotel concierge for binding\" = \"hotel staff for printing and binding\".",
+      "theoryTitle": "Part 3 · Xử lý Hậu cần Gấp cho Chuyến công tác Quốc tế",
+      "theoryFormula": "send final PDF to hotel concierge for binding -> hotel staff prints and binds copies",
+      "vocabItems": [
+        {
+          "word": "pitchbook",
+          "phonetic": "/ˈpɪtʃbʊk/",
+          "meaning": "tập tài liệu chào bán dự án/thương vụ tài chính",
+          "type": "noun"
+        },
+        {
+          "word": "concierge",
+          "phonetic": "/ˌkɒnsiˈerʒ/",
+          "meaning": "nhân viên lễ tân hỗ trợ dịch vụ đặc biệt tại khách sạn",
+          "type": "noun"
+        }
+      ]
+    },
+    "56": {
+      "answer": "A",
+      "explanationVi": "Người đàn ông phản đối vì ChemCore muốn giới hạn mức bồi thường nhiễm bẩn ở mức giá trị hợp đồng một năm, trong khi một đợt thu hồi sản phẩm toàn quốc dễ dàng tiêu tốn gấp bốn lần con số đó (\"cost us four times that figure\", tức là mức trần chỉ bù được một phần tư chi phí).",
+      "translationVi": "Câu hỏi: Tại sao người đàn ông không hài lòng với mức trần bồi thường do ChemCore đề xuất? → Đáp án đúng (A): Mức trần đó chỉ bù đắp được một phần nhỏ chi phí của đợt thu hồi toàn quốc.",
+      "distractorAnalysisVi": "Loại (B) sự cố cảng biển liên quan tới điều khoản bất khả kháng chứ không phải trần bồi thường; loại (C) không nhắc việc trả phí cho bảo hiểm của ChemCore; loại (D) hợp đồng vẫn kéo dài nhiều năm.",
+      "evidenceQuote": "They want to cap their contamination liability at the annual value of the contract, whereas a nationwide product recall would easily cost us four times that figure.",
+      "trapNoteVi": "Suy luận tỷ lệ toán học sạch: mức trần = 1/4 chi phí thu hồi -> \"cover only a fraction of the expense\".",
+      "theoryTitle": "Part 3 · Đàm phán Điều khoản Hợp đồng & Đối chiếu Tỷ lệ Chi phí",
+      "theoryFormula": "cap = 1x vs. recall cost = 4x -> covers only a fraction of recall expense",
+      "vocabItems": [
+        {
+          "word": "liability cap",
+          "phonetic": "/ˌlaɪəˈbɪləti kæp/",
+          "meaning": "mức giới hạn trần trách nhiệm bồi thường",
+          "type": "phrase"
+        },
+        {
+          "word": "force majeure",
+          "phonetic": "/ˌfɔːrs mæˈʒɜːr/",
+          "meaning": "điều khoản sự kiện bất khả kháng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "57": {
+      "answer": "B",
+      "explanationVi": "Dù kiên quyết giữ lập trường về lỗi sơ suất nghiêm trọng, Hannah đề xuất nhượng bộ nửa bước bằng cách nới thời hạn thông báo bất khả kháng từ 24 giờ lên 72 giờ khi xảy ra gián đoạn cảng biển (\"stretching it from twenty-four to seventy-two hours for port disruptions\").",
+      "translationVi": "Câu hỏi: Hannah sẵn sàng nhượng bộ điểm nào cho ChemCore? → Đáp án đúng (B): Cho thêm thời gian thông báo khi xảy ra gián đoạn cảng biển.",
+      "distractorAnalysisVi": "Loại (A) ngược ý vì cô khẳng định \"can't budge on gross negligence\"; loại (C) không tăng sản lượng mua; loại (D) không chia đôi chi phí thu hồi.",
+      "evidenceQuote": "However, we could meet them halfway on force-majeure notice windows, stretching it from twenty-four to seventy-two hours for port disruptions.",
+      "trapNoteVi": "Thành ngữ đàm phán C1: \"meet someone halfway\" (nhượng bộ đôi bên cùng lùi một bước = offer a concession) và \"can't budge\" (không thể nhân nhượng).",
+      "theoryTitle": "Part 3 · Nhận diện Nhượng bộ (Concession) trong Đàm phán",
+      "theoryFormula": "can't budge on X, however could meet halfway on Y -> Nhượng bộ chính là Y",
+      "vocabItems": [
+        {
+          "word": "gross negligence",
+          "phonetic": "/ɡroʊs ˈneɡlɪdʒəns/",
+          "meaning": "sự sơ suất nghiêm trọng gây hậu quả lớn",
+          "type": "phrase"
+        },
+        {
+          "word": "bargaining chip",
+          "phonetic": "/ˈbɑːrɡənɪŋ tʃɪp/",
+          "meaning": "quân bài thương lượng trên bàn đàm phán",
+          "type": "phrase"
+        }
+      ]
+    },
+    "58": {
+      "answer": "D",
+      "explanationVi": "Ở cuối cuộc trao đổi, người đàn ông nhờ Hannah xác nhận xem công ty bảo hiểm trách nhiệm sản phẩm của chính họ có chi trả cho phần chênh lệch rủi ro còn dư hay không (\"confirm whether our product-liability insurer covers any residual gap\").",
+      "translationVi": "Câu hỏi: Người đàn ông nhờ Hannah kiểm tra điều gì trước cuộc gọi ngày mai? → Đáp án đúng (D): Liệu công ty bảo hiểm của chính họ có chi trả cho phần chênh lệch trách nhiệm còn dư hay không.",
+      "distractorAnalysisVi": "Loại (A) không hỏi về việc tham dự của luật sư ChemCore; loại (B) không đề cập nhà cung cấp thay thế; loại (C) không nhắc việc xin ý kiến hội đồng về mốc 72 giờ.",
+      "evidenceQuote": "I'll circulate a clean counter-proposal before tomorrow's negotiation call, and could you confirm whether our product-liability insurer covers any residual gap?",
+      "trapNoteVi": "Tính từ C1 \"residual\" (còn dư lại, phần còn sót lại) được paraphrase thành \"remaining\" ở đáp án D.",
+      "theoryTitle": "Part 3 · Bắt Yêu cầu Xác minh Bảo hiểm ở Lượt cuối",
+      "theoryFormula": "confirm whether insurer covers any residual gap -> check whether insurer covers remaining gap",
+      "vocabItems": [
+        {
+          "word": "counter-proposal",
+          "phonetic": "/ˈkaʊntər prəˈpoʊzl/",
+          "meaning": "bản đề xuất phản hồi ngược lại trong đàm phán",
+          "type": "noun"
+        },
+        {
+          "word": "residual",
+          "phonetic": "/rɪˈzɪdʒuəl/",
+          "meaning": "phần dư lại, còn tồn đọng",
+          "type": "adj"
+        }
+      ]
+    },
+    "59": {
+      "answer": "C",
+      "explanationVi": "Người phụ nữ thứ nhất thông báo đơn vị phiên dịch cabin vừa báo hai buồng phiên dịch tiếng Nhật đang bị kẹt tại hải quan Frankfurt (\"two of their Japanese booths are stuck in Frankfurt customs\"), đe dọa phiên khai mạc có hơn 90 đại biểu Nhật Bản.",
+      "translationVi": "Câu hỏi: Sự cố nào đang đe dọa phiên khai mạc toàn thể vào thứ Sáu? → Đáp án đúng (C): Hai buồng phiên dịch cách âm đã bị giữ chậm tại hải quan.",
+      "distractorAnalysisVi": "Loại (A) không phải diễn giả kẹt ở Frankfurt mà là hai buồng phiên dịch; loại (B) không nhắc tới pin tai nghe; loại (D) ngược dữ kiện vì chỉ có hai đoàn báo chí xác nhận tham dự.",
+      "evidenceQuote": "The simultaneous-interpretation vendor just informed us two of their Japanese booths are stuck in Frankfurt customs.",
+      "trapNoteVi": "Cẩn thận bẫy nhân vật vs. thiết bị: Frankfurt customs giữ thiết bị (booths), không phải giữ diễn giả!",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Xác định Sự cố Hậu cần Hội nghị Quốc tế",
+      "theoryFormula": "booths are stuck in customs -> interpretation booths have been delayed in customs",
+      "vocabItems": [
+        {
+          "word": "plenary",
+          "phonetic": "/ˈpliːnəri/",
+          "meaning": "phiên họp toàn thể của hội nghị",
+          "type": "noun"
+        },
+        {
+          "word": "simultaneous interpretation",
+          "phonetic": "/ˌsaɪmlˈteɪniəs ɪnˌtɜːrprəˈteɪʃn/",
+          "meaning": "phiên dịch song song (dịch cabin)",
+          "type": "phrase"
+        }
+      ]
+    },
+    "60": {
+      "answer": "D",
+      "explanationVi": "Thành ngữ C1 \"wouldn't hold my breath\" nghĩa là đừng kỳ vọng hão vì việc đó khó mà xảy ra kịp. Julian hàm ý hai buồng phiên dịch khó lòng thông quan kịp trước thứ Sáu nên cả nhóm phải chuyển sang phương án phòng điều khiển phát sóng ngay hôm nay.",
+      "translationVi": "Câu hỏi: Julian muốn nói gì khi bảo \"I wouldn't hold my breath waiting on Frankfurt customs\"? → Đáp án đúng (D): Anh nghi ngờ hai buồng bị trễ khó lòng thông quan kịp trước thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) ngược hoàn toàn nghĩa thành ngữ; loại (B) bẫy nghĩa đen từ \"breath\" sang chuyện thông gió; loại (C) không nhắc tới việc hủy hóa đơn.",
+      "evidenceQuote": "Tessa, I wouldn't hold my breath waiting on Frankfurt customs, so let's clear the press suite with venue ops and test the audio channels by four today.",
+      "trapNoteVi": "Thành ngữ Implied Meaning cực hay gặp ở band 850–990: \"I wouldn't hold my breath\" = không nên trông chờ vì khó xảy ra kịp!",
+      "theoryTitle": "Part 3 · Thành ngữ Ngụ ý Hoài nghi (wouldn't hold my breath)",
+      "theoryFormula": "wouldn't hold my breath waiting on X -> doubts X will happen in time",
+      "vocabItems": [
+        {
+          "word": "sightline",
+          "phonetic": "/ˈsaɪtlaɪn/",
+          "meaning": "tầm nhìn trực diện hướng ra sân khấu",
+          "type": "noun"
+        },
+        {
+          "word": "soundproofed",
+          "phonetic": "/ˈsaʊndpruːft/",
+          "meaning": "được xử lý cách âm hoàn toàn",
+          "type": "adj"
+        }
+      ]
+    },
+    "61": {
+      "answer": "A",
+      "explanationVi": "Hai đồng nghiệp lần lượt xác nhận căn phòng có vách kính nhìn thẳng xuống sân khấu, cách âm hoàn toàn và đã đấu nối sẵn vào bàn trộn âm thanh chính (\"completely soundproofed and has a direct sightline to the stage... wired into the main mixing console\").",
+      "translationVi": "Câu hỏi: Tại sao phòng điều khiển phát sóng lại phù hợp làm phương án dự phòng? → Đáp án đúng (A): Phòng cách âm hoàn toàn, nhìn thẳng ra sân khấu và đã kết nối với bàn trộn âm thanh.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới quầy đăng ký; loại (C) phòng này dùng thay thế cho buồng di động chứ không chứa sẵn hai buồng; loại (D) phòng dành cho phiên dịch viên chứ không phải cho 90 đại biểu ngồi.",
+      "evidenceQuote": "That suite is completely soundproofed and has a direct sightline to the stage!",
+      "trapNoteVi": "Trong hội thoại 3 người, thông tin trả lời có thể được tổng hợp từ câu khẳng định của người thứ nhất kết hợp bổ sung kỹ thuật của người thứ hai.",
+      "theoryTitle": "Part 3 · Tổng hợp Ưu điểm Giải pháp Thay thế",
+      "theoryFormula": "soundproofed + direct sightline + wired into mixing console -> Đáp án A",
+      "vocabItems": [
+        {
+          "word": "transmitter",
+          "phonetic": "/trænzˈmɪtər/",
+          "meaning": "bộ phát tín hiệu âm thanh/hồng ngoại",
+          "type": "noun"
+        },
+        {
+          "word": "overflow",
+          "phonetic": "/ˈoʊvərfloʊ/",
+          "meaning": "khu vực dự phòng cho lượng người/thiết bị vượt quá chỗ chính",
+          "type": "adj"
+        }
+      ]
+    },
+    "62": {
+      "answer": "B",
+      "explanationVi": "Người đàn ông trấn an lịch ngày 14/7 (Track 1) giữ nguyên và chỉ rõ cuộc đánh giá bị đẩy sớm 10 ngày là đợt ngày 5/8 do đơn vị giám sát Singapore phụ trách (\"the August fifth review—the one overseen by the Singapore oversight unit\"). Tra bảng: August 5 · Singapore · MAS Oversight Unit chính là Track 3: Cross-Border Anti-Bribery.",
+      "translationVi": "Câu hỏi: Nhìn vào bảng lịch. Hạng mục kiểm toán nào đã được dời lên sớm hơn? → Đáp án đúng (B): Track 3: Chống hối lộ Xuyên biên giới (Singapore, ngày 5 tháng 8).",
+      "distractorAnalysisVi": "Loại (A) Track 1 vì ngày 14/7 được xác nhận giữ nguyên (\"untouched\"); loại (C) Track 2 (UK, July 22) không bị nhắc tới; loại (D) Track 4 (Switzerland, August 19) không phải cơ quan Singapore.",
+      "evidenceQuote": "It's the August fifth review—the one overseen by the Singapore oversight unit.",
+      "trapNoteVi": "Audio cố tình KHÔNG đọc tên \"Track 3\" hay \"Anti-Bribery\", mà chỉ đọc ngày \"August fifth\" và \"Singapore oversight unit\" để buộc thí sinh dò chéo sang cột 1 của bảng!",
+      "theoryTitle": "Part 3 · Đồ họa Bảng Lịch (Tra chéo Ngày & Cơ quan quản lý)",
+      "theoryFormula": "Audio: August 5 + Singapore oversight unit -> Tra bảng: Track 3 (Cross-Border Anti-Bribery)",
+      "vocabItems": [
+        {
+          "word": "overseen",
+          "phonetic": "/ˌoʊvərˈsiːn/",
+          "meaning": "được giám sát, quản lý bởi cơ quan chức năng",
+          "type": "adj"
+        },
+        {
+          "word": "reconcile",
+          "phonetic": "/ˈrekənsaɪl/",
+          "meaning": "đối chiếu khớp sổ sách kế toán và chứng từ",
+          "type": "verb"
+        }
+      ]
+    },
+    "63": {
+      "answer": "C",
+      "explanationVi": "Ingrid lo lắng vì quản lý tài chính Đông Nam Á đang nghỉ chế độ chăm con, khiến các hóa đơn đại lý ở Kuala Lumpur vẫn chưa được đối chiếu khớp với sao kê thẻ công ty (\"none of the Kuala Lumpur agency receipts have been reconciled against the corporate cards\").",
+      "translationVi": "Câu hỏi: Tại sao Ingrid đặc biệt lo lắng về thời hạn mới? → Đáp án đúng (C): Các chứng từ chi phí khu vực quan trọng vẫn chưa được đối chiếu trong khi người quản lý đang nghỉ phép.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu chứng từ giấy từ Zurich; loại (B) nhật ký mã hóa là mối lo ban đầu của Track 1 (đã không đổi lịch); loại (D) hai kế toán pháp y ở Sydney thực tế đã được điều động hỗ trợ.",
+      "evidenceQuote": "Our Southeast Asia finance manager is on paternity leave, so none of the Kuala Lumpur agency receipts have been reconciled against the corporate cards.",
+      "trapNoteVi": "Chú ý phân tách mối lo giả ban đầu (encryption logs của Track 1) với nguyên nhân lo ngại thực sự cho Track 3 (receipts chưa được reconcile).",
+      "theoryTitle": "Part 3 · Tách Bẫy Mối lo Ban đầu vs. Vấn đề Thực sự",
+      "theoryFormula": "none of the receipts have been reconciled + manager on leave -> Đáp án C",
+      "vocabItems": [
+        {
+          "word": "forensic accountant",
+          "phonetic": "/fəˈrenzɪk əˈkaʊntənt/",
+          "meaning": "kế toán pháp y chuyên điều tra, đối soát chứng từ",
+          "type": "phrase"
+        },
+        {
+          "word": "paternity leave",
+          "phonetic": "/pəˈtɜːrnəti liːv/",
+          "meaning": "kỳ nghỉ chế độ dành cho người cha mới sinh con",
+          "type": "phrase"
+        }
+      ]
+    },
+    "64": {
+      "answer": "D",
+      "explanationVi": "Ở cuối bài, người đàn ông nhờ Ingrid cấp quyền truy cập chỉ xem (read-only) vào cổng chi phí khu vực cho hai kế toán pháp y từ Sydney trước 5 giờ (\"grant them read-only access to the regional expense portal before five o'clock\").",
+      "translationVi": "Câu hỏi: Người đàn ông nhờ Ingrid làm gì trước 5 giờ chiều? → Đáp án đúng (D): Cấp quyền chỉ xem trên hệ thống chi phí cho hai kế toán viên ở Sydney.",
+      "distractorAnalysisVi": "Loại (A) không báo cơ quan Singapore về kỳ nghỉ phép; loại (B) không đặt vé máy bay vì họ đối soát qua cổng trực tuyến; loại (C) hạn tải sổ là 26/7 sau khi đối soát xong, không phải trước 5 giờ hôm nay.",
+      "evidenceQuote": "Could you grant them read-only access to the regional expense portal before five o'clock?",
+      "trapNoteVi": "Paraphrase CNTT: \"read-only access\" = \"view-only permission\".",
+      "theoryTitle": "Part 3 · Yêu cầu Cấp quyền Hệ thống (IT & Compliance)",
+      "theoryFormula": "grant read-only access -> give view-only permission",
+      "vocabItems": [
+        {
+          "word": "read-only",
+          "phonetic": "/ˌriːd ˈoʊnli/",
+          "meaning": "chỉ có quyền xem, không được chỉnh sửa dữ liệu",
+          "type": "adj"
+        },
+        {
+          "word": "hospitality ledger",
+          "phonetic": "/ˌhɒspɪˈtæləti ˈledʒər/",
+          "meaning": "sổ theo dõi chi phí tiếp khách, chiêu đãi đối tác",
+          "type": "phrase"
+        }
+      ]
+    },
+    "65": {
+      "answer": "A",
+      "explanationVi": "Đối chiếu 3 điều kiện loại trừ giữa audio và bảng: (1) cần giữ ở khoảng -20°C (loại Standard Reefer Air +2°C đến +8°C); (2) không thể chờ 2 tuần đường biển (loại Ocean Thermal Vault 14 Days); (3) không cần đông sâu -70°C (loại Arctic Charter Air). Duy nhất CryoExpress Priority (-25°C to -15°C · 48 Hours · $14,200) đáp ứng trọn vẹn.",
+      "translationVi": "Câu hỏi: Nhìn vào bảng giá. Hai người sẽ chọn gói dịch vụ nào? → Đáp án đúng (A): Gói CryoExpress Priority (-25°C đến -15°C, tối đa 48 giờ).",
+      "distractorAnalysisVi": "Loại (B) Arctic Charter Air vì đông sâu -70°C bị chê dư thừa (\"unnecessary overkill\"); loại (C) Standard Reefer Air vì nhiệt độ dương bị loại thẳng (\"out of the question\"); loại (D) Ocean Thermal Vault vì mất 14 ngày không kịp lịch thử nghiệm thứ Sáu.",
+      "evidenceQuote": "Right, and we also can't wait two weeks by sea because the Boston clinical trial begins dosing on Friday morning.",
+      "trapNoteVi": "Bài toán lọc 3 bước chuẩn 850–990: gạch 3 hàng bằng 3 tiêu chí (nhiệt độ dương, 14 ngày đường biển, đông sâu -70°C) để chốt duy nhất 1 hàng mà audio không hề đọc tên gói!",
+      "theoryTitle": "Part 3 · Đồ họa Bảng Giá (Loại trừ Đa tiêu chí 3 Cột)",
+      "theoryFormula": "-20°C (gạch +2..+8) + <2 tuần (gạch 14 Days) + không cần -70°C -> CryoExpress Priority",
+      "vocabItems": [
+        {
+          "word": "overkill",
+          "phonetic": "/ˈoʊvərkɪl/",
+          "meaning": "sự dư thừa quá mức cần thiết, lãng phí",
+          "type": "noun"
+        },
+        {
+          "word": "surcharge",
+          "phonetic": "/ˈsɜːrtʃɑːrdʒ/",
+          "meaning": "khoản phụ phí cộng thêm ngoài cước gốc",
+          "type": "noun"
+        }
+      ]
+    },
+    "66": {
+      "answer": "B",
+      "explanationVi": "Victor nói rõ vì công ty đặt hai container nguyên trên cùng một vận đơn hàng không nên đại diện PolarLink đồng ý miễn phụ phí đá khô 600 USD mỗi container (\"Since we're booking two full containers on the same airway bill\").",
+      "translationVi": "Câu hỏi: Tại sao PolarLink đồng ý miễn phụ phí đá khô? → Đáp án đúng (B): Hai container được gửi chung dưới cùng một vận đơn hàng không.",
+      "distractorAnalysisVi": "Loại (A) không đặt kèm chuyến tàu biển; loại (C) không nhắc tới sự cố trễ chuyến trước đây; loại (D) thực tế họ yêu cầu tới hai bộ ghi dữ liệu dự phòng mỗi container.",
+      "evidenceQuote": "Since we're booking two full containers on the same airway bill, PolarLink's account rep offered to waive the six-hundred-dollar dry-ice surcharge per unit.",
+      "trapNoteVi": "Nghe kỹ cụm lý do \"Since we're booking two full containers on the same airway bill\" (và phép nhân xác minh: $600 x 2 = $1,200 tiết kiệm).",
+      "theoryTitle": "Part 3 · Điều kiện Miễn Phụ phí Vận tải",
+      "theoryFormula": "Since [2 containers on same airway bill] -> waive $600/unit surcharge",
+      "vocabItems": [
+        {
+          "word": "airway bill",
+          "phonetic": "/ˈerweɪ bɪl/",
+          "meaning": "vận đơn vận tải hàng không",
+          "type": "phrase"
+        },
+        {
+          "word": "waive",
+          "phonetic": "/weɪv/",
+          "meaning": "miễn trừ khoản phí hoặc nghĩa vụ",
+          "type": "verb"
+        }
+      ]
+    },
+    "67": {
+      "answer": "C",
+      "explanationVi": "Ở câu cuối, người phụ nữ dặn Victor phát hành đơn đặt hàng hôm nay và yêu cầu đặt hai bộ ghi dữ liệu nhiệt độ dự phòng kép trong mỗi container (\"request dual redundant data loggers inside each container\").",
+      "translationVi": "Câu hỏi: Người phụ nữ yêu cầu Victor ghi thêm hạng mục đặc biệt nào vào đơn đặt hàng? → Đáp án đúng (C): Hai bộ ghi dữ liệu nhiệt độ dự phòng cho mỗi container.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu bảo hiểm hàng hóa mở rộng; loại (B) không nhắc tới môi giới hải quan ở sân bay Boston; loại (D) phụ phí đá khô được miễn chứ không đặt thêm đá khô ngoài chuẩn.",
+      "evidenceQuote": "Please issue the purchase order today and request dual redundant data loggers inside each container.",
+      "trapNoteVi": "Paraphrase kỹ thuật C1: \"dual redundant data loggers\" = \"two backup temperature data loggers\".",
+      "theoryTitle": "Part 3 · Paraphrase Yêu cầu Kỹ thuật Bổ sung",
+      "theoryFormula": "dual redundant -> two backup · inside each container -> per container",
+      "vocabItems": [
+        {
+          "word": "data logger",
+          "phonetic": "/ˈdeɪtə ˈlɒɡər/",
+          "meaning": "thiết bị tự động ghi chép dữ liệu nhiệt độ liên tục",
+          "type": "phrase"
+        },
+        {
+          "word": "reagent",
+          "phonetic": "/riˈeɪdʒənt/",
+          "meaning": "thuốc thử, hóa chất phân tích phòng thí nghiệm",
+          "type": "noun"
+        }
+      ]
+    },
+    "68": {
+      "answer": "D",
+      "explanationVi": "Lần lượt loại trừ các khu vực trên mặt bằng tầng 2 theo hội thoại: Zone South (open academic exhibit hall) đã kín; Zone West (private M&A suites) bị hạn chế thẻ bảo mật cho nhà đầu tư; Central Atrium bị cảnh sát phòng cháy yêu cầu để thông thoáng lối đi. Hai người chốt chuyển 40 bảng áp-phích dư sang trung tâm họp báo dành cho báo chí ở phía bên kia hành lang (\"the accredited media briefing hub on the far side of the concourse\"), khớp chính xác Zone East: Press Briefing Hub trên sơ đồ.",
+      "translationVi": "Câu hỏi: Nhìn vào sơ đồ. Các bảng áp-phích học thuật dư ra nhiều khả năng sẽ được đặt ở đâu? → Đáp án đúng (D): Khu Đông (Zone East): Trung tâm Họp báo Báo chí.",
+      "distractorAnalysisVi": "Loại (A) Zone North không được đề xuất làm nơi trưng bày áp-phích; loại (B) Central Atrium bị quy định phòng cháy cấm bày vật cản; loại (C) Zone West bị an ninh khóa quyền riêng cho đối tác đầu tư.",
+      "evidenceQuote": "However, the accredited media briefing hub on the far side of the concourse only has two press conferences scheduled tomorrow, leaving half its floor empty—and journalists actually love interviewing young researchers.",
+      "trapNoteVi": "Sơ đồ 4 khu vực chuẩn 850–990: audio chỉ dùng cách gọi chức năng (\"accredited media hub\") thay vì đọc chữ \"Zone East\", đồng thời gài 2 khu bị loại (Zone West & Central Concourse).",
+      "theoryTitle": "Part 3 · Đồ họa Sơ đồ Hội nghị (Định vị theo Chức năng & Loại trừ)",
+      "theoryFormula": "accredited media hub (only 2 press conferences) -> Zone East: Press Briefing Hub",
+      "vocabItems": [
+        {
+          "word": "accredited",
+          "phonetic": "/əˈkredɪtɪd/",
+          "meaning": "được cấp phép, chứng nhận tư cách chính thức",
+          "type": "adj"
+        },
+        {
+          "word": "unobstructed",
+          "phonetic": "/ˌʌnəbˈstrʌktɪd/",
+          "meaning": "thông thoáng, không bị vật cản che chắn",
+          "type": "adj"
+        }
+      ]
+    },
+    "69": {
+      "answer": "A",
+      "explanationVi": "Derek bác bỏ đề xuất đặt bảng ở hành lang trung tâm vì thanh tra phòng cháy chữa cháy bắt buộc giữ lối đi đăng ký trung tâm hoàn toàn thông thoáng cho luồng di chuyển (\"Fire marshals require keeping the central registration corridor unobstructed for foot traffic\").",
+      "translationVi": "Câu hỏi: Tại sao các áp-phích dư KHÔNG được trưng bày tại Sảnh Trung tâm? → Đáp án đúng (A): Quy định an toàn phòng cháy yêu cầu giữ hành lang thông thoáng cho người đi bộ.",
+      "distractorAnalysisVi": "Loại (B) không nói bàn đăng ký chiếm hết sàn; loại (C) đối tác đầu tư dùng phòng riêng ở Zone West chứ không đặt sảnh trung tâm; loại (D) không đề cập sửa ổ điện.",
+      "evidenceQuote": "Fire marshals require keeping the central registration corridor unobstructed for foot traffic.",
+      "trapNoteVi": "Paraphrase an toàn tòa nhà: \"unobstructed for foot traffic\" = \"clear for pedestrian flow\".",
+      "theoryTitle": "Part 3 · Câu hỏi Phủ định Nguyên nhân (NOT allowed)",
+      "theoryFormula": "Fire marshals require keeping corridor unobstructed -> fire-safety rules require clear pedestrian flow",
+      "vocabItems": [
+        {
+          "word": "fire marshal",
+          "phonetic": "/ˈfaɪər ˈmɑːrʃl/",
+          "meaning": "thanh tra an toàn phòng cháy chữa cháy",
+          "type": "phrase"
+        },
+        {
+          "word": "concourse",
+          "phonetic": "/ˈkɒŋkɔːrs/",
+          "meaning": "sảnh trung tâm rộng nối các khu vực",
+          "type": "noun"
+        }
+      ]
+    },
+    "70": {
+      "answer": "B",
+      "explanationVi": "Ở câu cuối, người phụ nữ nhờ Derek báo đội biển chỉ dẫn in các mũi tên hướng dẫn đại biểu đi từ khu triển lãm phía Nam sang khu họp báo (\"print directional arrows pointing delegates from the south pavilion to the media briefing hub\").",
+      "translationVi": "Câu hỏi: Người phụ nữ nhờ Derek dặn đội biển báo điều gì? → Đáp án đúng (B): Chuẩn bị các biển chỉ dẫn hướng đại biểu đi từ khu triển lãm phía Nam.",
+      "distractorAnalysisVi": "Loại (A) không tháo biển hạn chế ở Zone West; loại (C) không nhắc việc liệt kê giờ họp báo; loại (D) không bảo đánh số 40 giá trưng bày.",
+      "evidenceQuote": "I'll confirm with the media-relations director right now, and please tell the signage crew to print directional arrows pointing delegates from the south pavilion to the media briefing hub.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"print directional arrows pointing delegates from the south pavilion\" = \"prepare directional signs guiding attendees from the south hall\".",
+      "theoryTitle": "Part 3 · Yêu cầu Phối hợp Đội Hậu cần Sự kiện",
+      "theoryFormula": "directional arrows pointing delegates -> directional signs guiding attendees",
+      "vocabItems": [
+        {
+          "word": "signage",
+          "phonetic": "/ˈsaɪnɪdʒ/",
+          "meaning": "hệ thống biển báo, bảng chỉ dẫn",
+          "type": "noun"
+        },
+        {
+          "word": "delegate",
+          "phonetic": "/ˈdelɪɡət/",
+          "meaning": "đại biểu tham dự hội nghị",
+          "type": "noun"
+        }
+      ]
+    },
+    "71": {
+      "answer": "C",
+      "explanationVi": "Evelyn Shaw gọi để cập nhật rằng cuộc tra cứu tình trạng kỹ thuật (prior-art search) tại Châu Âu và Nhật Bản đã thông suốt không có xung đột, đồng thời hối thúc hoàn tất hồ sơ nộp sáng chế tạm thời trước 4 giờ chiều thứ Tư.",
+      "translationVi": "Câu hỏi: Mục đích chính trong cuộc gọi của Evelyn Shaw là gì? → Đáp án đúng (C): Xác nhận kết quả tra cứu sáng chế tồn tại trước đã thông suốt và thúc giục hoàn tất việc nộp đơn.",
+      "distractorAnalysisVi": "Loại (A) vì TS. Morales vốn đã có lịch thuyết trình ở Lisbon chứ luật sư không mời; loại (B) ngược thông tin vì không có yêu cầu bảo hộ trùng lặp ở Nhật; loại (D) không yêu cầu gửi mẫu thí nghiệm.",
+      "evidenceQuote": "Our international prior-art search came back clear across European and Japanese registries this morning, meaning no overlapping claims block our primary formulation.",
+      "trapNoteVi": "Thuật ngữ sở hữu trí tuệ C1: \"prior-art search came back clear\" = tra cứu sáng chế tồn tại trước đã thông qua an toàn.",
+      "theoryTitle": "Part 4 · Tin nhắn Thoại Pháp lý (Xác định Mục đích Cuộc gọi)",
+      "theoryFormula": "prior-art search clear + must lodge specification -> confirm clearance and urge filing",
+      "vocabItems": [
+        {
+          "word": "prior art",
+          "phonetic": "/ˌpraɪər ˈɑːrt/",
+          "meaning": "tình trạng kỹ thuật hoặc sáng chế đã công bố trước đó",
+          "type": "phrase"
+        },
+        {
+          "word": "lodge",
+          "phonetic": "/lɒdʒ/",
+          "meaning": "nộp chính thức đơn hoặc hồ sơ pháp lý",
+          "type": "verb"
+        }
+      ]
+    },
+    "72": {
+      "answer": "D",
+      "explanationVi": "Luật sư nhấn mạnh nhóm nghiên cứu sẽ thuyết trình kết quả sơ bộ tại hội nghị Lisbon vào thứ Năm, nên phải nộp bản mô tả sáng chế chậm nhất 4 giờ chiều thứ Tư, nếu không bài giảng công khai có thể làm mất tính mới tại nhiều thị trường trọng điểm (\"your public lecture could jeopardize novelty in several key markets\").",
+      "translationVi": "Câu hỏi: Tại sao bản mô tả sáng chế phải được nộp trước chiều thứ Tư? → Đáp án đúng (D): Bài thuyết trình công khai sắp tới có thể làm tổn hại tính mới của phát minh.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc cơ quan sáng chế bảo trì; loại (B) đội trợ lý pháp lý không đi hội nghị; loại (C) không đề cập tăng lệ phí nộp đơn.",
+      "evidenceQuote": "Otherwise, your public lecture could jeopardize novelty in several key markets.",
+      "trapNoteVi": "Động từ C1 \"jeopardize\" (gây nguy hại, làm tổn hại) được paraphrase thành \"undermine\" trong đáp án D.",
+      "theoryTitle": "Part 4 · Nhận diện Hậu quả Pháp lý sau \"Otherwise\"",
+      "theoryFormula": "public lecture could jeopardize novelty -> upcoming presentation could undermine novelty",
+      "vocabItems": [
+        {
+          "word": "jeopardize",
+          "phonetic": "/ˈdʒepərdaɪz/",
+          "meaning": "gây nguy hại, đe dọa đến hiệu lực pháp lý",
+          "type": "verb"
+        },
+        {
+          "word": "novelty",
+          "phonetic": "/ˈnɒvlti/",
+          "meaning": "tính mới (tiêu chuẩn cốt lõi để cấp bằng sáng chế)",
+          "type": "noun"
+        }
+      ]
+    },
+    "73": {
+      "answer": "A",
+      "explanationVi": "Ở câu cuối, Evelyn Shaw đề nghị TS. Morales xem lại các sửa đổi yêu cầu bảo hộ cô vừa tải lên cổng khách hàng và xác nhận chữ ký của các nhà sáng chế trước tối mai.",
+      "translationVi": "Câu hỏi: TS. Morales được yêu cầu làm gì trước tối mai? → Đáp án đúng (A): Kiểm tra các yêu cầu bảo hộ sửa đổi trên cổng thông tin và xác nhận chữ ký của các nhà sáng chế.",
+      "distractorAnalysisVi": "Loại (B) không yêu cầu gửi slide bài giảng Lisbon; loại (C) không nhắc việc phê duyệt phí tra cứu; loại (D) không yêu cầu dịch hồ sơ sang tiếng Nhật.",
+      "evidenceQuote": "Please review the claim amendments I just uploaded to the client portal and confirm your inventors' signatures by tomorrow evening so my paralegals can finalize the filing.",
+      "trapNoteVi": "Hành động yêu cầu đối với người nghe luôn nằm ở câu \"Please...\" cuối tin nhắn thoại.",
+      "theoryTitle": "Part 4 · Bắt Yêu cầu Hành động ở Cuối Tin nhắn Thoại",
+      "theoryFormula": "review claim amendments + confirm signatures -> check revised claims and verify signatures",
+      "vocabItems": [
+        {
+          "word": "paralegal",
+          "phonetic": "/ˌpærəˈliːɡl/",
+          "meaning": "trợ lý pháp lý chuyên soạn hồ sơ luật",
+          "type": "noun"
+        },
+        {
+          "word": "specification",
+          "phonetic": "/ˌspesɪfɪˈkeɪʃn/",
+          "meaning": "bản mô tả chi tiết kỹ thuật sáng chế",
+          "type": "noun"
+        }
+      ]
+    },
+    "74": {
+      "answer": "B",
+      "explanationVi": "Giám đốc nghiên cứu giải thích trước đây nhãn bóc dán in mã liều vật lý tạo ra rủi ro không thể chấp nhận về việc vô tình giải mù nghiên cứu mỗi khi nhãn bị nhòe trong kho lạnh (\"created an unacceptable risk of accidental unblinding whenever a label smudged in cold storage\").",
+      "translationVi": "Câu hỏi: Tại sao nhóm nghiên cứu thay thế các nhãn chai bóc dán in sẵn? → Đáp án đúng (B): Nhãn bị nhòe có nguy cơ vô tình làm lộ mã liều mù đôi.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới việc nhà thuốc ngừng cung cấp lọ dán nhãn; loại (C) không nói bệnh nhân phàn nàn chữ khó đọc; loại (D) không liên quan lỗi lưu đơn thuốc viết tay.",
+      "evidenceQuote": "Previously, regional pharmacies printed physical dosing codes on peel-off bottle labels, which created an unacceptable risk of accidental unblinding whenever a label smudged in cold storage.",
+      "trapNoteVi": "Thuật ngữ lâm sàng C1: \"accidental unblinding\" = vô tình làm lộ nhóm dùng thuốc thật hay giả dược (\"accidentally revealing blinded dosage codes\").",
+      "theoryTitle": "Part 4 · Thay đổi Quy trình An toàn Lâm sàng",
+      "theoryFormula": "risk of accidental unblinding when smudged -> smudged labels risked revealing blinded codes",
+      "vocabItems": [
+        {
+          "word": "double-blind",
+          "phonetic": "/ˌdʌbl ˈblaɪnd/",
+          "meaning": "thử nghiệm mù đôi (cả bác sĩ lẫn bệnh nhân không biết mã thuốc)",
+          "type": "adj"
+        },
+        {
+          "word": "anonymized",
+          "phonetic": "/əˈnɒnɪmaɪzd/",
+          "meaning": "đã được ẩn danh hóa dữ liệu nhận diện",
+          "type": "adj"
+        }
+      ]
+    },
+    "75": {
+      "answer": "C",
+      "explanationVi": "Ngay trước câu trích dẫn, diễn giả nhắc tới thói quen một số y tá lâu năm vẫn thích ghi sổ liều lượng bằng tay tại trạm, và ngay sau đó cảnh báo mọi sổ tay ghi chép thủ công chưa xác minh sẽ kích hoạt lệnh tạm dừng kiểm toán từ nhà tài trợ. Vì vậy ông hàm ý nhân viên phải chấm dứt hoàn toàn việc dùng sổ viết tay tại trạm.",
+      "translationVi": "Câu hỏi: Diễn giả hàm ý gì khi nói \"Let's leave paper shortcuts in the past\"? → Đáp án đúng (C): Nhân viên không được phép tiếp tục dựa vào sổ ghi liều lượng viết tay tại trạm nữa.",
+      "distractorAnalysisVi": "Loại (A) không hướng dẫn lưu sổ cũ xuống tầng hầm; loại (B) không bàn về sổ tay an toàn; loại (D) không nói rút ngắn bài mô phỏng 20 phút.",
+      "evidenceQuote": "Now, I know some veteran nurses still prefer keeping handwritten dosage notebooks at the station.",
+      "trapNoteVi": "Cách ra lệnh lịch sự mang hàm ý cấm tuyệt đối ở môi trường công sở Anh-Mỹ: \"Let's leave [thói quen cũ] in the past\" = chấm dứt không được làm nữa!",
+      "theoryTitle": "Part 4 · Câu hỏi Ngụ ý Mệnh lệnh Lịch sự (Implicit Prohibition)",
+      "theoryFormula": "Veteran nurses keep handwritten notebooks + \"Leave paper shortcuts in the past\" -> Must stop using handwritten notebooks",
+      "vocabItems": [
+        {
+          "word": "audit hold",
+          "phonetic": "/ˈɔːdɪt hoʊld/",
+          "meaning": "lệnh tạm đình chỉ quy trình để kiểm toán điều tra",
+          "type": "phrase"
+        },
+        {
+          "word": "cohort",
+          "phonetic": "/ˈkoʊhɔːrt/",
+          "meaning": "nhóm đối tượng tham gia cùng đợt nghiên cứu lâm sàng",
+          "type": "noun"
+        }
+      ]
+    },
+    "76": {
+      "answer": "D",
+      "explanationVi": "Ở câu kết, diễn giả yêu cầu tất cả điều phối viên hoàn thành bài mô phỏng trên cổng trực tuyến dài 20 phút trước 5 giờ thứ Sáu để thông tin đăng nhập được kích hoạt đúng lịch (\"complete the twenty-minute portal simulation before Friday at five so your login credentials activate on schedule\").",
+      "translationVi": "Câu hỏi: Các điều phối viên phải hoàn thành gì trước 5 giờ chiều thứ Sáu? → Đáp án đúng (D): Hoàn thành bài mô phỏng đào tạo trực tuyến ngắn để kích hoạt tài khoản đăng nhập.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu lắp máy quét ở nhà thuốc; loại (B) hội đồng giám sát an toàn độc lập tự giữ khóa giải mã; loại (C) việc tuyển bệnh nhân bắt đầu vào thứ Hai tuần sau.",
+      "evidenceQuote": "Please complete the twenty-minute portal simulation before Friday at five so your login credentials activate on schedule.",
+      "trapNoteVi": "Paraphrase CNTT: \"twenty-minute portal simulation\" = \"brief online training simulation\", và \"login credentials\" = \"accounts\".",
+      "theoryTitle": "Part 4 · Điều kiện Kích hoạt Tài khoản trước Khi Triển khai",
+      "theoryFormula": "portal simulation -> online training simulation · login credentials activate -> activate accounts",
+      "vocabItems": [
+        {
+          "word": "credentials",
+          "phonetic": "/krəˈdenʃlz/",
+          "meaning": "thông tin xác thực đăng nhập tài khoản",
+          "type": "noun"
+        },
+        {
+          "word": "decryption",
+          "phonetic": "/diːˈkrɪpʃn/",
+          "meaning": "quá trình giải mã dữ liệu bảo mật",
+          "type": "noun"
+        }
+      ]
+    },
+    "77": {
+      "answer": "A",
+      "explanationVi": "Bản tin tài chính chỉ rõ khác với các làn sóng trước do quỹ đầu tư mạo hiểm dẫn dắt, quý này các quỹ hạ tầng quốc gia và tập đoàn quỹ hưu trí chiếm gần 70% khối lượng bên mua (\"accounted for nearly seventy percent of buyer volume\").",
+      "translationVi": "Câu hỏi: Nhóm nào dẫn dắt phần lớn các thương vụ thâu tóm gần đây trong lĩnh vực lưu trữ năng lượng Châu Âu? → Đáp án đúng (A): Các quỹ hạ tầng quốc gia và tập đoàn quỹ hưu trí.",
+      "distractorAnalysisVi": "Loại (B) vì quỹ đầu tư mạo hiểm chỉ dẫn dắt các đợt sóng trước đây (\"Unlike previous investment waves\"); loại (C) các công ty Bắc Âu là bên được mua lại chứ không phải bên mua; loại (D) không phải đối tượng thực hiện M&A.",
+      "evidenceQuote": "Unlike previous investment waves dominated by venture capital, sovereign infrastructure funds and pension conglomerates accounted for nearly seventy percent of buyer volume.",
+      "trapNoteVi": "Chú ý cấu trúc đối lập thời gian \"Unlike previous waves (venture capital), [nhóm mới] accounted for nearly 70%\" — bẫy cực kinh điển ở Part 4 mức 850–990!",
+      "theoryTitle": "Part 4 · Phân biệt Quá khứ vs. Hiện tại (Unlike previous...)",
+      "theoryFormula": "nearly 70% of buyer volume -> drove the majority of recent acquisitions",
+      "vocabItems": [
+        {
+          "word": "conglomerate",
+          "phonetic": "/kənˈɡlɒmərət/",
+          "meaning": "tập đoàn đa ngành quy mô lớn",
+          "type": "noun"
+        },
+        {
+          "word": "account for",
+          "phonetic": "/əˈkaʊnt fɔːr/",
+          "meaning": "chiếm tỷ trọng bao nhiêu phần trăm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "78": {
+      "answer": "D",
+      "explanationVi": "Các nhà phân tích lý giải làn sóng M&A đến từ biểu giá cân bằng lưới điện mới được đồng bộ hóa, giúp cố định dòng tiền ổn định suốt 12 năm cho đơn vị vận hành pin, qua đó giảm mạnh rủi ro tài trợ vốn.",
+      "translationVi": "Câu hỏi: Yếu tố nào giúp giảm rủi ro tài trợ vốn cho các đơn vị vận hành lưu trữ pin? → Đáp án đúng (D): Biểu giá cân bằng lưới điện thống nhất đảm bảo doanh thu ổn định trong mười hai năm.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới giá sản xuất pin lithium; loại (B) không đề cập gói cứu trợ khẩn cấp; loại (C) không bàn về thời gian phê duyệt sáp nhập.",
+      "evidenceQuote": "Analysts attribute this surge to newly harmonized grid-balancing tariffs that lock in predictable twelve-year cash flows for battery operators, dramatically lowering financing risk.",
+      "trapNoteVi": "Paraphrase tài chính C1: \"harmonized\" = \"uniform\" (được đồng bộ hóa thống nhất), \"predictable cash flows\" = \"stable revenues\".",
+      "theoryTitle": "Part 4 · Nguyên nhân Tài chính sau \"attribute X to Y\"",
+      "theoryFormula": "harmonized tariffs -> uniform tariffs · predictable cash flows -> stable revenues",
+      "vocabItems": [
+        {
+          "word": "harmonized",
+          "phonetic": "/ˈhɑːrmənaɪzd/",
+          "meaning": "được đồng bộ hóa, thống nhất quy chuẩn liên khu vực",
+          "type": "adj"
+        },
+        {
+          "word": "overheat",
+          "phonetic": "/ˌoʊvərˈhiːt/",
+          "meaning": "tăng nóng quá mức (định giá thị trường)",
+          "type": "verb"
+        }
+      ]
+    },
+    "79": {
+      "answer": "B",
+      "explanationVi": "Câu cuối giới thiệu tuần tới chương trình sẽ phỏng vấn trưởng bộ phận M&A của Meridian Infrastructure về cách các nhà đầu tư tổ chức thiết kế điều khoản thanh toán theo hiệu quả (earn-out clauses) nhằm tránh trả giá quá hớ (\"structuring earn-out clauses to avoid overpaying\").",
+      "translationVi": "Câu hỏi: Chủ đề nào sẽ được bàn luận trong số phát sóng tuần sau? → Đáp án đúng (B): Cách bên mua sử dụng điều khoản thanh toán theo hiệu quả để kiểm soát giá thương vụ.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới việc quỹ hưu trí rút lui; loại (C) không bàn về kế hoạch niêm yết cổ phiếu (IPO); loại (D) không nói cơ quan quản lý sửa biểu giá điện.",
+      "evidenceQuote": "Next week, we'll sit down with Meridian Infrastructure's head of acquisitions to examine how institutional buyers are structuring earn-out clauses to avoid overpaying.",
+      "trapNoteVi": "Thuật ngữ M&A C1: \"earn-out clauses\" = điều khoản thanh toán phần giá mua bổ sung dựa trên kết quả kinh doanh thực tế sau sáp nhập (\"performance-based payment terms\").",
+      "theoryTitle": "Part 4 · Nội dung Kỳ tiếp theo trong Bản tin Kinh tế",
+      "theoryFormula": "earn-out clauses to avoid overpaying -> performance-based payment terms to control prices",
+      "vocabItems": [
+        {
+          "word": "earn-out clause",
+          "phonetic": "/ˈɜːrnaʊt klɔːz/",
+          "meaning": "điều khoản trả thêm tiền mua dựa theo kết quả kinh doanh tương lai",
+          "type": "phrase"
+        },
+        {
+          "word": "institutional buyer",
+          "phonetic": "/ˌɪnstɪˈtuːʃənl ˈbaɪər/",
+          "meaning": "nhà đầu tư tổ chức (quỹ hưu trí, quỹ hạ tầng)",
+          "type": "phrase"
+        }
+      ]
+    },
+    "80": {
+      "answer": "C",
+      "explanationVi": "Ngay đầu bài giới thiệu, người dẫn chương trình nhắc ứng dụng di động của đại hội cung cấp bản ghi lời nói được dịch trực tiếp theo thời gian thực bằng sáu ngôn ngữ (\"carries live translated transcripts in six languages\").",
+      "translationVi": "Câu hỏi: Dịch vụ nào có sẵn trên ứng dụng di động của đại hội? → Đáp án đúng (C): Bản ghi văn bản dịch trực tiếp theo thời gian thực của bài diễn văn bằng sáu ngôn ngữ.",
+      "distractorAnalysisVi": "Loại (A) không phát bản vẽ kiến trúc qua ứng dụng; loại (B) không nhắc tới đặt chỗ hội thảo ngày mai; loại (D) không đề cập bản đồ nhiệt tương tác.",
+      "evidenceQuote": "Before we begin, a quick reminder that our mobile congress app carries live translated transcripts in six languages—just select Channel One for this hall.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"live translated transcripts\" = \"real-time translated text\".",
+      "theoryTitle": "Part 4 · Bắt Chi tiết Thông báo Nhanh ở Câu Mở đầu",
+      "theoryFormula": "live -> real-time · translated transcripts -> translated text",
+      "vocabItems": [
+        {
+          "word": "transcript",
+          "phonetic": "/ˈtrænskrɪpt/",
+          "meaning": "bản ghi chép lời nói thành văn bản",
+          "type": "noun"
+        },
+        {
+          "word": "permeable",
+          "phonetic": "/ˈpɜːrmiəbl/",
+          "meaning": "có khả năng thấm nước qua bề mặt",
+          "type": "adj"
+        }
+      ]
+    },
+    "81": {
+      "answer": "A",
+      "explanationVi": "Người giới thiệu nêu bật thành tích cải tạo đô thị tại Valencia của TS. Okafor: giảm nhiệt độ mặt đường buổi chiều cao điểm gần 5 độ C mà không làm tăng tải điều hòa cơ học (\"cut peak afternoon pavement temperatures by nearly five degrees Celsius without adding mechanical air-conditioning load\").",
+      "translationVi": "Câu hỏi: Dự án cải tạo đô thị của TS. Nadia Okafor tại Valencia đã đạt được điều gì? → Đáp án đúng (A): Giảm đáng kể nhiệt độ mặt đường giờ cao điểm mà không tốn thêm năng lượng làm mát.",
+      "distractorAnalysisVi": "Loại (B) không thay tòa nhà cao tầng bằng tháp gỗ; loại (C) con số 5 là 5 độ C chứ không phải 5 km tàu điện ngầm; loại (D) con số 15 là 15 năm kinh nghiệm chứ không phải 15% hóa đơn điện.",
+      "evidenceQuote": "Her municipal retrofit in Valencia cut peak afternoon pavement temperatures by nearly five degrees Celsius without adding mechanical air-conditioning load.",
+      "trapNoteVi": "Bẫy hoán đổi con số cực tinh vi ở band 850+: \"five degrees\" bị biến thành \"five kilometers\" ở (C), và \"fifteen years\" bị biến thành \"fifteen percent\" ở (D)!",
+      "theoryTitle": "Part 4 · Chống Bẫy Hoán đổi Đơn vị Con số",
+      "theoryFormula": "cut pavement temperatures without adding air-conditioning load -> lowered street-surface heat without extra cooling energy",
+      "vocabItems": [
+        {
+          "word": "streetscape",
+          "phonetic": "/ˈstriːtskeɪp/",
+          "meaning": "cảnh quan kiến trúc không gian đường phố",
+          "type": "noun"
+        },
+        {
+          "word": "heat-mitigating",
+          "phonetic": "/hiːt ˈmɪtɪɡeɪtɪŋ/",
+          "meaning": "có tác dụng giảm thiểu nhiệt đô thị",
+          "type": "adj"
+        }
+      ]
+    },
+    "82": {
+      "answer": "D",
+      "explanationVi": "Gần cuối bài giới thiệu nêu rõ sau bài diễn văn 40 phút, TS. Okafor sẽ cùng hội đồng các thị trưởng thành phố tham gia phiên hỏi đáp mở trên sân khấu (\"join our panel of city mayors on stage for an open question-and-answer forum\").",
+      "translationVi": "Câu hỏi: Điều gì sẽ diễn ra ngay sau bài diễn văn 40 phút của TS. Okafor? → Đáp án đúng (D): Một phiên hỏi đáp chung cùng hội đồng các thị trưởng.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tiệc ký tặng sách; loại (B) không có tiệc trao giải; loại (C) không tổ chức đi bộ tham quan vỉa hè.",
+      "evidenceQuote": "Following her forty-minute keynote, Dr. Okafor will join our panel of city mayors on stage for an open question-and-answer forum.",
+      "trapNoteVi": "Giới từ thời gian trang trọng \"Following X\" (= immediately after X) là dấu hiệu chốt câu hỏi trình tự sự kiện.",
+      "theoryTitle": "Part 4 · Sự kiện Tiếp nối sau Bài phát biểu Chính",
+      "theoryFormula": "Following her keynote -> right after · open Q&A forum with mayors -> joint Q&A session",
+      "vocabItems": [
+        {
+          "word": "keynote",
+          "phonetic": "/ˈkiːnoʊt/",
+          "meaning": "bài diễn văn định hướng trọng tâm của hội nghị",
+          "type": "noun"
+        },
+        {
+          "word": "climatologist",
+          "phonetic": "/ˌklaɪməˈtɒlədʒɪst/",
+          "meaning": "nhà khí hậu học",
+          "type": "noun"
+        }
+      ]
+    },
+    "83": {
+      "answer": "B",
+      "explanationVi": "Hướng dẫn viên giải thích khách tham quan phải chuyển điện thoại sang chế độ máy bay vì tín hiệu không dây nhiễu lạc có thể gây can nhiễu tới các cần trục lấy hàng robot (\"stray wireless signals can interfere with our robotic retrieval cranes\").",
+      "translationVi": "Câu hỏi: Tại sao khách tham quan được yêu cầu bật chế độ máy bay trên điện thoại di động? → Đáp án đúng (B): Để tránh gây nhiễu hoạt động của các cần trục robot tự động bên trong kho.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới lệnh cấm chụp ảnh bảo mật; loại (C) khách đứng ở tầng lửng quan sát chứ không vào phòng âm độ; loại (D) không liên quan quyền riêng tư bệnh nhân.",
+      "evidenceQuote": "Before we step onto the viewing mezzanine, please slip these disposable shoe covers over your footwear and confirm that your mobile phones are switched to airplane mode—stray wireless signals can interfere with our robotic retrieval cranes.",
+      "trapNoteVi": "Động từ C1 \"interfere with\" (gây nhiễu, cản trở hoạt động kỹ thuật) = \"disrupting\".",
+      "theoryTitle": "Part 4 · Quy định An toàn khi Tham quan Cơ sở Tự động hóa",
+      "theoryFormula": "stray wireless signals can interfere with cranes -> avoid disrupting robotic cranes",
+      "vocabItems": [
+        {
+          "word": "mezzanine",
+          "phonetic": "/ˈmezəniːn/",
+          "meaning": "tầng lửng quan sát bên trong nhà xưởng",
+          "type": "noun"
+        },
+        {
+          "word": "airlock",
+          "phonetic": "/ˈerlɒk/",
+          "meaning": "khoang khóa khí ngăn chênh lệch áp suất và độ ẩm",
+          "type": "noun"
+        }
+      ]
+    },
+    "84": {
+      "answer": "C",
+      "explanationVi": "Thành ngữ mỉa mai \"have a field day with [something]\" trong bối cảnh bảo hiểm/giám sát nghĩa là sẽ bắt bẻ, phạt nặng hoặc từ chối bảo hiểm ngay lập tức. Khi ngay sau đó hướng dẫn viên nói \"Instead...\" dẫn khách sang mô hình trưng bày không áp suất, ông hàm ý tuyệt đối cấm khách bước vào khoang hiệu chuẩn vì lý do an toàn và bảo hiểm.",
+      "translationVi": "Câu hỏi: Hướng dẫn viên hàm ý gì khi nói \"Let's just say our safety underwriters would have a field day with that\"? → Đáp án đúng (C): Việc bước vào khoang hiệu chuẩn bị nghiêm cấm tuyệt đối vì lý do an toàn và bảo hiểm.",
+      "distractorAnalysisVi": "Loại (A) vì hiểu sai nghĩa đen thành ngữ \"have a field day\" thành \"thích thú tham quan\"; loại (B) không có chuyện ký giấy miễn trừ để vào; loại (D) khoang không hề đang đóng cửa vệ sinh.",
+      "evidenceQuote": "Let's just say our safety underwriters would have a field day with that.",
+      "trapNoteVi": "Bẫy thành ngữ C1 cực đỉnh cho band 900+: \"underwriters would have a field day with that\" = bên thẩm định bảo hiểm sẽ làm lớn chuyện/phạt nặng -> hàm ý cấm tuyệt đối!",
+      "theoryTitle": "Part 4 · Câu hỏi Ngụ ý Thành ngữ Mỉa mai (have a field day)",
+      "theoryFormula": "underwriters would have a field day + \"Instead, see the display\" -> strictly forbidden for safety/insurance",
+      "vocabItems": [
+        {
+          "word": "underwriter",
+          "phonetic": "/ˈʌndərraɪtər/",
+          "meaning": "chuyên gia thẩm định rủi ro bảo hiểm",
+          "type": "noun"
+        },
+        {
+          "word": "purge",
+          "phonetic": "/pɜːrdʒ/",
+          "meaning": "xả sạch, đẩy hết không khí ẩm ra ngoài",
+          "type": "verb"
+        }
+      ]
+    },
+    "85": {
+      "answer": "A",
+      "explanationVi": "Câu cuối cho biết ở cuối hành lang có một mô hình mặt cắt tương tác nơi khách có thể quan sát cận cảnh cụm van không chịu áp suất (\"an interactive cross-section display where you can inspect an unpressurized valve assembly up close\").",
+      "translationVi": "Câu hỏi: Khách tham quan có thể quan sát gì ở cuối hành lang? → Đáp án đúng (A): Một mô hình cắt lớp an toàn của cụm van kỹ thuật.",
+      "distractorAnalysisVi": "Loại (B) không có màn sửa robot trực tiếp; loại (C) xe container ở Dock Four đang xả khí chứ không để khách vào xem; loại (D) không nhắc tới thùng hàng lịch sử.",
+      "evidenceQuote": "Instead, at the end of the corridor, you'll find an interactive cross-section display where you can inspect an unpressurized valve assembly up close.",
+      "trapNoteVi": "Paraphrase kỹ thuật: \"cross-section display\" = \"cutaway model\" (mô hình cắt lớp), và \"unpressurized\" = \"safe\" (không nén áp suất nên an toàn).",
+      "theoryTitle": "Part 4 · Paraphrase Mô hình Kỹ thuật trong Chuyến tham quan",
+      "theoryFormula": "cross-section display + unpressurized -> safe cutaway model",
+      "vocabItems": [
+        {
+          "word": "cross-section",
+          "phonetic": "/ˌkrɒs ˈsekʃn/",
+          "meaning": "mặt cắt ngang kỹ thuật để quan sát cấu tạo bên trong",
+          "type": "noun"
+        },
+        {
+          "word": "manifold",
+          "phonetic": "/ˈmænɪfoʊld/",
+          "meaning": "cụm ống góp phân phối khí hoặc chất lỏng",
+          "type": "noun"
+        }
+      ]
+    },
+    "86": {
+      "answer": "D",
+      "explanationVi": "Tổng biên tập quy định rõ tác giả phải xóa tên đơn vị công tác, mã tài trợ và lời cảm ơn nhận diện khỏi tệp PDF chính; bất kỳ tệp nào làm lộ phòng thí nghiệm của tác giả sẽ bị bộ phận tiếp nhận trả về mà không đưa đi phản biện (\"returned unreviewed by our intake desk\").",
+      "translationVi": "Câu hỏi: Điều gì sẽ xảy ra nếu tệp PDF bản thảo nộp lên có ghi tên trường đại học của tác giả? → Đáp án đúng (D): Bản thảo sẽ bị gửi trả lại mà không được đưa vào vòng phản biện.",
+      "distractorAnalysisVi": "Loại (A) bộ phận tiếp nhận không tự xóa hộ; loại (B) không chuyển sang tạp chí phụ; loại (C) không đề cập khoản phí định dạng lại.",
+      "evidenceQuote": "That means authors must strip institutional affiliations, grant numbers, and self-identifying acknowledgments from the main manuscript PDF before uploading—any file that reveals an author's laboratory will be returned unreviewed by our intake desk.",
+      "trapNoteVi": "Paraphrase học thuật: \"returned unreviewed\" = \"sent back without entering peer review\".",
+      "theoryTitle": "Part 4 · Quy định Phản biện Mù đôi trong Xuất bản Khoa học",
+      "theoryFormula": "reveals author's laboratory -> includes university name -> returned unreviewed",
+      "vocabItems": [
+        {
+          "word": "reproducibility",
+          "phonetic": "/ˌriːprəˌduːsəˈbɪləti/",
+          "meaning": "tính tái lập, khả năng kiểm chứng lại kết quả nghiên cứu",
+          "type": "noun"
+        },
+        {
+          "word": "affiliation",
+          "phonetic": "/əˌfɪliˈeɪʃn/",
+          "meaning": "đơn vị công tác, cơ quan chủ quản của tác giả",
+          "type": "noun"
+        }
+      ]
+    },
+    "87": {
+      "answer": "B",
+      "explanationVi": "Cập nhật thứ hai yêu cầu lưu trữ toàn bộ mã thống kê thô và bộ dữ liệu ẩn danh vào kho công khai được công nhận, đồng thời trích dẫn mã định danh số bền vững (DOI) trong mục phương pháp nghiên cứu (\"with a persistent digital object identifier cited in your methods section\").",
+      "translationVi": "Câu hỏi: Từ ngày 1 tháng 9, các tác giả bắt buộc phải đưa thông tin gì vào mục phương pháp nghiên cứu? → Đáp án đúng (B): Một mã định danh số bền vững liên kết tới dữ liệu và mã nguồn lưu trữ.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu đính kèm phiếu đồng thuận có chữ ký; loại (C) không yêu cầu đề xuất 3 phản biện; loại (D) mã tài trợ thậm chí còn phải xóa khỏi bản thảo để đảm bảo mù đôi.",
+      "evidenceQuote": "Second, all raw statistical code and anonymized patient datasets must be deposited in an accredited public repository, with a persistent digital object identifier cited in your methods section.",
+      "trapNoteVi": "Tính từ C1 \"persistent\" (bền vững, cố định lâu dài) được paraphrase thành \"permanent\" ở đáp án B.",
+      "theoryTitle": "Part 4 · Bắt Chi tiết Yêu cầu Mở Dữ liệu Học thuật",
+      "theoryFormula": "persistent digital object identifier -> permanent digital identifier",
+      "vocabItems": [
+        {
+          "word": "repository",
+          "phonetic": "/rɪˈpɒzətɔːri/",
+          "meaning": "kho lưu trữ dữ liệu khoa học số",
+          "type": "noun"
+        },
+        {
+          "word": "persistent",
+          "phonetic": "/pərˈsɪstənt/",
+          "meaning": "bền vững, tồn tại cố định lâu dài (liên kết số)",
+          "type": "adj"
+        }
+      ]
+    },
+    "88": {
+      "answer": "C",
+      "explanationVi": "Câu cuối nêu điều kiện miễn trừ công bố công khai thuật toán thương mại độc quyền: chỉ được xét miễn nếu có một chuyên gia kiểm định học thuật độc lập kiểm toán mã nguồn theo cam kết bảo mật (\"provided an independent academic verifier can audit the code under a confidentiality pledge\").",
+      "translationVi": "Câu hỏi: Trong điều kiện nào tác giả có thể xin miễn công bố công khai thuật toán thương mại? → Đáp án đúng (C): Nếu có chuyên gia học thuật độc lập kiểm toán mã nguồn theo cam kết bảo mật.",
+      "distractorAnalysisVi": "Loại (A) không đề cập tỷ lệ tài trợ công; loại (B) không có chuyện nộp phụ phí để được miễn; loại (D) không nhắc tới việc công bố sau hai năm.",
+      "evidenceQuote": "If your study involves proprietary commercial algorithms that cannot be published openly, you may submit a formal exemption request during initial submission, provided an independent academic verifier can audit the code under a confidentiality pledge.",
+      "trapNoteVi": "Liên từ điều kiện trang trọng C1 \"provided [that]\" (= on the condition that) là tín hiệu vàng cho câu hỏi \"Under what condition...?\".",
+      "theoryTitle": "Part 4 · Ngoại lệ & Điều kiện Ràng buộc (\"provided...\")",
+      "theoryFormula": "provided an independent verifier can audit under confidentiality pledge -> Đáp án C",
+      "vocabItems": [
+        {
+          "word": "exemption",
+          "phonetic": "/ɪɡˈzempʃn/",
+          "meaning": "sự miễn trừ khỏi một quy định chung",
+          "type": "noun"
+        },
+        {
+          "word": "confidentiality pledge",
+          "phonetic": "/ˌkɒnfɪˌdenʃiˈæləti pledʒ/",
+          "meaning": "cam kết bảo mật thông tin tuyệt đối",
+          "type": "phrase"
+        }
+      ]
+    },
+    "89": {
+      "answer": "A",
+      "explanationVi": "Thông báo nêu rõ các tòa nhà văn phòng có hệ thống pin lưu trữ tại chỗ hoặc máy làm lạnh bằng đá nhiệt thông minh sẽ nhận 45 USD/kWh mỗi khi chuyển tải làm mát giờ cao điểm ra khỏi lưới điện thành phố từ 2 đến 6 giờ chiều vào các ngày cảnh báo nắng nóng.",
+      "translationVi": "Câu hỏi: Các tòa nhà thương mại tham gia có thể nhận tiền hoàn khuyến khích bằng cách nào? → Đáp án đúng (A): Bằng cách chuyển nhu cầu làm mát buổi chiều ra khỏi lưới điện thành phố vào ngày cảnh báo nắng nóng.",
+      "distractorAnalysisVi": "Loại (B) không yêu cầu thay dàn pin mặt trời; loại (C) không nhắc tới việc tắt thang máy; loại (D) không đề cập mua hợp đồng điện sỉ.",
+      "evidenceQuote": "Under the program, office towers equipped with on-site battery banks or smart thermal-ice chillers can earn forty-five dollars per kilowatt-hour whenever they shift peak cooling loads off the municipal grid between two and six P.M. on extreme-heat alert days.",
+      "trapNoteVi": "Paraphrase năng lượng đô thị: \"shift peak cooling loads off the municipal grid\" = \"shifting afternoon cooling demand off the city grid\".",
+      "theoryTitle": "Part 4 · Chương trình Hoàn phí Lưới điện Thông minh",
+      "theoryFormula": "shift peak cooling loads off municipal grid (2-6 P.M.) -> shifting afternoon cooling demand off city grid",
+      "vocabItems": [
+        {
+          "word": "substation",
+          "phonetic": "/ˈsʌbsteɪʃn/",
+          "meaning": "trạm biến áp phân phối điện đô thị",
+          "type": "noun"
+        },
+        {
+          "word": "bottleneck",
+          "phonetic": "/ˈbɒtlnek/",
+          "meaning": "điểm nghẽn quá tải của hệ thống",
+          "type": "noun"
+        }
+      ]
+    },
+    "90": {
+      "answer": "D",
+      "explanationVi": "Chương trình chỉ giới hạn 60 tòa nhà theo nguyên tắc đến trước được trước, và mới chỉ riêng sáng nay đã có 38/60 tòa nhà nộp hồ sơ sơ tuyển kỹ thuật. Khi nêu con số này ngay sau câu nhắc chuyện vài quản lý muốn đợi tới chu kỳ ngân sách tháng 12, diễn giả cảnh báo nếu chần chừ đến tháng 12 chắc chắn sẽ hết suất.",
+      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"thirty-eight towers already submitted engineering pre-qualifications this morning alone\"? → Đáp án đúng (D): Để cảnh báo các quản lý bất động sản rằng chờ tới tháng Mười Hai nhiều khả năng sẽ không còn suất nào.",
+      "distractorAnalysisVi": "Loại (A) không hề có kế hoạch nới trần lên 100 tòa; loại (B) không nhắc lỗi máy chủ chậm; loại (C) trái ngược vì ông đang cảnh báo những người định trì hoãn sang tháng 12.",
+      "evidenceQuote": "Well, thirty-eight towers already submitted engineering pre-qualifications this morning alone.",
+      "trapNoteVi": "Toán suy luận ngụ ý cực sạch: giới hạn 60 suất (\"capped at 60\"), mới 1 buổi sáng đã đăng ký 38 suất (>63%) -> chờ tới tháng 12 sẽ hết sạch suất!",
+      "theoryTitle": "Part 4 · Implied Meaning qua Số liệu So sánh với Giới hạn (Cap)",
+      "theoryFormula": "Capped at 60 + 38 submitted in one morning -> Waiting until December means spots will run out",
+      "vocabItems": [
+        {
+          "word": "pre-qualification",
+          "phonetic": "/ˌpriː kwɒlɪfɪˈkeɪʃn/",
+          "meaning": "hồ sơ đánh giá sơ tuyển đủ điều kiện kỹ thuật",
+          "type": "noun"
+        },
+        {
+          "word": "rebate",
+          "phonetic": "/ˈriːbeɪt/",
+          "meaning": "khoản tiền hoàn lại khuyến khích từ nhà cung cấp/nhà nước",
+          "type": "noun"
+        }
+      ]
+    },
+    "91": {
+      "answer": "C",
+      "explanationVi": "Câu cuối nhắc các quản lý tòa nhà đừng quên buổi hội thảo kỹ thuật trực tuyến bắt buộc vào 10 giờ sáng thứ Tư tuần sau (\"our mandatory virtual technical workshop next Wednesday at ten A.M.\").",
+      "translationVi": "Câu hỏi: Sự kiện nào được lên lịch vào 10 giờ sáng thứ Tư tuần tới? → Đáp án đúng (C): Một buổi tập huấn định hướng kỹ thuật trực tuyến bắt buộc.",
+      "distractorAnalysisVi": "Loại (A) không có thanh tra tại chỗ 38 tòa nhà; loại (B) không phải hạn chót nộp bản vẽ đồng hồ đo; loại (D) không phải họp báo công bố kết quả.",
+      "evidenceQuote": "Applications and metering blueprints are available at metrogrid.gov—and don't forget our mandatory virtual technical workshop next Wednesday at ten A.M.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"mandatory virtual technical workshop\" = \"required online technical orientation session\".",
+      "theoryTitle": "Part 4 · Nhận diện Sự kiện Bắt buộc ở Câu kết",
+      "theoryFormula": "mandatory -> required · virtual -> online · workshop -> orientation session",
+      "vocabItems": [
+        {
+          "word": "metering",
+          "phonetic": "/ˈmiːtərɪŋ/",
+          "meaning": "hệ thống đo đếm sản lượng điện năng",
+          "type": "noun"
+        },
+        {
+          "word": "allocate",
+          "phonetic": "/ˈæləkeɪt/",
+          "meaning": "phân bổ nguồn vốn hoặc suất tham gia",
+          "type": "verb"
+        }
+      ]
+    },
+    "92": {
+      "answer": "D",
+      "explanationVi": "Luật sư doanh nghiệp nhấn mạnh theo đạo luật chống hối lộ quốc tế, công ty mẹ vẫn có thể phải chịu trách nhiệm pháp lý trước các khoản chi sai phạm của nhà thầu phụ độc lập ngay cả khi không ai ở trụ sở chính hay biết (\"even if nobody at headquarters knew about the transaction\").",
+      "translationVi": "Câu hỏi: Rủi ro pháp lý trọng tâm nào được diễn giả nhấn mạnh liên quan tới nhà thầu phụ nước ngoài? → Đáp án đúng (D): Công ty mẹ vẫn có thể chịu trách nhiệm pháp lý ngay cả khi không hay biết về khoản hối lộ.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc lộ giá cho đối thủ; loại (B) không bàn về nộp thuế bằng nội tệ; loại (C) không nói môi giới không được ký đơn hàng số.",
+      "evidenceQuote": "Under international anti-bribery statutes, our parent corporation can be held legally liable for improper payments made by an independent subcontractor—even if nobody at headquarters knew about the transaction.",
+      "trapNoteVi": "Khái niệm pháp chế C1: \"strict vicarious liability\" được diễn đạt rõ qua cụm \"held legally liable... even if nobody at headquarters knew\".",
+      "theoryTitle": "Part 4 · Trách nhiệm Pháp lý Gián tiếp trong Đào tạo Tuân thủ",
+      "theoryFormula": "held legally liable for improper payments even if nobody knew -> face legal liability without knowing of a bribe",
+      "vocabItems": [
+        {
+          "word": "statute",
+          "phonetic": "/ˈstætʃuːt/",
+          "meaning": "đạo luật thành văn do cơ quan lập pháp ban hành",
+          "type": "noun"
+        },
+        {
+          "word": "intermediary",
+          "phonetic": "/ˌɪntərˈmiːdiəri/",
+          "meaning": "bên trung gian, đại lý hoặc môi giới thương mại",
+          "type": "noun"
+        }
+      ]
+    },
+    "93": {
+      "answer": "A",
+      "explanationVi": "Diễn giả dặn tuyệt đối không chấp nhận hợp đồng mẫu sẵn của nhà cung cấp vì mẫu pháp lý của công ty có sẵn điều khoản quyền kiểm toán bắt buộc cho phép kiểm tra sổ sách chi trả của họ trong vòng 10 ngày làm việc (\"our legal template includes a mandatory audit-rights clause allowing us to inspect their disbursement books within ten business days\").",
+      "translationVi": "Câu hỏi: Tại sao cán bộ thu mua phải từ chối hợp đồng mẫu sẵn của nhà cung cấp? → Đáp án đúng (A): Hợp đồng đó bỏ qua quyền bắt buộc của công ty trong việc kiểm toán sổ sách thanh toán của nhà cung cấp.",
+      "distractorAnalysisVi": "Loại (B) ngưỡng sở hữu 25% thuộc bước sàng lọc chủ sở hữu hưởng lợi trước đó; loại (C) 10 ngày làm việc là thời hạn cho phép kiểm tra sổ sách chứ không phải kỳ hạn thanh toán; loại (D) không cấm làm việc với môi giới hải quan.",
+      "evidenceQuote": "Furthermore, never accept a vendor's standard boilerplate contract; our legal template includes a mandatory audit-rights clause allowing us to inspect their disbursement books within ten business days.",
+      "trapNoteVi": "Từ vựng luật hợp đồng C1: \"boilerplate contract\" (hợp đồng mẫu soạn sẵn đại trà) và \"disbursement books\" (sổ sách giải ngân/chi trả = payment records).",
+      "theoryTitle": "Part 4 · Phân biệt Hợp đồng Mẫu (Boilerplate) vs. Điều khoản Bắt buộc",
+      "theoryFormula": "audit-rights clause to inspect disbursement books -> right to audit payment records",
+      "vocabItems": [
+        {
+          "word": "boilerplate",
+          "phonetic": "/ˈbɔɪlərpleɪt/",
+          "meaning": "văn bản/điều khoản soạn sẵn theo khuôn mẫu chung",
+          "type": "adj"
+        },
+        {
+          "word": "disbursement",
+          "phonetic": "/dɪsˈbɜːrsmənt/",
+          "meaning": "khoản giải ngân, chi trả tài chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "94": {
+      "answer": "B",
+      "explanationVi": "Câu cuối yêu cầu học viên mở Tình huống Nghiên cứu số 3 trong sổ bài tập số và dành 15 phút tìm các dấu hiệu cảnh báo rủi ro trên một hóa đơn mẫu của nhà phân phối (\"spotting red flags in a sample distributor invoice\").",
+      "translationVi": "Câu hỏi: Các học viên sẽ làm gì trong mười lăm phút tiếp theo? → Đáp án đúng (B): Kiểm tra một hóa đơn mẫu của nhà phân phối để tìm các dấu hiệu cảnh báo tuân thủ.",
+      "distractorAnalysisVi": "Loại (A) không soạn điều khoản hợp đồng; loại (C) không tra cứu cổ đông trực tuyến; loại (D) chưa thi chứng chỉ cuối khóa.",
+      "evidenceQuote": "Now, open Case Study Three in your digital workbook—we'll spend fifteen minutes spotting red flags in a sample distributor invoice.",
+      "trapNoteVi": "Thành ngữ kiểm toán C1: \"spotting red flags\" = phát hiện dấu hiệu cảnh báo bất thường (\"compliance warning signs\").",
+      "theoryTitle": "Part 4 · Bài tập Tình huống ở Cuối Phiên Đào tạo",
+      "theoryFormula": "spotting red flags in a sample invoice -> examine a sample invoice for warning signs",
+      "vocabItems": [
+        {
+          "word": "red flag",
+          "phonetic": "/red flæɡ/",
+          "meaning": "dấu hiệu cảnh báo bất thường hoặc rủi ro gian lận",
+          "type": "phrase"
+        },
+        {
+          "word": "beneficial ownership",
+          "phonetic": "/ˌbenɪˈfɪʃl ˈoʊnərʃɪp/",
+          "meaning": "quyền sở hữu hưởng lợi thực sự đứng sau doanh nghiệp",
+          "type": "phrase"
+        }
+      ]
+    },
+    "95": {
+      "answer": "C",
+      "explanationVi": "Diễn giả nêu mốc bước ngoặt xảy ra vào các tháng cao điểm mùa hè ngay sau khi vận hành bơm nhiệt địa nhiệt vào cuối tháng Sáu, khiến mức tiêu thụ HVAC lần đầu tiên tụt xuống dưới 220.000 kWh. Tra bảng: Q1 là 248.000, Q2 là 232.000, và Quarter 3 (Jul–Sep) là 214.000 kWh — quý ĐẦU TIÊN dưới 220.000 kWh.",
+      "translationVi": "Câu hỏi: Nhìn vào bảng. Ở quý nào tòa nhà đạt được cột mốc tiết kiệm HVAC mà diễn giả đề cập? → Đáp án đúng (C): Quý 3 (214.000 kWh, giai đoạn tháng 7–9).",
+      "distractorAnalysisVi": "Loại (A) Quarter 1 (248.000) và (B) Quarter 2 (232.000) vì đều lớn hơn 220.000 kWh; loại (D) Quarter 4 (196.000) tuy cũng dưới 220.000 nhưng không phải quý ĐẦU TIÊN và không phải mùa hè (Jul–Sep).",
+      "evidenceQuote": "Right after we commissioned the closed-loop geothermal heat pumps at the end of June, our HVAC consumption dropped below two hundred twenty thousand kilowatt-hours for the very first time, even though tenant occupancy rose to ninety-four percent.",
+      "trapNoteVi": "Bẫy tinh vi giữa Q3 (214,000) và Q4 (196,000): câu hỏi không lộ mốc số nên thí sinh bắt buộc phải nghe audio (\"dropped below 220,000 kWh for the very first time\" ngay sau cuối tháng 6 / cao điểm mùa hè) rồi tra bảng -> chốt tuyệt đối Quarter 3!",
+      "theoryTitle": "Part 4 · Đồ họa Bảng Chỉ số Năng lượng (Kiểm chứng Ngưỡng + Mốc thời gian)",
+      "theoryFormula": "Q1(248k) -> Q2(232k) -> Q3(214k < 220k, Jul-Sep sau cuối tháng 6) -> Quarter 3",
+      "vocabItems": [
+        {
+          "word": "geothermal",
+          "phonetic": "/ˌdʒiːoʊˈθɜːrml/",
+          "meaning": "địa nhiệt (năng lượng nhiệt từ lòng đất)",
+          "type": "adj"
+        },
+        {
+          "word": "commission",
+          "phonetic": "/kəˈmɪʃn/",
+          "meaning": "nghiệm thu và đưa hệ thống kỹ thuật vào vận hành chính thức",
+          "type": "verb"
+        }
+      ]
+    },
+    "96": {
+      "answer": "D",
+      "explanationVi": "Dựa trên mức tiết kiệm đã kiểm chứng, tòa nhà đủ điều kiện hưởng chiết khấu lãi suất từ chương trình Trái phiếu Xanh Net-Zero của thành phố (\"qualifies for the city's Net-Zero Green Bond interest discount\").",
+      "translationVi": "Câu hỏi: Solaris Civic Tower đã đạt được lợi ích tài chính nào từ mức tiết kiệm điện đã kiểm chứng? → Đáp án đúng (D): Đủ điều kiện hưởng mức lãi suất ưu đãi hơn cho trái phiếu xanh đô thị.",
+      "distractorAnalysisVi": "Loại (A) vì 60.000 là mức giảm 60.000 kWh (360.000 - 300.000) chứ không phải tiền hoàn thuế 60.000 đô la; loại (B) không nhắc tăng tiền thuê; loại (C) không được tặng rèm miễn phí.",
+      "evidenceQuote": "Based on these verified savings, our building now qualifies for the city's Net-Zero Green Bond interest discount.",
+      "trapNoteVi": "Bẫy đơn vị số học kinh điển: 360,000 - 300,000 = 60,000 kWh (điện năng), bị đánh tráo thành \"$60,000 tax refund\" ở (A)!",
+      "theoryTitle": "Part 4 · Chống Bẫy Tráo Đơn vị kWh thành USD",
+      "theoryFormula": "qualifies for Green Bond interest discount -> eligibility for lower interest rate on a green bond",
+      "vocabItems": [
+        {
+          "word": "occupancy",
+          "phonetic": "/ˈɒkjəpənsi/",
+          "meaning": "tỷ lệ lấp đầy diện tích thuê của tòa nhà",
+          "type": "noun"
+        },
+        {
+          "word": "footprint",
+          "phonetic": "/ˈfʊtprɪnt/",
+          "meaning": "mức dấu chân tiêu thụ năng lượng hoặc phát thải",
+          "type": "noun"
+        }
+      ]
+    },
+    "97": {
+      "answer": "A",
+      "explanationVi": "Câu cuối thông báo tháng tới đội ngũ kỹ sư cơ sở vật chất sẽ nhân rộng chính xác thiết kế hệ thống địa nhiệt này tại tòa nhà phụ ven sông (\"replicate this exact geothermal manifold design at our riverside annex\").",
+      "translationVi": "Câu hỏi: Các kỹ sư cơ sở vật chất sẽ làm gì vào tháng tới? → Đáp án đúng (A): Lắp đặt chính xác thiết kế hệ thống địa nhiệt đó tại tòa nhà thứ hai của công ty.",
+      "distractorAnalysisVi": "Loại (B) không nhắc việc xuất bản báo cáo cho cơ quan quản lý; loại (C) rèm lấy sáng tự nhiên đã lắp rồi; loại (D) không đề cập hiệu chuẩn đồng hồ mặt trời.",
+      "evidenceQuote": "Next month, our facilities engineers will replicate this exact geothermal manifold design at our riverside annex.",
+      "trapNoteVi": "Động từ C1 \"replicate\" (nhân rộng, áp dụng lặp lại thiết kế giống hệt) và \"annex\" (tòa nhà phụ thuộc cùng tổ hợp -> second company building).",
+      "theoryTitle": "Part 4 · Kế hoạch Nhân rộng Dự án ở Câu kết",
+      "theoryFormula": "replicate exact geothermal design at riverside annex -> install same system at a second building",
+      "vocabItems": [
+        {
+          "word": "replicate",
+          "phonetic": "/ˈreplɪkeɪt/",
+          "meaning": "nhân rộng, tái tạo lại mô hình thành công",
+          "type": "verb"
+        },
+        {
+          "word": "annex",
+          "phonetic": "/ˈæneks/",
+          "meaning": "tòa nhà phụ, khu mở rộng của trụ sở chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "98": {
+      "answer": "B",
+      "explanationVi": "Ngay câu mở đầu, người thông báo nêu rõ đội hạ tầng trung tâm dữ liệu sẽ cài đặt các bản vá firmware mật mã bắt buộc trên cả bốn cụm máy chủ để đáp ứng chứng nhận bảo mật ISO thường niên (\"to satisfy our annual ISO security certification\").",
+      "translationVi": "Câu hỏi: Tại sao đội hạ tầng lại vá lỗi cả bốn cụm máy chủ vào Chủ nhật? → Đáp án đúng (B): Để đáp ứng yêu cầu cho chứng nhận bảo mật ISO thường niên của công ty.",
+      "distractorAnalysisVi": "Loại (A) không nhằm mở rộng dung lượng lưu trữ; loại (C) không đề cập bảng tính tài chính bị hỏng; loại (D) không chuyển đổi kho sáng chế sang máy chủ nhân bản.",
+      "evidenceQuote": "This Sunday, our data-center infrastructure team will apply mandatory cryptographic firmware patches across all four enterprise server clusters to satisfy our annual ISO security certification.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"to satisfy our annual ISO security certification\" = \"to meet requirements for the company's annual ISO security certification\".",
+      "theoryTitle": "Part 4 · Mục đích Đợt Bảo trì Hệ thống CNTT",
+      "theoryFormula": "to satisfy annual ISO certification -> to meet requirements for annual ISO certification",
+      "vocabItems": [
+        {
+          "word": "cryptographic",
+          "phonetic": "/ˌkrɪptəˈɡræfɪk/",
+          "meaning": "thuộc mã hóa mật mã an ninh mạng",
+          "type": "adj"
+        },
+        {
+          "word": "failover",
+          "phonetic": "/ˈfeɪloʊvər/",
+          "meaning": "cơ chế tự động chuyển sang máy chủ dự phòng khi ngắt kết nối",
+          "type": "noun"
+        }
+      ]
+    },
+    "99": {
+      "answer": "D",
+      "explanationVi": "Audio chỉ rõ các nhà phân tích đầu tư sử dụng cụm máy chủ không có chuyển đổi dự phòng tự động (\"the cluster with no automatic failover\") phải xuất bảng tính đang xử lý trước 7:15 sáng vì hệ thống sẽ ngắt hoàn toàn trong 2 giờ. Đối chiếu bảng: Offline (No Failover) · 7:30 A.M.–9:30 A.M. chính là Cluster Delta (M&A Financial Ledger).",
+      "translationVi": "Câu hỏi: Nhìn vào bảng lịch. Cụm máy chủ nào yêu cầu người dùng xuất các bảng tính đang xử lý trước 7:15 sáng? → Đáp án đúng (D): Cụm Delta (Sổ cái Tài chính M&A, trạng thái Offline không có dự phòng).",
+      "distractorAnalysisVi": "Loại (A) Cluster Alpha và (B) Cluster Beta vì cả hai có Live Mirror Active nên không gián đoạn; loại (C) Cluster Gamma chạy Read-Only Cache từ 5:00–7:00 A.M., vẫn xem được dữ liệu.",
+      "evidenceQuote": "However, investment analysts relying on the cluster with no automatic failover must export any pending spreadsheets to encrypted local drives before seven-fifteen A.M., as that database will be completely unreachable for two hours.",
+      "trapNoteVi": "Khớp kép 2 cột bảng biểu: \"no automatic failover\" + \"before 7:15 A.M.\" (trước khung 7:30–9:30 A.M. đúng 15 phút) -> chỉ duy nhất Cluster Delta!",
+      "theoryTitle": "Part 4 · Đồ họa Lịch Bảo trì Máy chủ (Khớp Trạng thái + Khung giờ)",
+      "theoryFormula": "No automatic failover + before 7:15 A.M. (window 7:30-9:30) -> Cluster Delta",
+      "vocabItems": [
+        {
+          "word": "live mirror",
+          "phonetic": "/laɪv ˈmɪrər/",
+          "meaning": "máy chủ nhân bản hoạt động song song theo thời gian thực",
+          "type": "phrase"
+        },
+        {
+          "word": "unreachable",
+          "phonetic": "/ʌnˈriːtʃəbl/",
+          "meaning": "không thể kết nối hay truy cập được",
+          "type": "adj"
+        }
+      ]
+    },
+    "100": {
+      "answer": "C",
+      "explanationVi": "Câu cuối cùng xác nhận ngay khi cả bốn cụm máy chủ vượt qua bước xác minh sau bản vá lúc 10 giờ sáng, bộ phận Vận hành CNTT sẽ hiển thị biểu ngữ trạng thái màu xanh trên trang chủ mạng nội bộ (\"post a green-status banner on the intranet homepage\").",
+      "translationVi": "Câu hỏi: Nhân viên sẽ biết quá trình xác minh sau bảo trì đã hoàn tất bằng cách nào? → Đáp án đúng (C): Một biểu ngữ xác nhận màu xanh lá sẽ xuất hiện trên mạng nội bộ công ty.",
+      "distractorAnalysisVi": "Loại (A) không gửi email từ văn phòng kiểm toán ISO; loại (B) chế độ chỉ xem ở Cluster Gamma kết thúc lúc 7:00 A.M., không phải 9:30; loại (D) không tổ chức cuộc gọi báo cáo lúc 10 giờ.",
+      "evidenceQuote": "Once all four clusters clear post-patch verification at ten A.M., IT Operations will post a green-status banner on the intranet homepage.",
+      "trapNoteVi": "Paraphrase trực tiếp ở câu kết cuối cùng của đề LC: \"post a green-status banner on the intranet homepage\" = \"a green confirmation banner will appear on the company intranet\".",
+      "theoryTitle": "Part 4 · Kênh Thông báo Hoàn tất Bảo trì ở Câu 100",
+      "theoryFormula": "post a green-status banner on intranet homepage -> green confirmation banner on company intranet",
+      "vocabItems": [
+        {
+          "word": "intranet",
+          "phonetic": "/ˈɪntrənet/",
+          "meaning": "mạng thông tin nội bộ của doanh nghiệp",
+          "type": "noun"
+        },
+        {
+          "word": "verification",
+          "phonetic": "/ˌverɪfɪˈkeɪʃn/",
+          "meaning": "bước xác minh kiểm tra độ chính xác sau cài đặt",
+          "type": "noun"
+        }
+      ]
+    }
+  }
+}

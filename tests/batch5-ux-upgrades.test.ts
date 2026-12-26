@@ -147,7 +147,7 @@ test('UX-503: All 1,000 static explanations satisfy 4-layer pedagogy standard & 
       assert.ok(!/\*\*[^*]+\*\*/.test(JSON.stringify(q)), `${spec.id} Q${qStr} leaks raw markdown **`);
     }
   }
-  assert.equal(total, 1000);
+  assert.equal(total, AI_GENERATED_EXAM_SPECS.length * 100);
 
   const cardSrc = fs.readFileSync(
     path.join(ROOT, 'src', 'components', 'exam', 'studio', 'QuickExplanationCard.tsx'),

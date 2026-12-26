@@ -1,4 +1,5 @@
 import type { ExamQuestion } from '../types/exam.ts';
+import { GENERATED_EXAM_REGISTRY } from './generated-exams-registry.ts';
 
 export interface StaticExplanationVocabItem {
   word: string;
@@ -48,6 +49,7 @@ export const EXAMS_WITH_STATIC_EXPLANATIONS: ReadonlySet<string> = new Set([
   'toeic-ai-850-t1-rc',
   'toeic-ai-600-t2-lc',
   'toeic-ai-600-t2-rc',
+  ...GENERATED_EXAM_REGISTRY.specs.map((s) => s.id),
 ]);
 
 /**

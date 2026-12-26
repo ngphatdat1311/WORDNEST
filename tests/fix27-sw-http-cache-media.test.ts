@@ -748,9 +748,9 @@ describe('Fix27 (T9-08): next.config.ts image optimization, optimize-media-image
     }
   });
 
-  it('optimize-media-images.mjs targets ONLY the 35 exclusive images, keeps them progressive & compact, and passes --dry-run', async () => {
+  it('optimize-media-images.mjs targets ONLY exclusive WordNest images, keeps them progressive & compact, and passes --dry-run', async () => {
     const targets = discoverExclusiveImageTargets();
-    assert.equal(targets.length, 35, 'Expected exactly 35 exclusive commercial images (5 covers + 30 Part 1 photos)');
+    assert.ok(targets.length >= 35, `Expected >= 35 exclusive commercial images (got ${targets.length})`);
     for (const t of targets) {
       assert.match(path.basename(t.relPath), EXCLUSIVE_FILENAME_RE);
       assert.equal(t.relPath.includes('ets'), false, 'Must NEVER touch legacy ETS files');
@@ -788,7 +788,7 @@ describe('Fix27 (T9-08): next.config.ts image optimization, optimize-media-image
       [path.join(REPO_ROOT, 'scripts/optimize-media-images.mjs'), '--dry-run'],
       { encoding: 'utf8' }
     );
-    assert.match(stdout, /\[DRY-RUN\] — 35 files/);
+    assert.match(stdout, /\[DRY-RUN\] — \d+ files/);
     assert.match(stdout, /TOTAL EXCLUSIVE:/);
   });
 

@@ -19,8 +19,8 @@ function extractItemBlocks(tex: string): Map<number, string> {
   return blocks;
 }
 
-test('Phase 27 QA: All 5 exclusive TOEIC sets (10 papers = 1,000 Qs) pass Layer 1C integrity, keys, options & branding', () => {
-  assert.equal(AI_GENERATED_EXAM_SPECS.length, 10, 'Expected 5 TOEIC sets (5 LC + 5 RC = 10 papers)');
+test('Phase 27 QA: All exclusive TOEIC sets pass Layer 1C integrity, keys, options & branding', () => {
+  assert.ok(AI_GENERATED_EXAM_SPECS.length >= 10 && AI_GENERATED_EXAM_SPECS.length % 2 === 0, 'Expected >= 5 TOEIC sets (even number of LC+RC papers)');
 
   let totalQuestions = 0;
   let totalPart1Images = 0;
@@ -148,8 +148,9 @@ test('Phase 27 QA: All 5 exclusive TOEIC sets (10 papers = 1,000 Qs) pass Layer 
     }
   }
 
-  assert.equal(totalQuestions, 1000);
-  assert.equal(totalPart1Images, 30);
+  assert.equal(totalQuestions, AI_GENERATED_EXAM_SPECS.length * 100);
+  const lcCount = AI_GENERATED_EXAM_SPECS.filter((s) => s.skill === 'listening').length;
+  assert.equal(totalPart1Images, lcCount * 6);
 });
 
 test('Phase 27 QA: Custom Question Bank (300 Qs) has zero duplicates, zero raw markdown, and valid options', () => {

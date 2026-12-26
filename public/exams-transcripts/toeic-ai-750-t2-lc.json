@@ -1,0 +1,478 @@
+{
+  "examId": "toeic-ai-750-t2-lc",
+  "totalDurationSec": 3033,
+  "segments": [
+    {
+      "qStart": 1,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 0,
+      "endSec": 22,
+      "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
+    },
+    {
+      "qStart": 1,
+      "qEnd": 1,
+      "part": "Part 1",
+      "startSec": 22,
+      "endSec": 53,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) She is packing fragile glassware into a cardboard box.\n[speaker1 · US] (B) She is wiping down a laboratory counter with a towel.\n[speaker1 · US] (C) She is adjusting the focus on a microscope at a workbench.\n[speaker1 · US] (D) She is pouring a clear liquid into a measuring cylinder."
+    },
+    {
+      "qStart": 2,
+      "qEnd": 2,
+      "part": "Part 1",
+      "startSec": 53,
+      "endSec": 83,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Two workers are reviewing a clipboard beside a forklift.\n[speaker1 · UK] (B) A forklift is being loaded with wooden shipping crates.\n[speaker1 · UK] (C) Several cargo containers are being hoisted onto a vessel.\n[speaker1 · UK] (D) A warehouse employee is sweeping near a loading dock."
+    },
+    {
+      "qStart": 3,
+      "qEnd": 3,
+      "part": "Part 1",
+      "startSec": 83,
+      "endSec": 115,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A visitor is handing a name badge to a booth attendant.\n[speaker1 · AU] (B) An exhibitor is plugging cables into a television monitor.\n[speaker1 · AU] (C) Attendees are folding up a portable banner stand.\n[speaker1 · AU] (D) A staff member is distributing brochures in front of a display screen."
+    },
+    {
+      "qStart": 4,
+      "qEnd": 4,
+      "part": "Part 1",
+      "startSec": 115,
+      "endSec": 145,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A man is answering a landline phone at his desk.\n[speaker1 · CA] (B) A man is attaching a microphone to a desktop stand.\n[speaker1 · CA] (C) A speaker is adjusting the height of an office chair.\n[speaker1 · CA] (D) A technician is replacing headphones on a studio rack."
+    },
+    {
+      "qStart": 5,
+      "qEnd": 5,
+      "part": "Part 1",
+      "startSec": 145,
+      "endSec": 174,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) Large framed paintings have been hung along a brick wall.\n[speaker1 · US] (B) Artworks are being hung in a row by gallery staff.\n[speaker1 · US] (C) Benches have been stacked against an entryway.\n[speaker1 · US] (D) Display spotlights are being removed from the ceiling."
+    },
+    {
+      "qStart": 6,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 174,
+      "endSec": 207,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) Workers are laying ceramic tiles across an indoor floor.\n[speaker1 · UK] (B) A crew is clearing fallen branches from a rooftop patio.\n[speaker1 · UK] (C) Two technicians are installing solar panels on a roof.\n[speaker1 · UK] (D) Wooden planters are lined up beside a stone railing."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 207,
+      "endSec": 224,
+      "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 7,
+      "part": "Part 2",
+      "startSec": 224,
+      "endSec": 250,
+      "text": "Number 7.\n[speaker1 · US] When will the revised safety manual be distributed to factory supervisors?\n[speaker2 · UK] (A) Right after the regional director signs off on the final draft.\n[speaker2 · UK] (B) In the third-floor training room.\n[speaker2 · UK] (C) Yes, every supervisor attended the workshop."
+    },
+    {
+      "qStart": 8,
+      "qEnd": 8,
+      "part": "Part 2",
+      "startSec": 250,
+      "endSec": 274,
+      "text": "Number 8.\n[speaker1 · AU] Could you review the catering invoice before I forward it to Accounting?\n[speaker2 · CA] (A) The banquet hall seats two hundred guests.\n[speaker2 · CA] (B) Sure, just leave it on my desk before noon.\n[speaker2 · CA] (C) No, I have never met the head chef."
+    },
+    {
+      "qStart": 9,
+      "qEnd": 9,
+      "part": "Part 2",
+      "startSec": 274,
+      "endSec": 299,
+      "text": "Number 9.\n[speaker1 · UK] Where should we store the extra display monitors after the trade show?\n[speaker2 · US] (A) The exhibition runs through Saturday evening.\n[speaker2 · US] (B) Didn’t Facilities clear out the basement locker for us?\n[speaker2 · US] (C) We displayed four new models this year."
+    },
+    {
+      "qStart": 10,
+      "qEnd": 10,
+      "part": "Part 2",
+      "startSec": 299,
+      "endSec": 325,
+      "text": "Number 10.\n[speaker1 · CA] Should we ship the replacement circuit boards by air freight or ocean cargo?\n[speaker2 · AU] (A) The board meeting was moved to Room 4B.\n[speaker2 · AU] (B) Yes, they replaced the entire shipment.\n[speaker2 · AU] (C) Air freight is pricier, but the client needs them by Friday."
+    },
+    {
+      "qStart": 11,
+      "qEnd": 11,
+      "part": "Part 2",
+      "startSec": 325,
+      "endSec": 353,
+      "text": "Number 11.\n[speaker1 · US] The itinerary for the Singapore delegation has been finalized, hasn’t it?\n[speaker2 · UK] (A) Almost—we’re just waiting to confirm their hotel transfer.\n[speaker2 · UK] (B) About twelve delegates from the finance ministry.\n[speaker2 · UK] (C) No, the flight departed on time."
+    },
+    {
+      "qStart": 12,
+      "qEnd": 12,
+      "part": "Part 2",
+      "startSec": 353,
+      "endSec": 376,
+      "text": "Number 12.\n[speaker1 · AU] Who is coordinating the booth setup for next month’s medical expo?\n[speaker2 · US] (A) In the downtown convention center.\n[speaker2 · US] (B) At nine o’clock sharp.\n[speaker2 · US] (C) Check the event roster posted on the intranet."
+    },
+    {
+      "qStart": 13,
+      "qEnd": 13,
+      "part": "Part 2",
+      "startSec": 376,
+      "endSec": 402,
+      "text": "Number 13.\n[speaker1 · CA] Did the external auditor request any additional bank statements from last quarter?\n[speaker2 · UK] (A) At the branch on Oak Street.\n[speaker2 · UK] (B) A quarter of the budget went to marketing.\n[speaker2 · UK] (C) Yes, she emailed a list of three accounts this morning."
+    },
+    {
+      "qStart": 14,
+      "qEnd": 14,
+      "part": "Part 2",
+      "startSec": 402,
+      "endSec": 428,
+      "text": "Number 14.\n[speaker1 · US] Didn’t you submit the reimbursement claim for your Osaka trip?\n[speaker2 · AU] (A) The flight to Osaka was surprisingly smooth.\n[speaker2 · AU] (B) Actually, I’m still waiting on the itemized hotel receipt.\n[speaker2 · AU] (C) Please claim your baggage at Carousel Four."
+    },
+    {
+      "qStart": 15,
+      "qEnd": 15,
+      "part": "Part 2",
+      "startSec": 428,
+      "endSec": 454,
+      "text": "Number 15.\n[speaker1 · UK] Why was the software deployment pushed back by forty-eight hours?\n[speaker2 · CA] (A) Quality assurance detected a security vulnerability during final testing.\n[speaker2 · CA] (B) Push the green button on the control panel.\n[speaker2 · CA] (C) By two full business days."
+    },
+    {
+      "qStart": 16,
+      "qEnd": 16,
+      "part": "Part 2",
+      "startSec": 454,
+      "endSec": 480,
+      "text": "Number 16.\n[speaker1 · US] The projector in Conference Room C keeps flickering whenever I switch slides.\n[speaker2 · UK] (A) The quarterly projections look very encouraging.\n[speaker2 · UK] (B) I’ll ask IT to swap out the HDMI cable right away.\n[speaker2 · UK] (C) No, the conference ended an hour ago."
+    },
+    {
+      "qStart": 17,
+      "qEnd": 17,
+      "part": "Part 2",
+      "startSec": 480,
+      "endSec": 505,
+      "text": "Number 17.\n[speaker1 · AU] Would you prefer to schedule the keynote address in the morning or right after lunch?\n[speaker2 · US] (A) Either slot works as long as the auditorium is free.\n[speaker2 · US] (B) I’ll write down her mailing address for you.\n[speaker2 · US] (C) We ordered boxed lunches for sixty people."
+    },
+    {
+      "qStart": 18,
+      "qEnd": 18,
+      "part": "Part 2",
+      "startSec": 505,
+      "endSec": 530,
+      "text": "Number 18.\n[speaker1 · CA] How long will the bridge closure affect our morning delivery routes?\n[speaker2 · AU] (A) City engineers estimate it will reopen within three weeks.\n[speaker2 · AU] (B) About twelve kilometers from the harbor.\n[speaker2 · AU] (C) Yes, the detour adds twenty minutes."
+    },
+    {
+      "qStart": 19,
+      "qEnd": 19,
+      "part": "Part 2",
+      "startSec": 530,
+      "endSec": 556,
+      "text": "Number 19.\n[speaker1 · UK] Has the procurement team approved the vendor contract for the packaging film?\n[speaker2 · US] (A) The documentary film won two awards.\n[speaker2 · US] (B) We wrapped the pallets yesterday afternoon.\n[speaker2 · US] (C) Legal is still reviewing the liability clause."
+    },
+    {
+      "qStart": 20,
+      "qEnd": 20,
+      "part": "Part 2",
+      "startSec": 556,
+      "endSec": 581,
+      "text": "Number 20.\n[speaker1 · US] Our annual enterprise subscription includes on-site technical support, doesn’t it?\n[speaker2 · CA] (A) You can subscribe to the newsletter online.\n[speaker2 · CA] (B) Only if you upgrade to the Platinum tier.\n[speaker2 · CA] (C) The technician parked behind the lobby."
+    },
+    {
+      "qStart": 21,
+      "qEnd": 21,
+      "part": "Part 2",
+      "startSec": 581,
+      "endSec": 605,
+      "text": "Number 21.\n[speaker1 · AU] Which regional manager will represent the company at the Zurich summit?\n[speaker2 · UK] (A) Next Tuesday through Thursday.\n[speaker2 · UK] (B) It covers sustainable manufacturing.\n[speaker2 · UK] (C) Hannah Patel from the Frankfurt office."
+    },
+    {
+      "qStart": 22,
+      "qEnd": 22,
+      "part": "Part 2",
+      "startSec": 605,
+      "endSec": 629,
+      "text": "Number 22.\n[speaker1 · CA] Isn’t the quarterly compliance audit supposed to start at nine tomorrow?\n[speaker2 · US] (A) Yes, didn’t you get the calendar invite with the room number?\n[speaker2 · US] (B) No, the auditorium seats three hundred.\n[speaker2 · US] (C) I complied with the dress code."
+    },
+    {
+      "qStart": 23,
+      "qEnd": 23,
+      "part": "Part 2",
+      "startSec": 629,
+      "endSec": 654,
+      "text": "Number 23.\n[speaker1 · UK] I can’t seem to log into the client billing portal since the password reset.\n[speaker2 · AU] (A) The wooden logs arrived at the mill.\n[speaker2 · AU] (B) Have you tried clearing your browser cache first?\n[speaker2 · AU] (C) Our biggest client visited last Friday."
+    },
+    {
+      "qStart": 24,
+      "qEnd": 24,
+      "part": "Part 2",
+      "startSec": 654,
+      "endSec": 680,
+      "text": "Number 24.\n[speaker1 · US] Would you mind covering the reception desk while I step out for a courier?\n[speaker2 · UK] (A) The book cover needs a brighter color.\n[speaker2 · UK] (B) I sent the parcel by express mail.\n[speaker2 · UK] (C) I have a call at two, but I can stay until then."
+    },
+    {
+      "qStart": 25,
+      "qEnd": 25,
+      "part": "Part 2",
+      "startSec": 680,
+      "endSec": 706,
+      "text": "Number 25.\n[speaker1 · AU] How did the maintenance crew lower electricity usage in the south wing?\n[speaker2 · CA] (A) Down on the lower parking level.\n[speaker2 · CA] (B) By installing motion-activated LED panels throughout the hallways.\n[speaker2 · CA] (C) Electricity bills are paid every month."
+    },
+    {
+      "qStart": 26,
+      "qEnd": 26,
+      "part": "Part 2",
+      "startSec": 706,
+      "endSec": 731,
+      "text": "Number 26.\n[speaker1 · US] Are we renewing the lease on the third floor or relocating downtown?\n[speaker2 · UK] (A) The executive board hasn’t announced its decision yet.\n[speaker2 · UK] (B) At least thirty employees work on that floor.\n[speaker2 · UK] (C) Yes, the downtown branch is very busy."
+    },
+    {
+      "qStart": 27,
+      "qEnd": 27,
+      "part": "Part 2",
+      "startSec": 731,
+      "endSec": 758,
+      "text": "Number 27.\n[speaker1 · UK] The product demonstration for the retail buyers was postponed until Thursday, wasn’t it?\n[speaker2 · AU] (A) They bought two hundred display racks.\n[speaker2 · AU] (B) At the main post office on Pine Street.\n[speaker2 · AU] (C) Actually, they moved it up to Wednesday morning."
+    },
+    {
+      "qStart": 28,
+      "qEnd": 28,
+      "part": "Part 2",
+      "startSec": 758,
+      "endSec": 784,
+      "text": "Number 28.\n[speaker1 · CA] Haven’t the sample fabrics from the Milan supplier arrived at the studio yet?\n[speaker2 · US] (A) Our studio overlooks the botanical garden.\n[speaker2 · US] (B) Not yet—customs clearance took longer than usual.\n[speaker2 · US] (C) Yes, I’ll fly to Milan next autumn."
+    },
+    {
+      "qStart": 29,
+      "qEnd": 29,
+      "part": "Part 2",
+      "startSec": 784,
+      "endSec": 811,
+      "text": "Number 29.\n[speaker1 · US] What was included in the revised warranty package for commercial printers?\n[speaker2 · AU] (A) Please print twenty copies before the briefing.\n[speaker2 · AU] (B) I didn’t attend the vendor briefing, so you’d better ask Kenji.\n[speaker2 · AU] (C) The package weighs nearly four kilograms."
+    },
+    {
+      "qStart": 30,
+      "qEnd": 30,
+      "part": "Part 2",
+      "startSec": 811,
+      "endSec": 837,
+      "text": "Number 30.\n[speaker1 · UK] Is the new internship stipend enough to cover commuting expenses?\n[speaker2 · CA] (A) Most interns also qualify for a monthly transit pass.\n[speaker2 · CA] (B) The commuter train arrives at Platform Six.\n[speaker2 · CA] (C) No, she started her internship in June."
+    },
+    {
+      "qStart": 31,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 837,
+      "endSec": 864,
+      "text": "Number 31.\n[speaker1 · AU] Our Tokyo branch just doubled its quarterly order volume for smart thermostats.\n[speaker2 · US] (A) The office temperature feels slightly chilly today.\n[speaker2 · US] (B) Please lower the volume on your speaker.\n[speaker2 · US] (C) That’s great news—we’d better notify the assembly plant right away."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 864,
+      "endSec": 881,
+      "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 34,
+      "part": "Part 3",
+      "startSec": 881,
+      "endSec": 972,
+      "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Owen, I just received an alert from our freight forwarder. The container of semiconductor chips departing Hai Phong Port is held up because of an unexpected customs inspection.\n[speaker2 · UK] That’s a concern. Our assembly team was counting on those components by Wednesday morning. How far behind schedule are we looking?\n[speaker1 · US] The broker expects the vessel to clear inspection late tonight, which pushes port arrival back by forty-eight hours.\n[speaker2 · UK] Okay, so we won’t have them until Friday. Let’s check our reserve stock in Bay Four—we might have enough legacy chips to keep Line Two running for a couple of days.\n[speaker1 · US] Good idea. I’ll notify the floor manager about shifting the production sequence while you verify the Bay Four inventory.\nNumber 32. Why has the shipment from Hai Phong Port been delayed?\nNumber 33. How long is the shipment expected to be delayed?\nNumber 34. What will Owen most likely do next?"
+    },
+    {
+      "qStart": 35,
+      "qEnd": 37,
+      "part": "Part 3",
+      "startSec": 972,
+      "endSec": 1065,
+      "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Hello, LedgerFlow technical support? This is Daniel Morris from Brightleaf Logistics. Ever since Tuesday’s app update, our recurring client invoices won’t sync with our tax dashboard.\n[speaker2 · CA] I’m sorry about that, Mr. Morris. Our engineering team identified a bug affecting multi-currency accounts after version four-point-two went live.\n[speaker1 · AU] Well, our quarter-end closing is tomorrow at five, and we can’t submit our filings with half the figures missing.\n[speaker2 · CA] Understood. A permanent patch is scheduled for Friday, so let’s not wait for that. I can export a clean CSV ledger from our backend and email it to you within thirty minutes.\n[speaker1 · AU] That would save our accounting team a huge headache. Please send it to my corporate address on file.\nNumber 35. Why is Daniel Morris calling LedgerFlow?\nNumber 36. What does the woman imply when she says, \"so let’s not wait for that\"?\nNumber 37. What solution does the woman offer Mr. Morris?"
+    },
+    {
+      "qStart": 38,
+      "qEnd": 40,
+      "part": "Part 3",
+      "startSec": 1065,
+      "endSec": 1158,
+      "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Thanks for joining, Mark and Chloe. Before we publish our new corporate wireless plans next Monday, we need to finalize the monthly rate for the mid-sized business tier.\n[speaker2 · US] Our competitor just dropped its fifty-line bundle to two thousand dollars, so I’d recommend pricing ours at nineteen hundred to stay competitive.\n[speaker3 · AU] Hold on—if we cut the rate that low, Finance won’t approve the complimentary international roaming add-on. Most mid-sized clients told us roaming matters more than a tiny discount.\n[speaker1 · UK] That’s a strong point, Chloe. Let’s keep the monthly fee at two thousand and highlight the free roaming across forty countries.\n[speaker2 · US] Fair enough. I’ll update the comparison chart on the sales deck before our meeting with the regional directors tomorrow.\nNumber 38. What are the speakers mainly trying to decide?\nNumber 39. Why does Chloe object to Mark’s pricing suggestion?\nNumber 40. What will Mark do before tomorrow’s meeting?"
+    },
+    {
+      "qStart": 41,
+      "qEnd": 43,
+      "part": "Part 3",
+      "startSec": 1158,
+      "endSec": 1252,
+      "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · CA] Rachel, are all departments ready for Thursday’s ISO 14001 environmental certification audit? The external assessors arrive at eight-thirty sharp.\n[speaker2 · US] Almost everyone is set. Production and Packaging already uploaded their waste-disposal logs, and Facilities finalized the water-filtration records this morning.\n[speaker1 · CA] What about the Logistics division? Last year the auditors flagged their fuel-efficiency spreadsheets for missing mileage receipts.\n[speaker2 · US] That’s the one gap left. Their coordinator promised to upload the verified fleet logs by three o’clock today. I’ll stop by their office after lunch to double-check.\n[speaker1 · CA] Thanks. Once those files are in, let’s print a master binder for the conference room table just in case the assessors prefer paper copies.\nNumber 41. What event are the speakers preparing for on Thursday?\nNumber 42. Which department still needs to submit its documentation?\nNumber 43. Why does the man suggest printing a master binder?"
+    },
+    {
+      "qStart": 44,
+      "qEnd": 46,
+      "part": "Part 3",
+      "startSec": 1252,
+      "endSec": 1349,
+      "text": "Questions 44 through 46 refer to the following conversation.\n[speaker1 · US] Thanks for stopping by, Liam. Since your design agency’s twelve-month suite lease expires at the end of October, I wanted to go over our renewal terms.\n[speaker2 · UK] We’ve really enjoyed being at Foundry Commons, Nina. Still, I noticed the proposed renewal bumps our monthly rent up by nine percent.\n[speaker1 · US] That reflects higher downtown utility rates. However, if you commit to a two-year agreement instead of twelve months, I can cap the increase at four percent.\n[speaker2 · UK] Four percent is much more reasonable, though our team has grown to eighteen people. We’re bursting at the seams during client workshops.\n[speaker1 · US] In that case, I can throw in ten extra complimentary hours per month in our large glass boardroom on the sixth floor. I’ll draft a revised proposal by five.\nNumber 44. How can Liam’s company reduce the proposed rent increase?\nNumber 45. What does Liam mean when he says, \"We’re bursting at the seams\"?\nNumber 46. What extra benefit does Nina offer to include in the revised proposal?"
+    },
+    {
+      "qStart": 47,
+      "qEnd": 49,
+      "part": "Part 3",
+      "startSec": 1349,
+      "endSec": 1440,
+      "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · AU] Maya, we received over ninety applications for our third-quarter data analytics internships, and Human Resources narrowed the pool down to twelve finalists.\n[speaker2 · US] That’s a strong turnout. Since we only have budget for three interns, I’d like every finalist to complete a short practical dataset exercise before panel interviews.\n[speaker1 · AU] Makes sense. Last summer’s candidates had great résumés, but a few struggled when cleaning messy retail sales spreadsheets.\n[speaker2 · US] Exactly. I already prepared an anonymized sample file from last year’s store transactions. Could you review the scoring rubric this afternoon so HR can send it out tomorrow morning?\n[speaker1 · AU] Sure thing. I’ll leave comments in the shared folder before four o’clock.\nNumber 47. How many data analytics interns do the speakers plan to hire?\nNumber 48. Why does Maya want finalists to take a practical exercise?\nNumber 49. What does Maya ask the man to do this afternoon?"
+    },
+    {
+      "qStart": 50,
+      "qEnd": 52,
+      "part": "Part 3",
+      "startSec": 1440,
+      "endSec": 1538,
+      "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · US] Let’s run through the final checklist for Saturday’s electric-vehicle showroom opening. Claire, are the four demonstration sedans fully charged and positioned on the turntable platforms?\n[speaker2 · CA] Three are already in place, and the silver flagship model arrives from the detailing shop at four today. However, we hit a snag with the outdoor test-drive lane.\n[speaker3 · UK] Wait—did the city deny our street-closure permit?\n[speaker2 · CA] No, the permit came through, but the paving crew won’t finish striping the curb along Elm Street until Friday night, so we can’t erect the registration tent there until six A.M. Saturday.\n[speaker1 · US] Good catch. Gavin, since your crew handles signage and tents, could you bring two extra technicians Saturday morning so setup wraps up well before the nine o’clock ribbon cutting?\n[speaker3 · UK] Already on it. I’ll confirm their overtime shifts right after this call.\nNumber 50. What event are the speakers coordinating?\nNumber 51. Why must the registration tent setup be delayed until Saturday morning?\nNumber 52. What does Gavin agree to do right after the call?"
+    },
+    {
+      "qStart": 53,
+      "qEnd": 55,
+      "part": "Part 3",
+      "startSec": 1538,
+      "endSec": 1630,
+      "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · UK] Trevor, I finished testing the biodegradable shipping pouches from EcoWrap Solutions, and unfortunately I don’t think we should switch to them.\n[speaker2 · US] Really? Their unit quote was twelve percent lower than our current supplier, and they promised three-day delivery.\n[speaker1 · UK] Price and speed looked great on paper, but during our humidity chamber trial, the adhesive seal peeled open on nearly a quarter of the test bags.\n[speaker2 · US] Oh, we definitely can’t risk damaged parcels on our coastal shipping routes. What’s our backup option?\n[speaker1 · UK] GreenForm Materials costs slightly more, yet their seals passed every moisture test. I’ve requested a bulk-order discount schedule from their account rep.\nNumber 53. Why does the woman recommend rejecting EcoWrap Solutions?\nNumber 54. Why is Trevor particularly worried about the defect?\nNumber 55. What has the woman already done regarding GreenForm Materials?"
+    },
+    {
+      "qStart": 56,
+      "qEnd": 58,
+      "part": "Part 3",
+      "startSec": 1630,
+      "endSec": 1727,
+      "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · US] Excuse me, building security? My keycard isn’t unlocking the eighteenth-floor button in the express elevator, and two of my colleagues had the same issue this morning.\n[speaker2 · AU] Thanks for letting me know, sir. Building management updated the executive-floor access firmware overnight, and a few older magnetic badges didn’t migrate cleanly.\n[speaker1 · US] I see. I have a board briefing up there in ten minutes—is there a quick workaround?\n[speaker2 · AU] I can issue you a temporary visitor chip right now, and I’ll stay at the security console to buzz your colleagues up remotely. Just swing by this desk after your briefing so we can encode a replacement card.\n[speaker1 · US] I’ll definitely be down right after. Actually, I’ll drop a quick note in our department chat so everyone knows why their badges aren’t working.\nNumber 56. What caused the keycards to stop working on the eighteenth floor?\nNumber 57. What does the man imply when he says, \"I have a board briefing up there in ten minutes\"?\nNumber 58. What will the man do to help his colleagues?"
+    },
+    {
+      "qStart": 59,
+      "qEnd": 61,
+      "part": "Part 3",
+      "startSec": 1727,
+      "endSec": 1829,
+      "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · CA] Good morning, Grand Meridian Banquet Services. I’m calling to arrange the afternoon tea service for our quarterly investor conference on May fourteenth.\n[speaker2 · UK] I’d be happy to help. Roughly how many investors are attending, and do you have a per-person budget in mind?\n[speaker1 · CA] We’re expecting eighty guests, and our finance team capped refreshments at twenty-two dollars per head, including service charges.\n[speaker2 · UK] Our Executive Tea Package is normally twenty-five dollars, which covers artisan teas, espresso, and savory pastries. Since you already booked our Harbor Ballroom for the full day, I can honor your twenty-two-dollar ceiling.\n[speaker1 · CA] Wonderful! Please also note that about ten attendees require gluten-free options, so could those be labeled on a separate platter?\n[speaker2 · UK] Certainly—our pastry chef always sets up an allergen-labeled station at no extra charge.\nNumber 59. What is the maximum amount the woman’s company can spend per guest?\nNumber 60. Why does the man agree to lower the price of the Executive Tea Package?\nNumber 61. What special request does the woman make regarding the food?"
+    },
+    {
+      "qStart": 62,
+      "qEnd": 64,
+      "part": "Part 3",
+      "startSec": 1829,
+      "endSec": 1925,
+      "text": "Questions 62 through 64 refer to the following conversation and table.\n[speaker1 · US] Hi Clara, I’m reviewing the venue sheet from Crestview Convention Center for our annual product symposium. We have sixty-two registered attendees so far.\n[speaker2 · UK] That immediately rules out the smallest room. Remember, our overseas distributors can’t fly in this year, so we definitely need built-in livestreaming equipment.\n[speaker1 · US] Good point. And we don’t need simultaneous interpretation because every session will be held in English, so there’s no reason to pay over a thousand dollars a day.\n[speaker2 · UK] Perfect—that makes our choice obvious. Let’s email the venue coordinator right now before another company grabs that date.\n[speaker1 · US] I’ll send the deposit form today and ask if they can set up the chairs in classroom style instead of round tables.\nNumber 62. Look at the graphic. Which conference room do the speakers decide to book?\nNumber 63. Why do the speakers require livestreaming equipment?\nNumber 64. What extra request will the man include when contacting the venue?"
+    },
+    {
+      "qStart": 65,
+      "qEnd": 67,
+      "part": "Part 3",
+      "startSec": 1925,
+      "endSec": 2021,
+      "text": "Questions 65 through 67 refer to the following conversation and chart.\n[speaker1 · AU] Victor, looking at our annual maintenance breakdown, planned servicing stayed fairly predictable all year, yet one quarter’s emergency repair bill more than doubled the other quarters.\n[speaker2 · CA] Right—that huge spike happened when two cooling compressors overheated during the July heat wave. We had to fly in replacement valves overnight.\n[speaker1 · AU] That explains why we blew past our annual repair budget. How can we keep those emergency charges down this coming summer?\n[speaker2 · CA] I recommend installing real-time temperature sensors on all six compressors in May and stocking spare valves locally instead of paying express air-freight rates.\n[speaker1 · AU] Smart move. Put together a cost estimate for the sensors and spare parts before Friday’s operations review.\nNumber 65. Look at the graphic. Which quarter are the speakers mainly analyzing?\nNumber 66. What caused the unexpected jump in repair expenses?\nNumber 67. What does the man propose to prevent similar costs next summer?"
+    },
+    {
+      "qStart": 68,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 2021,
+      "endSec": 2113,
+      "text": "Questions 68 through 70 refer to the following conversation and warehouse map.\n[speaker1 · UK] Natalie, we need to reroute this afternoon’s freight vans. Maintenance just closed the East Gate for asphalt patching until six P.M.\n[speaker2 · US] Oh no—that blocks direct exit for all the refrigerators and washing machines scheduled to leave Docks Four through Six.\n[speaker1 · UK] Right. Since the cold-chain trucks have already cleared out for the day, I’m temporarily reassigning those appliance vans to exit via the North Gate instead.\n[speaker2 · US] Good call—just make sure drivers stop at the central weighbridge first because those oversized loads still require weight certificates before hitting the highway.\n[speaker1 · UK] Will do. I’ll radio the dock supervisors now and send an updated route pin to the drivers’ tablets.\nNumber 68. Look at the graphic. Which warehouse zone is directly affected by the gate closure?\nNumber 69. Why are drivers instructed to stop at the central weighbridge?\nNumber 70. How will the man communicate the new route to the drivers?"
+    },
+    {
+      "qStart": 71,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2113,
+      "endSec": 2129,
+      "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
+    },
+    {
+      "qStart": 71,
+      "qEnd": 73,
+      "part": "Part 4",
+      "startSec": 2129,
+      "endSec": 2213,
+      "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · US] Hello Ms. Morales, this is Derek Hollis calling from ShieldGuard Commercial Insurance. I’m following up to confirm that your updated warehouse liability policy for the Riverdale depot has been underwritten and goes into effect at midnight on November first. Because your facility recently upgraded its automated sprinkler network, our underwriters applied a twelve percent safety discount to your annual premium. Before I release the finalized certificate of coverage to your landlord, we just need your digital signature on the flood-rider addendum I emailed earlier today. Please call me back at extension four-one-two if you have any questions.\nNumber 71. What is the main purpose of Derek Hollis’s message?\nNumber 72. Why did Riverdale depot qualify for a lower insurance premium?\nNumber 73. What must Ms. Morales do before the certificate of coverage is sent to her landlord?"
+    },
+    {
+      "qStart": 74,
+      "qEnd": 76,
+      "part": "Part 4",
+      "startSec": 2213,
+      "endSec": 2301,
+      "text": "Questions 74 through 76 refer to the following announcement.\n[speaker1 · UK] Good morning, everyone. This is a quick security update from the Information Technology division. Starting next Monday, all staff logging into company email or our cloud workspace remotely will be required to use our new authenticator app for two-factor verification. We are retiring text-message login codes because mobile carriers experienced several phishing disruptions across our industry last quarter. Setup takes less than three minutes—simply scan the QR code linked in the intranet banner before Friday at five P.M. If you do not carry a corporate smartphone, stop by the IT help desk on the second floor to pick up a pocket hardware token at no cost.\nNumber 74. What change will take effect next Monday?\nNumber 75. Why is the company phasing out text-message login codes?\nNumber 76. What should employees without a corporate smartphone do?"
+    },
+    {
+      "qStart": 77,
+      "qEnd": 79,
+      "part": "Part 4",
+      "startSec": 2301,
+      "endSec": 2386,
+      "text": "Questions 77 through 79 refer to the following radio advertisement.\n[speaker1 · AU] Is your growing business spending too much time maintaining noisy in-house servers? Switch to StratosCloud Hosting, built specifically for small and medium-sized enterprises. Unlike rigid enterprise providers that lock you into fixed annual capacity, StratosCloud lets you scale processing power up during busy retail seasons and dial it right back down afterward—so you only pay for what you actually use. Every plan includes automated nightly backups and live engineer support around the clock. Visit stratoscloud.com before the end of June and enter promo code LAUNCH30 to enjoy complimentary data migration plus thirty days of hosting free.\nNumber 77. Who is the advertised service primarily designed for?\nNumber 78. What advantage does StratosCloud claim over traditional enterprise providers?\nNumber 79. What bonus do listeners receive by using promo code LAUNCH30 before June ends?"
+    },
+    {
+      "qStart": 80,
+      "qEnd": 82,
+      "part": "Part 4",
+      "startSec": 2386,
+      "endSec": 2475,
+      "text": "Questions 80 through 82 refer to the following introduction.\n[speaker1 · CA] Good afternoon, everyone, and welcome back to the Sustainable Supply Chain Forum. Our next speaker needs little introduction to anyone working in maritime logistics. Over the past fifteen years, Dr. Henrik Lindqvist has advised major European shipping lines on transitioning from heavy marine fuel to green methanol propulsion. In fact, his landmark study on port electrification cut carbon emissions by twenty-eight percent across three Baltic terminals. As you can imagine, our registration list filled up weeks ago! Today, Dr. Lindqvist will share practical lessons from those port retrofits, followed by an open question-and-answer session. Please join me in welcoming him to the podium.\nNumber 80. What is Dr. Henrik Lindqvist’s main area of expertise?\nNumber 81. Why does the speaker say, \"our registration list filled up weeks ago\"?\nNumber 82. What will take place immediately after Dr. Lindqvist’s talk?"
+    },
+    {
+      "qStart": 83,
+      "qEnd": 85,
+      "part": "Part 4",
+      "startSec": 2475,
+      "endSec": 2561,
+      "text": "Questions 83 through 85 refer to the following tour guide speech.\n[speaker1 · US] Welcome to HelioCore Solar’s flagship assembly plant! I’m Marcus, and I’ll be guiding you along our elevated observation walkway for the next forty minutes. Below us on Line One, robotic arms are soldering ultra-thin silicon wafers into weatherproof glass modules—producing nearly four hundred finished panels every hour. Before we step past these double doors into the laminating hall, please secure the audio headset around your neck and switch it to channel three, since the sealing ovens generate considerable background hum. Please also keep photography off inside the clean-room zone to protect our proprietary cell designs. Afterward, you’re welcome to inspect a full-scale rooftop array in our outdoor courtyard.\nNumber 83. Where will the visitors view the assembly process from?\nNumber 84. Why are visitors instructed not to take photographs in the clean-room zone?\nNumber 85. What can visitors look at after completing the indoor tour?"
+    },
+    {
+      "qStart": 86,
+      "qEnd": 88,
+      "part": "Part 4",
+      "startSec": 2561,
+      "endSec": 2653,
+      "text": "Questions 86 through 88 refer to the following airport announcement.\n[speaker1 · UK] Attention passengers traveling on Atlantic Air Flight four-zero-eight to Dublin. Due to a delayed inbound aircraft currently occupying Gate B14, our departure has been reassigned to Gate C22 in the East Concourse. Boarding will now begin at four-thirty P.M., twenty minutes later than originally printed on your boarding passes. Because Concourse C is a brisk eight-minute walk from this terminal, we encourage travelers to move across the skybridge promptly. As a gesture of apology for the gate change, all ticketed passengers on Flight four-zero-eight are invited to enjoy complimentary espresso and pastries at the Emerald Lounge next to Gate C20 simply by scanning their boarding pass at the entrance.\nNumber 86. Why has Flight 408 been moved to a different departure gate?\nNumber 87. What time was boarding originally scheduled to begin?\nNumber 88. How can passengers on Flight 408 access the complimentary refreshments?"
+    },
+    {
+      "qStart": 89,
+      "qEnd": 91,
+      "part": "Part 4",
+      "startSec": 2653,
+      "endSec": 2738,
+      "text": "Questions 89 through 91 refer to the following business report.\n[speaker1 · CA] This is Haruto Nakamura with your Monday morning corporate briefing. Following six months of regulatory review, MapleLeaf Grocers and HarborFresh Markets have officially completed their merger, forming a combined network of one hundred and forty neighborhood supermarkets across eastern Canada. Analysts note that combining both companies’ refrigerated trucking fleets will cut regional delivery costs by roughly nine percent starting next quarter. Now, whenever two retail chains combine, people naturally worry about store closures—however, executives pledged this morning that zero storefront locations will shut down and all store-level contracts will remain intact. Full integration of the two loyalty apps is slated for early spring.\nNumber 89. What financial benefit do analysts expect from the merger next quarter?\nNumber 90. Why does the speaker say, \"people naturally worry about store closures\"?\nNumber 91. What is scheduled to happen in early spring?"
+    },
+    {
+      "qStart": 92,
+      "qEnd": 94,
+      "part": "Part 4",
+      "startSec": 2738,
+      "endSec": 2831,
+      "text": "Questions 92 through 94 refer to the following training session excerpt.\n[speaker1 · AU] Welcome to module three of your client-relations onboarding. Today we’re covering how to handle escalated complaints from our Premier-tier corporate subscribers. Whenever a Premier client calls in frustrated about a service outage or billing discrepancy, your first rule is to take single-point ownership—never bounce them across multiple extensions. Listen without interrupting, log a priority ticket tagged in red, and provide a concrete follow-up timestamp within fifteen minutes. Remember that representatives are authorized to grant up to one hundred and fifty dollars in instant account credit without waiting for supervisor approval. Now let’s pair up and practice a live role-play scenario from page twelve of your handbook.\nNumber 92. What is the main guideline emphasized for handling frustrated Premier clients?\nNumber 93. What are representatives permitted to offer without a supervisor’s approval?\nNumber 94. What will the trainees do next?"
+    },
+    {
+      "qStart": 95,
+      "qEnd": 97,
+      "part": "Part 4",
+      "startSec": 2831,
+      "endSec": 2921,
+      "text": "Questions 95 through 97 refer to the following presentation and warranty chart.\n[speaker1 · US] Thank you for inviting MedCore Diagnostics to present our service warranties for your hospital’s new ultrasound fleet. Since your outpatient imaging center handles scheduled checkups rather than trauma emergencies, you don’t really need to spend over five thousand dollars on a dedicated on-site backup unit. However, your director emphasized that any machine downtime exceeding half a day would force you to cancel dozens of appointments, so you definitely require guaranteed same-day loaner coverage while repairs are under way. That option also includes quarterly probe calibration at no additional charge. If your procurement committee approves the contract by Friday, we’ll waive the initial onboarding inspection fee for all eight ultrasound units.\nNumber 95. Look at the graphic. Which warranty plan does the speaker recommend for the imaging center?\nNumber 96. What additional service is included free of charge in the recommended plan?\nNumber 97. What incentive is offered if the contract is approved by Friday?"
+    },
+    {
+      "qStart": 98,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2921,
+      "endSec": 3025,
+      "text": "Questions 98 through 100 refer to the following announcement and maintenance schedule.\n[speaker1 · UK] Attention all Northgate Business Park tenants. This Saturday, the municipal electric utility will replace the main high-voltage transformer serving our campus, requiring staggered power shutdowns across all four buildings. Please check the posted schedule carefully for your wing. Note that researchers in the laboratory building do not need to relocate temperature-sensitive specimens, as our diesel generators will maintain full uninterrupted power to refrigeration units and server racks throughout that window. However, staff working in the building with the afternoon shutdown starting right after noon should save all files and shut down editing workstations by twelve-fifteen, because only emergency corridor lighting will remain active there. Any tenant needing temporary desk space during an outage may use the lounge in Building A after nine-thirty A.M.\nNumber 98. Why will power be shut off across the business park on Saturday?\nNumber 99. Look at the graphic. Which building’s staff are advised to power down workstations by 12:15 P.M.?\nNumber 100. Where can tenants work temporarily if their building loses power after 9:30 A.M.?"
+    },
+    {
+      "qStart": 100,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 3025,
+      "endSec": 3033,
+      "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
+    }
+  ]
+}

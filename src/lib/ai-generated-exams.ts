@@ -23,7 +23,9 @@ import {
   TOEIC_750_T1_RC_WARMUP,
   TOEIC_850_T1_LC_WARMUP,
   TOEIC_850_T1_RC_WARMUP,
+  type ExamWarmupBundle,
 } from './exam-warmup-data.ts';
+import { GENERATED_EXAM_REGISTRY } from './generated-exams-registry.ts';
 
 export { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP, type AiExamLevelMeta };
 
@@ -235,9 +237,10 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     coverImageUrl: '/exam-covers/toeic-ai-850-t1.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
   },
+  ...GENERATED_EXAM_REGISTRY.specs,
 ];
 
-const WARMUP_BY_EXAM_ID = {
+const WARMUP_BY_EXAM_ID: Record<string, ExamWarmupBundle> = {
   'toeic-ai-450-t1-lc': TOEIC_450_T1_LC_WARMUP,
   'toeic-ai-450-t1-rc': TOEIC_450_T1_RC_WARMUP,
   'toeic-ai-600-t1-lc': TOEIC_600_T1_LC_WARMUP,
@@ -248,7 +251,8 @@ const WARMUP_BY_EXAM_ID = {
   'toeic-ai-750-t1-rc': TOEIC_750_T1_RC_WARMUP,
   'toeic-ai-850-t1-lc': TOEIC_850_T1_LC_WARMUP,
   'toeic-ai-850-t1-rc': TOEIC_850_T1_RC_WARMUP,
-} as const;
+  ...GENERATED_EXAM_REGISTRY.warmups,
+};
 
 export function buildAiExamQuestions(
   examId: string,

@@ -1,0 +1,478 @@
+{
+  "examId": "toeic-ai-450-t2-lc",
+  "totalDurationSec": 2703,
+  "segments": [
+    {
+      "qStart": 1,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 0,
+      "endSec": 22,
+      "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
+    },
+    {
+      "qStart": 1,
+      "qEnd": 1,
+      "part": "Part 1",
+      "startSec": 22,
+      "endSec": 51,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) A man is closing a window curtain.\n[speaker1 · US] (B) A man is typing on a laptop at a wooden table.\n[speaker1 · US] (C) A man is talking on a mobile phone.\n[speaker1 · US] (D) A man is watering a potted plant."
+    },
+    {
+      "qStart": 2,
+      "qEnd": 2,
+      "part": "Part 1",
+      "startSec": 51,
+      "endSec": 81,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) A chef is chopping vegetables on a cutting board.\n[speaker1 · UK] (B) Some knives are being washed in a sink.\n[speaker1 · UK] (C) Food is cooking inside a frying pan.\n[speaker1 · UK] (D) A cutting board and a frying pan have been placed on a wooden table."
+    },
+    {
+      "qStart": 3,
+      "qEnd": 3,
+      "part": "Part 1",
+      "startSec": 81,
+      "endSec": 112,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A pen is resting on an open notebook beside a laptop.\n[speaker1 · AU] (B) A woman is writing notes in a notebook.\n[speaker1 · AU] (C) A laptop computer has been closed on a desk.\n[speaker1 · AU] (D) A photographer is holding a camera."
+    },
+    {
+      "qStart": 4,
+      "qEnd": 4,
+      "part": "Part 1",
+      "startSec": 112,
+      "endSec": 142,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A worker is wiping down a metal counter.\n[speaker1 · CA] (B) A customer is paying at a cash register.\n[speaker1 · CA] (C) A worker is serving noodles into a plastic container.\n[speaker1 · CA] (D) A worker is stacking empty trays on a shelf."
+    },
+    {
+      "qStart": 5,
+      "qEnd": 5,
+      "part": "Part 1",
+      "startSec": 142,
+      "endSec": 172,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) A cup is being filled from a coffee pot.\n[speaker1 · US] (B) Several empty cups are lined up on a tray.\n[speaker1 · US] (C) Someone is stirring a drink with a metal spoon.\n[speaker1 · US] (D) A person wearing gloves is holding a white cup."
+    },
+    {
+      "qStart": 6,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 172,
+      "endSec": 203,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) Some shoppers are weighing apples at a market.\n[speaker1 · UK] (B) A farmer is loading pumpkins into a truck.\n[speaker1 · UK] (C) Fresh apples and pumpkins are displayed outdoors.\n[speaker1 · UK] (D) People are sitting at outdoor picnic tables."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 203,
+      "endSec": 221,
+      "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 7,
+      "part": "Part 2",
+      "startSec": 221,
+      "endSec": 243,
+      "text": "Number 7.\n[speaker1 · US] Who is managing the front desk this morning?\n[speaker2 · UK] (A) Sarah is covering that shift.\n[speaker2 · UK] (B) At eight o'clock sharp.\n[speaker2 · UK] (C) On the second floor."
+    },
+    {
+      "qStart": 8,
+      "qEnd": 8,
+      "part": "Part 2",
+      "startSec": 243,
+      "endSec": 267,
+      "text": "Number 8.\n[speaker1 · UK] Where can I buy stamps for these letters?\n[speaker2 · AU] (A) Yes, I sent the letter yesterday.\n[speaker2 · AU] (B) At the post office across the street.\n[speaker2 · AU] (C) Five dollars for a book of stamps."
+    },
+    {
+      "qStart": 9,
+      "qEnd": 9,
+      "part": "Part 2",
+      "startSec": 267,
+      "endSec": 290,
+      "text": "Number 9.\n[speaker1 · AU] When does the gym open on Sundays?\n[speaker2 · CA] (A) Near the subway station.\n[speaker2 · CA] (B) By taking the number four bus.\n[speaker2 · CA] (C) It opens at seven in the morning."
+    },
+    {
+      "qStart": 10,
+      "qEnd": 10,
+      "part": "Part 2",
+      "startSec": 290,
+      "endSec": 313,
+      "text": "Number 10.\n[speaker1 · CA] How much does a one-night stay cost here?\n[speaker2 · US] (A) Ninety-five dollars, including breakfast.\n[speaker2 · US] (B) For two nights next week.\n[speaker2 · US] (C) In room three-zero-four."
+    },
+    {
+      "qStart": 11,
+      "qEnd": 11,
+      "part": "Part 2",
+      "startSec": 313,
+      "endSec": 337,
+      "text": "Number 11.\n[speaker1 · US] What kind of bread did you order from the bakery?\n[speaker2 · UK] (A) At ten-thirty this morning.\n[speaker2 · UK] (B) Behind the coffee shop.\n[speaker2 · UK] (C) Two loaves of whole wheat bread."
+    },
+    {
+      "qStart": 12,
+      "qEnd": 12,
+      "part": "Part 2",
+      "startSec": 337,
+      "endSec": 361,
+      "text": "Number 12.\n[speaker1 · UK] Why was the delivery truck late today?\n[speaker2 · US] (A) The driver's name is Paul.\n[speaker2 · US] (B) Because there was heavy traffic on Main Street.\n[speaker2 · US] (C) Yes, the boxes are in the back."
+    },
+    {
+      "qStart": 13,
+      "qEnd": 13,
+      "part": "Part 2",
+      "startSec": 361,
+      "endSec": 383,
+      "text": "Number 13.\n[speaker1 · AU] Would you like your coffee hot or iced?\n[speaker2 · CA] (A) Iced, please, with a little milk.\n[speaker2 · CA] (B) Yes, I like that cafe.\n[speaker2 · CA] (C) Around noon is fine."
+    },
+    {
+      "qStart": 14,
+      "qEnd": 14,
+      "part": "Part 2",
+      "startSec": 383,
+      "endSec": 406,
+      "text": "Number 14.\n[speaker1 · CA] Did the plumber fix the kitchen sink yet?\n[speaker2 · US] (A) In the basement closet.\n[speaker2 · US] (B) Yes, he finished about an hour ago.\n[speaker2 · US] (C) A new silver faucet."
+    },
+    {
+      "qStart": 15,
+      "qEnd": 15,
+      "part": "Part 2",
+      "startSec": 406,
+      "endSec": 428,
+      "text": "Number 15.\n[speaker1 · US] How do you get to the office every day?\n[speaker2 · AU] (A) Usually at nine A.M.\n[speaker2 · AU] (B) It is a very bright office.\n[speaker2 · AU] (C) I ride the commuter train."
+    },
+    {
+      "qStart": 16,
+      "qEnd": 16,
+      "part": "Part 2",
+      "startSec": 428,
+      "endSec": 452,
+      "text": "Number 16.\n[speaker1 · UK] Who ordered these extra printer cartridges?\n[speaker2 · CA] (A) They are next to the copy machine.\n[speaker2 · CA] (B) Mr. Patel from the accounting team.\n[speaker2 · CA] (C) No, the printer is working fine."
+    },
+    {
+      "qStart": 17,
+      "qEnd": 17,
+      "part": "Part 2",
+      "startSec": 452,
+      "endSec": 474,
+      "text": "Number 17.\n[speaker1 · AU] When is your dentist appointment scheduled?\n[speaker2 · US] (A) This Thursday at two-thirty.\n[speaker2 · US] (B) Dr. Miller is very kind.\n[speaker2 · US] (C) On Oak Avenue."
+    },
+    {
+      "qStart": 18,
+      "qEnd": 18,
+      "part": "Part 2",
+      "startSec": 474,
+      "endSec": 498,
+      "text": "Number 18.\n[speaker1 · CA] Where should I put these returned packages?\n[speaker2 · UK] (A) Return it within thirty days.\n[speaker2 · UK] (B) Because the box was damaged.\n[speaker2 · UK] (C) Leave them on the shelf by the back door."
+    },
+    {
+      "qStart": 19,
+      "qEnd": 19,
+      "part": "Part 2",
+      "startSec": 498,
+      "endSec": 523,
+      "text": "Number 19.\n[speaker1 · US] Should we meet in the cafe or in Conference Room B?\n[speaker2 · AU] (A) About twenty minutes long.\n[speaker2 · AU] (B) Let's use Conference Room B so it's quieter.\n[speaker2 · AU] (C) Yes, I met him last Tuesday."
+    },
+    {
+      "qStart": 20,
+      "qEnd": 20,
+      "part": "Part 2",
+      "startSec": 523,
+      "endSec": 548,
+      "text": "Number 20.\n[speaker1 · UK] Can I pay for my groceries with a credit card?\n[speaker2 · US] (A) Of course, just tap your card on the screen.\n[speaker2 · US] (B) The apples are three dollars a bag.\n[speaker2 · US] (C) No, I already bought groceries."
+    },
+    {
+      "qStart": 21,
+      "qEnd": 21,
+      "part": "Part 2",
+      "startSec": 548,
+      "endSec": 574,
+      "text": "Number 21.\n[speaker1 · AU] The new bakery closes at six P.M., doesn't it?\n[speaker2 · UK] (A) A dozen chocolate muffins.\n[speaker2 · UK] (B) Next to the flower shop.\n[speaker2 · UK] (C) Yes, except on Saturdays when it stays open until eight."
+    },
+    {
+      "qStart": 22,
+      "qEnd": 22,
+      "part": "Part 2",
+      "startSec": 574,
+      "endSec": 597,
+      "text": "Number 22.\n[speaker1 · CA] How long does express shipping take to Chicago?\n[speaker2 · AU] (A) About four kilograms.\n[speaker2 · AU] (B) It usually takes two business days.\n[speaker2 · AU] (C) At the downtown shipping center."
+    },
+    {
+      "qStart": 23,
+      "qEnd": 23,
+      "part": "Part 2",
+      "startSec": 597,
+      "endSec": 621,
+      "text": "Number 23.\n[speaker1 · US] When will the repair shop call about my washing machine?\n[speaker2 · CA] (A) I haven't heard from them yet.\n[speaker2 · CA] (B) It washes clothes very quickly.\n[speaker2 · CA] (C) Near the hardware store."
+    },
+    {
+      "qStart": 24,
+      "qEnd": 24,
+      "part": "Part 2",
+      "startSec": 621,
+      "endSec": 645,
+      "text": "Number 24.\n[speaker1 · UK] Didn't you book a table at the Italian restaurant?\n[speaker2 · US] (A) The pasta tastes wonderful.\n[speaker2 · US] (B) Yes, the table is made of wood.\n[speaker2 · US] (C) Actually, Tom said he would call them."
+    },
+    {
+      "qStart": 25,
+      "qEnd": 25,
+      "part": "Part 2",
+      "startSec": 645,
+      "endSec": 669,
+      "text": "Number 25.\n[speaker1 · AU] Where did you leave the keys to the supply closet?\n[speaker2 · UK] (A) We need more blue pens.\n[speaker2 · UK] (B) Ask Hannah at the reception desk.\n[speaker2 · UK] (C) The closet is on the left."
+    },
+    {
+      "qStart": 26,
+      "qEnd": 26,
+      "part": "Part 2",
+      "startSec": 669,
+      "endSec": 692,
+      "text": "Number 26.\n[speaker1 · CA] I can't find the receipt for this winter coat.\n[speaker2 · US] (A) We can look up your order with your phone number.\n[speaker2 · US] (B) The weather is cold outside.\n[speaker2 · US] (C) Yes, the coat fits nicely."
+    },
+    {
+      "qStart": 27,
+      "qEnd": 27,
+      "part": "Part 2",
+      "startSec": 692,
+      "endSec": 716,
+      "text": "Number 27.\n[speaker1 · US] You finished the monthly sales report, didn't you?\n[speaker2 · AU] (A) Sales went up last summer.\n[speaker2 · AU] (B) I still need to check the final numbers.\n[speaker2 · AU] (C) On the manager's desk."
+    },
+    {
+      "qStart": 28,
+      "qEnd": 28,
+      "part": "Part 2",
+      "startSec": 716,
+      "endSec": 741,
+      "text": "Number 28.\n[speaker1 · UK] Is there a pharmacy open late near the hotel?\n[speaker2 · CA] (A) My room is on the fifth floor.\n[speaker2 · CA] (B) For three nights starting Friday.\n[speaker2 · CA] (C) Let me check the neighborhood map for you."
+    },
+    {
+      "qStart": 29,
+      "qEnd": 29,
+      "part": "Part 2",
+      "startSec": 741,
+      "endSec": 764,
+      "text": "Number 29.\n[speaker1 · AU] Isn't the yoga class starting in ten minutes?\n[speaker2 · US] (A) It was moved to seven o'clock tonight.\n[speaker2 · US] (B) Yes, I bought a new yoga mat.\n[speaker2 · US] (C) Ten dollars per class."
+    },
+    {
+      "qStart": 30,
+      "qEnd": 30,
+      "part": "Part 2",
+      "startSec": 764,
+      "endSec": 788,
+      "text": "Number 30.\n[speaker1 · CA] Who is going to pick up the client from the airport?\n[speaker2 · UK] (A) The flight lands at Terminal Two.\n[speaker2 · UK] (B) By taxi or shuttle bus.\n[speaker2 · UK] (C) Check the driver schedule on the wall."
+    },
+    {
+      "qStart": 31,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 788,
+      "endSec": 812,
+      "text": "Number 31.\n[speaker1 · US] The air conditioner in the meeting room feels very warm.\n[speaker2 · AU] (A) The meeting starts at ten.\n[speaker2 · AU] (B) I'll call building maintenance right away.\n[speaker2 · AU] (C) Yes, I wore a warm sweater."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 812,
+      "endSec": 829,
+      "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 34,
+      "part": "Part 3",
+      "startSec": 829,
+      "endSec": 907,
+      "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Good morning. I would like to mail this box to my sister in Canada.\n[speaker2 · UK] Sure, please place it on the scale. Standard shipping takes seven days and costs eighteen dollars. Express mail takes three days for thirty-two dollars.\n[speaker1 · US] Her birthday is this Friday, so I need it to arrive quickly. Let's go with express mail, please.\n[speaker2 · UK] No problem. Please fill out this short customs form with your name, her address, and what is inside the box.\nNumber 32. Where does the conversation most likely take place?\nNumber 33. Why does the woman choose express mail?\nNumber 34. What does the man ask the woman to do?"
+    },
+    {
+      "qStart": 35,
+      "qEnd": 37,
+      "part": "Part 3",
+      "startSec": 907,
+      "endSec": 984,
+      "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Hello, CoolAir Home Repair? My living room air conditioner is blowing warm air and making a loud noise.\n[speaker2 · CA] I am sorry to hear that. A technician can visit your home tomorrow at nine A.M. or two P.M.\n[speaker1 · AU] I have an important office meeting in the morning, so two P.M. works much better for me.\n[speaker2 · CA] Great, I have booked you for two P.M. tomorrow. I will send you a text message with the booking details and our forty-dollar inspection fee.\nNumber 35. Why is the man calling CoolAir Home Repair?\nNumber 36. When will the technician arrive at the man's home?\nNumber 37. What will the woman send to the man?"
+    },
+    {
+      "qStart": 38,
+      "qEnd": 40,
+      "part": "Part 3",
+      "startSec": 984,
+      "endSec": 1065,
+      "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Hi, I'd like to order a strawberry cake for my coworker's birthday party. There will be about fifteen people in our office.\n[speaker2 · US] For fifteen people, I recommend our large cake. It costs forty-five dollars. Would you like us to write a short message on top for free?\n[speaker1 · UK] Yes, please! Please write \"Happy Birthday, Linda\" in dark chocolate.\n[speaker2 · US] Got it. And when would you like to pick up the cake?\n[speaker1 · UK] I'll come by on Thursday afternoon around three o'clock.\nNumber 38. Why is the woman ordering a cake?\nNumber 39. What service is offered at no extra cost?\nNumber 40. When will the woman pick up the cake?"
+    },
+    {
+      "qStart": 41,
+      "qEnd": 43,
+      "part": "Part 3",
+      "startSec": 1065,
+      "endSec": 1148,
+      "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · CA] Hello, I just moved to this neighborhood and I want to join your fitness center.\n[speaker2 · AU] Welcome! We have two monthly plans. Our Basic plan is thirty-five dollars and covers all exercise machines. Our Full plan is fifty dollars and includes the swimming pool and group classes.\n[speaker1 · CA] I swim almost every morning before work.\n[speaker2 · AU] Then the Full plan is definitely right for you. Here is the sign-up form, and every new member also gets one free session with a personal trainer.\nNumber 41. Why is the man visiting the fitness center?\nNumber 42. What does the man mean when he says, \"I swim almost every morning before work\"?\nNumber 43. What bonus do all new members receive?"
+    },
+    {
+      "qStart": 44,
+      "qEnd": 46,
+      "part": "Part 3",
+      "startSec": 1148,
+      "endSec": 1228,
+      "text": "Questions 44 through 46 refer to the following conversation with three speakers.\n[speaker1 · US] Clara and Ben, let's finalize the plan for Friday's welcome lunch for our three new employees.\n[speaker2 · UK] I already ordered sandwiches, fruit, and salads from Green Bowl Cafe. They will deliver the food at eleven-thirty.\n[speaker3 · AU] Sounds great. By the way, I tested the projector in the big meeting room this morning, and the picture looked very dim. I'll borrow a backup projector from the IT department.\n[speaker1 · US] Thanks, Ben. While you handle the projector, I'll print the name tags and arrange the chairs in the meeting room.\nNumber 44. What event are the speakers preparing for?\nNumber 45. What problem does Ben mention?\nNumber 46. What will the first man do to help?"
+    },
+    {
+      "qStart": 47,
+      "qEnd": 49,
+      "part": "Part 3",
+      "startSec": 1228,
+      "endSec": 1308,
+      "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · US] Good afternoon. I have a weekend reservation under the name Rachel Kim.\n[speaker2 · CA] Welcome to Bayside Hotel, Ms. Kim. Here is your key card for room four-zero-eight. Complimentary breakfast is served in the lobby dining area from six-thirty to nine-thirty A.M.\n[speaker1 · US] Thank you. Could you recommend a good seafood restaurant nearby for dinner tonight?\n[speaker2 · CA] Harbor Grill is just two blocks away and has fresh fish every evening. It gets busy on weekends, so I can call and reserve a table for you if you like.\nNumber 47. What is included with Ms. Kim's hotel stay?\nNumber 48. What does Ms. Kim ask the man about?\nNumber 49. What does the man offer to do for Ms. Kim?"
+    },
+    {
+      "qStart": 50,
+      "qEnd": 52,
+      "part": "Part 3",
+      "startSec": 1308,
+      "endSec": 1389,
+      "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · UK] Hello, customer service? I ordered a pair of blue running shoes online in size nine, but the box that arrived today has size eight inside.\n[speaker2 · US] I'm very sorry about that mistake, sir. Let me check our warehouse stock right now. Good news—we still have size nine available.\n[speaker1 · UK] That's a relief. Do I have to pay for shipping again?\n[speaker2 · US] Not at all. I'll send out the correct pair today at no charge, and I'll e-mail you a free return label so you can drop the wrong pair off at any post office.\nNumber 50. What problem does the man report?\nNumber 51. What does the woman say about the size-nine shoes?\nNumber 52. How will the man receive the return label?"
+    },
+    {
+      "qStart": 53,
+      "qEnd": 55,
+      "part": "Part 3",
+      "startSec": 1389,
+      "endSec": 1469,
+      "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · AU] Hello, Olive Garden Bistro? I booked a table for six people this Saturday at seven P.M., but four relatives are visiting from out of town. Can we change it to ten people?\n[speaker2 · UK] Let me check our seating chart. Our main dining room is completely full for large groups, but our private room beside the garden is open at seven.\n[speaker1 · AU] That sounds even better for a family dinner! Also, is there parking available nearby?\n[speaker2 · UK] Yes, we have a free parking lot right behind the restaurant for all dinner guests.\nNumber 53. Why is the man calling the restaurant?\nNumber 54. Where will the man's family sit on Saturday?\nNumber 55. What does the woman tell the man about parking?"
+    },
+    {
+      "qStart": 56,
+      "qEnd": 58,
+      "part": "Part 3",
+      "startSec": 1469,
+      "endSec": 1546,
+      "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · US] Hannah, are you ready for our meeting with the GreenLeaf clients on Wednesday morning at ten?\n[speaker2 · CA] Oh, wait—my train from Boston doesn't arrive until ten-thirty.\n[speaker1 · US] Good thing I checked! How about moving the meeting to one P.M. after lunch?\n[speaker2 · CA] One P.M. works perfectly for me. That gives me plenty of time to review my slides.\n[speaker1 · US] All right, I'll send an e-mail to the GreenLeaf team right now to confirm the new time.\nNumber 56. What are the speakers mainly discussing?\nNumber 57. What does the woman imply when she says, \"my train from Boston doesn't arrive until ten-thirty\"?\nNumber 58. What will the man do next?"
+    },
+    {
+      "qStart": 59,
+      "qEnd": 61,
+      "part": "Part 3",
+      "startSec": 1546,
+      "endSec": 1633,
+      "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · AU] Hello, I reserved a compact car for three days under the name Laura Chen. I'm driving to the coast for the weekend.\n[speaker2 · US] Welcome, Ms. Chen. Because it is a busy holiday weekend, we just ran out of compact cars. However, I can upgrade you to a larger SUV at no extra cost.\n[speaker1 · AU] Oh, that's wonderful—I have a lot of beach bags anyway! Also, could I add a GPS navigation device to my rental?\n[speaker2 · US] Certainly. A GPS unit is eight dollars per day. Just sign here, and I'll hand you the keys.\nNumber 59. Where does the conversation most likely take place?\nNumber 60. Why does the man offer Ms. Chen an SUV?\nNumber 61. What extra item does Ms. Chen decide to pay for?"
+    },
+    {
+      "qStart": 62,
+      "qEnd": 64,
+      "part": "Part 3",
+      "startSec": 1633,
+      "endSec": 1709,
+      "text": "Questions 62 through 64 refer to the following conversation.\n[speaker1 · CA] Hello, ClearView Eye Clinic? My eyes feel tired when I read, so I'd like to schedule an eye exam for new glasses.\n[speaker2 · UK] Certainly. Dr. Lee has an open slot this Tuesday afternoon at three-fifteen. Does that time work for you?\n[speaker1 · CA] Tuesday at three-fifteen is great. Is there anything I need to bring with me?\n[speaker2 · UK] Yes, please bring your current pair of glasses and your health insurance card so we can update your file.\nNumber 62. Why is the man calling ClearView Eye Clinic?\nNumber 63. When is the man's appointment?\nNumber 64. What is the man reminded to bring to the clinic?"
+    },
+    {
+      "qStart": 65,
+      "qEnd": 67,
+      "part": "Part 3",
+      "startSec": 1709,
+      "endSec": 1793,
+      "text": "Questions 65 through 67 refer to the following conversation and lunch menu.\n[speaker1 · US] Daniel, have you seen this week's lunch specials at Riverside Cafe across the street?\n[speaker2 · AU] Yes, the prices are very reasonable. Which day do you want to go there for lunch?\n[speaker1 · US] Well, we just ate pasta yesterday, and I'm trying to eat more fish instead of chicken or beef this week.\n[speaker2 · AU] Then that makes our choice easy! Let's leave the office early at eleven forty-five so we can get a table before the noon rush.\n[speaker1 · US] Good idea. I'll ask David, the new intern, if he wants to join us.\nNumber 65. Look at the graphic. On which day will the speakers most likely eat at Riverside Cafe?\nNumber 66. Why does the man suggest leaving at 11:45 A.M.?\nNumber 67. Who will the woman invite to join them?"
+    },
+    {
+      "qStart": 68,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 1793,
+      "endSec": 1879,
+      "text": "Questions 68 through 70 refer to the following conversation and floor plan.\n[speaker1 · UK] Excuse me, I'm here for the nine-thirty morning stretching class. Is it in the Yoga Studio as usual?\n[speaker2 · CA] Actually, more than twenty people signed up today, so we moved the class to the larger room right next to the indoor swimming pool.\n[speaker1 · UK] Thanks for letting me know! Do I need to rent a mat?\n[speaker2 · CA] No, exercise mats are already set up inside for free. You just need to bring your own water bottle and a small towel.\n[speaker1 · UK] Great. I'll go store my backpack in the locker room first, and then head straight to class.\nNumber 68. Look at the graphic. In which room will the stretching class be held today?\nNumber 69. What does the woman say the man should bring to the class?\nNumber 70. Where will the man go next?"
+    },
+    {
+      "qStart": 71,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 1879,
+      "endSec": 1895,
+      "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
+    },
+    {
+      "qStart": 71,
+      "qEnd": 73,
+      "part": "Part 4",
+      "startSec": 1895,
+      "endSec": 1975,
+      "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · US] Hello, Mr. Rivera. This is Megan calling from Maple Home Furniture. I am calling to confirm that your new wooden dining table will be delivered this Wednesday morning between nine and eleven o'clock. Because someone must sign for the delivery, please make sure an adult is at home during that time. Also, please clear the front hallway so our drivers can carry the table inside safely. If you need to change the delivery day, please call our office at five-five-five, zero-one-four-eight before five P.M. today.\nNumber 71. What is the main purpose of the message?\nNumber 72. What is Mr. Rivera asked to do before the drivers arrive?\nNumber 73. When should Mr. Rivera call back if he wants to reschedule?"
+    },
+    {
+      "qStart": 74,
+      "qEnd": 76,
+      "part": "Part 4",
+      "startSec": 1975,
+      "endSec": 2052,
+      "text": "Questions 74 through 76 refer to the following announcement.\n[speaker1 · UK] Attention, FreshMart shoppers! Thank you for shopping with us this afternoon. Our in-store bakery has just finished baking fresh butter croissants, and they are twenty percent off for the next hour only. Please visit the bakery counter near aisle six to pick up a warm box while supplies last. On another note, a green umbrella was found in the fresh vegetable section a few minutes ago. If this umbrella belongs to you, please stop by the customer service desk near the main exit to claim it.\nNumber 74. What is being offered at a discount for the next hour?\nNumber 75. Where is the bakery counter located?\nNumber 76. What should the owner of the lost umbrella do?"
+    },
+    {
+      "qStart": 77,
+      "qEnd": 79,
+      "part": "Part 4",
+      "startSec": 2052,
+      "endSec": 2137,
+      "text": "Questions 77 through 79 refer to the following tour guide speech.\n[speaker1 · AU] Welcome, everyone, to Sunnyvale Botanical Garden! My name is Chloe, and I will be your guide this morning. We are about to walk into our famous Orchid Greenhouse, which holds over three hundred types of rare flowers. Please remember that the greenhouse is quite warm and humid, and we kindly ask visitors not to touch any of the plants. After we tour the greenhouse, you will have forty minutes of free time to walk around the lily pond and take photos. Please meet back at the main gate at twelve-fifteen so we can head to the picnic area for lunch together.\nNumber 77. What will the group visit first?\nNumber 78. What are visitors asked NOT to do inside the greenhouse?\nNumber 79. Where should the visitors meet at 12:15 P.M.?"
+    },
+    {
+      "qStart": 80,
+      "qEnd": 82,
+      "part": "Part 4",
+      "startSec": 2137,
+      "endSec": 2215,
+      "text": "Questions 80 through 82 refer to the following course introduction.\n[speaker1 · CA] Good evening, everyone, and welcome to our Beginner Italian Cooking workshop at City Kitchen Studio! I'm Chef Marco, and tonight we are going to make fresh homemade pasta and a simple tomato sauce from scratch. Before we start, please wash your hands at the sinks along the back wall. Don't worry if you didn't bring any cooking gear tonight—we have plenty of aprons and knives right here on the tables. At the end of class, we will sit down together to taste our dishes, and everyone will get a printed recipe card to take home.\nNumber 80. What will the participants learn to make tonight?\nNumber 81. Why does the speaker say, \"we have plenty of aprons and knives right here on the tables\"?\nNumber 82. What will each participant receive at the end of the class?"
+    },
+    {
+      "qStart": 83,
+      "qEnd": 85,
+      "part": "Part 4",
+      "startSec": 2215,
+      "endSec": 2295,
+      "text": "Questions 83 through 85 refer to the following transit announcement.\n[speaker1 · UK] May I have your attention, please? This is a service update for passengers traveling on the eight-fifteen morning train to Lakeside. Due to track signal repairs near the North Bridge, this train is delayed by approximately fifteen minutes. Passengers going to Lakeside should now wait at Platform Four instead of Platform Two. If you are in a hurry, you may show your train ticket to board the express shuttle bus waiting right outside the East Entrance at no extra charge. We apologize for the inconvenience.\nNumber 83. Why is the 8:15 A.M. train to Lakeside delayed?\nNumber 84. Where should Lakeside train passengers wait now?\nNumber 85. What alternative option is offered to passengers in a hurry?"
+    },
+    {
+      "qStart": 86,
+      "qEnd": 88,
+      "part": "Part 4",
+      "startSec": 2295,
+      "endSec": 2374,
+      "text": "Questions 86 through 88 refer to the following office announcement.\n[speaker1 · US] Good afternoon, team. Before we finish today's staff meeting, I have a quick notice from building management. This Friday, a maintenance crew will be repainting the entire third-floor hallway, so the smell of fresh paint may be strong. Employees who normally sit on the third floor are welcome to work from home on Friday, or you can use the quiet reading room on the second floor. Please remember to remove all personal items and boxes from the hallway shelves by five P.M. this Thursday so the painters can start early Friday morning.\nNumber 86. What will happen on the third floor this Friday?\nNumber 87. Where can third-floor employees work on Friday if they come to the office?\nNumber 88. What are employees asked to do by 5:00 P.M. on Thursday?"
+    },
+    {
+      "qStart": 89,
+      "qEnd": 91,
+      "part": "Part 4",
+      "startSec": 2374,
+      "endSec": 2452,
+      "text": "Questions 89 through 91 refer to the following radio advertisement.\n[speaker1 · AU] Tired of spending your whole weekend washing and folding clothes? Try CleanWave Laundry Service! We pick up your dirty laundry right from your front door and deliver it back clean, fresh, and neatly folded within twenty-four hours. Every order is washed with gentle, eco-friendly soap that is completely safe for sensitive skin. Best of all, new customers who download our mobile app this month will receive ten dollars off their first order. CleanWave operates seven days a week, including Sundays, so schedule your first pickup today!\nNumber 89. What service is being advertised?\nNumber 90. What does the speaker say about the soap CleanWave uses?\nNumber 91. How can new customers get a ten-dollar discount?"
+    },
+    {
+      "qStart": 92,
+      "qEnd": 94,
+      "part": "Part 4",
+      "startSec": 2452,
+      "endSec": 2532,
+      "text": "Questions 92 through 94 refer to the following telephone message.\n[speaker1 · CA] Hello, Mr. Garcia. This is Nurse Kelly calling from Westside Health Clinic to remind you about your annual health checkup this Friday at ten A.M. with Dr. Brown. Because Dr. Brown ordered a routine blood test, please do not eat any food for eight hours before your appointment, although drinking plain water is completely fine. Also, since you recently moved to a new home, please arrive fifteen minutes early to fill out an updated address form at the front desk. Call us if you have any questions.\nNumber 92. Who is calling Mr. Garcia?\nNumber 93. What is Mr. Garcia permitted to have during the eight hours before his visit?\nNumber 94. Why should Mr. Garcia arrive fifteen minutes early?"
+    },
+    {
+      "qStart": 95,
+      "qEnd": 97,
+      "part": "Part 4",
+      "startSec": 2532,
+      "endSec": 2614,
+      "text": "Questions 95 through 97 refer to the following announcement and bus schedule.\n[speaker1 · US] Good morning, Grand View Hotel guests. This is a quick update about our morning airport shuttle buses. Most buses are leaving on time from the main entrance as usual. However, please note that the seven-thirty A.M. bus to the international terminal will pick up passengers at the side door today because a large delivery truck is parked at the main entrance. Guests riding that bus should be waiting ten minutes early with their luggage ready. Finally, remember to show your hotel room key card to the driver so you can ride the shuttle for free.\nNumber 95. Look at the graphic. Which bus will pick up passengers at the side door today?\nNumber 96. Why was the pickup location changed?\nNumber 97. What must guests show the driver to ride for free?"
+    },
+    {
+      "qStart": 98,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2614,
+      "endSec": 2696,
+      "text": "Questions 98 through 100 refer to the following recorded message and price chart.\n[speaker1 · UK] Thank you for calling the City History Museum. We are open from Tuesday through Sunday, from nine A.M. to five P.M., and we are closed on Mondays for building maintenance. This week, visitors can enjoy our new railway photography exhibit on the second floor at no extra cost with any admission ticket. If you are visiting with three or four family members, we recommend buying the ticket option that comes with a free audio guide to save money. To book a school group tour for fifteen or more students, please press two now.\nNumber 98. On which day is the museum closed?\nNumber 99. Look at the graphic. How much does the ticket recommended for three or four family members cost?\nNumber 100. What should callers do to book a school group tour?"
+    },
+    {
+      "qStart": 100,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2696,
+      "endSec": 2703,
+      "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
+    }
+  ]
+}
