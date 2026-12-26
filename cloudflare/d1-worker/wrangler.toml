@@ -14,3 +14,7 @@ binding = "DB"
 database_name = "wordnest-db"
 # Replace locally with your real Cloudflare D1 database_id before running `wrangler deploy`
 database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"
+
+# Every 5 minutes: reconcile pending PayOS VietQR orders whose webhook was delayed/dropped
+[triggers]
+crons = ["*/5 * * * *"]

@@ -38,6 +38,9 @@ interface Env {
   SESSION_SECRET?: string;
   SECRETS_ENC_KEY?: string;
   GEMINI_API_KEY?: string;
+  APP_ORIGIN?: string;
+  APP_RECONCILE_URL?: string;
+  CRON_SECRET?: string;
 }
 
 type PlanTier = 'free' | 'self_study' | 'pro' | 'club';
@@ -2553,6 +2556,53 @@ const worker = {
       return jsonResponse(
         { error: err instanceof Error ? err.message : 'Internal D1 Worker error' },
         500
+      );
+    }
+  },
+
+  async scheduled(event: unknown, env: Env): Promise<void> {
+    const rawDirectUrl = String(env.APP_RECONCILE_URL || '').trim();
+    const rawOrigin = String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '');
+    const candidateUrl = rawDirectUrl || (rawOrigin ? `${rawOrigin}/api/billing/reconcile` : '');
+    const cronSecret = String(env.CRON_SECRET || '').trim();
+    if (!candidateUrl || !cronSecret) {
+      return;
+    }
+    let targetUrl: string;
+    try {
+      const parsed = new URL(candidateUrl);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+      targetUrl = parsed.toString();
+    } catch {
+      console.error('[wordnest-d1-api cron] Invalid reconcile URL configured');
+      return;
+    }
+
+    const cronExpr =
+      typeof event === 'object' && event !== null && 'cron' in event
+        ? String((event as { cron?: unknown }).cron || '*/5 * * * *')
+        : '*/5 * * * *';
+
+    try {
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: {
+          'X-WordNest-Cron-Secret': cronSecret,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      });
+      const snippet = (await res.text().catch(() => '')).slice(0, 200);
+      if (!res.ok) {
+        console.error(
+          `[wordnest-d1-api cron:${cronExpr}] PayOS reconcile failed HTTP ${res.status}: ${snippet}`
+        );
+        return;
+      }
+      console.log(`[wordnest-d1-api cron:${cronExpr}] PayOS reconcile OK: ${snippet}`);
+    } catch (err) {
+      console.error(
+        `[wordnest-d1-api cron:${cronExpr}] PayOS reconcile error: ${err instanceof Error ? err.message : String(err)}`
       );
     }
   },

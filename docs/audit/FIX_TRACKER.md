@@ -9,11 +9,11 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (4 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (5 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `4 / 5` |
+| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
@@ -68,7 +68,7 @@
 - **Tiêu chí Verify:** `npm run build:commercial` + grep `ETS TOEIC` / `/api/drive-media` trong `.next/static/chunks/` trả **0 kết quả** + `npm run verify:commercial` PASS.
 
 ### Đợt Fix 5/30 — Đồng Bộ Biến Môi Trường Go-Live, Cron Đối Soát PayOS & Sửa `e2e-verify.mjs` Cho CI
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `288/288` tests PASS, `npm run test:e2e` 9/9 Playwright suites PASS)*
 - **Mã lỗi đóng:** `T10-01`, `T10-03`, `T10-14`
 - **File dự kiến sửa:** `docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md`, `docs/launch-playbook/FOUNDER_LAUNCH_HANDBOOK.md`, `scripts/e2e-verify.mjs`, `cloudflare/d1-worker/wrangler.toml`, `cloudflare/d1-worker/src/index.ts`, `tests/phase30-launch-readiness.test.ts`
 - **Nội dung chính:**
