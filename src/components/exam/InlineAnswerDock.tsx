@@ -79,19 +79,132 @@ export interface InteractiveExamControls {
   onAskTeacherQuestion: (idx: number, q: ExamQuestion) => void;
 }
 
-/**
- * Compact interactive answer controls rendered DIRECTLY inside each question on the Word/LaTeX paper.
- * Tagged with data-wn-ui="true" so DOM text-highlight TreeWalkers skip these buttons cleanly.
- */
-export function InlineQuestionAnswerControls({
-  question,
-  qIndex,
-  controls,
-}: {
+interface InlineQuestionAnswerControlsProps {
   question: ExamQuestion;
   qIndex: number;
   controls: InteractiveExamControls;
-}) {
+}
+
+function areQuestionOptionsEqual(
+  a?: ExamQuestion['options'],
+  b?: ExamQuestion['options']
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].id !== b[i].id || a[i].label !== b[i].label || a[i].text !== b[i].text) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areQuestionAnnotationsEqual(
+  prevAnns: PaperAnnotation[],
+  nextAnns: PaperAnnotation[],
+  questionId: string
+): boolean {
+  if (prevAnns === nextAnns) return true;
+  const prefix = `q_${questionId}_opt_`;
+  const prevMatch = prevAnns.filter(
+    (a) => (a.kind === 'circle' || a.kind === 'strikethrough') && a.anchorId.startsWith(prefix)
+  );
+  const nextMatch = nextAnns.filter(
+    (a) => (a.kind === 'circle' || a.kind === 'strikethrough') && a.anchorId.startsWith(prefix)
+  );
+  if (prevMatch.length !== nextMatch.length) return false;
+  for (let i = 0; i < prevMatch.length; i++) {
+    if (prevMatch[i].kind !== nextMatch[i].kind || prevMatch[i].anchorId !== nextMatch[i].anchorId) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areInlineQuestionControlsEqual(
+  prev: InlineQuestionAnswerControlsProps,
+  next: InlineQuestionAnswerControlsProps
+): boolean {
+  if (prev.qIndex !== next.qIndex) return false;
+
+  const pq = prev.question;
+  const nq = next.question;
+  if (
+    pq.id !== nq.id ||
+    pq.number !== nq.number ||
+    pq.type !== nq.type ||
+    pq.correctAnswer !== nq.correctAnswer ||
+    pq.hasAnswerKey !== nq.hasAnswerKey ||
+    pq.audioScript !== nq.audioScript ||
+    pq.explanationVi !== nq.explanationVi ||
+    pq.theoryTitle !== nq.theoryTitle ||
+    pq.theoryFormula !== nq.theoryFormula ||
+    pq.trapNoteVi !== nq.trapNoteVi ||
+    pq.topicTag !== nq.topicTag ||
+    pq.grammarTag !== nq.grammarTag ||
+    !areQuestionOptionsEqual(pq.options, nq.options)
+  ) {
+    return false;
+  }
+
+  const pc = prev.controls;
+  const nc = next.controls;
+  if (pc === nc) return true;
+
+  if (
+    pc.mode !== nc.mode ||
+    pc.activePlanTier !== nc.activePlanTier ||
+    pc.isCustomExam !== nc.isCustomExam ||
+    pc.isListening !== nc.isListening ||
+    pc.audioUrl !== nc.audioUrl ||
+    pc.audioTracks !== nc.audioTracks ||
+    (pc.activeQIndex === prev.qIndex) !== (nc.activeQIndex === next.qIndex) ||
+    (pc.answers[pq.id] || '') !== (nc.answers[nq.id] || '') ||
+    Boolean(pc.flagged[pq.id]) !== Boolean(nc.flagged[nq.id]) ||
+    (pc.playingQuestionNumber === pq.number) !== (nc.playingQuestionNumber === nq.number) ||
+    pc.questionAudioMap?.[pq.number] !== nc.questionAudioMap?.[nq.number]
+  ) {
+    return false;
+  }
+
+  // Check struck options ONLY for this question
+  if (pc.userStruckOpts !== nc.userStruckOpts) {
+    const optIds = (nq.options || [{ id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'D' }]).map(
+      (o) => o.id
+    );
+    for (const optId of optIds) {
+      const k = `${nq.id}_${optId}`;
+      if (Boolean(pc.userStruckOpts[k]) !== Boolean(nc.userStruckOpts[k])) {
+        return false;
+      }
+    }
+  }
+
+  if (!areQuestionAnnotationsEqual(pc.annotations, nc.annotations, nq.id)) {
+    return false;
+  }
+
+  return (
+    pc.onSelectQuestion === nc.onSelectQuestion &&
+    pc.onSelectAnswer === nc.onSelectAnswer &&
+    pc.onGapDraftChange === nc.onGapDraftChange &&
+    pc.onToggleStrike === nc.onToggleStrike &&
+    pc.onToggleFlag === nc.onToggleFlag &&
+    pc.onAskTeacherQuestion === nc.onAskTeacherQuestion &&
+    pc.onPlayQuestionAudio === nc.onPlayQuestionAudio
+  );
+}
+
+/**
+ * Compact interactive answer controls rendered DIRECTLY inside each question on the Word/LaTeX paper.
+ * Tagged with data-wn-ui="true" so DOM text-highlight TreeWalkers skip these buttons cleanly.
+ * Wrapped in React.memo with per-question comparison (T9-04) so answering 1 question does not re-render 100-200 siblings.
+ */
+export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAnswerControls({
+  question,
+  qIndex,
+  controls,
+}: InlineQuestionAnswerControlsProps) {
   const {
     answers,
     mode,
@@ -530,7 +643,7 @@ export function InlineQuestionAnswerControls({
       )}
     </div>
   );
-}
+}, areInlineQuestionControlsEqual);
 
 /**
  * Continuous Listening Audio Bar — streams full authentic MP3 tracks back-to-back without interrupting,

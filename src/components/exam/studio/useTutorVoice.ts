@@ -1,0 +1,244 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
+import { splitSpokenScriptIntoClauses } from '@/lib/tutor-stream-parser';
+import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
+
+interface UseTutorVoiceParams {
+  geminiApiKey?: string;
+  tutorVoiceId?: string;
+  voiceRate?: number;
+}
+
+export function useTutorVoice({
+  geminiApiKey,
+  tutorVoiceId,
+  voiceRate,
+}: UseTutorVoiceParams) {
+  const [voicePlayingMsgId, setVoicePlayingMsgId] = useState<string | null>(null);
+  const [voiceLoadingMsgId, setVoiceLoadingMsgId] = useState<string | null>(null);
+  const voicePlayingMsgIdRef = useRef<string | null>(null);
+  const tutorAudioRef = useRef<HTMLAudioElement | null>(null);
+  const tutorAudioUrlRef = useRef<string | null>(null);
+  const tutorVoiceAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+  const voiceQueueRef = useRef<{
+    sessionId: number;
+    msgId: string | null;
+    items: Array<{ text: string; promise?: Promise<string | null> }>;
+    draining: boolean;
+  }>({ sessionId: 0, msgId: null, items: [], draining: false });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      tutorVoiceAbortRef.current?.abort();
+      try {
+        tutorAudioRef.current?.pause();
+      } catch {
+        // Ignore
+      }
+      if (tutorAudioUrlRef.current) {
+        URL.revokeObjectURL(tutorAudioUrlRef.current);
+        tutorAudioUrlRef.current = null;
+      }
+      releaseAudioChannel('tutor_voice');
+    };
+  }, []);
+
+  const stopTutorVoice = useCallback(() => {
+    voiceQueueRef.current.sessionId += 1;
+    voiceQueueRef.current.items = [];
+    voiceQueueRef.current.draining = false;
+    voiceQueueRef.current.msgId = null;
+    tutorVoiceAbortRef.current?.abort();
+    tutorVoiceAbortRef.current = null;
+    try {
+      tutorAudioRef.current?.pause();
+    } catch {
+      // ignore
+    }
+    tutorAudioRef.current = null;
+    if (tutorAudioUrlRef.current) {
+      URL.revokeObjectURL(tutorAudioUrlRef.current);
+      tutorAudioUrlRef.current = null;
+    }
+    voicePlayingMsgIdRef.current = null;
+    setVoiceLoadingMsgId(null);
+    setVoicePlayingMsgId(null);
+    releaseAudioChannel('tutor_voice');
+  }, []);
+
+  const fetchVoiceClauseBlobUrl = useCallback(
+    async (text: string, signal: AbortSignal, turnId?: string): Promise<string | null> => {
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+        if (cleanKey) headers['x-gemini-key'] = cleanKey;
+        const res = await fetch('/api/tutor-tts', {
+          method: 'POST',
+          headers,
+          signal,
+          body: JSON.stringify({
+            text,
+            voiceId: tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
+            rate: voiceRate || 1.0,
+            ...(turnId ? { turnId } : {}),
+          }),
+        });
+        if (!res.ok || signal.aborted) return null;
+        const blob = await res.blob();
+        if (signal.aborted) return null;
+        return URL.createObjectURL(blob);
+      } catch {
+        return null;
+      }
+    },
+    [geminiApiKey, tutorVoiceId, voiceRate]
+  );
+
+  const drainTutorVoiceQueue = useCallback(
+    async (sessionId: number, msgId: string) => {
+      const q = voiceQueueRef.current;
+      if (q.draining) return;
+      q.draining = true;
+      try {
+        while (mountedRef.current && q.sessionId === sessionId && q.items.length > 0) {
+          const item = q.items.shift()!;
+          const ctrl = tutorVoiceAbortRef.current || new AbortController();
+          tutorVoiceAbortRef.current = ctrl;
+          // Start current item if not yet prefetched, and prefetch at most 1 lookahead clause
+          const currentPromise = item.promise || fetchVoiceClauseBlobUrl(item.text, ctrl.signal, msgId);
+          if (q.items[0] && !q.items[0].promise) {
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal, msgId);
+          }
+
+          if (voicePlayingMsgIdRef.current !== msgId) {
+            setVoiceLoadingMsgId(msgId);
+          }
+          const url = await currentPromise;
+          if (!mountedRef.current || q.sessionId !== sessionId) {
+            if (url) URL.revokeObjectURL(url);
+            return;
+          }
+          if (!url) continue;
+
+          // Ensure lookahead starts while current clause is actively playing
+          if (q.items[0] && !q.items[0].promise) {
+            q.items[0].promise = fetchVoiceClauseBlobUrl(q.items[0].text, ctrl.signal, msgId);
+          }
+
+          tutorAudioUrlRef.current = url;
+          const audio = new Audio(url);
+          audio.setAttribute('playsinline', 'true');
+          tutorAudioRef.current = audio;
+          claimAudioChannel('tutor_voice', () => {
+            try {
+              audio.pause();
+            } catch {
+              // ignore
+            }
+          });
+          setVoiceLoadingMsgId(null);
+          voicePlayingMsgIdRef.current = msgId;
+          setVoicePlayingMsgId(msgId);
+
+          await new Promise<void>((resolve) => {
+            audio.onended = () => resolve();
+            audio.onerror = () => resolve();
+            audio.play().catch(() => resolve());
+          });
+
+          if (tutorAudioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            tutorAudioUrlRef.current = null;
+          } else {
+            URL.revokeObjectURL(url);
+          }
+          if (tutorAudioRef.current === audio) {
+            tutorAudioRef.current = null;
+          }
+        }
+      } finally {
+        if (q.sessionId === sessionId) {
+          q.draining = false;
+          if (q.items.length === 0 && mountedRef.current) {
+            voicePlayingMsgIdRef.current = null;
+            setVoiceLoadingMsgId(null);
+            setVoicePlayingMsgId(null);
+          }
+        }
+      }
+    },
+    [fetchVoiceClauseBlobUrl]
+  );
+
+  const enqueueTutorVoiceClause = useCallback(
+    (msgId: string, clauseText: string) => {
+      const clean = String(clauseText || '').trim();
+      if (!clean) return;
+      const q = voiceQueueRef.current;
+      if (q.msgId !== msgId) {
+        stopTutorVoice();
+        const ctrl = new AbortController();
+        tutorVoiceAbortRef.current = ctrl;
+        q.msgId = msgId;
+      }
+      const ctrl = tutorVoiceAbortRef.current || new AbortController();
+      tutorVoiceAbortRef.current = ctrl;
+      const sessionId = q.sessionId;
+      // Only immediately start fetching if queue is empty or 1 lookahead slot is free (prevents Edge TTS burst 429!)
+      const shouldStartNow = !q.draining || q.items.length === 0;
+      q.items.push({
+        text: clean,
+        promise: shouldStartNow ? fetchVoiceClauseBlobUrl(clean, ctrl.signal, msgId) : undefined,
+      });
+      void drainTutorVoiceQueue(sessionId, msgId);
+    },
+    [stopTutorVoice, fetchVoiceClauseBlobUrl, drainTutorVoiceQueue]
+  );
+
+  const playTutorVoice = useCallback(
+    async (msgId: string, script: string) => {
+      const clean = String(script || '').trim();
+      if (!clean) return;
+      if (voicePlayingMsgId === msgId || voiceLoadingMsgId === msgId) {
+        stopTutorVoice();
+        return;
+      }
+      const activePreset = findTutorVoicePreset(tutorVoiceId || DEFAULT_TUTOR_VOICE_ID);
+      const clauses = splitSpokenScriptIntoClauses(clean);
+      if (activePreset.provider === 'gemini') {
+        if (clauses.length <= 1) {
+          enqueueTutorVoiceClause(msgId, clean);
+        } else {
+          // 2-chunk pipeline matches streaming order (Sentence 1 fast + rest merged) -> instant cache HIT!
+          enqueueTutorVoiceClause(msgId, clauses[0]);
+          const rest = clauses.slice(1).join(' ').replace(/\s+/g, ' ').trim();
+          if (rest) enqueueTutorVoiceClause(msgId, rest);
+        }
+        return;
+      }
+      for (const clause of clauses) {
+        enqueueTutorVoiceClause(msgId, clause);
+      }
+    },
+    [
+      voicePlayingMsgId,
+      voiceLoadingMsgId,
+      stopTutorVoice,
+      enqueueTutorVoiceClause,
+      tutorVoiceId,
+    ]
+  );
+
+  return {
+    voicePlayingMsgId,
+    voiceLoadingMsgId,
+    stopTutorVoice,
+    enqueueTutorVoiceClause,
+    playTutorVoice,
+  };
+}
