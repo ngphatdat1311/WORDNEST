@@ -9,6 +9,7 @@ import {
   Headphones,
   ShoppingBasket,
 } from 'lucide-react';
+import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import {
   FaqAccordion,
@@ -20,9 +21,9 @@ import {
 } from '@/components/marketing/MarketingMotion';
 
 export const metadata: Metadata = {
-  title: 'WordNest — Học tiếng Anh thực chiến & Luyện đề cùng Cô My',
+  title: 'WordNest — Tự học TOEIC thực chiến, 2.000+ từ vựng & Gia sư 1-1 Cô My',
   description:
-    'Nền tảng tự học tiếng Anh gắn liền từ vựng với đề thi TOEIC/IELTS thực chiến, tự lắp đề theo chủ đề và gia sư Cô My giải thích 1-1 bằng giọng nói tự nhiên.',
+    'Nền tảng tự học TOEIC gọn gàng cho sinh viên & người đi làm Việt Nam: 2.000+ từ vựng FSRS, 5 Bộ Đề Thực Chiến độc quyền (1.000 câu đã kiểm định 3 lớp), 300+ câu Tự lắp đề và gia sư Cô My 1-1.',
 };
 
 const PILLARS = [
@@ -136,7 +137,7 @@ export default function LandingPage() {
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Dành cho người tự học TOEIC &amp; IELTS tại Việt Nam</span>
+                  <span>WordNest v3.0 · Chuyên sâu tự học TOEIC 450 → 990</span>
                 </div>
 
                 <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
@@ -196,6 +197,33 @@ export default function LandingPage() {
               <div className="lg:col-span-6">
                 <InteractiveExamPreview />
               </div>
+            </div>
+
+            {/* Concrete v3.0 Verified Content Numbers */}
+            <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {[
+                { value: '2.000+', label: 'Từ vựng có sẵn', sub: '40 bộ theo trình độ · Ôn FSRS v5' },
+                { value: '1.000 câu', label: '5 Bộ Đề Thực Chiến TOEIC', sub: 'Đã kiểm định 3 lớp · 4 giọng đọc' },
+                { value: '300+ câu', label: 'Đi chợ Tự lắp đề', sub: '6 chủ đề · 5 cấu trúc · 0 trùng lặp' },
+                { value: '1-1 Cô My', label: 'Lời giải 0đ + Gia sư AI', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl border p-4 sm:p-5 shadow-xs"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div
+                    className="font-serif-display text-2xl sm:text-3xl font-bold"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    {stat.value}
+                  </div>
+                  <div className="mt-1 text-xs sm:text-sm font-semibold">{stat.label}</div>
+                  <div className="mt-0.5 text-[11px] sm:text-xs" style={{ color: 'var(--text3)' }}>
+                    {stat.sub}
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -310,7 +338,7 @@ export default function LandingPage() {
                   bg: 'var(--accent-soft)',
                   fg: 'var(--accent-text)',
                   title: 'Sinh viên cần bằng ra trường',
-                  desc: 'Mục tiêu TOEIC 450–650+ hoặc IELTS học thuật, cần lộ trình gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
+                  desc: 'Mục tiêu TOEIC 450–750+ để đủ chuẩn đầu ra đại học hoặc thực tập, cần lộ trình từng ngày gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
                 },
                 {
                   icon: Headphones,
@@ -364,6 +392,13 @@ export default function LandingPage() {
             </Reveal>
             <Reveal delay={0.05}>
               <FaqAccordion items={FAQS} />
+            </Reveal>
+          </section>
+
+          {/* ═══ EARLY-BIRD WAITLIST SECTION ═══ */}
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+            <Reveal>
+              <EarlyBirdWaitlistCard source="gioi_thieu" />
             </Reveal>
           </section>
 

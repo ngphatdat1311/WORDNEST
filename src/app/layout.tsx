@@ -17,10 +17,31 @@ const lora = Lora({
   display: 'swap',
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://wordnest.vn';
+
 export const metadata: Metadata = {
-  title: 'WordNest — Luyện Đề TOEIC/IELTS Thực Chiến, Từ Vựng FSRS & Gia Sư AI Cô My',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'WordNest — Luyện Đề TOEIC Thực Chiến, 2.000+ Từ Vựng FSRS & Gia Sư 1-1 Cô My',
+    template: '%s',
+  },
   description:
-    'Nền tảng tự học tiếng Anh toàn diện: Đề Thực Chiến WordNest kèm lời giải chi tiết, ôn từ vựng thông minh FSRS v5, luyện nghe chép video và gia sư 1-1 Cô My.',
+    'Nền tảng tự học TOEIC toàn diện: 5 Bộ Đề Thực Chiến độc quyền (1.000 câu đã kiểm định 3 lớp), 2.000+ từ vựng ôn FSRS v5, 300+ câu Đi chợ tự lắp đề và Gia sư 1-1 Cô My.',
+  openGraph: {
+    type: 'website',
+    locale: 'vi_VN',
+    url: SITE_URL,
+    siteName: 'WordNest',
+    title: 'WordNest — Luyện Đề TOEIC Thực Chiến & Gia Sư 1-1 Cô My',
+    description:
+      '2.000+ từ vựng sẵn · 5 Bộ Đề Thực Chiến TOEIC (1.000 câu kiểm định 3 lớp) · 300+ câu Tự lắp đề · Lời giải tiếng Việt 0đ & Cô My kèm 1-1.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'WordNest — Luyện Đề TOEIC Thực Chiến & Gia Sư 1-1 Cô My',
+    description:
+      'Tự học TOEIC 450 → 990 gọn gàng trên Web & Điện thoại: 2.000+ từ vựng FSRS, 5 bộ đề độc quyền 1.000 câu và Cô My 1-1.',
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

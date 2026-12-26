@@ -79,13 +79,13 @@ const GEMINI_STEPS = [
     num: '2',
     title: 'Tạo một khóa miễn phí',
     detail:
-      'Nhấn nút "Create API key" (Tạo khóa), chọn dự án mặc định rồi bấm sao chép dãy ký tự bắt đầu bằng AIza...',
+      'Nhấn nút "Create API key" (Tạo khóa), chọn dự án mặc định rồi bấm sao chép dãy ký tự khóa Gemini (thường bắt đầu bằng AIza... hoặc AQ...).',
   },
   {
     num: '3',
-    title: 'Dán vào WordNest là xong',
+    title: 'Dán & kiểm tra đèn xanh trong 60 giây',
     detail:
-      'Mở ứng dụng WordNest → vào mục "Kết quả học" ở thanh bên trái → cuộn xuống ô "Khóa Gemini cá nhân" → dán vào và bấm Lưu khóa.',
+      'Mở ứng dụng WordNest → bấm vào tên tài khoản ở góc dưới thanh bên trái để mở "Hồ sơ & Cài đặt" → mở mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra & Lưu khóa" thấy báo đèn xanh là xong!',
   },
 ];
 

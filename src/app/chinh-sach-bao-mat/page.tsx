@@ -1,0 +1,111 @@
+import React from 'react';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { Lock, ShieldCheck } from 'lucide-react';
+import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+
+export const metadata: Metadata = {
+  title: 'Chính sách bảo mật — WordNest',
+  description:
+    'Cam kết bảo vệ dữ liệu học tập, email đăng nhập và khóa Gemini cá nhân của người dùng trên nền tảng tự học tiếng Anh WordNest.',
+};
+
+const SECTIONS = [
+  {
+    title: '1. Dữ liệu WordNest thu thập (tối thiểu để bạn học mượt)',
+    items: [
+      'Thông tin tài khoản cơ bản: địa chỉ email, tên hiển thị, mật khẩu đã được mã hóa một chiều bằng thuật toán scrypt (kèm muối ngẫu nhiên — ngay cả đội ngũ vận hành cũng không xem được mật khẩu gốc của bạn).',
+      'Dữ liệu học tập cá nhân: danh sách từ vựng FSRS, điểm thi thử, sổ lỗi sai, lịch sử hoàn thành lộ trình và các bài nghe chép bạn tự lưu để đồng bộ giữa máy tính và điện thoại.',
+      'Thông tin giao dịch tối thiểu khi nâng cấp gói: mã đơn hàng, tên gói, số tiền và thời điểm PayOS xác nhận thanh toán. WordNest KHÔNG lưu số thẻ ngân hàng hay mật khẩu ngân hàng của bạn.',
+    ],
+  },
+  {
+    title: '2. Khóa Gemini cá nhân của bạn an toàn ra sao?',
+    items: [
+      'Nếu bạn dùng gói Tự Học và tự gắn khóa Google Gemini cá nhân, khóa đó được lưu cục bộ trên trình duyệt thiết bị của bạn và chỉ truyền qua kết nối HTTPS bảo mật khi gửi câu hỏi tới Cô My.',
+      'WordNest không lưu khóa cá nhân của bạn vào bảng công khai, không chia sẻ với bất kỳ tài khoản nào khác và bạn có thể xóa khóa chỉ bằng 1 bấm nút trong mục Hồ sơ & Cài đặt.',
+    ],
+  },
+  {
+    title: '3. Cam kết không bán dữ liệu & không gửi thư rác',
+    items: [
+      'WordNest tuyệt đối không bán, cho thuê hay trao đổi email và dữ liệu học tập của học viên với bên thứ ba cho mục đích quảng cáo.',
+      'Email của bạn chỉ được dùng cho: mã OTP xác thực 6 số, biên lai nâng cấp gói, khôi phục mật khẩu và thông báo cập nhật kho đề mới (nếu bạn đăng ký nhận tin).',
+    ],
+  },
+  {
+    title: '4. Quyền làm chủ dữ liệu của học viên',
+    items: [
+      'Xuất sao lưu: Bạn có thể tải toàn bộ tiến độ học của mình về file JSON bất cứ lúc nào.',
+      'Quản lý thiết bị: Bạn có thể xem và chủ động đăng xuất thiết bị còn lại ngay trong mục Hồ sơ & Cài đặt.',
+      'Xóa tài khoản vĩnh viễn: Gửi yêu cầu từ email đã đăng ký tới support@wordnest.vn — WordNest sẽ xóa sạch toàn bộ dữ liệu cá nhân của bạn trong vòng tối đa 48 giờ làm việc.',
+    ],
+  },
+];
+
+export default function PrivacyPolicyPage() {
+  return (
+    <div
+      className="min-h-dvh flex flex-col"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+      data-testid="privacy-page"
+    >
+      <MarketingHeader />
+
+      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 space-y-8">
+        <div className="space-y-3">
+          <div
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Cập nhật lần cuối: 26/12/2026</span>
+          </div>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight">
+            Chính sách bảo mật dữ liệu
+          </h1>
+          <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
+            WordNest tôn trọng quyền riêng tư của mọi học viên. Bản chính sách này giải thích bằng ngôn ngữ dễ hiểu cách chúng tôi bảo vệ email, mật khẩu và toàn bộ quá trình học của bạn.
+          </p>
+        </div>
+
+        <div className="space-y-5">
+          {SECTIONS.map((sec) => (
+            <section
+              key={sec.title}
+              className="rounded-2xl border p-5 sm:p-6 space-y-3"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <h2 className="font-serif-display text-lg sm:text-xl font-semibold">{sec.title}</h2>
+              <ul className="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5" style={{ color: 'var(--text2)' }}>
+                {sec.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+
+        <div
+          className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
+            <Lock className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>support@wordnest.vn</strong>.</span>
+          </div>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link href="/dieu-khoan" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
+              Điều khoản sử dụng
+            </Link>
+            <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
+              Hoàn tiền
+            </Link>
+          </div>
+        </div>
+      </main>
+
+      <MarketingFooter />
+    </div>
+  );
+}

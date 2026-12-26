@@ -6,6 +6,28 @@
 
 ---
 
+## Đợt 28 / 30 (Chương 6 — Bán Hàng, Pháp Lý & SEO — WordNest v3.0) — 26/12/2026 — Trang Bán Hàng TOEIC-First · Form Waitlist · 3 Trang Pháp Lý · SEO & OpenGraph Tiếng Việt
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Nâng cấp bộ trang bán hàng 100% TOEIC-First gắn Form Danh sách chờ Early-Bird thật:**
+    - Tạo [`EarlyBirdWaitlistCard.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/marketing/EarlyBirdWaitlistCard.tsx) nối trực tiếp `POST /api/waitlist` (ghi thẳng về Cổng Admin kèm chống trùng email và thông báo giữ suất Founders).
+    - Nâng cấp [`/gioi-thieu`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/gioi-thieu/page.tsx) bổ sung dải 4 con số thực tế sau 27 đợt (`2.000+ từ vựng`, `1.000 câu · 5 Bộ Đề Thực Chiến TOEIC`, `300+ câu Đi chợ`, `1-1 Cô My`), gỡ toàn bộ chữ IELTS ở đợt 1 và gắn Form Early-Bird Waitlist.
+    - Nâng cấp [`/bang-gia`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/bang-gia/page.tsx) thêm dải cam kết hoàn tiền 100% trong 7 ngày đầu + Form Early-Bird Waitlist; cập nhật [`/huong-dan`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/huong-dan/page.tsx) chuẩn theo trình gắn khóa Gemini 60 giây (`AIza...` / `AQ...`).
+  - [x] **Hoàn thiện đủ 3 trang Pháp lý bắt buộc & gắn liên kết ở Chân trang ([`MarketingChrome.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/marketing/MarketingChrome.tsx)):**
+    - [`/chinh-sach-bao-mat`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/chinh-sach-bao-mat/page.tsx): Bảo mật mật khẩu `scrypt`, khóa Gemini cá nhân lưu cục bộ, cam kết không bán dữ liệu và quyền xóa tài khoản/xuất JSON.
+    - [`/dieu-khoan`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/dieu-khoan/page.tsx): Tài khoản cá nhân tối đa 2 thiết bị, bản quyền 100% kho đề độc quyền WordNest, quy định sử dụng hợp lý 600 lượt Cô My/tháng.
+    - [`/chinh-sach-hoan-tien`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/chinh-sach-hoan-tien/page.tsx): Thanh toán VietQR PayOS kích hoạt sau 5–15 giây, cứu đơn chuyển nhầm nội dung trong tối đa 12 giờ, hoàn tiền 100% trong 7 ngày đầu.
+  - [x] **Hoàn thiện SEO kỹ thuật & Ảnh xem trước OpenGraph tiếng Việt có dấu:**
+    - Cập nhật metadata gốc tại [`src/app/layout.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/layout.tsx) (`metadataBase`, `openGraph`, `twitter: summary_large_image`).
+    - Tạo [`src/app/sitemap.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/sitemap.ts), [`src/app/robots.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/robots.ts) (chặn `/api/` và `/admin/`), và ảnh xem trước động [`src/app/opengraph-image.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/opengraph-image.tsx) (`1200×630` PNG tải font `Be Vietnam Pro` hiển thị tiếng Việt có dấu sắc nét khi chia sẻ Facebook/Zalo/TikTok).
+- **Kết quả tự kiểm chứng:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npm run lint`: **0 lỗi, 0 cảnh báo**.
+  - `npm test`: **253 / 253 PASS** (đã thêm [`tests/phase28-marketing-legal-seo.test.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/tests/phase28-marketing-legal-seo.test.ts)).
+  - **Test Live HTTP & Trình duyệt thật Playwright:** `/sitemap.xml` (`200`), `/robots.txt` (`200`), `/opengraph-image` (`200`, `84.6KB` PNG tiếng Việt có dấu đẹp mắt), toàn bộ 6 trang công khai Desktop `1440×900` & Mobile `390×844` đều HTTP `200`, **0px tràn ngang**, gửi thử Form Early-Bird Waitlist trên `/gioi-thieu` thành công **PASS**, **0 lỗi console / page error**.
+- **Bước kế tiếp (Đợt 29 / 30):** Đóng gói sạch bản quyền (`COMMERCIAL_BUILD=true` + test tự động 0% sách ngoài), lớp tách Media lên Cloudflare R2 (`NEXT_PUBLIC_MEDIA_BASE_URL` = `https://media.wordnest.vn` + script đẩy R2), siết chặt CSP/Headers trong `next.config.ts`, tối ưu PWA & gắn móc giám sát Sentry/PostHog (bật qua biến môi trường).
+
+---
+
 ## Đợt 27 / 30 (Chương 6 — Kiểm Định Chất Lượng 3 Lớp — WordNest v3.0) — 26/12/2026 — Kiểm Định Mù 3 Lớp Toàn Bộ 1.000 Câu Đề Thực Chiến TOEIC & 300 Câu Đi Chợ
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Lớp 1A — Giải Đề Mù Độc Lập (5 phiên AI tách biệt hoàn toàn không nhìn đáp án):**

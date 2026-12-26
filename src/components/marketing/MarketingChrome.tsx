@@ -160,18 +160,18 @@ export function MarketingFooter() {
         color: '#F4EFE6',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
-        <div className="md:col-span-5 space-y-3">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8">
+        <div className="sm:col-span-2 md:col-span-4 space-y-3">
           <div className="flex items-center gap-2.5">
             <WordNestEmblem size={30} />
             <span className="font-serif-display font-semibold text-lg text-white">WordNest</span>
           </div>
           <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: '#D6CCBE' }}>
-            Không gian tự học tiếng Anh gọn gàng dành cho sinh viên và người đi làm Việt Nam: học từ vựng gắn thẳng với đề thi thực tế và luyện cùng Cô My mỗi ngày.
+            Không gian tự học TOEIC thực chiến gọn gàng dành cho sinh viên và người đi làm Việt Nam: 2.000+ từ vựng sẵn, 5 bộ đề độc quyền 1.000 câu và gia sư 1-1 Cô My mỗi ngày.
           </p>
         </div>
 
-        <div className="md:col-span-3 space-y-2.5 text-sm">
+        <div className="md:col-span-2 space-y-2.5 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
             Khám phá
           </div>
@@ -183,30 +183,53 @@ export function MarketingFooter() {
             </li>
             <li>
               <Link href="/bang-gia" className="hover:text-white hover:underline">
-                Các gói học &amp; CLB
+                Bảng giá &amp; CLB
               </Link>
             </li>
             <li>
               <Link href="/huong-dan" className="hover:text-white hover:underline">
-                Hướng dẫn cho người mới
+                Hướng dẫn 3 phút
               </Link>
             </li>
             <li>
               <Link href="/" className="hover:text-white hover:underline">
-                Mở phòng học trên Web
+                Vào phòng học Web
               </Link>
             </li>
           </ul>
         </div>
 
-        <div className="md:col-span-4 space-y-2.5 text-sm">
+        <div className="md:col-span-3 space-y-2.5 text-sm">
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
+            Pháp lý &amp; Minh bạch
+          </div>
+          <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
+            <li>
+              <Link href="/chinh-sach-bao-mat" className="hover:text-white hover:underline">
+                Chính sách bảo mật
+              </Link>
+            </li>
+            <li>
+              <Link href="/dieu-khoan" className="hover:text-white hover:underline">
+                Điều khoản sử dụng
+              </Link>
+            </li>
+            <li>
+              <Link href="/chinh-sach-hoan-tien" className="hover:text-white hover:underline">
+                Thanh toán &amp; Hoàn tiền
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="md:col-span-3 space-y-2.5 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
             Hỗ trợ &amp; Liên hệ
           </div>
           <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
             <li>Email hỗ trợ: support@wordnest.vn</li>
             <li>Hợp tác CLB &amp; Lớp học: wordnest.vn</li>
-            <li>Hoạt động mượt trên cả Máy tính &amp; Điện thoại</li>
+            <li>Chạy mượt trên Máy tính &amp; Điện thoại</li>
           </ul>
         </div>
       </div>
