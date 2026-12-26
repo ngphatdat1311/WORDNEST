@@ -33,6 +33,15 @@ import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
+import {
+  markLocalMutationPending,
+  markSyncFailed,
+  markSyncSucceeded,
+  readOfflineSyncMeta,
+  syncAuthProgressConflictFree,
+  type OfflineSyncMeta,
+  type OfflineSyncVisualState,
+} from '@/lib/offline-sync-queue';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -41,6 +50,7 @@ import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { HomeView } from './HomeView';
 import { LoginGate } from './LoginGate';
+import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { SplashIntro } from './SplashIntro';
 import { UpdateNoticeModal, useAppUpdater } from './UpdateNoticeModal';
 import { WordLookupPopover } from './WordLookupPopover';
@@ -85,6 +95,10 @@ const GuidedTourOverlay = dynamic(
 );
 const QuickHelpModal = dynamic(
   () => import('./QuickHelpModal').then((m) => ({ default: m.QuickHelpModal })),
+  { ssr: false }
+);
+const AccountProfileModal = dynamic(
+  () => import('./AccountProfileModal').then((m) => ({ default: m.AccountProfileModal })),
   { ssr: false }
 );
 
@@ -224,8 +238,17 @@ export function AppShell() {
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickHelpOpen, setQuickHelpOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [activeTourId, setActiveTourId] = useState<GuidedTourId | null>(null);
   const [quickLookupWord, setQuickLookupWord] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false
+  );
+  const [offlineSyncState, setOfflineSyncState] = useState<OfflineSyncVisualState>('idle');
+  const [offlineSyncMeta, setOfflineSyncMeta] = useState<OfflineSyncMeta>(() => readOfflineSyncMeta());
+  const skipNextDbSyncRef = useRef(false);
+  const wasOfflineRef = useRef(false);
+  const syncSuccessHideTimerRef = useRef<number | null>(null);
   const [extensionInbox, setExtensionInbox] = useState<CapturedWordItem[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -392,21 +415,141 @@ export function AppShell() {
     };
   }, [hydrateUserProgressFromDb]);
 
-  // Auto-save authenticated progress to shared DB (Cloudflare D1 / Local DB)
+  const runAuthProgressSync = React.useCallback(
+    async (opts?: { showSuccessBanner?: boolean }) => {
+      const userId = authState.user?.id;
+      const role = authState.user?.role;
+      if (!userId || (role === 'admin' && adminWorkspaceMode !== 'learner')) return;
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setIsOnline(false);
+        setOfflineSyncState('offline_queued');
+        return;
+      }
+
+      if (opts?.showSuccessBanner) {
+        setOfflineSyncState('syncing');
+      }
+
+      const res = await syncAuthProgressConflictFree({
+        getLocalSnapshot: () => useWordNestStore.getState().exportBackup(),
+        applyMergedLocal: (merged) => {
+          skipNextDbSyncRef.current = true;
+          useWordNestStore.getState().importBackup(merged, 'replace');
+        },
+      });
+
+      if (res.ok) {
+        const nextMeta = markSyncSucceeded(res.syncedAt);
+        setOfflineSyncMeta(nextMeta);
+        if (opts?.showSuccessBanner) {
+          setOfflineSyncState('synced_recently');
+          if (syncSuccessHideTimerRef.current) {
+            window.clearTimeout(syncSuccessHideTimerRef.current);
+          }
+          syncSuccessHideTimerRef.current = window.setTimeout(() => {
+            setOfflineSyncState((curr) => (curr === 'synced_recently' ? 'idle' : curr));
+          }, 6000);
+        } else {
+          setOfflineSyncState('idle');
+        }
+        return;
+      }
+
+      if (res.offline) {
+        const nextMeta = markSyncFailed(
+          res.error || 'Thiết bị đang ngoại tuyến. Dữ liệu đã lưu an toàn trên máy.'
+        );
+        setOfflineSyncMeta(nextMeta);
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          setIsOnline(false);
+        }
+        setOfflineSyncState('offline_queued');
+        return;
+      }
+
+      const nextMeta = markSyncFailed(res.error || 'Chưa thể đồng bộ lúc này.');
+      setOfflineSyncMeta(nextMeta);
+      setOfflineSyncState('error');
+    },
+    [authState.user?.id, authState.user?.role, adminWorkspaceMode]
+  );
+
+  // Offline-First Resilience: listen to browser online/offline transitions and auto-flush pending progress
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleOffline = () => {
+      wasOfflineRef.current = true;
+      setIsOnline(false);
+      setOfflineSyncState('offline_queued');
+    };
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      const pending = readOfflineSyncMeta().pendingMutations;
+      if (wasOfflineRef.current || pending > 0) {
+        wasOfflineRef.current = false;
+        void runAuthProgressSync({ showSuccessBanner: true });
+      } else {
+        setOfflineSyncState('idle');
+      }
+    };
+
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      if (syncSuccessHideTimerRef.current) {
+        window.clearTimeout(syncSuccessHideTimerRef.current);
+      }
+    };
+  }, [runAuthProgressSync]);
+
+  // Auto-save authenticated progress to shared DB (Cloudflare D1 / Local DB) with Offline Queue resilience
   // For Admin, syncs when Admin is actively using the Learner Workspace mode
   useEffect(() => {
     const userId = authState.user?.id;
     const role = authState.user?.role;
     if (!hydrated || !userId || (role === 'admin' && adminWorkspaceMode !== 'learner')) return;
-    const unsub = useWordNestStore.subscribe(() => {
+    const unsub = useWordNestStore.subscribe((state, prev) => {
+      const learningDataChanged =
+        state.words !== prev.words ||
+        state.folders !== prev.folders ||
+        state.trash !== prev.trash ||
+        state.dictationProgress !== prev.dictationProgress ||
+        state.streak !== prev.streak ||
+        state.customLessons !== prev.customLessons ||
+        state.dailyGoal !== prev.dailyGoal ||
+        state.quizStats !== prev.quizStats ||
+        state.airCombatStats !== prev.airCombatStats ||
+        state.examHistory !== prev.examHistory ||
+        state.examMistakes !== prev.examMistakes ||
+        state.roadmapProgress !== prev.roadmapProgress ||
+        state.placementProfile !== prev.placementProfile ||
+        state.onboardingCompleted !== prev.onboardingCompleted ||
+        state.deletedItems !== prev.deletedItems;
+
+      if (!learningDataChanged) return;
+      if (skipNextDbSyncRef.current) {
+        skipNextDbSyncRef.current = false;
+        return;
+      }
+
+      const nextMeta = markLocalMutationPending();
+      setOfflineSyncMeta(nextMeta);
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        wasOfflineRef.current = true;
+        setIsOnline(false);
+        setOfflineSyncState('offline_queued');
+        return;
+      }
+
       if (dbSyncTimerRef.current) window.clearTimeout(dbSyncTimerRef.current);
       dbSyncTimerRef.current = window.setTimeout(() => {
-        const payload = useWordNestStore.getState().exportBackup();
-        void fetch('/api/auth/progress', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ payload }),
-        }).catch(() => {});
+        void runAuthProgressSync({ showSuccessBanner: false });
       }, 3500);
     });
     return () => {
@@ -416,7 +559,7 @@ export function AppShell() {
         dbSyncTimerRef.current = null;
       }
     };
-  }, [hydrated, authState.user?.id, authState.user?.role, adminWorkspaceMode]);
+  }, [hydrated, authState.user?.id, authState.user?.role, adminWorkspaceMode, runAuthProgressSync]);
 
   // Prevent non-admin users from landing on /?tab=admin
   useEffect(() => {
@@ -1234,8 +1377,15 @@ export function AppShell() {
           className="p-3 border-t space-y-2.5"
           style={{ borderColor: 'var(--border)' }}
         >
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <button
+              type="button"
+              data-testid="desktop-account-profile-btn"
+              onClick={() => setAccountModalOpen(true)}
+              className="flex-1 flex items-center gap-2.5 min-w-0 p-1.5 -m-1 rounded-xl text-left transition-colors hover:bg-black/[0.04] cursor-pointer"
+              title="Mở Hồ sơ & Cài đặt tài khoản"
+              aria-label="Mở Hồ sơ và Cài đặt tài khoản"
+            >
               <div
                 className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
                 style={{
@@ -1247,12 +1397,14 @@ export function AppShell() {
                 {(currentUser.displayName || currentUser.username || 'H').trim().charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
+                <div className="text-xs font-semibold truncate" data-testid="sidebar-user-display-name">
+                  {currentUser.displayName}
+                </div>
                 <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
-                  {currentUser.role === 'admin' ? 'Quản trị viên' : 'Tài khoản học viên'}
+                  Hồ sơ &amp; Cài đặt
                 </div>
               </div>
-            </div>
+            </button>
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -1426,17 +1578,18 @@ export function AppShell() {
 
           <button
             type="button"
-            onClick={() => void handleLogout()}
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
+            data-testid="mobile-account-profile-btn"
+            onClick={() => setAccountModalOpen(true)}
+            className="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
             style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--border2)',
+              color: 'var(--accent-text)',
             }}
-            aria-label="Đăng xuất"
-            title="Đăng xuất"
+            aria-label="Mở Hồ sơ và Cài đặt tài khoản"
+            title="Hồ sơ & Cài đặt tài khoản"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            {(currentUser.displayName || currentUser.username || 'H').trim().charAt(0).toUpperCase()}
           </button>
 
           <button
@@ -1466,6 +1619,15 @@ export function AppShell() {
                 : 'max-w-4xl'
           }`}
         >
+          {/* Offline-First Resilience & Reconnect Sync Status Banner */}
+          <OfflineStatusBanner
+            isOnline={isOnline}
+            syncState={offlineSyncState}
+            meta={offlineSyncMeta}
+            onSyncNow={() => void runAuthProgressSync({ showSuccessBanner: true })}
+            onDismissNotice={() => setOfflineSyncState('idle')}
+          />
+
           {/* Chrome Extension Captured Words Inbox */}
           {extensionInbox.length > 0 && (
             <div
@@ -1562,6 +1724,22 @@ export function AppShell() {
             setOnboardingDismissed(false);
             setOnboardingForcedOpen(true);
           }}
+        />
+      )}
+
+      {accountModalOpen && (
+        <AccountProfileModal
+          open={accountModalOpen}
+          user={currentUser}
+          isOnline={isOnline}
+          syncState={offlineSyncState}
+          syncMeta={offlineSyncMeta}
+          onClose={() => setAccountModalOpen(false)}
+          onUserUpdated={(updatedUser) =>
+            setAuthState((prev) => ({ ...prev, user: updatedUser }))
+          }
+          onSyncNow={() => void runAuthProgressSync({ showSuccessBanner: true })}
+          onLogout={() => void handleLogout()}
         />
       )}
 

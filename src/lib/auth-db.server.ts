@@ -56,15 +56,39 @@ export interface AuditLogEntry {
   createdAt: string;
 }
 
+export interface UserDeviceRecord {
+  id: string;
+  userId: string;
+  deviceLabel: string;
+  browser: string;
+  os: string;
+  lastActiveAt: string;
+  createdAt: string;
+}
+
+export interface AccountPlanSummary {
+  tier: 'free' | 'self_study' | 'pro' | 'club' | 'admin';
+  label: string;
+  badgeText: string;
+  expiresAt: string | null;
+  tutorQuotaUsed: number;
+  tutorQuotaLimit: number;
+  tutorQuotaPeriod: 'ngày' | 'tháng';
+  canUsePersonalKey: boolean;
+}
+
 interface LocalDbFile {
   version: number;
   sessionSecret: string;
   users: AuthUserRecord[];
   progress: Record<string, UserProgressRecord>;
   auditLogs: AuditLogEntry[];
+  devices?: Record<string, UserDeviceRecord[]>;
 }
 
 export const SESSION_COOKIE_NAME = 'wn_session';
+export const DEVICE_COOKIE_NAME = 'wn_device_id';
+export const MAX_ACTIVE_DEVICES_PER_USER = 2;
 export const SESSION_REMEMBER_TTL_SEC = 60 * 60 * 24 * 90; // 90 days when "Ghi nhớ đăng nhập" is checked
 export const SESSION_SHORT_TTL_SEC = 60 * 60 * 12; // 12 hours (session cookie) when unchecked
 const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5MB per learner
@@ -363,6 +387,7 @@ function readLocalDb(): LocalDbFile {
           users: parsed.users,
           progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+          devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
         };
         if (missingSecret) {
           writeLocalDb(loaded);
@@ -378,6 +403,7 @@ function readLocalDb(): LocalDbFile {
     sessionSecret: crypto.randomBytes(32).toString('hex'),
     users: buildSeedUsers(),
     progress: {},
+    devices: {},
     auditLogs: [
       {
         id: `log_${crypto.randomBytes(6).toString('hex')}`,
@@ -1654,5 +1680,223 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
     totals: overview.totals,
     users: overview.users,
     progressByUsername,
+  };
+}
+
+export function parseUserAgentDeviceInfo(userAgent: string): {
+  browser: string;
+  os: string;
+  deviceLabel: string;
+} {
+  const ua = String(userAgent || '');
+  let browser = 'Trình duyệt Web';
+  if (/Electron/i.test(ua)) browser = 'WordNest Desktop';
+  else if (/Edg\//i.test(ua)) browser = 'Microsoft Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Google Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+
+  let os = 'Máy tính';
+  if (/iPhone/i.test(ua)) os = 'iPhone';
+  else if (/iPad/i.test(ua)) os = 'iPad';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  return {
+    browser,
+    os,
+    deviceLabel: `${browser} · ${os}`,
+  };
+}
+
+export function buildAccountPlanSummary(user: PublicAuthUser): AccountPlanSummary {
+  if (user.role === 'admin') {
+    return {
+      tier: 'admin',
+      label: 'Quản trị WordNest',
+      badgeText: 'ADMIN',
+      expiresAt: null,
+      tutorQuotaUsed: 0,
+      tutorQuotaLimit: 9999,
+      tutorQuotaPeriod: 'tháng',
+      canUsePersonalKey: true,
+    };
+  }
+  return {
+    tier: 'pro',
+    label: 'Gia Sư Pro (Bản nội bộ)',
+    badgeText: 'PRO',
+    expiresAt: null,
+    tutorQuotaUsed: 0,
+    tutorQuotaLimit: 600,
+    tutorQuotaPeriod: 'tháng',
+    canUsePersonalKey: true,
+  };
+}
+
+export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    return [];
+  }
+  const db = readLocalDb();
+  const list = Array.isArray(db.devices?.[userId]) ? db.devices![userId] : [];
+  return [...list].sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+}
+
+export async function dbTouchUserDevice(params: {
+  userId: string;
+  deviceId: string;
+  userAgent: string;
+}): Promise<{ devices: UserDeviceRecord[]; evictedDevice?: UserDeviceRecord }> {
+  const cleanId = String(params.deviceId || '').trim().slice(0, 64);
+  const info = parseUserAgentDeviceInfo(params.userAgent);
+  const now = new Date().toISOString();
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    return {
+      devices: [
+        {
+          id: cleanId || 'dev_current',
+          userId: params.userId,
+          deviceLabel: info.deviceLabel,
+          browser: info.browser,
+          os: info.os,
+          lastActiveAt: now,
+          createdAt: now,
+        },
+      ],
+    };
+  }
+
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    if (!db.devices) db.devices = {};
+    const existing = Array.isArray(db.devices[params.userId]) ? [...db.devices[params.userId]] : [];
+    const idx = existing.findIndex((d) => d.id === cleanId);
+
+    if (idx >= 0) {
+      existing[idx] = {
+        ...existing[idx],
+        browser: info.browser,
+        os: info.os,
+        deviceLabel: info.deviceLabel,
+        lastActiveAt: now,
+      };
+    } else {
+      existing.unshift({
+        id: cleanId || `dev_${crypto.randomBytes(6).toString('hex')}`,
+        userId: params.userId,
+        deviceLabel: info.deviceLabel,
+        browser: info.browser,
+        os: info.os,
+        lastActiveAt: now,
+        createdAt: now,
+      });
+    }
+
+    existing.sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+    let evictedDevice: UserDeviceRecord | undefined;
+    if (existing.length > MAX_ACTIVE_DEVICES_PER_USER) {
+      evictedDevice = existing.pop();
+    }
+
+    db.devices[params.userId] = existing;
+    writeLocalDb(db);
+    return { devices: existing, evictedDevice };
+  });
+}
+
+export async function dbRevokeUserDevice(params: {
+  userId: string;
+  deviceId: string;
+  actor: string;
+}): Promise<{ removed: boolean; devices: UserDeviceRecord[] }> {
+  const targetId = String(params.deviceId || '').trim();
+  if (!targetId) {
+    throw new Error('Thiếu mã thiết bị cần đăng xuất.');
+  }
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    return { removed: true, devices: [] };
+  }
+
+  return withLocalDbLock(() => {
+    const db = readLocalDb();
+    if (!db.devices) db.devices = {};
+    const existing = Array.isArray(db.devices[params.userId]) ? db.devices[params.userId] : [];
+    const found = existing.find((d) => d.id === targetId);
+    const next = existing.filter((d) => d.id !== targetId);
+    db.devices[params.userId] = next;
+    if (found) {
+      appendLocalAudit(
+        db,
+        params.actor,
+        'revoke_device',
+        params.actor,
+        `Đăng xuất từ xa thiết bị "${found.deviceLabel}" (${found.id}).`
+      );
+    }
+    writeLocalDb(db);
+    return { removed: Boolean(found), devices: next };
+  });
+}
+
+export async function dbSelfUpdateAccount(params: {
+  userId: string;
+  displayName?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}): Promise<{
+  user: PublicAuthUser;
+  passwordChanged: boolean;
+  refreshedSessionToken?: string;
+}> {
+  const target = await dbFindUserById(params.userId);
+  if (!target || target.disabled) {
+    throw new Error('Không tìm thấy tài khoản đang hoạt động.');
+  }
+
+  const trimmedName = typeof params.displayName === 'string' ? params.displayName.trim() : undefined;
+  if (trimmedName !== undefined && (trimmedName.length < 2 || trimmedName.length > 60)) {
+    throw new Error('Tên hiển thị cần dài từ 2 đến 60 ký tự.');
+  }
+
+  const wantsPasswordChange = typeof params.newPassword === 'string' && params.newPassword.length > 0;
+  if (wantsPasswordChange) {
+    if (!params.currentPassword || !verifyPassword(params.currentPassword, target.passwordHash)) {
+      throw new Error('Mật khẩu hiện tại chưa chính xác.');
+    }
+    if (!isValidPassword(params.newPassword!)) {
+      throw new Error('Mật khẩu mới cần dài từ 6 đến 128 ký tự.');
+    }
+    if (params.newPassword === params.currentPassword) {
+      throw new Error('Mật khẩu mới cần khác với mật khẩu hiện tại.');
+    }
+  }
+
+  if (trimmedName === undefined && !wantsPasswordChange) {
+    return { user: toPublicUser(target), passwordChanged: false };
+  }
+
+  const updated = await dbUpdateUser({
+    userId: target.id,
+    actor: target.username,
+    actorId: target.id,
+    ...(trimmedName !== undefined ? { displayName: trimmedName } : {}),
+    ...(wantsPasswordChange ? { newPassword: params.newPassword } : {}),
+  });
+
+  let refreshedSessionToken = updated._refreshedSessionToken;
+  if (wantsPasswordChange && !refreshedSessionToken && getStorageMode() === 'local_file') {
+    refreshedSessionToken = createSessionToken(updated, SESSION_REMEMBER_TTL_SEC);
+  }
+
+  return {
+    user: toPublicUser(updated),
+    passwordChanged: wantsPasswordChange,
+    refreshedSessionToken,
   };
 }

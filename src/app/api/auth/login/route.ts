@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   checkIpLoginRateLimit,
@@ -11,6 +12,8 @@ import {
   createTwoFactorChallengeToken,
   dbFindUserByUsername,
   dbMarkUserLogin,
+  dbTouchUserDevice,
+  DEVICE_COOKIE_NAME,
   getStorageMode,
   isCloudGatewayMode,
   normalizeUsername,
@@ -143,6 +146,14 @@ export async function POST(req: NextRequest) {
 
     await dbMarkUserLogin(user.id, user.username);
 
+    const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
+    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    await dbTouchUserDevice({
+      userId: user.id,
+      deviceId,
+      userAgent: req.headers.get('user-agent') || '',
+    }).catch(() => {});
+
     const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
     const token = createSessionToken(user, tokenTtl);
     const res = NextResponse.json(
@@ -161,6 +172,15 @@ export async function POST(req: NextRequest) {
       path: '/',
       ...(rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
     });
+    if (!existingDeviceId) {
+      res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        path: '/',
+        maxAge: SESSION_REMEMBER_TTL_SEC,
+      });
+    }
     return res;
   } catch (err) {
     if (err instanceof CloudGatewayHttpError) {

@@ -6,6 +6,27 @@
 
 ---
 
+## Đợt 20 / 30 (Hoàn Tất Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Chế Độ Học Ngoại Tuyến Không Mất Dữ Liệu (Offline-First Resilience) & Màn Hình Hồ Sơ Cá Nhân Học Viên
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Xây dựng bộ đệm chống mất dữ liệu & đồng bộ gộp không ghi đè khi rớt mạng ([`src/lib/offline-sync-queue.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/offline-sync-queue.ts) & [`src/components/OfflineStatusBanner.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/OfflineStatusBanner.tsx)):**
+    - Lắng nghe trực tiếp trạng thái mạng (`online`/`offline`) ngay trong [`AppShell.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/AppShell.tsx). Khi mất Wi-Fi/4G, hiện dải thông báo kem-vàng dịu mắt báo đang học ngoại tuyến, đếm rõ số thay đổi đã lưu an toàn trên máy để học viên vẫn ôn thẻ FSRS & làm tiếp đề đang mở bình thường.
+    - Ngay khi có mạng lại, chạy `syncAuthProgressConflictFree()` **tải bản trên máy chủ về trước → gộp an toàn hai chiều qua `mergeWordNestBackups()` → mới đẩy bản gộp lên `/api/auth/progress`**, bảo đảm 100% không bao giờ ghi đè mất tiến độ đã học lúc mất mạng, kèm dải xác nhận xanh lá `"Đã kết nối lại & đồng bộ tiến độ thành công"`.
+  - [x] **Xây dựng API & Màn hình Hồ sơ & Cài đặt Tài khoản Học viên ([`src/app/api/auth/profile/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/profile/route.ts), [`src/app/api/auth/devices/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/devices/route.ts), [`src/components/AccountProfileModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/AccountProfileModal.tsx)):**
+    - Mở 1 chạm khi bấm vào tên/ảnh đại diện ở góc thanh điều hướng (cả Desktop lẫn Mobile).
+    - **Xem gói đang dùng & lượt Cô My còn lại** kèm thanh tiến độ và lối tắt sang `/bang-gia`.
+    - **Tự đổi tên hiển thị** (cập nhật tức thì lên góc thanh bên & Thẻ Chứng Nhận thành tích) và **tự đổi mật khẩu** (kiểm tra mật khẩu hiện tại, tự xoay phiên bảo mật và vô hiệu hóa phiên cũ trên thiết bị khác).
+    - **Quản lý tối đa 2 thiết bị đang đăng nhập** (`dbTouchUserDevice`, `dbRevokeUserDevice` tại [`src/lib/auth-db.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/auth-db.server.ts) & tự ghi nhận khi đăng nhập tại [`src/app/api/auth/login/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/login/route.ts)), gắn nhãn `Thiết bị này` và nút **`Đăng xuất thiết bị kia`** 1 chạm.
+    - **Tùy chỉnh mục tiêu ôn thẻ mỗi ngày** (`10 / 15 / 20 / 30 / 50 từ`), **chuyển chế độ Sáng/Tối**, xem giờ đồng bộ gần nhất và nút **`Đồng bộ ngay`**.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/offline-sync-queue.ts`, `src/components/OfflineStatusBanner.tsx`, `src/components/AccountProfileModal.tsx`, `src/app/api/auth/profile/route.ts`, `src/app/api/auth/devices/route.ts`, `src/lib/auth-db.server.ts`, `src/app/api/auth/login/route.ts`, `src/components/AppShell.tsx`, `tests/phase20-offline-resilience-and-profile.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **234/234 PASS** (thêm 3 test mới kiểm chứng hàng đợi ngoại tuyến, đồng bộ gộp 2 chiều không ghi đè, giới hạn 2 thiết bị, đăng xuất thiết bị từ xa và đổi tên/đổi mật khẩu tự phục vụ).
+  - **Test Live API & Playwright Desktop (`1440×900`) & Mobile (`390×844`):** Ngắt thử mạng trình duyệt → thấy dải báo ngoại tuyến → bật mạng lại thấy tự gộp & báo đồng bộ thành công; mở Hồ sơ cá nhân đổi tên trực tiếp thấy thanh bên cập nhật ngay, đổi mục tiêu ngày, kiểm tra danh sách 2 thiết bị; soi trực tiếp 3 ảnh chụp màn hình và tinh chỉnh gọn hàng hạn mức trên màn hình 390px → **0 tràn ngang, 0 lỗi console, 0 lỗi trang**.
+- **Ghi chú bàn giao cho Đợt 21 / 30 (Bắt Đầu Chương 5 — Thương Mại Đa Tài Khoản & PayOS):**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 20 (khép lại trọn vẹn Chương 4!) rồi chuyển sang **Đợt 21**: Nâng cấp cơ sở dữ liệu **Cloudflare D1 (8 bảng thương mại)** (`email_otps`, `user_devices`, `subscriptions`, `orders`, `coupons`, `quota_counters`, `question_feedback`, `waitlist`) + trường thương mại bảng `users` + tương thích đồng bộ cả local fallback.
+
+---
+
 ## Đợt 19 / 30 (Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Gia Sư Cô My Phản Hồi Nhanh (TTFT ~1.1–1.5s), Tự Chuyển Giọng Aoede → Hoài My Không Lỗi Đỏ & Gợi Ý Hỏi Nhanh Chuẩn 7 Part TOEIC
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Tăng tốc độ phản hồi đầu tiên (TTFT) cho Gia sư Cô My ([`src/app/api/exam-tutor/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/exam-tutor/route.ts)):**

@@ -1,0 +1,871 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Check,
+  CheckCircle2,
+  Cloud,
+  Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Laptop,
+  Loader2,
+  LogOut,
+  Moon,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Target,
+  User,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import type {
+  AccountPlanSummary,
+  PublicAuthUser,
+  UserDeviceRecord,
+} from '@/lib/auth-db.server';
+import {
+  formatSyncClock,
+  type OfflineSyncMeta,
+  type OfflineSyncVisualState,
+} from '@/lib/offline-sync-queue';
+import { useWordNestStore } from '@/store/useWordNestStore';
+
+interface DeviceItem extends UserDeviceRecord {
+  isCurrent?: boolean;
+}
+
+interface AccountProfileModalProps {
+  open: boolean;
+  user: PublicAuthUser;
+  isOnline: boolean;
+  syncState: OfflineSyncVisualState;
+  syncMeta: OfflineSyncMeta;
+  onClose: () => void;
+  onUserUpdated: (user: PublicAuthUser) => void;
+  onSyncNow: () => void;
+  onLogout: () => void;
+}
+
+const DAILY_GOAL_PRESETS = [10, 15, 20, 30, 50];
+
+function formatDeviceTime(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'Vừa hoạt động';
+  const diffMin = Math.floor((Date.now() - dt.getTime()) / 60_000);
+  if (diffMin < 2) return 'Đang hoạt động';
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} giờ trước`;
+  return dt.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function isMobileDevice(os: string): boolean {
+  return /iPhone|iPad|Android/i.test(os);
+}
+
+export function AccountProfileModal({
+  open,
+  user,
+  isOnline,
+  syncState,
+  syncMeta,
+  onClose,
+  onUserUpdated,
+  onSyncNow,
+  onLogout,
+}: AccountProfileModalProps) {
+  const dailyGoal = useWordNestStore((s) => s.dailyGoal);
+  const setDailyGoal = useWordNestStore((s) => s.setDailyGoal);
+  const theme = useWordNestStore((s) => s.theme);
+  const toggleTheme = useWordNestStore((s) => s.toggleTheme);
+  const showToast = useWordNestStore((s) => s.showToast);
+
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [plan, setPlan] = useState<AccountPlanSummary | null>(null);
+  const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const [maxDevices, setMaxDevices] = useState(2);
+
+  // Display name editor
+  const [displayName, setDisplayName] = useState(user.displayName);
+  const [savingName, setSavingName] = useState(false);
+  const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Password change form
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [revealPasswords, setRevealPasswords] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Device revoke loading
+  const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+
+    void fetch('/api/auth/profile', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          ok?: boolean;
+          user?: PublicAuthUser;
+          plan?: AccountPlanSummary;
+          devices?: DeviceItem[];
+          maxDevices?: number;
+        };
+      })
+      .then((data) => {
+        if (!active || !data?.ok) return;
+        if (data.plan) setPlan(data.plan);
+        if (Array.isArray(data.devices)) setDevices(data.devices);
+        if (typeof data.maxDevices === 'number') setMaxDevices(data.maxDevices);
+      })
+      .catch(() => {
+        // Offline fallback: show local user info gracefully
+      })
+      .finally(() => {
+        if (active) setLoadingProfile(false);
+      });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      active = false;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const trimmedName = displayName.trim();
+  const canSaveName =
+    trimmedName.length >= 2 && trimmedName.length <= 60 && trimmedName !== user.displayName && !savingName;
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSaveName) return;
+    setSavingName(true);
+    setNameFeedback(null);
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: trimmedName }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: PublicAuthUser;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.user) {
+        setNameFeedback({ type: 'err', text: data.error || 'Chưa lưu được tên hiển thị.' });
+        return;
+      }
+      onUserUpdated(data.user);
+      try {
+        window.localStorage.setItem('wn_share_card_name', data.user.displayName);
+      } catch {
+        // ignore storage errors
+      }
+      setNameFeedback({ type: 'ok', text: 'Đã cập nhật tên hiển thị thành công!' });
+      showToast(`Đã đổi tên hiển thị thành "${data.user.displayName}"`, 'success');
+    } catch {
+      setNameFeedback({
+        type: 'err',
+        text: 'Không có kết nối mạng. Vui lòng thử lại khi có Wi-Fi/4G.',
+      });
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleSavePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordFeedback(null);
+    if (!currentPassword) {
+      setPasswordFeedback({ type: 'err', text: 'Vui lòng nhập mật khẩu hiện tại.' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordFeedback({ type: 'err', text: 'Mật khẩu mới cần ít nhất 6 ký tự.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({ type: 'err', text: 'Mật khẩu nhập lại chưa khớp.' });
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: PublicAuthUser;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setPasswordFeedback({ type: 'err', text: data.error || 'Chưa đổi được mật khẩu.' });
+        return;
+      }
+      if (data.user) onUserUpdated(data.user);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordFeedback({
+        type: 'ok',
+        text: data.message || 'Đã đổi mật khẩu thành công!',
+      });
+      showToast('Đã đổi mật khẩu tài khoản thành công!', 'success');
+    } catch {
+      setPasswordFeedback({
+        type: 'err',
+        text: 'Không có kết nối mạng. Vui lòng thử lại khi kết nối ổn định.',
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleRevokeDevice = async (deviceId: string) => {
+    setRevokingDeviceId(deviceId);
+    try {
+      const res = await fetch('/api/auth/devices', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        devices?: DeviceItem[];
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Chưa thể đăng xuất thiết bị kia.', 'error');
+        return;
+      }
+      if (Array.isArray(data.devices)) {
+        setDevices(data.devices);
+      } else {
+        setDevices((prev) => prev.filter((d) => d.id !== deviceId));
+      }
+      showToast('Đã đăng xuất thiết bị kia khỏi tài khoản!', 'success');
+    } catch {
+      showToast('Không có kết nối mạng để đăng xuất thiết bị kia.', 'error');
+    } finally {
+      setRevokingDeviceId(null);
+    }
+  };
+
+  const remainingQuota = plan ? Math.max(0, plan.tutorQuotaLimit - plan.tutorQuotaUsed) : 600;
+  const quotaPct = plan && plan.tutorQuotaLimit > 0
+    ? Math.min(100, Math.round((remainingQuota / plan.tutorQuotaLimit) * 100))
+    : 100;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/45 backdrop-blur-[2px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-profile-title"
+      data-testid="account-profile-modal"
+    >
+      <div
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border2)',
+          color: 'var(--text)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-11 h-11 rounded-2xl border flex items-center justify-center text-base font-bold shrink-0"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              {(user.displayName || user.username || 'H').trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h2 id="account-profile-title" className="text-base sm:text-lg font-bold truncate">
+                Hồ sơ &amp; Cài đặt tài khoản
+              </h2>
+              <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+                @{user.username} · {user.role === 'admin' ? 'Quản trị viên WordNest' : 'Tài khoản học viên'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại tài khoản"
+            data-testid="close-account-profile-btn"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
+            style={{
+              backgroundColor: 'var(--bg2)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-5">
+          {/* 1. Plan & Cô My Quota */}
+          <section
+            className="rounded-2xl border p-4 sm:p-5 space-y-3"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  <Crown className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold">
+                      {plan?.label || (user.role === 'admin' ? 'Quản trị WordNest' : 'Gia Sư Pro (Bản nội bộ)')}
+                    </span>
+                    <span
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: 'var(--green-soft)',
+                        color: 'var(--green-text)',
+                      }}
+                    >
+                      {plan?.badgeText || (user.role === 'admin' ? 'ADMIN' : 'PRO')}
+                    </span>
+                  </div>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    {plan?.expiresAt
+                      ? `Hạn sử dụng: ${new Date(plan.expiresAt).toLocaleDateString('vi-VN')}`
+                      : 'Đang mở khóa đầy đủ 5 Bộ Đề TOEIC Thực Chiến & 2.000+ từ vựng'}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/bang-gia"
+                onClick={onClose}
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                Xem gói &amp; ưu đãi →
+              </Link>
+            </div>
+
+            <div
+              className="rounded-xl p-3 border space-y-1.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text2)' }}>
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  Lượt hỏi Gia sư 1-1 Cô My còn lại
+                </span>
+                <span className="font-bold tabular-nums shrink-0" style={{ color: 'var(--accent-text)' }}>
+                  {user.role === 'admin'
+                    ? 'Không giới hạn'
+                    : `${remainingQuota} / ${plan?.tutorQuotaLimit ?? 600} lượt/${plan?.tutorQuotaPeriod ?? 'tháng'}`}
+                </span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{
+                    width: `${user.role === 'admin' ? 100 : quotaPct}%`,
+                    backgroundColor: 'var(--green)',
+                  }}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Profile & Password */}
+          <section
+            className="rounded-2xl border p-4 sm:p-5 space-y-4"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <User className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Thông tin cá nhân &amp; Bảo mật
+            </div>
+
+            <form onSubmit={handleSaveName} className="space-y-2">
+              <label htmlFor="profile-display-name" className="block text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                Tên hiển thị (hiện trên góc màn hình &amp; Thẻ Chứng Nhận thành tích)
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="profile-display-name"
+                  data-testid="profile-display-name-input"
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => {
+                    setDisplayName(e.target.value);
+                    setNameFeedback(null);
+                  }}
+                  maxLength={60}
+                  placeholder="Nhập tên bạn muốn hiển thị..."
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--text)',
+                  }}
+                />
+                <button
+                  type="submit"
+                  data-testid="profile-save-name-btn"
+                  disabled={!canSaveName}
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {savingName ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  Lưu tên
+                </button>
+              </div>
+              {nameFeedback && (
+                <p
+                  data-testid="profile-name-feedback"
+                  className="text-xs font-medium"
+                  style={{ color: nameFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red)' }}
+                >
+                  {nameFeedback.text}
+                </p>
+              )}
+            </form>
+
+            <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+              <button
+                type="button"
+                data-testid="profile-toggle-password-btn"
+                onClick={() => {
+                  setShowPasswordForm((v) => !v);
+                  setPasswordFeedback(null);
+                }}
+                className="text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {showPasswordForm ? 'Ẩn khung đổi mật khẩu' : 'Đổi mật khẩu đăng nhập'}
+              </button>
+
+              {showPasswordForm && (
+                <form
+                  onSubmit={handleSavePassword}
+                  className="mt-3 p-3.5 rounded-2xl border space-y-2.5"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                      Đổi mật khẩu mới (tối thiểu 6 ký tự)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRevealPasswords((v) => !v)}
+                      className="text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                      style={{ color: 'var(--text3)' }}
+                    >
+                      {revealPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      {revealPasswords ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    </button>
+                  </div>
+                  <input
+                    type={revealPasswords ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Mật khẩu hiện tại"
+                    autoComplete="current-password"
+                    className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--text)',
+                    }}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type={revealPasswords ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Mật khẩu mới"
+                      autoComplete="new-password"
+                      className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                    <input
+                      type={revealPasswords ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Nhập lại mật khẩu mới"
+                      autoComplete="new-password"
+                      className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                  </div>
+                  {passwordFeedback && (
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: passwordFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red)' }}
+                    >
+                      {passwordFeedback.text}
+                    </p>
+                  )}
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingPassword}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {savingPassword && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      Cập nhật mật khẩu
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </section>
+
+          {/* 3. Active Devices (Max 2) */}
+          <section
+            className="rounded-2xl border p-4 sm:p-5 space-y-3"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <ShieldCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                Thiết bị đang đăng nhập
+              </div>
+              <span
+                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+              >
+                {devices.length || 1} / {maxDevices} thiết bị
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+              Mỗi tài khoản hỗ trợ đăng nhập đồng thời tối đa {maxDevices} thiết bị (ví dụ: 1 máy tính + 1 điện thoại) để bảo vệ tiến độ học.
+            </p>
+
+            {loadingProfile ? (
+              <div className="py-4 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Đang tải danh sách thiết bị...
+              </div>
+            ) : (
+              <div className="space-y-2" data-testid="profile-devices-list">
+                {(devices.length > 0
+                  ? devices
+                  : [
+                      {
+                        id: 'current-offline',
+                        userId: user.id,
+                        deviceLabel: 'Thiết bị hiện tại',
+                        browser: 'Trình duyệt',
+                        os: 'Máy hiện tại',
+                        lastActiveAt: new Date().toISOString(),
+                        createdAt: new Date().toISOString(),
+                        isCurrent: true,
+                      },
+                    ]
+                ).map((dev) => {
+                  const Mobile = isMobileDevice(dev.os);
+                  return (
+                    <div
+                      key={dev.id}
+                      data-testid="profile-device-row"
+                      className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: dev.isCurrent ? 'var(--green-border)' : 'var(--border)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: dev.isCurrent ? 'var(--green-soft)' : 'var(--bg2)',
+                            color: dev.isCurrent ? 'var(--green-text)' : 'var(--text2)',
+                          }}
+                        >
+                          {Mobile ? <Smartphone className="w-4 h-4" /> : <Laptop className="w-4 h-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs sm:text-[13px] font-semibold truncate">{dev.deviceLabel}</span>
+                            {dev.isCurrent && (
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                                style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                              >
+                                Thiết bị này
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            Hoạt động: {formatDeviceTime(dev.lastActiveAt)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {!dev.isCurrent && (
+                        <button
+                          type="button"
+                          data-testid="revoke-other-device-btn"
+                          disabled={revokingDeviceId === dev.id}
+                          onClick={() => void handleRevokeDevice(dev.id)}
+                          className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border2)',
+                            color: 'var(--red)',
+                          }}
+                        >
+                          {revokingDeviceId === dev.id ? 'Đang thoát...' : 'Đăng xuất thiết bị kia'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 4. Study Preferences & Offline Sync */}
+          <section
+            className="rounded-2xl border p-4 sm:p-5 space-y-4"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Tùy chỉnh học tập &amp; Đồng bộ dữ liệu
+            </div>
+
+            {/* Daily Goal */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold" style={{ color: 'var(--text2)' }}>
+                  Mục tiêu ôn thẻ từ mỗi ngày
+                </span>
+                <span className="font-bold tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                  {dailyGoal} từ / ngày
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {DAILY_GOAL_PRESETS.map((val) => {
+                  const active = dailyGoal === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      data-testid={`profile-goal-${val}`}
+                      onClick={() => {
+                        setDailyGoal(val);
+                        showToast(`Đã đặt mục tiêu mới: ${val} từ mỗi ngày!`, 'success');
+                      }}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        color: active ? '#fff' : 'var(--text2)',
+                      }}
+                    >
+                      {val} từ
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Theme toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+              <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                Chế độ giao diện đọc bài
+              </span>
+              <div
+                className="inline-flex rounded-xl border p-1 gap-1"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                <button
+                  type="button"
+                  data-testid="profile-theme-light"
+                  onClick={() => {
+                    if (theme !== 'light') toggleTheme();
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: theme === 'light' ? 'var(--card)' : 'transparent',
+                    color: theme === 'light' ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                  Sáng (Giấy ấm)
+                </button>
+                <button
+                  type="button"
+                  data-testid="profile-theme-dark"
+                  onClick={() => {
+                    if (theme !== 'dark') toggleTheme();
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: theme === 'dark' ? 'var(--card)' : 'transparent',
+                    color: theme === 'dark' ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  Tối (Dịu mắt)
+                </button>
+              </div>
+            </div>
+
+            {/* Sync status row */}
+            <div
+              className="rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center gap-2 text-xs">
+                {!isOnline ? (
+                  <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--gold)' }} />
+                ) : syncState === 'syncing' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" style={{ color: 'var(--accent-text)' }} />
+                ) : (
+                  <Cloud className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
+                )}
+                <div>
+                  <div className="font-semibold">
+                    {!isOnline
+                      ? 'Đang học ngoại tuyến (lưu an toàn trên máy)'
+                      : syncState === 'syncing'
+                        ? 'Đang đồng bộ lên đám mây...'
+                        : 'Đồng bộ đám mây đang bật'}
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Lần đồng bộ gần nhất: {formatSyncClock(syncMeta.lastSyncedAt)}
+                    {syncMeta.pendingMutations > 0 ? ` · ${syncMeta.pendingMutations} thay đổi chờ gửi` : ''}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="profile-sync-now-btn"
+                disabled={!isOnline || syncState === 'syncing'}
+                onClick={onSyncNow}
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                {syncState === 'syncing' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : syncState === 'synced_recently' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5" />
+                )}
+                Đồng bộ ngay
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Footer */}
+        <div
+          className="px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onLogout();
+            }}
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--red)',
+            }}
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Đăng xuất tài khoản
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Xong
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
