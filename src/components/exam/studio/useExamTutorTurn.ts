@@ -301,7 +301,9 @@ export function useExamTutorTurn({
                     questionNumber: params.question.number,
                     questionType: params.question.type,
                     partLabel: params.question.partLabel,
-                    prompt: params.question.prompt,
+                    prompt: params.question.audioScript
+                      ? `${params.question.prompt} [Audio script: "${params.question.audioScript}"]`
+                      : params.question.prompt,
                     options: params.question.options,
                     correctAnswer: params.question.correctAnswer,
                     explanationVi: params.question.explanationVi,

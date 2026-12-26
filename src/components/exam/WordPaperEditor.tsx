@@ -459,6 +459,35 @@ function renderBlockNodes(
                 ? item.inlines.slice(0, optIdx)
                 : item.inlines;
 
+            // Never leak raw Mini-Listening spoken script in the question stem while the learner is still taking the test
+            const stemPlainText = stemInlines
+              .map((n) =>
+                n.kind === 'text'
+                  ? n.value
+                  : n.kind === 'bold' || n.kind === 'italic' || n.kind === 'underline'
+                    ? n.children.map((c) => (c.kind === 'text' ? c.value : '')).join('')
+                    : ''
+              )
+              .join('')
+              .trim();
+            const shouldMaskRawAudioScript = Boolean(
+              effectiveMatchedQ?.audioScript &&
+                interactiveExam &&
+                interactiveExam.mode !== 'review' &&
+                stemPlainText
+                  .toLowerCase()
+                  .includes(effectiveMatchedQ.audioScript.trim().toLowerCase())
+            );
+            const displayedStemInlines: LatexInlineNode[] = shouldMaskRawAudioScript
+              ? [
+                  {
+                    kind: 'text',
+                    value:
+                      '[Mini-Listening · Part 2] Bấm nút "Nghe câu hỏi" bên dưới để nghe lời thoại và chọn phản hồi phù hợp nhất (A, B hoặc C).',
+                  },
+                ]
+              : stemInlines;
+
             const isFocusedQuestion =
               matchedQIdx >= 0 && interactiveExam && interactiveExam.activeQIndex === matchedQIdx;
 
@@ -482,7 +511,7 @@ function renderBlockNodes(
                   {item.label || (block.ordered ? `${idx + 1}.` : '•')}
                 </span>
                 <div className="flex-1 leading-relaxed">
-                  <div>{renderInlineNodes(stemInlines, `${block.id}_i_${idx}`)}</div>
+                  <div>{renderInlineNodes(displayedStemInlines, `${block.id}_i_${idx}`)}</div>
                   {effectiveMatchedQ && interactiveExam && (
                     <InlineQuestionAnswerControls
                       question={effectiveMatchedQ}

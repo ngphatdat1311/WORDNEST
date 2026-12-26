@@ -9,14 +9,14 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (16 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (17 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
-| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `1 / 5` |
+| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `2 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
 
@@ -182,7 +182,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm chứng render sạch 4 đề LC không còn `\multicolumn`.
 
 ### Đợt Fix 17/30 — Ổn Định Listening Audio (iOS Safari, Error Retry), Streaming Range 206 & Mini-Listening Đi Chợ Đề
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `359/359` tests PASS — `exam-pack-asset` async `ReadableStream` + Range 206/416/HEAD/2MB cap, iOS Safari audio seek/retry + audio-coordinator, 19 câu `mini_listening` có `audioScript` & đúng 3 đáp án A–C)*
 - **Mã lỗi đóng:** `T4-05`, `T4-08`, `T4-11`
 - **File dự kiến sửa:** `src/components/exam/InlineAnswerDock.tsx`, `src/app/api/exam-pack-asset/route.ts`, `src/lib/bank-expansion/*`, `src/lib/custom-question-bank.ts`
 - **Nội dung chính:**

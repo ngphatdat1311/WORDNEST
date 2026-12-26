@@ -24,11 +24,24 @@ describe('Custom Exam Bank & Đi Chợ Builder', () => {
       topicSet.add(q.topic);
       grammarSet.add(q.grammar);
 
-      assert.equal(q.options.length, 4, `${q.id} must have 4 options`);
+      const isMiniListening = q.format === 'mini_listening';
+      const expectedOptionCount = isMiniListening ? 3 : 4;
+      const validAnswers = isMiniListening ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
+      assert.equal(
+        q.options.length,
+        expectedOptionCount,
+        `${q.id} must have ${expectedOptionCount} options`
+      );
       assert.ok(
-        ['A', 'B', 'C', 'D'].includes(q.correctAnswer),
+        validAnswers.includes(q.correctAnswer),
         `${q.id} invalid correctAnswer: ${q.correctAnswer}`
       );
+      if (isMiniListening) {
+        assert.ok(
+          typeof q.audioScript === 'string' && q.audioScript.trim().length > 10,
+          `${q.id} mini_listening must include non-empty audioScript`
+        );
+      }
       assert.ok(q.prompt.includes('______'), `${q.id} must contain blank placeholder`);
       assert.ok(q.explanationVi.trim().length > 15, `${q.id} needs Vietnamese explanation`);
       assert.ok(q.trapNoteVi.trim().length > 10, `${q.id} needs trap note`);

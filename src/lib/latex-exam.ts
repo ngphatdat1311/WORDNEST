@@ -132,13 +132,21 @@ export function generateLatexFromExamPaper(exam: ExamPaper): string {
     return lines.join('\n').trim();
   }
 
-  // TOEIC Reading (Part 5, 6, 7)
+  // TOEIC Reading (Part 5, 6, 7) & Custom Mini-Listening Part 2
   const part5 = exam.questions.filter((q) => !q.passageId);
   if (part5.length > 0) {
-    lines.push('\\section*{PART 5 · INCOMPLETE SENTENCES}');
-    lines.push(
-      'Directions: A word or phrase is missing in each of the sentences below. Select the best answer \\textbf{(A), (B), (C), or (D)} on your Answer Sheet.'
-    );
+    const allMiniListening = part5.every((q) => Boolean(q.audioScript));
+    if (allMiniListening) {
+      lines.push('\\section*{MINI-LISTENING · PART 2 (QUESTION--RESPONSE)}');
+      lines.push(
+        'Directions: Listen to each question using the audio button below and select the best response \\textbf{(A), (B), or (C)}.'
+      );
+    } else {
+      lines.push('\\section*{PART 5 · INCOMPLETE SENTENCES}');
+      lines.push(
+        'Directions: A word or phrase is missing in each of the sentences below. Select the best answer \\textbf{(A), (B), (C), or (D)} on your Answer Sheet.'
+      );
+    }
     lines.push('');
     lines.push('\\begin{enumerate}');
     for (const q of part5) {

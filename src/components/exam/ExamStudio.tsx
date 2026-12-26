@@ -780,7 +780,10 @@ export function ExamStudio({
         else if (key === 'F') handleSelectAnswer(qIndex, q, 'FALSE');
         else if (key === 'N') handleSelectAnswer(qIndex, q, 'NOT GIVEN');
       } else if (['A', 'B', 'C', 'D'].includes(key)) {
-        handleSelectAnswer(qIndex, q, key);
+        const allowedIds = q.options?.length ? q.options.map((o) => o.id) : ['A', 'B', 'C', 'D'];
+        if (allowedIds.includes(key)) {
+          handleSelectAnswer(qIndex, q, key);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);

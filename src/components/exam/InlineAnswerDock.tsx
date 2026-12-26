@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -26,7 +26,12 @@ import {
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
-import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
+import {
+  claimAudioChannel,
+  isAbortPlaybackError,
+  isAutoplayBlockedError,
+  releaseAudioChannel,
+} from '@/lib/audio-coordinator';
 import { speakEnglish } from '@/lib/speech';
 import {
   computeUnifiedTimeline,
@@ -271,16 +276,18 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
         {question.audioScript && (
           <button
             type="button"
+            data-testid={`btn-mini-listening-play-${question.number}`}
             onClick={(e) => {
               e.stopPropagation();
               speakEnglish(question.audioScript!, 0.95);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
             style={{ backgroundColor: '#2563EB' }}
-            title={`Nghe Audio Câu ${question.number}`}
+            aria-label={`Nghe câu hỏi ${question.number}`}
+            title={`Nghe câu hỏi ${question.number}`}
           >
             <Volume2 className="w-3.5 h-3.5" />
-            Nghe câu {question.number}
+            Nghe câu hỏi
           </button>
         )}
 
@@ -578,6 +585,22 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
         </div>
       )}
 
+      {/* Revealed Mini-Listening spoken script once submitted (review) or explanation is opened */}
+      {question.audioScript && (mode === 'review' || explanationVisible) && (
+        <div
+          data-testid={`mini-listening-script-${question.number}`}
+          className="w-full mt-1.5 px-2.5 py-1.5 rounded-lg border text-[12px] leading-relaxed select-text"
+          style={{
+            borderColor: '#BFDBFE',
+            backgroundColor: '#EFF6FF',
+            color: '#1E3A8A',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <strong className="font-bold">Lời thoại câu hỏi:</strong> &ldquo;{question.audioScript}&rdquo;
+        </div>
+      )}
+
       {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (0đ token!) */}
       {explanationVisible && (
         <div
@@ -660,7 +683,7 @@ export function ListeningAudioBar({
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoPlayNextRef = useRef(false);
-  const pendingSeekLocalSecRef = useRef<number | null>(null);
+  const pendingSeekSecRef = useRef<number | null>(null);
   const [rate, setRate] = useState(1.0);
   const [muted, setMuted] = useState(false);
   const [testIdx, setTestIdx] = useState(0);
@@ -669,6 +692,9 @@ export function ListeningAudioBar({
   const [isBuffering, setIsBuffering] = useState(false);
   const [localCurrentSec, setLocalCurrentSec] = useState(0);
   const [knownDurations, setKnownDurations] = useState<Record<number, number>>({});
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [playbackNotice, setPlaybackNotice] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const unifiedTests = useMemo(() => {
     const rawTracks =
@@ -687,6 +713,15 @@ export function ListeningAudioBar({
   const activeSegment = segments[safeSegIdx];
   const nextSegment = safeSegIdx + 1 < segments.length ? segments[safeSegIdx + 1] : null;
   const isMergedStream = segments.length > 1;
+  const effectiveSegmentSrc = activeSegment
+    ? retryNonce > 0
+      ? (() => {
+          const [baseUrl, hashPart] = activeSegment.url.split('#');
+          const sep = baseUrl.includes('?') ? '&' : '?';
+          return `${baseUrl}${sep}retry=${retryNonce}${hashPart !== undefined ? `#${hashPart}` : ''}`;
+        })()
+      : activeSegment.url
+    : '';
 
   const timeline = useMemo(
     () =>
@@ -701,26 +736,107 @@ export function ListeningAudioBar({
   const globalCurrentSec = (timeline.offsets[safeSegIdx] || 0) + localCurrentSec;
   const globalDurationSec = Math.max(timeline.totalSec, globalCurrentSec, 1);
 
+  const applyPendingSeekIfReady = useCallback((el: HTMLAudioElement) => {
+    if (pendingSeekSecRef.current === null || el.readyState < 1) return;
+    const desired = Math.max(0, pendingSeekSecRef.current);
+    const hasDuration = Number.isFinite(el.duration) && el.duration > 0;
+    const target = hasDuration ? Math.min(Math.max(0, el.duration - 0.1), desired) : desired;
+    pendingSeekSecRef.current = null;
+    try {
+      el.currentTime = target;
+      setLocalCurrentSec(target);
+    } catch {
+      pendingSeekSecRef.current = desired;
+    }
+  }, []);
+
+  const seekElementSafely = useCallback((el: HTMLAudioElement, targetSec: number) => {
+    const safeSec = Math.max(0, targetSec);
+    // On iOS Safari, setting currentTime before loadedmetadata (readyState < 1) fails or resets to 00:00
+    if (el.readyState < 1) {
+      pendingSeekSecRef.current = safeSec;
+      queueMicrotask(() => setLocalCurrentSec(safeSec));
+      if (el.networkState === 0) {
+        try {
+          el.load();
+        } catch {
+          // Ignore load error
+        }
+      }
+      return;
+    }
+    const hasDuration = Number.isFinite(el.duration) && el.duration > 0;
+    const clampedTarget = hasDuration ? Math.min(Math.max(0, el.duration - 0.1), safeSec) : safeSec;
+    pendingSeekSecRef.current = null;
+    try {
+      el.currentTime = clampedTarget;
+    } catch {
+      pendingSeekSecRef.current = safeSec;
+    }
+    queueMicrotask(() => setLocalCurrentSec(clampedTarget));
+  }, []);
+
+  const safePlayAudio = useCallback(
+    (el: HTMLAudioElement) => {
+      el.playbackRate = rate;
+      el.muted = muted;
+      claimAudioChannel('exam_audio', () => {
+        audioRef.current?.pause();
+      });
+      let playPromise: Promise<void> | undefined;
+      try {
+        playPromise = el.play();
+      } catch (err: unknown) {
+        if (!isAbortPlaybackError(err)) {
+          setIsPlaying(false);
+          releaseAudioChannel('exam_audio');
+          if (isAutoplayBlockedError(err)) {
+            setPlaybackNotice(
+              'Trình duyệt trên thiết bị cần bạn bấm trực tiếp nút Phát để mở âm thanh.'
+            );
+          }
+        }
+        return;
+      }
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            setAudioError(null);
+            setPlaybackNotice(null);
+          })
+          .catch((err: unknown) => {
+            if (isAbortPlaybackError(err)) return;
+            setIsPlaying(false);
+            releaseAudioChannel('exam_audio');
+            if (isAutoplayBlockedError(err)) {
+              setPlaybackNotice(
+                'Trình duyệt trên thiết bị cần bạn bấm trực tiếp nút Phát để mở âm thanh.'
+              );
+            }
+          });
+      }
+    },
+    [muted, rate]
+  );
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = rate;
       audioRef.current.muted = muted;
     }
-  }, [rate, muted, activeSegment?.url]);
+  }, [rate, muted, effectiveSegmentSrc]);
 
-  // Seamlessly auto-play next merged segment or apply pending cross-segment seek
+  // Seamlessly auto-play next merged segment or retry reload
   useEffect(() => {
     const el = audioRef.current;
-    if (!el || !activeSegment?.url) return;
+    if (!el || !effectiveSegmentSrc) return;
     el.playbackRate = rate;
     el.muted = muted;
     if (autoPlayNextRef.current) {
       autoPlayNextRef.current = false;
-      el.play().catch(() => {
-        setIsPlaying(false);
-      });
+      safePlayAudio(el);
     }
-  }, [activeSegment?.url, rate, muted]);
+  }, [effectiveSegmentSrc, rate, muted, safePlayAudio]);
 
   // Handle per-question speaker button seek & play requests
   const lastSeekSeqRef = useRef<number>(0);
@@ -736,10 +852,8 @@ export function ListeningAudioBar({
     }
     const clamped = Math.max(0, Math.min(globalDurationSec, req.startSec));
     if (!isMergedStream) {
-      el.currentTime = clamped;
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => setIsPlaying(false));
+      seekElementSafely(el, clamped);
+      safePlayAudio(el);
       return;
     }
     const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
@@ -748,28 +862,36 @@ export function ListeningAudioBar({
       timeline.durations
     );
     if (nextSeg === safeSegIdx) {
-      el.currentTime = localSec;
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => setIsPlaying(false));
+      seekElementSafely(el, localSec);
+      safePlayAudio(el);
     } else {
-      pendingSeekLocalSecRef.current = localSec;
+      pendingSeekSecRef.current = localSec;
       autoPlayNextRef.current = true;
       queueMicrotask(() => {
         setLocalCurrentSec(localSec);
         setSegIdx(nextSeg);
       });
     }
-  }, [controls.audioSeekRequest, globalDurationSec, isMergedStream, muted, rate, safeSegIdx, timeline.durations, timeline.offsets]);
+  }, [
+    controls.audioSeekRequest,
+    globalDurationSec,
+    isMergedStream,
+    safePlayAudio,
+    safeSegIdx,
+    seekElementSafely,
+    timeline.durations,
+    timeline.offsets,
+  ]);
 
   useEffect(() => {
     controls.onAudioPlayStateChange?.(isPlaying);
   }, [isPlaying, controls]);
 
-  // Release decoded audio buffer cleanly on segment change & unmount
+  // Release decoded audio buffer & audio channel cleanly on segment change / retry / unmount
   useEffect(() => {
     const el = audioRef.current;
     return () => {
+      releaseAudioChannel('exam_audio');
       if (el) {
         try {
           el.pause();
@@ -780,14 +902,18 @@ export function ListeningAudioBar({
         }
       }
     };
-  }, [activeSegment?.url]);
+  }, [effectiveSegmentSrc]);
 
   if (!activeTest || !activeSegment) return null;
 
   const handleSwitchTest = (nextIdx: number) => {
     if (audioRef.current) audioRef.current.pause();
+    releaseAudioChannel('exam_audio');
     autoPlayNextRef.current = false;
-    pendingSeekLocalSecRef.current = null;
+    pendingSeekSecRef.current = null;
+    setAudioError(null);
+    setPlaybackNotice(null);
+    setRetryNonce(0);
     setTestIdx(nextIdx);
     setSegIdx(0);
     setIsPlaying(false);
@@ -796,15 +922,30 @@ export function ListeningAudioBar({
     setKnownDurations({});
   };
 
+  const handleRetryAudio = () => {
+    setAudioError(null);
+    setPlaybackNotice(null);
+    setIsBuffering(true);
+    if (localCurrentSec > 0) {
+      pendingSeekSecRef.current = localCurrentSec;
+    }
+    autoPlayNextRef.current = true;
+    setRetryNonce((n) => n + 1);
+  };
+
   const handleTogglePlay = () => {
+    if (audioError) {
+      handleRetryAudio();
+      return;
+    }
     const el = audioRef.current;
     if (!el) return;
     if (el.paused) {
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => {
-        setIsPlaying(false);
-      });
+      setPlaybackNotice(null);
+      if (pendingSeekSecRef.current !== null && el.readyState >= 1) {
+        applyPendingSeekIfReady(el);
+      }
+      safePlayAudio(el);
     } else {
       el.pause();
     }
@@ -814,8 +955,7 @@ export function ListeningAudioBar({
     const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
     if (!isMergedStream) {
       if (audioRef.current) {
-        audioRef.current.currentTime = clamped;
-        setLocalCurrentSec(clamped);
+        seekElementSafely(audioRef.current, clamped);
       }
       return;
     }
@@ -825,10 +965,9 @@ export function ListeningAudioBar({
       timeline.durations
     );
     if (nextSeg === safeSegIdx && audioRef.current) {
-      audioRef.current.currentTime = localSec;
-      setLocalCurrentSec(localSec);
+      seekElementSafely(audioRef.current, localSec);
     } else {
-      pendingSeekLocalSecRef.current = localSec;
+      pendingSeekSecRef.current = localSec;
       autoPlayNextRef.current = isPlaying;
       setLocalCurrentSec(localSec);
       setSegIdx(nextSeg);
@@ -850,15 +989,21 @@ export function ListeningAudioBar({
       {/* Hidden primary & gapless next-segment preloader audio elements */}
       <audio
         ref={audioRef}
-        key={activeSegment.url}
+        key={`${activeSegment.url}#${retryNonce}`}
         playsInline
         preload="metadata"
-        src={activeSegment.url}
+        src={effectiveSegmentSrc}
         onLoadStart={() => setIsBuffering(true)}
-        onCanPlay={() => setIsBuffering(false)}
+        onCanPlay={(e) => {
+          setIsBuffering(false);
+          setAudioError(null);
+          applyPendingSeekIfReady(e.currentTarget);
+        }}
         onWaiting={() => setIsBuffering(true)}
         onPlaying={() => {
           setIsBuffering(false);
+          setAudioError(null);
+          setPlaybackNotice(null);
           setIsPlaying(true);
           claimAudioChannel('exam_audio', () => {
             audioRef.current?.pause();
@@ -866,6 +1011,12 @@ export function ListeningAudioBar({
         }}
         onPause={() => {
           setIsPlaying(false);
+          releaseAudioChannel('exam_audio');
+        }}
+        onError={() => {
+          setIsBuffering(false);
+          setIsPlaying(false);
+          setAudioError('Không tải được file nghe. Kiểm tra kết nối mạng rồi bấm Thử lại nhé.');
           releaseAudioChannel('exam_audio');
         }}
         onLoadedMetadata={(e) => {
@@ -877,15 +1028,7 @@ export function ListeningAudioBar({
               prev[safeSegIdx] === el.duration ? prev : { ...prev, [safeSegIdx]: el.duration }
             );
           }
-          if (pendingSeekLocalSecRef.current !== null) {
-            const target = Math.min(
-              Math.max(0, (el.duration || 0) - 0.1),
-              pendingSeekLocalSecRef.current
-            );
-            pendingSeekLocalSecRef.current = null;
-            el.currentTime = target;
-            setLocalCurrentSec(target);
-          }
+          applyPendingSeekIfReady(el);
         }}
         onTimeUpdate={(e) => {
           const cur = e.currentTarget.currentTime || 0;
@@ -901,11 +1044,12 @@ export function ListeningAudioBar({
         onEnded={() => {
           if (safeSegIdx + 1 < segments.length) {
             autoPlayNextRef.current = true;
-            pendingSeekLocalSecRef.current = 0;
+            pendingSeekSecRef.current = 0;
             setLocalCurrentSec(0);
             setSegIdx((i) => i + 1);
           } else {
             setIsPlaying(false);
+            releaseAudioChannel('exam_audio');
           }
         }}
         className="hidden"
@@ -1119,6 +1263,58 @@ export function ListeningAudioBar({
               {showTranscript ? 'Ẩn' : 'Script'}
             </button>
           )}
+        </div>
+      )}
+
+      {audioError && (
+        <div
+          role="alert"
+          data-testid="listening-audio-error"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium"
+          style={{
+            borderColor: 'rgba(220, 38, 38, 0.35)',
+            backgroundColor: 'rgba(254, 226, 226, 0.9)',
+            color: '#991B1B',
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+            <span>{audioError}</span>
+          </span>
+          <button
+            type="button"
+            data-testid="listening-audio-retry"
+            onClick={handleRetryAudio}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-white shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: '#DC2626' }}
+          >
+            <RotateCw className="w-3 h-3" />
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {!audioError && playbackNotice && (
+        <div
+          role="status"
+          data-testid="listening-audio-notice"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
+          style={{
+            borderColor: 'rgba(37, 99, 235, 0.3)',
+            backgroundColor: 'rgba(239, 246, 255, 0.92)',
+            color: '#1E40AF',
+          }}
+        >
+          <span>{playbackNotice}</span>
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold text-white shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Play className="w-3 h-3 fill-current" />
+            Phát
+          </button>
         </div>
       )}
     </div>

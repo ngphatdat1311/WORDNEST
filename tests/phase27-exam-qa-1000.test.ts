@@ -162,8 +162,15 @@ test('Phase 27 QA: Custom Question Bank (300 Qs) has zero duplicates, zero raw m
     const normPrompt = q.prompt.trim().toLowerCase();
     assert.ok(!seenPrompts.has(normPrompt), `Duplicate custom bank prompt: ${q.id}`);
     seenPrompts.add(normPrompt);
-    assert.ok(['A', 'B', 'C', 'D'].includes(q.correctAnswer), `Invalid answer in ${q.id}`);
-    assert.equal(new Set(q.options.map((o) => o.text.trim().toLowerCase())).size, 4, `Duplicate option in ${q.id}`);
+    const isMiniListening = q.format === 'mini_listening';
+    const expectedOptionCount = isMiniListening ? 3 : 4;
+    const allowedAnswers = isMiniListening ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
+    assert.ok(allowedAnswers.includes(q.correctAnswer), `Invalid answer in ${q.id}`);
+    assert.equal(
+      new Set(q.options.map((o) => o.text.trim().toLowerCase())).size,
+      expectedOptionCount,
+      `Duplicate or invalid option count in ${q.id}`
+    );
     assert.ok(!/\*\*[^*]+\*\*/.test(q.explanationVi), `Raw markdown in ${q.id} explanationVi`);
   }
 });
