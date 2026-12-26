@@ -23,6 +23,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
@@ -577,7 +578,9 @@ export function HomeView() {
                       Chọn bộ từ khởi đầu theo trình độ
                     </h3>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                      Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp, TOEIC hoặc IELTS chỉ trong 1 chạm.
+                      {SHOW_IELTS_TRACK
+                        ? 'Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp, TOEIC hoặc IELTS chỉ trong 1 chạm.'
+                        : 'Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp hoặc TOEIC chỉ trong 1 chạm.'}
                     </p>
                   </div>
                 ) : (

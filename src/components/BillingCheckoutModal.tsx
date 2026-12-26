@@ -18,11 +18,16 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import { COPYRIGHT_YEAR } from '@/lib/app-config';
+import {
+  getPublicCheckoutSkuOptions,
+  type BillingSkuId,
+} from '@/lib/billing-catalog';
 import { formatVnd } from '@/lib/format';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
-export type CheckoutSkuOption = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
+export type CheckoutSkuOption = BillingSkuId;
 
 interface BillingCheckoutModalProps {
   open: boolean;
@@ -32,33 +37,7 @@ interface BillingCheckoutModalProps {
   onActivated?: () => void;
 }
 
-const SKU_OPTIONS: Array<{
-  id: CheckoutSkuOption;
-  title: string;
-  priceText: string;
-  subText: string;
-  badge?: string;
-}> = [
-  {
-    id: 'self_study_year',
-    title: 'Tự Học · 1 năm',
-    priceText: '149.000đ',
-    subText: 'Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ',
-  },
-  {
-    id: 'pro_month',
-    title: 'Gia Sư Pro · 1 tháng',
-    priceText: '59.000đ',
-    subText: 'Full Tự Học + 600 lượt Cô My/tháng',
-  },
-  {
-    id: 'pro_quarter',
-    title: 'Gia Sư Pro · 3 tháng',
-    priceText: '149.000đ',
-    subText: 'Tiết kiệm 16% (~49.600đ/tháng)',
-    badge: 'Phổ biến',
-  },
-];
+const SKU_OPTIONS = getPublicCheckoutSkuOptions();
 
 interface CheckoutOrderView {
   orderCode: string;
@@ -735,7 +714,7 @@ export function BillingCheckoutModal({
                       data-testid="billing-club-code-input"
                       value={clubCode}
                       onChange={(e) => setClubCode(e.target.value.toUpperCase())}
-                      placeholder="Ví dụ: CLB-BK-2027-01"
+                      placeholder={`Ví dụ: CLB-BK-${COPYRIGHT_YEAR}-01`}
                       className="w-full h-11 px-4 rounded-xl border text-center font-mono text-sm font-bold tracking-widest uppercase outline-none"
                       style={{
                         backgroundColor: 'var(--bg)',

@@ -262,7 +262,7 @@ function classifyQuotaStatus(pct: number, warnThresholdPct: number): QuotaStatus
 }
 
 const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
-  'exam-tutor': 'Gia sư Luyện Đề AI',
+  'exam-tutor': 'Gia sư Cô My (Phòng thi)',
   'tutor-companion': 'Chấm Speaking / Writing & Nghe chép',
   'ai-coach': 'Huấn luyện Từ vựng AI',
   lookup: 'Tra từ điển (IPA & Ví dụ AI)',

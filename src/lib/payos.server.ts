@@ -19,54 +19,9 @@ import {
   type OrderRecord,
 } from './commercial-db.server.ts';
 import { sendWordNestReceiptEmail } from './email-resend.server.ts';
+import { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec } from './billing-catalog.ts';
 
-export type BillingSkuId = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
-
-export interface BillingSkuSpec {
-  id: BillingSkuId;
-  name: string;
-  shortDesc: string;
-  planTier: Exclude<PlanTier, 'free'>;
-  durationDays: number;
-  amountVnd: number;
-  testOnly?: boolean;
-}
-
-export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
-  self_study_year: {
-    id: 'self_study_year',
-    name: 'Gói Tự Học (1 năm)',
-    shortDesc: 'Mở 100% 5 Bộ Đề TOEIC + 200/200 lời giải + 2.000+ từ vựng',
-    planTier: 'self_study',
-    durationDays: 365,
-    amountVnd: 149_000,
-  },
-  pro_month: {
-    id: 'pro_month',
-    name: 'Gói Gia Sư Pro (1 tháng)',
-    shortDesc: 'Full Tự Học + 600 lượt Cô My/tháng (200 giọng Aoede)',
-    planTier: 'pro',
-    durationDays: 30,
-    amountVnd: 59_000,
-  },
-  pro_quarter: {
-    id: 'pro_quarter',
-    name: 'Gói Gia Sư Pro (3 tháng)',
-    shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 16%',
-    planTier: 'pro',
-    durationDays: 90,
-    amountVnd: 149_000,
-  },
-  pro_test_2k: {
-    id: 'pro_test_2k',
-    name: 'Đơn Test PayOS 2.000đ (Pro 3 ngày)',
-    shortDesc: 'Kiểm thử chuyển khoản thật VietQR tự động kích hoạt sau 5 giây',
-    planTier: 'pro',
-    durationDays: 3,
-    amountVnd: 2_000,
-    testOnly: true,
-  },
-};
+export { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec };
 
 export function getBillingSku(skuId: string): BillingSkuSpec | null {
   const spec = BILLING_SKUS[skuId as BillingSkuId];

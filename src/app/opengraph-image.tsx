@@ -1,4 +1,6 @@
 import { ImageResponse } from 'next/og';
+import { BILLING_SKUS, formatVndShortK } from '@/lib/billing-catalog';
+import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 
 export const size = {
   width: 1200,
@@ -40,6 +42,8 @@ export default async function OpenGraphImage() {
 
   const hasViFont = fonts.length > 0;
   const fontFamily = hasViFont ? 'Be Vietnam Pro, sans-serif' : 'sans-serif';
+  const selfStudyPriceVi = PLAN_ENTITLEMENTS.self_study.priceText;
+  const selfStudyPriceAscii = `${formatVndShortK(BILLING_SKUS.self_study_year.amountVnd)}/nam`;
 
   return new ImageResponse(
     (
@@ -138,8 +142,8 @@ export default async function OpenGraphImage() {
             }}
           >
             {hasViFont
-              ? 'Lộ trình từng ngày · 1.000 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & Thanh toán VietQR từ 119k/năm.'
-              : 'Lo trinh tung ngay · 1.000 cau De Thuc Chien kiem dinh 3 lop · Loi giai tieng Viet & VietQR tu 119k/nam.'}
+              ? `Lộ trình từng ngày · 1.000 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & Thanh toán VietQR từ ${selfStudyPriceVi}.`
+              : `Lo trinh tung ngay · 1.000 cau De Thuc Chien kiem dinh 3 lop · Loi giai tieng Viet & VietQR tu ${selfStudyPriceAscii}.`}
           </div>
         </div>
 

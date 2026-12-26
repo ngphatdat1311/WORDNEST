@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (20 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (25 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -17,7 +17,7 @@
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
-| **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
+| **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
 
 ---
@@ -265,7 +265,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + test luồng F5/Back/Escape bằng Playwright.
 
 ### Đợt Fix 25/30 — Thống Nhất Single Source of Truth Bảng Giá, Pháp Lý & Thương Hiệu TOEIC-First
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `434/434` tests PASS, `npm run build:commercial` PASS 100% — `billing-catalog.ts` SSOT cho `/bang-gia`, `/dieu-khoan`, `opengraph-image.tsx` & `BillingCheckoutModal`; ẩn quảng cáo IELTS khi `SHOW_IELTS_TRACK = false`; đầy đủ thông tin chủ thể vận hành NĐ 52/13 + `© 2026` + sửa `/huong-dan`; sạch 100% nhãn `"Đề AI"` vi phạm brand)*
 - **Mã lỗi đóng:** `T3-02`, `T3-09`, `T10-04`, `T10-05`
 - **File dự kiến sửa:** `src/components/marketing/PricingInteractive.tsx`, `src/components/marketing/MarketingChrome.tsx`, `src/app/dieu-khoan/page.tsx`, `src/app/chinh-sach-bao-mat/page.tsx`, `src/app/chinh-sach-hoan-tien/page.tsx`, `src/app/huong-dan/page.tsx`, `src/app/opengraph-image.tsx`, `src/components/admin/AdminAiPromptPanel.tsx`, `src/components/DictationView.tsx`, `src/components/HomeView.tsx`
 - **Nội dung chính:**

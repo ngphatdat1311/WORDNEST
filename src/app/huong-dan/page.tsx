@@ -86,7 +86,7 @@ const GEMINI_STEPS = [
     num: '3',
     title: 'Dán & kiểm tra đèn xanh trong 60 giây',
     detail:
-      'Mở ứng dụng WordNest → bấm vào tên tài khoản ở góc dưới thanh bên trái để mở "Hồ sơ & Cài đặt" → mở mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra & Lưu khóa" thấy báo đèn xanh là xong!',
+      'Mở ứng dụng WordNest → bấm vào biểu tượng tài khoản (góc trên thanh điều hướng hoặc góc dưới thanh bên trái) để mở "Hồ sơ & Cài đặt" → mở mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra & Lưu khóa" thấy báo đèn xanh là xong!',
   },
 ];
 
@@ -294,7 +294,7 @@ export default function HuongDanPage() {
                 </div>
 
                 <p className="mt-5 text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Khóa của bạn được lưu riêng trên trình duyệt cá nhân và bạn có thể xóa hoặc đổi khóa bất cứ lúc nào trong mục Kết quả học.
+                  Khóa của bạn được lưu riêng trên trình duyệt cá nhân và bạn có thể xóa hoặc đổi khóa bất cứ lúc nào trong mục <strong>Hồ sơ &amp; Cài đặt</strong> (biểu tượng tài khoản ở góc trên).
                 </p>
               </div>
             </Reveal>

@@ -40,7 +40,7 @@ const PILLARS = [
   {
     num: '02',
     title: 'Hai chế độ luyện đề: Trộn như thi thật & Đi chợ tự lắp đề',
-    body: 'Bạn có thể làm đề trọn bộ đủ 4 kỹ năng với 4 giọng đọc Mỹ · Anh · Úc · Canada để quen áp lực phòng thi, hoặc mở mục Đi chợ tự lắp đề — tự tick chọn chủ đề từ vựng (Ăn uống, Xây dựng, Văn phòng, Du lịch...) và cấu trúc ngữ pháp đang yếu để luyện tập trung đúng chỗ hổng.',
+    body: 'Bạn có thể làm đề trọn bộ 200 câu Nghe + Đọc với 4 giọng đọc Mỹ · Anh · Úc · Canada để quen áp lực phòng thi, hoặc mở mục Đi chợ tự lắp đề — tự tick chọn chủ đề từ vựng (Ăn uống, Xây dựng, Văn phòng, Du lịch...) và cấu trúc ngữ pháp đang yếu để luyện tập trung đúng chỗ hổng.',
     points: [
       'Kho Đề Thực Chiến tự biên soạn độc quyền, sạch 100% bản quyền',
       'Chọn làm toàn đề hoặc tách riêng từng phần (Part 1 đến Part 7)',

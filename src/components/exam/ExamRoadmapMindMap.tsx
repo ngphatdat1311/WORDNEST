@@ -13,7 +13,7 @@ import {
 import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
 import { isCustomExamPaper } from '@/lib/exam-catalog';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
-import { canAccessExam, type EffectivePlanTier } from '@/lib/plan-entitlements';
+import { canAccessExam, PLAN_ENTITLEMENTS, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import type { PositionedXMindNode, XMindNodeInput } from '@/lib/xmind-layout';
 import type { ExamAttemptSummary, ExamPaper } from '@/types/exam';
 import { classifyBookTier } from './studio/studio-helpers';
@@ -367,7 +367,7 @@ export function ExamRoadmapMindMap({
               </div>
               {!examAccess.allowed && (
                 <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text3)' }}>
-                  Chỉ 149k/năm mở đủ 5 Bộ Đề Thực Chiến &amp; 200/200 lời giải chi tiết.
+                  Chỉ {PLAN_ENTITLEMENTS.self_study.priceText} mở đủ 5 Bộ Đề Thực Chiến &amp; 200/200 lời giải chi tiết.
                 </p>
               )}
             </div>

@@ -42,6 +42,7 @@ import {
 import { getLocalAudioBlob } from '@/lib/storage-adapter';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { canAddCustomLesson } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
@@ -523,7 +524,7 @@ export function DictationView() {
           }}
         >
           <FileAudio className="w-4 h-4" />
-          Nạp MP3 + SRT (IELTS)
+          {SHOW_IELTS_TRACK ? 'Nạp MP3 + SRT (TOEIC / IELTS)' : 'Nạp Audio MP3 + SRT'}
         </button>
       </div>
 
@@ -955,7 +956,9 @@ export function DictationView() {
                       }}
                     >
                       <FileAudio className="w-12 h-12 opacity-90" />
-                      <span className="text-xs font-medium opacity-85">Audio IELTS / MP3</span>
+                      <span className="text-xs font-medium opacity-85">
+                        {SHOW_IELTS_TRACK ? 'Audio IELTS / MP3' : 'Audio MP3 luyện nghe'}
+                      </span>
                     </div>
                   ) : (
                     <>

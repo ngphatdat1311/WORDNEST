@@ -35,7 +35,7 @@ export function AdminAiPromptPanel({
 
     if (scope === 'full') {
       return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
-Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 BỘ ĐỀ TOEIC AI MỚI hoàn chỉnh gồm:
+Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 BỘ ĐỀ THỰC CHIẾN TOEIC ĐỘC QUYỀN WORDNEST hoàn chỉnh gồm:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - Số thứ tự bộ đề: Bộ ${safeTestNum} (ID đề: ${lcId} và ${rcId})${topicLine}
 - Cấu trúc: Tách 2 đề LC (100 câu · 45 phút) và RC (100 câu · 75 phút), đủ 7 Part chuẩn 100% form đề thi ETS thật, cân bằng đáp án A/B/C/D (22–28% mỗi phương án), không lặp chủ đề, không lộ đáp án lên đề thi.
@@ -45,14 +45,14 @@ Thực hiện nghiêm túc theo Quy trình 5 Đợt trong Playbook:
 - Đợt 2: Soạn hoàn chỉnh 2 file LaTeX (.tex), bộ đáp án chính thức, tạo 6 ảnh chụp thực tế Part 1 bằng image-generator + ảnh bìa bộ đề.
 - Đợt 3: Soạn kịch bản Audio đa giọng (4 chất giọng chuẩn Mỹ US · Anh UK · Úc AU · Canada CA, nam/nữ đổi vai từng hội thoại, nhịp nghỉ chuẩn thi thật) rồi chạy scripts/build-toeic-audio.mjs để xuất MP3 + Transcript JSON mốc từng giây.
 - Đợt 4: Chạy scripts/render-exam-pdf.mjs để xuất 2 file PDF đẹp (kèm bảng đáp án kiểm duyệt ở cuối) gửi tôi xem trực tiếp và nghe thử MP3.
-- Đợt 5: CHỈ sau khi tôi xác nhận duyệt (và gửi link Drive MP3 nếu cần), bạn mới nạp vào mục "Đề AI biên soạn" (src/lib/ai-generated-exams.ts), test live toàn diện rồi commit & push lên GitHub.
+- Đợt 5: CHỈ sau khi tôi xác nhận duyệt (và gửi link Drive MP3 nếu cần), bạn mới nạp vào mục "Bộ đề độc quyền WordNest" (src/lib/ai-generated-exams.ts), test live toàn diện rồi commit & push lên GitHub.
 
 Bắt đầu ngay Đợt 1 nhé!`;
     }
 
     if (scope === 'listening') {
       return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
-Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC LISTENING (100 câu · 45 phút) do AI tạo:
+Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC LISTENING (100 câu · 45 phút) độc quyền WordNest:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${lcId} (Bộ ${safeTestNum})${topicLine}
 - Đủ 4 Part chuẩn ETS thật (Part 1: 6 câu có ảnh chụp thực tế tạo bằng image-generator, Part 2: 25 câu, Part 3: 39 câu gồm 2–3 bài có bảng/biểu đồ, Part 4: 30 câu gồm 2–3 bài có bảng/lịch trình), cân bằng đáp án A/B/C/D (22–28%).
@@ -62,13 +62,13 @@ Thực hiện đúng Quy trình 5 Đợt:
 - Đợt 2: Soạn file LaTeX (.tex), bộ đáp án chính thức, tạo 6 ảnh Part 1 + ảnh bìa.
 - Đợt 3: Soạn kịch bản đa giọng (Mỹ US · Anh UK · Úc AU · Canada CA, nam/nữ đổi vai) và chạy scripts/build-toeic-audio.mjs để dựng 1 file MP3 liền mạch + Transcript JSON mốc từng giây.
 - Đợt 4: Chạy scripts/render-exam-pdf.mjs xuất PDF kiểm duyệt (có trang đáp án cuối) + gửi MP3 cho tôi nghe thử & duyệt.
-- Đợt 5: CHỈ sau khi tôi duyệt (và gửi Drive ID của file MP3), bạn mới nạp vào mục "Đề AI biên soạn", test live rồi commit & push lên GitHub.
+- Đợt 5: CHỈ sau khi tôi duyệt (và gửi Drive ID của file MP3), bạn mới nạp vào mục "Bộ đề độc quyền WordNest", test live rồi commit & push lên GitHub.
 
 Bắt đầu ngay Đợt 1 nhé!`;
     }
 
     return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
-Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC READING (100 câu · 75 phút) do AI tạo:
+Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC READING (100 câu · 75 phút) độc quyền WordNest:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${rcId} (Bộ ${safeTestNum})${topicLine}
 - Đủ 3 Part chuẩn ETS thật (Part 5: 30 câu ngữ pháp & từ vựng, Part 6: 16 câu / 4 đoạn có câu điền nguyên câu, Part 7: 54 câu gồm 10 bài đọc đơn + 2 bài đọc đôi + 3 bài đọc ba có câu chèn [1]–[4] và liên kết đa văn bản), cân bằng đáp án A/B/C/D (22–28%), không lộ đáp án lên đề thi.
@@ -78,7 +78,7 @@ Thực hiện đúng Quy trình 5 Đợt:
 - Đợt 2: Soạn hoàn chỉnh file LaTeX (.tex) chuẩn WordNest + bộ đáp án JSON + ảnh bìa bộ đề.
 - Đợt 3: Tự rà soát ngữ pháp, độ khó đúng Level ${level}, kiểm tra không lỗi LaTeX và không trùng ý.
 - Đợt 4: Chạy scripts/render-exam-pdf.mjs xuất PDF chuẩn in ấn (kèm trang đáp án & tỷ lệ A/B/C/D ở cuối) gửi tôi xem trực tiếp để duyệt.
-- Đợt 5: CHỈ sau khi tôi duyệt, bạn mới nạp vào mục "Đề AI biên soạn", test live toàn diện rồi commit & push lên GitHub.
+- Đợt 5: CHỈ sau khi tôi duyệt, bạn mới nạp vào mục "Bộ đề độc quyền WordNest", test live toàn diện rồi commit & push lên GitHub.
 
 Bắt đầu ngay Đợt 1 nhé!`;
   }, [level, levelInfo.cefr, levelInfo.label, lcId, rcId, safeTestNum, scope, topicFocus]);
@@ -104,7 +104,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
           <div>
             <h2 className="font-semibold text-sm sm:text-base inline-flex items-center gap-2">
               <Wand2 className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-              Prompt Gen Đề TOEIC AI (Dành riêng cho Admin · Antigravity)
+              Prompt Biên Soạn Đề Thực Chiến TOEIC (Dành riêng cho Admin · Antigravity)
             </h2>
             <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text2)' }}>
               Chọn Level, số thứ tự bộ đề và kỹ năng — hệ thống tự điền sẵn ID đề chuẩn để bạn bấm 1 nút là copy dán sang phiên Antigravity mới.
@@ -113,7 +113,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
           <button
             type="button"
             data-testid="admin-copy-main-prompt-btn"
-            onClick={() => void handleCopy('main', generatedPrompt, 'Prompt Gen Đề TOEIC AI')}
+            onClick={() => void handleCopy('main', generatedPrompt, 'Prompt Biên Soạn Đề Thực Chiến TOEIC')}
             className="self-start sm:self-auto px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 shadow-xs shrink-0"
             style={{ backgroundColor: 'var(--accent)' }}
           >
@@ -286,7 +286,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
             </span>
             <button
               type="button"
-              onClick={() => void handleCopy('main', generatedPrompt, 'Prompt Gen Đề TOEIC AI')}
+              onClick={() => void handleCopy('main', generatedPrompt, 'Prompt Biên Soạn Đề Thực Chiến TOEIC')}
               className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
@@ -322,7 +322,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
             { step: 'Đợt 2', title: 'LaTeX + 6 Ảnh Part 1', desc: 'Soạn file .tex chuẩn WordNest + tạo ảnh thực tế + bảng đáp án.' },
             { step: 'Đợt 3', title: 'Audio 4 Giọng', desc: 'Mỹ · Anh · Úc · Canada nam/nữ đổi vai + Transcript mốc từng giây.' },
             { step: 'Đợt 4', title: 'Xuất PDF duyệt', desc: 'Xuất PDF in ấn kèm trang đáp án ở cuối + MP3 cho bạn xem & nghe.' },
-            { step: 'Đợt 5', title: 'Xuất bản mục AI', desc: 'Chỉ sau khi bạn duyệt mới nạp vào "Đề AI biên soạn", test live & push.' },
+            { step: 'Đợt 5', title: 'Xuất bản đề độc quyền', desc: 'Chỉ sau khi bạn duyệt mới nạp vào "Bộ đề độc quyền WordNest", test live & push.' },
           ].map((wave) => (
             <div
               key={wave.step}

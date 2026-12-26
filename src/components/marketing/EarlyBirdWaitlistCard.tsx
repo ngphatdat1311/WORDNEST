@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Loader2, Mail, Sparkles } from 'lucide-react';
+import { BILLING_SKUS } from '@/lib/billing-catalog';
+import { formatVnd } from '@/lib/format';
 
 const TRACK_OPTIONS = [
   { value: 'toeic_450', label: 'TOEIC 450–550 (Mất gốc / Nền tảng)' },
@@ -89,8 +91,9 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
           Nhận mã giảm giá Founders &amp; Lộ trình TOEIC 30 ngày miễn phí
         </h2>
         <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-          Để lại email để giữ suất ưu đãi đợt đầu (gói <strong>Tự Học chỉ 119.000đ/năm</strong> hoặc{' '}
-          <strong>Gia Sư Pro 49.000đ/tháng</strong>) và nhận thông báo khi WordNest bổ sung thêm bộ đề mới. Cam kết không gửi thư rác.
+          Để lại email để nhận mã giảm giá Founders cho gói{' '}
+          <strong>Tự Học ({formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm)</strong> hoặc{' '}
+          <strong>Gia Sư Pro ({formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng)</strong> và nhận thông báo khi WordNest bổ sung thêm bộ đề mới. Cam kết không gửi thư rác.
         </p>
       </div>
 

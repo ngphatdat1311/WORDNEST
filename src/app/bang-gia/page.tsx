@@ -5,11 +5,12 @@ import { ShieldCheck } from 'lucide-react';
 import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { PricingInteractive } from '@/components/marketing/PricingInteractive';
+import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 
 export const metadata: Metadata = {
   title: 'Bảng giá các gói học TOEIC — WordNest',
   description:
-    'So sánh minh bạch 4 gói học WordNest: Trải Nghiệm 0đ, Tự Học 149k/năm, Gia Sư Pro kèm Cô My 1-1 và gói Lớp Học / CLB sinh viên. Thanh toán VietQR kích hoạt sau 5 giây.',
+    `So sánh minh bạch 4 gói học WordNest: ${PLAN_ENTITLEMENTS.free.shortLabel} ${PLAN_ENTITLEMENTS.free.priceText}, ${PLAN_ENTITLEMENTS.self_study.shortLabel} ${PLAN_ENTITLEMENTS.self_study.priceText}, ${PLAN_ENTITLEMENTS.pro.shortLabel} kèm Cô My 1-1 và gói Lớp Học / CLB sinh viên. Thanh toán VietQR kích hoạt sau 5 giây.`,
 };
 
 export default function PricingPage() {

@@ -9,12 +9,31 @@ export const APP_NAME = 'WordNest';
 /** Current effective copyright year (synced with launch policy 26/12/2026). */
 export const COPYRIGHT_YEAR = 2026;
 
+/** Canonical effective date across all legal & policy pages (DD/MM/YYYY). */
+export const POLICY_EFFECTIVE_DATE = '26/12/2026';
+
 export const SITE_DOMAIN = 'wordnest.vn';
 export const MARKETING_ORIGIN = 'https://wordnest.vn';
 export const APP_ORIGIN = 'https://app.wordnest.vn';
 
 export const SUPPORT_EMAIL = 'support@wordnest.vn';
 export const DEFAULT_EMAIL_FROM = 'WordNest <no-reply@wordnest.vn>';
+
+/**
+ * Legal operator & data-controller identification (Nghị định 52/2013/NĐ-CP & Nghị định 13/2023/NĐ-CP).
+ * Overridable via `NEXT_PUBLIC_OPERATOR_*` environment variables at deployment time.
+ */
+export const OPERATOR_LEGAL_NAME =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_LEGAL_NAME?.trim()) ||
+  'Nhóm Phát Triển & Vận Hành Nền Tảng Giáo Dục WordNest Việt Nam';
+
+export const OPERATOR_ADDRESS =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_ADDRESS?.trim()) ||
+  'Quận 1, Thành phố Hồ Chí Minh, Việt Nam';
+
+export const OPERATOR_HOTLINE =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_HOTLINE?.trim()) ||
+  `Tiếp nhận hỗ trợ & khiếu nại trực tuyến (08:00–21:00 hằng ngày): ${SUPPORT_EMAIL}`;
 
 export const GITHUB_OWNER = 'ngphatdat1311';
 export const WORDNEST_RELEASES_REPO = 'WORDNEST-releases';
