@@ -527,6 +527,111 @@ export async function commercialListUserOrders(userId: string): Promise<OrderRec
   return db.orders.filter((o) => o.userId === userId);
 }
 
+export async function commercialListAllOrders(): Promise<OrderRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
+      '/api/commercial/orders'
+    );
+    return (res.orders || []).map((r) => ({
+      id: String(r.id),
+      orderCode: String(r.order_code),
+      userId: String(r.user_id),
+      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
+      durationDays: Number(r.duration_days) || 30,
+      amountVnd: Number(r.amount_vnd) || 0,
+      discountVnd: Number(r.discount_vnd) || 0,
+      finalAmountVnd: Number(r.final_amount_vnd) || 0,
+      couponCode: r.coupon_code ? String(r.coupon_code) : null,
+      status: (r.status as OrderStatus) || 'pending',
+      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
+      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
+      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
+      qrCode: r.qr_code ? String(r.qr_code) : null,
+      paidAt: r.paid_at ? String(r.paid_at) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return [...db.orders];
+}
+
+export async function commercialListCoupons(): Promise<CouponRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ coupons: Record<string, unknown>[] }>(
+      '/api/commercial/coupons'
+    );
+    return (res.coupons || []).map((r) => ({
+      code: String(r.code),
+      kind: r.kind as CouponKind,
+      discountValue: Number(r.discount_value) || 0,
+      grantPlanTier: (r.grant_plan_tier as Exclude<PlanTier, 'free'> | null) ?? null,
+      grantDurationDays: r.grant_duration_days ? Number(r.grant_duration_days) : null,
+      clubName: r.club_name ? String(r.club_name) : null,
+      maxUses: Number(r.max_uses) || 1,
+      usedCount: Number(r.used_count) || 0,
+      active: Boolean(Number(r.active)),
+      expiresAt: r.expires_at ? String(r.expires_at) : null,
+      createdBy: String(r.created_by || 'admin'),
+      createdAt: String(r.created_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return [...db.coupons];
+}
+
+export async function commercialFindCoupon(code: string): Promise<CouponRecord | null> {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ coupon: Record<string, unknown> | null }>(
+      `/api/commercial/coupons?code=${encodeURIComponent(clean)}`
+    );
+    const r = res.coupon;
+    if (!r) return null;
+    return {
+      code: String(r.code),
+      kind: r.kind as CouponKind,
+      discountValue: Number(r.discount_value) || 0,
+      grantPlanTier: (r.grant_plan_tier as Exclude<PlanTier, 'free'> | null) ?? null,
+      grantDurationDays: r.grant_duration_days ? Number(r.grant_duration_days) : null,
+      clubName: r.club_name ? String(r.club_name) : null,
+      maxUses: Number(r.max_uses) || 1,
+      usedCount: Number(r.used_count) || 0,
+      active: Boolean(Number(r.active)),
+      expiresAt: r.expires_at ? String(r.expires_at) : null,
+      createdBy: String(r.created_by || 'admin'),
+      createdAt: String(r.created_at),
+    };
+  }
+  const db = readLocalCommercialDb();
+  return db.coupons.find((c) => c.code === clean) || null;
+}
+
+export async function commercialUpdateQuestionFeedback(params: {
+  id: string;
+  status: FeedbackStatus;
+  resolvedBy: string;
+}): Promise<boolean> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/question-feedback', {
+      method: 'PATCH',
+      body: JSON.stringify(params),
+    });
+    return true;
+  }
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const item = db.questionFeedback.find((f) => f.id === params.id);
+    if (!item) return false;
+    item.status = params.status;
+    item.resolvedBy = params.resolvedBy;
+    item.resolvedAt = new Date().toISOString();
+    writeLocalCommercialDb(db);
+    return true;
+  });
+}
+
 // ─── 4. COUPONS ──────────────────────────────────────────────────────────────
 
 export async function commercialCreateCoupon(params: {

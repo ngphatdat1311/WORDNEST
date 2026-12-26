@@ -3,12 +3,25 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, QrCode, Ticket } from 'lucide-react';
+import {
+  BillingCheckoutModal,
+  type CheckoutSkuOption,
+} from '@/components/BillingCheckoutModal';
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function PricingInteractive() {
   const [proCycle, setProCycle] = useState<'monthly' | 'quarterly'>('quarterly');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutSku, setCheckoutSku] = useState<CheckoutSkuOption>('pro_quarter');
+  const [checkoutTab, setCheckoutTab] = useState<'vietqr' | 'club'>('vietqr');
+
+  const openCheckout = (sku: CheckoutSkuOption, tab: 'vietqr' | 'club' = 'vietqr') => {
+    setCheckoutSku(sku);
+    setCheckoutTab(tab);
+    setCheckoutOpen(true);
+  };
 
   const proPrice = proCycle === 'monthly' ? '59.000đ' : '149.000đ';
   const proUnit = proCycle === 'monthly' ? '/ tháng' : '/ 3 tháng (chỉ ~49.600đ/th)';
@@ -36,16 +49,17 @@ export function PricingInteractive() {
       id: 'self_study',
       name: 'Tự Học',
       badge: 'Tiết kiệm cả năm',
-      price: '129.000đ',
-      unit: '/ năm (~10.700đ/th)',
-      desc: 'Dành cho bạn tự ôn nghiêm túc, muốn mở trọn vẹn kho đề và lời giải.',
-      cta: 'Vào học & nâng cấp',
+      price: '149.000đ',
+      unit: '/ năm (~12.400đ/th)',
+      desc: 'Dành cho bạn tự ôn TOEIC nghiêm túc, muốn mở trọn vẹn kho đề và lời giải.',
+      cta: 'Thanh toán VietQR ngay',
       href: '/',
+      checkoutAction: () => openCheckout('self_study_year', 'vietqr'),
       featured: false,
       features: [
-        'Mở 100% kho Đề Thực Chiến & đề cập nhật mới',
+        'Mở 100% 5 Bộ Đề Thực Chiến TOEIC (450 → 990)',
         'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu',
-        'Không giới hạn Đi chợ tự lắp đề & Sổ từ vựng',
+        'Không giới hạn Đi chợ tự lắp đề (300 câu) & 2.000+ từ vựng',
         'Không giới hạn Nghe chép video & Trò chơi từ vựng',
         'Đồng bộ tối đa 2 thiết bị · Tùy chọn gắn khóa Gemini riêng',
       ],
@@ -56,16 +70,18 @@ export function PricingInteractive() {
       badge: 'Phổ biến nhất',
       price: proPrice,
       unit: proUnit,
-      desc: 'Có Cô My đồng hành 1-1 bằng giọng nói tự nhiên & chấm Nói / Viết.',
-      cta: 'Chọn Gia Sư Pro',
+      desc: 'Có Cô My đồng hành 1-1 bằng giọng nói tự nhiên & phân tích điểm yếu 7 Part.',
+      cta: 'Mua Gia Sư Pro (VietQR)',
       href: '/',
+      checkoutAction: () =>
+        openCheckout(proCycle === 'monthly' ? 'pro_month' : 'pro_quarter', 'vietqr'),
       featured: true,
       features: [
         'Toàn bộ quyền lợi của gói Tự Học',
         'Bấm học ngay — không cần cài đặt thêm bất kỳ khóa nào',
-        '600 lượt hỏi Cô My 1-1 mỗi tháng bằng giọng nói tự nhiên',
-        '15 lượt chấm điểm & góp ý IELTS Nói / Viết mỗi tháng',
-        'Thống kê điểm yếu theo từng phần (Part 1–7) · 2 thiết bị',
+        '600 lượt hỏi Cô My 1-1/tháng (200 giọng Aoede + 400 Hoài My)',
+        'Báo cáo điểm yếu 7 Part TOEIC & Dự báo điểm 990',
+        'Thẻ Chứng Nhận thành tích HD · Đồng bộ 2 thiết bị',
       ],
     },
     {
@@ -75,8 +91,9 @@ export function PricingInteractive() {
       price: '39.000đ',
       unit: '/ học viên / tháng',
       desc: 'Giải pháp tiết kiệm cho CLB Tiếng Anh Đại học và lớp ôn thi.',
-      cta: 'Liên hệ mở lớp',
+      cta: 'Nhập mã kích hoạt CLB',
       href: '/huong-dan',
+      checkoutAction: () => openCheckout('pro_month', 'club'),
       featured: false,
       features: [
         'Tài khoản Gia Sư Pro đầy đủ cho từng thành viên',
@@ -219,18 +236,40 @@ export function PricingInteractive() {
                   </ul>
                 </div>
 
-                <Link
-                  href={plan.href}
-                  className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
-                  style={{
-                    backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
-                    borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
-                    color: plan.featured ? '#FFFFFF' : 'var(--text)',
-                  }}
-                >
-                  <span>{plan.cta}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
+                {'checkoutAction' in plan && plan.checkoutAction ? (
+                  <button
+                    type="button"
+                    data-testid={`pricing-cta-${plan.id}`}
+                    onClick={plan.checkoutAction}
+                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
+                    style={{
+                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
+                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
+                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
+                    }}
+                  >
+                    {plan.id === 'b2b' ? (
+                      <Ticket className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <QrCode className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{plan.cta}</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={plan.href}
+                    data-testid={`pricing-cta-${plan.id}`}
+                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
+                    style={{
+                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
+                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
+                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
+                    }}
+                  >
+                    <span>{plan.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                )}
               </div>
             </motion.div>
           ))}
@@ -311,6 +350,15 @@ export function PricingInteractive() {
           </div>
         </motion.div>
       </div>
+      {checkoutOpen && (
+        <BillingCheckoutModal
+          key={`${checkoutSku}-${checkoutTab}`}
+          open={checkoutOpen}
+          initialSku={checkoutSku}
+          initialTab={checkoutTab}
+          onClose={() => setCheckoutOpen(false)}
+        />
+      )}
     </MotionConfig>
   );
 }

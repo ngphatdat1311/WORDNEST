@@ -35,6 +35,7 @@ import {
   type OfflineSyncVisualState,
 } from '@/lib/offline-sync-queue';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
 
 interface DeviceItem extends UserDeviceRecord {
@@ -114,6 +115,7 @@ export function AccountProfileModal({
 
   // Device revoke loading
   const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -386,18 +388,29 @@ export function AccountProfileModal({
                   </p>
                 </div>
               </div>
-              <Link
-                href="/bang-gia"
-                onClick={onClose}
-                className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
-                style={{
-                  backgroundColor: 'var(--bg2)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--accent-text)',
-                }}
-              >
-                Xem gói &amp; ưu đãi →
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="profile-open-checkout-btn"
+                  onClick={() => setCheckoutOpen(true)}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition-opacity hover:opacity-90 cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Nâng cấp / Mã CLB
+                </button>
+                <Link
+                  href="/bang-gia"
+                  onClick={onClose}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--bg2)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  Xem bảng giá →
+                </Link>
+              </div>
             </div>
 
             <div
@@ -878,6 +891,21 @@ export function AccountProfileModal({
           </button>
         </div>
       </div>
+
+      {checkoutOpen && (
+        <BillingCheckoutModal
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          onActivated={() => {
+            void fetch('/api/auth/me', { cache: 'no-store' })
+              .then(async (r) => (r.ok ? r.json() : null))
+              .then((d: { user?: PublicAuthUser } | null) => {
+                if (d?.user) onUserUpdated(d.user);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

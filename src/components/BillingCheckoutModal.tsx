@@ -1,0 +1,745 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Crown,
+  Gift,
+  Loader2,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Ticket,
+  X,
+} from 'lucide-react';
+import { useWordNestStore } from '@/store/useWordNestStore';
+
+export type CheckoutSkuOption = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
+
+interface BillingCheckoutModalProps {
+  open: boolean;
+  initialSku?: CheckoutSkuOption;
+  initialTab?: 'vietqr' | 'club';
+  onClose: () => void;
+  onActivated?: () => void;
+}
+
+const SKU_OPTIONS: Array<{
+  id: CheckoutSkuOption;
+  title: string;
+  priceText: string;
+  subText: string;
+  badge?: string;
+}> = [
+  {
+    id: 'self_study_year',
+    title: 'Tự Học · 1 năm',
+    priceText: '149.000đ',
+    subText: 'Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ',
+  },
+  {
+    id: 'pro_month',
+    title: 'Gia Sư Pro · 1 tháng',
+    priceText: '59.000đ',
+    subText: 'Full Tự Học + 600 lượt Cô My/tháng',
+  },
+  {
+    id: 'pro_quarter',
+    title: 'Gia Sư Pro · 3 tháng',
+    priceText: '149.000đ',
+    subText: 'Tiết kiệm 16% (~49.600đ/tháng)',
+    badge: 'Phổ biến',
+  },
+];
+
+interface CheckoutOrderView {
+  orderCode: string;
+  finalAmountVnd: number;
+  discountVnd: number;
+  amountVnd: number;
+  planTier: string;
+  qrDataUrl?: string;
+  transferContent?: string;
+  sandboxMode?: boolean;
+  bankInfo?: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  };
+}
+
+function formatVnd(n: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(n)))}đ`;
+}
+
+export function BillingCheckoutModal({
+  open,
+  initialSku = 'pro_quarter',
+  initialTab = 'vietqr',
+  onClose,
+  onActivated,
+}: BillingCheckoutModalProps) {
+  const showToast = useWordNestStore((s) => s.showToast);
+
+  const [tab, setTab] = useState<'vietqr' | 'club'>(initialTab);
+  const [selectedSku, setSelectedSku] = useState<CheckoutSkuOption>(initialSku);
+  const [couponCode, setCouponCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+
+  const [activeOrder, setActiveOrder] = useState<CheckoutOrderView | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [paidSuccess, setPaidSuccess] = useState<{
+    title: string;
+    detail: string;
+  } | null>(null);
+
+  // Club code tab state
+  const [clubCode, setClubCode] = useState('');
+  const [redeemingClub, setRedeemingClub] = useState(false);
+
+  // Poll order status every 3s while QR is open
+  useEffect(() => {
+    if (!open || !activeOrder || paidSuccess) return;
+    let active = true;
+
+    const poll = async () => {
+      try {
+        const res = await fetch(
+          `/api/billing/orders/${encodeURIComponent(activeOrder.orderCode)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { ok?: boolean; paid?: boolean };
+        if (data.ok && data.paid && active) {
+          setPaidSuccess({
+            title: 'Thanh toán thành công — Gói học đã mở khóa!',
+            detail: `Đơn #${activeOrder.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
+          });
+          showToast('Đã kích hoạt gói học WordNest thành công!', 'success');
+          onActivated?.();
+        }
+      } catch {
+        // Ignore transient network hiccup; next tick retries
+      }
+    };
+
+    const timer = window.setInterval(() => void poll(), 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [open, activeOrder, paidSuccess, onActivated, showToast]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const copyText = (field: string, text: string) => {
+    if (!text) return;
+    void navigator.clipboard?.writeText(text);
+    setCopiedField(field);
+    window.setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1800);
+  };
+
+  const handleCreateCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setAuthRequired(false);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skuId: selectedSku,
+          couponCode: couponCode.trim() || undefined,
+        }),
+      });
+      if (res.status === 401) {
+        setAuthRequired(true);
+        setError('Vui lòng đăng nhập tài khoản WordNest trước khi tạo mã VietQR để gói được gắn đúng tài khoản của bạn.');
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        instantActivated?: boolean;
+        sandboxMode?: boolean;
+        order?: {
+          orderCode: string;
+          finalAmountVnd: number;
+          discountVnd: number;
+          amountVnd: number;
+          planTier: string;
+        };
+        qrDataUrl?: string;
+        transferContent?: string;
+        bankInfo?: {
+          bankName: string;
+          accountNumber: string;
+          accountName: string;
+        };
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.order) {
+        setError(data.error || 'Chưa thể tạo mã VietQR lúc này.');
+        return;
+      }
+
+      if (data.instantActivated) {
+        setPaidSuccess({
+          title: 'Kích hoạt thành công với mã ưu đãi 100%!',
+          detail: `Đơn #${data.order.orderCode} đã được mở khóa tức thì trên tài khoản của bạn.`,
+        });
+        showToast('Đã kích hoạt gói học thành công!', 'success');
+        onActivated?.();
+        return;
+      }
+
+      setActiveOrder({
+        ...data.order,
+        qrDataUrl: data.qrDataUrl,
+        transferContent: data.transferContent,
+        sandboxMode: data.sandboxMode,
+        bankInfo: data.bankInfo,
+      });
+    } catch {
+      setError('Không thể kết nối máy chủ thanh toán. Vui lòng thử lại.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSandboxConfirm = async () => {
+    if (!activeOrder) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/billing/sandbox-confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderCode: activeOrder.orderCode }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Không thể giả lập xác nhận đơn.');
+        return;
+      }
+      setPaidSuccess({
+        title: 'Thanh toán thành công — Gói học đã mở khóa!',
+        detail: `Đơn #${activeOrder.orderCode} (${formatVnd(activeOrder.finalAmountVnd)}) đã tự động kích hoạt gói & gửi biên lai.`,
+      });
+      showToast('Đã kích hoạt gói học WordNest thành công!', 'success');
+      onActivated?.();
+    } catch {
+      setError('Lỗi kết nối khi giả lập xác nhận đơn.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRedeemClub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setAuthRequired(false);
+    const clean = clubCode.trim().toUpperCase();
+    if (!clean) {
+      setError('Vui lòng nhập mã kích hoạt Lớp học / CLB.');
+      return;
+    }
+    setRedeemingClub(true);
+    try {
+      const res = await fetch('/api/billing/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: clean }),
+      });
+      if (res.status === 401) {
+        setAuthRequired(true);
+        setError('Vui lòng đăng nhập tài khoản WordNest trước khi nhập mã kích hoạt CLB.');
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        clubName?: string | null;
+        expiresAt?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Mã kích hoạt không hợp lệ hoặc đã hết lượt.');
+        return;
+      }
+      const expText = data.expiresAt
+        ? new Date(data.expiresAt).toLocaleDateString('vi-VN')
+        : '';
+      setPaidSuccess({
+        title: 'Kích hoạt mã Lớp Học / CLB thành công!',
+        detail: `Tài khoản của bạn đã mở khóa toàn bộ quyền lợi Gia Sư Pro${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,
+      });
+      showToast('Đã kích hoạt mã CLB thành công!', 'success');
+      onActivated?.();
+    } catch {
+      setError('Không thể kết nối kiểm tra mã kích hoạt lúc này.');
+    } finally {
+      setRedeemingClub(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[2px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="billing-checkout-title"
+      data-testid="billing-checkout-modal"
+    >
+      <div
+        className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl border shadow-2xl"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border2)',
+          color: 'var(--text)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              <Crown className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 id="billing-checkout-title" className="text-base sm:text-lg font-bold truncate">
+                Nâng cấp WordNest · VietQR tự động
+              </h2>
+              <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+                Chuyển khoản QR mở gói sau ~5 giây · Hỗ trợ mã giảm giá &amp; mã CLB
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại thanh toán"
+            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
+            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-5">
+          {/* Success Celebration State */}
+          {paidSuccess ? (
+            <div
+              data-testid="billing-success-state"
+              className="rounded-2xl border p-6 text-center space-y-4"
+              style={{
+                backgroundColor: 'var(--green-soft)',
+                borderColor: 'var(--green-border)',
+              }}
+            >
+              <div
+                className="w-14 h-14 rounded-full mx-auto flex items-center justify-center"
+                style={{ backgroundColor: 'var(--card)', color: 'var(--green-text)' }}
+              >
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold" style={{ color: 'var(--green-text)' }}>
+                  {paidSuccess.title}
+                </h3>
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {paidSuccess.detail}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <Link
+                  href="/"
+                  onClick={onClose}
+                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white hover:opacity-90"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Vào bàn học ngay →
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* 2-Tab Switcher: VietQR vs Club Activation Code */}
+              <div
+                className="grid grid-cols-2 p-1 rounded-2xl border gap-1"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <button
+                  type="button"
+                  data-testid="billing-tab-vietqr"
+                  onClick={() => {
+                    setTab('vietqr');
+                    setError(null);
+                  }}
+                  className="py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: tab === 'vietqr' ? 'var(--accent)' : 'transparent',
+                    color: tab === 'vietqr' ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  Thanh toán VietQR
+                </button>
+                <button
+                  type="button"
+                  data-testid="billing-tab-club"
+                  onClick={() => {
+                    setTab('club');
+                    setError(null);
+                  }}
+                  className="py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: tab === 'club' ? 'var(--accent)' : 'transparent',
+                    color: tab === 'club' ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  Mã kích hoạt CLB
+                </button>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  data-testid="billing-error-banner"
+                  className="rounded-xl border px-3.5 py-2.5 text-xs font-medium flex flex-col gap-2"
+                  style={{
+                    backgroundColor: 'rgba(220,38,38,0.08)',
+                    borderColor: 'rgba(220,38,38,0.28)',
+                    color: 'var(--red)',
+                  }}
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                  {authRequired && (
+                    <Link
+                      href="/"
+                      onClick={onClose}
+                      className="self-start px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      Đi tới trang Đăng nhập →
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {tab === 'vietqr' ? (
+                activeOrder ? (
+                  /* ═══ STEP 2: DYNAMIC VIETQR CODE + LIVE 3s POLLING ═══ */
+                  <div className="space-y-4" data-testid="billing-qr-panel">
+                    <div
+                      className="rounded-2xl border p-4 sm:p-5 flex flex-col items-center text-center gap-3"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                      >
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Đang chờ ngân hàng xác nhận · Tự mở gói sau ~5 giây
+                      </div>
+
+                      {activeOrder.qrDataUrl && (
+                        <div className="p-3 rounded-2xl bg-white border shadow-xs" style={{ borderColor: 'var(--border)' }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={activeOrder.qrDataUrl}
+                            alt={`Mã VietQR đơn ${activeOrder.orderCode}`}
+                            width={220}
+                            height={220}
+                            className="w-[220px] h-[220px] object-contain"
+                          />
+                        </div>
+                      )}
+
+                      <div className="w-full space-y-2 text-left text-xs">
+                        <div
+                          className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                        >
+                          <span style={{ color: 'var(--text3)' }}>Số tiền cần chuyển</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                              {formatVnd(activeOrder.finalAmountVnd)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => copyText('amount', String(activeOrder.finalAmountVnd))}
+                              className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                              title="Sao chép số tiền"
+                            >
+                              {copiedField === 'amount' ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                        >
+                          <span style={{ color: 'var(--text3)' }}>Nội dung chuyển khoản</span>
+                          <div className="flex items-center gap-2">
+                            <code className="font-mono font-bold text-xs">
+                              {activeOrder.transferContent || `WORDNEST ${activeOrder.orderCode}`}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(
+                                  'desc',
+                                  activeOrder.transferContent || `WORDNEST ${activeOrder.orderCode}`
+                                )
+                              }
+                              className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                              title="Sao chép nội dung"
+                            >
+                              {copiedField === 'desc' ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {activeOrder.discountVnd > 0 && (
+                          <div className="text-[11px] font-medium px-1" style={{ color: 'var(--green-text)' }}>
+                            ✓ Đã áp dụng giảm giá {formatVnd(activeOrder.discountVnd)} (giá gốc{' '}
+                            {formatVnd(activeOrder.amountVnd)}).
+                          </div>
+                        )}
+                      </div>
+
+                      {activeOrder.sandboxMode && (
+                        <div
+                          className="w-full rounded-xl border p-3 text-left space-y-2"
+                          style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)' }}
+                        >
+                          <div className="text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                            Chế độ thử nghiệm nội bộ (chưa gắn khóa PayOS thật)
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="billing-sandbox-confirm-btn"
+                            disabled={loading}
+                            onClick={() => void handleSandboxConfirm()}
+                            className="w-full py-2 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
+                            style={{ backgroundColor: 'var(--green)' }}
+                          >
+                            {loading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-3.5 h-3.5" />
+                            )}
+                            Giả lập ngân hàng báo đã chuyển khoản thành công
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveOrder(null)}
+                      className="text-xs font-semibold hover:underline cursor-pointer"
+                      style={{ color: 'var(--text3)' }}
+                    >
+                      ← Chọn gói khác hoặc đổi mã giảm giá
+                    </button>
+                  </div>
+                ) : (
+                  /* ═══ STEP 1: CHOOSE SKU + OPTIONAL COUPON ═══ */
+                  <form onSubmit={handleCreateCheckout} className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                        1. Chọn gói bạn muốn nâng cấp
+                      </label>
+                      <div className="space-y-2">
+                        {SKU_OPTIONS.map((sku) => {
+                          const active = selectedSku === sku.id;
+                          return (
+                            <button
+                              key={sku.id}
+                              type="button"
+                              data-testid={`sku-option-${sku.id}`}
+                              onClick={() => setSelectedSku(sku.id)}
+                              className="w-full text-left rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
+                              style={{
+                                backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
+                                borderColor: active ? 'var(--accent)' : 'var(--border)',
+                              }}
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-bold">{sku.title}</span>
+                                  {sku.badge && (
+                                    <span
+                                      className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
+                                      style={{ backgroundColor: 'var(--accent)' }}
+                                    >
+                                      {sku.badge}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--text2)' }}>
+                                  {sku.subText}
+                                </p>
+                              </div>
+                              <div
+                                className="text-sm sm:text-base font-bold tabular-nums shrink-0"
+                                style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                              >
+                                {sku.priceText}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="wn-checkout-coupon"
+                        className="block text-xs font-semibold"
+                        style={{ color: 'var(--text2)' }}
+                      >
+                        2. Mã giảm giá (nếu có)
+                      </label>
+                      <div className="relative">
+                        <Tag
+                          className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: 'var(--text3)' }}
+                        />
+                        <input
+                          id="wn-checkout-coupon"
+                          data-testid="billing-coupon-input"
+                          type="text"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          placeholder="Ví dụ: FOUNDER300"
+                          className="w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm font-mono uppercase outline-none"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border2)',
+                            color: 'var(--text)',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      data-testid="billing-create-qr-btn"
+                      disabled={loading}
+                      className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 shadow-sm"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Đang tạo mã VietQR...
+                        </>
+                      ) : (
+                        <>
+                          <QrCode className="w-4 h-4" />
+                          Tạo mã VietQR thanh toán ngay
+                        </>
+                      )}
+                    </button>
+
+                    <p className="text-[11px] flex items-center justify-center gap-1.5" style={{ color: 'var(--text3)' }}>
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--green-text)' }} />
+                      Thanh toán an toàn qua cổng PayOS · Tự động gửi biên lai về email
+                    </p>
+                  </form>
+                )
+              ) : (
+                /* ═══ TAB 2: CLUB / B2B ACTIVATION CODE ═══ */
+                <form onSubmit={handleRedeemClub} className="space-y-4" data-testid="billing-club-form">
+                  <div
+                    className="rounded-2xl border p-4 space-y-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-center gap-2 text-sm font-bold">
+                      <Gift className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                      Nhập mã kích hoạt từ Lớp Học / CLB Tiếng Anh
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      Nhập mã do Ban Chủ Nhiệm CLB hoặc giáo viên cấp để kích hoạt ngay tài khoản <strong>Gia Sư Pro</strong> kèm chứng nhận tên CLB.
+                    </p>
+                    <input
+                      type="text"
+                      data-testid="billing-club-code-input"
+                      value={clubCode}
+                      onChange={(e) => setClubCode(e.target.value.toUpperCase())}
+                      placeholder="Ví dụ: CLB-BK-2027-01"
+                      className="w-full h-11 px-4 rounded-xl border text-center font-mono text-sm font-bold tracking-widest uppercase outline-none"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    data-testid="billing-club-submit-btn"
+                    disabled={redeemingClub}
+                    className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 shadow-sm"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {redeemingClub ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Đang kiểm tra mã...
+                      </>
+                    ) : (
+                      <>
+                        <Ticket className="w-4 h-4" />
+                        Kích hoạt tài khoản CLB ngay
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

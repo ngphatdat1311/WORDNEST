@@ -6,6 +6,33 @@
 
 ---
 
+## Đợt 25 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Cổng Thanh Toán VietQR Tự Động PayOS · Mã Giảm Giá · Mã Kích Hoạt CLB · Biên Lai Email
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Tích hợp trọn bộ Động cơ PayOS v2 VietQR, chống giả mạo & chống cộng dồn trùng đơn ([`src/lib/payos.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/payos.server.ts)):**
+    - Chữ ký yêu cầu & xác thực Webhook chuẩn **HMAC-SHA256** (`signPayosPaymentRequest`, `verifyPayosWebhookSignature` so sánh hằng thời gian chống sửa số tiền hay chữ ký giả).
+    - Cơ chế kích hoạt **đồng nhất 1 lần (`fulfillPaidOrderOnce`)**: nếu PayOS bắn trùng tín hiệu webhook hoặc cron đối soát chạy cùng lúc, tuyệt đối không cộng dồn 2 lần ngày dùng hay gửi 2 biên lai; tự động nối dài hạn dùng nếu học viên gia hạn cùng gói.
+    - Hỗ trợ đầy đủ **Mã giảm giá** (`%` / `VNĐ`, tự động mở khóa tức thì nếu giảm 100%), **Mã kích hoạt Lớp Học / CLB** (`redeemClubActivationCode` gắn tên CLB), **tác vụ đối soát đơn treo mỗi 5 phút** (`reconcilePendingPayosOrders`) và chế độ **Sandbox VietQR nội bộ** để test trọn luồng trước khi dán khóa PayOS thật.
+    - Gửi **Email biên lai thanh toán tiếng Việt** mang thương hiệu WordNest qua Resend ([`sendWordNestReceiptEmail`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/email-resend.server.ts)).
+  - [x] **Hoàn thiện 6 cổng API thanh toán thương mại:**
+    - [`POST /api/billing/checkout`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/checkout/route.ts) (tạo đơn & sinh ảnh PNG VietQR sắc nét)
+    - [`GET /api/billing/orders/[orderCode]`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/orders/%5BorderCode%5D/route.ts) (kiểm tra tự động mỗi 3 giây + tự đối soát trực tiếp PayOS)
+    - [`POST /api/billing/payos/webhook`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/payos/webhook/route.ts) (nhận tín hiệu PayOS tự động mở gói sau ~5 giây)
+    - [`POST /api/billing/redeem`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/redeem/route.ts) (kích hoạt mã Lớp Học / CLB)
+    - [`POST /api/billing/reconcile`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/reconcile/route.ts) (đối soát đơn treo định kỳ 5 phút bằng `X-WordNest-Cron-Secret` hoặc Admin)
+    - [`POST /api/billing/sandbox-confirm`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/billing/sandbox-confirm/route.ts) (chỉ chạy ở môi trường dev cục bộ khi chưa gắn khóa PayOS, bị khóa `403` hoàn toàn ở bản Production).
+  - [x] **Giao diện Nâng cấp VietQR & Nhập mã CLB ([`src/components/BillingCheckoutModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/BillingCheckoutModal.tsx)):**
+    - Nối thẳng từ cả trang công khai [`/bang-gia`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/marketing/PricingInteractive.tsx) (cập nhật chuẩn giá `149.000đ/năm` gói Tự Học & mô tả TOEIC-First) lẫn nút **`Nâng cấp / Mã CLB`** trong [`AccountProfileModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/AccountProfileModal.tsx).
+    - Hiển thị mã QR động, số tiền, nội dung chuyển khoản kèm nút sao chép 1 chạm, tự động dò trạng thái mỗi 3 giây và chuyển màn hình chúc mừng ngay khi tiền về.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/payos.server.ts`, `src/lib/commercial-db.server.ts`, `src/lib/email-resend.server.ts`, `src/app/api/billing/checkout/route.ts`, `src/app/api/billing/orders/[orderCode]/route.ts`, `src/app/api/billing/payos/webhook/route.ts`, `src/app/api/billing/sandbox-confirm/route.ts`, `src/app/api/billing/redeem/route.ts`, `src/app/api/billing/reconcile/route.ts`, `src/components/BillingCheckoutModal.tsx`, `src/components/marketing/PricingInteractive.tsx`, `src/components/AccountProfileModal.tsx`, `tests/phase25-payos-vietqr-coupons-club.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **245/245 PASS** (kiểm chứng chữ ký HMAC-SHA256 PayOS chống giả mạo, tính giảm giá coupon, chống cộng dồn khi webhook trùng lặp, kích hoạt mã CLB & chặn hết lượt, và mẫu email biên lai tiếng Việt).
+  - **Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`):** Mở `/bang-gia` → bấm *Mua Gia Sư Pro (VietQR)* → tạo mã QR sắc nét (`260×260px`) → giả lập ngân hàng báo thành công → thấy màn hình chúc mừng kích hoạt gói ngay lập tức; mở tab *Mã kích hoạt CLB* trên điện thoại `390px` gọn đẹp → **0 tràn ngang, 0 lỗi console, 0 lỗi trang**.
+- **Ghi chú bàn giao cho Đợt 26 / 30 (Khép Lại Chương 5):**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 25 rồi chuyển sang **Đợt 26**: Nâng cấp **Cổng Quản Trị Doanh Thu Toàn Diện (`AdminPortalShell.tsx`)** với 4 công cụ tiếng Việt đời thường: (1) Bảng Doanh thu & Đơn hàng PayOS + nút **Bật/Gia hạn gói tay 1 chạm**, (2) Tạo mã giảm giá & xuất nhanh 10–100 mã kích hoạt CLB, (3) Giám sát quỹ AI & ước tính chi phí/lãi ròng, (4) Hòm thư Báo lỗi câu hỏi & Danh sách chờ Waitlist (xuất CSV)!
+
+---
+
 ## Đợt 24 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Bộ Bảo Vệ Quỹ API AI (200 Aoede → 400 Hoài My 0đ) & Hướng Dẫn Gắn Khóa Gemini Cá Nhân 60 Giây
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Bộ bảo vệ quỹ AI & tự động xoay chuyển giọng nói theo chu kỳ ngày/tháng ([`src/lib/ai-quota-guard.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/ai-quota-guard.server.ts)):**

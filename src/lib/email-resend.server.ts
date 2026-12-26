@@ -160,3 +160,102 @@ export function checkAndRecordOtpSendRate(key: string): { allowed: boolean; retr
 export function resetOtpRateBucketsForTests(): void {
   otpRateBuckets.clear();
 }
+
+export function buildWordNestReceiptEmailHtml(params: {
+  displayName: string;
+  orderCode: string;
+  planLabel: string;
+  finalAmountVnd: number;
+  expiresAtIso: string;
+}): { subject: string; html: string; text: string } {
+  const formattedAmount = `${new Intl.NumberFormat('vi-VN').format(params.finalAmountVnd)}đ`;
+  const formattedExpiry = new Date(params.expiresAtIso).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const subject = `[WordNest] Biên lai kích hoạt gói ${params.planLabel} (#${params.orderCode})`;
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2C221B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;margin:0 auto;background:#FFFDF9;border:1px solid #E5DAC8;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:24px 28px;background:#8B6F47;color:#FFFDF9;">
+        <div style="font-size:18px;font-weight:700;">WordNest · Xác nhận thanh toán</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:3px;">Gói học của bạn đã được kích hoạt tự động</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;">
+        <p style="margin:0 0 12px;font-size:14px;color:#4E4034;">Chào <strong>${params.displayName}</strong>,</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#4E4034;">
+          Cảm ơn bạn đã tin tưởng đồng hành cùng WordNest! Đơn hàng của bạn đã được thanh toán thành công và toàn bộ quyền lợi đã mở sẵn trên tài khoản.
+        </p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FAF6EE;border:1px solid #E5DAC8;border-radius:14px;padding:16px 18px;font-size:13px;">
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Mã đơn hàng</td><td style="padding:5px 0;text-align:right;font-weight:700;font-family:monospace;">#${params.orderCode}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Gói đã kích hoạt</td><td style="padding:5px 0;text-align:right;font-weight:700;">${params.planLabel}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Số tiền thanh toán</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#15803D;">${formattedAmount}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${formattedExpiry}</td></tr>
+        </table>
+        <div style="margin-top:22px;text-align:center;">
+          <a href="https://app.wordnest.vn" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
+        © 2027 WordNest · Cần hỗ trợ hóa đơn: support@wordnest.vn
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = `Chào ${params.displayName},\n\nĐơn hàng #${params.orderCode} cho gói ${params.planLabel} (${formattedAmount}) đã được kích hoạt thành công đến ngày ${formattedExpiry}.\nChúc bạn học tập thật hiệu quả cùng WordNest!`;
+  return { subject, html, text };
+}
+
+export async function sendWordNestReceiptEmail(params: {
+  to: string | null | undefined;
+  displayName: string;
+  orderCode: string;
+  planLabel: string;
+  finalAmountVnd: number;
+  expiresAtIso: string;
+}): Promise<{ sent: boolean; provider: 'resend' | 'local_dev_preview' | 'skipped' }> {
+  const email = String(params.to || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { sent: false, provider: 'skipped' };
+  }
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail =
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+  const { subject, html, text } = buildWordNestReceiptEmailHtml(params);
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(
+        `[WordNest Local Receipt] to=${email} order=${params.orderCode} plan=${params.planLabel} amount=${params.finalAmountVnd}`
+      );
+      return { sent: true, provider: 'local_dev_preview' };
+    }
+    return { sent: false, provider: 'skipped' };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromEmail, to: [email], subject, html, text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return { sent: res.ok, provider: 'resend' };
+  } catch {
+    return { sent: false, provider: 'resend' };
+  }
+}
