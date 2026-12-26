@@ -27,6 +27,8 @@ export const EXAMS_WITH_STATIC_EXPLANATIONS: ReadonlySet<string> = new Set([
   'toeic-ai-450-t1-rc',
   'toeic-ai-600-t1-lc',
   'toeic-ai-600-t1-rc',
+  'toeic-ai-750-t1-lc',
+  'toeic-ai-750-t1-rc',
 ]);
 
 /**

@@ -707,6 +707,336 @@ export const TOEIC_600_T1_RC_WARMUP: ExamWarmupBundle = {
   ],
 };
 
+export const TOEIC_750_T1_LC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'Tài chính & Báo cáo Quý',
+    'Chuỗi cung ứng & Hải quan',
+    'Pháp chế & Hợp đồng Thương mại',
+    'Công nghệ & Quy trình Sản xuất',
+  ],
+  grammarTags: [
+    'Khái quát danh từ & Bị động tiếp diễn có người (Part 1)',
+    'Câu hỏi vặn lại & Bẫy từ đa nghĩa board/draft/charge/file (Part 2)',
+    'Thành ngữ công sở (cut it close, Tell me about it) & So sánh Target/Actual trên bảng (Part 3–4)',
+  ],
+  vocabHighlights: [
+    {
+      word: 'moored',
+      phonetic: '/mʊərd/',
+      meaning: 'đang neo đậu (tàu thuyền dọc cầu tàu)',
+      example: 'Sailboats are moored along a wooden dock.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'authorize',
+      phonetic: '/ˈɔːθəraɪz/',
+      meaning: 'phê duyệt, cấp phép chính thức (ngân sách, chi tiêu)',
+      example: 'Who authorized the last-minute budget transfer?',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'clear customs',
+      phonetic: '/klɪər ˈkʌstəmz/',
+      meaning: 'hoàn tất thủ tục thông quan hàng hóa xuất nhập khẩu',
+      example: 'The container cleared customs early this morning.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'at full capacity',
+      phonetic: '/æt fʊl kəˈpæsəti/',
+      meaning: 'đang vận hành hết công suất / kín tải không nhận thêm được',
+      example: 'Our in-house design team is already at full capacity.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'swap out',
+      phonetic: '/swɒp aʊt/',
+      meaning: 'thay thế linh kiện/thiết bị mới vào chỗ cũ (= replace)',
+      example: 'Maintenance already swapped out the projector bulb.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'snag',
+      phonetic: '/snæɡ/',
+      meaning: 'trục trặc nhỏ, sự cố phát sinh ngoài ý muốn',
+      example: 'The only snag is that our gift shop sold out early.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'pay out of pocket',
+      phonetic: '/peɪ aʊt əv ˈpɒkɪt/',
+      meaning: 'tự bỏ tiền túi chi trả trước (rồi hoàn công tác phí sau)',
+      example: 'I had to pay out of pocket for an overnight airport hotel.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'cut it close',
+      phonetic: '/kʌt ɪt kloʊs/',
+      meaning: 'sát nút thời gian, suýt nữa thì trễ hạn',
+      example: 'Monday afternoon delivery cuts it pretty close for Tuesday’s audit.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'sticking point',
+      phonetic: '/ˈstɪkɪŋ pɔɪnt/',
+      meaning: 'điểm vướng mắc khó thỏa thuận nhất trong đàm phán',
+      example: 'The only sticking point left is the exterior signage clause.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'bottleneck',
+      phonetic: '/ˈbɒtlnek/',
+      meaning: 'nút thắt cổ chai làm chậm tiến độ toàn quy trình',
+      example: 'Waiting until Friday created a recurring testing bottleneck.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'refurbish',
+      phonetic: '/ˌriːˈfɜːrbɪʃ/',
+      meaning: 'tân trang, sửa chữa làm mới lại sản phẩm hoàn trả',
+      example: 'Refurbishing returned air purifiers costs far more than better foam.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'slash',
+      phonetic: '/slæʃ/',
+      meaning: 'cắt giảm mạnh (chi phí, khí thải, thời gian)',
+      example: 'The new Rotterdam plant slashed distribution costs by 18 percent.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'give someone a ring',
+      phonetic: '/ɡɪv ˈsʌmwʌn ə rɪŋ/',
+      meaning: 'gọi điện thoại cho ai (= call someone)',
+      example: 'Give me a ring before Wednesday noon if we need to reschedule.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'tell me about it',
+      phonetic: '/tel mi əˈbaʊt ɪt/',
+      meaning: 'đúng quá đi chứ / tôi hiểu quá rõ luôn (đồng cảm mạnh)',
+      example: 'Thank goodness it arrived! — Tell me about it!',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-750-p2-rebound',
+      title: 'Part 2 mức 750+: Câu hỏi vặn lại & Từ chối/Đồng ý gián tiếp',
+      pattern: 'Where / Should we... → "Didn’t Rachel send out a diagram?" / "Our team is already at full capacity."',
+      trapVi: 'Tuyệt đối đừng chọn đáp án lặp từ (board/boarded, draft/cold draft, charge/charged, file/file folders) — ở mức 750+ đó là 100% bẫy!',
+      example: 'Should we outsource or handle it in-house? → Our design team is already at full capacity.',
+    },
+    {
+      id: 'toeic-750-p34-idiom',
+      title: 'Part 3–4: Nhận diện Thành ngữ Công sở trong câu hỏi Hàm ý',
+      pattern: '"Tell me about it" (đồng cảm) · "cuts it pretty close" (sát hạn) · "sticking point" (điểm vướng)',
+      trapVi: 'Cấm dịch từng chữ! Luôn loại ngay phương án bám sát nghĩa đen (VD: "cut" = cắt cỏ, "Tell me about it" = kể thêm thông tin).',
+      example: '"which cuts it pretty close" → There may not be enough time before Tuesday’s inspection.',
+    },
+    {
+      id: 'toeic-750-p34-compare',
+      title: 'Part 3–4 Đồ thị: So sánh 2 cột (Target vs. Actual) & 3 điều kiện lọc',
+      pattern: 'Audio đọc "fell short of target" hoặc "under $200 + drive-up" → So sánh từng hàng trên bảng để loại trừ!',
+      trapVi: 'Đề 750+ không chỉ dóng 1 cột mà bắt làm phép so sánh nhanh (VD: $96,000 < $110,000 → Midwest hụt chỉ tiêu).',
+      example: 'Audio: "nearly half of returned units" → Bảng: 45% = Cosmetic Scratch on Outer Casing.',
+    },
+  ],
+};
+
+export const TOEIC_750_T1_RC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'Năng lượng Sạch & Công nghiệp',
+    'SLA Công nghệ Đám mây & Kiểm toán',
+    'Chính sách Nhân sự & Trợ cấp Học tập',
+    'Logistics Triển lãm & Giao thông Đường sắt',
+  ],
+  grammarTags: [
+    'Đảo ngữ Câu điều kiện (Should you...) & Đảo ngữ Not only did...',
+    'Thức Giả định (recommend that S + V-bare) & Hòa hợp Neither of + V(số ít)',
+    'Giới từ nâng cao (notwithstanding, regardless of, pertaining to, in compliance with) & Tính trần/chiết khấu 3 văn bản',
+  ],
+  vocabHighlights: [
+    {
+      word: 'notwithstanding',
+      phonetic: '/ˌnɒtwɪθˈstændɪŋ/',
+      meaning: 'mặc dù, bất chấp (= despite, giới từ đi với cụm danh từ)',
+      example: 'Units arrived on schedule notwithstanding severe highway congestion.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'in compliance with',
+      phonetic: '/ɪn kəmˈplaɪəns wɪð/',
+      meaning: 'tuân thủ đúng theo (tiêu chuẩn, quy định pháp lý)',
+      example: 'Procedures must be carried out in strict compliance with standards.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'pertaining to',
+      phonetic: '/pərˈteɪnɪŋ tuː/',
+      meaning: 'liên quan tới (= relating to / regarding)',
+      example: 'Inquiries pertaining to commercial licensing go to enterprise sales.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'subject to',
+      phonetic: '/ˈsʌbdʒekt tuː/',
+      meaning: 'có thể thay đổi / chịu sự điều chỉnh bởi (phí, phê duyệt)',
+      example: 'International freight rates are subject to change without notice.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'allocate',
+      phonetic: '/ˈæləkeɪt/',
+      meaning: 'phân bổ (nguồn lực, ngân sách, nhân sự)',
+      example: 'Solaris Energy plans to allocate substantial resources to wind power.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'comprehensive',
+      phonetic: '/ˌkɒmprɪˈhensɪv/',
+      meaning: 'toàn diện, bao quát đầy đủ mọi chi tiết',
+      example: 'The report provides a comprehensive breakdown of energy usage.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'erode',
+      phonetic: '/ɪˈroʊd/',
+      meaning: 'làm bào mòn, suy giảm dần (biên lợi nhuận, lòng tin)',
+      example: 'Rising aluminum tariffs could erode profit margins across the sector.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'turnover rate',
+      phonetic: '/ˈtɜːrnoʊvər reɪt/',
+      meaning: 'tỷ lệ nhân sự nghỉ việc / thay mới hằng năm',
+      example: 'Turnover rates in freezer aisles often exceed 60 percent annually.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'seamless',
+      phonetic: '/ˈsiːmləs/',
+      meaning: 'liền mạch, trơn tru không gián đoạn (= smooth)',
+      example: 'Stratos Cloud runs seamless encrypted backups in the background.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'retroactive',
+      phonetic: '/ˌretroʊˈæktɪv/',
+      meaning: 'có hiệu lực hồi tố (tính ngược về mốc thời gian trước đó)',
+      example: 'The stipend increase is retroactive to January 1.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'surcharge',
+      phonetic: '/ˈsɜːrtʃɑːrdʒ/',
+      meaning: 'khoản phụ phí thu thêm (giao ngoài giờ, quá tải)',
+      example: 'Late shipments incur a flat $95 docking surcharge.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'unscheduled downtime',
+      phonetic: '/ʌnˈskedʒuːld ˈdaʊntaɪm/',
+      meaning: 'thời gian hệ thống gián đoạn ngoài kế hoạch bảo trì',
+      example: 'SLA credits apply strictly to unscheduled downtime.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'expertise',
+      phonetic: '/ˌekspɜːrˈtiːz/',
+      meaning: 'kiến thức & năng lực chuyên môn sâu (danh từ không đếm được)',
+      example: 'She brings over fifteen years of expertise in brand strategy.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'consider it done',
+      phonetic: '/kənˈsɪdər ɪt dʌn/',
+      meaning: 'cứ coi như xong đi / chắc chắn sẽ hoàn thành đúng hẹn',
+      example: 'Send the revised demo by Wednesday noon. — Consider it done.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-750-p5-inversion-subjunctive',
+      title: 'Bộ đôi Ăn điểm 800+: Đảo ngữ & Giả định thức (Subjunctive)',
+      pattern: 'Should + S + V-bare, please + V  |  recommend/insist + that + S + V-bare (KHÔNG chia -s!)',
+      trapVi: 'Sau "recommended that the division ___" luôn là "conduct" (nguyên mẫu), tuyệt đối không chia "conducts" dù chủ ngữ số ít!',
+      example: 'Should you require additional documents, contact our compliance desk.',
+    },
+    {
+      id: 'toeic-750-p5-neither-prep',
+      title: 'Hòa hợp "Neither of" & Giới từ trang trọng nâng cao',
+      pattern: 'Neither of + the + N(nhiều) + V(SỐ ÍT: has/is)  |  Regardless of / Notwithstanding + Noun',
+      trapVi: 'Chớ thấy "two architectural firms" số nhiều mà chọn "have" — chủ ngữ chính là "Neither" nên bắt buộc chia "has"!',
+      example: 'Neither of the two firms has submitted a revised estimate.',
+    },
+    {
+      id: 'toeic-750-p7-cap-exclude',
+      title: 'Part 7 Đôi & Ba mức 800+: Bẫy "Mức trần (Cap)" & "Loại trừ (Excluded)"',
+      pattern: 'Kiểm tra Maximum Cap trước khi cộng Bonus · Gạch bỏ sự kiện "Scheduled" khi tính SLA Downtime!',
+      trapVi: 'VD kinh điển: 130 kW × $350 = $45,500 nhưng trần Tier 2 chỉ $42,000 → phải cắt về $42,000 rồi mới cộng $4,000 pin = $46,000!',
+      example: 'May 4 Sunday maintenance (excluded) → chỉ cộng 1h45m + 1h15m = 3h → 25% credit.',
+    },
+  ],
+};
+
 export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
   const curated =
     exam.id === 'toeic-ai-450-t1-lc'
@@ -717,11 +1047,15 @@ export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
           ? TOEIC_600_T1_LC_WARMUP
           : exam.id === 'toeic-ai-600-t1-rc'
             ? TOEIC_600_T1_RC_WARMUP
-            : exam.track === 'ielts_academic'
-              ? IELTS_FALLBACK_WARMUP
-              : exam.skill === 'listening'
-                ? TOEIC_450_T1_LC_WARMUP
-                : TOEIC_450_T1_RC_WARMUP;
+            : exam.id === 'toeic-ai-750-t1-lc'
+              ? TOEIC_750_T1_LC_WARMUP
+              : exam.id === 'toeic-ai-750-t1-rc'
+                ? TOEIC_750_T1_RC_WARMUP
+                : exam.track === 'ielts_academic'
+                  ? IELTS_FALLBACK_WARMUP
+                  : exam.skill === 'listening'
+                    ? TOEIC_450_T1_LC_WARMUP
+                    : TOEIC_450_T1_RC_WARMUP;
 
   return {
     topicTags:
