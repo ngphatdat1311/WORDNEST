@@ -1,0 +1,278 @@
+import crypto from 'node:crypto';
+import {
+  dbListUsers,
+  type PlanTier,
+} from './auth-db.server.ts';
+import {
+  commercialCreateCoupon,
+  commercialGrantSubscription,
+  commercialListAllOrders,
+  commercialListCoupons,
+  commercialListQuestionFeedback,
+  commercialListWaitlist,
+  commercialUpdateQuestionFeedback,
+  type CouponRecord,
+  type FeedbackStatus,
+  type OrderRecord,
+  type QuestionFeedbackRecord,
+  type WaitlistRecord,
+} from './commercial-db.server.ts';
+import { computeNextExpirationIso } from './payos.server.ts';
+import { resolveEffectivePlanTier } from './plan-entitlements.ts';
+
+export interface EnrichedAdminOrder extends OrderRecord {
+  username: string;
+  displayName: string;
+  email: string | null;
+}
+
+export interface AdminCommercialDashboard {
+  generatedAt: string;
+  revenue: {
+    todayVnd: number;
+    last7dVnd: number;
+    last30dVnd: number;
+    allTimeVnd: number;
+    paidOrdersCount: number;
+    pendingOrdersCount: number;
+    estimatedMonthlyAiCostVnd: number;
+    estimatedNetMargin30dVnd: number;
+  };
+  subscribers: {
+    totalUsers: number;
+    freeCount: number;
+    selfStudyCount: number;
+    proCount: number;
+    clubCount: number;
+  };
+  orders: EnrichedAdminOrder[];
+  coupons: CouponRecord[];
+  feedback: QuestionFeedbackRecord[];
+  feedbackHotspots: Array<{
+    key: string;
+    examId: string;
+    examTitle: string | null;
+    questionNumber: number;
+    openCount: number;
+    totalCount: number;
+  }>;
+  waitlist: WaitlistRecord[];
+}
+
+export async function buildAdminCommercialDashboard(
+  nowMs: number = Date.now()
+): Promise<AdminCommercialDashboard> {
+  const [users, orders, coupons, feedback, waitlist] = await Promise.all([
+    dbListUsers(true),
+    commercialListAllOrders(),
+    commercialListCoupons(),
+    commercialListQuestionFeedback(),
+    commercialListWaitlist(),
+  ]);
+
+  const userMap = new Map(users.map((u) => [u.id, u]));
+
+  let freeCount = 0;
+  let selfStudyCount = 0;
+  let proCount = 0;
+  let clubCount = 0;
+  for (const u of users) {
+    if (u.role === 'admin') continue;
+    const eff = resolveEffectivePlanTier(
+      {
+        role: u.role,
+        planTier: u.planTier ?? 'free',
+        planExpiresAt: u.planExpiresAt ?? null,
+      },
+      nowMs
+    );
+    if (eff === 'self_study') selfStudyCount += 1;
+    else if (eff === 'pro') proCount += 1;
+    else if (eff === 'club') clubCount += 1;
+    else freeCount += 1;
+  }
+
+  // Vietnam day boundary (UTC+7)
+  const vnNow = new Date(nowMs + 7 * 60 * 60 * 1000);
+  const vnDayStartMs =
+    Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) -
+    7 * 60 * 60 * 1000;
+  const last7dMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const last30dMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  let todayVnd = 0;
+  let last7dVnd = 0;
+  let last30dVnd = 0;
+  let allTimeVnd = 0;
+  let paidOrdersCount = 0;
+  let pendingOrdersCount = 0;
+
+  const enrichedOrders: EnrichedAdminOrder[] = orders.map((o) => {
+    const owner = userMap.get(o.userId);
+    if (o.status === 'paid') {
+      paidOrdersCount += 1;
+      allTimeVnd += o.finalAmountVnd;
+      const paidTs = Date.parse(o.paidAt || o.updatedAt || o.createdAt);
+      if (Number.isFinite(paidTs)) {
+        if (paidTs >= vnDayStartMs) todayVnd += o.finalAmountVnd;
+        if (paidTs >= last7dMs) last7dVnd += o.finalAmountVnd;
+        if (paidTs >= last30dMs) last30dVnd += o.finalAmountVnd;
+      }
+    } else if (o.status === 'pending') {
+      pendingOrdersCount += 1;
+    }
+    return {
+      ...o,
+      username: owner?.username || 'unknown',
+      displayName: owner?.displayName || 'Học viên',
+      email: owner?.email ?? null,
+    };
+  });
+
+  // Conservative blended AI cost model: ~8,500đ/month per active Pro/Club learner (200 Aoede + 400 Hoài My + Flash Lite)
+  const estimatedMonthlyAiCostVnd = (proCount + clubCount) * 8_500;
+  const estimatedNetMargin30dVnd = last30dVnd - estimatedMonthlyAiCostVnd;
+
+  // Group question feedback hotspots ranked by open count
+  const hotspotMap = new Map<
+    string,
+    {
+      key: string;
+      examId: string;
+      examTitle: string | null;
+      questionNumber: number;
+      openCount: number;
+      totalCount: number;
+    }
+  >();
+  for (const fb of feedback) {
+    const key = `${fb.examId}#${fb.questionNumber}`;
+    const existing = hotspotMap.get(key) || {
+      key,
+      examId: fb.examId,
+      examTitle: fb.examTitle,
+      questionNumber: fb.questionNumber,
+      openCount: 0,
+      totalCount: 0,
+    };
+    existing.totalCount += 1;
+    if (fb.status === 'open') existing.openCount += 1;
+    hotspotMap.set(key, existing);
+  }
+  const feedbackHotspots = Array.from(hotspotMap.values()).sort(
+    (a, b) => b.openCount - a.openCount || b.totalCount - a.totalCount
+  );
+
+  return {
+    generatedAt: new Date(nowMs).toISOString(),
+    revenue: {
+      todayVnd,
+      last7dVnd,
+      last30dVnd,
+      allTimeVnd,
+      paidOrdersCount,
+      pendingOrdersCount,
+      estimatedMonthlyAiCostVnd,
+      estimatedNetMargin30dVnd,
+    },
+    subscribers: {
+      totalUsers: freeCount + selfStudyCount + proCount + clubCount,
+      freeCount,
+      selfStudyCount,
+      proCount,
+      clubCount,
+    },
+    orders: enrichedOrders,
+    coupons,
+    feedback,
+    feedbackHotspots,
+    waitlist,
+  };
+}
+
+export async function adminManualGrantPlan(params: {
+  userId: string;
+  planTier: PlanTier;
+  durationDays: number;
+  clubName?: string | null;
+  actor: string;
+  actorId: string;
+}): Promise<{ expiresAt: string | null }> {
+  const users = await dbListUsers(true);
+  const target = users.find((u) => u.id === params.userId);
+  if (!target) {
+    throw new Error('Không tìm thấy tài khoản học viên.');
+  }
+  const expiresAt =
+    params.planTier === 'free'
+      ? null
+      : computeNextExpirationIso(
+          target.planTier,
+          target.planExpiresAt,
+          params.planTier,
+          Math.max(1, Math.min(3650, Math.round(params.durationDays || 30)))
+        );
+
+  await commercialGrantSubscription({
+    userId: target.id,
+    planTier: params.planTier,
+    expiresAt,
+    clubName: params.clubName ?? target.clubName ?? null,
+    actor: params.actor,
+    actorId: params.actorId,
+  });
+
+  return { expiresAt };
+}
+
+export async function adminGenerateClubCodeBatch(params: {
+  prefix: string;
+  count: number;
+  clubName: string;
+  durationDays: number;
+  createdBy: string;
+}): Promise<CouponRecord[]> {
+  const cleanPrefix = String(params.prefix || 'CLB')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 12) || 'CLB';
+  const safeCount = Math.max(1, Math.min(100, Math.round(params.count || 10)));
+  const safeDays = Math.max(1, Math.min(365, Math.round(params.durationDays || 30)));
+  const cleanClub = String(params.clubName || '').trim().slice(0, 80) || 'CLB WordNest';
+
+  const created: CouponRecord[] = [];
+  for (let i = 0; i < safeCount; i++) {
+    const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const code = `${cleanPrefix}-${rand}`.slice(0, 30);
+    const rec = await commercialCreateCoupon({
+      code,
+      kind: 'club_activation',
+      discountValue: 100,
+      grantPlanTier: 'club',
+      grantDurationDays: safeDays,
+      clubName: cleanClub,
+      maxUses: 1,
+      createdBy: params.createdBy,
+    });
+    created.push(rec);
+  }
+  return created;
+}
+
+export async function adminResolveQuestionFeedback(params: {
+  id: string;
+  status: FeedbackStatus;
+  resolvedBy: string;
+}): Promise<boolean> {
+  return commercialUpdateQuestionFeedback(params);
+}
+
+export function buildWaitlistCsv(items: WaitlistRecord[]): string {
+  const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
+  const header = ['Email', 'Họ tên', 'Mục tiêu', 'Nguồn', 'Ngày đăng ký'].map(esc).join(',');
+  const rows = items.map((w) =>
+    [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(esc).join(',')
+  );
+  return `\uFEFF${[header, ...rows].join('\n')}`;
+}

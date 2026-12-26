@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Cloud,
+  Coins,
   Copy,
   Database,
   Download,
@@ -47,6 +48,7 @@ import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { AdminAiPromptPanel } from './admin/AdminAiPromptPanel';
+import { AdminCommercialCockpit } from './admin/AdminCommercialCockpit';
 import { AdminEditUserModal } from './admin/AdminEditUserModal';
 import { AdminTwoFactorModal } from './admin/AdminTwoFactorModal';
 
@@ -103,7 +105,15 @@ interface SystemHealthData {
   };
 }
 
-type AdminSection = 'overview' | 'users' | 'telemetry' | 'ai_keys' | 'prompts' | 'database' | 'system';
+type AdminSection =
+  | 'overview'
+  | 'commercial'
+  | 'users'
+  | 'telemetry'
+  | 'ai_keys'
+  | 'prompts'
+  | 'database'
+  | 'system';
 
 interface AdminPortalShellProps {
   currentUser: PublicAuthUser;
@@ -117,6 +127,11 @@ const SECTION_META: Record<AdminSection, { title: string; subtitle: string }> = 
   overview: {
     title: 'Tổng quan vận hành',
     subtitle: 'Tình hình học viên, trạng thái dịch vụ và các việc cần chú ý hôm nay',
+  },
+  commercial: {
+    title: 'Doanh thu & Bán hàng',
+    subtitle:
+      'Theo dõi tiền về PayOS, bật gói tay khi cần, tạo mã giảm giá / mã CLB, xử lý báo lỗi câu hỏi và tải danh sách chờ',
   },
   telemetry: {
     title: 'Lưu lượng & Dung lượng',
@@ -795,6 +810,7 @@ npx wrangler deploy`;
       title: 'Vận hành hằng ngày',
       items: [
         { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+        { id: 'commercial', label: 'Doanh thu & Bán hàng', icon: Coins },
         {
           id: 'users',
           label: 'Học viên & Tài khoản',
@@ -1251,6 +1267,23 @@ npx wrangler deploy`;
                 </button>
               </div>
             )}
+
+          {/* ═══ SECTION 1B: COMMERCIAL REVENUE & SALES COCKPIT ═══ */}
+          {section === 'commercial' && (
+            <AdminCommercialCockpit
+              users={(overview?.users || []).map((u) => ({
+                id: u.id,
+                username: u.username,
+                displayName: u.displayName,
+                role: u.role,
+                planTier: u.planTier,
+              }))}
+              onNotify={(msg, tone) => showToast(msg, tone === 'err' ? 'error' : 'success')}
+              onRefreshOverview={() => {
+                void refreshAll();
+              }}
+            />
+          )}
 
           {/* ═══ SECTION 1: EXECUTIVE OPERATIONS OVERVIEW ═══ */}
           {section === 'overview' && (

@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import { getClientIp, PRIVATE_NO_STORE_HEADERS, verifySameOriginRequest } from '@/lib/auth-session.server';
+import { commercialAddWaitlistEntry } from '@/lib/commercial-db.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: NextRequest) {
+  const csrfErr = verifySameOriginRequest(req);
+  if (csrfErr) return csrfErr;
+
+  const ip = getClientIp(req);
+  const rl = checkApiRateLimit(API_RATE_LIMITS.authWrite, `waitlist:${ip}`);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Bạn thao tác hơi nhanh. Vui lòng thử lại sau giây lát.' },
+      { status: 429, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  try {
+    const raw = await readRequestTextWithByteLimit(req, 4 * 1024);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { ok: false, error: 'Dữ liệu đăng ký không hợp lệ.' },
+        { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const body = JSON.parse(raw.text) as {
+      email?: string;
+      fullName?: string;
+      targetTrack?: string;
+      source?: string;
+    };
+    const res = await commercialAddWaitlistEntry({
+      email: String(body?.email || ''),
+      fullName: body?.fullName,
+      targetTrack: body?.targetTrack || 'toeic_600',
+      source: body?.source || 'landing',
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        alreadyRegistered: res.alreadyRegistered,
+        message: res.alreadyRegistered
+          ? 'Email của bạn đã nằm trong danh sách nhận ưu đãi Founders rồi!'
+          : 'Đã ghi nhận email thành công! WordNest sẽ gửi ưu đãi mở bán sớm tới hộp thư của bạn.',
+      },
+      { status: res.alreadyRegistered ? 200 : 201, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Không thể đăng ký danh sách chờ lúc này.';
+    return NextResponse.json(
+      { ok: false, error: msg },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+}

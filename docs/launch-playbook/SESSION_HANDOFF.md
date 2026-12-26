@@ -6,6 +6,29 @@
 
 ---
 
+## Đợt 26 / 30 (Chương 5 — Hoàn tất Chương 5 Thương Mại Hóa — WordNest v3.0) — 26/12/2026 — Cổng Quản Trị Doanh Thu Toàn Diện (Admin Commercial Cockpit)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Bộ động cơ thống kê doanh thu & quản trị bán hàng ([`src/lib/admin-commercial.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/admin-commercial.server.ts)):**
+    - Tính trực tiếp doanh thu theo múi giờ Việt Nam (hôm nay / 7 ngày / 30 ngày / toàn thời gian), đếm đơn đã thanh toán & đơn chờ, phân bổ học viên theo 4 hạng gói (`Miễn phí` / `Tự Học` / `Gia Sư Pro` / `CLB`), ước tính chi phí AI hằng tháng và **biên lãi ròng 30 ngày**.
+    - Hỗ trợ **Bật / Gia hạn gói tay 1 chạm** (`adminManualGrantPlan`), **Xuất lô 1–100 mã kích hoạt Lớp Học / CLB dùng 1 lần** (`adminGenerateClubCodeBatch`), tổng hợp điểm nóng **Báo lỗi câu hỏi** xếp theo số lượt báo chưa xử lý (`feedbackHotspots`), đổi trạng thái xử lý báo lỗi (`adminResolveQuestionFeedback`), và xuất **CSV chuẩn UTF-8 BOM mở thẳng Excel không lỗi tiếng Việt** cho danh sách Waitlist (`buildWaitlistCsv`).
+  - [x] **Hoàn thiện 5 cổng API quản trị & đăng ký chờ:**
+    - [`GET /api/admin/commercial/dashboard`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/admin/commercial/dashboard/route.ts) (khóa chặt chỉ Admin)
+    - [`POST /api/admin/commercial/orders/manual-activate`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/admin/commercial/orders/manual-activate/route.ts) (duyệt tay đơn PayOS treo hoặc bật/gia hạn gói tay 1 chạm cho học viên)
+    - [`POST /api/admin/commercial/coupons`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/admin/commercial/coupons/route.ts) (tạo mã giảm giá `%`/`VNĐ` hoặc xuất lô hàng loạt mã CLB)
+    - [`PATCH /api/admin/commercial/feedback`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/admin/commercial/feedback/route.ts) (đánh dấu `Đã sửa` / `Bỏ qua` báo lỗi câu hỏi từ học viên)
+    - [`POST /api/waitlist`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/waitlist/route.ts) (cổng công khai chống spam theo IP cho học viên để lại email nhận ưu đãi Early-Bird).
+  - [x] **Giao diện Bảng Điều Khiển Doanh Thu & Bán Hàng 4 Tab tiếng Việt đời thường ([`src/components/admin/AdminCommercialCockpit.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/admin/AdminCommercialCockpit.tsx)):**
+    - Gắn trực tiếp vào thanh điều hướng [`AdminPortalShell.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/AdminPortalShell.tsx) dưới mục **`Doanh thu & Bán hàng`** ngay sau `Tổng quan`.
+    - Gồm 4 thẻ KPI trên cùng và 4 tab gọn gàng: **`Đơn hàng & Bật gói tay`** (lọc đơn + nút Đối soát đơn treo + duyệt tay + form cấp gói 1 chạm), **`Mã giảm giá & CLB`** (tạo mã khuyến mãi + xuất lô mã CLB + nút Sao chép danh sách & Tải CSV), **`Báo lỗi câu hỏi`** (xếp hạng câu bị báo nhiều nhất + nút Đã sửa / Bỏ qua), **`Danh sách chờ (Waitlist)`** (xem khách tiềm năng + tải CSV 1 chạm).
+- **Kết quả tự kiểm chứng:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npm run lint`: **0 lỗi, 0 cảnh báo**.
+  - `npm test`: **248 / 248 PASS** (đã thêm [`tests/phase26-admin-commercial-cockpit.test.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/tests/phase26-admin-commercial-cockpit.test.ts) kiểm tra KPI doanh thu/lãi ròng, điểm nóng báo lỗi, cấp/hạ gói tay và xuất 10 mã CLB rồi học viên nhập kích hoạt dùng 1 lần thành công).
+  - **Test Live API & Trình duyệt thật Playwright:** `POST /api/waitlist` trả `201/200`; `GET /api/admin/commercial/dashboard` không đăng nhập chặn `403`; đăng nhập `admin` mở `Doanh thu & Bán hàng` hiển thị đủ doanh thu `298.000đ` & lãi ròng `289.500đ`, xuất live 10 mã CLB, thấy email Waitlist mới, Desktop `1440×900` & Mobile `390×844` đều **0px tràn ngang**, **0 lỗi console / page error**.
+- **Bước kế tiếp (Đợt 27 / 30 — Mở đầu Chương 6):** Kiểm định mù 3 lớp (3-Layer Blind Verification) toàn bộ **1.000 câu hỏi của 5 Bộ Đề Thực Chiến TOEIC** (tự động + rà soát độc lập đáp án, giải thích tĩnh, transcript, 30 ảnh Part 1 và 5 file MP3 4 giọng).
+
+---
+
 ## Đợt 25 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Cổng Thanh Toán VietQR Tự Động PayOS · Mã Giảm Giá · Mã Kích Hoạt CLB · Biên Lai Email
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Tích hợp trọn bộ Động cơ PayOS v2 VietQR, chống giả mạo & chống cộng dồn trùng đơn ([`src/lib/payos.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/payos.server.ts)):**
