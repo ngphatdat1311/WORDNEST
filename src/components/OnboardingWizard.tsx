@@ -636,7 +636,7 @@ export function OnboardingWizard({
                     color: 'var(--text)',
                   }}
                 >
-                  {STUDY_GOAL_TRACKS.map((t) => (
+                  {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.shortTitle} ({t.badge})
                     </option>
@@ -652,7 +652,9 @@ export function OnboardingWizard({
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {VOCAB_STARTER_PACKS.map((pack) => {
+                  {VOCAB_STARTER_PACKS.filter(
+                    (pack) => SHOW_IELTS_TRACK || pack.id !== 'pack-ielts-b2-c1'
+                  ).map((pack) => {
                     const checked = selectedPacks.includes(pack.id);
                     return (
                       <button

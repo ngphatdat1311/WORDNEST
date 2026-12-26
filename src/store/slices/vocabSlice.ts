@@ -233,6 +233,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
         skipped: items.length - candidates.length,
         remaining: candidates.length,
         folderName: cleanFolderName,
+        blockedByPlanLimit: true,
       };
     }
 
@@ -290,7 +291,13 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
 
     const skipped = items.length - candidates.length;
     const remaining = Math.max(0, candidates.length - toAdd.length);
-    return { added: toAdd.length, skipped, remaining, folderName: cleanFolderName };
+    return {
+      added: toAdd.length,
+      skipped,
+      remaining,
+      folderName: cleanFolderName,
+      ...(hitPlanLimit ? { blockedByPlanLimit: true } : {}),
+    };
   },
 
   updateWord: (id, patch) => {
@@ -432,6 +439,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
                 srsStability: srsPatch.srsStability,
                 srsDifficulty: srsPatch.srsDifficulty,
                 srsLastReview: srsPatch.srsLastReview,
+                srsLapses: !correct ? (w.srsLapses || 0) + 1 : w.srsLapses || 0,
               }
             : {}),
           updatedAt: nowIso,
@@ -439,6 +447,9 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
       }),
     }));
     get().recordActivity();
+    if (correct) {
+      get().markDailyMissionDone('vocab');
+    }
   },
 
   createFolder: (name) => {

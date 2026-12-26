@@ -19,6 +19,7 @@ interface QuickExplanationCardProps {
   staticExplRevision: number;
   thinking: boolean;
   onAskCoMy: (question: ExamQuestion, userChoice: string) => void;
+  onOpenUpgrade?: () => void;
 }
 
 export const QuickExplanationCard = React.memo(function QuickExplanationCard({
@@ -32,6 +33,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   staticExplRevision,
   thinking,
   onAskCoMy,
+  onOpenUpgrade,
 }: QuickExplanationCardProps) {
   const trimmedChoice = userChoice.trim();
   const showTier1 = mode === 'review' || Boolean(trimmedChoice);
@@ -112,17 +114,43 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             <Lock className="w-3.5 h-3.5" />
             Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1}
           </div>
-          <p className="text-[11px] leading-snug max-w-[260px]" style={{ color: 'var(--text2)' }}>
-            Nâng cấp gói <strong>Tự Học (149k/năm)</strong> hoặc <strong>Gia Sư Pro</strong> để mở đủ
+          <p className="text-[11px] leading-snug max-w-[280px]" style={{ color: 'var(--text2)' }}>
+            Bạn vẫn làm &amp; chấm điểm đúng/sai trọn 100 câu miễn phí. Nâng cấp{' '}
+            <strong>Tự Học (149k/năm)</strong> hoặc <strong>Gia Sư Pro</strong> để mở đủ
             200/200 câu giải thích &amp; bẫy đề.
           </p>
-          <Link
-            href="/bang-gia"
-            className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Xem gói nâng cấp →
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {onOpenUpgrade ? (
+              <button
+                type="button"
+                data-testid="btn-free-gate-open-checkout"
+                onClick={onOpenUpgrade}
+                className="px-3.5 py-2 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Mở khóa ngay tại đây →
+              </button>
+            ) : (
+              <Link
+                href="/bang-gia"
+                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Xem gói nâng cấp →
+              </Link>
+            )}
+            {onOpenUpgrade && (
+              <Link
+                href="/bang-gia"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10.5px] font-semibold underline hover:opacity-80"
+                style={{ color: 'var(--text3)' }}
+              >
+                So sánh gói ↗
+              </Link>
+            )}
+          </div>
         </div>
       ) : staticExpl ? (
         <div className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text)' }}>

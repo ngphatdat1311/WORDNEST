@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateLatexFromExamPaper } from '@/lib/latex-exam';
 import { updateCustomPdfLatex } from '@/lib/pdf-exam-storage';
 import type { ExamMode, ExamPaper } from '@/types/exam';
-import { buildQuestionAudioMap, type TimedTranscriptSegment } from './studio-helpers';
+import { buildQuestionAudioMap } from './studio-helpers';
 
 const LATEX_CACHE_VERSION = 'v2113';
 
 export interface PreloadedTranscriptSegment {
   qStart: number;
   qEnd: number;
-  part: number;
+  part?: string | number;
   startSec: number;
   endSec: number;
   text: string;
@@ -114,10 +114,11 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
   }, [exam.latexUrl, latexSource, isIeltsTextbookPdf]);
 
   // Listening transcript & per-question audio cues
-  const [timedSegments, setTimedSegments] = useState<TimedTranscriptSegment[]>([]);
+  const [timedSegments, setTimedSegments] = useState<PreloadedTranscriptSegment[]>([]);
   const [audioSeekRequest, setAudioSeekRequest] = useState<{
     seq: number;
     startSec: number;
+    endSec?: number;
     questionNumber: number;
     autoPlay: boolean;
   } | null>(null);
@@ -188,6 +189,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
       setAudioSeekRequest({
         seq: seekSeqRef.current,
         startSec: cue.startSec,
+        endSec: cue.endSec,
         questionNumber,
         autoPlay: false,
       });
@@ -196,6 +198,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
       setAudioSeekRequest({
         seq: seekSeqRef.current,
         startSec: cue.startSec,
+        endSec: cue.endSec,
         questionNumber,
         autoPlay: true,
       });
@@ -299,6 +302,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     typesettingLatex,
     preloadedTranscriptRef,
     preloadedSegmentsRef,
+    timedSegments,
     listeningStateRef,
     questionAudioMap,
     audioSeekRequest,

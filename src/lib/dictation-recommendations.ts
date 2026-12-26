@@ -5,6 +5,7 @@ import type {
   StudyGoalTrack,
 } from '../types/wordnest.ts';
 import { getCurrentWeekNumber, getRoadmapForTrack, type RoadmapWeekPlan } from './study-roadmaps.ts';
+import { SHOW_IELTS_TRACK } from './feature-flags.ts';
 import { getLessonSegmentCount } from './lesson-loader.ts';
 
 export type DictationLevelFilter = 'all' | 'easy' | 'medium' | 'hard';
@@ -18,7 +19,7 @@ export const DICTATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   daily: 'Giao tiếp Đời thực',
   shorts: 'Khởi động nhanh',
   music: 'Nghe qua Âm nhạc',
-  custom: 'Bài tự tạo & IELTS Audio',
+  custom: SHOW_IELTS_TRACK ? 'Bài tự tạo & IELTS Audio' : 'Bài tự tạo & Audio MP3',
 };
 
 export const DICTATION_LEVEL_OPTIONS: ReadonlyArray<{

@@ -609,7 +609,7 @@ async function handleExamTutorPost(request: NextRequest) {
           studentMessage || ''
         );
       const isFollowUpTurn =
-        trigger === 'student_ask' &&
+        (trigger === 'student_ask' || trigger === 'review') &&
         priorTeacherTurns.length > 0 &&
         !asksNewQuestionNum &&
         !asksFullReexplain;

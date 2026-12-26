@@ -28,7 +28,7 @@ import {
   recordGeminiTtsSuccess,
   shouldAttemptGeminiTts,
 } from '@/lib/tutor-voice-resilience';
-import { findTutorVoicePreset } from '@/lib/tutor-voices';
+import { findTutorVoicePreset, TUTOR_VOICE_SAMPLE_SCRIPT } from '@/lib/tutor-voices';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -280,13 +280,20 @@ export async function POST(request: NextRequest) {
       { status: rawBody.status }
     );
   }
-  let body: { text?: unknown; voiceId?: unknown; rate?: unknown; turnId?: unknown };
+  let body: {
+    text?: unknown;
+    voiceId?: unknown;
+    rate?: unknown;
+    turnId?: unknown;
+    preview?: unknown;
+  };
   try {
     body = JSON.parse(rawBody.text) as {
       text?: unknown;
       voiceId?: unknown;
       rate?: unknown;
       turnId?: unknown;
+      preview?: unknown;
     };
   } catch {
     return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 400 });
@@ -296,6 +303,10 @@ export async function POST(request: NextRequest) {
   if (!rawText) {
     return NextResponse.json({ error: 'Thiếu nội dung lời giảng.' }, { status: 400 });
   }
+
+  const isOfficialVoicePreview =
+    body.preview === true &&
+    rawText === cleanSpeechPreservingEnTags(TUTOR_VOICE_SAMPLE_SCRIPT);
 
   const turnId =
     typeof body.turnId === 'string' && body.turnId.trim()
@@ -349,10 +360,12 @@ export async function POST(request: NextRequest) {
     if (serverCircuitOpen) {
       voicePolicyHeader = 'circuit_open_edge';
     } else {
-      const voicePolicy = await evaluateAndConsumeAoedePolicy(auth.user, {
-        hasValidPersonalKey: byok.hasValidPersonalKey,
-        turnId,
-      });
+      const voicePolicy = isOfficialVoicePreview
+        ? { allowAoede: true, voicePolicyHeader: 'preview_audition_free' }
+        : await evaluateAndConsumeAoedePolicy(auth.user, {
+            hasValidPersonalKey: byok.hasValidPersonalKey,
+            turnId,
+          });
       voicePolicyHeader = voicePolicy.voicePolicyHeader;
 
       if (voicePolicy.allowAoede) {

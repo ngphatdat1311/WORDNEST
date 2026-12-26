@@ -18,6 +18,7 @@ import {
   Lock,
   Pause,
   Play,
+  Repeat,
   RotateCcw,
   RotateCw,
   Volume2,
@@ -59,16 +60,27 @@ export interface InteractiveExamControls {
   answerKeyPdfUrl?: string;
   /** Exact or estimated per-question timestamp ranges for Listening jump-to-question speaker buttons */
   questionAudioMap?: Record<number, { startSec: number; endSec: number; estimated?: boolean }>;
+  /** Timed transcript segments loaded from JSON for the Script drawer (omitted in Mock mode) */
+  timedSegments?: Array<{
+    qStart: number;
+    qEnd: number;
+    part?: string | number;
+    startSec: number;
+    endSec: number;
+    text: string;
+  }>;
   /** Imperative seek/play request triggered when learner clicks a question's speaker button */
   audioSeekRequest?: {
     seq: number;
     startSec: number;
+    endSec?: number;
     questionNumber: number;
     autoPlay: boolean;
   } | null;
   /** Question number currently being played (or null if paused) */
   playingQuestionNumber?: number | null;
   onPlayQuestionAudio?: (questionNumber: number) => void;
+  onOpenUpgrade?: () => void;
   onAudioPlayStateChange?: (playing: boolean) => void;
   onAudioTimeUpdate?: (info: {
     trackTitle: string;
@@ -576,13 +588,24 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1} mở từ gói Tự Học (149k/năm).
             </span>
           </div>
-          <Link
-            href="/bang-gia"
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 shrink-0"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Xem gói nâng cấp →
-          </Link>
+          {controls.onOpenUpgrade ? (
+            <button
+              type="button"
+              onClick={controls.onOpenUpgrade}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 shrink-0 cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Mở khóa ngay tại đây →
+            </button>
+          ) : (
+            <Link
+              href="/bang-gia"
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 shrink-0"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Xem gói nâng cấp →
+            </Link>
+          )}
         </div>
       )}
 
@@ -842,8 +865,14 @@ export function ListeningAudioBar({
     }
   }, [effectiveSegmentSrc, rate, muted, safePlayAudio]);
 
-  // Handle per-question speaker button seek & play requests
+  // Handle per-question speaker button seek & play requests (auto-stops or A-B loops at endSec — UX-105)
   const lastSeekSeqRef = useRef<number>(0);
+  const activeClipRangeRef = useRef<{ startSec: number; endSec: number } | null>(null);
+  const [loopActiveClip, setLoopActiveClip] = useState(false);
+  const loopActiveClipRef = useRef(false);
+  useEffect(() => {
+    loopActiveClipRef.current = loopActiveClip;
+  }, [loopActiveClip]);
   useEffect(() => {
     const req = controls.audioSeekRequest;
     if (!req || req.seq === lastSeekSeqRef.current) return;
@@ -851,9 +880,14 @@ export function ListeningAudioBar({
     const el = audioRef.current;
     if (!el) return;
     if (!req.autoPlay) {
+      activeClipRangeRef.current = null;
       el.pause();
       return;
     }
+    activeClipRangeRef.current =
+      typeof req.endSec === 'number' && Number.isFinite(req.endSec) && req.endSec > req.startSec
+        ? { startSec: Math.max(0, req.startSec), endSec: req.endSec }
+        : null;
     const clamped = Math.max(0, Math.min(globalDurationSec, req.startSec));
     if (!isMergedStream) {
       seekElementSafely(el, clamped);
@@ -938,6 +972,7 @@ export function ListeningAudioBar({
   };
 
   const handleTogglePlay = () => {
+    activeClipRangeRef.current = null;
     if (audioError) {
       handleRetryAudio();
       return;
@@ -956,6 +991,7 @@ export function ListeningAudioBar({
   };
 
   const handleSeekGlobal = (targetGlobalSec: number) => {
+    activeClipRangeRef.current = null;
     const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
     if (!isMergedStream) {
       if (audioRef.current) {
@@ -1036,10 +1072,37 @@ export function ListeningAudioBar({
         }}
         onTimeUpdate={(e) => {
           const cur = e.currentTarget.currentTime || 0;
+          const globalSec = (timeline.offsets[safeSegIdx] || 0) + cur;
           setLocalCurrentSec(cur);
+          const activeRange = activeClipRangeRef.current;
+          if (activeRange && globalSec >= activeRange.endSec - 0.15) {
+            if (loopActiveClipRef.current) {
+              const targetStart = Math.max(0, activeRange.startSec);
+              if (!isMergedStream) {
+                seekElementSafely(e.currentTarget, targetStart);
+              } else {
+                const { segIdx: loopSeg, localSec: loopLocal } = resolveGlobalSeek(
+                  targetStart,
+                  timeline.offsets,
+                  timeline.durations
+                );
+                if (loopSeg === safeSegIdx) {
+                  seekElementSafely(e.currentTarget, loopLocal);
+                } else {
+                  pendingSeekSecRef.current = loopLocal;
+                  autoPlayNextRef.current = true;
+                  setLocalCurrentSec(loopLocal);
+                  setSegIdx(loopSeg);
+                }
+              }
+            } else {
+              activeClipRangeRef.current = null;
+              e.currentTarget.pause();
+            }
+          }
           controls.onAudioTimeUpdate?.({
             trackTitle: activeTest.label,
-            currentSec: Math.floor((timeline.offsets[safeSegIdx] || 0) + cur),
+            currentSec: Math.floor(globalSec),
             durationSec: Math.floor(globalDurationSec),
             segmentUrl: activeSegment.url,
             testIndex: safeTestIdx,
@@ -1220,6 +1283,23 @@ export function ListeningAudioBar({
 
         {controls.mode !== 'mock' && (
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLoopActiveClip((v) => !v)}
+              data-testid="exam-audio-ab-loop"
+              aria-pressed={loopActiveClip}
+              aria-label={loopActiveClip ? 'Tắt lặp đoạn câu đang nghe' : 'Bật lặp đoạn câu đang nghe (A–B Loop)'}
+              title={loopActiveClip ? 'Đang bật lặp đoạn câu (A–B Loop)' : 'Lặp lại đoạn câu khi bấm loa từng câu (A–B Loop)'}
+              className="hidden sm:inline-flex items-center justify-center gap-1 px-2 h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer shrink-0"
+              style={{
+                backgroundColor: loopActiveClip ? 'var(--accent)' : 'var(--card)',
+                borderColor: loopActiveClip ? 'var(--accent)' : 'var(--border)',
+                color: loopActiveClip ? '#fff' : 'var(--blue-text)',
+              }}
+            >
+              <Repeat className="w-3 h-3 shrink-0" />
+              <span className="hidden xl:inline">Lặp đoạn</span>
+            </button>
             {!onToggleTranscript && controls.transcriptPdfUrl && (
               <a
                 href={controls.transcriptPdfUrl}

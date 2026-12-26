@@ -86,6 +86,7 @@ export function TeacherControlPanel({
   const mountedRef = useRef(true);
   const [samplingVoiceId, setSamplingVoiceId] = useState<string | null>(null);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [auditionError, setAuditionError] = useState<string | null>(null);
   useDialogA11y(open, dialogRef);
 
   const cleanupSampleAudioOnly = useCallback(() => {
@@ -142,6 +143,7 @@ export function TeacherControlPanel({
       return;
     }
     stopSample();
+    setAuditionError(null);
     const sessionId = ++auditionSessionRef.current;
     const controller = new AbortController();
     auditionAbortRef.current = controller;
@@ -159,6 +161,7 @@ export function TeacherControlPanel({
           text: TUTOR_VOICE_SAMPLE_SCRIPT,
           voiceId,
           rate: settings.voiceRate || 1.0,
+          preview: true,
         }),
       });
       if (!mountedRef.current || controller.signal.aborted || auditionSessionRef.current !== sessionId) {
@@ -166,8 +169,13 @@ export function TeacherControlPanel({
       }
       if (!res.ok) {
         setSamplingVoiceId(null);
+        const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setAuditionError(
+          errPayload?.error || 'Chưa phát được giọng mẫu lúc này. Bạn thử bấm lại sau vài giây nhé.'
+        );
         return;
       }
+      const ttsProvider = res.headers.get('X-WordNest-TTS-Provider') || '';
       const blob = await res.blob();
       if (!mountedRef.current || controller.signal.aborted || auditionSessionRef.current !== sessionId) {
         return;
@@ -182,6 +190,9 @@ export function TeacherControlPanel({
       }
       sampleUrlRef.current = url;
       const audio = new Audio(url);
+      if (ttsProvider === 'gemini-tts') {
+        audio.playbackRate = Math.max(0.85, Math.min(1.25, settings.voiceRate || 1.0));
+      }
       sampleAudioRef.current = audio;
       claimAudioChannel('tutor_voice', () => {
         if (auditionSessionRef.current === sessionId) {
@@ -471,6 +482,20 @@ export function TeacherControlPanel({
                 );
               })}
             </div>
+
+            {auditionError && (
+              <div
+                role="alert"
+                className="rounded-xl border px-3 py-2 text-[11px]"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--red) 35%, var(--border))',
+                  backgroundColor: 'color-mix(in srgb, var(--red) 8%, var(--card))',
+                  color: 'var(--red)',
+                }}
+              >
+                {auditionError}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {TUTOR_VOICE_PRESETS.map((voice) => {

@@ -26,7 +26,10 @@ export function useTutorVoice({
   const voiceQueueRef = useRef<{
     sessionId: number;
     msgId: string | null;
-    items: Array<{ text: string; promise?: Promise<string | null> }>;
+    items: Array<{
+      text: string;
+      promise?: Promise<{ url: string; provider: string } | null>;
+    }>;
     draining: boolean;
   }>({ sessionId: 0, msgId: null, items: [], draining: false });
 
@@ -72,7 +75,11 @@ export function useTutorVoice({
   }, []);
 
   const fetchVoiceClauseBlobUrl = useCallback(
-    async (text: string, signal: AbortSignal, turnId?: string): Promise<string | null> => {
+    async (
+      text: string,
+      signal: AbortSignal,
+      turnId?: string
+    ): Promise<{ url: string; provider: string } | null> => {
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
@@ -89,9 +96,10 @@ export function useTutorVoice({
           }),
         });
         if (!res.ok || signal.aborted) return null;
+        const provider = res.headers.get('X-WordNest-TTS-Provider') || '';
         const blob = await res.blob();
         if (signal.aborted) return null;
-        return URL.createObjectURL(blob);
+        return { url: URL.createObjectURL(blob), provider };
       } catch {
         return null;
       }
@@ -118,12 +126,13 @@ export function useTutorVoice({
           if (voicePlayingMsgIdRef.current !== msgId) {
             setVoiceLoadingMsgId(msgId);
           }
-          const url = await currentPromise;
+          const fetched = await currentPromise;
           if (!mountedRef.current || q.sessionId !== sessionId) {
-            if (url) URL.revokeObjectURL(url);
+            if (fetched?.url) URL.revokeObjectURL(fetched.url);
             return;
           }
-          if (!url) continue;
+          if (!fetched?.url) continue;
+          const { url, provider } = fetched;
 
           // Ensure lookahead starts while current clause is actively playing
           if (q.items[0] && !q.items[0].promise) {
@@ -133,6 +142,9 @@ export function useTutorVoice({
           tutorAudioUrlRef.current = url;
           const audio = new Audio(url);
           audio.setAttribute('playsinline', 'true');
+          if (provider === 'gemini-tts') {
+            audio.playbackRate = Math.max(0.85, Math.min(1.25, voiceRate || 1.0));
+          }
           tutorAudioRef.current = audio;
           claimAudioChannel('tutor_voice', () => {
             try {
@@ -172,7 +184,7 @@ export function useTutorVoice({
         }
       }
     },
-    [fetchVoiceClauseBlobUrl]
+    [fetchVoiceClauseBlobUrl, voiceRate]
   );
 
   const enqueueTutorVoiceClause = useCallback(

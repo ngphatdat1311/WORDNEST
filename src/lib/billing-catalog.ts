@@ -99,21 +99,22 @@ export function getPublicCheckoutSkuOptions(): CheckoutSkuOptionItem[] {
   return [
     {
       id: 'self_study_year',
-      title: 'Tự Học · 1 năm',
+      title: 'Tự Học · 12 tháng',
       priceText: formatVnd(BILLING_SKUS.self_study_year.amountVnd),
-      subText: 'Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ',
+      subText: `Chỉ ~${formatVnd(SELF_STUDY_MONTHLY_EQUIV_VND)}/tháng · Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ`,
+      badge: '12 tháng',
     },
     {
       id: 'pro_month',
       title: 'Gia Sư Pro · 1 tháng',
       priceText: formatVnd(BILLING_SKUS.pro_month.amountVnd),
-      subText: `Full Tự Học + ${pro.tutorQuotaLimit} lượt Cô My/${pro.tutorQuotaPeriod}`,
+      subText: `Full Tự Học + ${pro.tutorQuotaLimit} lượt Cô My/${pro.tutorQuotaPeriod} (${pro.aoedeQuotaLimit} giọng Aoede)`,
     },
     {
       id: 'pro_quarter',
       title: 'Gia Sư Pro · 3 tháng',
       priceText: formatVnd(BILLING_SKUS.pro_quarter.amountVnd),
-      subText: `Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}% (~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/tháng)`,
+      subText: `Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}% (~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/tháng) · Kèm 600 lượt Cô My/tháng`,
       badge: 'Phổ biến',
     },
   ];

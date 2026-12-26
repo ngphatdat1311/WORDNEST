@@ -143,6 +143,7 @@ export function VocabArcadeView() {
   const airCombatStats = useWordNestStore((s) => s.airCombatStats);
   const recordSpellingResult = useWordNestStore((s) => s.recordSpellingResult);
   const recordActivity = useWordNestStore((s) => s.recordActivity);
+  const markDailyMissionDone = useWordNestStore((s) => s.markDailyMissionDone);
   const addWord = useWordNestStore((s) => s.addWord);
   const showToast = useWordNestStore((s) => s.showToast);
 
@@ -256,6 +257,9 @@ export function VocabArcadeView() {
       const prog = recordArcadeSessionProgress(score, streak);
       setProfile(prog.profile);
       recordActivity();
+      if (score > 0) {
+        markDailyMissionDone('vocab');
+      }
 
       if (prog.newlyCompletedQuests.length > 0) {
         const q = prog.newlyCompletedQuests[0];
@@ -265,7 +269,7 @@ export function VocabArcadeView() {
         showToast(`Kỷ lục mới ở ${meta?.title || 'Game'}: ${score} điểm!`, 'success');
       }
     },
-    [scoreBoard, recordActivity, showToast]
+    [scoreBoard, recordActivity, markDailyMissionDone, showToast]
   );
 
   const handleSaveCuratedWord = useCallback(

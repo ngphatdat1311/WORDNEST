@@ -21,6 +21,7 @@ import {
   formatIntervalPreview,
   getWordRetrievability,
   isLeechWord,
+  isSrsDue,
   requeueForgottenCard,
   resolveFsrsState,
 } from '@/lib/srs';
@@ -46,12 +47,15 @@ export function FlashcardView() {
   const reviewWordSrs = useWordNestStore((s) => s.reviewWordSrs);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const [modeFilter, setModeFilter] = useState<FlashcardModeFilter>('all');
+  const initialModeFilter: FlashcardModeFilter = words.some((w) => !w.suspended && isSrsDue(w))
+    ? 'srs'
+    : 'all';
+  const [modeFilter, setModeFilter] = useState<FlashcardModeFilter>(initialModeFilter);
   const [studyDir, setStudyDir] = useState<'en-vi' | 'vi-en' | 'audio'>('en-vi');
   const [folderFilter, setFolderFilter] = useState('all');
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [sessionIds, setSessionIds] = useState<string[]>(() =>
-    buildFlashcardSessionIds(words, 'all', 'all', 0)
+    buildFlashcardSessionIds(words, initialModeFilter, 'all', 0)
   );
   const [relearnCount, setRelearnCount] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);

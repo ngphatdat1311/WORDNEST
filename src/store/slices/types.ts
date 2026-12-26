@@ -105,7 +105,13 @@ export interface VocabSlice {
       level: WordLevel;
     }>,
     limit?: number
-  ) => { added: number; skipped: number; remaining: number; folderName: string };
+  ) => {
+    added: number;
+    skipped: number;
+    remaining: number;
+    folderName: string;
+    blockedByPlanLimit?: boolean;
+  };
   updateWord: (id: string, patch: Partial<WordItem>) => void;
   bulkUpdateWords: (patches: Array<{ id: string; patch: Partial<WordItem> }>) => void;
   deleteWordSoft: (id: string) => void;

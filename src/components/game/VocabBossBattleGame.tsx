@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { duckArcadeBgmTemporarily, playArcadeSfx } from '@/lib/arcade-sfx';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { speakEnglish, vibrateLight } from '@/lib/speech';
 import {
   computeGameStars,
@@ -52,12 +53,14 @@ interface BossSpec {
   groundColor: string;
 }
 
+const FINAL_BOSS_NAME = SHOW_IELTS_TRACK ? 'Bạch Tuộc IELTS 9.0' : 'Bạch Tuộc TOEIC 990';
+
 const BOSS_ROSTER: BossSpec[] = [
   { tier: 1, name: 'Vua Slime Xanh', title: 'Tầng 1 · Thảo Nguyên', maxHp: 100, attackDmg: 18, turnSeconds: 10, accent: '#22C55E', skyTop: '#38BDF8', skyBottom: '#DCFCE7', groundColor: '#4ADE80' },
   { tier: 2, name: 'Rồng Lửa Nhí', title: 'Tầng 2 · Rừng Hoàng Hôn', maxHp: 130, attackDmg: 22, turnSeconds: 9, accent: '#F97316', skyTop: '#7C2D12', skyBottom: '#FB923C', groundColor: '#92400E' },
   { tier: 3, name: 'Phù Thủy Đêm', title: 'Tầng 3 · Lâu Đài Trăng', maxHp: 160, attackDmg: 25, turnSeconds: 8, accent: '#8B5CF6', skyTop: '#1E1B4B', skyBottom: '#4338CA', groundColor: '#312E81' },
   { tier: 4, name: 'Golem Cổ Ngữ', title: 'Tầng 4 · Hang Pha Lê', maxHp: 190, attackDmg: 28, turnSeconds: 7, accent: '#06B6D4', skyTop: '#0F172A', skyBottom: '#164E63', groundColor: '#334155' },
-  { tier: 5, name: 'Bạch Tuộc IELTS 9.0', title: 'Tầng 5 · Đỉnh Tinh Tú', maxHp: 230, attackDmg: 30, turnSeconds: 7, accent: '#EC4899', skyTop: '#2E1065', skyBottom: '#831843', groundColor: '#4C1D95' },
+  { tier: 5, name: FINAL_BOSS_NAME, title: 'Tầng 5 · Đỉnh Tinh Tú', maxHp: 230, attackDmg: 30, turnSeconds: 7, accent: '#EC4899', skyTop: '#2E1065', skyBottom: '#831843', groundColor: '#4C1D95' },
 ];
 
 const HERO_MAX_HP = 100;
@@ -807,7 +810,7 @@ export function VocabBossBattleGame({
             Hiệp Sĩ WordNest vs 5 Tầng Quái Vật Từ Vựng!
           </h3>
           <p className="text-xs sm:text-sm font-medium max-w-md mx-auto text-white/90">
-            Vượt qua <strong>Vua Slime → Rồng Lửa → Phù Thủy Đêm → Golem Cổ Ngữ → Bạch Tuộc IELTS 9.0</strong>. Tích đầy 100% Nộ để bắn tia Tuyệt Chiêu 95 sát thương!
+            Vượt qua <strong>Vua Slime → Rồng Lửa → Phù Thủy Đêm → Golem Cổ Ngữ → {FINAL_BOSS_NAME}</strong>. Tích đầy 100% Nộ để bắn tia Tuyệt Chiêu 95 sát thương!
           </p>
           <button
             type="button"
@@ -985,7 +988,7 @@ export function VocabBossBattleGame({
           )}
           <h3 className="text-xl font-black">
             {phase === 'victory'
-              ? 'Toàn thắng! Bạn đã đánh bại Bạch Tuộc IELTS 9.0!'
+              ? `Toàn thắng! Bạn đã đánh bại ${FINAL_BOSS_NAME}!`
               : `Dừng bước ở Tầng ${bossIdx + 1}: ${currentBoss.name}`}
           </h3>
           <div className="grid grid-cols-3 gap-3 max-w-md mx-auto">

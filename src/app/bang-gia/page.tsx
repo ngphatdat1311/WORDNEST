@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ShieldCheck } from 'lucide-react';
-import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { PricingInteractive } from '@/components/marketing/PricingInteractive';
 import { SUPPORT_EMAIL } from '@/lib/app-config';
@@ -149,7 +148,33 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <EarlyBirdWaitlistCard source="bang_gia" />
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <div
+            className="rounded-3xl border p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
+                <ShieldCheck className="w-4 h-4" />
+                Hỗ trợ thanh toán &amp; tư vấn chọn gói nhanh
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Thanh toán VietQR một lần — không lưu thẻ, không tự động trừ tiền ngầm. Nếu cần tư vấn gói Lớp Học / CLB hoặc chuyển khoản nhầm nội dung, gửi email ngay về{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
+                  {SUPPORT_EMAIL}
+                </a>
+                .
+              </p>
+            </div>
+            <Link
+              href="/huong-dan"
+              className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold shrink-0 text-center hover:opacity-85"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+            >
+              Xem hướng dẫn 3 phút →
+            </Link>
+          </div>
+        </section>
       </main>
 
       <MarketingFooter />

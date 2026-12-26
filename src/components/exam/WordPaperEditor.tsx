@@ -1639,6 +1639,79 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         />
       )}
 
+      {/* Timed Listening Transcript Drawer (JSON segments — shown on Script toggle outside Mock mode, UX-105) */}
+      {interactiveExam?.isListening &&
+        interactiveExam.mode !== 'mock' &&
+        showTranscript &&
+        interactiveExam.timedSegments &&
+        interactiveExam.timedSegments.length > 0 && (
+          <div
+            data-testid="listening-transcript-drawer"
+            className="border-b px-3.5 py-2.5 max-h-60 overflow-y-auto space-y-2 shrink-0"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-bold sticky top-0 py-0.5" style={{ color: 'var(--blue-text)', backgroundColor: 'var(--card)' }}>
+              <span>Transcript đầy đủ theo mốc giây ({interactiveExam.timedSegments.length} đoạn) · Bấm để nhảy tới đúng câu</span>
+              <button
+                type="button"
+                onClick={() => setShowTranscript(false)}
+                className="p-1 rounded hover:opacity-75 cursor-pointer shrink-0"
+                aria-label="Đóng bảng Transcript"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              {interactiveExam.timedSegments.map((seg, segIdx) => {
+                const isActiveSeg =
+                  interactiveExam.playingQuestionNumber != null &&
+                  interactiveExam.playingQuestionNumber >= seg.qStart &&
+                  interactiveExam.playingQuestionNumber <= seg.qEnd;
+                const mm = String(Math.floor(seg.startSec / 60)).padStart(2, '0');
+                const ss = String(Math.floor(seg.startSec % 60)).padStart(2, '0');
+                const qLabel =
+                  seg.qStart === seg.qEnd ? `Câu ${seg.qStart}` : `Câu ${seg.qStart}–${seg.qEnd}`;
+                return (
+                  <div
+                    key={`${seg.qStart}-${seg.qEnd}-${segIdx}`}
+                    className="rounded-xl border px-3 py-2 text-xs leading-relaxed space-y-1 transition-colors"
+                    style={{
+                      backgroundColor: isActiveSeg ? 'var(--blue-soft)' : 'var(--bg)',
+                      borderColor: isActiveSeg ? 'var(--blue)' : 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[11px]" style={{ color: 'var(--accent-text)' }}>
+                        {seg.part ? `${seg.part} · ` : ''}
+                        {qLabel}
+                      </span>
+                      {interactiveExam.onPlayQuestionAudio && (
+                        <button
+                          type="button"
+                          onClick={() => interactiveExam.onPlayQuestionAudio?.(seg.qStart)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-mono font-semibold cursor-pointer hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--blue-text)',
+                          }}
+                          title={`Nghe đoạn ${qLabel} từ ${mm}:${ss}`}
+                        >
+                          ▶ {mm}:{ss}
+                        </button>
+                      )}
+                    </div>
+                    <p className="whitespace-pre-line text-[11.5px] select-text" style={{ color: 'var(--text2)' }}>
+                      {seg.text}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
       {/* Collapsible Student Word Comments & Marks Drawer */}
       {showCommentsPanel && annotations.length > 0 && (
         <div

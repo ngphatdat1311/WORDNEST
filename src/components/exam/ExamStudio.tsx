@@ -49,25 +49,11 @@ const PdfExamViewer = dynamic(
     ),
   }
 );
-const ExamWarmupModal = dynamic(
-  () => import('./ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
-  { ssr: false }
-);
-const AntigravityConnectionModal = dynamic(
-  () =>
-    import('./AntigravityConnectionModal').then((m) => ({
-      default: m.AntigravityConnectionModal,
-    })),
-  { ssr: false }
-);
-const QuestionReportModal = dynamic(
-  () => import('./QuestionReportModal').then((m) => ({ default: m.QuestionReportModal })),
-  { ssr: false }
-);
-const TeacherControlPanel = dynamic(
-  () => import('./TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })),
-  { ssr: false }
-);
+const ExamWarmupModal = dynamic(() => import('./ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })), { ssr: false });
+const AntigravityConnectionModal = dynamic(() => import('./AntigravityConnectionModal').then((m) => ({ default: m.AntigravityConnectionModal })), { ssr: false });
+const QuestionReportModal = dynamic(() => import('./QuestionReportModal').then((m) => ({ default: m.QuestionReportModal })), { ssr: false });
+const TeacherControlPanel = dynamic(() => import('./TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })), { ssr: false });
+const BillingCheckoutModal = dynamic(() => import('../BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })), { ssr: false });
 import {
   ExamHeaderBar,
   ExamLockedGate,
@@ -114,6 +100,8 @@ export function ExamStudio({
   } | null>(null);
 
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
+  const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isCustomExam = useMemo(() => isCustomExamPaper(rawExam), [rawExam]);
   const examAccess = useMemo(
     () => canAccessExam(activePlanTier, rawExam.id, { isCustomExam }),
@@ -235,6 +223,7 @@ export function ExamStudio({
     typesettingLatex,
     preloadedTranscriptRef,
     preloadedSegmentsRef,
+    timedSegments,
     listeningStateRef,
     questionAudioMap,
     audioSeekRequest,
@@ -1059,9 +1048,11 @@ export function ExamStudio({
       transcriptPdfUrl: mode === 'mock' ? undefined : exam.transcriptPdfUrl,
       answerKeyPdfUrl: mode === 'mock' ? undefined : exam.answerKeyPdfUrl,
       questionAudioMap: mode === 'mock' ? undefined : questionAudioMap,
+      timedSegments: mode === 'mock' ? undefined : timedSegments,
       audioSeekRequest,
       playingQuestionNumber,
       onPlayQuestionAudio: handlePlayQuestionAudio,
+      onOpenUpgrade: () => setShowUpgradeModal(true),
       onAudioPlayStateChange: handleAudioPlayStateChange,
       onAudioTimeUpdate: handleAudioTimeUpdate,
       onSelectQuestion: selectQuestionRow,
@@ -1079,6 +1070,7 @@ export function ExamStudio({
       exam.transcriptPdfUrl,
       exam.answerKeyPdfUrl,
       questionAudioMap,
+      timedSegments,
       audioSeekRequest,
       playingQuestionNumber,
       handlePlayQuestionAudio,
@@ -1461,6 +1453,7 @@ export function ExamStudio({
           onEmotionChange={setAvatarEmotion}
           onSttThinkingChange={setThinking}
           onShowToast={showToast}
+          onOpenUpgrade={() => setShowUpgradeModal(true)}
         />
       </div>
 
@@ -1499,6 +1492,25 @@ export function ExamStudio({
 
       {showWarmupModal && (
         <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />
+      )}
+
+      {showUpgradeModal && (
+        <BillingCheckoutModal
+          open={showUpgradeModal}
+          initialSku="self_study_year"
+          onClose={() => setShowUpgradeModal(false)}
+          onActivated={async () => {
+            try {
+              const res = await fetch('/api/auth/me', { cache: 'no-store' });
+              const data = res.ok ? ((await res.json()) as { effectivePlanTier?: typeof activePlanTier }) : null;
+              const nextTier = data?.effectivePlanTier || 'self_study';
+              setActivePlanTier(nextTier);
+              if (await loadStaticExamExplanations(rawExam.id, { planTier: nextTier })) {
+                setStaticExplRevision((v) => v + 1);
+              }
+            } catch { /* ignore */ }
+          }}
+        />
       )}
 
       {showSettingsModal && (

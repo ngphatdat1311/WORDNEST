@@ -56,6 +56,7 @@ interface TutorDrawerPanelProps {
   onEmotionChange: (emotion: AvatarEmotion) => void;
   onSttThinkingChange: (thinking: boolean) => void;
   onShowToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
+  onOpenUpgrade?: () => void;
 }
 
 export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
@@ -98,6 +99,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onEmotionChange,
   onSttThinkingChange,
   onShowToast,
+  onOpenUpgrade,
 }: TutorDrawerPanelProps) {
   return (
     <section
@@ -284,6 +286,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 staticExplRevision={staticExplRevision}
                 thinking={thinking}
                 onAskCoMy={onAskDeepCoMy}
+                onOpenUpgrade={onOpenUpgrade}
               />
 
               <TutorChatMessagesList

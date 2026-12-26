@@ -1655,20 +1655,119 @@ function buildPartLabelForBankQuestion(q: TaggedBankQuestion): string {
   return `Part 5 · ${topicLabel}`;
 }
 
+const OPTION_LABELS_4 = ['A', 'B', 'C', 'D'] as const;
+const OPTION_LABELS_3 = ['A', 'B', 'C'] as const;
+
+/**
+ * Remaps standalone option-letter references (A/B/C/D) inside Vietnamese explanation text
+ * after deterministic option shuffling, while preserving quoted English grammar templates
+ * such as `"Both A and B"` or `"Whether + S + V + A or B"`.
+ */
+function remapOptionLettersInText(
+  text: string | undefined,
+  oldToNew: ReadonlyMap<string, string>
+): string | undefined {
+  if (!text || oldToNew.size === 0) return text;
+  // Preserve double-quoted English snippets untouched
+  const parts = text.split(/("[^"]*")/g);
+  return parts
+    .map((segment, i) => {
+      if (i % 2 === 1) return segment;
+      return segment.replace(
+        /(?<![\p{L}\p{N}])([A-D])(?![\p{L}\p{N}])/gu,
+        (match, letter: string, offset: number, full: string) => {
+          const before = full.slice(Math.max(0, offset - 20), offset);
+          const after = full.slice(offset + match.length, offset + match.length + 12);
+          // Skip non-option English/grade constructs like "Part A", "level B", "A or B", "A and B"
+          if (/(?:Part|Section|Grade|Level|Class|nhóm|mức|loại hình)\s+$/i.test(before)) {
+            return match;
+          }
+          if (/^\s+(?:and|or|nor|to)\s+[A-D](?![\p{L}\p{N}])/iu.test(after)) {
+            return match;
+          }
+          if (/(?:and|or|nor|to)\s+$/i.test(before)) {
+            return match;
+          }
+          return oldToNew.get(letter) ?? match;
+        }
+      );
+    })
+    .join('');
+}
+
+/**
+ * Generates a block-balanced sequence of target correct-answer slots (0..slotCount-1)
+ * so every assembled custom paper or mistake drill achieves near-exact 25% A/B/C/D balance
+ * (or 33% A/B/C for 3-option Mini-Listening) without predictable cycling.
+ */
+function buildBalancedCorrectSlotPlan(
+  count: number,
+  slotCount: number,
+  seed: number
+): number[] {
+  const plan: number[] = [];
+  const baseBlock = Array.from({ length: slotCount }, (_, i) => i);
+  let blockIdx = 0;
+  while (plan.length < count) {
+    const shuffledBlock = deterministicShuffle(
+      baseBlock,
+      (seed ^ Math.imul(blockIdx + 1, 2654435761)) >>> 0
+    );
+    for (const slot of shuffledBlock) {
+      if (plan.length < count) plan.push(slot);
+    }
+    blockIdx += 1;
+  }
+  return plan;
+}
+
 function buildExamQuestionFromBank(
   q: TaggedBankQuestion,
   paperId: string,
-  idx: number
+  idx: number,
+  options?: { seed?: number; targetCorrectSlot?: number }
 ): ExamQuestion {
   const isMiniListening = q.format === 'mini_listening';
   const audioScript = isMiniListening
     ? (q.audioScript?.trim() || extractMiniListeningAudioScript(q.prompt))
     : q.audioScript?.trim() || undefined;
-  const options = isMiniListening ? q.options.slice(0, 3) : q.options;
-  const correctAnswer =
+  const rawOptions = isMiniListening ? q.options.slice(0, 3) : q.options.slice(0, 4);
+  const labels = isMiniListening ? OPTION_LABELS_3 : OPTION_LABELS_4;
+  const rawCorrectLetter =
     isMiniListening && !(['A', 'B', 'C'] as const).includes(q.correctAnswer as 'A' | 'B' | 'C')
       ? 'A'
       : q.correctAnswer;
+
+  const qSeed = ((options?.seed ?? 20270130) ^ Math.imul(idx + 17, 2246822519)) >>> 0;
+  const correctOpt =
+    rawOptions.find((o) => o.label === rawCorrectLetter || o.id === rawCorrectLetter) ??
+    rawOptions[0];
+  const distractors = deterministicShuffle(
+    rawOptions.filter((o) => o !== correctOpt),
+    qSeed + 19
+  );
+  const slotCount = rawOptions.length;
+  const desiredSlot =
+    typeof options?.targetCorrectSlot === 'number' &&
+    options.targetCorrectSlot >= 0 &&
+    options.targetCorrectSlot < slotCount
+      ? options.targetCorrectSlot
+      : qSeed % slotCount;
+
+  const arrangedRaw = [...distractors];
+  arrangedRaw.splice(desiredSlot, 0, correctOpt);
+
+  const oldToNew = new Map<string, string>();
+  const shuffledOptions = arrangedRaw.map((opt, pos) => {
+    const newLabel = labels[pos] ?? opt.label;
+    oldToNew.set(opt.label, newLabel);
+    return {
+      ...opt,
+      id: newLabel,
+      label: newLabel,
+    };
+  });
+  const correctAnswer = labels[desiredSlot] ?? rawCorrectLetter;
 
   return {
     id: `${paperId}__${q.id}`,
@@ -1677,19 +1776,19 @@ function buildExamQuestionFromBank(
     type: 'mcq',
     prompt: isMiniListening ? MINI_LISTENING_PART2_HIDDEN_PROMPT : q.prompt,
     ...(audioScript ? { audioScript } : {}),
-    options,
+    options: shuffledOptions,
     correctAnswer,
     hasAnswerKey: true,
     skillTags: [q.grammar, q.topic],
     topicTag: VOCAB_TOPIC_MAP[q.topic].shortLabel,
     grammarTag: GRAMMAR_PATTERN_MAP[q.grammar].shortLabel,
     vocabTags: q.vocabItems.map((v) => v.word),
-    trapNoteVi: q.trapNoteVi,
-    socraticHintVi: q.socraticHintVi,
-    explanationVi: q.explanationVi,
+    trapNoteVi: remapOptionLettersInText(q.trapNoteVi, oldToNew) ?? q.trapNoteVi,
+    socraticHintVi: remapOptionLettersInText(q.socraticHintVi, oldToNew) ?? q.socraticHintVi,
+    explanationVi: remapOptionLettersInText(q.explanationVi, oldToNew) ?? q.explanationVi,
     theoryTitle: q.theoryTitle,
     theoryFormula: q.theoryFormula,
-    partTipVi: q.trapNoteVi,
+    partTipVi: remapOptionLettersInText(q.trapNoteVi, oldToNew) ?? q.trapNoteVi,
   };
 }
 
@@ -1824,9 +1923,17 @@ export function assembleMistakeDrillPaper(
     };
   });
 
-  const questions: ExamQuestion[] = chosen.map((q, idx) =>
-    buildExamQuestionFromBank(q, nowId, idx)
-  );
+  const fourOptSlotPlan = buildBalancedCorrectSlotPlan(chosen.length, 4, seed + 101);
+  const threeOptSlotPlan = buildBalancedCorrectSlotPlan(chosen.length, 3, seed + 211);
+  let fourIdx = 0;
+  let threeIdx = 0;
+  const questions: ExamQuestion[] = chosen.map((q, idx) => {
+    const targetCorrectSlot =
+      q.format === 'mini_listening'
+        ? threeOptSlotPlan[threeIdx++]
+        : fourOptSlotPlan[fourIdx++];
+    return buildExamQuestionFromBank(q, nowId, idx, { seed, targetCorrectSlot });
+  });
 
   const directLabel =
     directBankIds.length > 0
@@ -1886,9 +1993,29 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
       ? `Trộn ngẫu nhiên như đề thi thật (${preview.totalSelected} câu · ${preview.vocabCount} từ vựng lõi)`
       : `Chủ đề: ${topicLabels.join(', ')} · Cấu trúc: ${grammarLabels.join(', ')}`;
 
-  const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) =>
-    buildExamQuestionFromBank(q, nowId, idx)
+  const paperSeed = config.seed ?? 20270130;
+  const fourOptSlotPlan = buildBalancedCorrectSlotPlan(
+    preview.selectedQuestions.length,
+    4,
+    paperSeed + 101
   );
+  const threeOptSlotPlan = buildBalancedCorrectSlotPlan(
+    preview.selectedQuestions.length,
+    3,
+    paperSeed + 211
+  );
+  let fourIdx = 0;
+  let threeIdx = 0;
+  const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) => {
+    const targetCorrectSlot =
+      q.format === 'mini_listening'
+        ? threeOptSlotPlan[threeIdx++]
+        : fourOptSlotPlan[fourIdx++];
+    return buildExamQuestionFromBank(q, nowId, idx, {
+      seed: paperSeed,
+      targetCorrectSlot,
+    });
+  });
 
   const durationMin = Math.max(8, Math.round(preview.totalSelected * 0.8));
 

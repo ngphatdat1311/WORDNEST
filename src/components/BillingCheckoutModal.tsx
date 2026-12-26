@@ -5,10 +5,13 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   AlertCircle,
+  Building2,
   Check,
   CheckCircle2,
   Copy,
   Crown,
+  Download,
+  ExternalLink,
   Gift,
   Loader2,
   QrCode,
@@ -40,13 +43,39 @@ interface BillingCheckoutModalProps {
 
 const SKU_OPTIONS = getPublicCheckoutSkuOptions();
 
+const VIETQR_BANK_NAMES: Record<string, string> = {
+  '970422': 'MB Bank (Quân Đội)',
+  '970436': 'Vietcombank',
+  '970415': 'VietinBank',
+  '970418': 'BIDV',
+  '970407': 'Techcombank',
+  '970416': 'ACB',
+  '970432': 'VPBank',
+  '970423': 'TPBank',
+  '970403': 'Sacombank',
+  '970405': 'Agribank',
+  '970448': 'OCB',
+  '970437': 'HDBank',
+  '970441': 'VIB',
+  '970443': 'SHB',
+  '970426': 'MSB',
+};
+
+function formatBankDisplayName(raw?: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return 'Ngân hàng thụ hưởng';
+  return VIETQR_BANK_NAMES[clean] || clean;
+}
+
 interface CheckoutOrderView {
   orderCode: string;
   finalAmountVnd: number;
   discountVnd: number;
   amountVnd: number;
   planTier: string;
+  skuTitle?: string;
   qrDataUrl?: string;
+  checkoutUrl?: string | null;
   transferContent?: string;
   sandboxMode?: boolean;
   bankInfo?: {
@@ -111,13 +140,25 @@ export function BillingCheckoutModal({
   // T3-05: Capture-phase LIFO Escape closes ONLY BillingCheckoutModal without closing AccountProfileModal parent
   useModalEscape(open, onClose);
 
-  // Track funnel event when checkout modal opens (0 PII, non-blocking)
+  // Track funnel event & proactively detect unauthenticated visitors on public pages (UX-101)
   useEffect(() => {
     if (!open) return;
+    let active = true;
     trackProductEvent('checkout_opened', {
       initial_sku: initialSku,
       initial_tab: initialTab,
     });
+    void fetch('/api/auth/me', { cache: 'no-store' })
+      .then(async (res) => (res.ok ? ((await res.json()) as { authenticated?: boolean }) : null))
+      .then((data) => {
+        if (active && data && data.authenticated === false) {
+          setAuthRequired(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [open, initialSku, initialTab]);
 
   // Poll order status every 3s while QR is open
@@ -198,6 +239,7 @@ export function BillingCheckoutModal({
           planTier: string;
         };
         qrDataUrl?: string;
+        checkoutUrl?: string | null;
         transferContent?: string;
         bankInfo?: {
           bankName: string;
@@ -228,9 +270,12 @@ export function BillingCheckoutModal({
         return;
       }
 
+      const matchedSku = SKU_OPTIONS.find((s) => s.id === selectedSku);
       setActiveOrder({
         ...data.order,
+        skuTitle: matchedSku?.title,
         qrDataUrl: data.qrDataUrl,
+        checkoutUrl: data.checkoutUrl ?? null,
         transferContent: data.transferContent,
         sandboxMode: data.sandboxMode,
         bankInfo: data.bankInfo,
@@ -465,6 +510,30 @@ export function BillingCheckoutModal({
                 </button>
               </div>
 
+              {authRequired && !error && (
+                <div
+                  data-testid="billing-auth-precheck-banner"
+                  className="rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2.5"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <span className="leading-snug">
+                    <strong>Bạn chưa đăng nhập:</strong> Đăng nhập tài khoản WordNest trước để hệ thống gắn gói đúng tài khoản sau khi chuyển khoản.
+                  </span>
+                  <Link
+                    href="/"
+                    onClick={onClose}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white shrink-0 hover:opacity-90"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    Đăng nhập ngay →
+                  </Link>
+                </div>
+              )}
+
               {error && (
                 <div
                   role="alert"
@@ -508,6 +577,12 @@ export function BillingCheckoutModal({
                         Đang chờ ngân hàng xác nhận · Tự mở gói sau ~5 giây
                       </div>
 
+                      {activeOrder.skuTitle && (
+                        <div className="text-xs font-bold" style={{ color: 'var(--text)' }}>
+                          {activeOrder.skuTitle} · Đơn #{activeOrder.orderCode}
+                        </div>
+                      )}
+
                       {activeOrder.qrDataUrl && (
                         <div className="p-3 rounded-2xl bg-white border shadow-xs" style={{ borderColor: 'var(--border)' }}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -521,7 +596,88 @@ export function BillingCheckoutModal({
                         </div>
                       )}
 
+                      {/* 1-Phone Mobile Action Buttons: Download QR Image + Open PayOS Checkout */}
+                      {(activeOrder.qrDataUrl || activeOrder.checkoutUrl) && (
+                        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                          {activeOrder.qrDataUrl && (
+                            <a
+                              href={activeOrder.qrDataUrl}
+                              download={`WordNest-VietQR-${activeOrder.orderCode}.png`}
+                              data-testid="billing-download-qr-btn"
+                              className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-85 transition-opacity"
+                              style={{
+                                backgroundColor: 'var(--bg)',
+                                borderColor: 'var(--border2)',
+                                color: 'var(--text)',
+                              }}
+                            >
+                              <Download className="w-4 h-4 shrink-0" />
+                              <span>Lưu ảnh QR về máy</span>
+                            </a>
+                          )}
+                          {activeOrder.checkoutUrl && (
+                            <a
+                              href={activeOrder.checkoutUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="billing-open-payos-btn"
+                              className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                              style={{ backgroundColor: 'var(--accent)' }}
+                            >
+                              <ExternalLink className="w-4 h-4 shrink-0" />
+                              <span>Mở trang PayOS / App NH</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       <div className="w-full space-y-2 text-left text-xs">
+                        {activeOrder.bankInfo && (
+                          <div
+                            data-testid="billing-bank-info-card"
+                            className="rounded-xl border px-3.5 py-2.5 space-y-1.5"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                          >
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                              <Building2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Thông tin chuyển khoản (dùng nếu chuyển tay trên 1 điện thoại)</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span style={{ color: 'var(--text3)' }}>Ngân hàng</span>
+                              <span className="font-semibold text-right">
+                                {formatBankDisplayName(activeOrder.bankInfo.bankName)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span style={{ color: 'var(--text3)' }}>Số tài khoản</span>
+                              <div className="flex items-center gap-1.5">
+                                <code className="font-mono font-bold text-xs">
+                                  {activeOrder.bankInfo.accountNumber}
+                                </code>
+                                <button
+                                  type="button"
+                                  data-testid="billing-copy-account-btn"
+                                  onClick={() => copyText('account', activeOrder.bankInfo?.accountNumber || '')}
+                                  className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                                  title="Sao chép số tài khoản"
+                                  aria-label="Sao chép số tài khoản"
+                                >
+                                  {copiedField === 'account' ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span style={{ color: 'var(--text3)' }}>Chủ tài khoản</span>
+                              <span className="font-semibold text-right">
+                                {activeOrder.bankInfo.accountName}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                         <div
                           className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}

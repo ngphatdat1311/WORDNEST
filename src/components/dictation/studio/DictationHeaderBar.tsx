@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -438,7 +439,7 @@ export function DictationMediaPlayerCard({
               <div className="min-w-0 flex-1">
                 <p className="font-serif-display font-semibold text-sm truncate">{lesson.title}</p>
                 <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                  Audio IELTS / MP3 · Câu {segIndex + 1}/{lesson.segments.length}
+                  {SHOW_IELTS_TRACK ? 'Audio IELTS / MP3' : 'Audio MP3 luyện nghe'} · Câu {segIndex + 1}/{lesson.segments.length}
                 </p>
               </div>
             </div>

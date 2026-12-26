@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Check,
   ChevronDown,
@@ -12,11 +13,11 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import type { StarterPackWord } from '@/lib/starter-packs';
 import {
   ALL_VOCAB_DECKS,
   loadVocabDeckWords,
-  TOTAL_CURATED_VOCAB_WORDS,
   VOCAB_DECK_SHELVES,
   type VocabDeckCatalogItem,
   type VocabDeckShelf,
@@ -24,6 +25,11 @@ import {
 import { getCurrentWeekNumber, getRoadmapForTrack } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+
+const BillingCheckoutModal = dynamic(
+  () => import('./BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })),
+  { ssr: false }
+);
 
 interface VocabDeckLibraryProps {
   onStartReview: () => void;
@@ -35,7 +41,25 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
   const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
   const importCuratedDeck = useWordNestStore((s) => s.importCuratedDeck);
+  const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
   const showToast = useWordNestStore((s) => s.showToast);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  const visibleDecks = useMemo(
+    () => (SHOW_IELTS_TRACK ? ALL_VOCAB_DECKS : ALL_VOCAB_DECKS.filter((d) => d.shelf !== 'ielts')),
+    []
+  );
+  const visibleShelves = useMemo(
+    () =>
+      SHOW_IELTS_TRACK
+        ? VOCAB_DECK_SHELVES
+        : VOCAB_DECK_SHELVES.filter((s) => s.id !== 'ielts'),
+    []
+  );
+  const totalVisibleCuratedWords = useMemo(
+    () => visibleDecks.reduce((sum, d) => sum + d.wordCount, 0),
+    [visibleDecks]
+  );
 
   const activeRoadmap = useMemo(() => getRoadmapForTrack(studyGoalTrack), [studyGoalTrack]);
   const currentWeekNum = useMemo(
@@ -84,21 +108,21 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
 
   const shelfCounts = useMemo(() => {
     const map: Record<'all' | VocabDeckShelf, number> = {
-      all: TOTAL_CURATED_VOCAB_WORDS,
+      all: totalVisibleCuratedWords,
       daily: 0,
       toeic: 0,
       phrasal: 0,
       ielts: 0,
     };
-    for (const d of ALL_VOCAB_DECKS) {
+    for (const d of visibleDecks) {
       map[d.shelf] += d.wordCount;
     }
     return map;
-  }, []);
+  }, [totalVisibleCuratedWords, visibleDecks]);
 
   const filteredDecks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = ALL_VOCAB_DECKS.filter((deck) => {
+    const list = visibleDecks.filter((deck) => {
       if (shelfFilter !== 'all' && deck.shelf !== shelfFilter) return false;
       if (!q) return true;
       return (
@@ -117,7 +141,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
       const scoreB = rb?.isCurrent ? 2 : rb ? 1 : 0;
       return scoreB - scoreA;
     });
-  }, [shelfFilter, query, roadmapWeekByDeckId]);
+  }, [shelfFilter, query, roadmapWeekByDeckId, visibleDecks]);
 
   const ensureDeckLoaded = async (deck: VocabDeckCatalogItem): Promise<StarterPackWord[]> => {
     if (loadedMap[deck.id]) return loadedMap[deck.id];
@@ -155,7 +179,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
         items,
         limit
       );
-      if (res.added > 0) {
+      if (res.added > 0 && !res.blockedByPlanLimit) {
         const suffix =
           res.remaining > 0
             ? ` (còn ${res.remaining} từ trong bộ để nạp tiếp lần sau)`
@@ -164,6 +188,8 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           `Đã nạp ${res.added} từ vào "${res.folderName}"${suffix}`,
           'success'
         );
+      } else if (res.blockedByPlanLimit) {
+        setShowUpgradeModal(true);
       } else {
         showToast(`Toàn bộ từ trong "${deck.title}" đã có sẵn trong sổ của bạn.`, 'default');
       }
@@ -188,7 +214,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>
-              Kho Bộ Từ Vựng Sẵn WordNest · {TOTAL_CURATED_VOCAB_WORDS.toLocaleString('vi-VN')} từ chuẩn hóa
+              Kho Bộ Từ Vựng Sẵn WordNest · {totalVisibleCuratedWords.toLocaleString('vi-VN')} từ chuẩn hóa
             </span>
           </div>
           <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
@@ -221,7 +247,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           role="tablist"
           aria-label="Lọc kệ từ vựng"
         >
-          {VOCAB_DECK_SHELVES.map((s) => {
+          {visibleShelves.map((s) => {
             const active = shelfFilter === s.id;
             return (
               <button
@@ -543,6 +569,29 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             );
           })}
         </div>
+      )}
+
+      {showUpgradeModal && (
+        <BillingCheckoutModal
+          open={showUpgradeModal}
+          initialSku="self_study_year"
+          onClose={() => setShowUpgradeModal(false)}
+          onActivated={() => {
+            void fetch('/api/auth/me', { cache: 'no-store' })
+              .then(async (res) =>
+                res.ok
+                  ? ((await res.json()) as {
+                      effectivePlanTier?: 'free' | 'self_study' | 'pro';
+                    })
+                  : null
+              )
+              .then((data) => {
+                setActivePlanTier(data?.effectivePlanTier || 'self_study');
+                showToast('Đã nâng cấp! Bạn có thể nạp không giới hạn bộ từ vựng ngay bây giờ.', 'success');
+              })
+              .catch(() => {});
+          }}
+        />
       )}
     </div>
   );

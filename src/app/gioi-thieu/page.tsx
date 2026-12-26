@@ -149,7 +149,7 @@ export default function LandingPage() {
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>WordNest v3.0 · Chuyên sâu tự học TOEIC 450 → 990</span>
+                  <span>WordNest v3.1 · Tự học từ Mất gốc đến TOEIC 990</span>
                 </div>
 
                 <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
