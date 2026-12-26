@@ -29,6 +29,7 @@ import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
+import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import {
   deleteCustomPdfExam,
   listCustomPdfExams,
@@ -166,6 +167,7 @@ export function ExamView() {
   const [checkingExamUpdates, setCheckingExamUpdates] = useState(false);
   const [syncingExamOta, setSyncingExamOta] = useState(false);
   const [otaExams, setOtaExams] = useState<ExamPaper[]>([]);
+  const [savedDrafts, setSavedDrafts] = useState<ExamDraftRecord[]>(() => listExamDrafts());
   const showToast = useWordNestStore((s) => s.showToast);
 
   // Load saved custom PDF / scanned PDF exams from IndexedDB
@@ -419,7 +421,10 @@ export function ExamView() {
         exam={activeSession.exam}
         initialMode={activeSession.mode}
         initialQuestionId={activeSession.questionId}
-        onBack={() => setActiveSession(null)}
+        onBack={() => {
+          setActiveSession(null);
+          setSavedDrafts(listExamDrafts());
+        }}
       />
     );
   }
@@ -525,6 +530,58 @@ export function ExamView() {
           </button>
         </div>
       </header>
+
+      {/* Unfinished Exam Draft Quick-Resume Banner (Đợt 11) */}
+      {(() => {
+        const resumable = savedDrafts
+          .map((d) => ({ draft: d, exam: allExams.find((e) => e.id === d.examId) }))
+          .find((item): item is { draft: ExamDraftRecord; exam: ExamPaper } => Boolean(item.exam));
+        if (!resumable) return null;
+        const { draft, exam: draftExam } = resumable;
+        const minsLeft = Math.max(1, Math.round(draft.remainingSec / 60));
+        return (
+          <div
+            data-testid="exam-unfinished-draft-banner"
+            className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--accent)' }}
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[11px] font-bold" style={{ color: 'var(--accent-text)' }}>
+                Bài thi đang làm dở (đã tự lưu nháp)
+              </div>
+              <p className="text-xs sm:text-sm font-semibold truncate">{draftExam.title}</p>
+              <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                Đã chọn <strong>{draft.answeredCount}/{draft.totalQuestions} câu</strong> · còn khoảng{' '}
+                <strong>{minsLeft} phút</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="btn-banner-resume-draft"
+                onClick={() => setActiveSession({ exam: draftExam, mode: draft.mode })}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                Tiếp tục làm bài
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearExamDraft(draft.examId);
+                  setSavedDrafts(listExamDrafts());
+                  showToast('Đã xóa bản nháp bài thi.', 'default');
+                }}
+                className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-80"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text3)' }}
+              >
+                Xóa nháp
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION ═══ */}
       <nav

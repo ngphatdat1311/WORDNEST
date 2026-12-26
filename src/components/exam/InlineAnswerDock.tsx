@@ -23,6 +23,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
+import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
 import { speakEnglish } from '@/lib/speech';
 import {
   computeUnifiedTimeline,
@@ -696,7 +697,8 @@ export function ListeningAudioBar({
       <audio
         ref={audioRef}
         key={activeSegment.url}
-        preload="auto"
+        playsInline
+        preload="metadata"
         src={activeSegment.url}
         onLoadStart={() => setIsBuffering(true)}
         onCanPlay={() => setIsBuffering(false)}
@@ -704,8 +706,14 @@ export function ListeningAudioBar({
         onPlaying={() => {
           setIsBuffering(false);
           setIsPlaying(true);
+          claimAudioChannel('exam_audio', () => {
+            audioRef.current?.pause();
+          });
         }}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          setIsPlaying(false);
+          releaseAudioChannel('exam_audio');
+        }}
         onLoadedMetadata={(e) => {
           const el = e.currentTarget;
           el.playbackRate = rate;
@@ -887,6 +895,7 @@ export function ListeningAudioBar({
 
         <select
           value={rate}
+          data-testid="exam-audio-speed-select"
           onChange={(e) => setRate(Number(e.target.value))}
           aria-label="Tốc độ phát Audio"
           title="Tốc độ phát Audio"
@@ -897,9 +906,9 @@ export function ListeningAudioBar({
             color: 'var(--blue-text)',
           }}
         >
-          {[0.85, 1.0, 1.15, 1.25].map((r) => (
+          {[0.8, 1.0, 1.2].map((r) => (
             <option key={r} value={r}>
-              {r}x
+              {r.toFixed(1)}x
             </option>
           ))}
         </select>

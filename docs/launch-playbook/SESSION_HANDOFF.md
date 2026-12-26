@@ -6,6 +6,22 @@
 
 ---
 
+## Đợt 11 / 30 (Mở Đầu Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Phòng Thi Chống Mất Bài · Audio Di Động Chống Trùng Tiếng · Chữa Bài 2 Tầng & Báo Lỗi Câu Hỏi
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] Xây dựng động cơ **Tự lưu nháp phòng thi chống mất bài ([`src/lib/exam-draft-storage.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/exam-draft-storage.ts))** và tích hợp vào [`ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx) + [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx): tự lưu tức thì sau từng cú bấm đáp án (kèm nhãn xanh **`Đã tự lưu nháp`**), tự xóa khi nộp bài, hiện băng rôn **"Bài thi đang làm dở"** ngay đầu kho đề và hộp thoại **"Tiếp tục từ Câu X (còn MM:SS) / Làm lại từ đầu"** nếu học viên lỡ F5, rớt mạng hoặc thoát ra vào lại.
+  - [x] Tối ưu **Audio di động iOS/Android & chống chồng tiếng ([`src/lib/audio-coordinator.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/audio-coordinator.ts), [`InlineAnswerDock.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/InlineAnswerDock.tsx))**: mở khóa Web Audio ngay lần chạm đầu tiên, gắn `playsInline` + `preload="metadata"`, chuẩn hóa chọn tốc độ nghe **`0.8x · 1.0x · 1.2x`**, và khóa chéo 2 kênh `exam_audio` ⇄ `tutor_voice` để tiếng bài nghe và giọng Cô My tuyệt đối không bao giờ phát chồng lên nhau.
+  - [x] Hoàn thiện khung **Chữa bài 2 tầng ([`src/lib/exam-static-explanations.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/exam-static-explanations.ts))**: khi học viên đã chọn đáp án hoặc ở chế độ Xem lại, hiển thị ngay **Tầng 1 — Giải nhanh (0đ API)** đọc từ kho lời giải tĩnh / dữ liệu câu hỏi, kèm nút **`Hỏi sâu thêm Cô My`** (Tầng 2 — chỉ gọi AI khi thực sự cần đào sâu).
+  - [x] Bổ sung nút **Báo lỗi câu hỏi ([`QuestionReportModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/QuestionReportModal.tsx) + [`/api/question-reports`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/question-reports/route.ts))** ngay góc thanh điều hướng câu: 4 lý do chọn nhanh 1 chạm + ghi chú, lưu an toàn cả offline (`localStorage`) lẫn máy chủ (`data/question-reports.jsonl`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/exam-draft-storage.ts`, `src/lib/audio-coordinator.ts`, `src/lib/exam-static-explanations.ts`, `src/components/exam/QuestionReportModal.tsx`, `src/app/api/question-reports/route.ts`, `src/components/exam/InlineAnswerDock.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/ExamView.tsx`, `tests/phase11-exam-resilience-audio-report.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **202/202 PASS** (kiểm chứng lưu/khôi phục/xóa nháp, khóa chéo chống chồng âm thanh, và phân tầng lời giải tĩnh 0đ).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): mở đề TOEIC LC, đổi tốc độ `0.8x / 1.0x / 1.2x`, chọn đáp án Câu 1 thấy nhãn `Đã tự lưu nháp` + thẻ `Giải nhanh · Câu 1`, bấm `Báo lỗi` gửi thật tới `/api/question-reports` (**HTTP 200**), bấm **F5 tải lại trang** thấy băng rôn *"Bài thi đang làm dở"* & hộp thoại *"Tiếp tục từ Câu X"*, bấm khôi phục giữ nguyên 100% đáp án; soi ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 12 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 11 rồi chuyển sang **Đợt 12**: Biên soạn & nạp **Full 200/200 lời giải tĩnh tiếng Việt chi tiết** (0đ API) cho bộ **`WordNest TOEIC 450–550 · Bộ 1`** (`100 câu Listening + 100 câu Reading`: đáp án đúng, dịch nghĩa ngắn, dẫn chứng trong bài/transcript, cảnh báo bẫy) kết nối thẳng vào `STATIC_EXAM_EXPLANATIONS` vừa dựng ở Đợt 11!
+
+---
+
 ## Đợt 10 / 30 (Hoàn Tất Chương 2 — Lộ Trình WordNest v3.0) — 26/12/2026 — Nâng Cấp Phòng Luyện Speaking & Writing (24 Đề Thực Chiến, Dàn Ý, Từ Band 7.5+ & Lịch Sử Chấm)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] Mở rộng kho đề Phòng luyện Speaking & Writing từ 7 đề lên trọn vẹn **24 đề chuẩn thi IELTS** (`src/lib/sw-speaking-prompts.ts`, `src/lib/sw-writing-prompts.ts`, `src/lib/speaking-writing-prompts.ts`):

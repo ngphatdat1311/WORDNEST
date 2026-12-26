@@ -3,10 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookmarkPlus,
   BookOpen,
+  CheckCircle2,
   Clock,
+  Flag,
   GraduationCap,
   Lightbulb,
   Loader2,
@@ -17,6 +20,8 @@ import {
   Minimize2,
   PanelLeft,
   PanelLeftClose,
+  RotateCcw,
+  Save,
   Send,
   Settings2,
   Sparkles,
@@ -26,6 +31,18 @@ import {
   X,
 } from 'lucide-react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
+import {
+  claimAudioChannel,
+  installMobileAudioUnlock,
+  releaseAudioChannel,
+} from '@/lib/audio-coordinator';
+import {
+  clearExamDraft,
+  loadExamDraft,
+  saveExamDraft,
+  type ExamDraftRecord,
+} from '@/lib/exam-draft-storage';
+import { getStaticQuestionExplanation } from '@/lib/exam-static-explanations';
 import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
 import { isLeechWord } from '@/lib/srs';
 import {
@@ -67,6 +84,7 @@ import {
 } from './PdfExamViewer';
 import { EducatorPortraitSvg } from './TeacherAvatar';
 import { ExamWarmupModal } from './ExamWarmupModal';
+import { QuestionReportModal } from './QuestionReportModal';
 import { TeacherControlPanel } from './TeacherControlPanel';
 import { WordPaperEditor } from './WordPaperEditor';
 
@@ -326,16 +344,24 @@ const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
   durationSec,
   mode,
   onTimeUp,
+  onTickSec,
 }: {
   durationSec: number;
   mode: 'tutor' | 'mock' | 'review';
   onTimeUp: () => void;
+  onTickSec?: (sec: number) => void;
 }) {
   const [remainingSec, setRemainingSec] = useState(durationSec);
   const onTimeUpRef = useRef(onTimeUp);
+  const onTickSecRef = useRef(onTickSec);
   useEffect(() => {
     onTimeUpRef.current = onTimeUp;
-  }, [onTimeUp]);
+    onTickSecRef.current = onTickSec;
+  }, [onTimeUp, onTickSec]);
+
+  useEffect(() => {
+    onTickSecRef.current?.(remainingSec);
+  }, [remainingSec]);
 
   useEffect(() => {
     if (mode === 'review') return;
@@ -870,6 +896,69 @@ export function ExamStudio({
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [userStruckOpts, setUserStruckOpts] = useState<Record<string, boolean>>({});
 
+  // Auto-Draft Save & Resume (Đợt 11)
+  const [pendingDraft, setPendingDraft] = useState<ExamDraftRecord | null>(() =>
+    loadExamDraft(exam.id)
+  );
+  const [timerSeedSec, setTimerSeedSec] = useState<number>(exam.durationMin * 60);
+  const [timerResetKey, setTimerResetKey] = useState<number>(0);
+  const liveRemainingSecRef = useRef<number>(exam.durationMin * 60);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+
+  // Unlock mobile iOS/Android audio autoplay on first gesture
+  useEffect(() => {
+    return installMobileAudioUnlock();
+  }, []);
+
+  // Auto-save draft on every answer / flag / question change while taking the exam
+  useEffect(() => {
+    if (mode === 'review' || pendingDraft) return;
+    const count = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length;
+    if (count === 0) return;
+    saveExamDraft({
+      examId: exam.id,
+      examTitle: exam.title,
+      mode: initialMode,
+      answers,
+      flagged,
+      qIndex,
+      remainingSec: liveRemainingSecRef.current,
+      totalQuestions: exam.questions.length,
+    });
+  }, [answers, flagged, qIndex, mode, pendingDraft, exam.id, exam.title, exam.questions.length, initialMode]);
+
+  const handleResumeDraft = useCallback(() => {
+    if (!pendingDraft) return;
+    const restoredQIdx = Math.min(
+      Math.max(0, pendingDraft.qIndex),
+      Math.max(0, exam.questions.length - 1)
+    );
+    setAnswers(pendingDraft.answers || {});
+    setFlagged(pendingDraft.flagged || {});
+    setQIndex(restoredQIdx);
+    const nextRem = Math.max(30, pendingDraft.remainingSec || exam.durationMin * 60);
+    liveRemainingSecRef.current = nextRem;
+    setTimerSeedSec(nextRem);
+    setTimerResetKey((k) => k + 1);
+    setPendingDraft(null);
+    showToast(
+      `Đã khôi phục ${pendingDraft.answeredCount}/${exam.questions.length} câu làm dở (Câu ${exam.questions[restoredQIdx]?.number || restoredQIdx + 1}).`,
+      'success'
+    );
+  }, [pendingDraft, exam.questions, exam.durationMin, showToast]);
+
+  const handleDiscardDraft = useCallback(() => {
+    clearExamDraft(exam.id);
+    setPendingDraft(null);
+    setAnswers({});
+    setFlagged({});
+    setQIndex(0);
+    liveRemainingSecRef.current = exam.durationMin * 60;
+    setTimerSeedSec(exam.durationMin * 60);
+    setTimerResetKey((k) => k + 1);
+    showToast('Đã xóa nháp cũ — bắt đầu làm lại từ đầu!', 'default');
+  }, [exam.id, exam.durationMin, showToast]);
+
   // Word & PDF annotations (both fed live into Cô My's desk awareness!)
   const pdfViewerRef = useRef<PdfExamViewerHandle | null>(null);
   const [pdfInfo, setPdfInfo] = useState<PdfExtractedInfo | null>(null);
@@ -1056,6 +1145,7 @@ export function ExamStudio({
     voicePlayingMsgIdRef.current = null;
     setVoiceLoadingMsgId(null);
     setVoicePlayingMsgId(null);
+    releaseAudioChannel('tutor_voice');
   }, []);
 
   const fetchVoiceClauseBlobUrl = useCallback(
@@ -1115,7 +1205,15 @@ export function ExamStudio({
 
           tutorAudioUrlRef.current = url;
           const audio = new Audio(url);
+          audio.setAttribute('playsinline', 'true');
           tutorAudioRef.current = audio;
+          claimAudioChannel('tutor_voice', () => {
+            try {
+              audio.pause();
+            } catch {
+              // ignore
+            }
+          });
           setVoiceLoadingMsgId(null);
           voicePlayingMsgIdRef.current = msgId;
           setVoicePlayingMsgId(msgId);
@@ -2040,6 +2138,8 @@ export function ExamStudio({
       });
 
       recordExamAttempt(summary, mistakes);
+      clearExamDraft(exam.id);
+      setPendingDraft(null);
       setAttemptResult({ summary, perQuestionCorrect });
       setMode('review');
 
@@ -2822,10 +2922,26 @@ export function ExamStudio({
             </div>
           )}
 
+          {mode !== 'review' && answeredCount > 0 && (
+            <span
+              data-testid="exam-draft-saved-pill"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold"
+              style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+              title="Bài làm được tự động lưu sau mỗi câu chọn — lỡ tải lại trang hay mất mạng vẫn giữ nguyên"
+            >
+              <Save className="w-3 h-3" />
+              Đã tự lưu nháp
+            </span>
+          )}
+
           <ExamCountdownTimer
-            durationSec={exam.durationMin * 60}
+            key={timerResetKey}
+            durationSec={timerSeedSec}
             mode={mode}
             onTimeUp={handleAutoSubmitOnTimeUp}
+            onTickSec={(sec) => {
+              liveRemainingSecRef.current = sec;
+            }}
           />
 
           <button
@@ -3228,12 +3344,29 @@ export function ExamStudio({
                   </button>
                 </div>
 
-                <span
-                  className="text-[11px] font-semibold tabular-nums"
-                  style={{ color: 'var(--text3)' }}
-                >
-                  Đã làm <strong style={{ color: 'var(--accent-text)' }}>{answeredCount}</strong>/{exam.questions.length}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="btn-report-question"
+                    onClick={() => setReportModalOpen(true)}
+                    title={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
+                    style={{
+                      borderColor: 'var(--border)',
+                      backgroundColor: 'var(--card)',
+                      color: 'var(--text3)',
+                    }}
+                  >
+                    <Flag className="w-3 h-3" />
+                    <span className="hidden sm:inline">Báo lỗi</span>
+                  </button>
+                  <span
+                    className="text-[11px] font-semibold tabular-nums"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    Đã làm <strong style={{ color: 'var(--accent-text)' }}>{answeredCount}</strong>/{exam.questions.length}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -3249,6 +3382,111 @@ export function ExamStudio({
             ) : (
               <>
                 <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5">
+                  {/* Tier 1 — Instant Static Vietnamese Explanation (0đ API) + Tier 2 Ask Cô My */}
+                  {(() => {
+                    const userChoice = (answers[currentQuestion.id] || '').trim();
+                    const showTier1 = mode === 'review' || Boolean(userChoice);
+                    if (!showTier1) return null;
+                    const staticExpl = getStaticQuestionExplanation(exam.id, currentQuestion);
+                    const hasKey =
+                      currentQuestion.hasAnswerKey !== false &&
+                      Boolean((currentQuestion.correctAnswer || '').trim());
+                    const isCorrectChoice =
+                      hasKey &&
+                      userChoice.toUpperCase() === currentQuestion.correctAnswer.trim().toUpperCase();
+
+                    return (
+                      <div
+                        data-testid="tier1-static-explanation-card"
+                        className="rounded-2xl border p-3.5 space-y-2 text-xs"
+                        style={{
+                          backgroundColor: 'var(--bg)',
+                          borderColor: hasKey
+                            ? isCorrectChoice
+                              ? 'rgba(22,163,74,0.35)'
+                              : 'rgba(220,38,38,0.3)'
+                            : 'var(--border)',
+                        }}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              Giải nhanh · Câu {currentQuestion.number}
+                            </span>
+                            {hasKey && (
+                              <span
+                                className="text-[11px] font-bold px-2 py-0.5 rounded-md"
+                                style={{
+                                  backgroundColor: isCorrectChoice
+                                    ? 'rgba(22,163,74,0.12)'
+                                    : 'rgba(220,38,38,0.1)',
+                                  color: isCorrectChoice ? '#15803D' : '#B91C1C',
+                                }}
+                              >
+                                Đáp án: {currentQuestion.correctAnswer}
+                                {userChoice ? ` · Bạn chọn: ${userChoice}` : ''}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="btn-tier2-ask-co-my"
+                            disabled={thinking}
+                            onClick={() =>
+                              void requestTeacherTurn({
+                                trigger: mode === 'review' ? 'review' : 'student_ask',
+                                question: currentQuestion,
+                                userAnswer: userChoice || undefined,
+                                studentMessage: `Giải thích chi tiết giúp mình Câu ${currentQuestion.number} và chỉ rõ bẫy cần tránh nhé!`,
+                                replaceAnnotations: true,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            Hỏi sâu thêm Cô My
+                          </button>
+                        </div>
+
+                        {staticExpl ? (
+                          <div className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text)' }}>
+                            <p>{staticExpl.explanationVi}</p>
+                            {staticExpl.evidenceQuote && (
+                              <div
+                                className="px-2.5 py-1.5 rounded-lg border text-[11px] italic"
+                                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                              >
+                                Dẫn chứng: &ldquo;{staticExpl.evidenceQuote}&rdquo;
+                              </div>
+                            )}
+                            {staticExpl.trapNoteVi && (
+                              <div
+                                className="px-2.5 py-1.5 rounded-lg text-[11px] flex items-start gap-1.5"
+                                style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--text)' }}
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                                <span>
+                                  <strong className="text-amber-700">Bẫy hay gặp:</strong> {staticExpl.trapNoteVi}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            {hasKey
+                              ? `Đáp án chuẩn của Câu ${currentQuestion.number} là ${currentQuestion.correctAnswer}. Nếu vẫn còn băn khoăn, bấm "Hỏi sâu thêm Cô My" ở góc trên để cô phân tích cặn kẽ.`
+                              : `Bấm "Hỏi sâu thêm Cô My" để cô soi ngữ cảnh và chốt đáp án chi tiết cho Câu ${currentQuestion.number}.`}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {chatMessages.map((msg) => {
                     const isStructuredBoard =
                       msg.role === 'teacher' && isStructuredWhiteboardMessage(msg.text);
@@ -3475,6 +3713,75 @@ export function ExamStudio({
       )}
 
       {/* Modals */}
+      {pendingDraft && mode !== 'review' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Khôi phục bài làm dở"
+            data-testid="exam-draft-resume-modal"
+            className="w-full max-w-md rounded-3xl border shadow-2xl p-6 space-y-4"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="space-y-1.5">
+              <span
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <Save className="w-3.5 h-3.5" />
+                Phát hiện bài làm dở tự động lưu
+              </span>
+              <h2 className="font-serif-display text-lg font-bold leading-snug">
+                Tiếp tục từ Câu {exam.questions[Math.min(pendingDraft.qIndex, Math.max(0, exam.questions.length - 1))]?.number || pendingDraft.qIndex + 1}?
+              </h2>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Bạn đã làm <strong>{pendingDraft.answeredCount}/{exam.questions.length} câu</strong> (còn{' '}
+                <strong>{formatClock(pendingDraft.remainingSec)}</strong>). Toàn bộ đáp án đã chọn vẫn được giữ nguyên.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="btn-resume-exam-draft"
+                onClick={handleResumeDraft}
+                className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Tiếp tục làm bài ({pendingDraft.answeredCount} câu)
+              </button>
+              <button
+                type="button"
+                data-testid="btn-discard-exam-draft"
+                onClick={handleDiscardDraft}
+                className="py-2.5 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Làm lại từ đầu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {reportModalOpen && currentQuestion && (
+        <QuestionReportModal
+          examId={exam.id}
+          examTitle={exam.title}
+          questionId={currentQuestion.id}
+          questionNumber={currentQuestion.number}
+          onClose={() => setReportModalOpen(false)}
+          onSubmitted={(qNum) => {
+            setReportModalOpen(false);
+            showToast(`Cảm ơn bạn! Đã ghi nhận báo lỗi cho Câu ${qNum}.`, 'success');
+          }}
+        />
+      )}
+
       {showWarmupModal && (
         <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />
       )}
