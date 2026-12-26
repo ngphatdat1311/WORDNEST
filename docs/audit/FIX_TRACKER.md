@@ -235,7 +235,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm tra TypeScript/build bên trong `cloudflare/d1-worker/`.
 
 ### Đợt Fix 22/30 — Bảo Mật, Tách Gọn Electron Desktop & Khắc Phục Chrome Extension
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `node --check` & `py_compile` 0 lỗi, `tsc` 0 lỗi, `eslint` 0 lỗi, `414/414` tests PASS — `electron/main.js` 2.078→305L [6 modules], ephemeral port + HMAC challenge `/health` + fail-closed Python sidecar, clean child shutdown `SIGINT`/`SIGTERM`, `runtimeSealedKey`, `self-updater` fail-closed + `cp -fP`, IPC byte limits, Extension `wordnest.vn` + `activeTab` + `X-WordNest-Capture-Token`)*
 - **Mã lỗi đóng:** `T1-03` (`electron/main.js`), `T8-07`, `T8-08`, `T8-12`, `T8-13`, `T8-14`, `T8-15`, `T8-16` (phần IPC)
 - **File dự kiến sửa:** Tách `electron/main.js` (2.077 L) thành modules (`ipc-storage.js`, `ipc-exams.js`, `capture-server.js`, `window.js`, `updater-bridge.js`); `electron/ai-tutor-bridge.js`, `scripts/antigravity-tutor-bridge.py`, `electron/self-updater.js`, `electron/backup-vault.js`, `extension/manifest.json`, `extension/background.js`, `extension/content-bridge.js`
 - **Nội dung chính:**

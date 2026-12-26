@@ -505,7 +505,9 @@ function createBackupVaultManager({
 
     const runtimeKeyReady = Boolean(
       inMemoryDataKey ||
-        (cfg.sealedDataKey?.mode === 'safeStorage' &&
+        (cfg.runtimeSealedKey?.mode === 'safeStorage' &&
+          typeof cfg.runtimeSealedKey?.blob === 'string' &&
+          cfg.runtimeSealedKey.blob.length > 0 &&
           safeStorage &&
           typeof safeStorage.decryptString === 'function')
     );

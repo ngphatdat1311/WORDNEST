@@ -311,11 +311,16 @@ export function normalizeSafeLoopbackUrl(raw?: string): string | null {
 
 export async function pingEndpoint(
   url: string,
-  timeoutMs = 1800
+  timeoutMs = 1800,
+  headers?: Record<string, string>
 ): Promise<{ ok: boolean; latencyMs: number | null; body?: Record<string, unknown> | null }> {
   const started = Date.now();
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(url, {
+      headers,
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     if (!res.ok) return { ok: false, latencyMs: null };
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     return { ok: true, latencyMs: Math.max(1, Date.now() - started), body };

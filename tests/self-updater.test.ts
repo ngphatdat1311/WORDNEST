@@ -175,9 +175,24 @@ sha512: ${expectedSha512B64}
     }
   });
 
-  it('handles Linux .deb pkexec install success, user cancel (126), and missing pkexec cleanly', async () => {
+  it('handles Linux .deb pkexec install success, user cancel (126), missing pkexec, and fail-closed digest requirement', async () => {
+    const fakeHex = 'a'.repeat(64);
+    const validSpec = { algo: 'sha256', encoding: 'hex', expected: fakeHex };
+
+    // Fail-closed when expectedSpec is missing or invalid (T8-15)
+    await assert.rejects(
+      () =>
+        selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+          execFileRunner: async () => {
+            throw new Error('should not execute pkexec without expectedSpec');
+          },
+        }),
+      /expectedSpec|toàn vẹn/i
+    );
+
     const calls: Array<{ cmd: string; args: string[] }> = [];
     const okRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      expectedSpec: validSpec,
       execFileRunner: async (cmd: string, args: string[]) => {
         calls.push({ cmd, args });
         return { error: null, code: 0, errnoCode: null, stdout: 'Setting up wordnest', stderr: '' };
@@ -185,9 +200,10 @@ sha512: ${expectedSha512B64}
     });
     assert.equal(okRes.ok, true);
     assert.equal(calls[0].cmd, 'pkexec');
-    assert.equal(calls[0].args[0], 'apt-get');
+    assert.equal(calls[0].args[0], '/bin/sh');
 
     const cancelRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      expectedSpec: validSpec,
       execFileRunner: async () => ({
         error: new Error('cancelled'),
         code: 126,
@@ -200,6 +216,7 @@ sha512: ${expectedSha512B64}
     assert.equal(cancelRes.cancelled, true);
 
     const missingRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+      expectedSpec: validSpec,
       execFileRunner: async () => ({
         error: new Error('ENOENT'),
         code: 1,
@@ -213,9 +230,8 @@ sha512: ${expectedSha512B64}
 
     // With expectedSpec, pkexec runs the root-verified copy+sha256+install script (closes TOCTOU)
     const verifiedCalls: Array<{ cmd: string; args: string[] }> = [];
-    const fakeHex = 'a'.repeat(64);
     const verifiedRes = await selfUpdater.installLinuxDebPackage('/private/wordnest_2.6.5_amd64.deb', {
-      expectedSpec: { algo: 'sha256', encoding: 'hex', expected: fakeHex },
+      expectedSpec: validSpec,
       execFileRunner: async (cmd: string, args: string[]) => {
         verifiedCalls.push({ cmd, args });
         return { error: null, code: 0, errnoCode: null, stdout: '', stderr: '' };
@@ -231,7 +247,7 @@ sha512: ${expectedSha512B64}
     // When Electron sets PR_SET_NO_NEW_PRIVS=1, dispatches pkexec cleanly via systemd-run --user
     const nnpCalls: Array<{ cmd: string; args: string[] }> = [];
     const nnpRes = await selfUpdater.installLinuxDebPackage('/private/wordnest_2.7.0_amd64.deb', {
-      expectedSpec: { algo: 'sha256', encoding: 'hex', expected: fakeHex },
+      expectedSpec: validSpec,
       noNewPrivs: true,
       execFileRunner: async (cmd: string, args: string[]) => {
         nnpCalls.push({ cmd, args });
@@ -252,6 +268,11 @@ sha512: ${expectedSha512B64}
     fs.mkdirSync(path.join(targetApp, 'Contents', 'MacOS'), { recursive: true });
     const fakeZip = path.join(tmpRoot, 'update.zip');
     fs.writeFileSync(fakeZip, 'fake-zip');
+    const fakeZipSpec = {
+      algo: 'sha256',
+      encoding: 'hex',
+      expected: crypto.createHash('sha256').update('fake-zip').digest('hex'),
+    };
 
     let flushed = false;
     let spawnedCmd = '';
@@ -261,6 +282,7 @@ sha512: ${expectedSha512B64}
       const res = await selfUpdater.installMacZipUpdate({
         zipPath: fakeZip,
         targetAppPath: targetApp,
+        expectedSpec: fakeZipSpec,
         pid: 42424,
         onBeforeExit: async () => {
           flushed = true;

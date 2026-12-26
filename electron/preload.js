@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('wordnestDesktop', {
   },
   extension: {
     drainPending: () => ipcRenderer.invoke('wordnest:extension-drain'),
+    getPairingToken: () => ipcRenderer.invoke('wordnest:extension-pairing-token'),
     onCapture: (callback) => {
       const handler = (_event, item) => callback(item);
       ipcRenderer.on('wordnest:extension-capture', handler);

@@ -51,6 +51,7 @@ export interface WordNestDesktopStorageBridge {
 
 export interface WordNestDesktopExtensionBridge {
   drainPending?: () => Promise<WordNestCapturedWordItem[]>;
+  getPairingToken?: () => Promise<string>;
   onCapture?: (cb: (item: WordNestCapturedWordItem) => void) => () => void;
 }
 

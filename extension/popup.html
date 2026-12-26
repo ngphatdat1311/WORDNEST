@@ -5,13 +5,13 @@
 <title>WordNest Capture</title>
 <style>
   body {
-    width: 260px; margin: 0; padding: 14px;
+    width: 280px; margin: 0; padding: 14px;
     font-family: 'Segoe UI', Arial, sans-serif;
     background: #FDFAF5; color: #3A3228;
   }
   h1 { font-size: 14px; margin: 0 0 10px; color: #8B6F47; }
-  .empty { font-size: 12px; color: #9A8F7E; text-align: center; padding: 14px 0; }
-  ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+  .empty { font-size: 12px; color: #9A8F7E; text-align: center; padding: 10px 0; }
+  ul { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; }
   li {
     display: flex; align-items: center; justify-content: space-between;
     padding: 7px 4px; border-bottom: 1px solid #EDE8DC; font-size: 13px;
@@ -21,13 +21,49 @@
     border: none; background: none; color: #9A8F7E; cursor: pointer; font-size: 12px; padding: 2px 6px;
   }
   button.rm:hover { color: #B85450; }
-  .hint { font-size: 11px; color: #9A8F7E; margin-top: 10px; line-height: 1.5; }
+  .section {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid #EDE8DC;
+  }
+  .btn-primary {
+    width: 100%; border: none; border-radius: 8px; padding: 7px 10px;
+    background: #8B6F47; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover { background: #745B38; }
+  .token-row {
+    display: flex; gap: 6px; margin-top: 6px;
+  }
+  .token-row input {
+    flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #DDD4C3;
+    border-radius: 6px; font-size: 11px; background: #fff; color: #3A3228;
+  }
+  .token-row button {
+    border: 1px solid #8B6F47; background: #fff; color: #8B6F47;
+    border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .status { font-size: 11px; color: #7C6F5B; margin-top: 5px; }
+  .status.err { color: #B85450; }
+  .hint { font-size: 11px; color: #9A8F7E; margin-top: 10px; line-height: 1.45; }
 </style>
 </head>
 <body>
   <h1>📥 Hàng đợi WordNest</h1>
   <div id="list"></div>
-  <div class="hint">Bôi đen một từ tiếng Anh trên trang web bất kỳ rồi bấm nút "+ WordNest" hiện lên, hoặc chuột phải → "Thêm vào WordNest".</div>
+
+  <div class="section">
+    <button id="enable-tab-btn" type="button" class="btn-primary">Bật nút "+ WordNest" trên tab này</button>
+    <div id="tab-status" class="status"></div>
+  </div>
+
+  <div class="section">
+    <div style="font-size:11px;font-weight:600;color:#6E5A3E;">Ghép nối WordNest Desktop (Pairing Token)</div>
+    <div class="token-row">
+      <input id="pairing-token-input" type="password" placeholder="Dán token từ WordNest Desktop..." autocomplete="off" />
+      <button id="save-token-btn" type="button">Lưu</button>
+    </div>
+    <div id="pairing-status" class="status"></div>
+  </div>
+
+  <div class="hint">Mẹo: Bôi đen từ tiếng Anh rồi chuột phải → "Thêm vào WordNest" hoạt động mọi lúc mà không cần bật trên tab nhạy cảm.</div>
   <script src="popup.js"></script>
 </body>
 </html>

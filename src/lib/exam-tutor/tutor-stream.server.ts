@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { NextResponse } from 'next/server';
 import {
   buildGeminiThinkingConfig,
@@ -29,6 +31,7 @@ import type {
 } from '@/types/exam';
 import {
   buildSmartOfflineReply,
+  normalizeSafeLoopbackUrl,
   parseJsonFromModelText,
   sanitizeReplyChips,
   sanitizeTeachingActions,
@@ -613,6 +616,50 @@ export function resetAgyCircuit(): void {
   agyCircuitOpenUntilMs = 0;
 }
 
+/**
+ * Resolves the authenticated local Antigravity bridge endpoint strictly from explicit
+ * runtime configuration (`WORDNEST_AI_BRIDGE_URL` + `WORDNEST_AI_BRIDGE_TOKEN` or the
+ * private Electron runtime state file in `WORDNEST_DATA_DIR`).
+ * Fail-closed (T8-07): NEVER falls back to hardcoded port 41938 and NEVER sends a token
+ * to an unconfigured URL.
+ */
+export function resolveConfiguredAntigravityBridge(): { url: string; token: string } | null {
+  const dataDir = (process.env.WORDNEST_DATA_DIR || '').trim();
+  if (dataDir) {
+    try {
+      const stateFile = path.join(dataDir, 'ai-bridge-runtime.json');
+      if (fs.existsSync(stateFile)) {
+        const parsed = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as {
+          url?: unknown;
+          token?: unknown;
+        };
+        const fileUrl = normalizeSafeLoopbackUrl(
+          typeof parsed?.url === 'string' ? parsed.url : ''
+        );
+        const fileToken = typeof parsed?.token === 'string' ? parsed.token.trim() : '';
+        if (fileUrl && fileToken) {
+          return { url: fileUrl, token: fileToken };
+        }
+      }
+    } catch {
+      // Ignore unreadable runtime bridge file and fall back to env vars
+    }
+  }
+
+  const rawUrl = (process.env.WORDNEST_AI_BRIDGE_URL || '').trim();
+  const envUrl = normalizeSafeLoopbackUrl(rawUrl);
+  const envToken = (
+    process.env.WORDNEST_AI_BRIDGE_TOKEN ||
+    process.env.WORDNEST_BRIDGE_TOKEN ||
+    ''
+  ).trim();
+
+  if (!envUrl || !envToken) {
+    return null;
+  }
+  return { url: envUrl, token: envToken };
+}
+
 export async function tryAntigravityLocalBridge(params: {
   agyBaseUrl: string;
   bridgeToken: string;
@@ -638,13 +685,19 @@ export async function tryAntigravityLocalBridge(params: {
   };
   fallbackReason?: string;
 }> {
-  const localBridgeConfigured = Boolean(
-    params.bridgeToken || process.env.WORDNEST_ENABLE_LOCAL_BRIDGE === '1'
-  );
+  const safeBaseUrl = normalizeSafeLoopbackUrl(params.agyBaseUrl || '');
+  const safeToken = (params.bridgeToken || '').trim();
+  const localBridgeConfigured = Boolean(safeBaseUrl && safeToken);
+
+  if (!localBridgeConfigured) {
+    return params.backendMode === 'antigravity_local'
+      ? { fallbackReason: 'antigravity-not-configured' }
+      : {};
+  }
+
   const canTryAgy =
     params.backendMode === 'antigravity_local' ||
     (params.backendMode === 'auto' &&
-      localBridgeConfigured &&
       !params.hasMultimodalMedia &&
       Date.now() >= agyCircuitOpenUntilMs);
   if (!canTryAgy || params.remainingBudgetMs() < 1500) {
@@ -652,13 +705,15 @@ export async function tryAntigravityLocalBridge(params: {
   }
 
   try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (params.bridgeToken) headers['X-WordNest-Token'] = params.bridgeToken;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-WordNest-Token': safeToken,
+    };
     const agyTimeoutMs =
       params.backendMode === 'antigravity_local'
         ? Math.min(params.perStepTimeoutMs, params.remainingBudgetMs())
         : Math.min(2_500, params.remainingBudgetMs());
-    const res = await fetch(`${params.agyBaseUrl}/ask`, {
+    const res = await fetch(`${safeBaseUrl}/ask`, {
       method: 'POST',
       headers,
       redirect: 'error',

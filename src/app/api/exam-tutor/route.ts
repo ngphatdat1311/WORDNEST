@@ -5,10 +5,7 @@ import {
   GEMINI_MULTIMODAL_MODELS,
   shouldRouteToProModel,
 } from '@/lib/ai-models';
-import {
-  DEFAULT_ANTIGRAVITY_BRIDGE_URL,
-  DEFAULT_LOCAL_OLLAMA_BASE_URL,
-} from '@/lib/app-config';
+import { DEFAULT_LOCAL_OLLAMA_BASE_URL } from '@/lib/app-config';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
 import {
@@ -58,6 +55,7 @@ import {
   buildMultimodalParts,
   createGeminiTutorStreamResponse,
   resetAgyCircuit,
+  resolveConfiguredAntigravityBridge,
   runGeminiTutorNonStream,
   tryAntigravityLocalBridge,
 } from '@/lib/exam-tutor/tutor-stream.server';
@@ -84,12 +82,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  // Security (S4): Never probe arbitrary user-supplied loopback ports on GET (prevents local port-scanning oracle).
-  const agyBase = DEFAULT_ANTIGRAVITY_BRIDGE_URL;
+  // Security (S4 / T8-07): Never probe arbitrary user-supplied loopback ports or unconfigured 41938.
+  // Only check Antigravity bridge when explicitly configured via WORDNEST_AI_BRIDGE_URL + token.
+  const configuredBridge = resolveConfiguredAntigravityBridge();
   const openAiBase = DEFAULT_LOCAL_OLLAMA_BASE_URL;
 
   const [agyPing, localOpenAiPing] = await Promise.all([
-    pingEndpoint(`${agyBase}/health`, 1500),
+    configuredBridge
+      ? pingEndpoint(`${configuredBridge.url}/health`, 1500, {
+          'X-WordNest-Token': configuredBridge.token,
+        })
+      : Promise.resolve({ ok: false, latencyMs: null, body: null }),
     pingEndpoint(`${openAiBase}/models`, 1500),
   ]);
 
@@ -471,13 +474,13 @@ export async function POST(request: NextRequest) {
 
   const perStepTimeoutMs = speedProfile === 'deep' || hasMultimodalMedia ? 20_000 : 10_000;
   const remainingBudgetMs = () => Math.max(0, deadlineMs - Date.now());
-  const bridgeToken = (process.env.WORDNEST_BRIDGE_TOKEN || '').trim();
+  const configuredBridge = resolveConfiguredAntigravityBridge();
   let fallbackReason = 'no-provider-configured';
 
-  // 1. Antigravity Local Bridge (only when explicitly selected or configured)
+  // 1. Antigravity Local Bridge (only when explicitly configured with dynamic URL + token)
   const agyRes = await tryAntigravityLocalBridge({
-    agyBaseUrl: DEFAULT_ANTIGRAVITY_BRIDGE_URL,
-    bridgeToken,
+    agyBaseUrl: configuredBridge?.url || '',
+    bridgeToken: configuredBridge?.token || '',
     backendMode,
     hasMultimodalMedia,
     systemPrompt: textOnlyPrompts.systemPrompt,
