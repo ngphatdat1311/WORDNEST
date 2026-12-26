@@ -240,12 +240,15 @@ flowchart TB
   4. Nạp đủ **200/200 lời giải tĩnh tiếng Việt** + **Ôn nhanh từ vựng & bẫy** + xuất bản PDF duyệt.
 - **Nghiệm thu:** Hoàn tất trọn vẹn 4 nấc thang TOEIC độc quyền (**800 câu hỏi + 800 lời giải tĩnh + 24 ảnh Part 1 + 4 bộ Audio 4 giọng**).
 
-#### Đợt 16 — Biên Soạn Trọn Gói Bộ `WordNest IELTS Academic · Bộ 1` (Full 80 Câu)
+#### Đợt 16 — Chốt Chiến Lược TOEIC-First (Ẩn IELTS Đợt 1) & Biên Soạn Bộ `WordNest TOEIC 600–700 · Bộ 2` (Full 200 Câu)
+> **Cập nhật phạm vi từ Chủ dự án (26/12/2026):** Tạm gác phát triển phần IELTS sang đợt phát hành mở rộng sau (Wave 2); tập trung hoàn thiện **100% sản phẩm TOEIC** trọn vẹn và không còn điểm cụt IELTS ở bản ra mắt v3.0.
 - **Việc cần làm:**
-  1. **IELTS Listening (40 câu · 30 phút · 4 Section):** Đầy đủ dạng *Form Completion, Map/Diagram, Multiple Choice, Academic Lecture* + Audio MP3 đa giọng Anh–Úc–Mỹ + Transcript mốc từng giây.
-  2. **IELTS Reading (40 câu · 60 phút · 3 Passage học thuật):** Đủ dạng *True/False/Not Given, Matching Headings, Summary Completion, Multiple Choice*, bố cục chia 2 cột đọc đoạn văn song song trả lời cực tiện.
-  3. Nạp đủ **80/80 lời giải tĩnh tiếng Việt** (chỉ rõ đoạn dẫn chứng, giải thích rành mạch FALSE vs NOT GIVEN) + bộ **Ôn nhanh từ vựng học thuật** + Ảnh bìa + xuất bản PDF duyệt.
-- **Nghiệm thu:** Làm trọn vẹn cả IELTS Listening & Reading, chấm điểm tự động chuẩn cả câu điền từ, xem đủ 80 lời giải chi tiết 0đ API.
+  1. **Khóa cờ tính năng `SHOW_IELTS_TRACK = false` (bật lại sau 1 dòng):** Ẩn sạch bộ lọc IELTS rỗng, nút Luyện Nói/Viết IELTS & chọn mục tiêu IELTS trong Onboarding/Lộ trình để toàn bộ trải nghiệm v3.0 tập trung 100% vào TOEIC mượt mà, không còn màn hình trống.
+  2. **Biên soạn trọn gói Bộ `WordNest TOEIC 600–700 · Bộ 2` (200 câu mới hoàn toàn, phân khúc đông người thi nhất Việt Nam):**
+     - **LC 100 câu · 45 phút:** 6 ảnh chụp thực tế Part 1, 25 câu Part 2 bẫy đồng âm & gián tiếp, 13 hội thoại Part 3 (có hội thoại 3 người, câu hàm ý & 3 biểu đồ/sơ đồ), 10 bài nói Part 4 (2 bảng lịch/phiếu ưu đãi), Audio MP3 4 giọng Mỹ·Anh·Úc·Canada (`+0%`) + Transcript mốc từng giây.
+     - **RC 100 câu · 75 phút:** 30 câu Part 5 kèm đủ 30 công thức ngữ pháp, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages Part 7 đối chiếu chéo.
+  3. Nạp đủ **200/200 lời giải tĩnh tiếng Việt (0đ API)** + **Ôn nhanh 28 từ vựng & 6 bẫy đề** + Ảnh bìa `Edition II` + nối thẳng vào Lộ trình TOEIC 750+. Tổng kho ra mắt đạt tròn **5 Bộ TOEIC Độc Quyền = 1.000 câu hỏi + 1.000 lời giải tĩnh + 30 ảnh Part 1 + 5 bộ Audio 4 giọng**.
+- **Nghiệm thu:** Toàn giao diện Luyện đề & Lộ trình tập trung gọn gàng 100% vào TOEIC (5 thẻ sách đầy đặn, 0 bộ lọc IELTS rỗng); làm LC & RC Bộ 2 chấm tự động chuẩn xác, xem đủ 200 lời giải 0đ API.
 
 #### Đợt 17 — Mở Rộng Ngân Hàng "Đi Chợ Tự Lắp Đề" Lên 300+ Câu & Chế Độ Ôn Lỗi Sai
 - **Việc cần làm:**

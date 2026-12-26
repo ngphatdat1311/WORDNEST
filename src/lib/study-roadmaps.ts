@@ -295,7 +295,7 @@ export const STUDY_ROADMAPS: Record<StudyGoalTrack, StudyRoadmapSpec> = {
         vocabPackId: 'toeic-09-logistics-shipping',
         vocabFocusLabel: 'Kho Vận, Giao Hàng & Chuỗi Cung Ứng (50 từ)',
         examActionMode: 'library',
-        examFocusLabel: 'Thi Full LC + RC Đề 600–700',
+        examFocusLabel: 'Thi Full LC + RC Đề 600–700 (Bộ 1 & Bộ 2)',
         dictationLevel: 'medium',
         dictationFocusLabel: 'Nghe chép 10 câu đa giọng',
         milestoneVi: 'Điểm thi thử vượt ổn định 700+.',

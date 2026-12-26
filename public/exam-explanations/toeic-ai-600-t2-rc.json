@@ -1,0 +1,666 @@
+{
+  "examId": "toeic-ai-600-t2-rc",
+  "count": 100,
+  "questions": {
+    "101": {
+      "answer": "C",
+      "explanationVi": "Động từ thường \"store\" (cất giữ) kèm tân ngữ \"hazardous chemicals\" cần một trạng từ chỉ cách thức đứng sau -> chọn C (safely).",
+      "evidenceQuote": "Cần trạng từ bổ nghĩa cho động từ \"store\" -> safely.",
+      "trapNoteVi": "Đừng chọn tính từ \"safe\" (A) hoặc danh từ \"safety\" (B) để bổ nghĩa cho động từ thường.",
+      "theoryTitle": "Từ loại — Trạng từ bổ nghĩa động từ thường",
+      "theoryFormula": "S + V (thường) + O + Adv (-ly)"
+    },
+    "102": {
+      "answer": "A",
+      "explanationVi": "Phía sau chỗ trống có đầy đủ chủ ngữ + động từ (\"she returns\"), nên loại ngay các giới từ B, C, D. \"As soon as\" (ngay khi) hợp cả ngữ pháp lẫn ngữ nghĩa -> chọn A.",
+      "evidenceQuote": "Sau chỗ trống là mệnh đề \"she returns\" -> cần liên từ chỉ thời gian \"as soon as\".",
+      "trapNoteVi": "Phân biệt nhanh: during / in spite of / prior to + Noun/V-ing; as soon as + Clause (S + V).",
+      "theoryTitle": "Liên từ thời gian vs Giới từ",
+      "theoryFormula": "S + will V + as soon as + S + V (hiện tại đơn)"
+    },
+    "103": {
+      "answer": "B",
+      "explanationVi": "Trước cụm danh từ \"evening hours\" cần tính từ sở hữu thay cho danh từ số ít chỉ vật \"The downtown library\" -> chọn B (its).",
+      "evidenceQuote": "Chủ ngữ số ít \"The downtown library\" -> tính từ sở hữu tương ứng đứng trước \"evening hours\" là \"its\".",
+      "trapNoteVi": "Loại \"their\" (D) vì \"library\" là danh từ số ít; loại \"itself\" (C) vì đại từ phản thân không đứng trước cụm danh từ làm định ngữ sở hữu.",
+      "theoryTitle": "Tính từ sở hữu khớp chủ ngữ số ít",
+      "theoryFormula": "Singular Thing Subject -> its + Noun Phrase"
+    },
+    "104": {
+      "answer": "D",
+      "explanationVi": "Cụm cố định trong TOEIC kinh doanh là \"exceed a target / expectation\" (vượt mục tiêu/kỳ vọng). Các động từ B (tham dự), C (đăng ký học), A (nộp đơn) không đi với \"target\" -> chọn D.",
+      "evidenceQuote": "Từ vựng kết hợp: \"exceed a sales target\" = vượt chỉ tiêu doanh số.",
+      "trapNoteVi": "Ghi nhớ bộ đôi hay đi cùng \"target/goal\": meet a target (đạt chỉ tiêu) và exceed a target (vượt chỉ tiêu).",
+      "theoryTitle": "Collocation thương mại với Target",
+      "theoryFormula": "exceed / surpass + target / expectation + by [%]"
+    },
+    "105": {
+      "answer": "C",
+      "explanationVi": "Mệnh đề \"By the time + S + V2/ed\" (arrived) diễn tả một hành động đã hoàn tất trước một mốc trong quá khứ -> mệnh đề chính chia quá khứ hoàn thành (had + V3/ed) -> chọn C.",
+      "evidenceQuote": "Cấu trúc \"By the time + Quá khứ đơn, Quá khứ hoàn thành\" -> had labeled.",
+      "trapNoteVi": "Đừng nhầm với \"By the time + Hiện tại đơn, Tương lai hoàn thành (will have V3)\". Hãy nhìn kỹ động từ \"arrived\" ở quá khứ!",
+      "theoryTitle": "Thì Quá khứ hoàn thành với By the time",
+      "theoryFormula": "By the time + S + V(quá khứ đơn), S + had + V3/ed"
+    },
+    "106": {
+      "answer": "A",
+      "explanationVi": "Cụm từ cực quen thuộc trong hợp đồng và dịch vụ TOEIC là \"give/provide 24 hours’ notice\" (báo trước 24 tiếng) -> chọn A (notice).",
+      "evidenceQuote": "Sau sở hữu cách \"twenty-four hours’\" cần danh từ -> notice (thông báo trước).",
+      "trapNoteVi": "Đừng bị lừa bởi \"notify\" (động từ) hay \"notable\" (tính từ: đáng chú ý).",
+      "theoryTitle": "Danh từ sau sở hữu cách thời gian",
+      "theoryFormula": "at least [time]’s + notice (báo trước bao lâu)"
+    },
+    "107": {
+      "answer": "B",
+      "explanationVi": "Dấu hiệu \"than\" báo hiệu câu so sánh hơn; sau động từ to be \"is\" cần tính từ -> chọn B (more reliable).",
+      "evidenceQuote": "Có \"than\" và trạng từ nhấn mạnh \"significantly\" -> so sánh hơn của tính từ dài \"more reliable\".",
+      "trapNoteVi": "Trạng từ nhấn mạnh so sánh hơn hay gặp ở 600–700: much / far / significantly / considerably + more + Adj + than.",
+      "theoryTitle": "So sánh hơn có trạng từ nhấn mạnh",
+      "theoryFormula": "be + significantly / much / far + more + Adj + than"
+    },
+    "108": {
+      "answer": "D",
+      "explanationVi": "Câu đã có động từ chính là \"will automatically restart\". \"Software updates\" không tự cài đặt mà ĐƯỢC cài đặt qua đêm -> dùng V3/ed rút gọn bị động -> chọn D (installed).",
+      "evidenceQuote": "Rút gọn mệnh đề quan hệ dạng bị động (\"which are installed overnight\") -> phân từ hai \"installed\".",
+      "trapNoteVi": "Bẫy Part 5 kinh điển: luôn tìm động từ chính (\"will restart\") trước để nhận diện chỗ trống là mệnh đề quan hệ rút gọn.",
+      "theoryTitle": "Rút gọn mệnh đề quan hệ dạng Bị động",
+      "theoryFormula": "N (vật) + V3/ed (rút gọn bị động) + V (chính)"
+    },
+    "109": {
+      "answer": "A",
+      "explanationVi": "Hai vế mang nghĩa tương phản (nhiệt độ giảm đột ngột >< lượng khán giả vẫn cao). Phía sau chỗ trống là cụm danh từ không có động từ chia thì -> chọn giới từ A (Despite).",
+      "evidenceQuote": "Sau chỗ trống là cụm danh từ \"the sudden drop in temperature\" -> giới từ nhượng bộ \"Despite\".",
+      "trapNoteVi": "Loại B, C, D vì Although / Unless / Whereas đều phải đi với mệnh đề (S + V).",
+      "theoryTitle": "Giới từ nhượng bộ Despite / In spite of",
+      "theoryFormula": "Despite / In spite of + Noun Phrase, S + V"
+    },
+    "110": {
+      "answer": "C",
+      "explanationVi": "Sau \"asked the vendor to\" bắt buộc dùng động từ nguyên mẫu không chia (to-infinitive) -> chọn C (submit).",
+      "evidenceQuote": "Cấu trúc \"ask someone to + V (nguyên mẫu)\" -> submit.",
+      "trapNoteVi": "Nhớ cụm \"ask / require / encourage / remind + O + to V\".",
+      "theoryTitle": "Động từ nguyên mẫu có To (Ask O to V)",
+      "theoryFormula": "ask / request / remind + Object + to + V(bare)"
+    },
+    "111": {
+      "answer": "D",
+      "explanationVi": "Đi với giới từ \"for\" và ngữ cảnh hưởng khoản hoàn tiền tập gym 50 đô -> \"eligible for\" (đủ tư cách/đủ điều kiện) -> chọn D.",
+      "evidenceQuote": "Cụm tính từ + giới từ: \"be eligible for\" = đủ điều kiện hưởng quyền lợi gì.",
+      "trapNoteVi": "Nhớ giới từ của các đáp án nhiễu: accustomed TO, reluctant TO V, familiar WITH.",
+      "theoryTitle": "Cụm Tính từ + Giới từ cố định (Eligible for)",
+      "theoryFormula": "be eligible for + Noun / be eligible to + V"
+    },
+    "112": {
+      "answer": "B",
+      "explanationVi": "Trước chỗ trống là người (\"The architect\"), ngay sau chỗ trống là động từ \"designed\" -> cần đại từ quan hệ làm chủ ngữ chỉ người -> chọn B (who).",
+      "evidenceQuote": "Đại từ quan hệ thay cho danh từ chỉ người \"The architect\" làm chủ ngữ của \"designed\" -> who.",
+      "trapNoteVi": "Không dùng \"whom\" (D) vì \"whom\" chỉ làm tân ngữ (sau nó phải có S + V); không dùng \"whose\" (C) vì sau \"whose\" phải có danh từ.",
+      "theoryTitle": "Đại từ quan hệ chỉ người làm Chủ ngữ",
+      "theoryFormula": "N (người) + who + V (chia theo N)"
+    },
+    "113": {
+      "answer": "C",
+      "explanationVi": "Cụm \"is closed\" đã đầy đủ cấu trúc bị động, nên từ bổ nghĩa cho hành động đóng cửa phải là trạng từ -> chọn C (securely).",
+      "evidenceQuote": "Sau bị động \"is closed\" cần trạng từ chỉ mức độ/cách thức -> securely (chặt chẽ, an toàn).",
+      "trapNoteVi": "Nhớ mẹo: S + be + V3/ed + Adv (trạng từ bổ nghĩa cho quá khứ phân từ).",
+      "theoryTitle": "Trạng từ bổ nghĩa cho động từ bị động",
+      "theoryFormula": "S + be + V3/ed + Adv (-ly)"
+    },
+    "114": {
+      "answer": "D",
+      "explanationVi": "Trạng từ \"overwhelmingly\" đứng trước bổ nghĩa cho tính từ \"positive\" tạo thành cụm cố định \"overwhelmingly positive\" (tích cực áp đảo) -> chọn D.",
+      "evidenceQuote": "Trước tính từ \"positive\" cần trạng từ chỉ mức độ -> overwhelmingly (áp đảo, cực kỳ).",
+      "trapNoteVi": "Cấu trúc \"be + Adv + Adj\" là một trong 3 bẫy từ loại xuất hiện nhiều nhất mọi đề TOEIC.",
+      "theoryTitle": "Trạng từ bổ nghĩa cho Tính từ",
+      "theoryFormula": "be + Adv (-ly) + Adj (vd: overwhelmingly positive)"
+    },
+    "115": {
+      "answer": "B",
+      "explanationVi": "Chủ ngữ gần động từ nhất là danh từ số nhiều \"the branch supervisors\", cộng với dạng bị động \"informed\" -> chọn B (were).",
+      "evidenceQuote": "Cấu trúc \"Neither A nor B\": động từ chia theo chủ ngữ gần nhất B (\"supervisors\" - số nhiều) -> were.",
+      "trapNoteVi": "Đừng bị đánh lừa bởi danh từ số ít \"the regional director\" ở vế đầu!",
+      "theoryTitle": "Hòa hợp Chủ ngữ — Động từ với Neither...nor",
+      "theoryFormula": "Neither S1 nor S2 + V (chia theo S2)"
+    },
+    "116": {
+      "answer": "A",
+      "explanationVi": "Danh từ \"basis\" trong cụm chỉ tần suất luôn đi với giới từ \"on\" -> chọn A (on).",
+      "evidenceQuote": "Cụm giới từ cố định: \"on a monthly/regular/daily basis\" = đều đặn hằng tháng.",
+      "trapNoteVi": "Học thuộc ngay 3 cụm cố định với \"on\": on a regular basis, on schedule, on behalf of.",
+      "theoryTitle": "Cụm giới từ cố định với Basis",
+      "theoryFormula": "on a + [daily / weekly / monthly / regular] + basis"
+    },
+    "117": {
+      "answer": "C",
+      "explanationVi": "Chủ ngữ số ít \"the parts supplier\" trong mệnh đề If loại 1 chia hiện tại đơn (không dùng will trong mệnh đề If) -> chọn C (delivers).",
+      "evidenceQuote": "Câu điều kiện loại 1 (mệnh đề chính dùng \"can finish\") -> mệnh đề If chia hiện tại đơn \"delivers\".",
+      "trapNoteVi": "Lỗi sai cực phổ biến của người học: chọn \"will deliver\" (A) trong mệnh đề If. Luôn nhớ: KHÔNG dùng will/would ở mệnh đề If loại 1!",
+      "theoryTitle": "Câu điều kiện Loại 1",
+      "theoryFormula": "If + S + V(s/es), S + will / can / may + V(bare)"
+    },
+    "118": {
+      "answer": "B",
+      "explanationVi": "Cụm danh từ \"A detailed analysis of...\" (một bản phân tích chi tiết về...) cần danh từ ở vị trí trung tâm -> chọn B (analysis).",
+      "evidenceQuote": "Sau \"A + tính từ (detailed)\" và trước giới từ \"of\" bắt buộc cần danh từ -> analysis.",
+      "trapNoteVi": "Nhớ nhanh bộ từ loại: analyze (V) - analysis (N) - analyst (N người) - analytical (Adj) - analytically (Adv).",
+      "theoryTitle": "Vị trí Danh từ trong cụm (a/an/the + Adj + N + of)",
+      "theoryFormula": "a / an / the + Adj + Noun + of + Noun"
+    },
+    "119": {
+      "answer": "D",
+      "explanationVi": "Hành khách được nhắc giữ thẻ lên máy bay ở nơi dễ lấy cho đến khi đi qua cổng ra máy bay -> chọn liên từ D (until). Các phương án B, C, A đều là giới từ.",
+      "evidenceQuote": "Sau chỗ trống là mệnh đề \"they pass through the gate\" -> cần liên từ \"until\" (cho đến khi).",
+      "trapNoteVi": "Mẹo loại trừ siêu tốc Part 5: thấy S + V phía sau -> loại toàn bộ giới từ ngay trong 3 giây!",
+      "theoryTitle": "Liên từ thời gian Until",
+      "theoryFormula": "S + V + until + S + V (hiện tại đơn)"
+    },
+    "120": {
+      "answer": "A",
+      "explanationVi": "Ngữ cảnh thay thế phần mềm kế toán lỗi thời bằng nền tảng đám mây, đi với giới từ \"with\" -> \"replace A with B\" -> chọn A.",
+      "evidenceQuote": "Cấu trúc động từ + giới từ: \"replace A with B\" = thay thế cái cũ A bằng cái mới B.",
+      "trapNoteVi": "Đừng nhầm với \"exchange A FOR B\" (trao đổi A lấy B, đi với giới từ FOR chứ không phải WITH).",
+      "theoryTitle": "Cấu trúc động từ Replace ... with ...",
+      "theoryFormula": "replace + [old item] + with + [new item]"
+    },
+    "121": {
+      "answer": "C",
+      "explanationVi": "\"signed a five-year agreement\" = ký thỏa thuận 5 năm -> cần danh từ agreement -> chọn C.",
+      "evidenceQuote": "Sau mạo từ + tính từ ghép \"a five-year\" cần danh từ đếm được số ít -> agreement (thỏa thuận).",
+      "trapNoteVi": "Đuôi -ment luôn là dấu hiệu nhận diện danh từ cực nhanh (agreement, payment, equipment, department).",
+      "theoryTitle": "Danh từ sau tính từ ghép chỉ thời lượng",
+      "theoryFormula": "a / an + [number]-[singular noun] + Noun (vd: a five-year agreement)"
+    },
+    "122": {
+      "answer": "B",
+      "explanationVi": "Động từ \"prefer\" theo sau bởi danh động từ (V-ing) hoặc to-V. Vì không có \"to work\", chọn ngay B (working).",
+      "evidenceQuote": "Sau động từ \"prefer\" có thể dùng V-ing hoặc to V; trong 4 đáp án chỉ có V-ing -> working.",
+      "trapNoteVi": "Các động từ theo sau bởi V-ing hay ra trong TOEIC: consider, recommend, suggest, avoid, finish, postpone, prefer + V-ing.",
+      "theoryTitle": "Danh động từ sau Prefer (Gerund)",
+      "theoryFormula": "prefer + V-ing (hoặc to V)"
+    },
+    "123": {
+      "answer": "A",
+      "explanationVi": "Tân ngữ \"strong leadership skills\" kết hợp tự nhiên nhất với \"demonstrate\" (chứng minh/thể hiện). B (thuyết phục ai), C (phàn nàn), D (do dự) đều không hợp nghĩa -> chọn A.",
+      "evidenceQuote": "Từ vựng kết hợp: \"demonstrate skills\" = thể hiện/chứng tỏ năng lực.",
+      "trapNoteVi": "Cụm đánh giá nhân sự hay gặp: demonstrate leadership / expertise / commitment.",
+      "theoryTitle": "Collocation đánh giá năng lực (Demonstrate + Skills)",
+      "theoryFormula": "demonstrate + skills / expertise / commitment"
+    },
+    "124": {
+      "answer": "D",
+      "explanationVi": "Nộp hóa đơn công tác \"trong vòng 10 ngày làm việc kể từ ngày trở về\" dùng giới từ \"within\" -> chọn D.",
+      "evidenceQuote": "Chỉ khoảng thời hạn tối đa: \"within + khoảng thời gian\" = trong vòng 10 ngày làm việc.",
+      "trapNoteVi": "Phân biệt \"by + mốc thời gian cụ thể (by Friday)\" với \"within + khoảng thời gian (within 10 days)\".",
+      "theoryTitle": "Giới từ thời hạn Within vs By",
+      "theoryFormula": "within + [khoảng thời gian] of + V-ing / N"
+    },
+    "125": {
+      "answer": "C",
+      "explanationVi": "Động từ chính là to be \"was\", nằm trong cấu trúc \"so ... that\" (quá ... đến nỗi mà) -> cần tính từ -> chọn C (popular).",
+      "evidenceQuote": "Cấu trúc \"be + so + Adj + that + Clause\" -> tính từ \"popular\".",
+      "trapNoteVi": "Lưu ý: \"be + so + Adj + that\" nhưng \"V(thường) + so + Adv + that\". Ở đây động từ là \"was\" nên bắt buộc chọn tính từ.",
+      "theoryTitle": "Cấu trúc So ... That với động từ To be",
+      "theoryFormula": "S + be + so + Adj + that + S + V"
+    },
+    "126": {
+      "answer": "B",
+      "explanationVi": "Nhìn nhanh phía sau thấy từ \"or\" -> ghép ngay cặp cố định \"either ... or\" -> chọn B.",
+      "evidenceQuote": "Cặp liên từ tương quan: \"either A or B\" (hoặc A hoặc B).",
+      "trapNoteVi": "Ôn trọn bộ 4 cặp liên từ tương quan vàng TOEIC: both...and, either...or, neither...nor, not only...but also.",
+      "theoryTitle": "Liên từ tương quan Either ... Or",
+      "theoryFormula": "either + Option A + or + Option B"
+    },
+    "127": {
+      "answer": "A",
+      "explanationVi": "Thang máy chính đang bảo trì nên khách được mời dùng cầu thang bộ \"liền kề\" gần sảnh -> chọn A (adjacent).",
+      "evidenceQuote": "Từ vựng mô tả vị trí: \"adjacent\" = kế bên, liền kề.",
+      "trapNoteVi": "Từ \"adjacent (to)\" cực hay xuất hiện trong cả Part 1, Part 5 và Part 7 mô tả sơ đồ tòa nhà.",
+      "theoryTitle": "Từ vựng không gian văn phòng (Adjacent)",
+      "theoryFormula": "adjacent + Noun / be adjacent to + Location"
+    },
+    "128": {
+      "answer": "D",
+      "explanationVi": "All, several và both đều phải đi với danh từ số nhiều (\"employees\"). Chỉ có \"every\" đi với danh từ đếm được số ít -> chọn D.",
+      "evidenceQuote": "Danh từ đếm được số ít \"employee\" -> chỉ đi với lượng từ \"every\" (mỗi/mọi).",
+      "trapNoteVi": "Mẹo nhìn 1 giây: kiểm tra danh từ sau chỗ trống có \"s\" hay không (\"employee\" số ít -> every/each).",
+      "theoryTitle": "Lượng từ với Danh từ đếm được số ít",
+      "theoryFormula": "every / each + Singular Countable Noun"
+    },
+    "129": {
+      "answer": "C",
+      "explanationVi": "Cụm \"manage to resolve the issue\" (xoay xở giải quyết ổn thỏa sự cố) khớp hoàn toàn với ngữ cảnh sửa máy in trước cuộc họp chiều -> chọn C.",
+      "evidenceQuote": "Từ vựng kết hợp: \"resolve an issue / a problem\" = giải quyết sự cố.",
+      "trapNoteVi": "Loại B (inquire = hỏi thăm, cần about), A (persist = kéo dài, nội động từ), D (depart = khởi hành).",
+      "theoryTitle": "Collocation xử lý sự cố (Resolve an issue)",
+      "theoryFormula": "resolve / address + an issue / a complaint / a dispute"
+    },
+    "130": {
+      "answer": "A",
+      "explanationVi": "Số liệu doanh thu quý phải được kiểm chứng kỹ lưỡng TRƯỚC KHI đăng trên bản tin cổ đông. \"Publication\" là danh từ nên dùng giới từ \"prior to\" (= before) -> chọn A.",
+      "evidenceQuote": "Trước cụm danh từ \"publication\" cần giới từ chỉ thời gian \"prior to\" (trước khi).",
+      "trapNoteVi": "Loại B, C, D vì in case / even though / so that đều là liên từ đi với mệnh đề S + V.",
+      "theoryTitle": "Giới từ trang trọng Prior to (= Before)",
+      "theoryFormula": "prior to + Noun / V-ing"
+    },
+    "131": {
+      "answer": "B",
+      "explanationVi": "Thùng rác phân loại màu SẼ ĐƯỢC lắp đặt vào cuối tuần này trước khi chương trình bắt đầu thứ Hai tới -> chia bị động thì tương lai đơn -> chọn B.",
+      "evidenceQuote": "Chủ ngữ vật \"Color-coded bins\" + mốc tương lai \"over the weekend\" -> bị động tương lai đơn \"will be installed\".",
+      "trapNoteVi": "Đọc câu đầu thấy \"Starting next Monday... will launch\" để nhận diện bối cảnh tương lai."
+    },
+    "132": {
+      "answer": "D",
+      "explanationVi": "Câu trước nói về việc lắp thùng rác phân loại màu mới; câu sau nhắc \"above each station\" (phía trên mỗi trạm). Chỉ có D nhắc tới \"These new stations\" liên kết hoàn hảo cả câu trước lẫn câu sau -> chọn D.",
+      "evidenceQuote": "Câu chèn mạch lạc nối tiếp việc lắp đặt thùng phân loại màu mới: \"Các trạm mới này thay thế thùng đơn cũ ngoài hành lang\".",
+      "trapNoteVi": "Mẹo làm câu chèn Part 6: soi đại từ chỉ định (\"These new stations\") để nối mạch với câu trước và câu sau."
+    },
+    "133": {
+      "answer": "A",
+      "explanationVi": "\"Regularly doing so\" (thường xuyên làm như vậy) là trạng từ duy nhất mang nghĩa tích cực phù hợp lời kêu gọi nhân viên -> chọn A.",
+      "evidenceQuote": "Ngữ nghĩa: việc thường xuyên tráng sạch hộp đồ uống giúp tránh mùi và không bị từ chối tái chế -> Regularly.",
+      "trapNoteVi": "Loại \"Hardly\" (hầu như không) và \"Carelessly\" (bất cẩn) vì trái ngược mục đích thông báo."
+    },
+    "134": {
+      "answer": "C",
+      "explanationVi": "Khi yêu cầu gửi email hạn chót trước chiều thứ Năm, dùng \"by + mốc thời gian\" -> chọn C.",
+      "evidenceQuote": "Mốc hạn chót trong tương lai \"Thursday afternoon\" -> dùng giới từ \"by\" (trước/muộn nhất là).",
+      "trapNoteVi": "Phân biệt \"by\" (hạn chót) với \"since\" (từ mốc quá khứ đến nay)."
+    },
+    "135": {
+      "answer": "A",
+      "explanationVi": "Chủ ngữ số ít \"your comfort\" + động từ \"is\" -> bổ ngữ cần danh từ số ít \"priority\" -> chọn A.",
+      "evidenceQuote": "Cụm cố định trong dịch vụ khách hàng: \"our top priority\" (ưu tiên hàng đầu của chúng tôi).",
+      "trapNoteVi": "Loại D (số nhiều) vì động từ là \"is\" và \"top priority\" luôn đi dạng số ít."
+    },
+    "136": {
+      "answer": "C",
+      "explanationVi": "Đoạn trước xin lỗi vì tiếng ồn đường phố ở phòng 304; câu sau mở đầu bằng \"In addition\" (ngoài ra còn ghi chú phòng yên tĩnh hướng sân trong). Vậy câu 136 phải là hành động khắc phục đầu tiên -> C (đội kỹ thuật đã nâng cấp gioăng cửa sổ cho các phòng mặt phố tầng 3) -> chọn C.",
+      "evidenceQuote": "Câu chèn nêu biện pháp khắc phục trực tiếp lỗi tiếng ồn ở phòng tầng 3 (Room 304) vừa nhắc ở đoạn trên.",
+      "trapNoteVi": "Chú ý chi tiết \"Room 304\" khớp chính xác \"third-floor street-facing rooms\"."
+    },
+    "137": {
+      "answer": "D",
+      "explanationVi": "Trong thư xin lỗi khách hàng tặng điểm đền bù, cụm chuẩn là \"express our sincere apology\" -> chọn D.",
+      "evidenceQuote": "Cụm cố định: \"express our sincere apology\" = bày tỏ lời xin lỗi chân thành.",
+      "trapNoteVi": "Cẩn thận các từ bắt đầu bằng chữ A dễ nhầm nghĩa khi đọc lướt."
+    },
+    "138": {
+      "answer": "B",
+      "explanationVi": "Câu chúc mang tính hiện tại và chân thành (\"kỳ nghỉ thư thái mà bạn xứng đáng nhận được\"), chủ ngữ \"you\" dùng động từ nguyên mẫu \"deserve\" -> chọn B.",
+      "evidenceQuote": "Mệnh đề quan hệ rút gọn \"the restful stay (that) you deserve\" -> hiện tại đơn với chủ ngữ \"you\" là \"deserve\".",
+      "trapNoteVi": "Nhận diện mệnh đề quan hệ ẩn \"that\": the restful stay [that] you deserve."
+    },
+    "139": {
+      "answer": "C",
+      "explanationVi": "Câu trước nêu bảo hành tiêu chuẩn 2 năm; câu sau bổ sung thêm quyền lợi miễn phí 12 tháng nếu đăng ký số sê-ri online -> chọn trạng từ bổ sung C (Furthermore).",
+      "evidenceQuote": "Trạng từ nối bổ sung thêm quyền lợi bảo hành 12 tháng -> Furthermore (hơn thế nữa).",
+      "trapNoteVi": "Loại B (nếu không thì), A (thay vào đó), D (tuy nhiên) vì hai câu cùng chiều tích cực."
+    },
+    "140": {
+      "answer": "A",
+      "explanationVi": "Câu trước chỉ cách nhập mã 12 chữ số trên web; câu sau nói \"Once your registration is confirmed...\". Câu A mô tả sự nhanh gọn của chính quy trình đăng ký đó -> chọn A.",
+      "evidenceQuote": "Câu chèn tiếp nối hướng dẫn đăng ký số sê-ri online: \"Toàn bộ quy trình mất chưa tới 2 phút và không cần tải hóa đơn\".",
+      "trapNoteVi": "Cụm \"The entire process\" nối thẳng với hành động \"To register, locate... and enter it\" ở câu trước."
+    },
+    "141": {
+      "answer": "B",
+      "explanationVi": "Dấu hiệu \"by AeroClean\" chỉ ngay thể bị động: lõi lọc bên thứ ba không ĐƯỢC AeroClean ủy quyền -> chọn B (authorized).",
+      "evidenceQuote": "Rút gọn mệnh đề quan hệ bị động có \"by AeroClean\" -> quá khứ phân từ \"authorized\".",
+      "trapNoteVi": "Thấy \"by + tên công ty/người\" ngay sau chỗ trống -> 95% là phân từ hai (V3/ed)."
+    },
+    "142": {
+      "answer": "D",
+      "explanationVi": "Câu liệt kê 2 nơi khách có thể mua lõi lọc chính hãng -> dùng cụm liên kết bổ sung \"as well as\" (cũng như là) -> chọn D.",
+      "evidenceQuote": "Nối song song 2 kênh mua hàng: các đại lý đồ gia dụng lớn CŨNG NHƯ trực tiếp trên web hãng -> as well as.",
+      "trapNoteVi": "Loại \"rather than\" (thay vì) vì hãng bán ở cả hai kênh chứ không loại trừ nhau."
+    },
+    "143": {
+      "answer": "D",
+      "explanationVi": "Kết quả tích cực của chương trình cố vấn: tăng cường hợp tác liên phòng ban và nâng cao tỷ lệ thăng chức nội bộ (\"promotion rates\") -> chọn D.",
+      "evidenceQuote": "Cụm từ nhân sự: \"internal promotion rates\" = tỷ lệ thăng chức nội bộ.",
+      "trapNoteVi": "Các từ B (tiền thuê), C (tuyến đường), A (quy định) đều không ghép nghĩa được với \"higher internal promotion...\"."
+    },
+    "144": {
+      "answer": "B",
+      "explanationVi": "Đoạn văn đang mô tả cách các cặp mentor–mentee gặp nhau 2 lần/tháng; câu B dùng \"Participants also receive...\" nối trực tiếp mạch thông tin về chương trình -> chọn B.",
+      "evidenceQuote": "Câu chèn bổ sung quyền lợi trực tiếp của các cặp cố vấn vừa nêu ở câu trước (\"hỗ trợ chi phí cà phê hoặc bữa trưa khi gặp gỡ\").",
+      "trapNoteVi": "Các phương án A, C, D đều hoàn toàn lạc đề (picnic, xe tải, thẻ an ninh)."
+    },
+    "145": {
+      "answer": "A",
+      "explanationVi": "Tính từ \"welcome\" trong cấu trúc \"are welcome to apply\" (được hoan nghênh đăng ký) là cách diễn đạt rất chuẩn trong thông báo HR -> chọn A.",
+      "evidenceQuote": "Cấu trúc cố định: \"be welcome to + V\" = được hoan nghênh / có thể thoải mái làm gì.",
+      "trapNoteVi": "Đừng nhầm với \"welcomed\" (quá khứ phân từ mang nghĩa được chào đón về mặt hành động, không dùng trong cụm \"be welcome to V\")."
+    },
+    "146": {
+      "answer": "C",
+      "explanationVi": "\"Final matches will be announced on September 1\" = Danh sách ghép cặp chính thức cuối cùng sẽ được công bố vào 1/9 -> chọn C.",
+      "evidenceQuote": "Trước danh từ số nhiều \"matches\" (các cặp ghép đôi) cần tính từ -> Final.",
+      "trapNoteVi": "Vị trí đầu câu đứng ngay trước danh từ không có dấu phẩy -> chắc chắn là tính từ bổ nghĩa cho danh từ đó, không phải trạng từ \"Finally\" (vốn phải có dấu phẩy sau nó)."
+    },
+    "147": {
+      "answer": "B",
+      "explanationVi": "Đoạn đầu nêu rõ: \"blocks 99% of harmful UV rays while preserving natural daylight and outdoor views\" -> chọn B.",
+      "evidenceQuote": "Phim cách nhiệt chặn 99% tia UV nhưng vẫn giữ ánh sáng tự nhiên và tầm nhìn ngoài trời rõ ràng.",
+      "trapNoteVi": "Không hề nhắc chống bão (D) hay tháo ra tái sử dụng (C)."
+    },
+    "148": {
+      "answer": "C",
+      "explanationVi": "Mục June Commercial Special ghi rõ: \"Book any office suite over 1,500 square feet before June 30 and receive 15% off installation labor\" -> chọn C.",
+      "evidenceQuote": "Các văn phòng diện tích trên 1.500 feet vuông đặt lịch trước ngày 30/6 được giảm 15% công lắp đặt.",
+      "trapNoteVi": "Đọc kỹ từ \"office suite\" (không áp dụng cho nhà riêng homeowners)."
+    },
+    "149": {
+      "answer": "D",
+      "explanationVi": "Samira hỏi thùng 300 túi tote tới chưa, Leo đáp \"Not yet—there’s only the box of brochures and business cards\" -> chọn D.",
+      "evidenceQuote": "Thùng đựng 300 túi vải in thương hiệu (branded tote bags) chưa được chuyển tới gian hàng.",
+      "trapNoteVi": "Banner, màn hình, tờ rơi và danh thiếp đều đã có mặt tại gian hàng."
+    },
+    "150": {
+      "answer": "A",
+      "explanationVi": "Leo báo hàng giao nhận đang được phân loại ở Hall C -> Samira nói sẽ ghé qua Hall C trên đường mang cà phê vào nếu tới 10:00 thùng túi chưa xuất hiện -> chọn A.",
+      "evidenceQuote": "Cụm \"swing by\" = ghé qua nhanh; Samira sẽ tự ghé qua Hall C lấy thùng túi nếu 10 giờ hàng chưa tới.",
+      "trapNoteVi": "Cụm động từ giao tiếp cực phổ biến ở Part 7 tin nhắn: \"swing by / stop by\" = ghé qua."
+    },
+    "151": {
+      "answer": "B",
+      "explanationVi": "Đoạn 2 nêu rõ: \"North Entrance on Elm Street will be closed, and all vehicles must enter and exit through the South Ramp on Fourth Avenue\" -> chọn B.",
+      "evidenceQuote": "Trong khung giờ lắp đặt 7:00–15:00 thứ Bảy 19/7, cửa Bắc đóng nên mọi xe phải ra vào qua dốc Nam (South Ramp) trên đại lộ Fourth.",
+      "trapNoteVi": "Đừng nhầm giữa cửa bị đóng (North) và cửa thay thế đang mở (South)."
+    },
+    "152": {
+      "answer": "C",
+      "explanationVi": "Câu cuối: \"Existing plastic keycards will remain active as a backup until August 1, after which they will be deactivated\" -> chọn C.",
+      "evidenceQuote": "Sau ngày 1/8, các thẻ từ nhựa cũ sẽ bị vô hiệu hóa (deactivated).",
+      "trapNoteVi": "Paraphrase: \"be deactivated\" = stop working."
+    },
+    "153": {
+      "answer": "D",
+      "explanationVi": "Câu đầu nói rõ: \"upgrading... from our Starter Plan (6 bags/month) to our Team Plan (12 bags/month)\" -> doubled his quantity (D).",
+      "evidenceQuote": "Anh Choi nâng gói cà phê từ 6 túi/tháng lên 12 túi/tháng (tăng gấp đôi).",
+      "trapNoteVi": "Ngày thanh toán giữ nguyên là mùng 1 hằng tháng (loại B)."
+    },
+    "154": {
+      "answer": "A",
+      "explanationVi": "Đoạn 2: \"enclosed a complimentary French press carafe and two sample bags of our seasonal Autumn Maple blend\" -> chọn A.",
+      "evidenceQuote": "Kèm miễn phí bình pha French press và 2 túi dùng thử dòng Autumn Maple theo mùa.",
+      "trapNoteVi": "Nhận diện nhanh từ khóa \"complimentary\" = free."
+    },
+    "155": {
+      "answer": "C",
+      "explanationVi": "Đoạn 3: \"update your roast preferences in your account dashboard at least 48 hours before your dispatch date\" -> chọn C.",
+      "evidenceQuote": "Chỉnh tùy chọn rang xay trên trang tài khoản trực tuyến trước ngày xuất hàng tối thiểu 48 giờ.",
+      "trapNoteVi": "Paraphrase: \"account dashboard\" = online account settings."
+    },
+    "156": {
+      "answer": "B",
+      "explanationVi": "Câu đầu nói rõ: \"bought the BreezeMate DM-200 three weeks ago for my basement home office\" -> chọn B.",
+      "evidenceQuote": "Cô dùng máy hút ẩm trong phòng làm việc tại nhà ở tầng hầm (basement home office).",
+      "trapNoteVi": "Sleep Mode chỉ là chế độ chạy êm của máy, không có nghĩa cô đặt máy trong phòng ngủ (loại D)."
+    },
+    "157": {
+      "answer": "D",
+      "explanationVi": "Đoạn 2 mở đầu: \"What impressed me most is how quietly it runs on Sleep Mode\" -> chọn D.",
+      "evidenceQuote": "Điều khiến cô ấn tượng nhất là độ êm khi chạy ở chế độ Sleep Mode (không lọt tiếng ồn vào cuộc gọi video).",
+      "trapNoteVi": "Tìm đúng cụm dấu hiệu so sánh nhất \"What impressed me most\"."
+    },
+    "158": {
+      "answer": "C",
+      "explanationVi": "Đoạn 2: \"The only small drawback is that the water tank holds two liters, so during rainy weeks I have to empty it once a day\" -> chọn C.",
+      "evidenceQuote": "Nhược điểm nhỏ duy nhất: bình nước dung tích 2 lít nên tuần mưa phải đổ nước mỗi ngày một lần.",
+      "trapNoteVi": "Ống thoát nước đi kèm sẵn (\"comes with a snap-on drain hose\"), không phải mua rời (loại D)."
+    },
+    "159": {
+      "answer": "A",
+      "explanationVi": "Tiêu đề và câu đầu nêu thẳng: \"announced a multi-year partnership with fourteen family-owned farms across Colorado\" -> chọn A.",
+      "evidenceQuote": "Thông cáo báo chí công bố hợp tác dài hạn giữa chuỗi siêu thị GreenLeaf và 14 trang trại gia đình tại Colorado.",
+      "trapNoteVi": "Đọc câu chủ đề của Press Release luôn ra ngay mục đích chính."
+    },
+    "160": {
+      "answer": "B",
+      "explanationVi": "Đoạn 2 trích lời Priya Nair: \"cutting refrigerated trucking emissions by an estimated 28%\" -> transportation emissions are reduced (B).",
+      "evidenceQuote": "Rút ngắn khoảng cách vận chuyển giúp cắt giảm ước tính 28% khí thải xe tải đông lạnh.",
+      "trapNoteVi": "Paraphrase: \"trucking emissions\" = transportation emissions."
+    },
+    "161": {
+      "answer": "D",
+      "explanationVi": "Câu cuối: \"host farmer meet-and-greet tastings on Saturday, April 5\" -> chọn D.",
+      "evidenceQuote": "Các buổi nếm thử và giao lưu cùng nông dân (farmer meet-and-greet tastings) từ 11:00 đến 15:00 ngày 5/4.",
+      "trapNoteVi": "Phân biệt ngày bắt đầu bày bán (April 1) với ngày sự kiện nếm thử (April 5)."
+    },
+    "162": {
+      "answer": "B",
+      "explanationVi": "Dòng \"To:\" ghi rõ \"All Field Sales Representatives\" -> chọn B.",
+      "evidenceQuote": "Thông báo gửi tới toàn bộ nhân viên kinh doanh thị trường (Field Sales Representatives).",
+      "trapNoteVi": "Luôn kiểm tra 3 dòng đầu To/From/Subject trước khi đọc nội dung."
+    },
+    "163": {
+      "answer": "C",
+      "explanationVi": "Mục 1 ghi rõ: \"Itemized restaurant receipts remain mandatory for any single meal exceeding $25\" -> chọn C.",
+      "evidenceQuote": "Bắt buộc có hóa đơn liệt kê món (itemized receipt) cho bất kỳ bữa ăn lẻ nào vượt quá 25 đô.",
+      "trapNoteVi": "Đừng nhầm mức trần ngày ($70) với ngưỡng bắt buộc nộp hóa đơn chi tiết ($25)."
+    },
+    "164": {
+      "answer": "A",
+      "explanationVi": "Mục 2: \"log starting and ending odometer readings in the ExpenseTrack app rather than submitting paper mileage sheets\" -> chọn A.",
+      "evidenceQuote": "Chuyển sang nhập số công-tơ-mét trên ứng dụng ExpenseTrack thay vì nộp bảng giấy (paper mileage sheets).",
+      "trapNoteVi": "Cụm \"rather than X\" = thay vì làm X (tức là ngừng dùng X)."
+    },
+    "165": {
+      "answer": "D",
+      "explanationVi": "Câu cuối mục 1: \"All guests must sign in with a photo ID at the reception desk upon arrival\" -> chọn D.",
+      "evidenceQuote": "Mọi khách đến phải đăng ký tại quầy lễ tân kèm giấy tờ tùy thân có ảnh (photo ID).",
+      "trapNoteVi": "Gặp khách ở sảnh chung miễn phí (at no charge), loại A."
+    },
+    "166": {
+      "answer": "B",
+      "explanationVi": "Câu cuối mục 2: \"Unused credits do not roll over to the following month\" = expire if not used within the month -> chọn B.",
+      "evidenceQuote": "Số giờ đặt phòng họp chưa dùng hết trong tháng sẽ không được cộng dồn sang tháng sau (hết hạn cuối tháng).",
+      "trapNoteVi": "Thành ngữ thương mại hay ra ở 600–700: \"roll over\" = chuyển tiếp / cộng dồn sang kỳ sau."
+    },
+    "167": {
+      "answer": "C",
+      "explanationVi": "Câu cuối mục 3: \"billed automatically to your monthly statement\" -> chọn C.",
+      "evidenceQuote": "Phí in ấn được cộng tự động vào hóa đơn thanh toán hằng tháng (monthly statement).",
+      "trapNoteVi": "Paraphrase: \"monthly statement\" = monthly bill."
+    },
+    "168": {
+      "answer": "A",
+      "explanationVi": "Xuyên suốt bài nói về thành công và sự mở rộng của Willow Street Books bất chấp cạnh tranh từ bán hàng online -> chọn A.",
+      "evidenceQuote": "Bài báo kể cách tiệm sách độc lập Willow Street Books phát triển mạnh nhờ biến tiệm thành điểm sinh hoạt cộng đồng.",
+      "trapNoteVi": "Bán sách online chỉ là bối cảnh đối lập ở đoạn 1, không phải chủ đề chính."
+    },
+    "169": {
+      "answer": "D",
+      "explanationVi": "Đoạn 2 liệt kê: espresso bar, weekly book clubs, poetry nights, weekend children’s story hours; đoạn 3 có used-book exchange. Không có \"author writing workshops\" -> chọn D.",
+      "evidenceQuote": "Câu hỏi phủ định NOT: quán cà phê espresso (A), giờ kể chuyện thiếu nhi (B), góc đổi sách cũ (C) đều có; chỉ KHÔNG nhắc lớp học viết với tác giả (D).",
+      "trapNoteVi": "Với câu hỏi NOT, gạch loại từng đáp án có xuất hiện trong bài để chắc chắn 100%."
+    },
+    "170": {
+      "answer": "B",
+      "explanationVi": "Câu cuối: \"Since the exchange launched in March, foot traffic has risen by 35%\" -> visitor numbers increased by 35% (B).",
+      "evidenceQuote": "Kể từ khi mở góc trao đổi sách cũ vào tháng 3, lượng khách ghé tiệm tăng 35%.",
+      "trapNoteVi": "Từ khóa bán lẻ: \"foot traffic\" = lượng khách đi bộ ghé vào cửa hàng."
+    },
+    "171": {
+      "answer": "C",
+      "explanationVi": "Đoạn 2 liệt kê các hoạt động cộng đồng (góc đọc sách, câu lạc bộ sách, đêm thơ, giờ kể chuyện) và trích lời cô Zhou muốn tạo không gian ấm áp cho khách ghé chiều thứ Bảy. Chèn câu tổng kết \"That community-focused approach...\" vào vị trí [3] khép lại đoạn 2 cực kỳ mượt mà -> chọn C.",
+      "evidenceQuote": "Câu chèn tổng kết kết quả của cách làm lấy cộng đồng làm trọng tâm (\"That community-focused approach...\") -> hợp nhất ở cuối đoạn 2, vị trí [3].",
+      "trapNoteVi": "Chú ý đại từ chỉ định \"That community-focused approach\" luôn phải đứng SAU khi đã liệt kê xong các hoạt động cộng đồng."
+    },
+    "172": {
+      "answer": "B",
+      "explanationVi": "Hana mở đầu: \"Marketing wants to publish our updated pricing page tomorrow morning at 9:00\" -> chọn B.",
+      "evidenceQuote": "Nhóm đang chuẩn bị xuất bản trang bảng giá mới (updated pricing page) lúc 9 giờ sáng mai.",
+      "trapNoteVi": "CRM chỉ là biểu mẫu đăng ký demo được gắn link vào nút bấm."
+    },
+    "173": {
+      "answer": "C",
+      "explanationVi": "Carla báo lỗi: \"The ‘Request a Demo’ button still links to last year’s contact form\" -> outdated contact form (C).",
+      "evidenceQuote": "Nút \"Request a Demo\" trên thẻ gói Enterprise vẫn trỏ về biểu mẫu liên hệ cũ từ năm ngoái.",
+      "trapNoteVi": "Devon đã kiểm tra giao diện di động ổn thỏa (\"everything stacks cleanly\"), loại A."
+    },
+    "174": {
+      "answer": "A",
+      "explanationVi": "Ngay sau khi Carla phát hiện link cũ trên nút bấm, Devon khen \"Good eyes, Carla!\" rồi sửa ngay -> cảm kích vì cô phát hiện lỗi -> chọn A.",
+      "evidenceQuote": "Cụm \"Good eyes!\" / \"Good catch!\" = khen đồng nghiệp tinh mắt phát hiện ra lỗi.",
+      "trapNoteVi": "Câu thành ngữ giao tiếp công sở cực phổ biến: \"Good eyes\" = tinh mắt phát hiện lỗi."
+    },
+    "175": {
+      "answer": "D",
+      "explanationVi": "Dòng cuối Carla nói: \"I’ll paste it in this thread in two minutes so Devon can drop it right under the table\" (\"it\" = the exact wording Legal approved) -> chọn D.",
+      "evidenceQuote": "Carla sẽ dán đoạn chú thích thuế đã được phòng Pháp chế duyệt vào luồng chat sau 2 phút.",
+      "trapNoteVi": "Chú ý phân công việc: Carla gửi nội dung chữ, còn Devon là người chèn xuống dưới bảng."
+    },
+    "176": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 1 mục Salary Range ghi rõ \"$68,000 – $76,000 + annual performance bonus\" -> chọn D.",
+      "evidenceQuote": "Vị trí có lương 68.000–76.000 đô cộng thưởng hiệu suất hằng năm (annual performance bonus).",
+      "trapNoteVi": "Chế độ làm việc là Hybrid (3 ngày lên văn phòng/tuần), không phải 5 ngày (loại A)."
+    },
+    "177": {
+      "answer": "B",
+      "explanationVi": "Đoạn 1 ghi \"Tableau or Power BI experience strongly preferred\"; Đoạn 2 Javier nêu \"built automated Power BI dashboards\" -> chọn B.",
+      "evidenceQuote": "Đối chiếu 2 đoạn: Tin tuyển dụng ưu tiên Tableau hoặc Power BI -> Javier đã xây dựng dashboard tự động bằng Power BI.",
+      "trapNoteVi": "Câu liên kết 2 văn bản điển hình của Double Passage!"
+    },
+    "178": {
+      "answer": "A",
+      "explanationVi": "Đoạn 2 ghi rõ: \"Having recently relocated to Salt Lake City to be closer to family\" -> chọn A.",
+      "evidenceQuote": "Anh vừa chuyển đến Salt Lake City để ở gần gia đình hơn.",
+      "trapNoteVi": "Từ vựng hay gặp: \"relocate\" = chuyển chỗ ở / chuyển trụ sở."
+    },
+    "179": {
+      "answer": "C",
+      "explanationVi": "Đoạn 2: \"built automated Power BI dashboards that cut stockouts by 18% last winter\" -> chọn C.",
+      "evidenceQuote": "Anh giảm được 18% tình trạng hết hàng tồn kho (stockouts) mùa đông năm ngoái.",
+      "trapNoteVi": "35 retail partners là thông tin của công ty tuyển dụng ở Đoạn 1, không phải thành tích của Javier (loại B)."
+    },
+    "180": {
+      "answer": "B",
+      "explanationVi": "Đoạn 1 yêu cầu \"Include job code SC-409 in the subject line\"; tiêu đề Đoạn 2 ghi chính xác \"Application for Supply Chain Analyst — Job Code SC-409\" -> chọn B.",
+      "evidenceQuote": "Đối chiếu 2 đoạn: Tin tuyển dụng yêu cầu ghi mã SC-409 trên tiêu đề email -> Javier đã ghi đúng \"Job Code SC-409\" và nộp ngày 21/7 (trước hạn 25/7).",
+      "trapNoteVi": "Kiểm tra ngày: nộp 21/7 là TRƯỚC hạn 25/7 nên loại A."
+    },
+    "181": {
+      "answer": "C",
+      "explanationVi": "Đoạn 2 ghi rõ \"two-day film showcase\" và \"Aug 22–23\" -> chọn C.",
+      "evidenceQuote": "Sự kiện kéo dài 2 ngày (Aug 22–23, \"two-day film showcase\").",
+      "trapNoteVi": "Đừng nhầm với việc bộ camera livestream chỉ thuê 1 ngày."
+    },
+    "182": {
+      "answer": "D",
+      "explanationVi": "Theo bảng giá Đoạn 1: Projector 2 ngày = $180 + $120 = $300; Wireless Lapel Mic 2 ngày = $65 + $40 = $105. Tổng trước giảm giá = $300 + $105 = $405 -> chọn D.",
+      "evidenceQuote": "Tính đối chiếu 2 đoạn: Máy chiếu 2 ngày ($180 + $120 = $300) + Micro 2 ngày ($65 + $40 = $105) -> tổng gốc = $405.",
+      "trapNoteVi": "Cẩn thận cách tính \"1-Day Rate + Additional Day\" (ngày thứ 2 giá rẻ hơn ngày đầu, KHÔNG nhân đôi giá ngày đầu!)."
+    },
+    "183": {
+      "answer": "B",
+      "explanationVi": "Đoạn 2: \"we also need to record the director Q&A panels, so please add the Livestream Camera Kit\" -> chọn B.",
+      "evidenceQuote": "Để ghi hình các phiên hỏi đáp với đạo diễn (record the director Q&A panels).",
+      "trapNoteVi": "Tìm ngay lý do đứng trước chữ \"so\"."
+    },
+    "184": {
+      "answer": "A",
+      "explanationVi": "Tuan yêu cầu \"for Day 1 only (August 22)\". Tra cột 1-Day Rate của Livestream Camera Kit là $220 -> chọn A.",
+      "evidenceQuote": "Thuê Livestream Camera Kit chỉ 1 ngày (Day 1 only - Aug 22) -> giá 1 ngày trong bảng là $220.",
+      "trapNoteVi": "$150 là giá cho ngày thuê thêm (Additional Day), không phải ngày đầu."
+    },
+    "185": {
+      "answer": "D",
+      "explanationVi": "Tổng sau khi thêm Camera Kit = $625; trừ 10% ưu đãi tổ chức phi lợi nhuận còn $562.50, cao hơn hẳn mức $400 để được miễn phí giao lắp (\"Orders over $400... qualify for complimentary delivery & setup\") -> chọn D.",
+      "evidenceQuote": "Tổng thiết bị mới trước giảm: $405 + $220 = $625; sau giảm 10% phi lợi nhuận còn $562.50 (vẫn lớn hơn $400) -> được miễn phí giao & lắp đặt!",
+      "trapNoteVi": "Câu toán đối chiếu 2 đoạn kinh điển mức 600–700: luôn kiểm tra cả sau khi trừ 10% xem còn trên $400 không!"
+    },
+    "186": {
+      "answer": "B",
+      "explanationVi": "Tài liệu 3 giải thích: \"my company completed an internal Figma training course, so I would like to switch\" -> chọn B.",
+      "evidenceQuote": "Công ty cô vừa tổ chức xong khóa đào tạo Figma nội bộ nên cô không cần học lại workshop W-103 nữa.",
+      "trapNoteVi": "Đọc chéo Tài liệu 2 thấy W-103 đúng là \"Rapid Prototyping in Figma\"."
+    },
+    "187": {
+      "answer": "A",
+      "explanationVi": "Đoạn 3 ghi \"switch my afternoon workshop to the session held in Cedar Hall\"; tra bảng Đoạn 1 phòng Cedar Hall là \"Accessible Color Systems\" -> chọn A.",
+      "evidenceQuote": "Đối chiếu Tài liệu 3 và Tài liệu 1: cô muốn chuyển sang buổi ở \"Cedar Hall\" -> tra bảng là W-101 \"Accessible Color Systems\".",
+      "trapNoteVi": "Liên kết chéo 2 văn bản qua tên phòng (Cedar Hall -> Accessible Color Systems)."
+    },
+    "188": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 1 nêu: \"transfer... until October 10 at no charge\". Email Tài liệu 3 gửi ngày October 8 -> miễn phí ($0) -> chọn D.",
+      "evidenceQuote": "Chuyển miễn phí ($0) vì cô gửi yêu cầu ngày 8/10, trước hạn chót ngày 10/10.",
+      "trapNoteVi": "Luôn kiểm tra ngày gửi email so với hạn chót miễn phí!"
+    },
+    "189": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 2 dòng Dietary Note: \"Gluten-free lunch box requested\" -> chọn C.",
+      "evidenceQuote": "Trong phiếu xác nhận Tài liệu 2 có ghi chú suất ăn trưa không gluten (Gluten-free lunch box).",
+      "trapNoteVi": "Hỏi về gửi xe trả trước là câu hỏi mới cho đồng nghiệp Liam Chen ở Tài liệu 3, không phải lúc cô đăng ký."
+    },
+    "190": {
+      "answer": "A",
+      "explanationVi": "Chú thích Tài liệu 1: \"All workshops run concurrently from 1:30 P.M. to 4:00 P.M.\" (\"concurrently\" = at the same time) -> chọn A.",
+      "evidenceQuote": "Cả 4 hội thảo chiều diễn ra song song cùng khung giờ 1:30–4:00 P.M. (\"run concurrently\").",
+      "trapNoteVi": "Từ vựng ăn điểm B1+: \"concurrently\" = diễn ra đồng thời cùng lúc."
+    },
+    "191": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 1: miễn phí giao cho đơn từ $150 trở lên (\"free delivery on orders of $150 or more\"). Tổng đơn ở Tài liệu 2 là $184 -> phí giao $0 -> chọn D.",
+      "evidenceQuote": "Tổng đơn hàng: $84 + $48 + $52 = $184 (vượt mốc $150) và cách tiệm 2.4 dặm -> được miễn phí giao hàng ($0).",
+      "trapNoteVi": "Kiểm tra phép cộng cả 3 món: 84 + 48 + 52 = 184 > 150."
+    },
+    "192": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 3 nêu đúng 2 nội dung: xử lý ghi chú dị ứng hạt trên khay croissant và hỏi giờ giao sớm lúc 7:45 -> chọn C.",
+      "evidenceQuote": "Anh hỏi cô có muốn đổi bánh sừng bò hạnh nhân (có hạt) lấy bánh bơ/sô-cô-la không, đồng thời hỏi lễ tân tòa nhà có mở lúc 7:45 sáng không.",
+      "trapNoteVi": "Cô Ross không hề đặt khay bagel cá hồi (loại B)."
+    },
+    "193": {
+      "answer": "B",
+      "explanationVi": "Đối chiếu 4 món ở Tài liệu 1 với 3 món đã đặt ở Tài liệu 2 -> chỉ thiếu Savory Bagel Platter -> chọn B.",
+      "evidenceQuote": "Trong đơn hàng Tài liệu 2 không có món Savory Bagel Platter.",
+      "trapNoteVi": "So từng dòng danh sách món cực nhanh và chắc chắn."
+    },
+    "194": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 3: \"swap those almond croissants for extra butter and chocolate ones at no extra cost\" -> chọn A.",
+      "evidenceQuote": "Đổi miễn phí các bánh sừng bò hạnh nhân sang bánh bơ và sô-cô-la để cả khay hoàn toàn không chứa hạt.",
+      "trapNoteVi": "Paraphrase: \"swap X for Y\" = replace X with Y."
+    },
+    "195": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 1 quy định: \"Same-day cancellations incur a 50% fee\" -> ngày giao là 13/6, hủy đúng sáng 13/6 bị tính 50% -> chọn D.",
+      "evidenceQuote": "Hủy trong chính ngày giao hàng (13/6) sẽ chịu phí hủy 50% (half of the order cost).",
+      "trapNoteVi": "Paraphrase: \"50% fee\" = half of the order cost."
+    },
+    "196": {
+      "answer": "B",
+      "explanationVi": "Tài liệu 3: \"I love the new Offline Drafts feature... edited six client notes on the train this morning\" -> chọn B.",
+      "evidenceQuote": "Sofia dùng tính năng Offline Drafts để sửa 6 ghi chú khách hàng trên tàu và tự đồng bộ khi tới văn phòng.",
+      "trapNoteVi": "Tính năng bị lỗi là Smart Invoice Export, còn tính năng dùng mượt là Offline Drafts."
+    },
+    "197": {
+      "answer": "D",
+      "explanationVi": "Kết hợp đủ 3 văn bản: TL1 cảnh báo trình duyệt cũ sẽ hiện \"blank preview window\"; TL2 nói tablet đến 10/11 mới lên Chrome 126; TL3 Sofia dùng \"company-issued tablet\" vào 4/11 -> chọn D.",
+      "evidenceQuote": "Suy luận chéo cả 3 văn bản: Xuất PDF đòi hỏi Chrome 124+ (TL1); máy tính bảng công ty tới thứ Hai 10/11 mới được cập nhật Chrome 126 (TL2); Sofia đang xuất hóa đơn trên máy tính bảng ngày 4/11 (TL3) -> trình duyệt trên tablet chưa tương thích!",
+      "trapNoteVi": "Câu suy luận chéo 3 văn bản kinh điển của phần cuối Part 7!"
+    },
+    "198": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 2 ghi rõ giải pháp tạm thời: \"until then, please export invoices from your desktop computer\" -> chọn A.",
+      "evidenceQuote": "Theo hướng dẫn trong Memo của IT (TL2), từ nay tới 10/11 hãy dùng máy tính để bàn (desktop computer) để xuất hóa đơn.",
+      "trapNoteVi": "Sofia cần gửi khách trước 11 giờ hôm nay nên không thể đợi tới 10/11 (loại B)."
+    },
+    "199": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 2: \"The system will be offline for roughly 30 minutes during the update\" -> chọn C.",
+      "evidenceQuote": "Hệ thống dự kiến ngừng hoạt động khoảng 30 phút (roughly 30 minutes) trong lúc nâng cấp.",
+      "trapNoteVi": "Chú ý mốc 11:00 P.M. là giờ bắt đầu, còn thời lượng là 30 phút."
+    },
+    "200": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 1 mục Two-Step Login: \"Hardware security keys are now supported alongside SMS verification codes\" -> chọn C.",
+      "evidenceQuote": "Tính năng đăng nhập 2 bước nay hỗ trợ thêm khóa bảo mật phần cứng bên cạnh mã SMS.",
+      "trapNoteVi": "Paraphrase: \"alongside\" = in addition to."
+    }
+  }
+}

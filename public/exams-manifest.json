@@ -1,11 +1,11 @@
 {
-  "catalogVersion": "2026.12.26-3",
+  "catalogVersion": "2026.12.26-4",
   "updatedAt": "2026-12-26",
-  "totalExams": 67,
-  "totalMediaFiles": 1178,
+  "totalExams": 69,
+  "totalMediaFiles": 1188,
   "highlights": [
-    "Hoàn tất trọn bộ 4 cấp độ TOEIC độc quyền với WordNest TOEIC 850–990 · Bộ 1 (Xuất sắc C1 · tốc độ nghe +6%, 6 ảnh Part 1, Audio 4 giọng + Transcript từng giây & 200/200 lời giải tĩnh tiếng Việt)",
-    "Phủ đủ 4 bậc lộ trình TOEIC 450–550 → 600–700 → 750–850 → 850–990 (800/800 câu kèm giải thích 0đ API & bộ Ôn trước khi thi)",
-    "Nâng cấp Phòng Thi tự lưu nháp chống mất bài, tối ưu Audio di động & nút Báo lỗi câu hỏi"
+    "Phát hành trọn gói WordNest TOEIC 600–700 · Bộ 2 (200 câu mới hoàn toàn, 6 ảnh Part 1, Audio 4 giọng +0%, Transcript từng giây & 200/200 lời giải tĩnh tiếng Việt)",
+    "Đạt mốc tròn 5 bộ TOEIC độc quyền WordNest (1.000/1.000 câu hỏi + 1.000 lời giải tĩnh 0đ API + 30 ảnh Part 1 + 5 bộ Audio 4 giọng)",
+    "Tối ưu trải nghiệm tập trung 100% TOEIC cho đợt ra mắt đầu tiên (ẩn sạch bộ lọc IELTS rỗng, sẵn sàng mở lại Wave 2)"
   ]
 }

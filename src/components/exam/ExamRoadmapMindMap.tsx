@@ -9,6 +9,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import type { PositionedXMindNode, XMindNodeInput } from '@/lib/xmind-layout';
 import type { ExamAttemptSummary, ExamPaper } from '@/types/exam';
 
@@ -266,20 +267,22 @@ export function ExamRoadmapMindMap({
           >
             TOEIC (300 → 950+)
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTrackView('ielts_academic');
-              setSelectedNodeId(null);
-            }}
-            className="px-3 py-1 rounded-lg font-semibold cursor-pointer transition-colors"
-            style={{
-              backgroundColor: trackView === 'ielts_academic' ? 'var(--accent)' : 'transparent',
-              color: trackView === 'ielts_academic' ? '#fff' : 'var(--text2)',
-            }}
-          >
-            IELTS (4.0 → 7.5+)
-          </button>
+          {SHOW_IELTS_TRACK && (
+            <button
+              type="button"
+              onClick={() => {
+                setTrackView('ielts_academic');
+                setSelectedNodeId(null);
+              }}
+              className="px-3 py-1 rounded-lg font-semibold cursor-pointer transition-colors"
+              style={{
+                backgroundColor: trackView === 'ielts_academic' ? 'var(--accent)' : 'transparent',
+                color: trackView === 'ielts_academic' ? '#fff' : 'var(--text2)',
+              }}
+            >
+              IELTS (4.0 → 7.5+)
+            </button>
+          )}
         </div>
       }
       renderInspector={(node) => {

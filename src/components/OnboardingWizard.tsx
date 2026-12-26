@@ -26,6 +26,7 @@ import {
   type PlacementSkill,
 } from '@/lib/placement-test';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -289,7 +290,7 @@ export function OnboardingWizard({
                   Chọn mục tiêu bạn hướng tới
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {STUDY_GOAL_TRACKS.map((track) => {
+                  {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map((track) => {
                     const active = selectedGoal === track.id;
                     return (
                       <button

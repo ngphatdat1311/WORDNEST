@@ -14,6 +14,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { STUDY_GOAL_TRACKS } from '@/lib/placement-test';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import {
   getCurrentWeekNumber,
   getRoadmapForTrack,
@@ -180,7 +181,7 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
             color: 'var(--text)',
           }}
         >
-          {STUDY_GOAL_TRACKS.map((t) => (
+          {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65' || t.id === studyGoalTrack).map((t) => (
             <option key={t.id} value={t.id}>
               {t.shortTitle} ({t.durationLabel})
             </option>

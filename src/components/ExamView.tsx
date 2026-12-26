@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
@@ -489,32 +490,36 @@ export function ExamView() {
 
         {/* Calm Secondary Skill Actions (Unified neutral outline style — zero color clash) */}
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setActiveSwSkill('speaking')}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border2)',
-              color: 'var(--text)',
-            }}
-          >
-            <Mic className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            Luyện Nói
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSwSkill('writing')}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border2)',
-              color: 'var(--text)',
-            }}
-          >
-            <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            Luyện Viết
-          </button>
+          {SHOW_IELTS_TRACK && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveSwSkill('speaking')}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                <Mic className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Luyện Nói
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSwSkill('writing')}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Luyện Viết
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
@@ -855,38 +860,53 @@ export function ExamView() {
           {/* ═══ SINGLE CALM FILTER BAR (Zero stacked pill clutter) ═══ */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Track Segmented Control */}
-              <div
-                className="inline-flex items-center p-0.5 rounded-xl border"
-                style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
-                role="group"
-                aria-label="Loại chứng chỉ"
-              >
-                {(
-                  [
-                    { id: 'all', label: 'Tất cả' },
-                    { id: 'toeic_lr', label: 'TOEIC' },
-                    { id: 'ielts_academic', label: 'IELTS' },
-                  ] as const
-                ).map((tab) => {
-                  const active = trackFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setTrackFilter(tab.id)}
-                      className="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer"
-                      style={{
-                        backgroundColor: active ? 'var(--card)' : 'transparent',
-                        color: active ? 'var(--text)' : 'var(--text2)',
-                        boxShadow: active ? 'var(--shadow-sm)' : 'none',
-                      }}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Track Segmented Control (TOEIC-first in Wave 1; IELTS unlocks when SHOW_IELTS_TRACK=true) */}
+              {SHOW_IELTS_TRACK ? (
+                <div
+                  className="inline-flex items-center p-0.5 rounded-xl border"
+                  style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+                  role="group"
+                  aria-label="Loại chứng chỉ"
+                >
+                  {(
+                    [
+                      { id: 'all', label: 'Tất cả' },
+                      { id: 'toeic_lr', label: 'TOEIC' },
+                      { id: 'ielts_academic', label: 'IELTS' },
+                    ] as const
+                  ).map((tab) => {
+                    const active = trackFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setTrackFilter(tab.id)}
+                        className="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--card)' : 'transparent',
+                          color: active ? 'var(--text)' : 'var(--text2)',
+                          boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div
+                  data-testid="toeic-only-track-badge"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>TOEIC Listening & Reading</span>
+                </div>
+              )}
 
               {/* Clean Level Select (replaces noisy amber filter row) */}
               {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && (

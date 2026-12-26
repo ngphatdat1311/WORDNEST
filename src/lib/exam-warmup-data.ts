@@ -1367,6 +1367,318 @@ export const TOEIC_850_T1_RC_WARMUP: ExamWarmupBundle = {
   ],
 };
 
+export const TOEIC_600_T2_LC_WARMUP: ExamWarmupBundle = {
+  topicTags: ['office_hr', 'dining_food', 'travel_hotel', 'finance_shopping', 'construction_tech'],
+  grammarTags: ['tenses', 'prepositions_conj'],
+  vocabHighlights: [
+    {
+      word: 'mounted',
+      phonetic: '/ˈmaʊntɪd/',
+      meaning: 'được gắn / treo cố định lên tường hoặc giá đỡ (Part 1 tranh không người)',
+      example: 'Various hand tools are mounted neatly along the wall.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'reimbursement',
+      phonetic: '/ˌriːɪmˈbɜːrsmənt/',
+      meaning: 'khoản hoàn trả chi phí công tác / chi tiêu đã ứng trước',
+      example: 'Leave the signed reimbursement forms in the tray by Payroll.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'sign off on',
+      phonetic: '/saɪn ɒf ɒn/',
+      meaning: 'ký duyệt / phê duyệt chính thức một kế hoạch hay quy định',
+      example: 'Human Resources signed off on the new remote-work guidelines yesterday.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'itemized addendum',
+      phonetic: '/ˈaɪtəmaɪzd əˈdendəm/',
+      meaning: 'phụ lục kê chi tiết từng hạng mục phát sinh trên hóa đơn',
+      example: 'I will ask Harbor Printing to email an itemized addendum this afternoon.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'at no charge',
+      phonetic: '/æt noʊ tʃɑːrdʒ/',
+      meaning: 'hoàn toàn miễn phí (= complimentary / free of charge)',
+      example: 'I can also replace the nose pads on your glasses at no charge.',
+      type: 'phrase',
+      level: 'easy',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'foot traffic',
+      phonetic: '/fʊt ˈtræfɪk/',
+      meaning: 'lượng khách đi bộ qua lại trước cửa hàng hoặc ga tàu',
+      example: 'Foot traffic near the subway exit peaks around six-forty-five.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'dining_food',
+    },
+    {
+      word: 'trickle back',
+      phonetic: '/ˈtrɪkəl bæk/',
+      meaning: 'quay trở lại lác đác từng người một (sau giờ nghỉ trưa)',
+      example: 'Attendees were still trickling back from the dining hall after lunch.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'repave',
+      phonetic: '/ˌriːˈpeɪv/',
+      meaning: 'lát lại / trải nhựa lại mặt đường hoặc bãi đỗ xe',
+      example: 'Our main parking lot on Pine Street is closed this week for repaving.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'validation',
+      phonetic: '/ˌvælɪˈdeɪʃən/',
+      meaning: 'việc đóng dấu xác nhận vé gửi xe để được miễn/giảm phí',
+      example: 'Just bring your parking ticket to our front desk for validation.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'flat-rate',
+      phonetic: '/ˌflæt ˈreɪt/',
+      meaning: 'mức giá cố định trọn gói (không tính thêm phí theo giờ)',
+      example: 'Every repair starts with an upfront flat-rate estimate.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'proximity',
+      phonetic: '/prɒkˈsɪməti/',
+      meaning: 'sự gần kề về khoảng cách địa lý (= nearness)',
+      example: 'Portland was chosen for its proximity to major shipping ports.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'roll off the line',
+      phonetic: '/roʊl ɒf ðə laɪn/',
+      meaning: 'xuất xưởng từ dây chuyền sản xuất công nghiệp',
+      example: 'The first batch of automated carts will roll off the line next August.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'refillable',
+      phonetic: '/ˌriːˈfɪləbəl/',
+      meaning: 'có thể chiết nạp lại nhiều lần (bao bì bền vững)',
+      example: 'The client loved our refillable glass serum bottle prototype.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'kiln firing',
+      phonetic: '/kɪln ˈfaɪərɪŋ/',
+      meaning: 'công đoạn nung sản phẩm gốm trong lò chuyên dụng',
+      example: 'All Saturday pottery workshops include clay, tools, and kiln firing.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'dining_food',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-600-t2-p1-static',
+      title: 'Part 1 Tranh không người: Phân biệt "are mounted" vs "are being stacked"',
+      pattern: 'Trạng thái tĩnh: S + be + V3/ed (mounted, arranged, lined up) · Đang thao tác: S + be being V3 (CHỈ đúng khi có người)',
+      trapVi: 'Trong Bộ 2 có 3 tranh không có người (Xưởng dụng cụ, Kho pallet nước, Tủ mát siêu thị) — thấy "is sharpening / are being stacked" là loại ngay!',
+      example: 'Rows of wrapped pallets are arranged across the warehouse floor.',
+    },
+    {
+      id: 'toeic-600-t2-p2-homophone',
+      title: 'Part 2 Bẫy từ đa nghĩa & Câu trả lời gián tiếp',
+      pattern: 'book (đặt chỗ vs quyển sách) · cover (trực thay ca vs bìa sách) · chair (ghế vs chủ tọa) · fall (mùa thu vs té ngã)',
+      trapVi: 'Nghe thấy đáp án lặp lại đúng 1 từ trong câu hỏi theo nghĩa khác thường là bẫy; hãy chọn câu trả lời gián tiếp như "Let me check..." hoặc "Ask Devon".',
+      example: 'Q: Can anyone cover the reception desk? -> A: Ask Devon—he doesn’t have meetings until two.',
+    },
+    {
+      id: 'toeic-600-t2-p34-graphic',
+      title: 'Part 3–4 Biểu đồ & Sơ đồ: Ghép 2 điều kiện trong bài nghe',
+      pattern: 'Đọc tiêu đề bảng trước khi audio phát -> Tai nghe điều kiện lọc (giá trần, tính năng, giờ chạy) -> Mắt dò ra mã/dòng tương ứng',
+      trapVi: 'Người nói thường KHÔNG đọc thẳng tên mã (Booth B1, Bus 102, Glazing Lab) mà mô tả đặc điểm ("both power and water", "under $25 with hot food").',
+      example: 'Budget cap $25/person + hot food -> Executive Buffet ($24).',
+    },
+  ],
+};
+
+export const TOEIC_600_T2_RC_WARMUP: ExamWarmupBundle = {
+  topicTags: ['office_hr', 'finance_shopping', 'travel_hotel', 'construction_tech', 'dining_food'],
+  grammarTags: ['tenses', 'word_form', 'prepositions_conj', 'relative_clauses', 'conditionals_passive'],
+  vocabHighlights: [
+    {
+      word: 'exceed',
+      phonetic: '/ɪkˈsiːd/',
+      meaning: 'vượt quá (chỉ tiêu doanh số, hạn mức chi phí)',
+      example: 'The regional team exceeded its quarterly sales target by twelve percent.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'eligible',
+      phonetic: '/ˈelɪdʒəbəl/',
+      meaning: 'đủ điều kiện, đủ tiêu chuẩn hưởng quyền lợi (+ for)',
+      example: 'Employees enrolled in the wellness program are eligible for a $50 reimbursement.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'overwhelmingly',
+      phonetic: '/ˌoʊvərˈwelmɪŋli/',
+      meaning: 'một cách áp đảo, cực kỳ rõ rệt (hay đi với positive / unanimous)',
+      example: 'Customer feedback on the redesigned page has been overwhelmingly positive.',
+      type: 'adv',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'adjacent',
+      phonetic: '/əˈdʒeɪsənt/',
+      meaning: 'liền kề, ngay kế bên (+ to)',
+      example: 'Visitors are asked to use the adjacent staircase near the lobby.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'prior to',
+      phonetic: '/ˈpraɪər tuː/',
+      meaning: 'trước khi (giới từ trang trọng = before, luôn cộng Danh từ / V-ing)',
+      example: 'Quarterly revenue figures should be verified thoroughly prior to publication.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'resolve',
+      phonetic: '/rɪˈzɒlv/',
+      meaning: 'giải quyết triệt để (sự cố kỹ thuật, khiếu nại khách hàng)',
+      example: 'The technical team managed to resolve the printer issue before the briefing.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'priority',
+      phonetic: '/praɪˈɒrəti/',
+      meaning: 'sự ưu tiên hàng đầu (our top priority)',
+      example: 'As a Gold Tier member, your comfort is always our top priority.',
+      type: 'noun',
+      level: 'easy',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'authorize',
+      phonetic: '/ˈɔːθəraɪz/',
+      meaning: 'ủy quyền, cấp phép chính thức (phụ tùng/lõi lọc chính hãng)',
+      example: 'Using replacement filters not authorized by AeroClean may void the warranty.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'swing by',
+      phonetic: '/swɪŋ baɪ/',
+      meaning: 'ghé qua nhanh trên đường đi (= stop by)',
+      example: 'I will swing by Hall C myself on my way in with the coffee.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'deactivate',
+      phonetic: '/diːˈæktɪveɪt/',
+      meaning: 'vô hiệu hóa, ngừng kích hoạt (thẻ từ, tài khoản cũ)',
+      example: 'Existing plastic keycards will be deactivated after August 1.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'roll over',
+      phonetic: '/roʊl ˈoʊvər/',
+      meaning: 'chuyển tiếp / cộng dồn số dư chưa dùng sang tháng sau',
+      example: 'Unused conference room booking credits do not roll over to the next month.',
+      type: 'phrase',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'stockout',
+      phonetic: '/ˈstɒkaʊt/',
+      meaning: 'tình trạng cháy hàng / hết sạch hàng trong kho',
+      example: 'His automated Power BI dashboards cut winter stockouts by 18%.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'concurrently',
+      phonetic: '/kənˈkʌrəntli/',
+      meaning: 'đồng thời, diễn ra cùng một khung giờ (= at the same time)',
+      example: 'All four afternoon workshops run concurrently from 1:30 to 4:00 P.M.',
+      type: 'adv',
+      level: 'hard',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'incur',
+      phonetic: '/ɪnˈkɜːr/',
+      meaning: 'phải gánh chịu (phí hủy đơn, khoản phạt chậm trễ)',
+      example: 'Same-day catering cancellations incur a 50% fee.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-600-t2-p5-conj-prep',
+      title: 'Part 5 Tách nhanh Giới từ vs Liên từ trong 3 giây',
+      pattern: 'Sau chỗ trống là Cụm Danh từ -> Despite / Prior to / Within · Sau chỗ trống là S + V -> As soon as / Until / Although',
+      trapVi: 'Bộ 2 có tới 5 câu bẫy giới từ/liên từ (Q102, Q109, Q119, Q124, Q130). Chỉ cần nhìn sau chỗ trống có động từ chia thì hay không là loại ngay 3 đáp án!',
+      example: 'Prior to publication (N) vs As soon as she returns (S + V).',
+    },
+    {
+      id: 'toeic-600-t2-p5-verb-agreement',
+      title: 'Part 5 Hòa hợp Chủ ngữ & Rút gọn Bị động',
+      pattern: 'Neither S1 nor S2 + V (theo S2) · N (vật) + V3/ed (rút gọn bị động) + V chính',
+      trapVi: 'Với "Neither the director nor the supervisors ___ informed", chia số nhiều "were" theo "supervisors" (gần động từ nhất)!',
+      example: 'Any software updates installed overnight will automatically restart computers.',
+    },
+    {
+      id: 'toeic-600-t2-p7-crossdoc',
+      title: 'Part 7 Đôi & Ba: Tính giá Ngày thêm & Kiểm tra Điều kiện Miễn phí Giao',
+      pattern: 'Tổng 2 ngày = 1-Day Rate + Additional Day · Kiểm tra tổng SAU giảm giá % có còn vượt ngưỡng miễn ship ($150 / $400) không',
+      trapVi: 'Đừng nhân đôi giá ngày đầu khi thuê 2 ngày (Additional Day luôn rẻ hơn), và luôn kiểm tra ngày gửi email so với hạn chót chuyển lớp miễn phí!',
+      example: 'AV Rental: ($405 + $220) × 90% = $562.50 > $400 -> vẫn được miễn phí giao lắp.',
+    },
+  ],
+};
+
 export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
   const curated =
     exam.id === 'toeic-ai-450-t1-lc'
@@ -1377,19 +1689,23 @@ export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
           ? TOEIC_600_T1_LC_WARMUP
           : exam.id === 'toeic-ai-600-t1-rc'
             ? TOEIC_600_T1_RC_WARMUP
-            : exam.id === 'toeic-ai-750-t1-lc'
-              ? TOEIC_750_T1_LC_WARMUP
-              : exam.id === 'toeic-ai-750-t1-rc'
-                ? TOEIC_750_T1_RC_WARMUP
-                : exam.id === 'toeic-ai-850-t1-lc'
-                  ? TOEIC_850_T1_LC_WARMUP
-                  : exam.id === 'toeic-ai-850-t1-rc'
-                    ? TOEIC_850_T1_RC_WARMUP
-                    : exam.track === 'ielts_academic'
-                      ? IELTS_FALLBACK_WARMUP
-                      : exam.skill === 'listening'
-                        ? TOEIC_450_T1_LC_WARMUP
-                        : TOEIC_450_T1_RC_WARMUP;
+            : exam.id === 'toeic-ai-600-t2-lc'
+              ? TOEIC_600_T2_LC_WARMUP
+              : exam.id === 'toeic-ai-600-t2-rc'
+                ? TOEIC_600_T2_RC_WARMUP
+                : exam.id === 'toeic-ai-750-t1-lc'
+                  ? TOEIC_750_T1_LC_WARMUP
+                  : exam.id === 'toeic-ai-750-t1-rc'
+                    ? TOEIC_750_T1_RC_WARMUP
+                    : exam.id === 'toeic-ai-850-t1-lc'
+                      ? TOEIC_850_T1_LC_WARMUP
+                      : exam.id === 'toeic-ai-850-t1-rc'
+                        ? TOEIC_850_T1_RC_WARMUP
+                        : exam.track === 'ielts_academic'
+                          ? IELTS_FALLBACK_WARMUP
+                          : exam.skill === 'listening'
+                            ? TOEIC_450_T1_LC_WARMUP
+                            : TOEIC_450_T1_RC_WARMUP;
 
   return {
     topicTags:
