@@ -6,6 +6,8 @@ import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   onGoHome?: () => void;
+  onReset?: () => void;
+  inlineModal?: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -32,6 +34,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   handleReset = () => {
     this.setState({ hasError: false, errorMessage: '' });
+    this.props.onReset?.();
   };
 
   render() {
@@ -39,8 +42,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       return this.props.children;
     }
 
-    return (
-      <div className="max-w-xl mx-auto my-8 bg-warm-card rounded-3xl p-8 text-center space-y-4">
+    const content = (
+      <div className="max-w-xl mx-auto my-8 bg-warm-card rounded-3xl p-8 text-center space-y-4 shadow-lg border" style={{ borderColor: 'var(--border)' }}>
         <div
           className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
           style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
@@ -72,7 +75,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Thử lại
+            {this.props.inlineModal ? 'Đóng & Thử lại' : 'Thử lại'}
           </button>
           <button
             type="button"
@@ -107,5 +110,19 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         </div>
       </div>
     );
+
+    if (this.props.inlineModal) {
+      return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+        >
+          {content}
+        </div>
+      );
+    }
+
+    return content;
   }
 }

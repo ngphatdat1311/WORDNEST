@@ -15,6 +15,7 @@ import {
 import { isSrsDue } from '@/lib/srs';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
+import { ErrorBoundary } from './ErrorBoundary';
 import { VocabDeckLibrary } from './VocabDeckLibrary';
 
 function SubViewLoading() {
@@ -299,21 +300,29 @@ export function VocabHubView() {
         </div>
       )}
 
-      {/* ═══ ACTIVE SUB-VIEW CONTENT ═══ */}
+      {/* ═══ ACTIVE SUB-VIEW CONTENT (Per-sub-tab ErrorBoundary auto-resets on tab switch) ═══ */}
       <div>
-        {currentSection === 'review' && <FlashcardView />}
-        {currentSection === 'decks' && (
-          <VocabDeckLibrary onStartReview={() => selectSection('review')} />
-        )}
-        {currentSection === 'wordlist' && <WordlistView />}
-        {currentSection === 'practice' && (
-          <>
-            {effectivePracticeMode === 'quiz' && <QuizView />}
-            {effectivePracticeMode === 'spelling' && <SpellingView />}
-            {effectivePracticeMode === 'game' && <VocabArcadeView />}
-          </>
-        )}
-        {currentSection === 'add' && <AddWordView />}
+        <ErrorBoundary
+          key={currentSection === 'decks' ? 'vocab-decks' : `vocab-${activeTab}`}
+          onGoHome={() => {
+            setDecksOpen(false);
+            setActiveTab('home');
+          }}
+        >
+          {currentSection === 'review' && <FlashcardView />}
+          {currentSection === 'decks' && (
+            <VocabDeckLibrary onStartReview={() => selectSection('review')} />
+          )}
+          {currentSection === 'wordlist' && <WordlistView />}
+          {currentSection === 'practice' && (
+            <>
+              {effectivePracticeMode === 'quiz' && <QuizView />}
+              {effectivePracticeMode === 'spelling' && <SpellingView />}
+              {effectivePracticeMode === 'game' && <VocabArcadeView />}
+            </>
+          )}
+          {currentSection === 'add' && <AddWordView />}
+        </ErrorBoundary>
       </div>
     </div>
   );

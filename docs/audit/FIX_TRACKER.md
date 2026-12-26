@@ -9,13 +9,13 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (13 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (14 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
-| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `3 / 5` |
+| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `4 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
@@ -156,7 +156,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm tra React re-render không phá `React.memo`.
 
 ### Đợt Fix 14/30 — Tách `AdminPortalShell.tsx` (3.504 L), `AdminCommercialCockpit.tsx` (1.103 L), `AppShell.tsx` (1.883 L) & `LoginGate.tsx` (1.407 L)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `340/340` tests PASS — `AdminPortalShell` 3.500→1.078L, `AdminCommercialCockpit` 1.106→283L, `LoginGate` 1.408→451L, `AppShell` 1.871→619L + `<ErrorBoundary>` toàn diện)*
 - **Mã lỗi đóng:** `T1-03` (Admin/AppShell/LoginGate), `T3-07`
 - **File dự kiến sửa:** Chia `AdminPortalShell` & `AdminCommercialCockpit` thành các tab lazy-loaded (`next/dynamic`) theo domain (Overview, Revenue/Orders, Coupons/Club, Feedback, Waitlist, Users, AI Keys, System Health); tách `LoginGate` thành sub-forms (Login, RegisterOtp, ForgotOtp, TwoFactor); tách sync/shortcut/extension effects khỏi `AppShell.tsx` và bọc `<ErrorBoundary>` cho cả `AdminPortalShell`, `LoginGate` & cụm modals.
 - **Tiêu chí Verify:** `tsc + lint + npm test`.
