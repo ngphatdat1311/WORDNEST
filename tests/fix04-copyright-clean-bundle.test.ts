@@ -160,7 +160,7 @@ test('Fix 04 (T1-02/T4-03): ExamView & ai-generated-exams have 0 static imports 
 test('Fix 04 (T4-04/T10-02): Next.js 16 src/proxy.ts blocks all third-party static exam assets with 404 and allows WordNest exclusive assets', async () => {
   const allowedFromDisk = collectCommercialAllowedRelativePaths();
   const allowedStaticSet = getExclusiveWordNestAssetSet();
-  assert.equal(allowedFromDisk.size, 65);
+  assert.equal(allowedFromDisk.size, 55);
   for (const rel of allowedFromDisk) {
     assert.equal(isWordNestExclusiveAssetPath(rel), true, `Exclusive path should be allowed: ${rel}`);
     assert.equal(allowedStaticSet.has(rel), true, `Exclusive path should exist in static set: ${rel}`);
@@ -248,7 +248,7 @@ test('Fix 04 (T4-04/T7-07): /api/drive-media, /api/exam-pack-asset, /api/exam-up
       assert.equal(blockedEts.status, 404);
 
       const allowedExclusive = await examPackAssetRoute.GET(
-        new NextRequest('http://localhost:3000/api/exam-pack-asset?path=exams-latex/toeic-ai-450-t1-lc.tex')
+        new NextRequest('http://localhost:3000/api/exam-pack-asset?path=exam-covers/toeic-ai-450-t1.jpg')
       );
       assert.equal(allowedExclusive.status, 200);
 
@@ -341,6 +341,11 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
     fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex'), 'exclusive');
     fs.writeFileSync(path.join(pubDir, 'exam-covers', 'toeic-ai-450-t1.jpg'), 'exclusive');
     fs.writeFileSync(path.join(pubDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json'), '{}');
+    fs.mkdirSync(path.join(standaloneDir, 'src', 'server-data', 'exam-explanations'), { recursive: true });
+    fs.writeFileSync(
+      path.join(standaloneDir, 'src', 'server-data', 'exam-explanations', 'toeic-ai-450-t1-rc.json'),
+      '{"examId":"toeic-ai-450-t1-rc","count":100,"questions":{}}'
+    );
     fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ets-2024-lc.tex'), 'third-party');
     fs.writeFileSync(path.join(pubDir, 'exams', 'ielts-academic-sample-1.pdf'), 'third-party');
 
@@ -350,7 +355,7 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
 
     const manifest = writeCommercialManifestInDir(pubDir);
     assert.equal(manifest.totalExams, 10);
-    assert.equal(manifest.totalMediaFiles, 65);
+    assert.equal(manifest.totalMediaFiles, 55);
 
     const afterPackMod = requireCjs(path.join(REPO_ROOT, 'scripts/after-pack.cjs')) as {
       default: (ctx: unknown) => Promise<void>;

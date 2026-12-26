@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { getExclusiveWordNestAssetSet } from '@/lib/ai-generated-exams';
+import { AI_GENERATED_EXAM_SPECS, getExclusiveWordNestAssetSet } from '@/lib/ai-generated-exams';
+import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   getRemoteReleaseAssetUrl,
   resolveOtaLocalFilePath,
@@ -11,11 +12,39 @@ import {
   isExternalCopyrightedExamsEnabled,
   isWordNestExclusiveAssetPath,
 } from '@/lib/feature-flags';
+import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 const EXCLUSIVE_WORDNEST_ASSETS = getExclusiveWordNestAssetSet();
+const KNOWN_EXCLUSIVE_EXAM_IDS = AI_GENERATED_EXAM_SPECS.map((s) => s.id).sort(
+  (a, b) => b.length - a.length
+);
+
+function extractExamIdFromAssetRelPath(safeRel: string): string | null {
+  const slashIdx = safeRel.indexOf('/');
+  if (slashIdx <= 0) return null;
+  const dir = safeRel.slice(0, slashIdx);
+  const baseName = path.basename(safeRel, path.extname(safeRel));
+  if (!baseName) return null;
+
+  if (dir === 'exams-latex' || dir === 'exam-audio' || dir === 'exams-transcripts') {
+    return baseName;
+  }
+
+  if (dir === 'exam-images') {
+    for (const id of KNOWN_EXCLUSIVE_EXAM_IDS) {
+      if (baseName === id || baseName.startsWith(`${id}-`)) {
+        return id;
+      }
+    }
+    const stripped = baseName.replace(/-q\d+$/i, '');
+    return stripped || baseName;
+  }
+
+  return baseName;
+}
 
 function getMimeType(relPath: string): string {
   const ext = path.extname(relPath).toLowerCase();
@@ -29,10 +58,16 @@ function getMimeType(relPath: string): string {
   return 'application/octet-stream';
 }
 
-function serveLocalFileWithRange(req: NextRequest, filePath: string, relPath: string): NextResponse {
+function serveLocalFileWithRange(
+  req: NextRequest,
+  filePath: string,
+  relPath: string,
+  isPublicAsset: boolean
+): NextResponse {
   const stat = fs.statSync(/*turbopackIgnore: true*/ filePath);
   const total = stat.size;
   const contentType = getMimeType(relPath);
+  const cacheControl = isPublicAsset ? 'public, max-age=3600' : 'private, max-age=300';
 
   // Rewrite embedded \includegraphics{/exam-images/...} in OTA .tex to /api/exam-pack-asset when not in public/
   if (relPath.endsWith('.tex')) {
@@ -48,7 +83,7 @@ function serveLocalFileWithRange(req: NextRequest, filePath: string, relPath: st
       status: 200,
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=300',
+        'Cache-Control': isPublicAsset ? 'public, max-age=300' : 'private, no-store, max-age=0',
       },
     });
   }
@@ -74,7 +109,7 @@ function serveLocalFileWithRange(req: NextRequest, filePath: string, relPath: st
           'Content-Length': String(chunkLen),
           'Content-Range': `bytes ${start}-${end}/${total}`,
           'Accept-Ranges': 'bytes',
-          'Cache-Control': 'public, max-age=3600',
+          'Cache-Control': cacheControl,
         },
       });
     }
@@ -87,7 +122,7 @@ function serveLocalFileWithRange(req: NextRequest, filePath: string, relPath: st
       'Content-Type': contentType,
       'Content-Length': String(total),
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': cacheControl,
     },
   });
 }
@@ -99,6 +134,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid asset path' }, { status: 400 });
   }
 
+  // Explanation banks are server-only and served exclusively via `/api/exam-explanations`
+  if (safeRel.startsWith('exam-explanations/')) {
+    return NextResponse.json({ error: 'Asset not found' }, { status: 404 });
+  }
+
   if (
     !isExternalCopyrightedExamsEnabled() &&
     !EXCLUSIVE_WORDNEST_ASSETS.has(safeRel) &&
@@ -107,17 +147,41 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Asset not found' }, { status: 404 });
   }
 
+  // Library cover images (`exam-covers/*`) remain public for catalog cards;
+  // all actual exam assets require authentication and plan entitlement check.
+  const isPublicCover = safeRel.startsWith('exam-covers/');
+  if (!isPublicCover) {
+    const auth = await requireAuthenticatedUser(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
+    const examId = extractExamIdFromAssetRelPath(safeRel);
+    if (examId) {
+      const tier = resolveEffectivePlanTier(auth.user);
+      const access = canAccessExam(tier, examId);
+      if (!access.allowed) {
+        return NextResponse.json(
+          {
+            error: access.reasonVi || 'Bộ đề này yêu cầu gói Tự Học trở lên.',
+            requiredTier: access.requiredTier || 'self_study',
+            upgradeUrl: '/bang-gia',
+          },
+          { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+    }
+  }
+
   // 1. Prefer locally synced OTA file
   const otaFile = resolveOtaLocalFilePath(safeRel);
   if (otaFile && fs.existsSync(/*turbopackIgnore: true*/ otaFile)) {
-    return serveLocalFileWithRange(req, otaFile, safeRel);
+    return serveLocalFileWithRange(req, otaFile, safeRel, isPublicCover);
   }
 
   // 2. Fallback to bundled public/ file
   const publicRoot = path.resolve(process.cwd(), 'public');
   const publicFile = path.resolve(publicRoot, safeRel);
   if (publicFile.startsWith(publicRoot + path.sep) && fs.existsSync(/*turbopackIgnore: true*/ publicFile)) {
-    return serveLocalFileWithRange(req, publicFile, safeRel);
+    return serveLocalFileWithRange(req, publicFile, safeRel, isPublicCover);
   }
 
   // 3. Stream on-demand from public GitHub Release exam-catalog-latest (ideal for 14MB MP3s)
@@ -146,7 +210,10 @@ export async function GET(req: NextRequest) {
     const respHeaders = new Headers();
     respHeaders.set('Content-Type', upstream.headers.get('content-type') || getMimeType(safeRel));
     respHeaders.set('Accept-Ranges', 'bytes');
-    respHeaders.set('Cache-Control', 'public, max-age=3600');
+    respHeaders.set(
+      'Cache-Control',
+      isPublicCover ? 'public, max-age=3600' : 'private, max-age=300'
+    );
     for (const h of ['content-length', 'content-range']) {
       const val = upstream.headers.get(h);
       if (val) respHeaders.set(h, val);

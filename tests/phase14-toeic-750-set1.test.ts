@@ -85,7 +85,7 @@ test('Phase 14: Full 200/200 static Vietnamese explanations match official keys 
 
   let total = 0;
   for (const { id, start, end } of specs) {
-    const filePath = path.join(ROOT, 'public', 'exam-explanations', `${id}.json`);
+    const filePath = path.join(ROOT, 'src', 'server-data', 'exam-explanations', `${id}.json`);
     assert.ok(fs.existsSync(filePath), `Missing ${filePath}`);
     const json = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
       examId: string;

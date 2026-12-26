@@ -42,6 +42,7 @@ import {
 import { getLocalAudioBlob } from '@/lib/storage-adapter';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
+import { canAddCustomLesson } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
 import { AudioUploadModal } from './dictation/AudioUploadModal';
@@ -71,6 +72,7 @@ export function DictationView() {
   const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
   const showToast = useWordNestStore((s) => s.showToast);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
 
   const [urlInput, setUrlInput] = useState('');
   const [loadingVideo, setLoadingVideo] = useState(false);
@@ -275,6 +277,19 @@ export function DictationView() {
       return;
     }
 
+    const isReplacingExistingCustom = Boolean(existing?.isCustom);
+    if (!isReplacingExistingCustom) {
+      const lessonGate = canAddCustomLesson(activePlanTier, customLessons.length);
+      if (!lessonGate.allowed) {
+        showToast(
+          lessonGate.reasonVi ||
+            'Gói Trải Nghiệm tạo tối đa 5 bài Nghe video YouTube. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!',
+          'error'
+        );
+        return;
+      }
+    }
+
     ytFetchAbortRef.current?.abort();
     const controller = new AbortController();
     ytFetchAbortRef.current = controller;
@@ -372,7 +387,8 @@ export function DictationView() {
         addedAt: new Date().toISOString(),
       };
 
-      addCustomLesson(newLesson);
+      const added = addCustomLesson(newLesson);
+      if (!added) return;
       openDictationLesson(newLesson.id);
       setUrlInput('');
 
@@ -487,7 +503,18 @@ export function DictationView() {
 
         <button
           type="button"
-          onClick={() => setShowAudioModal(true)}
+          onClick={() => {
+            const lessonGate = canAddCustomLesson(activePlanTier, customLessons.length);
+            if (!lessonGate.allowed) {
+              showToast(
+                lessonGate.reasonVi ||
+                  'Gói Trải Nghiệm tạo tối đa 5 bài Nghe cá nhân. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!',
+                'error'
+              );
+              return;
+            }
+            setShowAudioModal(true);
+          }}
           className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           style={{
             backgroundColor: 'var(--card)',
@@ -1031,9 +1058,13 @@ export function DictationView() {
         <AudioUploadModal
           onClose={() => setShowAudioModal(false)}
           onCreated={(audioLesson, liveAudioUrl) => {
+            const added = addCustomLesson(audioLesson);
+            if (!added) {
+              setShowAudioModal(false);
+              return;
+            }
             audioUrlMapRef.current[audioLesson.id] = liveAudioUrl;
             setAudioUrlMap((prev) => ({ ...prev, [audioLesson.id]: liveAudioUrl }));
-            addCustomLesson(audioLesson);
             setShowAudioModal(false);
             openDictationLesson(audioLesson.id);
             showToast(`Đã nạp Audio (${audioLesson.segments.length} câu)!`, 'success');

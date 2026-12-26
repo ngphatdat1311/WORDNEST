@@ -68,6 +68,14 @@ exports.default = async function afterPack(context) {
     dereference: true,
   });
 
+  // Ensure server-only exam explanations exist inside packaged standalone runtime
+  const srcServerExplanations = path.join(projectDir, 'src', 'server-data', 'exam-explanations');
+  const dstServerExplanations = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
+  if (fs.existsSync(srcServerExplanations) && !fs.existsSync(dstServerExplanations)) {
+    fs.mkdirSync(path.dirname(dstServerExplanations), { recursive: true });
+    fs.cpSync(srcServerExplanations, dstServerExplanations, { recursive: true, force: true });
+  }
+
   // Hard verification gate so CI can NEVER publish an unbootable or copyright-leaking installer
   const standalonePublicDir = path.join(standaloneDir, 'public');
   const nextPkg = path.join(dstNodeModules, 'next', 'package.json');
@@ -78,6 +86,7 @@ exports.default = async function afterPack(context) {
   const exclusiveSampleTex = path.join(standalonePublicDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex');
   const exclusiveCover = path.join(standalonePublicDir, 'exam-covers', 'toeic-ai-450-t1.jpg');
   const exclusiveTranscript = path.join(standalonePublicDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json');
+  const serverExplanationSample = path.join(dstServerExplanations, 'toeic-ai-450-t1-rc.json');
   const examsManifest = path.join(standalonePublicDir, 'exams-manifest.json');
   const examsLatexDir = path.join(standalonePublicDir, 'exams-latex');
   const examImagesDir = path.join(standalonePublicDir, 'exam-images');
@@ -93,6 +102,7 @@ exports.default = async function afterPack(context) {
     exclusiveSampleTex,
     exclusiveCover,
     exclusiveTranscript,
+    serverExplanationSample,
     examsManifest,
     examsLatexDir,
     examImagesDir,
@@ -105,7 +115,7 @@ exports.default = async function afterPack(context) {
     }
   }
 
-  // Assert 0 third-party copyrighted files exist in packaged standalone/public
+  // Assert 0 third-party copyrighted files or public exam-explanations exist in packaged standalone/public
   if (process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS !== '1') {
     const leaked = [];
     for (const sub of MANAGED_EXAM_DIRS) {
@@ -113,7 +123,7 @@ exports.default = async function afterPack(context) {
       if (!fs.existsSync(fullSub)) continue;
       for (const entry of fs.readdirSync(fullSub)) {
         const rel = `${sub}/${entry}`;
-        if (sub === 'exams') {
+        if (sub === 'exams' || sub === 'exam-explanations') {
           leaked.push(rel);
           continue;
         }

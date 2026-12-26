@@ -39,8 +39,8 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   assert.deepEqual(errors, []);
 
   const allowed = collectCommercialAllowedRelativePaths();
-  // 10 .tex + 10 explanations + 5 covers + 5 mp3 + 5 transcripts + 30 Part 1 photos = 65 exclusive files
-  assert.equal(allowed.size, 65);
+  // 10 .tex + 5 covers + 5 mp3 + 5 transcripts + 30 Part 1 photos = 55 exclusive public files (10 explanations are server-only)
+  assert.equal(allowed.size, 55);
 
   const r2Files = listR2CommercialMediaFiles();
   // 5 MP3 + 30 Part 1 photos + 5 covers = 40 R2 binary media files

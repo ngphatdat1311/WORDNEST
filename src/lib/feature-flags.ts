@@ -36,7 +36,6 @@ const EXCLUSIVE_ASSET_PATTERNS: readonly RegExp[] = [
   /^exam-covers\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.(?:jpg|jpeg|png|webp)$/i,
   /^exam-images\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.(?:jpg|jpeg|png|webp)$/i,
   /^exams-transcripts\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.json$/i,
-  /^exam-explanations\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.json$/i,
   /^exam-audio\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.mp3$/i,
 ];
 const THIRD_PARTY_PUBLISHER_SLUG_RE =

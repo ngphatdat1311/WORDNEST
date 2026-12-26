@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -36,7 +36,7 @@ import {
 import { assembleMistakeDrillPaper } from '@/lib/custom-question-bank';
 import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
-import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
+import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
 import { canAccessExam } from '@/lib/plan-entitlements';
@@ -182,6 +182,25 @@ export function ExamView() {
   const [externalCatalogExams, setExternalCatalogExams] = useState<ExamPaper[]>([]);
   const [savedDrafts, setSavedDrafts] = useState<ExamDraftRecord[]>(() => listExamDrafts());
   const showToast = useWordNestStore((s) => s.showToast);
+
+  // Centralized exam access gate so no tab (Library, Roadmap, Drafts, History, Warmup) can bypass Free paywall.
+  const handleStartExam = useCallback(
+    (paper: ExamPaper, mode: 'tutor' | 'mock', questionId?: string) => {
+      const access = canAccessExam(activePlanTier, paper.id, {
+        isCustomExam: isCustomExamPaper(paper),
+      });
+      if (!access.allowed) {
+        showToast(
+          access.reasonVi ||
+            'Bộ đề này yêu cầu gói Tự Học trở lên. Vào mục Bảng giá để mở khóa toàn bộ 5 Bộ Đề nhé!',
+          'error'
+        );
+        return;
+      }
+      setActiveSession({ exam: paper, mode, questionId });
+    },
+    [activePlanTier, showToast]
+  );
 
   // Load saved custom PDF / scanned PDF exams from IndexedDB
   useEffect(() => {
@@ -586,7 +605,7 @@ export function ExamView() {
               <button
                 type="button"
                 data-testid="btn-banner-resume-draft"
-                onClick={() => setActiveSession({ exam: draftExam, mode: draft.mode })}
+                onClick={() => handleStartExam(draftExam, draft.mode)}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
@@ -687,7 +706,7 @@ export function ExamView() {
       {/* ═══ TAB CONTENT ═══ */}
       {shelfMode === 'builder' ? (
         <CustomExamBuilderPanel
-          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+          onStartExam={(paper, mode) => handleStartExam(paper, mode)}
           onOpenWarmup={(paper) => setWarmupExam(paper)}
         />
       ) : shelfMode === 'roadmap' ? (
@@ -697,8 +716,9 @@ export function ExamView() {
             bookCards={allBookCards}
             savedExamIds={savedExamIds}
             examHistory={examHistory}
+            activePlanTier={activePlanTier}
             onToggleSave={handleToggleSaveBook}
-            onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+            onStartExam={(paper, mode) => handleStartExam(paper, mode)}
             onToast={showToast}
           />
         </div>
@@ -724,7 +744,7 @@ export function ExamView() {
                   data-testid="btn-history-mistake-drill"
                   onClick={() => {
                     const paper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20 });
-                    if (paper) setActiveSession({ exam: paper, mode: 'tutor' });
+                    if (paper) handleStartExam(paper, 'tutor');
                   }}
                   className="px-3 py-1.5 rounded-xl text-[11.5px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
                   style={{ backgroundColor: 'var(--accent)' }}
@@ -763,7 +783,7 @@ export function ExamView() {
                       </button>
                     </div>
                     <p style={{ color: 'var(--text2)' }} className="line-clamp-2 leading-relaxed">
-                      {m.explanationVi}
+                      {m.explanationVi || 'Nâng cấp gói Tự Học (149k/năm) để xem lời giải chi tiết câu này.'}
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div className="flex flex-wrap gap-1">
@@ -783,13 +803,7 @@ export function ExamView() {
                         return (
                           <button
                             type="button"
-                            onClick={() =>
-                              setActiveSession({
-                                exam: targetExam,
-                                mode: 'tutor',
-                                questionId: m.questionId,
-                              })
-                            }
+                            onClick={() => handleStartExam(targetExam, 'tutor', m.questionId)}
                             className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
                             style={{ color: 'var(--accent-text)' }}
                           >
@@ -838,7 +852,7 @@ export function ExamView() {
                   onClick={() => {
                     const firstExam = allExams[0];
                     if (firstExam) {
-                      setActiveSession({ exam: firstExam, mode: 'tutor' });
+                      handleStartExam(firstExam, 'tutor');
                     } else {
                       setShelfMode('builder');
                     }
@@ -1127,7 +1141,7 @@ export function ExamView() {
                   ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel
                   : 'Thực chiến';
                 const examAccess = canAccessExam(activePlanTier, paper.id, {
-                  isCustomExam: Boolean(paper.isCustomPdf),
+                  isCustomExam: isCustomExamPaper(paper),
                 });
 
                 return (
@@ -1307,7 +1321,7 @@ export function ExamView() {
                         <>
                           <button
                             type="button"
-                            onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
+                            onClick={() => handleStartExam(paper, 'tutor')}
                             className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
                             style={{ backgroundColor: 'var(--accent)' }}
                           >
@@ -1333,7 +1347,7 @@ export function ExamView() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
+                              onClick={() => handleStartExam(paper, 'mock')}
                               className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
                               style={{
                                 backgroundColor: 'var(--bg)',
@@ -1392,7 +1406,7 @@ export function ExamView() {
         <ExamWarmupModal
           exam={warmupExam}
           onClose={() => setWarmupExam(null)}
-          onStartExam={(paper, mode) => setActiveSession({ exam: paper, mode })}
+          onStartExam={(paper, mode) => handleStartExam(paper, mode)}
         />
       )}
 

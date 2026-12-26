@@ -424,7 +424,6 @@ export function getExclusiveWordNestAssetSet(): ReadonlySet<string> {
       spec.audioUrl,
       spec.transcriptSegmentsUrl,
       spec.pdfUrl,
-      `/exam-explanations/${spec.id}.json`,
     ]) {
       if (u && !u.startsWith('http://') && !u.startsWith('https://') && !u.startsWith('/api/')) {
         allowed.add(u.replace(/^\/+/, ''));

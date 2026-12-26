@@ -30,7 +30,7 @@ interface StaticJsonFile {
 }
 
 function readExplFile(examId: string): StaticJsonFile {
-  const filePath = path.join(ROOT, 'public', 'exam-explanations', `${examId}.json`);
+  const filePath = path.join(ROOT, 'src', 'server-data', 'exam-explanations', `${examId}.json`);
   assert.ok(fs.existsSync(filePath), `Missing static explanations file: ${filePath}`);
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as StaticJsonFile;
 }

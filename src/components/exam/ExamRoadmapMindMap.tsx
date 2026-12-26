@@ -1,15 +1,19 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
   GraduationCap,
+  Lock,
   Timer,
 } from 'lucide-react';
 import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
+import { isCustomExamPaper } from '@/lib/exam-catalog';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import { canAccessExam, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import type { PositionedXMindNode, XMindNodeInput } from '@/lib/xmind-layout';
 import type { ExamAttemptSummary, ExamPaper } from '@/types/exam';
 
@@ -23,6 +27,7 @@ interface ExamRoadmapMindMapProps {
   bookCards: BookGroupCard[];
   savedExamIds: string[];
   examHistory: ExamAttemptSummary[];
+  activePlanTier: EffectivePlanTier;
   onToggleSave: (bookKey: string, label: string) => void;
   onStartExam: (paper: ExamPaper, mode: 'tutor' | 'mock') => void;
   onToast: (msg: string, tone?: 'default' | 'success' | 'error') => void;
@@ -80,6 +85,7 @@ export function ExamRoadmapMindMap({
   bookCards,
   savedExamIds,
   examHistory,
+  activePlanTier,
   onToggleSave,
   onStartExam,
   onToast,
@@ -295,6 +301,9 @@ export function ExamRoadmapMindMap({
           const label = book.groupName || activeTest.title;
           const isSaved = savedSet.has(book.key);
           const isDone = completedExamIds.has(activeTest.id);
+          const examAccess = canAccessExam(activePlanTier, activeTest.id, {
+            isCustomExam: isCustomExamPaper(activeTest),
+          });
 
           return (
             <div className="pr-6 space-y-2.5">
@@ -344,24 +353,38 @@ export function ExamRoadmapMindMap({
               )}
 
               <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => onStartExam(activeTest, 'tutor')}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  Học kèm AI
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onStartExam(activeTest, 'mock')}
-                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                >
-                  <Timer className="w-3.5 h-3.5" />
-                  Thi thử
-                </button>
+                {examAccess.allowed ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onStartExam(activeTest, 'tutor')}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <GraduationCap className="w-3.5 h-3.5" />
+                      Học kèm Cô My
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onStartExam(activeTest, 'mock')}
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      <Timer className="w-3.5 h-3.5" />
+                      Thi thử
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    href="/bang-gia"
+                    data-testid="roadmap-exam-locked-cta"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white transition-opacity hover:opacity-92"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    Mở khóa từ gói Tự Học
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => onToggleSave(book.key, label)}
@@ -376,6 +399,11 @@ export function ExamRoadmapMindMap({
                   {isSaved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
                 </button>
               </div>
+              {!examAccess.allowed && (
+                <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text3)' }}>
+                  Chỉ 149k/năm mở đủ 5 Bộ Đề Thực Chiến &amp; 200/200 lời giải chi tiết.
+                </p>
+              )}
             </div>
           );
         }

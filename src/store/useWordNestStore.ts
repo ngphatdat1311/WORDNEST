@@ -32,8 +32,14 @@ import type {
   TeacherSettings,
 } from '@/types/exam';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
+import { clearStaticExamExplanationsCache } from '@/lib/exam-static-explanations';
 import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
-import type { EffectivePlanTier } from '@/lib/plan-entitlements';
+import {
+  canAddCustomLesson,
+  canAddFsrsWord,
+  getPlanEntitlements,
+  type EffectivePlanTier,
+} from '@/lib/plan-entitlements';
 import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
@@ -186,7 +192,7 @@ interface WordNestState {
   resetLearningProgress: () => void;
 
   // YouTube Dictation
-  addCustomLesson: (lesson: DictationLesson) => void;
+  addCustomLesson: (lesson: DictationLesson) => boolean;
   deleteCustomLesson: (lessonId: string) => void;
   updateLessonSegments: (lessonId: string, segments: DictationLesson['segments']) => void;
   markDictationSegmentComplete: (lessonId: string, segmentId: string, segmentIndex: number, accuracy: number) => void;
@@ -333,7 +339,12 @@ export const useWordNestStore = create<WordNestState>()(
         set({ theme: next });
       },
       setTheme: (theme) => set({ theme }),
-      setActivePlanTier: (tier) => set({ activePlanTier: tier }),
+      setActivePlanTier: (tier) => {
+        if (get().activePlanTier !== tier) {
+          clearStaticExamExplanationsCache();
+        }
+        set({ activePlanTier: tier });
+      },
 
       showToast: (message, tone = 'default', undoAction) => {
         if (toastTimer) clearTimeout(toastTimer);
@@ -357,11 +368,20 @@ export const useWordNestStore = create<WordNestState>()(
         if (!cleanWord || !cleanMeaning) {
           return { ok: false, error: 'Vui lòng nhập từ tiếng Anh và nghĩa tiếng Việt.' };
         }
-        const exists = get().words.some(
+        const state = get();
+        const exists = state.words.some(
           (w) => w.word.toLowerCase() === cleanWord.toLowerCase()
         );
         if (exists) {
           return { ok: false, error: `Từ "${cleanWord}" đã có trong kho của bạn.` };
+        }
+        const wordGate = canAddFsrsWord(state.activePlanTier, state.words.length);
+        if (!wordGate.allowed) {
+          const msg =
+            wordGate.reasonVi ||
+            'Gói Trải Nghiệm lưu tối đa 100 từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!';
+          state.showToast(msg, 'error');
+          return { ok: false, error: msg };
         }
         const newWord: WordItem = {
           id: genId('w'),
@@ -385,16 +405,37 @@ export const useWordNestStore = create<WordNestState>()(
       },
 
       bulkAddWords: (items, folderId) => {
-        const existingSet = new Set(get().words.map((w) => w.word.toLowerCase()));
+        const state = get();
+        const spec = getPlanEntitlements(state.activePlanTier);
+        const remainingSlots = Number.isFinite(spec.maxFsrsWords)
+          ? Math.max(0, spec.maxFsrsWords - state.words.length)
+          : Number.POSITIVE_INFINITY;
+        if (remainingSlots <= 0) {
+          const gate = canAddFsrsWord(state.activePlanTier, state.words.length);
+          state.showToast(
+            gate.reasonVi ||
+              'Gói Trải Nghiệm lưu tối đa 100 từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!',
+            'error'
+          );
+          return { added: 0, skipped: items.length };
+        }
+
+        const existingSet = new Set(state.words.map((w) => w.word.toLowerCase()));
         const toAdd: WordItem[] = [];
         const nowIso = new Date().toISOString();
         let skipped = 0;
+        let hitPlanLimit = false;
 
         for (const item of items) {
           const cleanWord = (item.word || '').trim();
           const cleanMeaning = (item.meaning || '').trim();
           const key = cleanWord.toLowerCase();
           if (!key || !cleanMeaning || existingSet.has(key)) {
+            skipped++;
+            continue;
+          }
+          if (toAdd.length >= remainingSlots) {
+            hitPlanLimit = true;
             skipped++;
             continue;
           }
@@ -420,12 +461,33 @@ export const useWordNestStore = create<WordNestState>()(
         if (toAdd.length) {
           set((s) => ({ words: [...toAdd, ...s.words] }));
         }
+        if (hitPlanLimit) {
+          get().showToast(
+            `Đã đạt giới hạn ${spec.maxFsrsWords} từ FSRS của gói Trải Nghiệm (chỉ thêm ${toAdd.length} từ). Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!`,
+            'error'
+          );
+        }
         return { added: toAdd.length, skipped };
       },
 
       importStarterPack: (packId) => {
         const pack = VOCAB_STARTER_PACKS.find((p) => p.id === packId);
         if (!pack) return { added: 0, skipped: 0, folderName: '' };
+
+        const state = get();
+        const spec = getPlanEntitlements(state.activePlanTier);
+        const remainingSlots = Number.isFinite(spec.maxFsrsWords)
+          ? Math.max(0, spec.maxFsrsWords - state.words.length)
+          : Number.POSITIVE_INFINITY;
+        if (remainingSlots <= 0) {
+          const gate = canAddFsrsWord(state.activePlanTier, state.words.length);
+          state.showToast(
+            gate.reasonVi ||
+              'Gói Trải Nghiệm lưu tối đa 100 từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!',
+            'error'
+          );
+          return { added: 0, skipped: pack.words.length, folderName: pack.folderName };
+        }
 
         let folder = get().folders.find(
           (f) => f.name.toLowerCase() === pack.folderName.toLowerCase()
@@ -439,10 +501,16 @@ export const useWordNestStore = create<WordNestState>()(
         const toAdd: WordItem[] = [];
         const nowIso = new Date().toISOString();
         let skipped = 0;
+        let hitPlanLimit = false;
 
         for (const item of pack.words) {
           const key = item.word.trim().toLowerCase();
           if (!key || existingSet.has(key)) {
+            skipped++;
+            continue;
+          }
+          if (toAdd.length >= remainingSlots) {
+            hitPlanLimit = true;
             skipped++;
             continue;
           }
@@ -468,11 +536,43 @@ export const useWordNestStore = create<WordNestState>()(
         if (toAdd.length) {
           set((s) => ({ words: [...toAdd, ...s.words] }));
         }
+        if (hitPlanLimit) {
+          get().showToast(
+            `Đã đạt mốc ${spec.maxFsrsWords} từ của gói Trải Nghiệm (nạp ${toAdd.length} từ). Nâng cấp gói Tự Học (149k/năm) để mở trọn 2.000+ từ!`,
+            'error'
+          );
+        }
         return { added: toAdd.length, skipped, folderName: pack.folderName };
       },
 
       importCuratedDeck: (meta, items, limit) => {
         const cleanFolderName = meta.folderName.trim() || 'Bộ từ tuyển chọn';
+        const state = get();
+        const existingSet = new Set(state.words.map((w) => w.word.trim().toLowerCase()));
+        const candidates = items.filter((item) => {
+          const key = item.word.trim().toLowerCase();
+          return Boolean(key) && !existingSet.has(key);
+        });
+
+        const spec = getPlanEntitlements(state.activePlanTier);
+        const remainingSlots = Number.isFinite(spec.maxFsrsWords)
+          ? Math.max(0, spec.maxFsrsWords - state.words.length)
+          : Number.POSITIVE_INFINITY;
+        if (remainingSlots <= 0) {
+          const gate = canAddFsrsWord(state.activePlanTier, state.words.length);
+          state.showToast(
+            gate.reasonVi ||
+              'Gói Trải Nghiệm lưu tối đa 100 từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!',
+            'error'
+          );
+          return {
+            added: 0,
+            skipped: items.length - candidates.length,
+            remaining: candidates.length,
+            folderName: cleanFolderName,
+          };
+        }
+
         let folder = get().folders.find(
           (f) => f.name.trim().toLowerCase() === cleanFolderName.toLowerCase()
         );
@@ -481,16 +581,12 @@ export const useWordNestStore = create<WordNestState>()(
         }
         const folderId = folder?.id;
 
-        const existingSet = new Set(get().words.map((w) => w.word.trim().toLowerCase()));
-        const candidates = items.filter((item) => {
-          const key = item.word.trim().toLowerCase();
-          return Boolean(key) && !existingSet.has(key);
-        });
-
-        const maxToTake =
+        const requestedTake =
           typeof limit === 'number' && Number.isFinite(limit) && limit > 0
             ? Math.min(candidates.length, Math.round(limit))
             : candidates.length;
+        const maxToTake = Math.min(requestedTake, remainingSlots);
+        const hitPlanLimit = Number.isFinite(remainingSlots) && requestedTake > remainingSlots;
 
         const toAdd: WordItem[] = [];
         const nowIso = new Date().toISOString();
@@ -521,6 +617,12 @@ export const useWordNestStore = create<WordNestState>()(
 
         if (toAdd.length > 0) {
           set((s) => ({ words: [...toAdd, ...s.words] }));
+        }
+        if (hitPlanLimit) {
+          get().showToast(
+            `Đã chạm giới hạn ${spec.maxFsrsWords} từ FSRS của gói Trải Nghiệm (nạp ${toAdd.length} từ). Nâng cấp gói Tự Học (149k/năm) để mở trọn 2.000+ từ!`,
+            'error'
+          );
         }
 
         const skipped = items.length - candidates.length;
@@ -1098,6 +1200,23 @@ export const useWordNestStore = create<WordNestState>()(
               : nowIso,
           updatedAt: nowIso,
         };
+        const state = get();
+        const isUpdatingExisting = state.customLessons.some(
+          (l) =>
+            l.id === stampedLesson.id ||
+            (Boolean(stampedLesson.youtubeId) && l.youtubeId === stampedLesson.youtubeId)
+        );
+        if (!isUpdatingExisting) {
+          const lessonGate = canAddCustomLesson(state.activePlanTier, state.customLessons.length);
+          if (!lessonGate.allowed) {
+            state.showToast(
+              lessonGate.reasonVi ||
+                'Gói Trải Nghiệm tạo tối đa 5 bài Nghe video YouTube. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!',
+              'error'
+            );
+            return false;
+          }
+        }
         set((s) => ({
           customLessons: [
             stampedLesson,
@@ -1116,6 +1235,7 @@ export const useWordNestStore = create<WordNestState>()(
               )
           ),
         }));
+        return true;
       },
 
       deleteCustomLesson: (lessonId) => {

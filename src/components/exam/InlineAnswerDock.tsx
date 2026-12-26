@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   GraduationCap,
   Headphones,
   Loader2,
+  Lock,
   Pause,
   Play,
   RotateCcw,
@@ -23,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
+import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
 import { speakEnglish } from '@/lib/speech';
 import {
@@ -41,6 +44,8 @@ export interface InteractiveExamControls {
   userStruckOpts: Record<string, boolean>;
   flagged: Record<string, boolean>;
   annotations: PaperAnnotation[];
+  activePlanTier?: EffectivePlanTier;
+  isCustomExam?: boolean;
   isListening?: boolean;
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
@@ -110,11 +115,19 @@ export function InlineQuestionAnswerControls({
   const isCorrect =
     mode === 'review' && hasKey ? isQuestionAnswerCorrect(question, userVal) : null;
   const isFlagged = Boolean(flagged[question.id]);
+  const explGate = canViewStaticExplanation(controls.activePlanTier || 'free', qIndex + 1, {
+    isCustomExam: controls.isCustomExam,
+  });
   const hasStaticExplanation = Boolean(
     question.explanationVi?.trim() || question.theoryFormula?.trim() || question.trapNoteVi?.trim()
   );
+  const canToggleQuickExplain = hasStaticExplanation || !explGate.allowed;
   const explanationVisible =
-    hasStaticExplanation && (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
+    explGate.allowed &&
+    hasStaticExplanation &&
+    (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
+  const lockedExplanationVisible =
+    !explGate.allowed && (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
 
   return (
     <div
@@ -387,7 +400,7 @@ export function InlineQuestionAnswerControls({
             <Flag className="w-3 h-3" />
           </button>
         )}
-        {mode === 'tutor' && hasStaticExplanation && (
+        {mode === 'tutor' && canToggleQuickExplain && (
           <button
             type="button"
             data-testid={`btn-quick-explain-${question.number}`}
@@ -399,11 +412,15 @@ export function InlineQuestionAnswerControls({
             style={{
               borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
               backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
-              color: 'var(--accent)',
+              color: explGate.allowed ? 'var(--accent)' : '#6B7280',
             }}
-            title="Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)"
+            title={
+              explGate.allowed
+                ? 'Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)'
+                : `Lời giải từ câu ${explGate.freePreviewLimit + 1} yêu cầu gói Tự Học trở lên`
+            }
           >
-            <BookOpen className="w-3 h-3" />
+            {explGate.allowed ? <BookOpen className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
             {showQuickExplanation ? 'Ẩn giải thích' : 'Giải thích'}
           </button>
         )}
@@ -423,6 +440,30 @@ export function InlineQuestionAnswerControls({
           </button>
         )}
       </div>
+
+      {/* Locked upgrade prompt for Free tier questions > 15 (NEVER renders real explanation text into DOM) */}
+      {lockedExplanationVisible && (
+        <div
+          data-testid={`static-explanation-locked-${question.number}`}
+          className="w-full mt-1.5 pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{ borderColor: '#E5E7EB', color: '#374151' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-neutral-700">
+            <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>
+              Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1} mở từ gói Tự Học (149k/năm).
+            </span>
+          </div>
+          <Link
+            href="/bang-gia"
+            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Xem gói nâng cấp →
+          </Link>
+        </div>
+      )}
 
       {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (0đ token!) */}
       {explanationVisible && (

@@ -10,6 +10,13 @@ const staticSrc = path.join(root, '.next', 'static');
 const staticDst = path.join(standaloneDir, '.next', 'static');
 const publicSrc = path.join(root, 'public');
 const publicDst = path.join(standaloneDir, 'public');
+const serverExplanationsSrc = path.join(root, 'src', 'server-data', 'exam-explanations');
+const serverExplanationsDst = path.join(
+  standaloneDir,
+  'src',
+  'server-data',
+  'exam-explanations'
+);
 
 if (!fs.existsSync(standaloneDir)) {
   console.error('Error: .next/standalone not found. Run "npm run build" first.');
@@ -32,6 +39,14 @@ fs.cpSync(staticSrc, staticDst, { recursive: true, force: true });
 
 fs.rmSync(publicDst, { recursive: true, force: true });
 fs.cpSync(publicSrc, publicDst, { recursive: true, force: true });
+
+if (!fs.existsSync(serverExplanationsSrc)) {
+  console.error('Error: src/server-data/exam-explanations directory not found.');
+  process.exit(1);
+}
+fs.rmSync(serverExplanationsDst, { recursive: true, force: true });
+fs.mkdirSync(path.dirname(serverExplanationsDst), { recursive: true });
+fs.cpSync(serverExplanationsSrc, serverExplanationsDst, { recursive: true, force: true });
 
 // Strip any accidental local .env* files recursively from standalone output
 function stripEnvFilesRecursive(dir) {

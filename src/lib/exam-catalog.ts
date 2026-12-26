@@ -1020,25 +1020,47 @@ export function convertRatioToToeicScaled(ratio: number): number {
   );
 }
 
+/**
+ * Identifies learner-assembled custom exams ("Đi chợ Tự lắp đề"),
+ * mistake drills ("Ôn lỗi sai"), and local custom PDF exams.
+ * Covers both canonical `wn-custom-` / `wn-mistake-` prefixes and legacy `custom-` / `mistake-`.
+ */
+export function isCustomExamPaper(exam: { id: string; isCustomPdf?: boolean } | null | undefined): boolean {
+  if (!exam) return false;
+  const id = exam.id || '';
+  return Boolean(
+    exam.isCustomPdf ||
+      id.startsWith('wn-custom-') ||
+      id.startsWith('wn-mistake-') ||
+      id.startsWith('custom-') ||
+      id.startsWith('mistake-')
+  );
+}
+
 export function gradeExamAttempt(params: {
   exam: ExamPaper;
   answers: Record<string, string>;
   mode: 'tutor' | 'mock';
   durationSec: number;
+  /** Optional cap on how many leading questions may copy static `explanationVi` into `examMistakes` (e.g. 15 for Free tier). */
+  maxExplanations?: number | null;
 }): {
   summary: ExamAttemptSummary;
   mistakes: ExamMistakeRecord[];
   perQuestionCorrect: Record<string, boolean>;
 } {
-  const { exam, answers, mode, durationSec } = params;
+  const { exam, answers, mode, durationSec, maxExplanations } = params;
   let correctCount = 0;
   const skillBreakdown: Record<string, { correct: number; total: number }> = {};
   const mistakes: ExamMistakeRecord[] = [];
   const perQuestionCorrect: Record<string, boolean> = {};
   const nowIso = new Date().toISOString();
+  const hasExplLimit = typeof maxExplanations === 'number' && Number.isFinite(maxExplanations);
 
   let keyedCount = 0;
-  for (const q of exam.questions) {
+  for (let idx = 0; idx < exam.questions.length; idx++) {
+    const q = exam.questions[idx];
+    const questionOrder = idx + 1;
     const hasKey = q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim());
     const userAns = (answers[q.id] || '').trim();
     if (!hasKey) {
@@ -1050,6 +1072,7 @@ export function gradeExamAttempt(params: {
     if (ok) {
       correctCount++;
     } else {
+      const explLocked = hasExplLimit && questionOrder > (maxExplanations as number);
       mistakes.push({
         id: `m_${exam.id}_${q.id}_${Date.now().toString(36)}`,
         examId: exam.id,
@@ -1061,7 +1084,7 @@ export function gradeExamAttempt(params: {
         userAnswer: userAns || '(Bỏ trống)',
         correctAnswer: q.correctAnswer,
         skillTags: q.skillTags,
-        explanationVi: q.explanationVi.replace(/<\/?en>/g, ''),
+        explanationVi: explLocked ? '' : q.explanationVi.replace(/<\/?en>/g, ''),
         createdAt: nowIso,
       });
     }

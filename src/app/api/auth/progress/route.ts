@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbGetUserProgress, dbSaveUserProgress, getStorageMode } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 const MAX_PROGRESS_REQ_BYTES = 5_500_000;
+
+function extractProgressCounts(payload: unknown): { words: number; customLessons: number } {
+  if (!payload || typeof payload !== 'object') {
+    return { words: 0, customLessons: 0 };
+  }
+  const obj = payload as Record<string, unknown>;
+  const words = Array.isArray(obj.words) ? obj.words.length : 0;
+  const customLessons = Array.isArray(obj.customLessons) ? obj.customLessons.length : 0;
+  return { words, customLessons };
+}
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
@@ -65,6 +76,66 @@ export async function PUT(req: NextRequest) {
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+
+    // Server-side Free tier quota enforcement for FSRS words (100) and custom Dictation lessons (5).
+    // Preserves grandfathered data when a paid subscription expires by capping at Math.max(planLimit, existingCount).
+    const effectiveTier = resolveEffectivePlanTier(auth.user);
+    const planSpec = getPlanEntitlements(effectiveTier);
+    const hasWordCap = Number.isFinite(planSpec.maxFsrsWords);
+    const hasLessonCap = Number.isFinite(planSpec.maxCustomLessons);
+    if (hasWordCap || hasLessonCap) {
+      const incomingCounts = extractProgressCounts(body.payload);
+      const exceedsBaseWordCap = hasWordCap && incomingCounts.words > planSpec.maxFsrsWords;
+      const exceedsBaseLessonCap =
+        hasLessonCap && incomingCounts.customLessons > planSpec.maxCustomLessons;
+
+      if (exceedsBaseWordCap || exceedsBaseLessonCap) {
+        let existingCounts = { words: 0, customLessons: 0 };
+        const existingRec = await dbGetUserProgress(auth.user.id, {
+          bearerToken: auth.sessionToken,
+        });
+        if (existingRec?.payloadJson) {
+          try {
+            existingCounts = extractProgressCounts(JSON.parse(existingRec.payloadJson));
+          } catch {
+            existingCounts = { words: 0, customLessons: 0 };
+          }
+        }
+
+        const allowedWords = hasWordCap
+          ? Math.max(planSpec.maxFsrsWords, existingCounts.words)
+          : Number.POSITIVE_INFINITY;
+        if (incomingCounts.words > allowedWords) {
+          return NextResponse.json(
+            {
+              error: `Gói Trải Nghiệm giới hạn tối đa ${planSpec.maxFsrsWords} từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!`,
+              code: 'PLAN_LIMIT_FSRS_WORDS',
+              limit: allowedWords,
+              current: incomingCounts.words,
+              upgradeUrl: '/bang-gia',
+            },
+            { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+
+        const allowedLessons = hasLessonCap
+          ? Math.max(planSpec.maxCustomLessons, existingCounts.customLessons)
+          : Number.POSITIVE_INFINITY;
+        if (incomingCounts.customLessons > allowedLessons) {
+          return NextResponse.json(
+            {
+              error: `Gói Trải Nghiệm giới hạn tối đa ${planSpec.maxCustomLessons} bài Nghe YouTube/Audio. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!`,
+              code: 'PLAN_LIMIT_CUSTOM_LESSONS',
+              limit: allowedLessons,
+              current: incomingCounts.customLessons,
+              upgradeUrl: '/bang-gia',
+            },
+            { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+      }
+    }
+
     const saved = await dbSaveUserProgress({
       userId: auth.user.id,
       payload: body.payload,

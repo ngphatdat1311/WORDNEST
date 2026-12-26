@@ -10,13 +10,18 @@ import {
 } from '@/lib/ai-models';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
-import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
+import {
+  isExternalCopyrightedExamsEnabled,
+  isWordNestExclusiveExamId,
+} from '@/lib/feature-flags';
 import {
   buildOfflineTeachingActions,
   extractQueriedEnglishTerm,
   getExamById,
+  isCustomExamPaper,
   TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
+import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import {
   buildLearnerDatabaseBriefing,
   type ClientLearnerDbSnapshot,
@@ -783,6 +788,31 @@ export async function POST(request: NextRequest) {
     allowedOtaExam;
   let question = exam?.questions.find((q) => q.id === questionId);
   let isCustomPdf = false;
+
+  // Enforce plan entitlement for system catalog exams (Free tier unlocks Set 1 only; Sets 2–5 require Tự Học+)
+  const isCustomOrLocalExamId =
+    !examId ||
+    isCustomExamPaper({ id: examId }) ||
+    examId.startsWith('pdf-');
+  const isSystemExamTarget =
+    (!isCustomOrLocalExamId && Boolean(exam)) ||
+    (!isCustomOrLocalExamId && isWordNestExclusiveExamId(examId));
+  if (isSystemExamTarget) {
+    const effectiveTier = resolveEffectivePlanTier(auth.user);
+    const examAccess = canAccessExam(effectiveTier, examId);
+    if (!examAccess.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            examAccess.reasonVi ||
+            'Bộ đề này yêu cầu gói Tự Học trở lên để học cùng Cô My.',
+          requiredTier: examAccess.requiredTier || 'self_study',
+          upgradeUrl: '/bang-gia',
+        },
+        { status: 403 }
+      );
+    }
+  }
 
   if ((!exam || !question) && body.customExamContext && typeof body.customExamContext === 'object') {
     const ctx = body.customExamContext as Record<string, unknown>;

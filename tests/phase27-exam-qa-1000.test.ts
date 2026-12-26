@@ -58,7 +58,7 @@ test('Phase 27 QA: All 5 exclusive TOEIC sets (10 papers = 1,000 Qs) pass Layer 
     const keyMap = OFFICIAL_EXAM_ANSWER_KEYS[spec.id];
     assert.ok(keyMap, `Missing OFFICIAL_EXAM_ANSWER_KEYS for ${spec.id}`);
 
-    const expPath = path.join(PUBLIC, 'exam-explanations', `${spec.id}.json`);
+    const expPath = path.join(ROOT, 'src', 'server-data', 'exam-explanations', `${spec.id}.json`);
     assert.ok(fs.existsSync(expPath), `Missing static explanations JSON: ${expPath}`);
     const expData = JSON.parse(fs.readFileSync(expPath, 'utf8')) as {
       questions?: Record<string, { answer?: string; explanationVi?: string; trapNoteVi?: string }>;

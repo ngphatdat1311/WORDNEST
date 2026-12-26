@@ -9,12 +9,12 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (5 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (6 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
-| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
+| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `1 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
@@ -82,7 +82,7 @@
 ## NHÓM 2 (ĐỢT 6–10): KHÓA QUỸ AI, ENTITLEMENTS TOÀN HỆ THỐNG & CHỐNG MẤT DỮ LIỆU
 
 ### Đợt Fix 6/30 — Vá Toàn Diện Paywall Gói Free (5 Điểm Bypass Lời Giải/Đề + 100 Từ FSRS + 5 Bài Dictation)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `293/293` tests PASS, `verify:commercial` PASS — 10 file lời giải đã chuyển server-only)*
 - **Mã lỗi đóng:** `T3-01`, `T4-01`, `T4-07`, `T4-09` (phần entitlements), `T6-01`, `T7-06` (phần exam/progress/assets)
 - **File dự kiến sửa:** `src/components/exam/ExamRoadmapMindMap.tsx`, `src/components/ExamView.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/exam/InlineAnswerDock.tsx`, `src/components/exam/CustomExamBuilderPanel.tsx`, `src/components/DictationView.tsx`, `src/store/useWordNestStore.ts`, `src/app/api/exam-explanations/route.ts` (mới), `src/app/api/exam-pack-asset/route.ts`, `src/app/api/auth/progress/route.ts`
 - **Nội dung chính:**
