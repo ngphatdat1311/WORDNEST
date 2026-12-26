@@ -1,11 +1,21 @@
 import type { ExamQuestion } from '../types/exam.ts';
 
+export interface StaticExplanationVocabItem {
+  word: string;
+  phonetic?: string;
+  meaning: string;
+  type?: string;
+}
+
 export interface StaticQuestionExplanation {
   explanationVi: string;
+  translationVi?: string;
+  distractorAnalysisVi?: string;
   evidenceQuote?: string;
   trapNoteVi?: string;
   theoryTitle?: string;
   theoryFormula?: string;
+  vocabItems?: StaticExplanationVocabItem[];
   source: 'static_bank' | 'question_embedded';
 }
 
@@ -135,10 +145,13 @@ export async function loadStaticExamExplanations(
         if (!Number.isFinite(qNum) || !entry || typeof entry.explanationVi !== 'string') continue;
         parsed[qNum] = {
           explanationVi: entry.explanationVi,
+          translationVi: entry.translationVi,
+          distractorAnalysisVi: entry.distractorAnalysisVi,
           evidenceQuote: entry.evidenceQuote,
           trapNoteVi: entry.trapNoteVi,
           theoryTitle: entry.theoryTitle,
           theoryFormula: entry.theoryFormula,
+          vocabItems: Array.isArray(entry.vocabItems) ? entry.vocabItems : undefined,
         };
       }
 

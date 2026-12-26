@@ -60,6 +60,7 @@ interface TutorDrawerPanelProps {
   onShowToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
   onOpenUpgrade?: () => void;
   onToggleMobilePane?: () => void;
+  onHighlightEvidence?: (quote: string, questionNumber: number) => void;
 }
 
 export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
@@ -105,6 +106,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onShowToast,
   onOpenUpgrade,
   onToggleMobilePane,
+  onHighlightEvidence,
 }: TutorDrawerPanelProps) {
   const [showMobileRecap, setShowMobileRecap] = useState(false);
   const currentUserChoice = currentQuestion ? (answers[currentQuestion.id] || '').trim() : '';
@@ -397,6 +399,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 thinking={thinking}
                 onAskCoMy={onAskDeepCoMy}
                 onOpenUpgrade={onOpenUpgrade}
+                onHighlightEvidence={onHighlightEvidence}
               />
 
               <TutorChatMessagesList

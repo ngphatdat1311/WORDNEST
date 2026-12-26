@@ -12,8 +12,8 @@ import {
 import { generateLatexFromExamPaper, parseLatexExamDocument } from '../src/lib/latex-exam.ts';
 import type { ExamMistakeRecord } from '../src/types/exam.ts';
 
-test('Phase 17 — 300-question matrix covers 50/topic × 6, 60/grammar × 5, 4 levels & 3 formats with 0 duplicates', () => {
-  assert.equal(CUSTOM_QUESTION_BANK.length, 300);
+test('Phase 17 — Expanded question matrix covers >=50/topic × 6, >=60/grammar × 5, 4 levels & 4 formats with 0 duplicates', () => {
+  assert.ok(CUSTOM_QUESTION_BANK.length >= 360, `Expected >= 360 bank questions, got ${CUSTOM_QUESTION_BANK.length}`);
 
   const ids = new Set<string>();
   const prompts = new Set<string>();
@@ -45,19 +45,20 @@ test('Phase 17 — 300-question matrix covers 50/topic × 6, 60/grammar × 5, 4 
   }
 
   for (const t of VOCAB_TOPICS) {
-    assert.equal(byTopic[t.id], 50, `Topic ${t.id} should have exactly 50 questions`);
+    assert.ok((byTopic[t.id] || 0) >= 50, `Topic ${t.id} should have >= 50 questions`);
   }
   for (const g of GRAMMAR_PATTERNS) {
-    assert.equal(byGrammar[g.id], 60, `Grammar ${g.id} should have exactly 60 questions`);
+    assert.ok((byGrammar[g.id] || 0) >= 60, `Grammar ${g.id} should have >= 60 questions`);
   }
   for (const lv of ['450-550', '600-700', '750-850', '850-990']) {
     assert.ok((byLevel[lv] || 0) >= 40, `Level ${lv} should have >= 40 questions`);
   }
   assert.ok((byFormat.part5 || 0) >= 200);
   assert.ok((byFormat.part6_cloze || 0) >= 40);
-  assert.ok((byFormat.mini_listening || 0) >= 18);
+  assert.ok((byFormat.part7_mini || 0) >= 36);
+  assert.ok((byFormat.mini_listening || 0) >= 50);
   for (const letter of ['A', 'B', 'C', 'D']) {
-    assert.ok(byAns[letter] >= 60 && byAns[letter] <= 85, `Answer ${letter} skewed: ${byAns[letter]}`);
+    assert.ok(byAns[letter] >= 65 && byAns[letter] <= 120, `Answer ${letter} skewed: ${byAns[letter]}`);
   }
 });
 

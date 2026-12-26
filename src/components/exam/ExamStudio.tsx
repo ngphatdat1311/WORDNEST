@@ -1122,6 +1122,17 @@ export function ExamStudio({
     setAvatarEmotion('idle');
   }, [abortTutorTurn, stopTutorVoice]);
 
+  const handleHighlightEvidence = useCallback(
+    (quote: string, questionNumber: number) => {
+      const cleaned = quote.trim();
+      if (!cleaned) return;
+      setPdfTeacherMarks([
+        { id: `ev-${questionNumber}`, quote: cleaned, color: 'gold', kind: 'highlight', label: `Dẫn chứng Q${questionNumber}`, questionNumber },
+      ]);
+    },
+    [setPdfTeacherMarks]
+  );
+
   const handleToggleVoiceEnabled = useCallback(() => {
     if (teacherSettings.voiceEnabled) {
       stopTutorVoice();
@@ -1470,6 +1481,7 @@ export function ExamStudio({
           onShowToast={showToast}
           onOpenUpgrade={() => setShowUpgradeModal(true)}
           onToggleMobilePane={() => setMobilePane((p) => (p === 'paper' ? 'sheet' : 'paper'))}
+          onHighlightEvidence={handleHighlightEvidence}
         />
       </div>
 

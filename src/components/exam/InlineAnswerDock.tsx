@@ -43,6 +43,36 @@ import {
 } from '@/lib/unified-exam-audio';
 import type { ExamMode, ExamQuestion, PaperAnnotation } from '@/types/exam';
 
+let activeMiniListeningAudio: HTMLAudioElement | null = null;
+
+function playMiniListeningQuestionAudio(audioUrl: string | undefined, script: string): void {
+  if (activeMiniListeningAudio) {
+    try {
+      activeMiniListeningAudio.pause();
+      activeMiniListeningAudio.currentTime = 0;
+    } catch {
+      // ignore cleanup error
+    }
+    activeMiniListeningAudio = null;
+  }
+  if (audioUrl && typeof Audio !== 'undefined') {
+    try {
+      const el = new Audio(audioUrl);
+      activeMiniListeningAudio = el;
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          speakEnglish(script, 0.95);
+        });
+      }
+      return;
+    } catch {
+      // fall through to browser speech
+    }
+  }
+  speakEnglish(script, 0.95);
+}
+
 export interface InteractiveExamControls {
   questions: ExamQuestion[];
   answers: Record<string, string>;
@@ -156,6 +186,7 @@ function areInlineQuestionControlsEqual(
     pq.correctAnswer !== nq.correctAnswer ||
     pq.hasAnswerKey !== nq.hasAnswerKey ||
     pq.audioScript !== nq.audioScript ||
+    pq.audioUrl !== nq.audioUrl ||
     pq.explanationVi !== nq.explanationVi ||
     pq.theoryTitle !== nq.theoryTitle ||
     pq.theoryFormula !== nq.theoryFormula ||
@@ -294,8 +325,9 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
             data-testid={`btn-mini-listening-play-${question.number}`}
             onClick={(e) => {
               e.stopPropagation();
-              speakEnglish(question.audioScript!, 0.95);
+              playMiniListeningQuestionAudio(question.audioUrl, question.audioScript!);
             }}
+            data-audio-src={question.audioUrl || ''}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
             style={{ backgroundColor: '#2563EB' }}
             aria-label={`Nghe câu hỏi ${question.number}`}

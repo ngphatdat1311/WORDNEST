@@ -5,662 +5,2402 @@
     "101": {
       "answer": "C",
       "explanationVi": "Đảo ngữ Câu điều kiện loại 3 (trái với quá khứ): vế sau dùng \"would have secured\" và vế trước có phân từ V3 \"anticipated\" → đảo \"Had\" lên đầu câu (\"Had + S + V3\" = If S had V3).",
+      "translationVi": "Câu hoàn chỉnh (C): \"Had the procurement team anticipated the lithium shortage earlier, the factory would have secured multi-year pricing before costs doubled.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Should\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"Were\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Unless\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ the procurement team anticipated ..., the factory would have secured",
       "trapNoteVi": "Phân biệt 3 dạng đảo ngữ điều kiện C1: \"Should + S + V-bare\" (Loại 1), \"Were + S + to V\" (Loại 2), \"Had + S + V3\" (Loại 3)!",
       "theoryTitle": "Đảo ngữ Câu điều kiện loại 3",
-      "theoryFormula": "Had + S + V3, S + would have + V3"
+      "theoryFormula": "Had + S + V3, S + would have + V3",
+      "vocabItems": [
+        {
+          "word": "procurement",
+          "phonetic": "/prəˈkjʊə.mənt/",
+          "meaning": "bộ phận thu mua",
+          "type": "noun"
+        },
+        {
+          "word": "anticipate",
+          "phonetic": "/ænˈtɪs.ɪ.peɪt/",
+          "meaning": "dự đoán trước, mong đợi",
+          "type": "verb"
+        }
+      ]
     },
     "102": {
       "answer": "A",
       "explanationVi": "Cụm tính từ hợp đồng C1 kinh điển: \"be contingent upon + Noun/V-ing\" (= tùy thuộc vào điều kiện bắt buộc...).",
+      "translationVi": "Câu hoàn chỉnh (A): \"Final disbursement of the municipal infrastructure grant is strictly contingent upon the contractor passing an independent structural audit.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"adjacent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"redundant\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"prevalent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "is strictly ___ upon the contractor passing an independent structural audit.",
       "trapNoteVi": "Hễ thấy giới từ \"upon / on\" mang nghĩa \"phụ thuộc điều kiện để giải ngân/ký kết\" ở mức 850+ → chốt ngay \"contingent upon\"!",
       "theoryTitle": "Cụm Hợp đồng C1 (contingent upon)",
-      "theoryFormula": "be contingent upon + Noun / V-ing = phụ thuộc điều kiện vào"
+      "theoryFormula": "be contingent upon + Noun / V-ing = phụ thuộc điều kiện vào",
+      "vocabItems": [
+        {
+          "word": "municipal",
+          "phonetic": "/mjuːˈnɪs.ɪ.pəl/",
+          "meaning": "thuộc chính quyền thành phố",
+          "type": "adj"
+        },
+        {
+          "word": "infrastructure",
+          "phonetic": "/ˈɪn.frə.strʌk.tʃər/",
+          "meaning": "cơ sở hạ tầng",
+          "type": "noun"
+        }
+      ]
     },
     "103": {
       "answer": "D",
       "explanationVi": "Cụm tuyển dụng cấp cao C1 chuẩn xác: \"commensurate with\" (= tương xứng với năng lực, kinh nghiệm, bằng cấp).",
+      "translationVi": "Câu hoàn chỉnh (D): \"The executive compensation committee pledged to offer a salary package commensurate with the incoming chief architect’s international credentials.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"comparable\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"compatible\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"consistent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "a salary package ___ with the incoming chief architect’s international credentials.",
       "trapNoteVi": "Phân biệt sắc thái: \"commensurate with experience/credentials\" là cụm cố định vàng khi nói về đãi ngộ tương xứng!",
       "theoryTitle": "Collocation Tuyển dụng C1",
-      "theoryFormula": "commensurate with + experience / qualifications = tương xứng với"
+      "theoryFormula": "commensurate with + experience / qualifications = tương xứng với",
+      "vocabItems": [
+        {
+          "word": "executive",
+          "phonetic": "/ɪɡˈzek.jʊ.tɪv/",
+          "meaning": "lãnh đạo cấp cao, giám đốc điều hành",
+          "type": "noun"
+        },
+        {
+          "word": "committee",
+          "phonetic": "/kəˈmɪti/",
+          "meaning": "hội đồng / ủy ban xét duyệt",
+          "type": "noun"
+        }
+      ]
     },
     "104": {
       "answer": "B",
       "explanationVi": "Giả định thức sau tính từ nhấn mạnh (\"it is imperative / essential / vital / mandatory that + S\") → bắt buộc dùng động từ nguyên mẫu \"sign\" (KHÔNG chia -s!).",
+      "translationVi": "Câu hoàn chỉnh (B): \"Because patient privacy violations carry severe statutory penalties, it is imperative that every clinic coordinator sign the updated consent protocol.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"signs\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"signed\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"signing\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "it is imperative that every clinic coordinator ___ the updated consent protocol.",
       "trapNoteVi": "Bẫy 900+: \"every clinic coordinator\" là số ít nhưng đứng trong mệnh đề \"it is imperative that...\" nên bắt buộc dùng V-bare \"sign\"!",
       "theoryTitle": "Thức Giả định với Tính từ",
-      "theoryFormula": "It is imperative / essential / vital + that + S + V-bare"
+      "theoryFormula": "It is imperative / essential / vital + that + S + V-bare",
+      "vocabItems": [
+        {
+          "word": "patient",
+          "phonetic": "/ˈpeɪ.ʃənt/",
+          "meaning": "kiên nhẫn; bệnh nhân",
+          "type": "adj"
+        },
+        {
+          "word": "privacy",
+          "phonetic": "/ˈprɪv.ə.si/",
+          "meaning": "quyền riêng tư",
+          "type": "noun"
+        }
+      ]
     },
     "105": {
       "answer": "A",
       "explanationVi": "Tính từ C1 \"stringent\" (= nghiêm ngặt, khắt khe) đi chuẩn với \"emissions limits / regulations / standards\".",
+      "translationVi": "Câu hoàn chỉnh (A): \"The regulatory agency imposed far more stringent emissions limits on coastal cargo vessels following last year’s port air-quality study.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"lenient\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"tentative\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"negligent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "imposed far more ___ emissions limits on coastal cargo vessels",
       "trapNoteVi": "Phân biệt 4 tính từ C1: stringent (nghiêm ngặt), lenient (khoan hồng/lỏng lẻo), tentative (tạm thời), negligent (cẩu thả).",
       "theoryTitle": "Collocation Pháp lý C1 (stringent)",
-      "theoryFormula": "stringent + regulations / limits / standards = nghiêm ngặt"
+      "theoryFormula": "stringent + regulations / limits / standards = nghiêm ngặt",
+      "vocabItems": [
+        {
+          "word": "emissions",
+          "phonetic": "/ɪˈmɪʃ.ənz/",
+          "meaning": "lượng khí thải",
+          "type": "noun"
+        },
+        {
+          "word": "cargo",
+          "phonetic": "/ˈkɑː.ɡəʊ/",
+          "meaning": "hàng hóa (trên tàu/máy bay)",
+          "type": "noun"
+        }
+      ]
     },
     "106": {
       "answer": "C",
       "explanationVi": "Đảo ngữ Câu điều kiện loại 2 giả định tương lai ít xảy ra: vế sau có \"would immediately pivot\" và vế trước có \"to reject\" → dùng \"Were + S + to V\"!",
+      "translationVi": "Câu hoàn chỉnh (C): \"Were the steering committee to reject the merger proposal next week, the board would immediately pivot to an organic expansion strategy.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Should\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"Had\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Provided\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ the steering committee to reject ..., the board would immediately pivot",
       "trapNoteVi": "Thấy cấu trúc \"___ + S + to V, S + would + V\" là chốt ngay \"Were\" (= If S were to V)!",
       "theoryTitle": "Đảo ngữ Câu điều kiện loại 2",
-      "theoryFormula": "Were + S + to V, S + would + V-bare"
+      "theoryFormula": "Were + S + to V, S + would + V-bare",
+      "vocabItems": [
+        {
+          "word": "committee",
+          "phonetic": "/kəˈmɪti/",
+          "meaning": "hội đồng / ủy ban xét duyệt",
+          "type": "noun"
+        },
+        {
+          "word": "proposal",
+          "phonetic": "/prəˈpəʊ.zəl/",
+          "meaning": "bản đề xuất, phương án",
+          "type": "noun"
+        }
+      ]
     },
     "107": {
       "answer": "D",
       "explanationVi": "Động từ kiểm toán C1 \"corroborate\" (= xác thực, chứng thực bằng bằng chứng độc lập) khớp hoàn hảo với bối cảnh kiểm toán viên kiểm tra số liệu báo cáo.",
+      "translationVi": "Câu hoàn chỉnh (D): \"The independent forensic accountants were brought in specifically to corroborate the expense figures cited in the subsidiary’s annual filing.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"alleviate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"deteriorate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"speculate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "brought in specifically to ___ the expense figures cited in the subsidiary’s annual filing.",
       "trapNoteVi": "Phân biệt 4 động từ C1: corroborate (xác thực), alleviate (xoa dịu/giảm nhẹ), deteriorate (xấu đi), speculate (suy đoán).",
       "theoryTitle": "Từ vựng Kiểm toán C1",
-      "theoryFormula": "corroborate + figures / evidence / claims = chứng thực"
+      "theoryFormula": "corroborate + figures / evidence / claims = chứng thực",
+      "vocabItems": [
+        {
+          "word": "independent",
+          "phonetic": "/ˌɪn.dɪˈpen.dənt/",
+          "meaning": "độc lập, tự chủ",
+          "type": "adj"
+        },
+        {
+          "word": "expense",
+          "phonetic": "/ɪkˈspens/",
+          "meaning": "chi phí, khoản chi tiêu",
+          "type": "noun"
+        }
+      ]
     },
     "108": {
       "answer": "B",
       "explanationVi": "Đảo ngữ với \"Not until + Mệnh đề thời gian\" đứng đầu câu: vế chính phía sau BẮT BUỘC đảo trợ động từ lên trước chủ ngữ → \"will the division\" (tương lai khớp \"releases\" hiện tại).",
+      "translationVi": "Câu hoàn chỉnh (B): \"Not until the external laboratory releases its final stability report will the division the pharmaceutical division begin commercial packaging.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"the division will\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"did the division\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"the division has\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "Not until the external laboratory releases ... ___ begin commercial packaging.",
       "trapNoteVi": "Bẫy kinh điển 850–990: \"Not until...\" ở đầu câu luôn kích hoạt đảo ngữ ở MỆNH ĐỀ CHÍNH phía sau (không đảo ở mệnh đề ngay sau Not until)!",
       "theoryTitle": "Đảo ngữ với Not until",
-      "theoryFormula": "Not until + [Clause/Time] + Aux (will/did) + S + V-bare"
+      "theoryFormula": "Not until + [Clause/Time] + Aux (will/did) + S + V-bare",
+      "vocabItems": [
+        {
+          "word": "stability",
+          "phonetic": "/stəˈbɪləti/",
+          "meaning": "độ ổn định (phần mềm, kết cấu)",
+          "type": "noun"
+        },
+        {
+          "word": "report",
+          "phonetic": "/rɪˈpɔːt/",
+          "meaning": "báo cáo",
+          "type": "noun"
+        }
+      ]
     },
     "109": {
       "answer": "A",
       "explanationVi": "Động từ C1 \"alleviate\" (= làm giảm nhẹ, xoa dịu bớt tình trạng tắc nghẽn/áp lực) khớp hoàn hảo ngữ cảnh trung tâm phân loại tự động.",
+      "translationVi": "Câu hoàn chỉnh (A): \"The new automated sorting hub will significantly alleviate seasonal delivery congestion across our northeastern distribution routes.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"aggravate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"allocate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"arbitrate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "will significantly ___ seasonal delivery congestion",
       "trapNoteVi": "Tránh nhầm cặp trái nghĩa nhìn na ná: alleviate (giảm nhẹ) ≠ aggravate (làm trầm trọng thêm)!",
       "theoryTitle": "Từ vựng Vận hành C1 (alleviate)",
-      "theoryFormula": "alleviate + congestion / pressure / shortages = giảm nhẹ"
+      "theoryFormula": "alleviate + congestion / pressure / shortages = giảm nhẹ",
+      "vocabItems": [
+        {
+          "word": "automated",
+          "phonetic": "/ˈɔːtəmeɪtɪd/",
+          "meaning": "được tự động hóa (dây chuyền, báo cáo)",
+          "type": "adj"
+        },
+        {
+          "word": "seasonal",
+          "phonetic": "/ˈsiː.zən.əl/",
+          "meaning": "theo mùa",
+          "type": "adj"
+        }
+      ]
     },
     "110": {
       "answer": "C",
       "explanationVi": "Đại từ quan hệ ghép đứng trước danh từ chỉ một lựa chọn trong tập hữu hạn các máy chủ vùng (\"regional cloud server\") → dùng \"whichever\" (bất kỳ máy chủ nào trong số đó).",
+      "translationVi": "Câu hoàn chỉnh (C): \"Holders of the Enterprise Suite license may deploy the analytics module on whichever regional cloud server best satisfies their local data-residency laws.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"whatever\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"however\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"whenever\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "on ___ regional cloud server best satisfies their local data-residency laws.",
       "trapNoteVi": "Phân biệt: \"whichever + Noun\" dùng khi chọn từ nhóm có giới hạn cụ thể (các máy chủ vùng); loại \"however\" & \"whenever\" vì không đi kèm danh từ chỉ vật.",
       "theoryTitle": "Từ hạn định Whichever",
-      "theoryFormula": "whichever + Noun + V = bất kỳ ... nào (trong tập chọn)"
+      "theoryFormula": "whichever + Noun + V = bất kỳ ... nào (trong tập chọn)",
+      "vocabItems": [
+        {
+          "word": "suite",
+          "phonetic": "/swiːt/",
+          "meaning": "phòng hạng sang (khách sạn)",
+          "type": "noun"
+        },
+        {
+          "word": "license",
+          "phonetic": "/ˈlaɪ.səns/",
+          "meaning": "giấy phép sử dụng / kinh doanh",
+          "type": "noun"
+        }
+      ]
     },
     "111": {
       "answer": "D",
       "explanationVi": "Cấu trúc pháp lý C1 cực hay thi: \"preclude + O + from + V-ing\" (= ngăn cấm, loại trừ ai khỏi việc làm gì, tương đương prevent/bar from).",
+      "translationVi": "Câu hoàn chỉnh (D): \"The newly ratified commercial code precludes any municipal contractor from bidding on public tenders if it has unresolved safety citations.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"prescribes\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"persuades\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"perceives\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ any municipal contractor from bidding on public tenders",
       "trapNoteVi": "Thấy giới từ \"from + V-ing\" sau tân ngữ trong văn bản luật/đấu thầu → chốt ngay \"preclude ... from\"! (Cẩn thận bẫy chữ na ná \"prescribe\" = kê đơn/quy định).",
       "theoryTitle": "Cấu trúc C1 Preclude from",
-      "theoryFormula": "preclude + O + from + V-ing = loại trừ/ngăn không cho"
+      "theoryFormula": "preclude + O + from + V-ing = loại trừ/ngăn không cho",
+      "vocabItems": [
+        {
+          "word": "municipal",
+          "phonetic": "/mjuːˈnɪs.ɪ.pəl/",
+          "meaning": "thuộc chính quyền thành phố",
+          "type": "adj"
+        },
+        {
+          "word": "contractor",
+          "phonetic": "/kənˈtræk.tər/",
+          "meaning": "nhà thầu / nhân sự hợp đồng ngoài",
+          "type": "noun"
+        }
+      ]
     },
     "112": {
       "answer": "B",
       "explanationVi": "Đứng trước danh từ \"demand\" cần tính từ C1 \"unprecedented\" (chưa từng có tiền lệ — nhu cầu cao chưa từng thấy).",
+      "translationVi": "Câu hoàn chỉnh (B): \"Having experienced unprecedented demand for its electric cargo vans, Horizon Motors has authorized a third overnight production shift.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"unprecedentedly\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"precede\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"precedent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "Having experienced ___ demand for its electric cargo vans",
       "trapNoteVi": "Collocation kinh doanh C1 kinh điển: \"unprecedented demand / growth / scale\".",
       "theoryTitle": "Từ loại C1 (unprecedented)",
-      "theoryFormula": "unprecedented + demand / growth = chưa từng có tiền lệ"
+      "theoryFormula": "unprecedented + demand / growth = chưa từng có tiền lệ",
+      "vocabItems": [
+        {
+          "word": "experience",
+          "phonetic": "/ɪkˈspɪə.ri.əns/",
+          "meaning": "kinh nghiệm, trải nghiệm",
+          "type": "noun"
+        },
+        {
+          "word": "cargo",
+          "phonetic": "/ˈkɑː.ɡəʊ/",
+          "meaning": "hàng hóa (trên tàu/máy bay)",
+          "type": "noun"
+        }
+      ]
     },
     "113": {
       "answer": "A",
       "explanationVi": "Cấu trúc \"Giới từ + Đại từ quan hệ\" trang trọng C1: đi với danh từ \"mechanisms\" (= cách thức/cơ chế: \"by a mechanism\") → dùng \"by which\" (= thông qua đó).",
+      "translationVi": "Câu hoàn chỉnh (A): \"The audit report outlines three distinct mechanisms by which regional warehouses can reconcile barcode discrepancies before month-end close.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"in whom\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"from whose\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"at that\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "three distinct mechanisms ___ regional warehouses can reconcile",
       "trapNoteVi": "Nguyên tắc vàng 850+: KHÔNG bao giờ dùng \"that\" sau giới từ (loại D); \"whom/whose\" chỉ người/sở hữu (loại B, C) → chọn \"by which\"!",
       "theoryTitle": "Giới từ + Đại từ quan hệ (Prep + which)",
-      "theoryFormula": "mechanisms / means / process + by which + S + V"
+      "theoryFormula": "mechanisms / means / process + by which + S + V",
+      "vocabItems": [
+        {
+          "word": "audit",
+          "phonetic": "/ˈɔː.dɪt/",
+          "meaning": "kiểm toán, kiểm định sổ sách",
+          "type": "noun"
+        },
+        {
+          "word": "report",
+          "phonetic": "/rɪˈpɔːt/",
+          "meaning": "báo cáo",
+          "type": "noun"
+        }
+      ]
     },
     "114": {
       "answer": "C",
       "explanationVi": "Hai vế mang nghĩa nhượng bộ (\"vẫn khăng khăng tự kiểm tra phiếu công tác phí dù số tiền tương đối nhỏ\") và phía sau là mệnh đề đầy đủ (S + V) → chọn liên từ \"even though\".",
+      "translationVi": "Câu hoàn chỉnh (C): \"The chief financial officer insisted on auditing the travel vouchers personally, even though the amount involved was relatively modest.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"whereas\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"inasmuch as\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"despite\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "insisted on auditing ..., ___ the amount involved was relatively modest.",
       "trapNoteVi": "Phân biệt kỹ 4 lựa chọn C1: \"even though + S + V\" (mặc dù); \"despite + Noun\" (giới từ); \"inasmuch as\" (bởi vì — sai logic); \"whereas\" (đối chiếu 2 chủ thể khác nhau).",
       "theoryTitle": "Liên từ nhượng bộ Even though",
-      "theoryFormula": "even though + S + V ≠ despite + Noun / inasmuch as (because)"
+      "theoryFormula": "even though + S + V ≠ despite + Noun / inasmuch as (because)",
+      "vocabItems": [
+        {
+          "word": "audit",
+          "phonetic": "/ˈɔː.dɪt/",
+          "meaning": "kiểm toán, kiểm định sổ sách",
+          "type": "noun"
+        },
+        {
+          "word": "voucher",
+          "phonetic": "/ˈvaʊ.tʃər/",
+          "meaning": "phiếu quà tặng / ưu đãi",
+          "type": "noun"
+        }
+      ]
     },
     "115": {
       "answer": "D",
       "explanationVi": "Động từ C1 \"deplete\" (= làm cạn kiệt nguồn tài nguyên/dự trữ) đi chuẩn với tân ngữ \"regional aquifers\" (tầng chứa nước ngầm).",
+      "translationVi": "Câu hoàn chỉnh (D): \"Continuous groundwater pumping during the prolonged drought could severely deplete regional aquifers if conservation quotas are not enforced.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"deploy\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"depict\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"deflect\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "could severely ___ regional aquifers",
       "trapNoteVi": "Phân biệt 4 động từ tiền tố de- dễ nhầm: deplete (làm cạn kiệt), deploy (triển khai), depict (miêu tả), deflect (làm chệch hướng).",
       "theoryTitle": "Từ vựng C1 dễ nhầm (de- verbs)",
-      "theoryFormula": "deplete + resources / reserves / aquifers = làm cạn kiệt"
+      "theoryFormula": "deplete + resources / reserves / aquifers = làm cạn kiệt",
+      "vocabItems": [
+        {
+          "word": "drought",
+          "phonetic": "/draʊt/",
+          "meaning": "hạn hán kéo dài",
+          "type": "noun"
+        },
+        {
+          "word": "aquifer",
+          "phonetic": "/ˈæk.wɪ.fər/",
+          "meaning": "tầng chứa nước ngầm",
+          "type": "noun"
+        }
+      ]
     },
     "116": {
       "answer": "B",
       "explanationVi": "Liên từ điều kiện trang trọng C1 \"provided that\" (= on the condition that: miễn là / với điều kiện là), đi kèm thức giả định \"furnish\" nguyên mẫu!",
+      "translationVi": "Câu hoàn chỉnh (B): \"The maritime insurer agreed to settle the damaged-cargo claim promptly, provided that the importer furnish an independent surveyor’s certificate.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"regardless\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"notwithstanding\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"whereas\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "agreed to settle ..., ___ that the importer furnish an independent surveyor’s certificate.",
       "trapNoteVi": "Hễ thấy \"___ that + S + V\" nêu điều kiện ràng buộc trong hợp đồng → chốt ngay \"provided (that)\"!",
       "theoryTitle": "Liên từ điều kiện Provided that",
-      "theoryFormula": "provided (that) + S + V = với điều kiện là"
+      "theoryFormula": "provided (that) + S + V = với điều kiện là",
+      "vocabItems": [
+        {
+          "word": "agree",
+          "phonetic": "/əˈɡriː/",
+          "meaning": "đồng ý, đồng tình",
+          "type": "verb"
+        },
+        {
+          "word": "settle",
+          "phonetic": "/ˈsetəl/",
+          "meaning": "thanh toán dứt điểm số dư hóa đơn",
+          "type": "verb"
+        }
+      ]
     },
     "117": {
       "answer": "A",
       "explanationVi": "Sau cụm tính từ \"intense public\" cần danh từ không đếm được C1 \"scrutiny\" (sự giám sát/soi xét kỹ lưỡng của công chúng).",
+      "translationVi": "Câu hoàn chỉnh (A): \"Because the proposed downtown zoning amendment has drawn intense public scrutiny, the planning commission added two extra evening hearings.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"scrutinize\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"scrutinized\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"scrutinizing\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "has drawn intense public ___",
       "trapNoteVi": "Collocation báo chí C1 cực hay thi: \"draw / come under / face intense public scrutiny\".",
       "theoryTitle": "Collocation C1 (public scrutiny)",
-      "theoryFormula": "draw / face + intense public scrutiny = chịu sự giám sát gắt gao"
+      "theoryFormula": "draw / face + intense public scrutiny = chịu sự giám sát gắt gao",
+      "vocabItems": [
+        {
+          "word": "zoning",
+          "phonetic": "/ˈzəʊ.nɪŋ/",
+          "meaning": "quy hoạch phân khu đô thị",
+          "type": "noun"
+        },
+        {
+          "word": "amendment",
+          "phonetic": "/əˈmendmənt/",
+          "meaning": "bản sửa đổi, phụ lục điều chỉnh hợp đồng",
+          "type": "noun"
+        }
+      ]
     },
     "118": {
       "answer": "C",
       "explanationVi": "Liên từ đối chiếu trực diện 2 vế trái ngược (miền Bắc lãi 62% TRONG KHI ĐÓ miền Nam chỉ vừa hòa vốn) → chọn \"whereas\".",
+      "translationVi": "Câu hoàn chỉnh (C): \"The consulting group’s northern division generated 62 percent of total profit last year, whereas the southern division barely broke even.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"despite\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"unless\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"therefore\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "generated 62 percent of total profit ..., ___ the southern division barely broke even.",
       "trapNoteVi": "Cụm tài chính C1 cần nhớ: \"break even\" = hòa vốn; dùng \"whereas\" khi đặt 2 chủ thể đối lập cạnh nhau để so sánh!",
       "theoryTitle": "Liên từ đối chiếu Whereas",
-      "theoryFormula": "Clause A (Subject 1), whereas Clause B (Subject 2)"
+      "theoryFormula": "Clause A (Subject 1), whereas Clause B (Subject 2)",
+      "vocabItems": [
+        {
+          "word": "consult",
+          "phonetic": "/kənˈsʌlt/",
+          "meaning": "tham khảo ý kiến, tư vấn",
+          "type": "verb"
+        },
+        {
+          "word": "total",
+          "phonetic": "/ˈtoʊtəl/",
+          "meaning": "đạt tổng cộng giá trị bao nhiêu (động từ)",
+          "type": "verb"
+        }
+      ]
     },
     "119": {
       "answer": "D",
       "explanationVi": "Cấu trúc bị động với động từ khuyết thiếu \"must be + V3\" → chọn \"reconciled\" (mọi hóa đơn nhà thầu phụ phải được đối soát với vận đơn đã ký).",
+      "translationVi": "Câu hoàn chỉnh (D): \"All subcontractor invoices must be reconciled against signed delivery manifests before accounts payable can release wire transfers.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"reconcile\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"reconciliation\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"reconciling\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "All subcontractor invoices must be ___ against signed delivery manifests",
       "trapNoteVi": "Collocation kế toán C1: \"reconcile A against/with B\" (đối chiếu/đối soát A với B).",
       "theoryTitle": "Bị động với Modal Verb",
-      "theoryFormula": "must be + V3 (reconciled against)"
+      "theoryFormula": "must be + V3 (reconciled against)",
+      "vocabItems": [
+        {
+          "word": "invoice",
+          "phonetic": "/ˈɪn.vɔɪs/",
+          "meaning": "hóa đơn yêu cầu thanh toán",
+          "type": "noun"
+        },
+        {
+          "word": "delivery",
+          "phonetic": "/dɪˈlɪv.ər.i/",
+          "meaning": "giao hàng, giao đồ ăn",
+          "type": "noun"
+        }
+      ]
     },
     "120": {
       "answer": "B",
       "explanationVi": "Đảo ngữ với trạng từ phủ định \"Little\" ở đầu câu: động từ nguyên mẫu \"realize\" + bối cảnh quá khứ (\"in 2019\") → dùng trợ động từ quá khứ \"did\" (\"Little did the founders realize...\").",
+      "translationVi": "Câu hoàn chỉnh (B): \"Little did the founders realize when they launched the micro-lending platform in 2019 that it would serve two million merchants within five years.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"were\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"had\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"do\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "Little ___ the founders realize when they launched ... in 2019",
       "trapNoteVi": "Nhớ mẫu câu đảo ngữ C1 siêu kinh điển: \"Little did + S + know / realize / suspect + that...\" (= Ai ngờ đâu rằng...)!",
       "theoryTitle": "Đảo ngữ phủ định Little did",
-      "theoryFormula": "Little did + S + realize / know + that..."
+      "theoryFormula": "Little did + S + realize / know + that...",
+      "vocabItems": [
+        {
+          "word": "launch",
+          "phonetic": "/lɔːntʃ/",
+          "meaning": "ra mắt, tung ra sản phẩm",
+          "type": "verb"
+        },
+        {
+          "word": "lend",
+          "phonetic": "/lend/",
+          "meaning": "cho mượn",
+          "type": "verb"
+        }
+      ]
     },
     "121": {
       "answer": "A",
       "explanationVi": "Động từ trang trọng C1 \"refrain\" luôn đi cố định với giới từ \"from + V-ing\" (kiềm chế/tránh làm điều gì).",
+      "translationVi": "Câu hoàn chỉnh (A): \"In order to preserve the gallery’s historic timber floors, visitors are kindly asked to refrain from carrying oversized tripods inside Exhibition Hall 2.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"with\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"against\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"out\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "kindly asked to refrain ___ carrying oversized tripods",
       "trapNoteVi": "Cặp cố định bắt buộc thuộc lòng: \"refrain from + V-ing\" (= vui lòng không làm...).",
       "theoryTitle": "Động từ + Giới từ C1 (refrain from)",
-      "theoryFormula": "refrain from + V-ing = tránh / không làm"
+      "theoryFormula": "refrain from + V-ing = tránh / không làm",
+      "vocabItems": [
+        {
+          "word": "order",
+          "phonetic": "/ˈɔː.dər/",
+          "meaning": "gọi món, đặt hàng",
+          "type": "verb"
+        },
+        {
+          "word": "preserve",
+          "phonetic": "/prɪˈzɜːv/",
+          "meaning": "bảo tồn, giữ gìn nguyên vẹn",
+          "type": "verb"
+        }
+      ]
     },
     "122": {
       "answer": "C",
       "explanationVi": "Động từ nối \"prove\" (= tỏ ra là, chứng tỏ là) đi trực tiếp với tính từ + \"enough\" → chọn tính từ C1 \"compelling\" (đủ sức thuyết phục).",
+      "translationVi": "Câu hoàn chỉnh (C): \"The biopharmaceutical startup’s latest clinical results proved compelling enough to attract an additional $40 million in venture funding.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"compel\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"compulsion\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"compellingly\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "latest clinical results proved ___ enough to attract",
       "trapNoteVi": "Nhớ \"prove + Adj\" đóng vai trò động từ nối (linking verb), KHÔNG dùng trạng từ \"compellingly\" (D)!",
       "theoryTitle": "Linking Verb Prove + Adj",
-      "theoryFormula": "prove + Adj (compelling / effective) + enough to V"
+      "theoryFormula": "prove + Adj (compelling / effective) + enough to V",
+      "vocabItems": [
+        {
+          "word": "clinical",
+          "phonetic": "/ˈklɪnɪkl/",
+          "meaning": "thuộc lâm sàng, thử nghiệm y khoa",
+          "type": "adj"
+        },
+        {
+          "word": "result",
+          "phonetic": "/rɪˈzʌlt/",
+          "meaning": "kết quả",
+          "type": "noun"
+        }
+      ]
     },
     "123": {
       "answer": "D",
       "explanationVi": "Cụm cố định pháp lý C1 đồng nghĩa với \"regardless of\": \"irrespective of whether...\" (= bất kể việc liệu rằng...).",
+      "translationVi": "Câu hoàn chỉnh (D): \"The newly enacted data-protection statute applies uniformly to all financial institutions, irrespective of whether they are headquartered domestically or abroad.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"independent\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"notwithstanding\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"contrary\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ of whether they are headquartered domestically or abroad.",
       "trapNoteVi": "Học cặp đôi song sinh C1: \"regardless of\" = \"irrespective of\" (cả hai đều đi với \"of + Noun/whether\")!",
       "theoryTitle": "Cụm Irrespective of",
-      "theoryFormula": "irrespective of + Noun / whether = regardless of"
+      "theoryFormula": "irrespective of + Noun / whether = regardless of",
+      "vocabItems": [
+        {
+          "word": "statute",
+          "phonetic": "/ˈstætʃ.uːt/",
+          "meaning": "đạo luật, quy chế",
+          "type": "noun"
+        },
+        {
+          "word": "apply",
+          "phonetic": "/əˈplaɪ/",
+          "meaning": "ứng tuyển, nộp đơn; áp dụng",
+          "type": "verb"
+        }
+      ]
     },
     "124": {
       "answer": "B",
       "explanationVi": "Sau sở hữu cách + tính từ (\"the logistics team’s swift ___\") cần danh từ C1 \"intervention\" (sự can thiệp kịp thời).",
+      "translationVi": "Câu hoàn chỉnh (B): \"Had it not been for the logistics team’s swift intervention, the port strike would have stranded three containers of perishable produce.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"intervene\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"intervening\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"intervened\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "the logistics team’s swift ___",
       "trapNoteVi": "Đồng thời nhớ cấu trúc câu điều kiện đảo ngữ đẹp: \"Had it not been for + Noun\" (= Nếu không nhờ có...).",
       "theoryTitle": "Từ loại C1 (intervention)",
-      "theoryFormula": "Possessive + Adj + Noun (swift intervention)"
+      "theoryFormula": "Possessive + Adj + Noun (swift intervention)",
+      "vocabItems": [
+        {
+          "word": "port",
+          "phonetic": "/pɔːt/",
+          "meaning": "cảng biển",
+          "type": "noun"
+        },
+        {
+          "word": "container",
+          "phonetic": "/kənˈteɪ.nər/",
+          "meaning": "thùng công-ten-nơ, hộp đựng",
+          "type": "noun"
+        }
+      ]
     },
     "125": {
       "answer": "A",
       "explanationVi": "Nối hai mệnh đề đối lập giữa hai nhóm khách hàng (\"khách bay thường xuyên khen ngợi... trong khi khách bay thỉnh thoảng than phiền...\") → dùng liên từ tương phản \"while\".",
+      "translationVi": "Câu hoàn chỉnh (A): \"The airline’s loyalty restructuring has drawn mixed reactions: frequent business flyers have praised faster upgrades, while occasional travelers have lamented higher redemption thresholds.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"despite\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"because of\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"moreover\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "frequent business flyers have praised faster upgrades, ___ occasional travelers have lamented higher redemption thresholds",
       "trapNoteVi": "Loại \"despite / because of\" (chỉ đi với cụm danh từ, không đi với mệnh đề hoàn chỉnh) và \"moreover\" (trạng từ nối phải đứng sau dấu chấm hoặc dấu chấm phẩy).",
       "theoryTitle": "Liên từ đối chiếu While",
-      "theoryFormula": "Group A + V-ing + while + Group B + V-ing"
+      "theoryFormula": "Group A + V-ing + while + Group B + V-ing",
+      "vocabItems": [
+        {
+          "word": "loyalty",
+          "phonetic": "/ˈlɔɪ.əl.ti/",
+          "meaning": "lòng trung thành của khách hàng",
+          "type": "noun"
+        },
+        {
+          "word": "mix",
+          "phonetic": "/mɪks/",
+          "meaning": "trộn đều",
+          "type": "verb"
+        }
+      ]
     },
     "126": {
       "answer": "C",
       "explanationVi": "Đứng giữa mạo từ \"an\" và cụm danh từ \"margin of error\" (biên độ sai số) cần tính từ \"acceptable\" (nằm trong giới hạn sai số chấp nhận được).",
+      "translationVi": "Câu hoàn chỉnh (C): \"All laboratory equipment calibrated prior to June 1 must be re-verified to ensure readings remain within an acceptable margin of error.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"accept\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"acceptance\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"acceptably\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "within an ___ margin of error",
       "trapNoteVi": "Cụm khoa học/chất lượng chuẩn C1: \"within an acceptable margin of error\".",
       "theoryTitle": "Collocation Kỹ thuật C1",
-      "theoryFormula": "within an acceptable margin of error = trong biên sai số cho phép"
+      "theoryFormula": "within an acceptable margin of error = trong biên sai số cho phép",
+      "vocabItems": [
+        {
+          "word": "equipment",
+          "phonetic": "/ɪˈkwɪp.mənt/",
+          "meaning": "trang thiết bị",
+          "type": "noun"
+        },
+        {
+          "word": "calibrate",
+          "phonetic": "/ˈkæl.ɪ.breɪt/",
+          "meaning": "hiệu chuẩn (thiết bị đo)",
+          "type": "verb"
+        }
+      ]
     },
     "127": {
       "answer": "D",
       "explanationVi": "Cụm động từ C1 \"phase out\" (= loại bỏ dần theo lộ trình) khớp hoàn toàn với cụm \"outdated ... in favor of contactless...\" (bỏ dần máy đọc thẻ từ cũ để chuyển sang cổng chạm không tiếp xúc).",
+      "translationVi": "Câu hoàn chỉnh (D): \"The regional transit agency decided to phase out its outdated magnetic-stripe ticket readers in favor of contactless mobile tap gates.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"phase in\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"put off\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"bring about\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "decided to ___ its outdated magnetic-stripe ticket readers in favor of contactless",
       "trapNoteVi": "Phân biệt cặp trái nghĩa C1 cực hay thi: \"phase out\" (loại bỏ dần cái cũ) ≠ \"phase in\" (đưa dần cái mới vào áp dụng)!",
       "theoryTitle": "Cụm động từ C1 Phase out vs. Phase in",
-      "theoryFormula": "phase out (loại bỏ dần) ≠ phase in (triển khai dần)"
+      "theoryFormula": "phase out (loại bỏ dần) ≠ phase in (triển khai dần)",
+      "vocabItems": [
+        {
+          "word": "transit",
+          "phonetic": "/ˈtræn.zɪt/",
+          "meaning": "đang trên đường vận chuyển",
+          "type": "noun"
+        },
+        {
+          "word": "decide",
+          "phonetic": "/dɪˈsaɪd/",
+          "meaning": "quyết định",
+          "type": "verb"
+        }
+      ]
     },
     "128": {
       "answer": "B",
       "explanationVi": "Đảo ngữ với \"Only after + Mệnh đề thời gian\" đứng đầu câu: vế trước chia hiện tại đơn (\"receives\") chỉ mốc tương lai → vế chính đảo trợ động từ tương lai \"will\" lên trước chủ ngữ (\"will construction funds be released\").",
+      "translationVi": "Câu hoàn chỉnh (B): \"Only after the board receives independent environmental clearance will construction funds be released for the coastal desalination plant.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"would\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"had\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"were\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "Only after the board receives ... ___ construction funds be released",
       "trapNoteVi": "Khớp thì chính xác: vế \"Only after + Hiện tại đơn (receives)\" luôn đi với \"will\" (tương lai), KHÔNG dùng \"would/had/were\"!",
       "theoryTitle": "Đảo ngữ với Only after",
-      "theoryFormula": "Only after + S + V(hiện tại) + will + S + V-bare"
+      "theoryFormula": "Only after + S + V(hiện tại) + will + S + V-bare",
+      "vocabItems": [
+        {
+          "word": "independent",
+          "phonetic": "/ˌɪn.dɪˈpen.dənt/",
+          "meaning": "độc lập, tự chủ",
+          "type": "adj"
+        },
+        {
+          "word": "clearance",
+          "phonetic": "/ˈklɪə.rəns/",
+          "meaning": "thông quan; xả kho",
+          "type": "noun"
+        }
+      ]
     },
     "129": {
       "answer": "A",
       "explanationVi": "Cụm giới từ chỉ nguyên nhân trang trọng C1 \"on account of\" (= because of / due to: nhờ vào / do bởi) giải thích lý do bản đề xuất nổi bật hơn đối thủ.",
+      "translationVi": "Câu hoàn chỉnh (A): \"The architecture firm’s proposal stood out from rival submissions on account of its innovative use of reclaimed harbor timber and passive geothermal cooling.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"in spite of\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"as opposed to\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"in addition to\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "proposal stood out from rival submissions ___ its innovative use of reclaimed harbor timber",
       "trapNoteVi": "Nhớ các cụm giới từ chỉ nguyên nhân C1: \"on account of / owing to / by virtue of + Noun\".",
       "theoryTitle": "Cụm giới từ nguyên nhân On account of",
-      "theoryFormula": "on account of + Noun Phrase = because of"
+      "theoryFormula": "on account of + Noun Phrase = because of",
+      "vocabItems": [
+        {
+          "word": "proposal",
+          "phonetic": "/prəˈpəʊ.zəl/",
+          "meaning": "bản đề xuất, phương án",
+          "type": "noun"
+        },
+        {
+          "word": "geothermal",
+          "phonetic": "/ˌdʒiː.əʊˈθɜː.məl/",
+          "meaning": "địa nhiệt",
+          "type": "adj"
+        }
+      ]
     },
     "130": {
       "answer": "C",
-      "explanationVi": "Tính từ pháp lý C1 kinh điển \"legally binding\" (= có giá trị ràng buộc về mặt pháp lý).",
+      "explanationVi": "Tính từ pháp lý C1 kinh điển \"legally binding\" (= có giá trị ràng buộc về mặt pháp lý). Do đó chọn (C) \"binding\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hoàn chỉnh (C): \"During the quarterly compliance briefing, general counsel reminded department heads that verbal supplier promises are not legally binding without a countersigned addendum.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"bind\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"binder\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"boundlessly\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "verbal supplier promises are not legally ___ without a countersigned addendum.",
       "trapNoteVi": "Học thuộc lòng cụm đóng khung hợp đồng: \"legally binding\" (có hiệu lực ràng buộc pháp lý)!",
       "theoryTitle": "Thuật ngữ Pháp lý C1 (legally binding)",
-      "theoryFormula": "be legally binding = có giá trị ràng buộc pháp lý"
+      "theoryFormula": "be legally binding = có giá trị ràng buộc pháp lý",
+      "vocabItems": [
+        {
+          "word": "quarterly",
+          "phonetic": "/ˈkwɔː.təl.i/",
+          "meaning": "theo quý (3 tháng/lần)",
+          "type": "adj"
+        },
+        {
+          "word": "compliance",
+          "phonetic": "/kəmˈplaɪ.əns/",
+          "meaning": "sự tuân thủ quy định",
+          "type": "noun"
+        }
+      ]
     },
     "131": {
       "answer": "B",
       "explanationVi": "Câu trước vừa nêu kết quả giảm 19% chi phí nhiên liệu nhờ nâng cấp đội tàu hybrid → Câu B (\"Khoản tiết kiệm vận hành này đã giúp đưa lợi nhuận ròng năm lên mức cao nhất 5 năm\") nối trực tiếp bằng \"These operational savings\"!",
+      "translationVi": "Chỗ trống [131] chọn (B) \"These operational savings helped lift our annual net profit to a five-year high.\" — đối chiếu câu chứa trống: \"lowered fleetwide fuel expenditure by 19 percent.. ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Passenger cruise bookings across the Mediterranean decl...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"All Oslo port employees must renew their harbor securit...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Container ships over 300 meters require two tugboats du...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "lowered fleetwide fuel expenditure by 19 percent... ___",
-      "trapNoteVi": "Từ khóa nối mạch vàng: \"These operational savings\" trỏ thẳng về việc giảm 19% chi phí nhiên liệu ở câu ngay trước đó!"
+      "trapNoteVi": "Từ khóa nối mạch vàng: \"These operational savings\" trỏ thẳng về việc giảm 19% chi phí nhiên liệu ở câu ngay trước đó!",
+      "theoryTitle": "Part 6 · Chọn câu phù hợp mạch văn",
+      "theoryFormula": "Đọc câu liền trước + liền sau; bám đại từ thay thế (this/they/such) và từ nối logic",
+      "vocabItems": [
+        {
+          "word": "savings",
+          "phonetic": "/ˈseɪ.vɪŋz/",
+          "meaning": "tiền tiết kiệm",
+          "type": "noun"
+        },
+        {
+          "word": "help",
+          "phonetic": "/help/",
+          "meaning": "giúp đỡ, sự trợ giúp",
+          "type": "verb"
+        }
+      ]
     },
     "132": {
       "answer": "D",
       "explanationVi": "Câu trước nêu tin tích cực về biên lợi nhuận tốt, câu này chuyển sang mặt cần lưu ý (chi phí đầu tư vốn tạm thời vẫn ở mức cao tới mùa xuân năm sau) → dùng từ nối tương phản \"Nevertheless\" (Tuy nhiên).",
+      "translationVi": "Chỗ trống [132] chọn (D) \"Nevertheless\" — đối chiếu câu chứa trống: \"at favorable margins. ___, capital expenditure will remain temporarily elevated\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Consequently\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"Furthermore\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"Similarly\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "at favorable margins. ___, capital expenditure will remain temporarily elevated",
-      "trapNoteVi": "Nhận diện chuyển tông từ tích cực (favorable margins) sang áp lực chi phí (elevated capital expenditure) → chốt \"Nevertheless\"!"
+      "trapNoteVi": "Nhận diện chuyển tông từ tích cực (favorable margins) sang áp lực chi phí (elevated capital expenditure) → chốt \"Nevertheless\"!",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "nevertheless",
+          "phonetic": "/ˌnev.ə.ðəˈles/",
+          "meaning": "tuy nhiên, dẫu vậy",
+          "type": "adv"
+        },
+        {
+          "word": "margin",
+          "phonetic": "/ˈmɑː.dʒɪn/",
+          "meaning": "biên lợi nhuận",
+          "type": "noun"
+        }
+      ]
     },
     "133": {
       "answer": "A",
-      "explanationVi": "Sau động từ nối \"become\" + trạng từ \"fully\" cần tính từ \"operational\" (đi vào vận hành đầy đủ).",
+      "explanationVi": "Sau động từ nối \"become\" + trạng từ \"fully\" cần tính từ \"operational\" (đi vào vận hành đầy đủ). Do đó chọn (A) \"operational\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Chỗ trống [133] chọn (A) \"operational\" — đối chiếu câu chứa trống: \"Once those charging stations become fully ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"operate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"operationally\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"operations\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "Once those charging stations become fully ___",
-      "trapNoteVi": "Cụm chuẩn C1: \"become fully operational\" (= đi vào hoạt động hoàn chỉnh)."
+      "trapNoteVi": "Cụm chuẩn C1: \"become fully operational\" (= đi vào hoạt động hoàn chỉnh).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "station",
+          "phonetic": "/ˈsteɪ.ʃən/",
+          "meaning": "nhà ga, trạm xe",
+          "type": "noun"
+        },
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        }
+      ]
     },
     "134": {
       "answer": "C",
       "explanationVi": "Sau tính từ sở hữu + tính từ (\"your enduring ___\") cần danh từ \"confidence\" (sự tin tưởng bền bỉ của quý cổ đông).",
+      "translationVi": "Chỗ trống [134] chọn (C) \"confidence\" — đối chiếu câu chứa trống: \"deeply grateful for your enduring ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"confide\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"confident\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"confidential\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "deeply grateful for your enduring ___",
-      "trapNoteVi": "Tránh bẫy nhìn giống mặt chữ: \"confidential\" (bảo mật) ≠ \"confidence\" (niềm tin/sự tin tưởng)!"
+      "trapNoteVi": "Tránh bẫy nhìn giống mặt chữ: \"confidential\" (bảo mật) ≠ \"confidence\" (niềm tin/sự tin tưởng)!",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "confidence",
+          "phonetic": "/ˈkɒn.fɪ.dəns/",
+          "meaning": "sự tự tin",
+          "type": "noun"
+        },
+        {
+          "word": "grateful",
+          "phonetic": "/ˈɡreɪt.fəl/",
+          "meaning": "biết ơn",
+          "type": "adj"
+        }
+      ]
     },
     "135": {
       "answer": "C",
       "explanationVi": "Mệnh đề nêu ngoại lệ: hồ sơ sẽ tự động bị xóa sau đúng 7 năm, TRỪ KHI có lệnh giữ hồ sơ pháp lý đặc biệt (\"unless a specific regulatory hold has been placed\").",
+      "translationVi": "Chỗ trống [135] chọn (C) \"unless\" — đối chiếu câu chứa trống: \"automatically purged .. exactly seven years after account closure, ___ a specific regulatory hold has been placed\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"provided\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"whereas\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"whether\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "automatically purged ... exactly seven years after account closure, ___ a specific regulatory hold has been placed",
-      "trapNoteVi": "Nhận diện mối quan hệ ngoại lệ (\"tự động xóa, trừ phi có lệnh giữ lại\") → chọn \"unless\"!"
+      "trapNoteVi": "Nhận diện mối quan hệ ngoại lệ (\"tự động xóa, trừ phi có lệnh giữ lại\") → chọn \"unless\"!",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "account",
+          "phonetic": "/əˈkaʊnt/",
+          "meaning": "tài khoản",
+          "type": "noun"
+        },
+        {
+          "word": "provide",
+          "phonetic": "/prəˈvaɪd/",
+          "meaning": "cung cấp",
+          "type": "verb"
+        }
+      ]
     },
     "136": {
       "answer": "A",
       "explanationVi": "Câu sau có từ nối kết quả \"Branch managers are therefore instructed to migrate...\" (Do đó trưởng chi nhánh phải chuyển hồ sơ ủy thác dài hạn vào Kho Pháp lý trước 20/6) → Câu A (\"Một khi cơ chế xóa tự động chạy, tập tin bị xóa sẽ KHÔNG thể khôi phục từ bản sao lưu\") giải thích trực tiếp nguyên nhân cho chữ \"therefore\"!",
+      "translationVi": "Chỗ trống [136] chọn (A) \"Once automated deletion runs, purged files cannot be recovered from branch backups.\" — đối chiếu câu chứa trống: \"___ Branch managers are therefore instructed to migrate any active multi-decade trust portfolios\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Our downtown branch will offer extended Saturday hours...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"New branch managers must complete a two-day leadership...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Clients may download mobile banking statements free of...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ Branch managers are therefore instructed to migrate any active multi-decade trust portfolios",
-      "trapNoteVi": "Đọc kỹ câu SAU chỗ trống thấy từ \"therefore\" (do đó) để tìm câu nguyên nhân nghiêm trọng nhất ở A!"
+      "trapNoteVi": "Đọc kỹ câu SAU chỗ trống thấy từ \"therefore\" (do đó) để tìm câu nguyên nhân nghiêm trọng nhất ở A!",
+      "theoryTitle": "Part 6 · Chọn câu phù hợp mạch văn",
+      "theoryFormula": "Đọc câu liền trước + liền sau; bám đại từ thay thế (this/they/such) và từ nối logic",
+      "vocabItems": [
+        {
+          "word": "automated",
+          "phonetic": "/ˈɔːtəmeɪtɪd/",
+          "meaning": "được tự động hóa (dây chuyền, báo cáo)",
+          "type": "adj"
+        },
+        {
+          "word": "recover",
+          "phonetic": "/rɪˈkʌv.ər/",
+          "meaning": "hồi phục, bình phục",
+          "type": "verb"
+        }
+      ]
     },
     "137": {
       "answer": "D",
-      "explanationVi": "Cụm danh từ kỹ thuật chuẩn C1: \"unintended data loss\" (mất mát dữ liệu ngoài ý muốn).",
+      "explanationVi": "Cụm danh từ kỹ thuật chuẩn C1: \"unintended data loss\" (mất mát dữ liệu ngoài ý muốn). Do đó chọn (D) \"loss\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Chỗ trống [137] chọn (D) \"loss\" — đối chiếu câu chứa trống: \"could result in unintended data ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"lose\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"lost\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"losing\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "could result in unintended data ___",
-      "trapNoteVi": "Nhớ cụm cố định CNTT: \"data loss\" (danh từ ghép = mất dữ liệu)."
+      "trapNoteVi": "Nhớ cụm cố định CNTT: \"data loss\" (danh từ ghép = mất dữ liệu).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "result",
+          "phonetic": "/rɪˈzʌlt/",
+          "meaning": "kết quả",
+          "type": "noun"
+        },
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        }
+      ]
     },
     "138": {
       "answer": "B",
-      "explanationVi": "Cấu trúc cố định công sở: \"direct questions/inquiries to + bộ phận/người phụ trách\".",
+      "explanationVi": "Cấu trúc cố định công sở: \"direct questions/inquiries to + bộ phận/người phụ trách\". Do đó chọn (B) \"to\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Chỗ trống [138] chọn (B) \"to\" — đối chiếu câu chứa trống: \"direct any technical questions .. ___ the Information Governance Desk\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"for\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"at\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"with\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "direct any technical questions ... ___ the Information Governance Desk",
-      "trapNoteVi": "Ghi nhớ cặp động từ–giới từ vàng: \"direct [inquiries] to [someone]\"."
+      "trapNoteVi": "Ghi nhớ cặp động từ–giới từ vàng: \"direct [inquiries] to [someone]\".",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        },
+        {
+          "word": "amendment",
+          "phonetic": "/əˈmendmənt/",
+          "meaning": "bản sửa đổi, phụ lục điều chỉnh hợp đồng",
+          "type": "noun"
+        }
+      ]
     },
     "139": {
       "answer": "A",
       "explanationVi": "Cấu trúc bị động hiện tại hoàn thành (\"has been ___ a $4.5 million grant\" — đã được trao tặng khoản tài trợ 4,5 triệu đô) → chọn phân từ bị động \"awarded\".",
+      "translationVi": "Chỗ trống [139] chọn (A) \"awarded\" — đối chiếu câu chứa trống: \"it has been ___ a $4.5 million matching grant\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"rewarding\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"awarding\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"awards\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "it has been ___ a $4.5 million matching grant",
-      "trapNoteVi": "Phân biệt: \"award a grant/prize\" (trao học bổng/tài trợ) khác với \"reward\" (thưởng công lao)."
+      "trapNoteVi": "Phân biệt: \"award a grant/prize\" (trao học bổng/tài trợ) khác với \"reward\" (thưởng công lao).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "grant",
+          "phonetic": "/ɡrɑːnt/",
+          "meaning": "khoản tài trợ không hoàn lại",
+          "type": "noun"
+        },
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        }
+      ]
     },
     "140": {
       "answer": "D",
       "explanationVi": "Câu trước giải thích quy định đối ứng (\"phải huy động số tiền tương đương từ nhà hảo tâm tư nhân để mở khóa khoản tài trợ\") → Câu D (\"Mỗi đô la cộng đồng đóng góp trước tháng 12 sẽ được nhân đôi theo chương trình đối ứng này\") nối mạch hoàn hảo!",
+      "translationVi": "Chỗ trống [140] chọn (D) \"Every dollar contributed by community members before December will be doubled under this challenge.\" — đối chiếu câu chứa trống: \"must raise an equal sum from private donors .. ___ Thanks to early leadership commitments..\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Museum parking rates will increase by two dollars start...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"The museum café recently introduced a seasonal autumn p...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"Visitors under twelve years of age enjoy free admission...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "must raise an equal sum from private donors ... ___ Thanks to early leadership commitments...",
-      "trapNoteVi": "Từ khóa \"doubled under this challenge\" liên kết trực tiếp với \"matching grant / equal sum\"!"
+      "trapNoteVi": "Từ khóa \"doubled under this challenge\" liên kết trực tiếp với \"matching grant / equal sum\"!",
+      "theoryTitle": "Part 6 · Chọn câu phù hợp mạch văn",
+      "theoryFormula": "Đọc câu liền trước + liền sau; bám đại từ thay thế (this/they/such) và từ nối logic",
+      "vocabItems": [
+        {
+          "word": "community",
+          "phonetic": "/kəˈmjuː.nə.ti/",
+          "meaning": "cộng đồng",
+          "type": "noun"
+        },
+        {
+          "word": "raise",
+          "phonetic": "/reɪz/",
+          "meaning": "nuôi dạy; nâng lên",
+          "type": "verb"
+        }
+      ]
     },
     "141": {
       "answer": "B",
       "explanationVi": "Bị động hiện tại hoàn thành (\"more than 65 percent of the matching goal has already been ___\") → chọn \"secured\" (đã huy động/chốt được hơn 65% mục tiêu).",
+      "translationVi": "Chỗ trống [141] chọn (B) \"secured\" — đối chiếu câu chứa trống: \"more than 65 percent of the matching goal has already been ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"pledging\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"securing\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"pledge\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "more than 65 percent of the matching goal has already been ___",
-      "trapNoteVi": "Collocation gây quỹ C1: \"secure funding / secure a goal\" (huy động chắc chắn nguồn vốn)."
+      "trapNoteVi": "Collocation gây quỹ C1: \"secure funding / secure a goal\" (huy động chắc chắn nguồn vốn).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "goal",
+          "phonetic": "/ɡəʊl/",
+          "meaning": "mục tiêu",
+          "type": "noun"
+        },
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        }
+      ]
     },
     "142": {
       "answer": "C",
       "explanationVi": "Sau động từ nối \"remains\" + trạng từ \"largely\" cần tính từ \"accessible\" (phần lớn bộ sưu tập thường trực vẫn mở cửa đón công chúng).",
+      "translationVi": "Chỗ trống [142] chọn (C) \"accessible\" — đối chiếu câu chứa trống: \"remains largely ___ to the public throughout the restoration.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"access\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"accessing\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"accessibility\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "remains largely ___ to the public throughout the restoration.",
-      "trapNoteVi": "Nhớ cấu trúc: \"remain + Adv + Adj (accessible to the public)\"."
+      "trapNoteVi": "Nhớ cấu trúc: \"remain + Adv + Adj (accessible to the public)\".",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "accessible",
+          "phonetic": "/əkˈses.ə.bəl/",
+          "meaning": "dễ tiếp cận, dễ sử dụng",
+          "type": "adj"
+        },
+        {
+          "word": "restoration",
+          "phonetic": "/ˌrestəˈreɪʃən/",
+          "meaning": "việc trùng tu, phục hồi công trình",
+          "type": "noun"
+        }
+      ]
     },
     "143": {
       "answer": "B",
       "explanationVi": "Động từ C1 \"insulate ... against\" (= che chắn, bảo vệ chuỗi cung ứng trước các cú sốc bên ngoài) khớp hoàn hảo cả nghĩa lẫn giới từ \"against\"!",
+      "translationVi": "Chỗ trống [143] chọn (B) \"insulate\" — đối chiếu câu chứa trống: \"To ___ our supply chain against future external shocks\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"compromise\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"exacerbate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"subordinate\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "To ___ our supply chain against future external shocks",
-      "trapNoteVi": "Phân biệt 4 động từ C1: insulate against (bảo vệ trước cú sốc), compromise (làm tổn hại), exacerbate (làm trầm trọng thêm), subordinate (đặt ở vị trí phụ)."
+      "trapNoteVi": "Phân biệt 4 động từ C1: insulate against (bảo vệ trước cú sốc), compromise (làm tổn hại), exacerbate (làm trầm trọng thêm), subordinate (đặt ở vị trí phụ).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "supply",
+          "phonetic": "/səˈplaɪ/",
+          "meaning": "nguồn cung, vật tư",
+          "type": "noun"
+        },
+        {
+          "word": "compromise",
+          "phonetic": "/ˈkɒm.prə.maɪz/",
+          "meaning": "sự thỏa hiệp đôi bên cùng lợi",
+          "type": "noun"
+        }
+      ]
     },
     "144": {
       "answer": "C",
       "explanationVi": "Câu trước quy định không nhà cung cấp nào vượt quá 65% sản lượng năm → Câu C (\"Do đó các giám đốc vùng phải phân bổ ít nhất 35% đơn hàng Tier-1 cho nhà cung cấp dự phòng đã duyệt\") khớp toán học 100% - 65% = 35%!",
+      "translationVi": "Chỗ trống [144] chọn (C) \"Regional directors must therefore allocate at least 35 percent of Tier-1 orders to an approved backup vendor.\" — đối chiếu câu chứa trống: \"no single fabrication partner may account for more than 65 percent.. ___\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"All cafeteria trays should be returned to the dishwashi...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"Quarterly employee wellness stipends will be distribute...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Our headquarters lobby will display two vintage robotic...\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "no single fabrication partner may account for more than 65 percent... ___",
-      "trapNoteVi": "Mẹo toán học 1 giây: 65% ở câu trước + 35% ở câu C = 100% tổng sản lượng!"
+      "trapNoteVi": "Mẹo toán học 1 giây: 65% ở câu trước + 35% ở câu C = 100% tổng sản lượng!",
+      "theoryTitle": "Part 6 · Chọn câu phù hợp mạch văn",
+      "theoryFormula": "Đọc câu liền trước + liền sau; bám đại từ thay thế (this/they/such) và từ nối logic",
+      "vocabItems": [
+        {
+          "word": "allocate",
+          "phonetic": "/ˈæl.ə.keɪt/",
+          "meaning": "phân bổ (ngân sách, nguồn lực)",
+          "type": "verb"
+        },
+        {
+          "word": "tier",
+          "phonetic": "/tɪər/",
+          "meaning": "bậc / hạng gói sản phẩm",
+          "type": "noun"
+        }
+      ]
     },
     "145": {
       "answer": "A",
       "explanationVi": "Hai vế nhượng bộ tương phản (\"Mặc dù việc đa dạng hóa này đòi hỏi chi phí khuôn mẫu ban đầu vừa phải, nhưng chỉ cần tránh 1 tuần dừng nhà máy là đủ hoàn vốn\") + phía sau là mệnh đề đầy đủ (S + V) → dùng \"While\" (= Although).",
+      "translationVi": "Chỗ trống [145] chọn (A) \"While\" — đối chiếu câu chứa trống: \"___ this diversification will require modest upfront tooling investments, our risk-modeling team projects..\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Because\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"Unless\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"Despite\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "___ this diversification will require modest upfront tooling investments, our risk-modeling team projects...",
-      "trapNoteVi": "Ở văn phong điều hành C1, \"While\" ở đầu câu rất thường dùng với nghĩa \"Mặc dù\" (= Although)! Loại \"Despite\" vì là giới từ."
+      "trapNoteVi": "Ở văn phong điều hành C1, \"While\" ở đầu câu rất thường dùng với nghĩa \"Mặc dù\" (= Although)! Loại \"Despite\" vì là giới từ.",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "require",
+          "phonetic": "/rɪˈkwaɪər/",
+          "meaning": "yêu cầu, đòi hỏi",
+          "type": "verb"
+        },
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        }
+      ]
     },
     "146": {
       "answer": "D",
       "explanationVi": "Trước hạn chót nộp kế hoạch (\"submit your plant-level transition timelines ___ October 24\") dùng giới từ \"by\" (= muộn nhất vào ngày 24/10).",
+      "translationVi": "Chỗ trống [146] chọn (D) \"by\" — đối chiếu câu chứa trống: \"submit your plant-level transition timelines ___ October 24.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"during\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (B) \"since\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"among\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
       "evidenceQuote": "submit your plant-level transition timelines ___ October 24.",
-      "trapNoteVi": "Động từ \"submit\" + mốc ngày cụ thể luôn đi với \"by\" (trước/muộn nhất ngày đó)."
+      "trapNoteVi": "Động từ \"submit\" + mốc ngày cụ thể luôn đi với \"by\" (trước/muộn nhất ngày đó).",
+      "theoryTitle": "Part 6 · Hoàn thành Đoạn văn Ngắn",
+      "theoryFormula": "Xét ngữ pháp trong câu trước, sau đó kiểm tra liên kết thời gian & nghĩa toàn đoạn",
+      "vocabItems": [
+        {
+          "word": "submit",
+          "phonetic": "/səbˈmɪt/",
+          "meaning": "nộp (hồ sơ, báo cáo)",
+          "type": "verb"
+        },
+        {
+          "word": "plant",
+          "phonetic": "/plɑːnt/",
+          "meaning": "cây cối; trồng cây",
+          "type": "noun"
+        }
+      ]
     },
     "147": {
       "answer": "B",
       "explanationVi": "Tủ đông siêu lạnh cắm ổ đỏ dự phòng chỉ ngắt chuyển mạch 15 giây rồi tiếp tục có điện an toàn suốt buổi diễn tập.",
+      "translationVi": "Câu hỏi gốc: \"What will happen to freezers plugged into red emergency wall outlets during the drill?\" → Chốt (B): \"They will pause for 15 seconds during transfer and stay powered.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"They will lose electricity for two and a half hours.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"They must be unplugged before Saturday evening.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"They will be moved to another building for testing.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "connected to red emergency wall outlets will experience a brief 15-second switchover pause and will remain safely powered",
-      "trapNoteVi": "Phân biệt kỹ 2 màu ổ cắm: ổ ĐỎ (emergency — chỉ dừng 15 giây), ổ TRẮNG (standard — mất điện suốt 2,5 giờ)!"
+      "trapNoteVi": "Phân biệt kỹ 2 màu ổ cắm: ổ ĐỎ (emergency — chỉ dừng 15 giây), ổ TRẮNG (standard — mất điện suốt 2,5 giờ)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "outlet",
+          "phonetic": "/ˈaʊtlet/",
+          "meaning": "cửa hàng bán lẻ thuộc chuỗi thương hiệu",
+          "type": "noun"
+        },
+        {
+          "word": "transfer",
+          "phonetic": "/trænsˈfɜːr/",
+          "meaning": "chuyển khoản, chuyển giao",
+          "type": "verb"
+        }
+      ]
     },
     "148": {
       "answer": "D",
       "explanationVi": "Câu cuối dặn các trưởng nhóm nghiên cứu tạm dừng các thí nghiệm nhạy cảm đang dùng mạch ổ trắng trước tối thứ Bảy.",
+      "translationVi": "Câu hỏi gốc: \"What are principal investigators advised to do before Saturday evening?\" → Chốt (D): \"Halt any sensitive experiments running on standard white outlets\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Connect all desktop computers to red emergency outlets\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Attend the 6:00 A.M. engineering drill in person\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Record freezer temperatures every fifteen minutes\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "ensure that any sensitive experiments on white circuits are paused prior to Saturday evening.",
-      "trapNoteVi": "Paraphrase trực tiếp: \"paused\" = \"halt\", \"white circuits\" = \"standard white outlets\"."
+      "trapNoteVi": "Paraphrase trực tiếp: \"paused\" = \"halt\", \"white circuits\" = \"standard white outlets\".",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "evening",
+          "phonetic": "/ˈiːv.nɪŋ/",
+          "meaning": "buổi tối",
+          "type": "noun"
+        },
+        {
+          "word": "sensitive",
+          "phonetic": "/ˈsen.sə.tɪv/",
+          "meaning": "nhạy cảm, tinh tế",
+          "type": "adj"
+        }
+      ]
     },
     "149": {
       "answer": "A",
       "explanationVi": "Quảng cáo nhấn mạnh mọi tệp tải lên được giữ biệt lập bên trong vùng đám mây mã hóa riêng của từng công ty để không bao giờ chia sẻ ra ngoài.",
+      "translationVi": "Câu hỏi gốc: \"How does Lexiva protect the confidentiality of uploaded legal contracts?\" → Chốt (A): \"By keeping files isolated inside each client’s own encrypted cloud space\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"By automatically deleting contracts within sixty seconds\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"By requiring clients to remove all company names before...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"By storing files strictly on offline USB drives\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "keeping every uploaded file isolated inside your firm’s own encrypted cloud tenant so confidential terms are never shared externally.",
-      "trapNoteVi": "Nghe/đọc kỹ vế sau dấu gạch ngang giải thích cơ chế bảo mật dữ liệu."
+      "trapNoteVi": "Nghe/đọc kỹ vế sau dấu gạch ngang giải thích cơ chế bảo mật dữ liệu.",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "protect",
+          "phonetic": "/prəˈtekt/",
+          "meaning": "bảo vệ",
+          "type": "verb"
+        },
+        {
+          "word": "upload",
+          "phonetic": "/ʌpˈləʊd/",
+          "meaning": "tải lên",
+          "type": "verb"
+        }
+      ]
     },
     "150": {
       "answer": "C",
       "explanationVi": "Các hãng luật & đội pháp chế đăng ký gói Enterprise hằng năm trước 30/6 được tặng miễn phí cấu hình bộ quy chuẩn riêng trị giá $3,500 kèm hội thảo hướng dẫn.",
+      "translationVi": "Câu hỏi gốc: \"What incentive is offered to organizations that sign up before June 30?\" → Chốt (C): \"Free custom playbook setup worth $3,500 plus onboarding workshops\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A $3,500 cash rebate on their first invoice\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Six months of free unlimited user seats\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Complimentary representation during acquisition talks\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "receive complimentary custom playbook configuration (a $3,500 value) plus dedicated onboarding workshops.",
-      "trapNoteVi": "Bẫy đọc lướt: $3,500 là GIÁ TRỊ của gói cấu hình được tặng miễn phí, không phải tiền mặt hoàn trả (A sai)!"
+      "trapNoteVi": "Bẫy đọc lướt: $3,500 là GIÁ TRỊ của gói cấu hình được tặng miễn phí, không phải tiền mặt hoàn trả (A sai)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "incentive",
+          "phonetic": "/ɪnˈsen.tɪv/",
+          "meaning": "khuyến khích, ưu đãi thưởng",
+          "type": "noun"
+        },
+        {
+          "word": "offer",
+          "phonetic": "/ˈɒf.ər/",
+          "meaning": "đề xuất, cung cấp ưu đãi",
+          "type": "verb"
+        }
+      ]
     },
     "151": {
       "answer": "D",
       "explanationVi": "Kiểm tra nội bộ phát hiện đường may lớp lót trong của khoảng 8% lô áo khoác #VB-814 không đạt chuẩn bền sau giặt khô nên công ty chủ động thu hồi sớm.",
+      "translationVi": "Câu hỏi gốc: \"Why is Verbena Apparel pulling Batch #VB-814 overcoats from its stores?\" → Chốt (D): \"An internal inspection found weak lining seams in part of the batch.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Several customers filed complaints after dry cleaning t...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"The wool fabric arrived in the wrong shade of charcoal.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"The autumn catalog launch has been moved to August 21.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "During a routine textile inspection ... interior lining seam on approximately 8 percent ... does not meet our durability standard after dry cleaning. Although no customers have reported issues yet",
-      "trapNoteVi": "Bẫy phủ định: \"Although no customers have reported issues yet\" loại thẳng đáp án A!"
+      "trapNoteVi": "Bẫy phủ định: \"Although no customers have reported issues yet\" loại thẳng đáp án A!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "inspection",
+          "phonetic": "/ɪnˈspek.ʃən/",
+          "meaning": "cuộc kiểm định, thanh tra",
+          "type": "noun"
+        },
+        {
+          "word": "routine",
+          "phonetic": "/ruːˈtiːn/",
+          "meaning": "lịch sinh hoạt thường ngày",
+          "type": "noun"
+        }
+      ]
     },
     "152": {
       "answer": "B",
       "explanationVi": "Đoạn 2 nói các nhãn hoàn trả đã trả trước phí sẽ tới cửa hàng vào sáng mai qua chuyển phát (còn áo thay thế lô #VB-820 tới vào 21/8).",
+      "translationVi": "Câu hỏi gốc: \"What will arrive at stores tomorrow morning?\" → Chốt (B): \"Prepaid shipping labels for returning Batch #VB-814\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Replacement overcoats from Batch #VB-820\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Printed copies of the September autumn catalog\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Quality inspectors from the distribution hub\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "attach the prepaid return labels arriving via courier tomorrow morning.",
-      "trapNoteVi": "Phân biệt 2 mốc thời gian: sáng mai (nhãn gửi trả) vs. ngày 21/8 (áo khoác thay thế)!"
+      "trapNoteVi": "Phân biệt 2 mốc thời gian: sáng mai (nhãn gửi trả) vs. ngày 21/8 (áo khoác thay thế)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "arrive",
+          "phonetic": "/əˈraɪv/",
+          "meaning": "đến nơi",
+          "type": "verb"
+        },
+        {
+          "word": "morning",
+          "phonetic": "/ˈmɔː.nɪŋ/",
+          "meaning": "buổi sáng",
+          "type": "noun"
+        }
+      ]
     },
     "153": {
       "answer": "C",
       "explanationVi": "Bản vẽ kỹ thuật biến tần đã được duyệt, chỉ vì con dấu hành nghề của kỹ sư kết cấu ở trang 4 thiếu tem gia hạn năm hiện tại.",
+      "translationVi": "Câu hỏi gốc: \"Why did the utility hold back final permit clearance?\" → Chốt (C): \"An engineer’s seal on one page lacked the current renewal stamp.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The inverter wiring diagrams did not pass technical rev...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"The Oakridge plant roof needs extra reinforcement.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"The roofing crew failed to register before Monday.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "structural engineer’s license stamp on page 4 was missing the current year’s renewal seal.",
-      "trapNoteVi": "Chú ý vế \"approved the technical inverter drawings, but...\" để loại ngay A!"
+      "trapNoteVi": "Chú ý vế \"approved the technical inverter drawings, but...\" để loại ngay A!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "utility",
+          "phonetic": "/juːˈtɪl.ə.ti/",
+          "meaning": "tiện ích (điện, nước, mạng)",
+          "type": "noun"
+        },
+        {
+          "word": "permit",
+          "phonetic": "/ˈpɜː.mɪt/",
+          "meaning": "giấy phép (xây dựng, tổ chức)",
+          "type": "noun"
+        }
+      ]
     },
     "154": {
       "answer": "A",
       "explanationVi": "Sau khi biết chiều nay 3 giờ sẽ có giấy phép cuối cùng, Gareth nhắn sẽ báo giám sát mái rằng lịch khởi công sáng thứ Hai vẫn giữ nguyên (\"still holds\" = không bị hoãn).",
+      "translationVi": "Câu hỏi gốc: \"At 10:48 A.M., what does Mr. Cole mean when he writes, \"Monday’s start time still holds\"?\" → Chốt (A): \"The roof installation will begin on Monday as originally scheduled.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"The utility inspector will hold a meeting on Monday mor...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"The structural engineer needs until Monday to stamp pag...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Roofing work has been put on hold until next week.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "issue final clearance by 3:00 P.M. today ... I’ll let the roofing supervisor know Monday’s start time still holds.",
-      "trapNoteVi": "Bẫy đa nghĩa C1: \"still holds\" (vẫn giữ nguyên hiệu lực) ≠ \"put on hold\" (tạm hoãn ở D)!"
+      "trapNoteVi": "Bẫy đa nghĩa C1: \"still holds\" (vẫn giữ nguyên hiệu lực) ≠ \"put on hold\" (tạm hoãn ở D)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "start",
+          "phonetic": "/stɑːt/",
+          "meaning": "bắt đầu",
+          "type": "verb"
+        },
+        {
+          "word": "schedule",
+          "phonetic": "/ˈʃed.juːl/",
+          "meaning": "lịch trình, thời gian biểu",
+          "type": "noun"
+        }
+      ]
     },
     "155": {
       "answer": "B",
       "explanationVi": "Câu toán học C1 siêu sắc: Tổng thưởng cho 1 bằng sáng chế (khi nộp $2,500 + khi được cấp $4,000) = $6,500. Khi có 2 đồng tác giả (\"multiple co-inventors\"), mỗi mốc thưởng chia đều cho tất cả người góp mặt → mỗi người nhận $6,500 ÷ 2 = $3,250!",
+      "translationVi": "Câu hỏi gốc: \"How much would a team of TWO co-inventors each receive in total if their patent is both filed and officially granted?\" → Chốt (B): \"$3,250\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$6,500\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$2,500\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$4,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Filing ($2,500) + Grant ($4,000) = $6,500 total -> split equally among 2 co-inventors = $3,250 each",
-      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"each receive\" (mỗi người nhận bao nhiêu) khi có TWO co-inventors — đừng chọn tổng $6,500 (A)!"
+      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"each receive\" (mỗi người nhận bao nhiêu) khi có TWO co-inventors — đừng chọn tổng $6,500 (A)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "total",
+          "phonetic": "/ˈtoʊtəl/",
+          "meaning": "đạt tổng cộng giá trị bao nhiêu (động từ)",
+          "type": "verb"
+        },
+        {
+          "word": "patent",
+          "phonetic": "/ˈpæt.ənt/",
+          "meaning": "bằng sáng chế",
+          "type": "noun"
+        }
+      ]
     },
     "156": {
       "answer": "D",
       "explanationVi": "Câu cuối cảnh báo việc công bố công khai quá sớm có thể khiến phát minh mất tư cách đăng ký bảo hộ bằng sáng chế quốc tế.",
+      "translationVi": "Câu hỏi gốc: \"Why must engineers file an Invention Disclosure Form before speaking at external conferences?\" → Chốt (D): \"Because early public disclosure can forfeit international patent eligibility\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"To claim conference travel reimbursement from the IP Of...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"To reserve a speaking slot with the Patent Review Board\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Because academic journals require proof of a granted pa...\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "as premature public disclosure can disqualify an invention from international patent protection.",
-      "trapNoteVi": "Paraphrase C1: \"premature\" = \"early\", \"disqualify from protection\" = \"forfeit eligibility\"."
+      "trapNoteVi": "Paraphrase C1: \"premature\" = \"early\", \"disqualify from protection\" = \"forfeit eligibility\".",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "disclosure",
+          "phonetic": "/dɪˈskləʊ.ʒər/",
+          "meaning": "sự tiết lộ thông tin",
+          "type": "noun"
+        },
+        {
+          "word": "conference",
+          "phonetic": "/ˈkɒn.fər.əns/",
+          "meaning": "hội nghị chuyên đề",
+          "type": "noun"
+        }
+      ]
     },
     "157": {
       "answer": "A",
       "explanationVi": "Đoạn 1 phân rõ 2 mốc: $2,500 lúc nộp đơn (\"upon filing\"), và thêm $4,000 sau khi bằng sáng chế chính thức được cấp (\"once the patent is officially granted\").",
+      "translationVi": "Câu hỏi gốc: \"When is the second bonus tier ($4,000) paid out?\" → Chốt (A): \"After the patent is officially granted\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Immediately upon submitting a disclosure form\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"When the formal patent application is first filed\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"After the product reaches commercial sales\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "followed by an additional $4,000 bonus once the patent is officially granted.",
-      "trapNoteVi": "Phân biệt 2 giai đoạn \"upon filing\" ($2,500) vs. \"once officially granted\" ($4,000)."
+      "trapNoteVi": "Phân biệt 2 giai đoạn \"upon filing\" ($2,500) vs. \"once officially granted\" ($4,000).",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "bonus",
+          "phonetic": "/ˈbəʊ.nəs/",
+          "meaning": "tiền thưởng",
+          "type": "noun"
+        },
+        {
+          "word": "tier",
+          "phonetic": "/tɪər/",
+          "meaning": "bậc / hạng gói sản phẩm",
+          "type": "noun"
+        }
+      ]
     },
     "158": {
       "answer": "C",
       "explanationVi": "Câu thứ hai ghi rõ: \"Reporting directly to the Chief Financial Officer\" (báo cáo trực tiếp cho Giám đốc Tài chính CFO).",
+      "translationVi": "Câu hỏi gốc: \"To whom will the Director of Sustainability Reporting directly report?\" → Chốt (C): \"The Chief Financial Officer\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The Head of European Brand Marketing\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"An external carbon-audit firm\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"The Chair of the Environmental Board\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Reporting directly to the Chief Financial Officer",
-      "trapNoteVi": "Tìm ngay cụm \"Reporting directly to...\" ở đầu tin tuyển dụng."
+      "trapNoteVi": "Tìm ngay cụm \"Reporting directly to...\" ở đầu tin tuyển dụng.",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "report",
+          "phonetic": "/rɪˈpɔːt/",
+          "meaning": "báo cáo",
+          "type": "noun"
+        },
+        {
+          "word": "brand",
+          "phonetic": "/brænd/",
+          "meaning": "thương hiệu, nhãn hiệu",
+          "type": "noun"
+        }
+      ]
     },
     "159": {
       "answer": "B",
       "explanationVi": "Mục Preferred ghi rõ: chứng chỉ kế toán công chứng CPA hoặc thông thạo tiếng Đức/Pháp (\"CPA designation or fluency in German or French\").",
+      "translationVi": "Câu hỏi gốc: \"Which of the following is listed as a preferred—rather than essential—qualification?\" → Chốt (B): \"Holding a CPA designation or speaking German/French\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Seven years of auditing or reporting experience\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Familiarity with GRI and ISSB standards\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Presenting audit results to executive boards\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Preferred: CPA designation or fluency in German or French.",
-      "trapNoteVi": "Đối chiếu mục \"Essential Qualifications\" (A, C, D) với dòng \"Preferred:\" (B)!"
+      "trapNoteVi": "Đối chiếu mục \"Essential Qualifications\" (A, C, D) với dòng \"Preferred:\" (B)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "qualification",
+          "phonetic": "/ˌkwɒl.ɪ.fɪˈkeɪ.ʃən/",
+          "meaning": "bằng cấp, trình độ chuyên môn",
+          "type": "noun"
+        },
+        {
+          "word": "fluency",
+          "phonetic": "/ˈfluː.ən.si/",
+          "meaning": "độ trôi chảy, lưu loát",
+          "type": "noun"
+        }
+      ]
     },
     "160": {
       "answer": "D",
-      "explanationVi": "Câu cuối yêu cầu nộp CV kèm một bản tóm tắt ngắn về sáng kiến báo cáo bền vững mà ứng viên từng dẫn dắt.",
+      "explanationVi": "Câu cuối yêu cầu nộp CV kèm một bản tóm tắt ngắn về sáng kiến báo cáo bền vững mà ứng viên từng dẫn dắt. Do đó chọn (D) \"A short summary of a reporting project they previously led\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What must candidates send in addition to their CV?\" → Chốt (D): \"A short summary of a reporting project they previously led\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Copies of past European sustainability audits\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Contact details for three institutional investors\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"A certified French or German language certificate\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Submit a CV and a brief summary of a sustainability reporting initiative you led",
-      "trapNoteVi": "Quét dòng hướng dẫn nộp hồ sơ ở cuối cùng."
+      "trapNoteVi": "Quét dòng hướng dẫn nộp hồ sơ ở cuối cùng.",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "candidate",
+          "phonetic": "/ˈkæn.dɪ.dət/",
+          "meaning": "ứng cử viên (vào vòng tuyển)",
+          "type": "noun"
+        },
+        {
+          "word": "summary",
+          "phonetic": "/ˈsʌm.ər.i/",
+          "meaning": "bản tóm tắt",
+          "type": "noun"
+        }
+      ]
     },
     "161": {
       "answer": "A",
       "explanationVi": "Đoạn 1 nêu rõ bài toán chi phí thay đổi mạnh sau các điểm nghẽn hàng hải lặp lại và cú sốc tăng vọt giá cước container trong 5 năm qua.",
+      "translationVi": "Câu hỏi gốc: \"According to the article, what prompted manufacturers to rethink wage-driven offshoring?\" → Chốt (A): \"Recurring shipping bottlenecks and surging ocean-freight costs\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A worldwide shortage of industrial-equipment buyers\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"New bans on domestic overland trucking\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"A 25 percent drop in overseas factory wages\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "That calculus shifted dramatically following repeated maritime chokepoints and steep container-freight spikes",
-      "trapNoteVi": "Từ vựng kinh tế C1: \"maritime chokepoints\" = điểm nghẽn hàng hải (\"shipping bottlenecks\"); \"spikes\" = tăng vọt (\"surging\")."
+      "trapNoteVi": "Từ vựng kinh tế C1: \"maritime chokepoints\" = điểm nghẽn hàng hải (\"shipping bottlenecks\"); \"spikes\" = tăng vọt (\"surging\").",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "prompt",
+          "phonetic": "/prɒmpt/",
+          "meaning": "nhanh chóng, kịp thời",
+          "type": "adj"
+        },
+        {
+          "word": "wage",
+          "phonetic": "/weɪdʒ/",
+          "meaning": "tiền công (theo giờ/tuần)",
+          "type": "noun"
+        }
+      ]
     },
     "162": {
       "answer": "C",
       "explanationVi": "Câu cuối giải thích rút ngắn vận chuyển từ 6 tuần đường biển xuống 3 ngày xe tải giúp giảm mạnh chi phí tồn kho dự phòng và tăng tốc chu kỳ cải tiến thiết kế.",
+      "translationVi": "Câu hỏi gốc: \"How do executives justify paying 15 to 25 percent higher labor costs in nearby hubs?\" → Chốt (C): \"Much shorter transit times cut inventory costs and speed up product updates.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Nearby governments waive all corporate income taxes.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Domestic consumers pay 25 percent higher retail prices.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Overland trucks carry double the cargo of ocean freight...\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "drastically reduces safety-stock inventory costs and accelerates design iterations.",
-      "trapNoteVi": "Paraphrase C1: \"accelerates design iterations\" = \"speed up product updates\"."
+      "trapNoteVi": "Paraphrase C1: \"accelerates design iterations\" = \"speed up product updates\".",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "executive",
+          "phonetic": "/ɪɡˈzek.jʊ.tɪv/",
+          "meaning": "lãnh đạo cấp cao, giám đốc điều hành",
+          "type": "noun"
+        },
+        {
+          "word": "cost",
+          "phonetic": "/kɒst/",
+          "meaning": "chi phí, tốn giá",
+          "type": "noun"
+        }
+      ]
     },
     "163": {
       "answer": "D",
       "explanationVi": "Câu cần chèn dẫn khảo sát 58% doanh nghiệp đã dịch chuyển dây chuyền cung ứng về gần trong bán kính 1.500 km → đặt ngay tại vị trí [3], ngay sau câu định nghĩa xu hướng \"nearshoring\" (\"relocating component assembly closer to domestic consumers—a trend known as nearshoring\")!",
+      "translationVi": "Câu hỏi gốc: \"In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? \"A recent survey of 400 mid-sized machinery firms found that 58 percent have already moved at least one supplier line within 1,500 kilometers of their main assembly plant.\"\" → Chốt (D): \"[3]\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"[1]\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"[2]\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"[4]\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "a trend known as nearshoring. —[3]—. (\"A recent survey ... 58 percent have already moved at least one supplier line within 1,500 kilometers...\")",
-      "trapNoteVi": "Đoạn [3] giới thiệu khái niệm nearshoring → câu khảo sát minh họa tỷ lệ 58% ngay sau đó là mạch viết chuẩn báo chí kinh tế (chú ý [3] là phương án D)!"
+      "trapNoteVi": "Đoạn [3] giới thiệu khái niệm nearshoring → câu khảo sát minh họa tỷ lệ 58% ngay sau đó là mạch viết chuẩn báo chí kinh tế (chú ý [3] là phương án D)!",
+      "theoryTitle": "Part 7 · Chèn câu vào vị trí [1]–[4]",
+      "theoryFormula": "Tìm từ liên kết (That/This/However/In addition) nối chặt ý câu trước và sau ô trống",
+      "vocabItems": [
+        {
+          "word": "survey",
+          "phonetic": "/ˈsɜː.veɪ/",
+          "meaning": "bài khảo sát ý kiến",
+          "type": "noun"
+        },
+        {
+          "word": "size",
+          "phonetic": "/saɪz/",
+          "meaning": "kích cỡ",
+          "type": "noun"
+        }
+      ]
     },
     "164": {
       "answer": "B",
       "explanationVi": "Tin nhắn đầu tiên Tariq báo khách hàng lớn Northbank yêu cầu tích hợp SSO trước khi mở rộng gấp 8 lần từ 500 lên 4.000 tài khoản vào quý tới.",
+      "translationVi": "Câu hỏi gốc: \"Why is Northbank requesting SSO integration right now?\" → Chốt (B): \"They plan to scale up from 500 to 4,000 seats next quarter.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Their current 500 user accounts stopped working.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"A recent security breach compromised their passwords.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"They are migrating away from the SAML 2.0 protocol.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "requested single sign-on (SSO) integration before they expand from 500 to 4,000 user seats next quarter.",
-      "trapNoteVi": "Đọc ngay dòng mở đầu của chuỗi chat."
+      "trapNoteVi": "Đọc ngay dòng mở đầu của chuỗi chat.",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "request",
+          "phonetic": "/rɪˈkwest/",
+          "meaning": "yêu cầu, đề nghị",
+          "type": "verb"
+        },
+        {
+          "word": "integration",
+          "phonetic": "/ˌɪn.tɪˈɡreɪ.ʃən/",
+          "meaning": "sự hòa nhập, hội nhập",
+          "type": "noun"
+        }
+      ]
     },
     "165": {
       "answer": "A",
       "explanationVi": "Rajiv mừng vì SAML 2.0 đã được tích hợp sẵn trong lõi dịch vụ xác thực (\"already baked into our core auth service\"), nên anh chỉ cần cấu hình ánh xạ và kiểm thử.",
+      "translationVi": "Câu hỏi gốc: \"Why is Rajiv relieved to learn Northbank uses standard SAML 2.0?\" → Chốt (A): \"The company’s authentication service already has SAML 2.0 built in.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"He will not need to run any failover or QA testing.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Northbank’s engineers will configure the tenant mapping...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"It eliminates the need for a sandbox demo before Tuesday.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Since SAML 2.0 is already baked into our core auth service, I just need to configure their tenant mapping and run failover tests.",
-      "trapNoteVi": "Cụm CNTT C1: \"baked into\" = được tích hợp sẵn bên trong (\"built in\")."
+      "trapNoteVi": "Cụm CNTT C1: \"baked into\" = được tích hợp sẵn bên trong (\"built in\").",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "relieved",
+          "phonetic": "/rɪˈliːvd/",
+          "meaning": "nhẹ nhõm, thở phào",
+          "type": "adj"
+        },
+        {
+          "word": "bake",
+          "phonetic": "/beɪk/",
+          "meaning": "nướng (lò, bánh)",
+          "type": "verb"
+        }
+      ]
     },
     "166": {
       "answer": "D",
       "explanationVi": "Rajiv lên lịch cấu hình xong chiều mai, QA kiểm tra sáng thứ Sáu và bàn giao link thử nghiệm vào 2 giờ chiều thứ Sáu.",
+      "translationVi": "Câu hỏi gốc: \"When does Rajiv expect Northbank to receive the test sandbox link?\" → Chốt (D): \"Friday at 2:00 P.M.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Today at 3:00 P.M.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Tomorrow afternoon\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Next Tuesday morning\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "We’ll have the sandbox link in their hands by Friday at 2:00 P.M.",
-      "trapNoteVi": "Phân biệt 3 mốc: chiều mai (cấu hình xong), sáng thứ Sáu (QA test), 2 giờ chiều thứ Sáu (gửi link cho khách)!"
+      "trapNoteVi": "Phân biệt 3 mốc: chiều mai (cấu hình xong), sáng thứ Sáu (QA test), 2 giờ chiều thứ Sáu (gửi link cho khách)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "link",
+          "phonetic": "/lɪŋk/",
+          "meaning": "đường dẫn, liên kết",
+          "type": "noun"
+        },
+        {
+          "word": "morning",
+          "phonetic": "/ˈmɔː.nɪŋ/",
+          "meaning": "buổi sáng",
+          "type": "noun"
+        }
+      ]
     },
     "167": {
       "answer": "C",
       "explanationVi": "Từ ẩn dụ C1: \"cushion\" (= khoảng thời gian đệm an toàn) — gửi link từ 2 giờ chiều thứ Sáu để kịp thoải mái trước buổi demo sáng thứ Ba tuần sau!",
+      "translationVi": "Câu hỏi gốc: \"At 3:08 P.M., what does Mr. Patel mean when he writes, \"plenty of cushion before Tuesday\"?\" → Chốt (C): \"There will be ample buffer time before Northbank’s Tuesday demo.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The demo room needs extra chairs before Tuesday.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Northbank has plenty of budget remaining in its contract.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"The QA team can postpone testing until Tuesday morning.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "in their hands by Friday at 2:00 P.M.—plenty of cushion before Tuesday.",
-      "trapNoteVi": "Từ vựng quản lý dự án C1: \"cushion\" = \"buffer time\" (thời gian dự phòng an toàn)!"
+      "trapNoteVi": "Từ vựng quản lý dự án C1: \"cushion\" = \"buffer time\" (thời gian dự phòng an toàn)!",
+      "theoryTitle": "Part 7 · Từ đồng nghĩa & Ngụ ý Ngữ cảnh",
+      "theoryFormula": "Đọc câu trước & sau trích dẫn; chọn nghĩa đúng tình huống thay vì nghĩa đen",
+      "vocabItems": [
+        {
+          "word": "budget",
+          "phonetic": "/ˈbʌdʒ.ɪt/",
+          "meaning": "ngân sách, khoản chi dự kiến",
+          "type": "noun"
+        },
+        {
+          "word": "contract",
+          "phonetic": "/ˈkɒn.trækt/",
+          "meaning": "hợp đồng",
+          "type": "noun"
+        }
+      ]
     },
     "168": {
       "answer": "B",
       "explanationVi": "Đoạn 1 nêu rõ 2 động lực: quy định báo cáo phát thải carbon của doanh nghiệp và phí sân bay chặng ngắn tăng cao.",
+      "translationVi": "Câu hỏi gốc: \"What two factors are credited with boosting business travelers’ use of sleeper trains?\" → Chốt (B): \"Corporate emissions reporting rules and higher short-haul airport fees\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Lower hotel room rates and faster diesel locomotives\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Free overnight dining cars and government rail subsidies\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Extended weekend holidays and reduced highway tolls\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Driven by corporate carbon-reporting mandates and rising short-haul airport fees",
-      "trapNoteVi": "Paraphrase C1: \"carbon-reporting mandates\" = \"emissions reporting rules\"."
+      "trapNoteVi": "Paraphrase C1: \"carbon-reporting mandates\" = \"emissions reporting rules\".",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "emissions",
+          "phonetic": "/ɪˈmɪʃ.ənz/",
+          "meaning": "lượng khí thải",
+          "type": "noun"
+        },
+        {
+          "word": "report",
+          "phonetic": "/rɪˈpɔːt/",
+          "meaning": "báo cáo",
+          "type": "noun"
+        }
+      ]
     },
     "169": {
       "answer": "A",
       "explanationVi": "Phép trừ chuẩn xác: tăng từ 14% cách đây 5 năm lên gần 34% năm ngoái → tăng thêm 34 - 14 = 20 điểm phần trăm!",
+      "translationVi": "Câu hỏi gốc: \"By how many percentage points did business travelers’ share of sleeper bookings rise over five years?\" → Chốt (A): \"20 percentage points\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"14 percentage points\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"34 percentage points\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"48 percentage points\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "nearly 34 percent of sleeper-cabin bookings last year—up from just 14 percent five years ago.",
-      "trapNoteVi": "Chú ý câu hỏi hỏi mức tăng chênh lệch (\"By how many percentage points\"), không phải con số hiện tại 34% (C)!"
+      "trapNoteVi": "Chú ý câu hỏi hỏi mức tăng chênh lệch (\"By how many percentage points\"), không phải con số hiện tại 34% (C)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "share",
+          "phonetic": "/ʃeər/",
+          "meaning": "chia sẻ",
+          "type": "verb"
+        },
+        {
+          "word": "booking",
+          "phonetic": "/ˈbʊkɪŋ/",
+          "meaning": "lượt đặt phòng / đặt vé",
+          "type": "noun"
+        }
+      ]
     },
     "170": {
       "answer": "D",
       "explanationVi": "Đoạn 2 liệt kê 4 tiện ích: cửa trượt cách âm (A), bàn làm việc gập (B), Wi-Fi vệ tinh tốc độ cao (C) và bồn rửa riêng trong khoang. Bữa sáng nóng miễn phí (D) KHÔNG được nhắc tới!",
+      "translationVi": "Câu hỏi gốc: \"Which amenity is NOT mentioned as part of the redesigned private mini-suites?\" → Chốt (D): \"Complimentary hot breakfast service\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Soundproof sliding doors\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Fold-down work desks\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"High-speed satellite Wi-Fi\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "soundproof sliding doors, fold-down work desks, high-speed satellite Wi-Fi, and en-suite washbasins.",
-      "trapNoteVi": "Đối chiếu gạch chéo A, B, C để chốt ngay lựa chọn NOT (D)."
+      "trapNoteVi": "Đối chiếu gạch chéo A, B, C để chốt ngay lựa chọn NOT (D).",
+      "theoryTitle": "Part 7 · Câu hỏi Loại trừ (NOT)",
+      "theoryFormula": "Quét kiểm chứng 3 đáp án CÓ trong bài để loại, giữ lại phương án sai lệch/không nêu",
+      "vocabItems": [
+        {
+          "word": "amenity",
+          "phonetic": "/əˈmiː.nə.ti/",
+          "meaning": "tiện nghi khách sạn",
+          "type": "noun"
+        },
+        {
+          "word": "suite",
+          "phonetic": "/swiːt/",
+          "meaning": "phòng hạng sang (khách sạn)",
+          "type": "noun"
+        }
+      ]
     },
     "171": {
       "answer": "C",
       "explanationVi": "Câu cần chèn nhắc tới \"those operational hurdles\" (những rào cản vận hành đó) và giảm phí sử dụng đường ray ban đêm → nối trực tiếp tại [4], ngay sau câu nêu 2 rào cản \"uneven cross-border signaling standards and high overnight track-access tolls\"!",
+      "translationVi": "Câu hỏi gốc: \"In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? \"Several national transport ministries are now negotiating unified overnight fee reductions to remove those operational hurdles.\"\" → Chốt (C): \"[4]\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"[1]\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"[2]\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"[3]\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "uneven cross-border signaling standards and high overnight track-access tolls continue to constrain... —[4]—. (\"...remove those operational hurdles.\")",
-      "trapNoteVi": "Từ móc xích vàng: \"those operational hurdles\" & \"overnight fee reductions\" khớp 100% với \"overnight track-access tolls\" ngay trước [4] (phương án C)!"
+      "trapNoteVi": "Từ móc xích vàng: \"those operational hurdles\" & \"overnight fee reductions\" khớp 100% với \"overnight track-access tolls\" ngay trước [4] (phương án C)!",
+      "theoryTitle": "Part 7 · Chèn câu vào vị trí [1]–[4]",
+      "theoryFormula": "Tìm từ liên kết (That/This/However/In addition) nối chặt ý câu trước và sau ô trống",
+      "vocabItems": [
+        {
+          "word": "negotiate",
+          "phonetic": "/nəˈɡəʊ.ʃi.eɪt/",
+          "meaning": "đàm phán, thương lượng",
+          "type": "verb"
+        },
+        {
+          "word": "signal",
+          "phonetic": "/ˈsɪɡ.nəl/",
+          "meaning": "tín hiệu, sóng mạng",
+          "type": "noun"
+        }
+      ]
     },
     "172": {
       "answer": "A",
       "explanationVi": "Trong ngữ cảnh hệ thống API bản đồ đạt độ sẵn sàng 99.99% (\"backed by 99.99% uptime\"), \"resilient\" (bền bỉ, chịu lỗi tốt, ổn định cao) gần nghĩa nhất với \"dependable\" (đáng tin cậy).",
+      "translationVi": "Câu hỏi gốc: \"In paragraph 1, the word \"resilient\" is closest in meaning to\" → Chốt (A): \"dependable\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"expensive\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"experimental\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"compact\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "our resilient global mapping API backed by 99.99% uptime.",
-      "trapNoteVi": "Dựa vào manh mối \"backed by 99.99% uptime\" ngay kế bên để suy ra nghĩa \"dependable\"."
+      "trapNoteVi": "Dựa vào manh mối \"backed by 99.99% uptime\" ngay kế bên để suy ra nghĩa \"dependable\".",
+      "theoryTitle": "Part 7 · Từ đồng nghĩa & Ngụ ý Ngữ cảnh",
+      "theoryFormula": "Đọc câu trước & sau trích dẫn; chọn nghĩa đúng tình huống thay vì nghĩa đen",
+      "vocabItems": [
+        {
+          "word": "expensive",
+          "phonetic": "/ɪkˈspen.sɪv/",
+          "meaning": "đắt đỏ",
+          "type": "adj"
+        },
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        }
+      ]
     },
     "173": {
       "answer": "C",
       "explanationVi": "Phép tính chuẩn B2B SaaS: Gói Business có phí gốc $350 (bao gồm 500,000 calls). Lượt vượt định mức = 650,000 - 500,000 = 150,000 calls = 150 đơn vị (1,000 calls). Phí vượt = 150 × $0.80 = $120 → Tổng = $350 + $120 = $470!",
+      "translationVi": "Câu hỏi gốc: \"How much would a monthly Business tier customer pay in a month with 650,000 API calls?\" → Chốt (C): \"$470\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$350\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"$430\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$530\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Business Base ($350 for 500k) + Overage (150 × $0.80 = $120) = $470",
-      "trapNoteVi": "Nhớ chia 150,000 cho 1,000 = 150 trước khi nhân $0.80 ($120), rồi cộng $350 = $470!"
+      "trapNoteVi": "Nhớ chia 150,000 cho 1,000 = 150 trước khi nhân $0.80 ($120), rồi cộng $350 = $470!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "monthly",
+          "phonetic": "/ˈmʌnθ.li/",
+          "meaning": "hằng tháng",
+          "type": "adj"
+        },
+        {
+          "word": "tier",
+          "phonetic": "/tɪər/",
+          "meaning": "bậc / hạng gói sản phẩm",
+          "type": "noun"
+        }
+      ]
     },
     "174": {
       "answer": "B",
       "explanationVi": "Ghi chú cuối trang nêu rõ: giảm 15% cho Monthly Base Fee, còn mức phí vượt định mức giữ nguyên tiêu chuẩn (\"overage rates remain standard\").",
+      "translationVi": "Câu hỏi gốc: \"What discount applies to companies that commit to a 12-month prepaid plan?\" → Chốt (B): \"15 percent off the monthly base fee only\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"15 percent off both base fees and overage rates\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"One free month of Enterprise overage calls\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Waived overage charges up to 250,000 calls\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "15 percent discount on the Monthly Base Fee (overage rates remain standard).",
-      "trapNoteVi": "Bẫy loại trừ trong ngoặc đơn: loại A vì overage rates KHÔNG được giảm 15%!"
+      "trapNoteVi": "Bẫy loại trừ trong ngoặc đơn: loại A vì overage rates KHÔNG được giảm 15%!",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "discount",
+          "phonetic": "/ˈdɪs.kaʊnt/",
+          "meaning": "giảm giá, chiết khấu",
+          "type": "noun"
+        },
+        {
+          "word": "apply",
+          "phonetic": "/əˈplaɪ/",
+          "meaning": "ứng tuyển, nộp đơn; áp dụng",
+          "type": "verb"
+        }
+      ]
     },
     "175": {
       "answer": "D",
-      "explanationVi": "Câu cuối ghi rõ: hỗ trợ kỹ thuật qua Slack riêng được bao gồm ở cả hai gói Business và Enterprise.",
+      "explanationVi": "Câu cuối ghi rõ: hỗ trợ kỹ thuật qua Slack riêng được bao gồm ở cả hai gói Business và Enterprise. Do đó chọn (D) \"Business and Enterprise\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"Which tiers include dedicated Slack engineering support?\" → Chốt (D): \"Business and Enterprise\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Developer only\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Enterprise only\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"All three tiers\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Dedicated Slack engineering support is included with Business and Enterprise tiers.",
-      "trapNoteVi": "Đọc trực tiếp câu cuối cùng dưới bảng giá."
+      "trapNoteVi": "Đọc trực tiếp câu cuối cùng dưới bảng giá.",
+      "theoryTitle": "Part 7 · Đọc hiểu Chi tiết & Paraphrase",
+      "theoryFormula": "Định vị từ khóa câu hỏi → Đọc đúng câu chứa thông tin → Ghép cặp diễn đạt đồng nghĩa",
+      "vocabItems": [
+        {
+          "word": "tier",
+          "phonetic": "/tɪər/",
+          "meaning": "bậc / hạng gói sản phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "support",
+          "phonetic": "/səˈpɔːt/",
+          "meaning": "sự ủng hộ, hỗ trợ",
+          "type": "noun"
+        }
+      ]
     },
     "176": {
       "answer": "A",
       "explanationVi": "Câu lọc & cộng 2 văn bản: Tổng ngân sách là $310,000 nhưng theo Doc 1, tiền thuê văn phòng chung & đi hội chợ ($40,000) là KHÔNG hợp lệ (Ineligible) → Chi phí trực tiếp hợp lệ = $140,000 + $60,000 + $70,000 = $270,000!",
+      "translationVi": "Câu hỏi gốc: \"What is the total amount of ELIGIBLE direct costs in ClearMed Plastics’ project budget?\" → Chốt (A): \"$270,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"$310,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$200,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$150,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 2: Lab press ($140k) + Reagents ($60k) + Clinical validation ($70k) = $270,000 (exclude $40k office rent & travel per Doc 1)",
-      "trapNoteVi": "Bẫy: Đừng lấy tổng $310,000 (B) — phải trừ $40,000 mục Ineligible Costs!"
+      "trapNoteVi": "Bẫy: Đừng lấy tổng $310,000 (B) — phải trừ $40,000 mục Ineligible Costs!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "total",
+          "phonetic": "/ˈtoʊtəl/",
+          "meaning": "đạt tổng cộng giá trị bao nhiêu (động từ)",
+          "type": "verb"
+        },
+        {
+          "word": "eligible",
+          "phonetic": "/ˈel.ɪ.dʒə.bəl/",
+          "meaning": "đủ điều kiện",
+          "type": "adj"
+        }
+      ]
     },
     "177": {
       "answer": "C",
       "explanationVi": "Tiếp nối câu 176: Quỹ tài trợ tối đa 50% chi phí hợp lệ (trần $150,000). 50% của $270,000 = $135,000 (nhỏ hơn trần $150,000 nên nhận trọn $135,000)!",
+      "translationVi": "Câu hỏi gốc: \"What is the maximum grant award ClearMed Plastics qualifies for on this project?\" → Chốt (C): \"$135,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$155,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"$150,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$100,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "50% × $270,000 eligible direct costs = $135,000 (below $150,000 cap)",
-      "trapNoteVi": "Bẫy sát thủ 900+: Nếu quên trừ $40k không hợp lệ, 50% × $310k = $155k bị cắt về trần $150k (B) — sai hoàn toàn! Đáp án chuẩn là $135,000 (C)!"
+      "trapNoteVi": "Bẫy sát thủ 900+: Nếu quên trừ $40k không hợp lệ, 50% × $310k = $155k bị cắt về trần $150k (B) — sai hoàn toàn! Đáp án chuẩn là $135,000 (C)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "grant",
+          "phonetic": "/ɡrɑːnt/",
+          "meaning": "khoản tài trợ không hoàn lại",
+          "type": "noun"
+        },
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        }
+      ]
     },
     "178": {
       "answer": "B",
       "explanationVi": "Câu tính 3 bước C1 đỉnh cao: Theo câu cuối Doc 1, 20% cuối của khoản tài trợ được duyệt sẽ giữ lại cho tới khi duyệt báo cáo an toàn → 20% × $135,000 = $27,000!",
+      "translationVi": "Câu hỏi gốc: \"How much of ClearMed Plastics’ approved grant will be withheld until the final prototype safety report is approved?\" → Chốt (B): \"$27,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$30,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$54,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$108,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "20% withheld (Doc 1) × $135,000 approved grant = $27,000",
-      "trapNoteVi": "Tính nhẩm 10% của $135,000 = $13,500 → 20% = $27,000 (còn $108,000 là 80% giải ngân trước)!"
+      "trapNoteVi": "Tính nhẩm 10% của $135,000 = $13,500 → 20% = $27,000 (còn $108,000 là 80% giải ngân trước)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "approve",
+          "phonetic": "/əˈpruːv/",
+          "meaning": "phê duyệt, chấp thuận",
+          "type": "verb"
+        },
+        {
+          "word": "grant",
+          "phonetic": "/ɡrɑːnt/",
+          "meaning": "khoản tài trợ không hoàn lại",
+          "type": "noun"
+        }
+      ]
     },
     "179": {
       "answer": "D",
       "explanationVi": "Câu cuối Doc 1 nêu rõ đơn vị nhận tài trợ phải nộp báo cáo chi tiêu định kỳ mỗi 6 tháng (\"every six months\").",
+      "translationVi": "Câu hỏi gốc: \"How often must grant recipients submit milestone expenditure reports?\" → Chốt (D): \"Every six months\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Monthly\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Quarterly\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Annually\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Grantees must submit milestone expenditure reports every six months",
-      "trapNoteVi": "Quét nhanh câu cuối của Document 1."
+      "trapNoteVi": "Quét nhanh câu cuối của Document 1.",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "grant",
+          "phonetic": "/ɡrɑːnt/",
+          "meaning": "khoản tài trợ không hoàn lại",
+          "type": "noun"
+        },
+        {
+          "word": "submit",
+          "phonetic": "/səbˈmɪt/",
+          "meaning": "nộp (hồ sơ, báo cáo)",
+          "type": "verb"
+        }
+      ]
     },
     "180": {
       "answer": "A",
       "explanationVi": "Dòng Subject của Doc 2 ghi rõ: \"Application #NB-4402 (Biodegradable Syringe Casing)\" — vỏ ống tiêm tự hủy sinh học.",
+      "translationVi": "Câu hỏi gốc: \"What prototype is ClearMed Plastics developing under Application #NB-4402?\" → Chốt (A): \"A biodegradable syringe casing\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A reusable glass reagent vial\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"An automated hospital sorting press\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"A solar-powered sterilization tray\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Subject: Budget Verification — Application #NB-4402 (Biodegradable Syringe Casing)",
-      "trapNoteVi": "Đọc ngay dòng tiêu đề Subject của email để trả lời trong 2 giây."
+      "trapNoteVi": "Đọc ngay dòng tiêu đề Subject của email để trả lời trong 2 giây.",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "prototype",
+          "phonetic": "/ˈprəʊ.tə.taɪp/",
+          "meaning": "mẫu thử nghiệm đầu tiên",
+          "type": "noun"
+        },
+        {
+          "word": "biodegradable",
+          "phonetic": "/ˌbaɪ.əʊ.dɪˈɡreɪ.də.bəl/",
+          "meaning": "phân hủy sinh học được",
+          "type": "adj"
+        }
+      ]
     },
     "181": {
       "answer": "C",
       "explanationVi": "Hệ thống máy tính cổng cảng ngừng hoạt động trọn ngày làm việc thứ Tư 8/10 không thể lấy hàng; theo Doc 1 ngày này tự động được cộng thêm làm ngày miễn phí.",
+      "translationVi": "Câu hỏi gốc: \"Why is Ms. Morales asking for one extra free day on Container #PS-4091?\" → Chốt (C): \"A terminal gate computer outage blocked pickups all day on October 8.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The vessel discharged late on Sunday evening.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Customs inspectors held the container for an extra day.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"October 13 was a federal port holiday.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 2: terminal gate computer system went offline for the entire workday on Wednesday, October 8 | Doc 1: automatically added as an extra free day.",
-      "trapNoteVi": "Đối chiếu quy định Special Provision ở cuối Doc 1 với sự cố ngày 8/10 ở Doc 2!"
+      "trapNoteVi": "Đối chiếu quy định Special Provision ở cuối Doc 1 với sự cố ngày 8/10 ở Doc 2!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "morale",
+          "phonetic": "/məˈrɑːl/",
+          "meaning": "tinh thần làm việc tập thể",
+          "type": "noun"
+        },
+        {
+          "word": "free",
+          "phonetic": "/friː/",
+          "meaning": "rảnh rỗi; miễn phí",
+          "type": "adj"
+        }
+      ]
     },
     "182": {
       "answer": "D",
       "explanationVi": "4 ngày miễn phí chuẩn là Thứ Hai 6/10 – Thứ Năm 9/10. Cộng thêm 1 ngày miễn phí do sập hệ thống hôm Thứ Tư 8/10 → thời hạn miễn phí kéo dài hết Thứ Sáu, ngày 10 tháng 10!",
+      "translationVi": "Câu hỏi gốc: \"After adding the extra free day for October 8, when did the container’s free storage period end?\" → Chốt (D): \"Friday, October 10\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Thursday, October 9\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Monday, October 13\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Tuesday, October 14\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Standard 4 free days (Mon Oct 6 - Thu Oct 9) + 1 outage day -> extended through Friday, October 10.",
-      "trapNoteVi": "Đó cũng là lý do 2 ngày tính phí chỉ bắt đầu từ Thứ Hai 13/10 và Thứ Ba 14/10!"
+      "trapNoteVi": "Đó cũng là lý do 2 ngày tính phí chỉ bắt đầu từ Thứ Hai 13/10 và Thứ Ba 14/10!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "free",
+          "phonetic": "/friː/",
+          "meaning": "rảnh rỗi; miễn phí",
+          "type": "adj"
+        },
+        {
+          "word": "container",
+          "phonetic": "/kənˈteɪ.nər/",
+          "meaning": "thùng công-ten-nơ, hộp đựng",
+          "type": "noun"
+        }
+      ]
     },
     "183": {
       "answer": "B",
       "explanationVi": "Câu tính toán C1 kết hợp 2 văn bản: 2 ngày quá hạn (thuộc khung Days 1–3) có phí lưu bãi $160/ngày + phí giám sát điện lạnh reefer $65/ngày (vì container #PS-4091 là \"40-ft refrigerated container\") = $225/ngày × 2 ngày = $450!",
+      "translationVi": "Câu hỏi gốc: \"Based on Ms. Morales’s calculation of 2 chargeable days, what should the adjusted total bill be (storage + reefer monitoring)?\" → Chốt (B): \"$450\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$320\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$675\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$385\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 1: ($160/day storage + $65/day reefer monitoring = $225/day) × 2 chargeable days (Doc 2) = $450",
-      "trapNoteVi": "Bẫy kinh điển: $320 (A) là quên cộng phí điện lạnh $65/ngày; $675 (C) là tính nhầm 3 ngày thay vì 2 ngày sau khi điều chỉnh!"
+      "trapNoteVi": "Bẫy kinh điển: $320 (A) là quên cộng phí điện lạnh $65/ngày; $675 (C) là tính nhầm 3 ngày thay vì 2 ngày sau khi điều chỉnh!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "morale",
+          "phonetic": "/məˈrɑːl/",
+          "meaning": "tinh thần làm việc tập thể",
+          "type": "noun"
+        },
+        {
+          "word": "total",
+          "phonetic": "/ˈtoʊtəl/",
+          "meaning": "đạt tổng cộng giá trị bao nhiêu (động từ)",
+          "type": "verb"
+        }
+      ]
     },
     "184": {
       "answer": "A",
-      "explanationVi": "Tra bảng Doc 1: ngày thứ 5 quá hạn nằm trong khung \"Days 4–6\" có đơn giá lưu bãi cơ bản $240/ngày.",
+      "explanationVi": "Tra bảng Doc 1: ngày thứ 5 quá hạn nằm trong khung \"Days 4–6\" có đơn giá lưu bãi cơ bản $240/ngày. Do đó chọn (A) \"$240 per day\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What daily base storage rate applies if a 40-ft container stays 5 days past its free period?\" → Chốt (A): \"$240 per day\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"$160 per day\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$350 per day\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$305 per day\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Days 4 - 6 | $240 / day",
-      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"base storage rate\" (đơn giá lưu bãi cơ bản trên bảng = $240)."
+      "trapNoteVi": "Đọc kỹ câu hỏi hỏi \"base storage rate\" (đơn giá lưu bãi cơ bản trên bảng = $240).",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "storage",
+          "phonetic": "/ˈstɔː.rɪdʒ/",
+          "meaning": "bộ nhớ lưu trữ",
+          "type": "noun"
+        },
+        {
+          "word": "apply",
+          "phonetic": "/əˈplaɪ/",
+          "meaning": "ứng tuyển, nộp đơn; áp dụng",
+          "type": "verb"
+        }
+      ]
     },
     "185": {
       "answer": "C",
       "explanationVi": "Nhìn địa chỉ email gửi đi ở Doc 2: `ops@pacificseafoodimports.example.com` → công ty nhập khẩu hải sản (\"seafood importing business\")!",
+      "translationVi": "Câu hỏi gốc: \"What kind of cargo company does Elena Morales work for?\" → Chốt (C): \"A seafood importing business\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"An overseas shipping line\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"A terminal software provider\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"A port crane manufacturer\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "From: ops@pacificseafoodimports.example.com (40-ft refrigerated container)",
-      "trapNoteVi": "Mẹo C1 cực hay: luôn liếc tên miền email người gửi (`pacificseafoodimports`) khi câu hỏi hỏi ngành nghề công ty!"
+      "trapNoteVi": "Mẹo C1 cực hay: luôn liếc tên miền email người gửi (`pacificseafoodimports`) khi câu hỏi hỏi ngành nghề công ty!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "kind",
+          "phonetic": "/kaɪnd/",
+          "meaning": "tử tế, tốt bụng",
+          "type": "adj"
+        },
+        {
+          "word": "cargo",
+          "phonetic": "/ˈkɑː.ɡəʊ/",
+          "meaning": "hàng hóa (trên tàu/máy bay)",
+          "type": "noun"
+        }
+      ]
     },
     "186": {
       "answer": "B",
-      "explanationVi": "Doc 1 ghi rõ bên thuê (Meridian Design Partners, Suite 800) chiếm 15% diện tích cho thuê của tòa nhà.",
+      "explanationVi": "Doc 1 ghi rõ bên thuê (Meridian Design Partners, Suite 800) chiếm 15% diện tích cho thuê của tòa nhà. Do đó chọn (B) \"15 percent\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What percentage of Oak Plaza Tower’s rentable space does Meridian Design Partners lease?\" → Chốt (B): \"15 percent\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"10 percent\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"20 percent\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"25 percent\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Tenant (Meridian Design Partners, Suite 800) occupies 15 percent of the rentable area",
-      "trapNoteVi": "Đọc ngay dòng đầu của Section 7 trong Document 1."
+      "trapNoteVi": "Đọc ngay dòng đầu của Section 7 trong Document 1.",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "lease",
+          "phonetic": "/liːs/",
+          "meaning": "hợp đồng thuê mặt bằng/nhà",
+          "type": "noun"
+        },
+        {
+          "word": "tenant",
+          "phonetic": "/ˈten.ənt/",
+          "meaning": "người thuê nhà",
+          "type": "noun"
+        }
+      ]
     },
     "187": {
       "answer": "D",
       "explanationVi": "Theo Section 7 (Doc 1), thay kết cấu mái là chi phí đầu tư vốn bị loại trừ (\"may NOT be passed through to Tenant\"), nhưng bảng Doc 2 lại đưa $120,000 Main Roof Structural Replacement vào tổng chia cho khách thuê!",
+      "translationVi": "Câu hỏi gốc: \"Why is Mr. Sato disputing the 2025 CAM statement?\" → Chốt (D): \"A $120,000 structural roof replacement was improperly billed to tenants.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Property insurance costs doubled unexpectedly in 2025.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"The landlord used a 20 percent share instead of 15 perc...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Meridian Design Partners moved out of Suite 800 in Dece...\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 1: Structural roof replacements ... may NOT be passed through | Doc 2: Main Roof Structural Replacement $120,000",
-      "trapNoteVi": "Đối chiếu danh mục \"Excluded Capital Expenditures\" ở Doc 1 với bảng chi phí ở Doc 2!"
+      "trapNoteVi": "Đối chiếu danh mục \"Excluded Capital Expenditures\" ở Doc 1 với bảng chi phí ở Doc 2!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "dispute",
+          "phonetic": "/dɪˈspjuːt/",
+          "meaning": "tranh chấp",
+          "type": "noun"
+        },
+        {
+          "word": "structural",
+          "phonetic": "/ˈstrʌk.tʃər.əl/",
+          "meaning": "thuộc kết cấu công trình",
+          "type": "adj"
+        }
+      ]
     },
     "188": {
       "answer": "A",
       "explanationVi": "Câu tính toán C1 kết hợp 3 văn bản: Tổng chi phí hợp lệ của tòa nhà = $520,000 - $120,000 (thay mái) = $400,000 (kiểm tra: $180k + $140k + $80k = $400k). Tỷ lệ 15% của $400,000 = $60,000!",
+      "translationVi": "Câu hỏi gốc: \"After removing the excluded roof replacement, what is Meridian Design Partners’ TRUE 15% CAM share for 2025?\" → Chốt (A): \"$60,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"$62,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$78,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$48,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Valid building CAM ($520,000 - $120,000 = $400,000) × 15% = $60,000",
-      "trapNoteVi": "15% của $400,000 = $60,000 — thấp hơn mức $62,000 mà công ty đã tạm nộp trong năm!"
+      "trapNoteVi": "15% của $400,000 = $60,000 — thấp hơn mức $62,000 mà công ty đã tạm nộp trong năm!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "replacement",
+          "phonetic": "/rɪˈpleɪs.mənt/",
+          "meaning": "sản phẩm đổi mới thay thế",
+          "type": "noun"
+        },
+        {
+          "word": "share",
+          "phonetic": "/ʃeər/",
+          "meaning": "chia sẻ",
+          "type": "verb"
+        }
+      ]
     },
     "189": {
       "answer": "C",
       "explanationVi": "Tiếp nối câu 188: Công ty đã đóng tạm ứng $62,000 (Doc 3) trong khi số phải đóng đúng chỉ là $60,000 → Khoản nộp thừa được bù trừ vào tiền thuê tháng 3 = $62,000 - $60,000 = $2,000!",
+      "translationVi": "Câu hỏi gốc: \"How much overpayment credit is Oak Plaza Properties required to apply toward Meridian’s March rent?\" → Chốt (C): \"$2,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$16,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"$18,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$12,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Prepaid $62,000 (Doc 3) - True 15% share $60,000 = $2,000 overpayment credit",
-      "trapNoteVi": "Bẫy sát thủ 950+: $18,000 (B) là 15% của $120,000 (số tiền giảm đi trên hóa đơn $78k→$60k), NHƯNG vì họ mới đóng $62k nên số tiền NỘP THỪA (overpayment credit) là $62k - $60k = $2,000!"
+      "trapNoteVi": "Bẫy sát thủ 950+: $18,000 (B) là 15% của $120,000 (số tiền giảm đi trên hóa đơn $78k→$60k), NHƯNG vì họ mới đóng $62k nên số tiền NỘP THỪA (overpayment credit) là $62k - $60k = $2,000!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "require",
+          "phonetic": "/rɪˈkwaɪər/",
+          "meaning": "yêu cầu, đòi hỏi",
+          "type": "verb"
+        },
+        {
+          "word": "apply",
+          "phonetic": "/əˈplaɪ/",
+          "meaning": "ứng tuyển, nộp đơn; áp dụng",
+          "type": "verb"
+        }
+      ]
     },
     "190": {
       "answer": "B",
       "explanationVi": "Câu cuối Doc 3 yêu cầu cấn trừ khoản nộp thừa vào tiền thuê văn phòng tháng 3 (\"apply our overpayment credit toward March rent\").",
+      "translationVi": "Câu hỏi gốc: \"How does Mr. Sato want the landlord to settle the overpayment?\" → Chốt (B): \"By crediting it against March’s rent payment\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"By mailing a refund check to Suite 800\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"By waiving 2026 lobby security charges\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"By funding an HVAC upgrade inside Suite 800\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "apply our overpayment credit toward March rent.",
-      "trapNoteVi": "Đọc ngay câu cuối cùng của email (Document 3)."
+      "trapNoteVi": "Đọc ngay câu cuối cùng của email (Document 3).",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "landlord",
+          "phonetic": "/ˈlænd.lɔːd/",
+          "meaning": "chủ nhà trọ / cho thuê",
+          "type": "noun"
+        },
+        {
+          "word": "settle",
+          "phonetic": "/ˈsetəl/",
+          "meaning": "thanh toán dứt điểm số dư hóa đơn",
+          "type": "verb"
+        }
+      ]
     },
     "191": {
       "answer": "D",
       "explanationVi": "Quy tắc 1 ở Doc 1 yêu cầu Vintage Year từ 2024 trở đi; bảng Doc 2 cho thấy GL-101 có Vintage là 2022 (quá cũ nên không hợp lệ).",
+      "translationVi": "Câu hỏi gốc: \"Why is Project GL-101 (Andean Wind Farm) ineligible for Solara Tech’s 2026 audit?\" → Chốt (D): \"Its vintage year (2022) is earlier than 2024.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"It is not certified under Gold Standard or Verra VCS.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Its price per ton exceeds the company’s budget.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"It has fewer than 1,000 tons available.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 1: Vintage Year 2024 or later | Doc 2: GL-101 Vintage 2022",
-      "trapNoteVi": "Kiểm tra lần lượt cả 3 quy tắc cho từng hàng trên bảng Doc 2!"
+      "trapNoteVi": "Kiểm tra lần lượt cả 3 quy tắc cho từng hàng trên bảng Doc 2!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        },
+        {
+          "word": "audit",
+          "phonetic": "/ˈɔː.dɪt/",
+          "meaning": "kiểm toán, kiểm định sổ sách",
+          "type": "noun"
+        }
+      ]
     },
     "192": {
       "answer": "A",
       "explanationVi": "Quy tắc 2 ở Doc 1 yêu cầu chứng nhận thuộc Gold Standard hoặc Verra VCS, trong khi GL-412 chỉ thuộc \"Local Pilot Registry\" → bị loại!",
+      "translationVi": "Câu hỏi gốc: \"Why is Project GL-412 (Midwest Biochar Capture) also ineligible?\" → Chốt (A): \"Its registry is neither Gold Standard nor Verra VCS.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Its vintage year is older than 2024.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"It does not supply enough metric tons.\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"It is located outside Europe.\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 1: Gold Standard or Verra VCS | Doc 2: GL-412 -> Local Pilot Registry",
-      "trapNoteVi": "Lọc ra đúng 2 dự án hợp lệ duy nhất: GL-204 ($22) và GL-308 ($34)!"
+      "trapNoteVi": "Lọc ra đúng 2 dự án hợp lệ duy nhất: GL-204 ($22) và GL-308 ($34)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        },
+        {
+          "word": "supply",
+          "phonetic": "/səˈplaɪ/",
+          "meaning": "nguồn cung, vật tư",
+          "type": "noun"
+        }
+      ]
     },
     "193": {
       "answer": "C",
       "explanationVi": "Trong 2 dự án hợp lệ (GL-204 giá $22 và GL-308 giá $34), GL-204 rẻ hơn. Mateo yêu cầu phân bổ sản lượng tối đa cho phép vào dự án hợp lệ rẻ nhất → Theo Quy tắc 3 (Doc 1), mức trần mỗi dự án là 1,000 metric tons!",
+      "translationVi": "Câu hỏi gốc: \"How many metric tons will Solara Tech purchase from GL-204 (Kenya Clean Cookstoves)?\" → Chốt (C): \"1,000 tons\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"1,500 tons\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"750 tons\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"500 tons\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 3: maximum allowed tonnage to lowest-priced compliant project (GL-204) | Doc 1: Portfolio Cap = 1,000 metric tons",
-      "trapNoteVi": "Bẫy: Không thể mua hết 1,500 tấn từ GL-204 vì Quy tắc 3 khống chế trần 1,000 tấn/dự án!"
+      "trapNoteVi": "Bẫy: Không thể mua hết 1,500 tấn từ GL-204 vì Quy tắc 3 khống chế trần 1,000 tấn/dự án!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "clean",
+          "phonetic": "/kliːn/",
+          "meaning": "sạch sẽ, dọn sạch",
+          "type": "adj"
+        },
+        {
+          "word": "price",
+          "phonetic": "/praɪs/",
+          "meaning": "giá cả",
+          "type": "noun"
+        }
+      ]
     },
     "194": {
       "answer": "B",
       "explanationVi": "Câu tính toán C1 đỉnh cao kết hợp 3 văn bản: 1,000 tấn từ GL-204 × $22 = $22,000 + 500 tấn còn lại (1,500 - 1,000) từ GL-308 × $34 = $17,000 → Tổng hóa đơn = $22,000 + $17,000 = $39,000!",
+      "translationVi": "Câu hỏi gốc: \"What will be the TOTAL invoice cost for Solara Tech’s 1,500-ton order?\" → Chốt (B): \"$39,000\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"$33,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"$45,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"$51,000\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "1,000 tons GL-204 ($22,000) + 500 tons GL-308 ($17,000) = $39,000",
-      "trapNoteVi": "Kiểm tra nhanh: $33,000 (A) là quên mức trần 1,000 tấn (lấy 1,500 × $22); $51,000 (D) là lấy hết từ GL-308!"
+      "trapNoteVi": "Kiểm tra nhanh: $33,000 (A) là quên mức trần 1,000 tấn (lấy 1,500 × $22); $51,000 (D) là lấy hết từ GL-308!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "total",
+          "phonetic": "/ˈtoʊtəl/",
+          "meaning": "đạt tổng cộng giá trị bao nhiêu (động từ)",
+          "type": "verb"
+        },
+        {
+          "word": "invoice",
+          "phonetic": "/ˈɪn.vɔɪs/",
+          "meaning": "hóa đơn yêu cầu thanh toán",
+          "type": "noun"
+        }
+      ]
     },
     "195": {
       "answer": "D",
-      "explanationVi": "Chữ ký cuối Doc 3 ghi rõ: \"Mateo Delgado, VP of Sustainability\".",
+      "explanationVi": "Chữ ký cuối Doc 3 ghi rõ: \"Mateo Delgado, VP of Sustainability\". Do đó chọn (D) \"Vice President of Sustainability\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What is Mateo Delgado’s job title at Solara Tech?\" → Chốt (D): \"Vice President of Sustainability\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Chief Financial Officer\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Carbon Registry Auditor\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Brokerage Account Manager\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Mateo Delgado, VP of Sustainability",
-      "trapNoteVi": "Đọc ngay dòng chữ ký cuối cùng của Document 3."
+      "trapNoteVi": "Đọc ngay dòng chữ ký cuối cùng của Document 3.",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "auditor",
+          "phonetic": "/ˈɔːdɪtər/",
+          "meaning": "kiểm toán viên độc lập",
+          "type": "noun"
+        },
+        {
+          "word": "account",
+          "phonetic": "/əˈkaʊnt/",
+          "meaning": "tài khoản",
+          "type": "noun"
+        }
+      ]
     },
     "196": {
       "answer": "A",
       "explanationVi": "Doc 1 nêu rõ nhà hát mở cửa lại với hệ thống mái vòm tán âm treo bằng gỗ tần bì chạm khắc thủ công (\"suspended ash-wood acoustic canopies\").",
+      "translationVi": "Câu hỏi gốc: \"What architectural feature was installed during Lyric Symphony Hall’s 14-month restoration?\" → Chốt (A): \"Suspended ash-wood acoustic canopies\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Two hundred additional front-row seats\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Glass soundproofing walls around the upper balcony\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Digital subtitle screens above the stage\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "reopens this October with suspended ash-wood acoustic canopies",
-      "trapNoteVi": "Đọc ngay câu đầu tiên của thông cáo báo chí (Document 1)."
+      "trapNoteVi": "Đọc ngay câu đầu tiên của thông cáo báo chí (Document 1).",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "feature",
+          "phonetic": "/ˈfiː.tʃər/",
+          "meaning": "tính năng",
+          "type": "noun"
+        },
+        {
+          "word": "install",
+          "phonetic": "/ɪnˈstɔːl/",
+          "meaning": "cài đặt",
+          "type": "verb"
+        }
+      ]
     },
     "197": {
       "answer": "C",
       "explanationVi": "Câu kết hợp 2 manh mối Doc 2 & Doc 3: Thư đề ngày 19/10 nên \"last night\" là tối thứ Bảy 18/10 + cô khen đoạn độc tấu violin (\"solo violin passages\") → Tra lịch Doc 2: Oct 18 (Sat) là Tchaikovsky Violin Concerto (David Kim, Violin)!",
+      "translationVi": "Câu hỏi gốc: \"Which concert did Dr. Vance attend the evening before writing her letter?\" → Chốt (C): \"Tchaikovsky Violin Concerto\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Mahler: Symphony No. 5\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Ravel & Debussy Evening\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Beethoven Choral Finale\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 3: Date Oct 19 -> last night (Oct 18) + solo violin passages | Doc 2: Oct 18 -> Tchaikovsky Violin Concerto",
-      "trapNoteVi": "Cả ngày tháng (Oct 19 - 1 = Oct 18) lẫn nhạc cụ (Violin) đều khớp 100% với Tchaikovsky Violin Concerto!"
+      "trapNoteVi": "Cả ngày tháng (Oct 19 - 1 = Oct 18) lẫn nhạc cụ (Violin) đều khớp 100% với Tchaikovsky Violin Concerto!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "attend",
+          "phonetic": "/əˈtend/",
+          "meaning": "tham dự",
+          "type": "verb"
+        },
+        {
+          "word": "evening",
+          "phonetic": "/ˈiːv.nɪŋ/",
+          "meaning": "buổi tối",
+          "type": "noun"
+        }
+      ]
     },
     "198": {
       "answer": "B",
       "explanationVi": "Tiếp nối câu 197: Dóng hàng Oct 18 (Tchaikovsky Violin Concerto) sang cột Conductor → Maestro Viktor Novak!",
+      "translationVi": "Câu hỏi gốc: \"Who conducted the concert that Dr. Vance praised in her letter?\" → Chốt (B): \"Maestro Viktor Novak\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Maestro Claire Laurent\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Maestro Kenji Sato\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"David Kim\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Oct 18 (Sat) | Tchaikovsky Violin Concerto | Maestro Viktor Novak | David Kim (Violin)",
-      "trapNoteVi": "Đừng chọn nhầm David Kim (D — nghệ sĩ độc tấu violin, không phải nhạc trưởng) hay Maestro Sato (C — người chỉ huy buổi thứ Sáu tuần sau)!"
+      "trapNoteVi": "Đừng chọn nhầm David Kim (D — nghệ sĩ độc tấu violin, không phải nhạc trưởng) hay Maestro Sato (C — người chỉ huy buổi thứ Sáu tuần sau)!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "reconciliation",
+          "phonetic": "/ˌrekənsɪliˈeɪʃn/",
+          "meaning": "sự đối chiếu, quyết toán sổ sách tài chính",
+          "type": "noun"
+        },
+        {
+          "word": "amendment",
+          "phonetic": "/əˈmendmənt/",
+          "meaning": "bản sửa đổi, phụ lục điều chỉnh hợp đồng",
+          "type": "noun"
+        }
+      ]
     },
     "199": {
       "answer": "D",
       "explanationVi": "Trong Doc 3, bà nói đang đếm ngược tới buổi diễn của \"Maestro Sato vào thứ Sáu tuần sau\" → Tra bảng Doc 2: Maestro Kenji Sato chỉ huy Beethoven Choral Finale vào Thứ Sáu 24/10!",
+      "translationVi": "Câu hỏi gốc: \"Which program will Dr. Vance attend on Friday, October 24?\" → Chốt (D): \"Beethoven Choral Finale\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Mahler: Symphony No. 5\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (B) \"Ravel & Debussy Evening\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"Tchaikovsky Violin Concerto\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 3: Maestro Sato’s concert next Friday | Doc 2: Oct 24 (Fri) -> Beethoven Choral Finale (Maestro Kenji Sato)",
-      "trapNoteVi": "Dóng tên nhạc trưởng Maestro Kenji Sato trên bảng Doc 2 sang cột Program!"
+      "trapNoteVi": "Dóng tên nhạc trưởng Maestro Kenji Sato trên bảng Doc 2 sang cột Program!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "attend",
+          "phonetic": "/əˈtend/",
+          "meaning": "tham dự",
+          "type": "verb"
+        },
+        {
+          "word": "evening",
+          "phonetic": "/ˈiːv.nɪŋ/",
+          "meaning": "buổi tối",
+          "type": "noun"
+        }
+      ]
     },
     "200": {
       "answer": "A",
       "explanationVi": "Câu kết hợp cả 3 văn bản: Buổi hòa nhạc diễn ra Thứ Sáu 24/10; bà ghé Phòng vé chiều Thứ Ba 21/10 (trước 72 tiếng > 48 tiếng!) để đổi ghế trong cùng hạng vé (\"in the same tier\") → Theo Doc 1 được miễn hoàn toàn phí xử lý (\"no handling fee\")!",
+      "translationVi": "Câu hỏi gốc: \"Will Dr. Vance have to pay a handling fee when she exchanges her seats on Tuesday afternoon?\" → Chốt (A): \"No, because Tuesday is more than 48 hours before Friday’s concert and within the same tier.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Yes, because balcony subscribers cannot exchange aisle...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (C) \"No, because exchanges are free even one hour before sho...\" sai lệch dữ kiện hoặc không được văn bản nêu ra; (D) \"Yes, because Tuesday is less than 48 hours before Octob...\" sai lệch dữ kiện hoặc không được văn bản nêu ra.",
       "evidenceQuote": "Doc 1: up to 48 hours before showtime ... same price tier at no handling fee | Doc 3: Tuesday afternoon (Oct 21 -> 72 hrs before Fri Oct 24), same tier",
-      "trapNoteVi": "Kiểm tra đủ 2 điều kiện Doc 1: (1) Thứ Ba → Thứ Sáu là 72 giờ > 48 giờ; (2) Cùng hạng giá (\"same tier\") → hoàn toàn MIỄN PHÍ!"
+      "trapNoteVi": "Kiểm tra đủ 2 điều kiện Doc 1: (1) Thứ Ba → Thứ Sáu là 72 giờ > 48 giờ; (2) Cùng hạng giá (\"same tier\") → hoàn toàn MIỄN PHÍ!",
+      "theoryTitle": "Part 7 · Đọc hiểu Liên kết Đa văn bản (Đôi / Ba)",
+      "theoryFormula": "Kết nối dữ kiện chéo giữa Văn bản 1 (bảng/chính sách) và Văn bản 2–3 (email/đơn hàng)",
+      "vocabItems": [
+        {
+          "word": "exchange",
+          "phonetic": "/ɪksˈtʃeɪndʒ/",
+          "meaning": "đổi hàng, trao đổi",
+          "type": "verb"
+        },
+        {
+          "word": "tier",
+          "phonetic": "/tɪər/",
+          "meaning": "bậc / hạng gói sản phẩm",
+          "type": "noun"
+        }
+      ]
     }
   }
 }

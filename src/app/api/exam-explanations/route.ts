@@ -12,13 +12,23 @@ export const runtime = 'nodejs';
 
 const SAFE_EXAM_ID_RE = /^[a-z0-9][a-z0-9-]{1,80}$/i;
 
+interface RawStaticExplanationVocabItem {
+  word: string;
+  phonetic?: string;
+  meaning: string;
+  type?: string;
+}
+
 interface RawStaticExplanationEntry {
   answer?: string;
   explanationVi: string;
+  translationVi?: string;
+  distractorAnalysisVi?: string;
   evidenceQuote?: string;
   trapNoteVi?: string;
   theoryTitle?: string;
   theoryFormula?: string;
+  vocabItems?: RawStaticExplanationVocabItem[];
 }
 
 interface RawStaticExplanationFile {

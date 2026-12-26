@@ -616,7 +616,8 @@ test('Fix 17 (T4-08): All mini_listening items have non-empty audioScript, stric
     'utf8'
   );
   assert.ok(dockSource.includes('Nghe câu hỏi'), 'InlineAnswerDock must render Nghe câu hỏi button');
-  assert.ok(dockSource.includes('speakEnglish(question.audioScript!, 0.95)'));
+  assert.ok(dockSource.includes('playMiniListeningQuestionAudio(question.audioUrl, question.audioScript!)'));
+  assert.ok(dockSource.includes('speakEnglish(script, 0.95)'));
   assert.ok(dockSource.includes('mini-listening-script-'), 'Must reveal script only in review/explanation mode');
   assert.ok(dockSource.includes("question.audioScript && (mode === 'review' || explanationVisible)"));
 

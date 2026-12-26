@@ -42,7 +42,11 @@ describe('Custom Exam Bank & Đi Chợ Builder', () => {
           `${q.id} mini_listening must include non-empty audioScript`
         );
       }
-      assert.ok(q.prompt.includes('______'), `${q.id} must contain blank placeholder`);
+      if (q.format === 'part7_mini') {
+        assert.ok(q.passageId && q.passageParagraphs?.length, `${q.id} part7_mini must include passage`);
+      } else {
+        assert.ok(q.prompt.includes('______'), `${q.id} must contain blank placeholder`);
+      }
       assert.ok(q.explanationVi.trim().length > 15, `${q.id} needs Vietnamese explanation`);
       assert.ok(q.trapNoteVi.trim().length > 10, `${q.id} needs trap note`);
       assert.ok(q.vocabItems.length >= 1, `${q.id} needs at least 1 vocab item`);

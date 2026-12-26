@@ -5,602 +5,2402 @@
     "1": {
       "answer": "B",
       "explanationVi": "Đáp án B đúng (\"Cô ấy đang điều chỉnh một thiết bị phòng thí nghiệm\") dùng cách diễn đạt khái quát hóa chuẩn B2 (\"a piece of laboratory equipment\" = kính hiển vi).",
+      "translationVi": "4 phương án nghe được: (A) She is wiping off a stainless steel counter. · (B) She is adjusting a piece of laboratory equipment. · (C) She is stacking glass beakers inside a cabinet. · (D) She is taking off her protective gloves.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"She is wiping off a stainless steel counter.\" sai hành động/chi tiết trong tranh; (C) \"She is stacking glass beakers inside a cabinet.\" sai hành động/chi tiết trong tranh; (D) \"She is taking off her protective gloves.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "She is adjusting a piece of laboratory equipment.",
-      "trapNoteVi": "Mẹo Part 1 mức 750+: đề thường thay tên vật cụ thể (\"microscope\") bằng danh từ bao quát (\"a piece of laboratory equipment\")!"
+      "trapNoteVi": "Mẹo Part 1 mức 750+: đề thường thay tên vật cụ thể (\"microscope\") bằng danh từ bao quát (\"a piece of laboratory equipment\")!",
+      "theoryTitle": "Part 1 · Tranh tả người & Hành động chính",
+      "theoryFormula": "Nghe Động từ V-ing + Tân ngữ đích thực; loại ngay câu sai động tác tay/vị trí",
+      "vocabItems": [
+        {
+          "word": "equipment",
+          "phonetic": "/ɪˈkwɪp.mənt/",
+          "meaning": "trang thiết bị",
+          "type": "noun"
+        },
+        {
+          "word": "protective",
+          "phonetic": "/prəˈtektɪv/",
+          "meaning": "dùng để che chắn, bảo vệ",
+          "type": "adj"
+        }
+      ]
     },
     "2": {
       "answer": "D",
       "explanationVi": "Đáp án D đúng (\"Hàng rào cây đang được cắt tỉa dọc lối đi\") dùng bị động hiện tại tiếp diễn (\"are being trimmed\") rất chuẩn khi CÓ NGƯỜI đang thực hiện hành động!",
+      "translationVi": "4 phương án nghe được: (A) Workers are paving a curved stone path. · (B) Visitors are resting on wooden park benches. · (C) Gardeners are planting saplings in terracotta pots. · (D) Hedges are being trimmed along a walkway.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Workers are paving a curved stone path.\" sai hành động/chi tiết trong tranh; (B) \"Visitors are resting on wooden park benches.\" sai hành động/chi tiết trong tranh; (C) \"Gardeners are planting saplings in terracotta pots.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "Hedges are being trimmed along a walkway.",
-      "trapNoteVi": "Khác với tranh không người: ở tranh này CÓ 2 thợ làm vườn đang cầm kéo tỉa cây nên \"are being trimmed\" hoàn toàn chính xác!"
+      "trapNoteVi": "Khác với tranh không người: ở tranh này CÓ 2 thợ làm vườn đang cầm kéo tỉa cây nên \"are being trimmed\" hoàn toàn chính xác!",
+      "theoryTitle": "Part 1 · Tranh tả vật & Trạng thái (không người)",
+      "theoryFormula": "S (vật) + have/has been + V3 (đã được đặt sẵn) ≠ is/are being + V3 (đang bị tác động)",
+      "vocabItems": [
+        {
+          "word": "rest",
+          "phonetic": "/rest/",
+          "meaning": "nghỉ ngơi, sự nghỉ ngơi",
+          "type": "noun"
+        },
+        {
+          "word": "plant",
+          "phonetic": "/plɑːnt/",
+          "meaning": "cây cối; trồng cây",
+          "type": "noun"
+        }
+      ]
     },
     "3": {
       "answer": "A",
       "explanationVi": "Đáp án A đúng (\"Một vị khách đang đưa tài liệu qua quầy lễ tân\") khớp chuẩn cử chỉ trao giấy tờ trong tranh 3.",
+      "translationVi": "4 phương án nghe được: (A) A guest is handing a document across a counter. · (B) A receptionist is answering a desk telephone. · (C) A traveler is wheeling a suitcase through a doorway. · (D) Two people are rearranging brochures on a rack.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A receptionist is answering a desk telephone.\" sai hành động/chi tiết trong tranh; (C) \"A traveler is wheeling a suitcase through a doorway.\" sai hành động/chi tiết trong tranh; (D) \"Two people are rearranging brochures on a rack.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "A guest is handing a document across a counter.",
-      "trapNoteVi": "Phân biệt nhanh động từ hành động: \"handing across\" (đưa qua quầy) vs. \"answering a telephone\" (B)."
+      "trapNoteVi": "Phân biệt nhanh động từ hành động: \"handing across\" (đưa qua quầy) vs. \"answering a telephone\" (B).",
+      "theoryTitle": "Part 1 · Tranh tả người & Hành động chính",
+      "theoryFormula": "Nghe Động từ V-ing + Tân ngữ đích thực; loại ngay câu sai động tác tay/vị trí",
+      "vocabItems": [
+        {
+          "word": "guest",
+          "phonetic": "/ɡest/",
+          "meaning": "khách mời, vị khách",
+          "type": "noun"
+        },
+        {
+          "word": "receptionist",
+          "phonetic": "/rɪˈsep.ʃən.ɪst/",
+          "meaning": "nhân viên lễ tân",
+          "type": "noun"
+        }
+      ]
     },
     "4": {
       "answer": "C",
       "explanationVi": "Đáp án C đúng (\"Một vài người đang ngồi quanh chiếc bàn gỗ dài\") dùng trạng thái \"are seated around\" chuẩn xác.",
+      "translationVi": "4 phương án nghe được: (A) A waiter is clearing empty dishes from a table. · (B) Diners are lining up at a self-service buffet. · (C) Several people are seated around a long wooden table. · (D) Customers are reading menus near a front window.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A waiter is clearing empty dishes from a table.\" sai hành động/chi tiết trong tranh; (B) \"Diners are lining up at a self-service buffet.\" sai hành động/chi tiết trong tranh; (D) \"Customers are reading menus near a front window.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "Several people are seated around a long wooden table.",
-      "trapNoteVi": "Lưu ý cấu trúc tả trạng thái: \"be seated\" (= đang ngồi sẵn) khác với \"be sitting down\" (đang hạ người ngồi xuống)."
+      "trapNoteVi": "Lưu ý cấu trúc tả trạng thái: \"be seated\" (= đang ngồi sẵn) khác với \"be sitting down\" (đang hạ người ngồi xuống).",
+      "theoryTitle": "Part 1 · Tranh tả vật & Trạng thái (không người)",
+      "theoryFormula": "S (vật) + have/has been + V3 (đã được đặt sẵn) ≠ is/are being + V3 (đang bị tác động)",
+      "vocabItems": [
+        {
+          "word": "waiter",
+          "phonetic": "/ˈweɪ.tər/",
+          "meaning": "nhân viên phục vụ bàn",
+          "type": "noun"
+        },
+        {
+          "word": "buffet",
+          "phonetic": "/ˈbʊf.eɪ/",
+          "meaning": "tiệc tự chọn (búp-phê)",
+          "type": "noun"
+        }
+      ]
     },
     "5": {
       "answer": "B",
       "explanationVi": "Đáp án B đúng (\"Một kỹ thuật viên đang thao tác với dây cáp bên trong tủ thiết bị mở\") khớp chính xác bức ảnh phòng máy chủ.",
+      "translationVi": "4 phương án nghe được: (A) An electrician is replacing an overhead light fixture. · (B) A technician is working on cables inside an open cabinet. · (C) A worker is wheeling a metal cart down a corridor. · (D) Someone is locking a door to a storage closet.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"An electrician is replacing an overhead light fixture.\" sai hành động/chi tiết trong tranh; (C) \"A worker is wheeling a metal cart down a corridor.\" sai hành động/chi tiết trong tranh; (D) \"Someone is locking a door to a storage closet.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "A technician is working on cables inside an open cabinet.",
-      "trapNoteVi": "Đừng bị lừa bởi nghề gần giống ở A (\"electrician\" — thợ điện thay đèn trần) khi người đàn ông đang quỳ gắn dây mạng trong tủ máy chủ."
+      "trapNoteVi": "Đừng bị lừa bởi nghề gần giống ở A (\"electrician\" — thợ điện thay đèn trần) khi người đàn ông đang quỳ gắn dây mạng trong tủ máy chủ.",
+      "theoryTitle": "Part 1 · Tranh tả người & Hành động chính",
+      "theoryFormula": "Nghe Động từ V-ing + Tân ngữ đích thực; loại ngay câu sai động tác tay/vị trí",
+      "vocabItems": [
+        {
+          "word": "technician",
+          "phonetic": "/tekˈnɪʃn/",
+          "meaning": "kỹ thuật viên sửa chữa thiết bị",
+          "type": "noun"
+        },
+        {
+          "word": "cable",
+          "phonetic": "/ˈkeɪ.bəl/",
+          "meaning": "dây cáp",
+          "type": "noun"
+        }
+      ]
     },
     "6": {
       "answer": "A",
       "explanationVi": "Đáp án A đúng (\"Những chiếc thuyền buồm đang neo đậu dọc theo cầu tàu gỗ\") dùng từ vựng B2 đắt giá \"moored\" (= neo đậu) cho khung cảnh hoàn toàn không có người.",
+      "translationVi": "4 phương án nghe được: (A) Sailboats are moored along a wooden dock. · (B) Spectators are gathered along a stone pier. · (C) A ferry is departing from a busy terminal. · (D) Benches are being painted near the waterfront.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Spectators are gathered along a stone pier.\" sai hành động/chi tiết trong tranh; (C) \"A ferry is departing from a busy terminal.\" sai hành động/chi tiết trong tranh; (D) \"Benches are being painted near the waterfront.\" sai hành động/chi tiết trong tranh.",
       "evidenceQuote": "Sailboats are moored along a wooden dock.",
-      "trapNoteVi": "Tranh KHÔNG người → loại thẳng B (Spectators), C (busy terminal/departing), và D (are being painted — đang bị sơn bởi ai đó)!"
+      "trapNoteVi": "Tranh KHÔNG người → loại thẳng B (Spectators), C (busy terminal/departing), và D (are being painted — đang bị sơn bởi ai đó)!",
+      "theoryTitle": "Part 1 · Tranh tả vật & Trạng thái (không người)",
+      "theoryFormula": "S (vật) + have/has been + V3 (đã được đặt sẵn) ≠ is/are being + V3 (đang bị tác động)",
+      "vocabItems": [
+        {
+          "word": "moored",
+          "phonetic": "/mʊərd/",
+          "meaning": "đang neo đậu (tàu thuyền dọc cầu tàu)",
+          "type": "adj"
+        },
+        {
+          "word": "pier",
+          "phonetic": "/pɪər/",
+          "meaning": "cầu tàu / bến cảng đón tàu du lịch",
+          "type": "noun"
+        }
+      ]
     },
     "7": {
       "answer": "C",
       "explanationVi": "Câu hỏi \"Who\" (Ai phê duyệt khoản chuyển ngân sách phút chót?) → C trả lời gián tiếp chuẩn 750+: \"Bạn nên hỏi giám đốc tài chính thì hơn.\"",
+      "translationVi": "Câu hỏi: \"Who authorized the last-minute budget transfer for the trade show?\" — 3 hồi đáp: (A) The author signed fifty copies. · (B) In the main exhibition hall. · (C) You’d better ask the finance director.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The author signed fifty copies.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"In the main exhibition hall.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Who authorized the budget transfer? — You’d better ask the finance director.",
-      "trapNoteVi": "Bẫy đồng âm gốc từ: \"authorized\" (phê duyệt) bị đánh lạc hướng bởi \"author\" (tác giả ở A)!"
+      "trapNoteVi": "Bẫy đồng âm gốc từ: \"authorized\" (phê duyệt) bị đánh lạc hướng bởi \"author\" (tác giả ở A)!",
+      "theoryTitle": "Part 2 · Câu hỏi Who (Ai)",
+      "theoryFormula": "Who → Tên riêng / Chức danh / Phòng ban / \"Let me check with...\"",
+      "vocabItems": [
+        {
+          "word": "authorized",
+          "phonetic": "/ˈɔːθəraɪzd/",
+          "meaning": "được hãng ủy quyền chính thức",
+          "type": "adj"
+        },
+        {
+          "word": "budget",
+          "phonetic": "/ˈbʌdʒ.ɪt/",
+          "meaning": "ngân sách, khoản chi dự kiến",
+          "type": "noun"
+        }
+      ]
     },
     "8": {
       "answer": "B",
       "explanationVi": "Câu hỏi Yes/No (\"Hội đồng quản trị đã chốt lộ trình sáp nhập chưa?\") → B trả lời gián tiếp mang nghĩa \"Chưa\": \"Họ vẫn đang xem xét báo cáo thẩm định pháp lý.\"",
+      "translationVi": "Câu hỏi: \"Has the board of directors finalized the acquisition timeline yet?\" — 3 hồi đáp: (A) Yes, I boarded the flight early. · (B) They’re still reviewing the legal audit. · (C) A three-year supply agreement.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Yes, I boarded the flight early.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"A three-year supply agreement.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Has the board finalized the timeline yet? — They’re still reviewing the legal audit.",
-      "trapNoteVi": "Bẫy từ đa nghĩa cực hay: \"board of directors\" (hội đồng quản trị) ≠ \"boarded the flight\" (lên máy bay ở A)!"
+      "trapNoteVi": "Bẫy từ đa nghĩa cực hay: \"board of directors\" (hội đồng quản trị) ≠ \"boarded the flight\" (lên máy bay ở A)!",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "review",
+          "phonetic": "/rɪˈvjuː/",
+          "meaning": "ôn tập, xem lại",
+          "type": "verb"
+        },
+        {
+          "word": "audit",
+          "phonetic": "/ˈɔː.dɪt/",
+          "meaning": "kiểm toán, kiểm định sổ sách",
+          "type": "noun"
+        }
+      ]
     },
     "9": {
       "answer": "A",
       "explanationVi": "Câu hỏi \"Why\" dạng phủ định (\"Tại sao lô hàng không thông quan hôm thứ Năm như dự kiến?\") → A chỉ đúng nguyên nhân: \"Một hóa đơn thương mại bị thiếu chữ ký.\"",
+      "translationVi": "Câu hỏi: \"Why didn’t the shipment clear customs on Thursday as scheduled?\" — 3 hồi đáp: (A) One of the commercial invoices was missing a signature. · (B) Clear skies are expected all weekend. · (C) Thursday works fine for the warehouse crew.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Clear skies are expected all weekend.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Thursday works fine for the warehouse crew.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Why didn’t the shipment clear customs? — One of the commercial invoices was missing a signature.",
-      "trapNoteVi": "Bẫy từ đa nghĩa: \"clear customs\" (thông quan) ≠ \"Clear skies\" (trời quang đãng ở B); C bẫy lặp từ \"Thursday\"."
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"clear customs\" (thông quan) ≠ \"Clear skies\" (trời quang đãng ở B); C bẫy lặp từ \"Thursday\".",
+      "theoryTitle": "Part 2 · Câu hỏi Why (Tại sao)",
+      "theoryFormula": "Why → Nguyên nhân (Because / To + V / Câu trần thuật giải thích trực tiếp)",
+      "vocabItems": [
+        {
+          "word": "shipment",
+          "phonetic": "/ˈʃɪp.mənt/",
+          "meaning": "lô hàng vận chuyển",
+          "type": "noun"
+        },
+        {
+          "word": "customs",
+          "phonetic": "/ˈkʌs.təmz/",
+          "meaning": "hải quan",
+          "type": "noun"
+        }
+      ]
     },
     "10": {
       "answer": "C",
       "explanationVi": "Câu nhờ vả \"Would you mind checking...?\" → C cập nhật luôn kết quả nên khỏi cần kiểm tra: \"Bên bảo trì đã thay bóng mới sáng nay rồi.\"",
+      "translationVi": "Câu hỏi: \"Would you mind checking whether the projector bulb has been replaced?\" — 3 hồi đáp: (A) I paid by personal check. · (B) On the top shelf of the AV closet. · (C) Maintenance already swapped it out this morning.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"I paid by personal check.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"On the top shelf of the AV closet.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "checking whether the projector bulb has been replaced? — Maintenance already swapped it out this morning.",
-      "trapNoteVi": "Cụm động từ B2: \"swap out\" = replace (thay thế); tránh bẫy đồng âm \"checking\" ≠ \"personal check\" (tờ séc ở A)!"
+      "trapNoteVi": "Cụm động từ B2: \"swap out\" = replace (thay thế); tránh bẫy đồng âm \"checking\" ≠ \"personal check\" (tờ séc ở A)!",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "check",
+          "phonetic": "/tʃek/",
+          "meaning": "kiểm tra, xem lại",
+          "type": "verb"
+        },
+        {
+          "word": "projector",
+          "phonetic": "/prəˈdʒek.tər/",
+          "meaning": "máy chiếu",
+          "type": "noun"
+        }
+      ]
     },
     "11": {
       "answer": "B",
       "explanationVi": "Câu hỏi \"Where\" → B dùng câu hỏi vặn lại chuẩn 750–850: \"Không phải Rachel đã gửi sơ đồ bố trí mặt bằng rồi sao?\"",
+      "translationVi": "Câu hỏi: \"Where should the caterers set up the refreshment tables for the seminar?\" — 3 hồi đáp: (A) Coffee, tea, and assorted pastries. · (B) Didn’t Rachel send out a floor diagram? · (C) Around forty-five attendees registered.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Coffee, tea, and assorted pastries.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Around forty-five attendees registered.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Where should the caterers set up? — Didn’t Rachel send out a floor diagram?",
-      "trapNoteVi": "Ở mức 750–850, câu trả lời dạng câu hỏi ngược (\"Didn’t ... send out...?\") xuất hiện cực thường xuyên và gần như luôn đúng!"
+      "trapNoteVi": "Ở mức 750–850, câu trả lời dạng câu hỏi ngược (\"Didn’t ... send out...?\") xuất hiện cực thường xuyên và gần như luôn đúng!",
+      "theoryTitle": "Part 2 · Câu hỏi Where (Ở đâu)",
+      "theoryFormula": "Where → Giới từ nơi chốn (In/On/At/Next to) hoặc chỉ người phụ trách",
+      "vocabItems": [
+        {
+          "word": "seminar",
+          "phonetic": "/ˈsem.ɪ.nɑːr/",
+          "meaning": "buổi hội thảo chuyên sâu",
+          "type": "noun"
+        },
+        {
+          "word": "pastry",
+          "phonetic": "/ˈpeɪstri/",
+          "meaning": "bánh ngọt nướng (bánh sừng bò, bánh tart)",
+          "type": "noun"
+        }
+      ]
     },
     "12": {
       "answer": "A",
       "explanationVi": "Câu hỏi lựa chọn \"outsource or handle it in-house?\" → A trả lời gián tiếp cực tinh tế (ngụ ý phải thuê ngoài): \"Nhóm thiết kế nội bộ của mình đang kín việc hết công suất rồi.\"",
+      "translationVi": "Câu hỏi: \"Should we outsource the packaging redesign or handle it in-house?\" — 3 hồi đáp: (A) Our design team is already at full capacity. · (B) Yes, the outer box is recyclable. · (C) Next quarter’s marketing campaign.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Yes, the outer box is recyclable.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Next quarter’s marketing campaign.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "outsource ... or handle it in-house? — Our design team is already at full capacity.",
-      "trapNoteVi": "Cụm B2 cần nhớ: \"at full capacity\" = quá tải/kín lịch (ngụ ý không làm nội bộ được → phải outsource)."
+      "trapNoteVi": "Cụm B2 cần nhớ: \"at full capacity\" = quá tải/kín lịch (ngụ ý không làm nội bộ được → phải outsource).",
+      "theoryTitle": "Part 2 · Câu hỏi Lựa chọn (A or B)",
+      "theoryFormula": "A or B → Chọn A / Chọn B / Chọn cả hai / Đề xuất phương án 3 (CẤM Yes/No)",
+      "vocabItems": [
+        {
+          "word": "packaging",
+          "phonetic": "/ˈpæk.ɪ.dʒɪŋ/",
+          "meaning": "bao bì đóng gói",
+          "type": "noun"
+        },
+        {
+          "word": "full",
+          "phonetic": "/fʊl/",
+          "meaning": "no bụng; đầy",
+          "type": "adj"
+        }
+      ]
     },
     "13": {
       "answer": "C",
       "explanationVi": "Câu hỏi \"When\" (Khi nào đợt đánh giá hiệu suất hằng năm hoàn tất?) → C nêu đúng mốc hạn chót: \"Phòng Nhân sự chốt hạn cuối vào thứ Sáu tuần sau.\"",
+      "translationVi": "Câu hỏi: \"When are the annual performance appraisals supposed to wrap up?\" — 3 hồi đáp: (A) Wrap the glassware in bubble wrap. · (B) The orchestra gave a superb performance. · (C) HR set the final cutoff for next Friday.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Wrap the glassware in bubble wrap.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"The orchestra gave a superb performance.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "When are the annual performance appraisals supposed to wrap up? — HR set the final cutoff for next Friday.",
-      "trapNoteVi": "Bẫy lặp từ kép: A lặp \"wrap\", B lặp \"performance\" (buổi biểu diễn ≠ đánh giá năng lực); nhớ \"cutoff\" = deadline!"
+      "trapNoteVi": "Bẫy lặp từ kép: A lặp \"wrap\", B lặp \"performance\" (buổi biểu diễn ≠ đánh giá năng lực); nhớ \"cutoff\" = deadline!",
+      "theoryTitle": "Part 2 · Câu hỏi When / What time",
+      "theoryFormula": "When → Mốc giờ, ngày, hạn chót (By/Until/Before + thời gian)",
+      "vocabItems": [
+        {
+          "word": "annual",
+          "phonetic": "/ˈæn.ju.əl/",
+          "meaning": "hằng năm",
+          "type": "adj"
+        },
+        {
+          "word": "appraisal",
+          "phonetic": "/əˈpreɪ.zəl/",
+          "meaning": "đánh giá hiệu suất nhân sự",
+          "type": "noun"
+        }
+      ]
     },
     "14": {
       "answer": "B",
       "explanationVi": "Câu trần thuật báo lỗi (\"Tôi không mở được file bảng tính mã hóa bạn gửi lúc nãy\") → B xử lý đúng trọng tâm: \"Để tôi nhắn cho bạn mã truy cập tạm thời.\"",
+      "translationVi": "Câu hỏi: \"I can’t seem to open the encrypted spreadsheet you sent earlier.\" — 3 hồi đáp: (A) The bakery opens at seven sharp. · (B) Let me text you the temporary access code. · (C) No, I already filed those receipts.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The bakery opens at seven sharp.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"No, I already filed those receipts.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "can’t seem to open the encrypted spreadsheet — Let me text you the temporary access code.",
-      "trapNoteVi": "Bẫy lặp từ \"open\" ở A (tiệm bánh mở cửa)."
+      "trapNoteVi": "Bẫy lặp từ \"open\" ở A (tiệm bánh mở cửa).",
+      "theoryTitle": "Part 2 · Câu Trần thuật (Statement)",
+      "theoryFormula": "Nghe vấn đề/thông tin → Chọn phản hồi giải quyết, đề nghị hỗ trợ hoặc hỏi nối tiếp",
+      "vocabItems": [
+        {
+          "word": "spreadsheet",
+          "phonetic": "/ˈspred.ʃiːt/",
+          "meaning": "bảng tính (Excel/Sheets)",
+          "type": "noun"
+        },
+        {
+          "word": "access",
+          "phonetic": "/ˈækses/",
+          "meaning": "quyền truy cập / ra vào khu vực hạn chế",
+          "type": "noun"
+        }
+      ]
     },
     "15": {
       "answer": "A",
       "explanationVi": "Câu hỏi \"How long\" (Đóng làn cầu sẽ ảnh hưởng giao hàng sáng trong bao lâu?) → A trả lời bằng mốc kết thúc: \"Chỉ tới khi đội trải nhựa làm xong vào thứ Tư thôi.\"",
+      "translationVi": "Câu hỏi: \"How long will the bridge lane closure affect our morning deliveries?\" — 3 hồi đáp: (A) Only until the paving crew finishes on Wednesday. · (B) Nearly twelve kilometers north of the port. · (C) Yes, the bridge was recently inspected.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Nearly twelve kilometers north of the port.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Yes, the bridge was recently inspected.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "How long will the bridge lane closure affect...? — Only until the paving crew finishes on Wednesday.",
-      "trapNoteVi": "Đừng nhầm B (khoảng cách — How far) hay C (Yes/No sai với câu Wh-)."
+      "trapNoteVi": "Đừng nhầm B (khoảng cách — How far) hay C (Yes/No sai với câu Wh-).",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "bridge",
+          "phonetic": "/brɪdʒ/",
+          "meaning": "cây cầu",
+          "type": "noun"
+        },
+        {
+          "word": "morning",
+          "phonetic": "/ˈmɔː.nɪŋ/",
+          "meaning": "buổi sáng",
+          "type": "noun"
+        }
+      ]
     },
     "16": {
       "answer": "C",
       "explanationVi": "Câu hỏi đuôi (\"Bạn vẫn định dự bàn tròn nhà cung cấp ở Zurich phải không?\") → C đính chính sự thay đổi người đi: \"Thực ra Elena sẽ đi thay tôi.\"",
+      "translationVi": "Câu hỏi: \"You’re still planning to attend the supplier roundtable in Zurich, aren’t you?\" — 3 hồi đáp: (A) A circular table seats eight comfortably. · (B) We ordered extra supplies yesterday. · (C) Actually, Elena is going in my place.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A circular table seats eight comfortably.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"We ordered extra supplies yesterday.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "planning to attend ... aren’t you? — Actually, Elena is going in my place.",
-      "trapNoteVi": "Cụm B2 quen thuộc: \"in my place\" = thay thế vị trí của tôi; tránh bẫy nghĩa đen \"roundtable\" ≠ \"circular table\" ở A!"
+      "trapNoteVi": "Cụm B2 quen thuộc: \"in my place\" = thay thế vị trí của tôi; tránh bẫy nghĩa đen \"roundtable\" ≠ \"circular table\" ở A!",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi & Phủ định",
+      "theoryFormula": "Bỏ qua phủ định, nghe đúng sự thật cốt lõi để Xác nhận hoặc Đính chính (Actually...)",
+      "vocabItems": [
+        {
+          "word": "attend",
+          "phonetic": "/əˈtend/",
+          "meaning": "tham dự",
+          "type": "verb"
+        },
+        {
+          "word": "supplier",
+          "phonetic": "/səˈplaɪ.ər/",
+          "meaning": "nhà cung cấp",
+          "type": "noun"
+        }
+      ]
     },
     "17": {
       "answer": "B",
       "explanationVi": "Câu hỏi \"Which\" (Mẫu tai nghe thử nghiệm nào vượt qua bài kiểm tra pin?) → B chỉ rõ 2 mẫu đạt chuẩn: \"Cả bản Model X lẫn bản nhẹ đều vượt qua.\"",
+      "translationVi": "Câu hỏi: \"Which of these prototype headsets passed the battery endurance test?\" — 3 hồi đáp: (A) He passed the accounting exam on his first try. · (B) Both the Model X and the lightweight version did. · (C) We charge them overnight in the lab.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"He passed the accounting exam on his first try.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"We charge them overnight in the lab.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Which of these prototype headsets passed? — Both the Model X and the lightweight version did.",
-      "trapNoteVi": "Bẫy lặp từ \"passed\" ở A (thi đỗ kế toán, sai chủ thể)."
+      "trapNoteVi": "Bẫy lặp từ \"passed\" ở A (thi đỗ kế toán, sai chủ thể).",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "prototype",
+          "phonetic": "/ˈprəʊ.tə.taɪp/",
+          "meaning": "mẫu thử nghiệm đầu tiên",
+          "type": "noun"
+        },
+        {
+          "word": "battery",
+          "phonetic": "/ˈbæt.ər.i/",
+          "meaning": "pin thiết bị",
+          "type": "noun"
+        }
+      ]
     },
     "18": {
       "answer": "A",
       "explanationVi": "Câu đề nghị (\"Mình chuyển buổi đàm phán sang phòng họp yên tĩnh hơn được không?\") → A gợi ý luôn phòng trống: \"Phòng 304 đang trống tới 3 giờ.\"",
+      "translationVi": "Câu hỏi: \"Could we move the vendor negotiation to a quieter meeting room?\" — 3 hồi đáp: (A) Room 304 is vacant until three o’clock. · (B) The vendor lowered the shipping fee. · (C) Yes, they moved here two years ago.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"The vendor lowered the shipping fee.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Yes, they moved here two years ago.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "move the vendor negotiation to a quieter meeting room? — Room 304 is vacant until three o’clock.",
-      "trapNoteVi": "Từ vựng B2: \"vacant\" = available / empty (trống); tránh bẫy lặp từ \"moved\" ở C (chuyển nhà tới đây)."
+      "trapNoteVi": "Từ vựng B2: \"vacant\" = available / empty (trống); tránh bẫy lặp từ \"moved\" ở C (chuyển nhà tới đây).",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "vendor",
+          "phonetic": "/ˈven.dər/",
+          "meaning": "nhà cung ứng / bên bán",
+          "type": "noun"
+        },
+        {
+          "word": "negotiation",
+          "phonetic": "/nəˌɡəʊ.ʃiˈeɪ.ʃən/",
+          "meaning": "cuộc đàm phán thương lượng",
+          "type": "noun"
+        }
+      ]
     },
     "19": {
       "answer": "C",
       "explanationVi": "Câu hỏi \"Why\" (Tại sao bảng kê vận chuyển tháng này có khoản phí chuyển phát thứ hai?) → C suy đoán hợp lý: \"Chắc là cho mẫu thử khẩn cấp mình gửi đi Dallas đó.\"",
+      "translationVi": "Câu hỏi: \"Why is there a second courier charge on this month’s logistics statement?\" — 3 hồi đáp: (A) My phone battery is almost fully charged. · (B) In the accounting folder. · (C) Probably for that urgent prototype we sent to Dallas.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"My phone battery is almost fully charged.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"In the accounting folder.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Why is there a second courier charge? — Probably for that urgent prototype we sent to Dallas.",
-      "trapNoteVi": "Bẫy từ đa nghĩa kinh điển: \"charge\" (khoản phí) ≠ \"fully charged\" (sạc đầy pin ở A)!"
+      "trapNoteVi": "Bẫy từ đa nghĩa kinh điển: \"charge\" (khoản phí) ≠ \"fully charged\" (sạc đầy pin ở A)!",
+      "theoryTitle": "Part 2 · Câu hỏi Why (Tại sao)",
+      "theoryFormula": "Why → Nguyên nhân (Because / To + V / Câu trần thuật giải thích trực tiếp)",
+      "vocabItems": [
+        {
+          "word": "courier",
+          "phonetic": "/ˈkʊr.i.ər/",
+          "meaning": "nhân viên / hãng giao hàng nhanh",
+          "type": "noun"
+        },
+        {
+          "word": "prototype",
+          "phonetic": "/ˈprəʊ.tə.taɪp/",
+          "meaning": "mẫu thử nghiệm đầu tiên",
+          "type": "noun"
+        }
+      ]
     },
     "20": {
       "answer": "B",
       "explanationVi": "Câu hỏi Yes/No (\"Bạn đã kịp đọc qua bản thông cáo báo chí nháp chưa?\") → B trả lời gián tiếp mang nghĩa \"Rồi\": \"Tôi đã để lại vài chỗ chỉnh sửa trong tài liệu chung.\"",
+      "translationVi": "Câu hỏi: \"Have you had a chance to read through the draft press release yet?\" — 3 hồi đáp: (A) Please close the window—there’s a cold draft. · (B) I left a few edits in the shared document. · (C) Press the green button to start scanning.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Please close the window—there’s a cold draft.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Press the green button to start scanning.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "read through the draft press release yet? — I left a few edits in the shared document.",
-      "trapNoteVi": "Bẫy từ đa nghĩa 2 tầng cực hay: \"draft\" (bản nháp) ≠ \"cold draft\" (gió lùa ở A), và \"press release\" ≠ \"Press the green button\" ở C!"
+      "trapNoteVi": "Bẫy từ đa nghĩa 2 tầng cực hay: \"draft\" (bản nháp) ≠ \"cold draft\" (gió lùa ở A), và \"press release\" ≠ \"Press the green button\" ở C!",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "draft",
+          "phonetic": "/drɑːft/",
+          "meaning": "bản nháp, soạn thảo nháp",
+          "type": "noun"
+        },
+        {
+          "word": "share",
+          "phonetic": "/ʃeər/",
+          "meaning": "chia sẻ",
+          "type": "verb"
+        }
+      ]
     },
     "21": {
       "answer": "A",
       "explanationVi": "Câu hỏi gợi ý phủ định (\"Thuê máy in công nghiệp chẳng phải tiết kiệm hơn mua đứt sao?\") → A cập nhật phản hồi rất công sở: \"Phòng kế toán đang so sánh cả hai phương án ngay lúc này.\"",
+      "translationVi": "Câu hỏi: \"Wouldn’t it be more cost-effective to lease the commercial printers instead of buying them?\" — 3 hồi đáp: (A) Accounting is comparing both options right now. · (B) The lease on our downtown apartment expired. · (C) Print fifty color brochures by noon.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"The lease on our downtown apartment expired.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Print fifty color brochures by noon.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "more cost-effective to lease ... instead of buying? — Accounting is comparing both options right now.",
-      "trapNoteVi": "Bẫy lặp từ: B dùng \"lease\" (hợp đồng thuê căn hộ — lạc đề), C lặp \"Print\"."
+      "trapNoteVi": "Bẫy lặp từ: B dùng \"lease\" (hợp đồng thuê căn hộ — lạc đề), C lặp \"Print\".",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi & Phủ định",
+      "theoryFormula": "Bỏ qua phủ định, nghe đúng sự thật cốt lõi để Xác nhận hoặc Đính chính (Actually...)",
+      "vocabItems": [
+        {
+          "word": "cost",
+          "phonetic": "/kɒst/",
+          "meaning": "chi phí, tốn giá",
+          "type": "noun"
+        },
+        {
+          "word": "effective",
+          "phonetic": "/ɪˈfektɪv/",
+          "meaning": "có hiệu lực kể từ (đi kèm ngày tháng áp dụng chính sách)",
+          "type": "adj"
+        }
+      ]
     },
     "22": {
       "answer": "C",
       "explanationVi": "Câu hỏi \"Who\" (Ai trực thay ca tối ở bàn hỗ trợ tối nay?) → C nêu đúng người nhận ca: \"Marcus xung phong nhận ca đó trong lúc Priya nghỉ.\"",
+      "translationVi": "Câu hỏi: \"Who is covering the evening shift at the customer support desk tonight?\" — 3 hồi đáp: (A) The book cover looks very modern. · (B) Usually from six to eleven. · (C) Marcus offered to take it while Priya is out.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The book cover looks very modern.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"Usually from six to eleven.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Who is covering the evening shift? — Marcus offered to take it while Priya is out.",
-      "trapNoteVi": "Bẫy từ đa nghĩa: \"cover a shift\" (trực thay ca) ≠ \"book cover\" (bìa sách ở A)!"
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"cover a shift\" (trực thay ca) ≠ \"book cover\" (bìa sách ở A)!",
+      "theoryTitle": "Part 2 · Câu hỏi Who (Ai)",
+      "theoryFormula": "Who → Tên riêng / Chức danh / Phòng ban / \"Let me check with...\"",
+      "vocabItems": [
+        {
+          "word": "evening",
+          "phonetic": "/ˈiːv.nɪŋ/",
+          "meaning": "buổi tối",
+          "type": "noun"
+        },
+        {
+          "word": "shift",
+          "phonetic": "/ʃɪft/",
+          "meaning": "ca làm việc",
+          "type": "noun"
+        }
+      ]
     },
     "23": {
       "answer": "B",
       "explanationVi": "Câu hỏi \"How soon\" (Bao lâu nữa nhà in giao băng rôn mới?) → B nêu mốc kèm điều kiện chuẩn kinh doanh: \"Trước trưa mai nếu hôm nay mình duyệt bản in thử.\"",
+      "translationVi": "Câu hỏi: \"How soon can the print vendor deliver the revised exhibition banners?\" — 3 hồi đáp: (A) Very soon after the keynote speech ended. · (B) By tomorrow noon if we approve the proof today. · (C) Two meters wide by three meters tall.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Very soon after the keynote speech ended.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Two meters wide by three meters tall.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "How soon can the print vendor deliver? — By tomorrow noon if we approve the proof today.",
-      "trapNoteVi": "Từ vựng chuyên ngành in ấn B2: \"proof\" = bản in thử kiểm duyệt; loại A vì sai thì quá khứ!"
+      "trapNoteVi": "Từ vựng chuyên ngành in ấn B2: \"proof\" = bản in thử kiểm duyệt; loại A vì sai thì quá khứ!",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "vendor",
+          "phonetic": "/ˈven.dər/",
+          "meaning": "nhà cung ứng / bên bán",
+          "type": "noun"
+        },
+        {
+          "word": "deliver",
+          "phonetic": "/dɪˈlɪv.ər/",
+          "meaning": "giao hàng",
+          "type": "verb"
+        }
+      ]
     },
     "24": {
       "answer": "A",
       "explanationVi": "Câu trần thuật nêu thiếu vật tư (\"Kho lạnh sắp hết thùng giữ nhiệt rồi\") → A phản hồi giải quyết ngay: \"Tôi sẽ đặt bổ sung khẩn với BoxCorp ngay.\"",
+      "translationVi": "Câu hỏi: \"We’re running low on insulated shipping boxes in the cold-storage wing.\" — 3 hồi đáp: (A) I’ll place a rush reorder with BoxCorp right away. · (B) She finished running the marathon in four hours. · (C) Keep the temperature below four degrees.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"She finished running the marathon in four hours.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Keep the temperature below four degrees.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "running low on insulated shipping boxes — I’ll place a rush reorder with BoxCorp right away.",
-      "trapNoteVi": "Cụm B2 cần thuộc: \"run low on\" = sắp cạn kiệt (tránh bẫy nghĩa đen \"running the marathon\" ở B)!"
+      "trapNoteVi": "Cụm B2 cần thuộc: \"run low on\" = sắp cạn kiệt (tránh bẫy nghĩa đen \"running the marathon\" ở B)!",
+      "theoryTitle": "Part 2 · Câu Trần thuật (Statement)",
+      "theoryFormula": "Nghe vấn đề/thông tin → Chọn phản hồi giải quyết, đề nghị hỗ trợ hoặc hỏi nối tiếp",
+      "vocabItems": [
+        {
+          "word": "insulated",
+          "phonetic": "/ˈɪnsjuleɪtɪd/",
+          "meaning": "cách nhiệt, giữ nhiệt",
+          "type": "adj"
+        },
+        {
+          "word": "cold",
+          "phonetic": "/kəʊld/",
+          "meaning": "cảm lạnh; lạnh",
+          "type": "noun"
+        }
+      ]
     },
     "25": {
       "answer": "B",
       "explanationVi": "Câu hỏi gián tiếp \"Do you know who...?\" → B phán đoán tự nhiên: \"Có lẽ nó là của một trong những kiểm toán viên tới thăm.\"",
+      "translationVi": "Câu hỏi: \"Do you know who left this stainless steel thermos in Conference Room C?\" — 3 hồi đáp: (A) Yes, the meeting ended at three. · (B) It might belong to one of the visiting auditors. · (C) Leave the contract on my desk.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Yes, the meeting ended at three.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Leave the contract on my desk.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "who left this ... thermos? — It might belong to one of the visiting auditors.",
-      "trapNoteVi": "Tránh bẫy lặp từ \"Leave\" ở C và câu mở đầu \"Yes\" lạc đề ở A."
+      "trapNoteVi": "Tránh bẫy lặp từ \"Leave\" ở C và câu mở đầu \"Yes\" lạc đề ở A.",
+      "theoryTitle": "Part 2 · Câu hỏi Who (Ai)",
+      "theoryFormula": "Who → Tên riêng / Chức danh / Phòng ban / \"Let me check with...\"",
+      "vocabItems": [
+        {
+          "word": "conference",
+          "phonetic": "/ˈkɒn.fər.əns/",
+          "meaning": "hội nghị chuyên đề",
+          "type": "noun"
+        },
+        {
+          "word": "auditor",
+          "phonetic": "/ˈɔːdɪtər/",
+          "meaning": "kiểm toán viên độc lập",
+          "type": "noun"
+        }
+      ]
     },
     "26": {
       "answer": "C",
       "explanationVi": "Câu hỏi \"What\" (Ban giám đốc quyết định thế nào về việc kéo dài giờ mở cửa dịp lễ?) → C nêu rõ quyết định: \"Họ sẽ mở cửa tới tận 10 giờ tối suốt tháng 12.\"",
+      "translationVi": "Câu hỏi: \"What did management decide about extending the flagship store’s holiday hours?\" — 3 hồi đáp: (A) The downtown branch opened last spring. · (B) No, I haven’t booked my holiday flight. · (C) They’re keeping the doors open until ten all December.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The downtown branch opened last spring.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"No, I haven’t booked my holiday flight.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "extending the flagship store’s holiday hours? — They’re keeping the doors open until ten all December.",
-      "trapNoteVi": "Bẫy từ đa nghĩa: \"holiday hours\" (giờ mở cửa mùa lễ hội cuối năm) ≠ \"holiday flight\" (chuyến bay nghỉ mát ở B)."
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"holiday hours\" (giờ mở cửa mùa lễ hội cuối năm) ≠ \"holiday flight\" (chuyến bay nghỉ mát ở B).",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "decide",
+          "phonetic": "/dɪˈsaɪd/",
+          "meaning": "quyết định",
+          "type": "verb"
+        },
+        {
+          "word": "branch",
+          "phonetic": "/brɑːntʃ/",
+          "meaning": "chi nhánh",
+          "type": "noun"
+        }
+      ]
     },
     "27": {
       "answer": "A",
       "explanationVi": "Câu hỏi \"Where\" (Tôi nộp yêu cầu hoàn tiền bữa tối tiếp khách ở đâu?) → A chỉ đúng nơi nộp: \"Có biểu mẫu điện tử trên cổng nhân viên.\"",
+      "translationVi": "Câu hỏi: \"Where can I file a reimbursement claim for my client dinner receipt?\" — 3 hồi đáp: (A) There’s a digital form on the staff portal. · (B) Please file these folders alphabetically. · (C) Around eighty-five dollars including tip.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Please file these folders alphabetically.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Around eighty-five dollars including tip.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Where can I file a reimbursement claim? — There’s a digital form on the staff portal.",
-      "trapNoteVi": "Bẫy từ đa nghĩa: \"file a claim\" (nộp đơn yêu cầu) ≠ \"file folders\" (sắp xếp hồ sơ ở B)!"
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"file a claim\" (nộp đơn yêu cầu) ≠ \"file folders\" (sắp xếp hồ sơ ở B)!",
+      "theoryTitle": "Part 2 · Câu hỏi Where (Ở đâu)",
+      "theoryFormula": "Where → Giới từ nơi chốn (In/On/At/Next to) hoặc chỉ người phụ trách",
+      "vocabItems": [
+        {
+          "word": "reimbursement",
+          "phonetic": "/ˌriː.ɪmˈbɜːs.mənt/",
+          "meaning": "sự hoàn trả công tác phí",
+          "type": "noun"
+        },
+        {
+          "word": "claim",
+          "phonetic": "/kleɪm/",
+          "meaning": "yêu cầu bồi thường / khiếu nại",
+          "type": "noun"
+        }
+      ]
     },
     "28": {
       "answer": "B",
       "explanationVi": "Câu hỏi phủ định bày tỏ ngạc nhiên (\"Không phải mình đã đồng ý hoãn chuyển đổi phần mềm tới sau mùa thuế sao?\") → B giải thích lý do đổi kế hoạch: \"Phòng IT nói bản vá bảo mật không thể đợi lâu thế.\"",
+      "translationVi": "Câu hỏi: \"Didn’t we agree to postpone the software migration until after tax season?\" — 3 hồi đáp: (A) Birds migrate south every autumn. · (B) IT said the security patch couldn’t wait that long. · (C) Yes, the new accountant starts Monday.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Birds migrate south every autumn.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Yes, the new accountant starts Monday.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "postpone the software migration? — IT said the security patch couldn’t wait that long.",
-      "trapNoteVi": "Bẫy đồng gốc từ: \"software migration\" (chuyển đổi hệ thống) ≠ \"Birds migrate\" (chim di cư ở A)!"
+      "trapNoteVi": "Bẫy đồng gốc từ: \"software migration\" (chuyển đổi hệ thống) ≠ \"Birds migrate\" (chim di cư ở A)!",
+      "theoryTitle": "Part 2 · Câu hỏi Đuôi & Phủ định",
+      "theoryFormula": "Bỏ qua phủ định, nghe đúng sự thật cốt lõi để Xác nhận hoặc Đính chính (Actually...)",
+      "vocabItems": [
+        {
+          "word": "agree",
+          "phonetic": "/əˈɡriː/",
+          "meaning": "đồng ý, đồng tình",
+          "type": "verb"
+        },
+        {
+          "word": "postpone",
+          "phonetic": "/pəʊstˈpəʊn/",
+          "meaning": "hoãn sang thời điểm khác",
+          "type": "verb"
+        }
+      ]
     },
     "29": {
       "answer": "C",
       "explanationVi": "Câu hỏi số lượng \"How many\" → C chốt đúng số lượng kèm điều kiện: \"Chỉ còn 4 vé, trừ khi hôm nay có ai hủy.\"",
+      "translationVi": "Câu hỏi: \"How many keynote passes are still reserved for media representatives?\" — 3 hồi đáp: (A) Pass me the stapler when you’re done. · (B) The press conference was very lively. · (C) Only four, unless someone cancels today.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Pass me the stapler when you’re done.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (B) \"The press conference was very lively.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "How many keynote passes are still reserved? — Only four, unless someone cancels today.",
-      "trapNoteVi": "Bẫy từ đa nghĩa: \"keynote passes\" (thẻ/vé dự diễn thuyết) ≠ \"Pass me\" (đưa giùm tôi ở A)!"
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"keynote passes\" (thẻ/vé dự diễn thuyết) ≠ \"Pass me\" (đưa giùm tôi ở A)!",
+      "theoryTitle": "Part 2 · Phản xạ Hỏi–Đáp & Trả lời Gián tiếp",
+      "theoryFormula": "Loại phương án lặp từ đồng âm; ưu tiên câu trả lời gián tiếp đúng logic công sở",
+      "vocabItems": [
+        {
+          "word": "keynote",
+          "phonetic": "/ˈkiː.nəʊt/",
+          "meaning": "bài phát biểu chính (hội thảo)",
+          "type": "noun"
+        },
+        {
+          "word": "representative",
+          "phonetic": "/ˌrep.rɪˈzen.tə.tɪv/",
+          "meaning": "nhân viên đại diện chăm sóc",
+          "type": "noun"
+        }
+      ]
     },
     "30": {
       "answer": "A",
       "explanationVi": "Câu đề xuất chiến lược \"Why don’t we bundle...?\" (Sao mình không bán kèm gói bảo hành mở rộng với mỗi máy pha cà phê?) → A tán thành kèm lợi ích kinh doanh: \"Cách đó chắc chắn giúp tăng biên lợi nhuận.\"",
+      "translationVi": "Câu hỏi: \"Why don’t we bundle the extended warranty with every commercial espresso machine?\" — 3 hồi đáp: (A) That could definitely boost our profit margins. · (B) Two cups of dark roast, please. · (C) The technician repaired the steam valve.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Two cups of dark roast, please.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"The technician repaired the steam valve.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "Why don’t we bundle the extended warranty...? — That could definitely boost our profit margins.",
-      "trapNoteVi": "Từ vựng B2: \"bundle\" (gộp bán theo gói), \"profit margins\" (biên lợi nhuận)."
+      "trapNoteVi": "Từ vựng B2: \"bundle\" (gộp bán theo gói), \"profit margins\" (biên lợi nhuận).",
+      "theoryTitle": "Part 2 · Câu hỏi Why (Tại sao)",
+      "theoryFormula": "Why → Nguyên nhân (Because / To + V / Câu trần thuật giải thích trực tiếp)",
+      "vocabItems": [
+        {
+          "word": "bundle",
+          "phonetic": "/ˈbʌn.dəl/",
+          "meaning": "gói combo ưu đãi",
+          "type": "noun"
+        },
+        {
+          "word": "warranty",
+          "phonetic": "/ˈwɒr.ən.ti/",
+          "meaning": "bảo hành",
+          "type": "noun"
+        }
+      ]
     },
     "31": {
       "answer": "B",
       "explanationVi": "Câu hỏi gián tiếp xác nhận lựa chọn → B trả lời trực tiếp chuẩn xác: \"Trợ lý của ông ấy đã gửi email nói ông muốn micro cài áo không dây.\"",
+      "translationVi": "Câu hỏi: \"Has anyone confirmed whether the keynote speaker prefers a lapel microphone or a handheld one?\" — 3 hồi đáp: (A) He spoke for nearly forty minutes. · (B) His assistant e-mailed saying he wants a wireless lapel mic. · (C) Yes, the sound system was purchased last year.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"He spoke for nearly forty minutes.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ; (C) \"Yes, the sound system was purchased last year.\" lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ.",
       "evidenceQuote": "prefers a lapel microphone or a handheld one? — His assistant e-mailed saying he wants a wireless lapel mic.",
-      "trapNoteVi": "Nghe rõ từ khóa \"wireless lapel mic\" khớp trực tiếp một trong hai lựa chọn được hỏi."
+      "trapNoteVi": "Nghe rõ từ khóa \"wireless lapel mic\" khớp trực tiếp một trong hai lựa chọn được hỏi.",
+      "theoryTitle": "Part 2 · Câu hỏi Lựa chọn (A or B)",
+      "theoryFormula": "A or B → Chọn A / Chọn B / Chọn cả hai / Đề xuất phương án 3 (CẤM Yes/No)",
+      "vocabItems": [
+        {
+          "word": "confirmed",
+          "phonetic": "/kənˈfɜːmd/",
+          "meaning": "đã xác nhận chắc chắn",
+          "type": "adj"
+        },
+        {
+          "word": "keynote",
+          "phonetic": "/ˈkiː.nəʊt/",
+          "meaning": "bài phát biểu chính (hội thảo)",
+          "type": "noun"
+        }
+      ]
     },
     "32": {
       "answer": "C",
       "explanationVi": "Elena lo lắng về phần đệm vòng đầu vì gần 1/3 người thử nghiệm thấy hơi khó chịu sau khi đeo quá 2 tiếng.",
+      "translationVi": "Câu hỏi gốc: \"What concern does the woman raise about the headphones?\" → Đáp án đúng (C): \"The headband becomes uncomfortable during extended wear.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The battery drains too quickly.\" không khớp thông tin trong bài nghe; (B) \"The noise cancellation weakens outdoors.\" không khớp thông tin trong bài nghe; (D) \"The shipping packaging is too fragile.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "nearly a third of our beta testers reported mild discomfort after wearing them for more than two hours.",
-      "trapNoteVi": "Paraphrase B2: \"wearing them for more than two hours\" = \"during extended wear\"."
+      "trapNoteVi": "Paraphrase B2: \"wearing them for more than two hours\" = \"during extended wear\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "raise",
+          "phonetic": "/reɪz/",
+          "meaning": "nuôi dạy; nâng lên",
+          "type": "verb"
+        },
+        {
+          "word": "headphones",
+          "phonetic": "/ˈhed.fəʊnz/",
+          "meaning": "tai nghe chụp tai",
+          "type": "noun"
+        }
+      ]
     },
     "33": {
       "answer": "A",
-      "explanationVi": "Người đàn ông nhấn mạnh cần xử lý vấn đề trước khi sản xuất hàng loạt bắt đầu vào tháng 11.",
+      "explanationVi": "Người đàn ông nhấn mạnh cần xử lý vấn đề trước khi sản xuất hàng loạt bắt đầu vào tháng 11. Do đó chọn (A) \"In November\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"When is mass production scheduled to begin?\" → Đáp án đúng (A): \"In November\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"This Friday\" không khớp thông tin trong bài nghe; (C) \"Next Monday\" không khớp thông tin trong bài nghe; (D) \"In December\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "before mass production begins in November.",
-      "trapNoteVi": "Bẫy mốc thời gian: \"Friday\" là ngày phòng lab thử mẫu đệm mới, còn sản xuất hàng loạt bắt đầu vào \"November\"!"
+      "trapNoteVi": "Bẫy mốc thời gian: \"Friday\" là ngày phòng lab thử mẫu đệm mới, còn sản xuất hàng loạt bắt đầu vào \"November\"!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "schedule",
+          "phonetic": "/ˈʃed.juːl/",
+          "meaning": "lịch trình, thời gian biểu",
+          "type": "noun"
+        },
+        {
+          "word": "moored",
+          "phonetic": "/mʊərd/",
+          "meaning": "đang neo đậu (tàu thuyền dọc cầu tàu)",
+          "type": "adj"
+        }
+      ]
     },
     "34": {
       "answer": "D",
       "explanationVi": "Sáng nay cô đã liên hệ nhà cung cấp mút xốp và họ đang chuyển phát nhanh qua đêm 3 độ mềm khác nhau để thử nghiệm.",
+      "translationVi": "Câu hỏi gốc: \"What has the woman already done to solve the issue?\" → Đáp án đúng (D): \"Requested softer foam samples from a supplier\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Redesigned the ear-cup hinges\" không khớp thông tin trong bài nghe; (B) \"Postponed the November launch date\" không khớp thông tin trong bài nghe; (C) \"Surveyed a second group of beta testers\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "I already reached out to them this morning. They’re overnighting three density grades",
-      "trapNoteVi": "Động từ thương mại B2: \"overnight\" (V) = gửi chuyển phát nhanh qua đêm."
+      "trapNoteVi": "Động từ thương mại B2: \"overnight\" (V) = gửi chuyển phát nhanh qua đêm.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "request",
+          "phonetic": "/rɪˈkwest/",
+          "meaning": "yêu cầu, đề nghị",
+          "type": "verb"
+        },
+        {
+          "word": "supplier",
+          "phonetic": "/səˈplaɪ.ər/",
+          "meaning": "nhà cung cấp",
+          "type": "noun"
+        }
+      ]
     },
     "35": {
       "answer": "B",
       "explanationVi": "Hợp đồng thuê sắp đến hạn gia hạn sau 4 tháng và công ty mới tuyển thêm 25 nhà nghiên cứu nên ông muốn mở rộng sang phần tầng 4 bỏ trống bên cạnh.",
+      "translationVi": "Câu hỏi gốc: \"Why is Mr. Vance calling Apex Commercial Real Estate?\" → Đáp án đúng (B): \"To discuss expanding his company’s leased office space\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"To complain about noisy elevator repairs\" không khớp thông tin trong bài nghe; (C) \"To terminate his lease four months early\" không khớp thông tin trong bài nghe; (D) \"To reserve a conference hall in Westgate Tower\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "hoping to expand into the vacant half of the fourth floor next door",
-      "trapNoteVi": "Nghe cụm \"outgrown the current floor plan\" và \"expand into the vacant half\" để chốt đúng mục đích cuộc gọi."
+      "trapNoteVi": "Nghe cụm \"outgrown the current floor plan\" và \"expand into the vacant half\" để chốt đúng mục đích cuộc gọi.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "expand",
+          "phonetic": "/ɪkˈspænd/",
+          "meaning": "mở rộng",
+          "type": "verb"
+        },
+        {
+          "word": "lease",
+          "phonetic": "/liːs/",
+          "meaning": "hợp đồng thuê mặt bằng/nhà",
+          "type": "noun"
+        }
+      ]
     },
     "36": {
       "answer": "A",
-      "explanationVi": "Nguyên nhân trực tiếp: từ năm ngoái công ty đã tuyển thêm 25 nhà nghiên cứu.",
+      "explanationVi": "Nguyên nhân trực tiếp: từ năm ngoái công ty đã tuyển thêm 25 nhà nghiên cứu. Do đó chọn (A) \"The company hired twenty-five additional researchers.\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What caused Solaris Biotech to need more space?\" → Đáp án đúng (A): \"The company hired twenty-five additional researchers.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"It merged with a neighboring laboratory.\" không khớp thông tin trong bài nghe; (C) \"It purchased oversized manufacturing machinery.\" không khớp thông tin trong bài nghe; (D) \"Its downtown warehouse was closed.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "We’ve hired twenty-five researchers since last year",
-      "trapNoteVi": "Nghe trực tiếp con số \"twenty-five researchers\" sau câu hỏi của Claire."
+      "trapNoteVi": "Nghe trực tiếp con số \"twenty-five researchers\" sau câu hỏi của Claire.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "hire",
+          "phonetic": "/haɪər/",
+          "meaning": "tuyển dụng, thuê",
+          "type": "verb"
+        },
+        {
+          "word": "merge",
+          "phonetic": "/mɜːrdʒ/",
+          "meaning": "sáp nhập hai công ty hoặc ngân hàng",
+          "type": "verb"
+        }
+      ]
     },
     "37": {
       "answer": "C",
       "explanationVi": "Ông đặt điều kiện tòa nhà phải nâng cấp hệ thống thông gió phòng lab trước khi công ty chuyển thiết bị sang.",
+      "translationVi": "Câu hỏi gốc: \"What condition does Mr. Vance mention for expanding?\" → Đáp án đúng (C): \"Upgraded ventilation in the adjacent space\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A ten percent reduction in monthly rent\" không khớp thông tin trong bài nghe; (B) \"Dedicated parking spaces for lab staff\" không khớp thông tin trong bài nghe; (D) \"Permission to sublease unused offices\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "provided the building can upgrade the lab ventilation before we move equipment in.",
-      "trapNoteVi": "Từ nối điều kiện chuẩn B2: \"provided (that)\" = miễn là / với điều kiện là!"
+      "trapNoteVi": "Từ nối điều kiện chuẩn B2: \"provided (that)\" = miễn là / với điều kiện là!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "expand",
+          "phonetic": "/ɪkˈspænd/",
+          "meaning": "mở rộng",
+          "type": "verb"
+        },
+        {
+          "word": "upgrade",
+          "phonetic": "/ʌpˈɡreɪd/",
+          "meaning": "nâng hạng (phòng/gói)",
+          "type": "verb"
+        }
+      ]
     },
     "38": {
       "answer": "D",
       "explanationVi": "Hai người bàn về điểm hài lòng khách tham quan triển lãm điêu khắc hiện đại (\"modern sculpture exhibition\"), máy thuyết minh âm thanh, và cửa hàng quà tặng → Bảo tàng nghệ thuật.",
+      "translationVi": "Câu hỏi gốc: \"Where do the speakers most likely work?\" → Đáp án đúng (D): \"At an art museum\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"At a publishing house\" không khớp thông tin trong bài nghe; (B) \"At a recording studio\" không khớp thông tin trong bài nghe; (C) \"At a tourist hotel\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "visitor satisfaction scores from our modern sculpture exhibition ... interactive audio guide ... gift shop",
-      "trapNoteVi": "Đừng chọn A (nhà xuất bản) chỉ vì nghe tới \"Harbor Press\" — đó là đơn vị in ấn đối tác bên ngoài!"
+      "trapNoteVi": "Đừng chọn A (nhà xuất bản) chỉ vì nghe tới \"Harbor Press\" — đó là đơn vị in ấn đối tác bên ngoài!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "satisfaction",
+          "phonetic": "/ˌsæt.ɪsˈfæk.ʃən/",
+          "meaning": "sự hài lòng của khách hàng",
+          "type": "noun"
+        },
+        {
+          "word": "score",
+          "phonetic": "/skɔːr/",
+          "meaning": "điểm số",
+          "type": "noun"
+        }
+      ]
     },
     "39": {
       "answer": "B",
       "explanationVi": "Trục trặc duy nhất (\"The only snag\") là quầy lưu niệm đã bán hết sạch sách giới thiệu triển lãm sớm hơn 2 tuần.",
+      "translationVi": "Câu hỏi gốc: \"What problem does the man mention?\" → Đáp án đúng (B): \"The exhibition catalog ran out ahead of schedule.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Audio guide headsets keep malfunctioning.\" không khớp thông tin trong bài nghe; (C) \"Attendance dropped during the final two weeks.\" không khớp thông tin trong bài nghe; (D) \"One of the sculptors canceled a lecture.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "The only snag is that our gift shop sold out of the exhibition catalog two weeks early",
-      "trapNoteVi": "Từ vựng B2: \"snag\" = trục trặc/vấn đề nhỏ (\"problem\"), \"two weeks early\" = \"ahead of schedule\"."
+      "trapNoteVi": "Từ vựng B2: \"snag\" = trục trặc/vấn đề nhỏ (\"problem\"), \"two weeks early\" = \"ahead of schedule\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "problem",
+          "phonetic": "/ˈprɒb.ləm/",
+          "meaning": "vấn đề, rắc rối",
+          "type": "noun"
+        },
+        {
+          "word": "exhibition",
+          "phonetic": "/ˌek.sɪˈbɪʃ.ən/",
+          "meaning": "cuộc triển lãm",
+          "type": "noun"
+        }
+      ]
     },
     "40": {
       "answer": "A",
       "explanationVi": "Trong lúc chờ in gấp 500 bản mới, cô đề nghị thu thập email khách tại quầy lễ tân để họ đặt trước kèm miễn phí giao hàng.",
+      "translationVi": "Câu hỏi gốc: \"What temporary measure does the woman suggest?\" → Đáp án đúng (A): \"Taking visitors’ e-mails for free-shipping pre-orders\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Offering a digital PDF version at half price\" không khớp thông tin trong bài nghe; (C) \"Borrowing extra catalogs from a sister museum\" không khớp thông tin trong bài nghe; (D) \"Limiting catalog purchases to one per visitor\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "in the meantime, we can collect e-mail addresses at the front desk so visitors can pre-order with free shipping.",
-      "trapNoteVi": "Cụm \"in the meantime\" (= trong lúc chờ đợi) luôn dẫn tới giải pháp tạm thời (\"temporary measure\")!"
+      "trapNoteVi": "Cụm \"in the meantime\" (= trong lúc chờ đợi) luôn dẫn tới giải pháp tạm thời (\"temporary measure\")!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "free",
+          "phonetic": "/friː/",
+          "meaning": "rảnh rỗi; miễn phí",
+          "type": "adj"
+        },
+        {
+          "word": "order",
+          "phonetic": "/ˈɔː.dər/",
+          "meaning": "gọi món, đặt hàng",
+          "type": "verb"
+        }
+      ]
     },
     "41": {
       "answer": "C",
       "explanationVi": "Khu vực cửa xếp hàng số 5 đến 8 có vùng sóng Wi-Fi yếu (\"dead zones\") khiến máy quét cầm tay liên tục mất kết nối.",
+      "translationVi": "Câu hỏi gốc: \"What technical problem occurred at the Dallas warehouse?\" → Đáp án đúng (C): \"Weak Wi-Fi signals near some loading docks disrupt the scanners.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Several handheld scanners arrived damaged.\" không khớp thông tin trong bài nghe; (B) \"Barcode labels printed with the wrong format.\" không khớp thông tin trong bài nghe; (D) \"Floor supervisors have not finished training.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Wi-Fi access points near loading docks 5 through 8 still have dead zones, so the handheld scanners keep dropping their connection.",
-      "trapNoteVi": "Cụm B2 công nghệ: \"dead zones\" / \"spotty coverage\" = vùng mất sóng / sóng chập chờn."
+      "trapNoteVi": "Cụm B2 công nghệ: \"dead zones\" / \"spotty coverage\" = vùng mất sóng / sóng chập chờn.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "problem",
+          "phonetic": "/ˈprɒb.ləm/",
+          "meaning": "vấn đề, rắc rối",
+          "type": "noun"
+        },
+        {
+          "word": "warehouse",
+          "phonetic": "/ˈweə.haʊs/",
+          "meaning": "nhà kho",
+          "type": "noun"
+        }
+      ]
     },
     "42": {
       "answer": "B",
       "explanationVi": "Người đàn ông nói tung ra lúc sóng chập chờn sẽ khiến toàn bộ nhân viên kho bực bội — hàm ý đồng ý phải hoãn lịch triển khai ở Dallas cho tới khi sửa xong Wi-Fi (và Sonia đáp \"Exactly\" rồi dời sang thứ Hai tuần kế tiếp).",
+      "translationVi": "Câu hỏi gốc: \"What does the man imply when he says, \"rolling it out with spotty coverage would frustrate everyone on the floor\"?\" → Đáp án đúng (B): \"He agrees that the Dallas launch should be delayed until the Wi-Fi is fixed.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"He thinks the supervisors should switch to paper logs p...\" không khớp thông tin trong bài nghe; (C) \"He wants to replace the handheld scanner vendor.\" không khớp thông tin trong bài nghe; (D) \"He believes Chicago staff need extra training.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "rolling it out with spotty coverage would frustrate everyone on the floor. — Exactly. ... push the Dallas launch to the following Monday",
-      "trapNoteVi": "Chú ý lời đồng tình \"Exactly\" ngay sau đó xác nhận ý định hoãn lịch triển khai!"
+      "trapNoteVi": "Chú ý lời đồng tình \"Exactly\" ngay sau đó xác nhận ý định hoãn lịch triển khai!",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning)",
+      "theoryFormula": "Đọc câu trích dẫn + nghe 1 câu ngay trước & sau để hiểu mục đích từ chối/đề nghị",
+      "vocabItems": [
+        {
+          "word": "coverage",
+          "phonetic": "/ˈkʌvərɪdʒ/",
+          "meaning": "việc bố trí người trực thay ca",
+          "type": "noun"
+        },
+        {
+          "word": "agree",
+          "phonetic": "/əˈɡriː/",
+          "meaning": "đồng ý, đồng tình",
+          "type": "verb"
+        }
+      ]
     },
     "43": {
       "answer": "D",
       "explanationVi": "Câu cuối Sonia xác nhận chỉ dời lịch Dallas, còn kế hoạch triển khai ở Chicago vẫn giữ đúng tiến độ (\"keeping Chicago’s rollout on schedule\").",
+      "translationVi": "Câu hỏi gốc: \"What does the woman say about the Chicago rollout?\" → Đáp án đúng (D): \"It will proceed as originally planned.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"It also requires two new signal repeaters.\" không khớp thông tin trong bài nghe; (B) \"It has been moved up to this Tuesday.\" không khớp thông tin trong bài nghe; (C) \"It will be overseen by the Dallas supervisor.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "while keeping Chicago’s rollout on schedule.",
-      "trapNoteVi": "Paraphrase trực tiếp: \"on schedule\" = \"proceed as originally planned\"."
+      "trapNoteVi": "Paraphrase trực tiếp: \"on schedule\" = \"proceed as originally planned\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "rollout",
+          "phonetic": "/ˈroʊlaʊt/",
+          "meaning": "đợt triển khai đồng loạt hệ thống/sản phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "schedule",
+          "phonetic": "/ˈʃed.juːl/",
+          "meaning": "lịch trình, thời gian biểu",
+          "type": "noun"
+        }
+      ]
     },
     "44": {
       "answer": "A",
       "explanationVi": "Chuyến bay nối chuyến bị hủy do thời tiết xấu khiến anh phải tự trả tiền khách sạn & ăn uống nên anh gọi hỏi thủ tục hoàn tiền bảo hiểm.",
+      "translationVi": "Câu hỏi gốc: \"Why is Mr. Sato calling Crestline Travel Insurance?\" → Đáp án đúng (A): \"To inquire about claiming reimbursement for weather-delay expenses\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"To upgrade his policy before flying to Frankfurt\" không khớp thông tin trong bài nghe; (C) \"To rebook a canceled connecting flight to Toronto\" không khớp thông tin trong bài nghe; (D) \"To dispute a medical charge from overseas\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "had to pay out of pocket for an overnight airport hotel and meals... What paperwork do I need to upload to get reimbursed?",
-      "trapNoteVi": "Thành ngữ B2 tài chính: \"pay out of pocket\" = tự bỏ tiền túi chi trả trước."
+      "trapNoteVi": "Thành ngữ B2 tài chính: \"pay out of pocket\" = tự bỏ tiền túi chi trả trước.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "inquire",
+          "phonetic": "/ɪnˈkwaɪər/",
+          "meaning": "hỏi thăm thông tin",
+          "type": "verb"
+        },
+        {
+          "word": "claim",
+          "phonetic": "/kleɪm/",
+          "meaning": "yêu cầu bồi thường / khiếu nại",
+          "type": "noun"
+        }
+      ]
     },
     "45": {
       "answer": "D",
       "explanationVi": "Nhân viên bảo hiểm nói gói toàn diện chi trả tối đa $250/đêm cho các chuyến bay bị trễ do thời tiết quá 6 tiếng (anh bị trễ 11 tiếng nên đủ điều kiện).",
+      "translationVi": "Câu hỏi gốc: \"What condition is required for Mr. Sato’s plan to cover hotel expenses?\" → Đáp án đúng (D): \"Experiencing a weather delay of more than six hours\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Booking the hotel through the airline desk\" không khớp thông tin trong bài nghe; (B) \"Purchasing the policy at least 30 days early\" không khớp thông tin trong bài nghe; (C) \"Traveling for corporate business purposes\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "covers up to two hundred fifty dollars per night for weather-related delays exceeding six hours.",
-      "trapNoteVi": "Paraphrase trực tiếp: \"exceeding six hours\" = \"more than six hours\"."
+      "trapNoteVi": "Paraphrase trực tiếp: \"exceeding six hours\" = \"more than six hours\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "require",
+          "phonetic": "/rɪˈkwaɪər/",
+          "meaning": "yêu cầu, đòi hỏi",
+          "type": "verb"
+        },
+        {
+          "word": "plan",
+          "phonetic": "/plæn/",
+          "meaning": "kế hoạch, lên kế hoạch",
+          "type": "noun"
+        }
+      ]
     },
     "46": {
       "answer": "B",
       "explanationVi": "Ngoài hóa đơn khách sạn và ăn uống, anh cần tải lên giấy xác nhận trễ chuyến chính thức của hãng hàng không.",
+      "translationVi": "Câu hỏi gốc: \"Which document is Mr. Sato told to upload in addition to his receipts?\" → Đáp án đúng (B): \"An official delay letter from the airline\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A copy of his passport\" không khớp thông tin trong bài nghe; (C) \"His original credit card statement\" không khớp thông tin trong bài nghe; (D) \"A handwritten summary of his itinerary\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "scan your hotel folio, meal receipts, and the airline’s official delay verification letter",
-      "trapNoteVi": "Chú ý cụm \"in addition to his receipts\" trong câu hỏi để chọn đúng giấy tờ thứ 3 được liệt kê."
+      "trapNoteVi": "Chú ý cụm \"in addition to his receipts\" trong câu hỏi để chọn đúng giấy tờ thứ 3 được liệt kê.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "upload",
+          "phonetic": "/ʌpˈləʊd/",
+          "meaning": "tải lên",
+          "type": "verb"
+        },
+        {
+          "word": "receipt",
+          "phonetic": "/rɪˈsiːt/",
+          "meaning": "hóa đơn, biên lai",
+          "type": "noun"
+        }
+      ]
     },
     "47": {
       "answer": "C",
       "explanationVi": "Trưởng nhóm mở đầu: \"dòng sản phẩm chăm sóc da bền vững của chúng ta sẽ ra mắt tại các trung tâm thương mại tháng tới\".",
+      "translationVi": "Câu hỏi gốc: \"What product line are the speakers preparing to launch?\" → Đáp án đúng (C): \"Eco-friendly skincare products\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Organic herbal teas\" không khớp thông tin trong bài nghe; (B) \"Recycled cotton apparel\" không khớp thông tin trong bài nghe; (D) \"Bamboo kitchen utensils\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Our sustainable skincare line launches in regional department stores next month",
-      "trapNoteVi": "Bẫy từ gần kề: \"bamboo\" là chất liệu của kệ trưng bày (\"bamboo display stands\"), KHÔNG phải sản phẩm đang bán (D sai)!"
+      "trapNoteVi": "Bẫy từ gần kề: \"bamboo\" là chất liệu của kệ trưng bày (\"bamboo display stands\"), KHÔNG phải sản phẩm đang bán (D sai)!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "prepare",
+          "phonetic": "/prɪˈpeər/",
+          "meaning": "chuẩn bị",
+          "type": "verb"
+        },
+        {
+          "word": "launch",
+          "phonetic": "/lɔːntʃ/",
+          "meaning": "ra mắt, tung ra sản phẩm",
+          "type": "verb"
+        }
+      ]
     },
     "48": {
       "answer": "A",
-      "explanationVi": "Hai cửa hàng chủ lực ở Boston yêu cầu có thêm thẻ thành phần tiếng Tây Ban Nha đi kèm bản tiếng Anh.",
+      "explanationVi": "Hai cửa hàng chủ lực ở Boston yêu cầu có thêm thẻ thành phần tiếng Tây Ban Nha đi kèm bản tiếng Anh. Do đó chọn (A) \"Bilingual ingredient cards in English and Spanish\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What special request did two Boston stores make?\" → Đáp án đúng (A): \"Bilingual ingredient cards in English and Spanish\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Larger bamboo display stands\" không khớp thông tin trong bài nghe; (C) \"Early delivery before the twentieth\" không khớp thông tin trong bài nghe; (D) \"Free product testers for loyalty members\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "two flagship stores in Boston requested Spanish-language ingredient cards alongside the English ones.",
-      "trapNoteVi": "Paraphrase: \"Spanish-language ... alongside the English ones\" = \"Bilingual ingredient cards\"."
+      "trapNoteVi": "Paraphrase: \"Spanish-language ... alongside the English ones\" = \"Bilingual ingredient cards\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "request",
+          "phonetic": "/rɪˈkwest/",
+          "meaning": "yêu cầu, đề nghị",
+          "type": "verb"
+        },
+        {
+          "word": "bilingual",
+          "phonetic": "/baɪˈlɪŋɡwəl/",
+          "meaning": "thành thạo hai ngôn ngữ",
+          "type": "adj"
+        }
+      ]
     },
     "49": {
       "answer": "D",
-      "explanationVi": "Tessa nói cô sẽ liên hệ ngay công ty dịch thuật được chứng nhận (thường trả bài trong 48 giờ).",
+      "explanationVi": "Tessa nói cô sẽ liên hệ ngay công ty dịch thuật được chứng nhận (thường trả bài trong 48 giờ). Do đó chọn (D) \"Arrange a fast translation of the ingredient copy\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What will Tessa do next?\" → Đáp án đúng (D): \"Arrange a fast translation of the ingredient copy\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Inspect the bamboo stands at the warehouse\" không khớp thông tin trong bài nghe; (B) \"Schedule the delivery trucks for Boston\" không khớp thông tin trong bài nghe; (C) \"Design the new store signage\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "I can coordinate with our certified translation agency right away—they usually turn around short product copy within forty-eight hours.",
-      "trapNoteVi": "Hội thoại 3 người: Tessa lo dịch thuật (D), còn Omar lo khâu nhà in kẹp thẻ vào bộ kit trước ngày 20!"
+      "trapNoteVi": "Hội thoại 3 người: Tessa lo dịch thuật (D), còn Omar lo khâu nhà in kẹp thẻ vào bộ kit trước ngày 20!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "arrange",
+          "phonetic": "/əˈreɪndʒ/",
+          "meaning": "sắp xếp, bố trí (đồ vật, cuộc họp)",
+          "type": "verb"
+        },
+        {
+          "word": "fast",
+          "phonetic": "/fæst/",
+          "meaning": "nhịn ăn trước khi làm xét nghiệm máu (động từ)",
+          "type": "verb"
+        }
+      ]
     },
     "50": {
       "answer": "B",
       "explanationVi": "Lượng người tham dự tăng gấp đôi nhờ sinh viên đại học đăng chia sẻ về phần góp ý hồ sơ dự án (portfolio review) miễn phí cuối mỗi buổi.",
+      "translationVi": "Câu hỏi gốc: \"Why has attendance at the coding workshops increased recently?\" → Đáp án đúng (B): \"Students promoted the free portfolio feedback online.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The academy cut tuition fees in half.\" không khớp thông tin trong bài nghe; (C) \"A local tech firm sponsored free laptops.\" không khớp thông tin trong bài nghe; (D) \"The workshops moved to a downtown library.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "local college students started posting about the free portfolio reviews we include at the end of each class.",
-      "trapNoteVi": "Paraphrase B2: \"Word really spread after ... posting about\" = \"promoted ... online\"."
+      "trapNoteVi": "Paraphrase B2: \"Word really spread after ... posting about\" = \"promoted ... online\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "workshop",
+          "phonetic": "/ˈwɜːk.ʃɒp/",
+          "meaning": "buổi thực hành chuyên đề",
+          "type": "noun"
+        },
+        {
+          "word": "free",
+          "phonetic": "/friː/",
+          "meaning": "rảnh rỗi; miễn phí",
+          "type": "adj"
+        }
+      ]
     },
     "51": {
       "answer": "A",
-      "explanationVi": "Phòng 102 chỉ chứa thoải mái 24 laptop nhưng tối qua có tới 32 người chen chúc (\"squeezed in\").",
+      "explanationVi": "Phòng 102 chỉ chứa thoải mái 24 laptop nhưng tối qua có tới 32 người chen chúc (\"squeezed in\"). Do đó chọn (A) \"More people attended than the room could comfortably hold.\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What problem occurred last night?\" → Đáp án đúng (A): \"More people attended than the room could comfortably hold.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Several classroom laptops lost power.\" không khớp thông tin trong bài nghe; (C) \"The instructor arrived late.\" không khớp thông tin trong bài nghe; (D) \"The workshop ran past closing time.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Room 102 only holds twenty-four laptops comfortably, and we had thirty-two people squeezed in last night.",
-      "trapNoteVi": "Đối chiếu 32 > 24 → phòng quá tải (\"More people attended than the room could comfortably hold\")."
+      "trapNoteVi": "Đối chiếu 32 > 24 → phòng quá tải (\"More people attended than the room could comfortably hold\").",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "problem",
+          "phonetic": "/ˈprɒb.ləm/",
+          "meaning": "vấn đề, rắc rối",
+          "type": "noun"
+        },
+        {
+          "word": "attend",
+          "phonetic": "/əˈtend/",
+          "meaning": "tham dự",
+          "type": "verb"
+        }
+      ]
     },
     "52": {
       "answer": "C",
       "explanationVi": "Nadia đề xuất tách lớp thành 2 trình độ vào 2 ngày khác nhau: cơ bản vào Thứ Hai và trung cấp vào Thứ Tư.",
+      "translationVi": "Câu hỏi gốc: \"What solution does the woman propose?\" → Đáp án đúng (C): \"Dividing the class into two skill levels on different days\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Renting a larger auditorium across the street\" không khớp thông tin trong bài nghe; (B) \"Requiring paid advance reservations\" không khớp thông tin trong bài nghe; (D) \"Streaming the Wednesday class exclusively online\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "split the workshop into a beginner track on Mondays and an intermediate track on Wednesdays",
-      "trapNoteVi": "Paraphrase: \"split into a beginner track ... and an intermediate track\" = \"dividing into two skill levels\"."
+      "trapNoteVi": "Paraphrase: \"split into a beginner track ... and an intermediate track\" = \"dividing into two skill levels\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "solution",
+          "phonetic": "/səˈluː.ʃən/",
+          "meaning": "giải pháp, cách giải quyết",
+          "type": "noun"
+        },
+        {
+          "word": "skill",
+          "phonetic": "/skɪl/",
+          "meaning": "kỹ năng",
+          "type": "noun"
+        }
+      ]
     },
     "53": {
       "answer": "D",
-      "explanationVi": "Kenji báo container đã thông quan sáng nay và sẽ về xưởng vào chiều mai (\"tomorrow afternoon\").",
+      "explanationVi": "Kenji báo container đã thông quan sáng nay và sẽ về xưởng vào chiều mai (\"tomorrow afternoon\"). Do đó chọn (D) \"Tomorrow afternoon\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"When is the organic matcha shipment expected to arrive?\" → Đáp án đúng (D): \"Tomorrow afternoon\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"This morning\" không khớp thông tin trong bài nghe; (B) \"On Friday evening\" không khớp thông tin trong bài nghe; (C) \"On Saturday morning\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "the container cleared port inspection this morning, so it’ll arrive tomorrow afternoon.",
-      "trapNoteVi": "Phân biệt 4 mốc thời gian trong bài: sáng nay (thông quan), chiều mai (hàng về xưởng), tối thứ Sáu (phân phối ra 5 quán), thứ Bảy (ra mắt menu)!"
+      "trapNoteVi": "Phân biệt 4 mốc thời gian trong bài: sáng nay (thông quan), chiều mai (hàng về xưởng), tối thứ Sáu (phân phối ra 5 quán), thứ Bảy (ra mắt menu)!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "organic",
+          "phonetic": "/ɔːˈɡæn.ɪk/",
+          "meaning": "hữu cơ, sạch tự nhiên",
+          "type": "adj"
+        },
+        {
+          "word": "shipment",
+          "phonetic": "/ˈʃɪp.mənt/",
+          "meaning": "lô hàng vận chuyển",
+          "type": "noun"
+        }
+      ]
     },
     "54": {
       "answer": "B",
       "explanationVi": "Thành ngữ TOEIC 750–850: \"Tell me about it!\" (= Đúng quá đi chứ / Tôi hiểu cảm giác đó quá rõ!) nối với \"Tôi cứ bấm tải lại trang theo dõi đơn hàng mỗi tiếng một lần!\" thể hiện sự đồng cảm sâu sắc về nỗi lo & nhẹ nhõm.",
+      "translationVi": "Câu hỏi gốc: \"What does the man mean when he says, \"Tell me about it\"?\" → Đáp án đúng (B): \"He strongly shares her relief about the shipment arriving in time.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"He wants the woman to explain the spring menu recipes.\" không khớp thông tin trong bài nghe; (C) \"He needs more information about port inspections.\" không khớp thông tin trong bài nghe; (D) \"He forgot to check the café inventory levels.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Thank goodness!... — Tell me about it—I was refreshing that tracking page every hour!",
-      "trapNoteVi": "Bẫy nghĩa đen kinh điển: \"Tell me about it\" KHÔNG hề có nghĩa là \"Hãy kể cho tôi nghe về nó\" (loại A, C)!"
+      "trapNoteVi": "Bẫy nghĩa đen kinh điển: \"Tell me about it\" KHÔNG hề có nghĩa là \"Hãy kể cho tôi nghe về nó\" (loại A, C)!",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning)",
+      "theoryFormula": "Đọc câu trích dẫn + nghe 1 câu ngay trước & sau để hiểu mục đích từ chối/đề nghị",
+      "vocabItems": [
+        {
+          "word": "share",
+          "phonetic": "/ʃeər/",
+          "meaning": "chia sẻ",
+          "type": "verb"
+        },
+        {
+          "word": "shipment",
+          "phonetic": "/ˈʃɪp.mənt/",
+          "meaning": "lô hàng vận chuyển",
+          "type": "noun"
+        }
+      ]
     },
     "55": {
       "answer": "A",
       "explanationVi": "Ngay khi hàng về chiều mai, anh sẽ ưu tiên kiểm tra chất lượng trước để kịp chuyển hàng mới ra cả 5 quán trước tối thứ Sáu.",
+      "translationVi": "Câu hỏi gốc: \"What will the man do once the pallets arrive tomorrow?\" → Đáp án đúng (A): \"Conduct quality checks first so cafes receive stock by Friday\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Hold a tasting session for café managers\" không khớp thông tin trong bài nghe; (C) \"File a customs refund with the port authority\" không khớp thông tin trong bài nghe; (D) \"Order a backup shipment from a second supplier\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "I’ll prioritize quality testing so our baristas get fresh stock across all five cafes by Friday evening.",
-      "trapNoteVi": "Paraphrase trực tiếp: \"prioritize quality testing\" = \"conduct quality checks first\"."
+      "trapNoteVi": "Paraphrase trực tiếp: \"prioritize quality testing\" = \"conduct quality checks first\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "pallet",
+          "phonetic": "/ˈpæl.ət/",
+          "meaning": "kệ gỗ kê hàng (pallet)",
+          "type": "noun"
+        },
+        {
+          "word": "arrive",
+          "phonetic": "/əˈraɪv/",
+          "meaning": "đến nơi",
+          "type": "verb"
+        }
+      ]
     },
     "56": {
       "answer": "C",
       "explanationVi": "Người phụ nữ xác nhận anh đang tổ chức hội thảo y khoa thường niên cho khoảng 400 đại biểu (\"annual medical symposium\").",
+      "translationVi": "Câu hỏi gốc: \"What event is the man planning?\" → Đáp án đúng (C): \"An annual medical conference\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A technology trade expo\" không khớp thông tin trong bài nghe; (B) \"A corporate shareholder dinner\" không khớp thông tin trong bài nghe; (D) \"A university graduation ceremony\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "organizing an annual medical symposium for roughly four hundred delegates",
-      "trapNoteVi": "Từ vựng B2: \"symposium\" = hội nghị chuyên đề/hội thảo (\"conference\")."
+      "trapNoteVi": "Từ vựng B2: \"symposium\" = hội nghị chuyên đề/hội thảo (\"conference\").",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "annual",
+          "phonetic": "/ˈæn.ju.əl/",
+          "meaning": "hằng năm",
+          "type": "adj"
+        },
+        {
+          "word": "conference",
+          "phonetic": "/ˈkɒn.fər.əns/",
+          "meaning": "hội nghị chuyên đề",
+          "type": "noun"
+        }
+      ]
     },
     "57": {
       "answer": "A",
       "explanationVi": "Trung tâm vừa lắp đặt đường truyền cáp quang chuyên biệt (\"dedicated fiber-optic lines\") phục vụ hội nghị tương tác đông người.",
+      "translationVi": "Câu hỏi gốc: \"What recent upgrade does the woman mention about the Harbor Wing?\" → Đáp án đúng (A): \"Dedicated fiber-optic Internet lines\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Newly upholstered auditorium chairs\" không khớp thông tin trong bài nghe; (C) \"Soundproof sliding glass walls\" không khớp thông tin trong bài nghe; (D) \"Expanded underground guest parking\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "recently installed dedicated fiber-optic lines specifically for large interactive conferences.",
-      "trapNoteVi": "Khớp trực tiếp với yêu cầu \"reliable high-speed Internet for live polling\" của khách hàng ngay câu trước."
+      "trapNoteVi": "Khớp trực tiếp với yêu cầu \"reliable high-speed Internet for live polling\" của khách hàng ngay câu trước.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "upgrade",
+          "phonetic": "/ʌpˈɡreɪd/",
+          "meaning": "nâng hạng (phòng/gói)",
+          "type": "verb"
+        },
+        {
+          "word": "install",
+          "phonetic": "/ɪnˈstɔːl/",
+          "meaning": "cài đặt",
+          "type": "verb"
+        }
+      ]
     },
     "58": {
       "answer": "D",
       "explanationVi": "Anh nhờ gửi bản đề xuất so sánh giá giữa gói bao gồm tiệc cả ngày và gói chỉ thuê phòng để ủy ban bỏ phiếu hôm thứ Năm.",
+      "translationVi": "Câu hỏi gốc: \"What does the man ask the woman to include in her proposal?\" → Đáp án đúng (D): \"A price comparison between catered and room-only options\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Discounted hotel room blocks nearby\" không khớp thông tin trong bài nghe; (B) \"References from past medical associations\" không khớp thông tin trong bài nghe; (C) \"A list of local audio-visual contractors\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "comparing full-day catering packages with a room-only rate so our committee can vote on Thursday",
-      "trapNoteVi": "Nghe kỹ cụm \"comparing ... with ...\" ở câu cuối cùng."
+      "trapNoteVi": "Nghe kỹ cụm \"comparing ... with ...\" ở câu cuối cùng.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "proposal",
+          "phonetic": "/prəˈpəʊ.zəl/",
+          "meaning": "bản đề xuất, phương án",
+          "type": "noun"
+        },
+        {
+          "word": "price",
+          "phonetic": "/praɪs/",
+          "meaning": "giá cả",
+          "type": "noun"
+        }
+      ]
     },
     "59": {
       "answer": "B",
-      "explanationVi": "Nhóm đang kiểm tra tiến độ dự án trải lại mặt đường làn xe đạp đô thị dọc đại lộ Oak Boulevard.",
+      "explanationVi": "Nhóm đang kiểm tra tiến độ dự án trải lại mặt đường làn xe đạp đô thị dọc đại lộ Oak Boulevard. Do đó chọn (B) \"Resurfacing a city bicycle lane\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What project are the speakers discussing?\" → Đáp án đúng (B): \"Resurfacing a city bicycle lane\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Building a pedestrian suspension bridge\" không khớp thông tin trong bài nghe; (C) \"Repainting an underground parking garage\" không khớp thông tin trong bài nghe; (D) \"Installing solar streetlights on a highway\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "the municipal bike-lane resurfacing project along Oak Boulevard.",
-      "trapNoteVi": "Từ vựng B2: \"municipal\" = thuộc thành phố/đô thị (\"city\")."
+      "trapNoteVi": "Từ vựng B2: \"municipal\" = thuộc thành phố/đô thị (\"city\").",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        },
+        {
+          "word": "resurfacing",
+          "phonetic": "/ˌriːˈsɜːrfɪsɪŋ/",
+          "meaning": "việc lát lại / làm mới bề mặt",
+          "type": "noun"
+        }
+      ]
     },
     "60": {
       "answer": "C",
       "explanationVi": "Thành ngữ B2: \"cut it close\" = sát nút thời gian quá (cọc phản quang chiều thứ Hai mới tới trong khi 9 giờ sáng thứ Ba thành phố đã nghiệm thu).",
+      "translationVi": "Câu hỏi gốc: \"What does Leo mean when he says, \"which cuts it pretty close\"?\" → Đáp án đúng (C): \"There may not be enough time before Tuesday’s inspection.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The paving crew trimmed the grass edges too narrowly.\" không khớp thông tin trong bài nghe; (B) \"The budget has almost no money remaining.\" không khớp thông tin trong bài nghe; (D) \"The intersections are located very close together.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "won’t arrive until Monday afternoon, which cuts it pretty close for Tuesday’s city audit.",
-      "trapNoteVi": "Tránh bẫy nghĩa đen của \"cut\" (cắt cỏ ở A) hay \"close\" (gần vị trí ở D)!"
+      "trapNoteVi": "Tránh bẫy nghĩa đen của \"cut\" (cắt cỏ ở A) hay \"close\" (gần vị trí ở D)!",
+      "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning)",
+      "theoryFormula": "Đọc câu trích dẫn + nghe 1 câu ngay trước & sau để hiểu mục đích từ chối/đề nghị",
+      "vocabItems": [
+        {
+          "word": "inspection",
+          "phonetic": "/ɪnˈspek.ʃən/",
+          "meaning": "cuộc kiểm định, thanh tra",
+          "type": "noun"
+        },
+        {
+          "word": "arrive",
+          "phonetic": "/əˈraɪv/",
+          "meaning": "đến nơi",
+          "type": "verb"
+        }
+      ]
     },
     "61": {
       "answer": "A",
       "explanationVi": "Trưởng nhóm nhờ Leo hỏi xem kho khu vực ở Riverdale có dư 30 cọc phản quang để mượn tạm cuối tuần cho kịp lắp vào Chủ nhật không.",
+      "translationVi": "Câu hỏi gốc: \"What does the first man ask Leo to do?\" → Đáp án đúng (A): \"Check whether another depot has spare safety bollards to borrow\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Request a two-day extension from the city inspector\" không khớp thông tin trong bài nghe; (C) \"Drive directly to the supplier’s factory on Monday\" không khớp thông tin trong bài nghe; (D) \"Move the installation crew to the south stretch\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "see if our regional depot in Riverdale has thirty spare bollards we can borrow",
-      "trapNoteVi": "Hội thoại 3 người: nghe đúng tên \"Leo\" ở câu giao việc cuối cùng!"
+      "trapNoteVi": "Hội thoại 3 người: nghe đúng tên \"Leo\" ở câu giao việc cuối cùng!",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "check",
+          "phonetic": "/tʃek/",
+          "meaning": "kiểm tra, xem lại",
+          "type": "verb"
+        },
+        {
+          "word": "depot",
+          "phonetic": "/ˈdep.əʊ/",
+          "meaning": "kho trung chuyển, trạm xe",
+          "type": "noun"
+        }
+      ]
     },
     "62": {
       "answer": "A",
       "explanationVi": "Người phụ nữ nói \"một hạng mục vẫn chiếm gần một nửa (nearly half) tổng số hàng hoàn trả\", và Victor nhắc \"plastic housing scuffs\" (trầy vỏ nhựa) → Tra bảng: 45% (180 máy) là \"Cosmetic Scratch on Outer Casing\".",
+      "translationVi": "Câu hỏi gốc: \"Look at the graphic. Which return category are the speakers mainly trying to reduce?\" → Đáp án đúng (A): \"Cosmetic Scratch on Outer Casing\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Missing Accessory / Adapter\" không khớp thông tin trong bài nghe; (C) \"Motor Noise Above Spec\" không khớp thông tin trong bài nghe; (D) \"Customer Changed Mind\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "accounts for nearly half of all returned units... the plastic housing scuffs (Bảng: 45% -> Cosmetic Scratch on Outer Casing)",
-      "trapNoteVi": "Kết hợp 2 manh mối: tỷ lệ \"nearly half\" (= 45%) và đồng nghĩa \"scuffs on housing\" = \"cosmetic scratch on outer casing\"!"
+      "trapNoteVi": "Kết hợp 2 manh mối: tỷ lệ \"nearly half\" (= 45%) và đồng nghĩa \"scuffs on housing\" = \"cosmetic scratch on outer casing\"!",
+      "theoryTitle": "Part 3 · Đối chiếu Hội thoại & Đồ họa",
+      "theoryFormula": "Nghe từ khóa loại trừ trong thoại → Dóng sang cột/hàng còn lại trên bảng biểu",
+      "vocabItems": [
+        {
+          "word": "return",
+          "phonetic": "/rɪˈtɜːn/",
+          "meaning": "trả lại; quay trở lại",
+          "type": "verb"
+        },
+        {
+          "word": "account",
+          "phonetic": "/əˈkaʊnt/",
+          "meaning": "tài khoản",
+          "type": "noun"
+        }
+      ]
     },
     "63": {
       "answer": "C",
       "explanationVi": "Victor truy ra nguyên nhân do miếng đệm góc bằng mút quá mỏng nên khi xếp chồng lên pallet bị xẹp xuống làm trầy vỏ máy.",
+      "translationVi": "Câu hỏi gốc: \"What caused the problem according to the man?\" → Đáp án đúng (C): \"Thin foam padding compressing during pallet stacking\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Defective plastic molding at the factory\" không khớp thông tin trong bài nghe; (B) \"Improper loading by third-party drivers\" không khớp thông tin trong bài nghe; (D) \"Rough handling during retail store display\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "thin foam corners inside our outer shipping carton. When parcels get stacked on pallets, the corners compress",
-      "trapNoteVi": "Nghe cụm \"traced that back to\" (= truy ra nguyên nhân từ)."
+      "trapNoteVi": "Nghe cụm \"traced that back to\" (= truy ra nguyên nhân từ).",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "problem",
+          "phonetic": "/ˈprɒb.ləm/",
+          "meaning": "vấn đề, rắc rối",
+          "type": "noun"
+        },
+        {
+          "word": "pallet",
+          "phonetic": "/ˈpæl.ət/",
+          "meaning": "kệ gỗ kê hàng (pallet)",
+          "type": "noun"
+        }
+      ]
     },
     "64": {
       "answer": "D",
       "explanationVi": "Miếng đệm mới chỉ tốn thêm 35 xu/máy — chỉ bằng một phần rất nhỏ so với chi phí kiểm tra và tân trang máy bị khách trả lại.",
+      "translationVi": "Câu hỏi gốc: \"Why does the man think the packaging upgrade is worthwhile?\" → Đáp án đúng (D): \"It costs far less than refurbishing returned units.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"It allows more boxes to fit on each pallet.\" không khớp thông tin trong bài nghe; (B) \"It eliminates the need for plastic outer casings.\" không khớp thông tin trong bài nghe; (C) \"It qualifies the company for a green-shipping rebate.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Only thirty-five cents, which is a fraction of what we currently spend inspecting and refurbishing returned machines.",
-      "trapNoteVi": "Cụm B2 hay thi: \"a fraction of...\" = chỉ bằng một phần rất nhỏ (\"far less than\")."
+      "trapNoteVi": "Cụm B2 hay thi: \"a fraction of...\" = chỉ bằng một phần rất nhỏ (\"far less than\").",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "packaging",
+          "phonetic": "/ˈpæk.ɪ.dʒɪŋ/",
+          "meaning": "bao bì đóng gói",
+          "type": "noun"
+        },
+        {
+          "word": "upgrade",
+          "phonetic": "/ʌpˈɡreɪd/",
+          "meaning": "nâng hạng (phòng/gói)",
+          "type": "verb"
+        }
+      ]
     },
     "65": {
       "answer": "B",
       "explanationVi": "Câu mở đầu cô giới thiệu mình điều hành doanh nghiệp bày trí nội thất nhà mẫu cho các buổi mở bán bất động sản (\"staging business for real estate open houses\").",
+      "translationVi": "Câu hỏi gốc: \"What kind of business does the woman operate?\" → Đáp án đúng (B): \"A real estate home-staging company\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"An antique furniture repair shop\" không khớp thông tin trong bài nghe; (C) \"An international art shipping service\" không khớp thông tin trong bài nghe; (D) \"A residential moving franchise\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "I run a small staging business for real estate open houses",
-      "trapNoteVi": "Nghe ngay 5 giây đầu đoạn hội thoại."
+      "trapNoteVi": "Nghe ngay 5 giây đầu đoạn hội thoại.",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "kind",
+          "phonetic": "/kaɪnd/",
+          "meaning": "tử tế, tốt bụng",
+          "type": "adj"
+        },
+        {
+          "word": "furniture",
+          "phonetic": "/ˈfɜː.nɪ.tʃər/",
+          "meaning": "đồ nội thất",
+          "type": "noun"
+        }
+      ]
     },
     "66": {
       "answer": "C",
       "explanationVi": "Cô cần kho tầng trệt lái xe vào sát cửa (\"drive-up\"), ngân sách dưới $200/tháng, và rộng hơn 5×10 → Nhân viên chốt loại 10×15 → Tra bảng: 10 × 15 ft ($185, Ground Floor Drive-Up) là \"Unit M4\".",
+      "translationVi": "Câu hỏi gốc: \"Look at the graphic. Which unit code best meets the woman’s requirements?\" → Đáp án đúng (C): \"Unit M4\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Unit S1\" không khớp thông tin trong bài nghe; (B) \"Unit M2\" không khớp thông tin trong bài nghe; (D) \"Unit L6\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "under two hundred dollars ... the ten-by-fifteen space is an ideal match. (Bảng: 10 × 15 ft | $185 -> Unit M4)",
-      "trapNoteVi": "Đối chiếu đủ 3 điều kiện: Drive-Up (loại S1, M2) + dưới $200 (loại L6 $235) → chỉ còn Unit M4!"
+      "trapNoteVi": "Đối chiếu đủ 3 điều kiện: Drive-Up (loại S1, M2) + dưới $200 (loại L6 $235) → chỉ còn Unit M4!",
+      "theoryTitle": "Part 3 · Đối chiếu Hội thoại & Đồ họa",
+      "theoryFormula": "Nghe từ khóa loại trừ trong thoại → Dóng sang cột/hàng còn lại trên bảng biểu",
+      "vocabItems": [
+        {
+          "word": "moored",
+          "phonetic": "/mʊərd/",
+          "meaning": "đang neo đậu (tàu thuyền dọc cầu tàu)",
+          "type": "adj"
+        },
+        {
+          "word": "authorize",
+          "phonetic": "/ˈɔːθəraɪz/",
+          "meaning": "phê duyệt, cấp phép chính thức (ngân sách, chi tiêu)",
+          "type": "verb"
+        }
+      ]
     },
     "67": {
       "answer": "D",
       "explanationVi": "Câu cuối nhân viên cho biết nếu đăng ký thanh toán tự động qua ngân hàng hôm nay sẽ được miễn phí khởi tạo $25.",
+      "translationVi": "Câu hỏi gốc: \"How can the woman avoid paying the $25 setup fee?\" → Đáp án đúng (D): \"By setting up automatic bank payments\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"By signing a twelve-month lease\" không khớp thông tin trong bài nghe; (B) \"By renting two units together\" không khớp thông tin trong bài nghe; (C) \"By providing her own padlock\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "if you enroll in automatic bank billing today, we waive the twenty-five-dollar setup fee.",
-      "trapNoteVi": "Paraphrase B2: \"waive the fee\" = \"avoid paying the fee\", \"automatic bank billing\" = \"automatic bank payments\"."
+      "trapNoteVi": "Paraphrase B2: \"waive the fee\" = \"avoid paying the fee\", \"automatic bank billing\" = \"automatic bank payments\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "setting",
+          "phonetic": "/ˈset.ɪŋ/",
+          "meaning": "cài đặt, thiết lập",
+          "type": "noun"
+        },
+        {
+          "word": "bank",
+          "phonetic": "/bæŋk/",
+          "meaning": "ngân hàng",
+          "type": "noun"
+        }
+      ]
     },
     "68": {
       "answer": "A",
       "explanationVi": "Anh có buổi xem trình diễn bộ biến tần năng lượng mặt trời lúc 2 giờ chiều ở khu Pavilion A (Clean Energy).",
+      "translationVi": "Câu hỏi gốc: \"Why is the man going to Pavilion A at 2:00 P.M.?\" → Đáp án đúng (A): \"To watch a solar technology demonstration\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"To deliver a keynote speech on logistics\" không khớp thông tin trong bài nghe; (C) \"To pick up his exhibitor lanyard\" không khớp thông tin trong bài nghe; (D) \"To meet a hospital equipment buyer\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "a two o’clock demonstration with a company showcasing solar micro-inverters... stationed in Pavilion A",
-      "trapNoteVi": "Kết nối \"solar micro-inverters\" với \"Pavilion A: Clean Energy\"."
+      "trapNoteVi": "Kết nối \"solar micro-inverters\" với \"Pavilion A: Clean Energy\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "showcase",
+          "phonetic": "/ˈʃəʊ.keɪs/",
+          "meaning": "giới thiệu phô diễn ưu điểm",
+          "type": "verb"
+        },
+        {
+          "word": "station",
+          "phonetic": "/ˈsteɪ.ʃən/",
+          "meaning": "nhà ga, trạm xe",
+          "type": "noun"
+        }
+      ]
     },
     "69": {
       "answer": "C",
       "explanationVi": "Sau đó anh muốn thăm startup thiết bị đeo theo dõi nhịp tim (\"wearable heart-monitor\") ở \"ngay đối diện qua Central Atrium từ Pavilion A\" → Nhìn sơ đồ: đối diện Pavilion A (cùng cánh Tây) là \"Pavilion C: Digital Health\"!",
+      "translationVi": "Câu hỏi gốc: \"Look at the graphic. Which pavilion will the man visit second?\" → Đáp án đúng (C): \"Pavilion C\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Pavilion A\" không khớp thông tin trong bài nghe; (B) \"Pavilion B\" không khớp thông tin trong bài nghe; (D) \"Pavilion D\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "wearable heart-monitor startup ... directly across the Atrium from Pavilion A (Sơ đồ: đối diện Pavilion A -> Pavilion C: Digital Health)",
-      "trapNoteVi": "Cả vị trí (\"across the Atrium from Pavilion A, not east wing\") lẫn chủ đề (\"heart-monitor\" = Digital Health) đều chỉ đích xác Pavilion C!"
+      "trapNoteVi": "Cả vị trí (\"across the Atrium from Pavilion A, not east wing\") lẫn chủ đề (\"heart-monitor\" = Digital Health) đều chỉ đích xác Pavilion C!",
+      "theoryTitle": "Part 3 · Đối chiếu Hội thoại & Đồ họa",
+      "theoryFormula": "Nghe từ khóa loại trừ trong thoại → Dóng sang cột/hàng còn lại trên bảng biểu",
+      "vocabItems": [
+        {
+          "word": "wearable",
+          "phonetic": "/ˈweə.rə.bəl/",
+          "meaning": "thiết bị công nghệ đeo người",
+          "type": "noun"
+        },
+        {
+          "word": "heart",
+          "phonetic": "/hɑːt/",
+          "meaning": "trái tim",
+          "type": "noun"
+        }
+      ]
     },
     "70": {
       "answer": "B",
-      "explanationVi": "Cô khuyên lấy bản đồ đeo cổ miễn phí tại quầy đề phòng số gian hàng vừa bị đổi qua đêm.",
+      "explanationVi": "Cô khuyên lấy bản đồ đeo cổ miễn phí tại quầy đề phòng số gian hàng vừa bị đổi qua đêm. Do đó chọn (B) \"Some booth numbers may have changed recently.\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"Why does the woman suggest picking up a lanyard map?\" → Đáp án đúng (B): \"Some booth numbers may have changed recently.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"It doubles as a voucher for free coffee.\" không khớp thông tin trong bài nghe; (C) \"Visitors must display it to enter Pavilion A.\" không khớp thông tin trong bài nghe; (D) \"It lists the evening shuttle schedule.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "in case booth numbers shifted overnight.",
-      "trapNoteVi": "Paraphrase B2: \"shifted overnight\" = \"may have changed recently\"."
+      "trapNoteVi": "Paraphrase B2: \"shifted overnight\" = \"may have changed recently\".",
+      "theoryTitle": "Part 3 · Hội thoại Công sở (Theo trình tự 3 câu)",
+      "theoryFormula": "Câu 1: Chủ đề/Bối cảnh · Câu 2: Chi tiết/Vấn đề · Câu 3: Hành động tiếp theo",
+      "vocabItems": [
+        {
+          "word": "booth",
+          "phonetic": "/buːð/",
+          "meaning": "gian hàng sự kiện",
+          "type": "noun"
+        },
+        {
+          "word": "change",
+          "phonetic": "/tʃeɪndʒ/",
+          "meaning": "thay đổi, sự thay đổi",
+          "type": "verb"
+        }
+      ]
     },
     "71": {
       "answer": "B",
-      "explanationVi": "Tổng doanh thu tăng 11% chủ yếu nhờ mở rộng nhanh dòng bữa ăn chay đông lạnh tại các siêu thị châu Âu.",
+      "explanationVi": "Tổng doanh thu tăng 11% chủ yếu nhờ mở rộng nhanh dòng bữa ăn chay đông lạnh tại các siêu thị châu Âu. Do đó chọn (B) \"Strong expansion of frozen plant-based meals in Europe\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What was the main driver of Veridian Foods’ 11 percent revenue growth?\" → Đáp án đúng (B): \"Strong expansion of frozen plant-based meals in Europe\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Higher wholesale prices for seasonal soups\" không khớp thông tin trong bài nghe; (C) \"A merger with a Rotterdam trucking firm\" không khớp thông tin trong bài nghe; (D) \"Increased direct-to-consumer box subscriptions\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "driven largely by rapid expansion in our frozen plant-based meal line across European supermarkets.",
-      "trapNoteVi": "Đừng chọn D (gói đăng ký trực tiếp) — đó là kế hoạch cho quý 4 sắp tới (\"Looking ahead to the fourth quarter\"), không phải động lực quý 3!"
+      "trapNoteVi": "Đừng chọn D (gói đăng ký trực tiếp) — đó là kế hoạch cho quý 4 sắp tới (\"Looking ahead to the fourth quarter\"), không phải động lực quý 3!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "revenue",
+          "phonetic": "/ˈrev.ən.juː/",
+          "meaning": "doanh thu",
+          "type": "noun"
+        },
+        {
+          "word": "expansion",
+          "phonetic": "/ɪkˈspænʃən/",
+          "meaning": "sự mở rộng chi nhánh / quy mô",
+          "type": "noun"
+        }
+      ]
     },
     "72": {
       "answer": "D",
       "explanationVi": "Nhà máy đóng gói khu vực mới tại Rotterdam vận hành hết công suất vào tháng 8 đã cắt giảm 18% chi phí phân phối.",
+      "translationVi": "Câu hỏi gốc: \"How did the company reduce its distribution costs in August?\" → Đáp án đúng (D): \"By bringing a new Rotterdam packaging plant to full capacity\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"By renegotiating fuel surcharges with airlines\" không khớp thông tin trong bài nghe; (B) \"By discontinuing refrigerated shipping\" không khớp thông tin trong bài nghe; (C) \"By closing two older warehouses\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "our new regional packaging plant in Rotterdam began operating at full speed in August, slashing distribution costs by eighteen percent.",
-      "trapNoteVi": "Động từ tài chính B2: \"slash\" = cắt giảm mạnh (\"reduce\")."
+      "trapNoteVi": "Động từ tài chính B2: \"slash\" = cắt giảm mạnh (\"reduce\").",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "cost",
+          "phonetic": "/kɒst/",
+          "meaning": "chi phí, tốn giá",
+          "type": "noun"
+        },
+        {
+          "word": "packaging",
+          "phonetic": "/ˈpæk.ɪ.dʒɪŋ/",
+          "meaning": "bao bì đóng gói",
+          "type": "noun"
+        }
+      ]
     },
     "73": {
       "answer": "A",
-      "explanationVi": "Hướng tới quý 4, công ty dự kiến ra mắt 4 hương vị súp theo mùa mới.",
+      "explanationVi": "Hướng tới quý 4, công ty dự kiến ra mắt 4 hương vị súp theo mùa mới. Do đó chọn (A) \"Four new seasonal soup varieties\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What does Veridian Foods plan to launch in the fourth quarter?\" → Đáp án đúng (A): \"Four new seasonal soup varieties\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A fresh bakery line in Rotterdam\" không khớp thông tin trong bài nghe; (C) \"Discounted supermarket loyalty coupons\" không khớp thông tin trong bài nghe; (D) \"An automated cold-storage facility\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Looking ahead to the fourth quarter, we plan to introduce four new seasonal soup flavors",
-      "trapNoteVi": "Cụm \"Looking ahead to...\" luôn mở ra câu hỏi kế hoạch tương lai."
+      "trapNoteVi": "Cụm \"Looking ahead to...\" luôn mở ra câu hỏi kế hoạch tương lai.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "plan",
+          "phonetic": "/plæn/",
+          "meaning": "kế hoạch, lên kế hoạch",
+          "type": "noun"
+        },
+        {
+          "word": "launch",
+          "phonetic": "/lɔːntʃ/",
+          "meaning": "ra mắt, tung ra sản phẩm",
+          "type": "verb"
+        }
+      ]
     },
     "74": {
       "answer": "C",
       "explanationVi": "Ông phục hồi kỹ thuật ghép mộng gỗ cổ điển Nhật Bản để dựng các tòa văn phòng nhiều tầng mà không cần một chiếc đinh thép hay keo hóa học nào.",
+      "translationVi": "Câu hỏi gốc: \"What makes Hiroshi Tanaka’s building technique unusual?\" → Đáp án đúng (C): \"He assembles wooden buildings without metal nails or glue.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"He uses 3D-printed concrete blocks.\" không khớp thông tin trong bài nghe; (B) \"He builds structures that float on coastal harbors.\" không khớp thông tin trong bài nghe; (D) \"He constructs offices exclusively underground.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "building multi-story commercial offices that lock together without a single steel nail or chemical adhesive.",
-      "trapNoteVi": "Paraphrase B2: \"chemical adhesive\" = \"glue\", \"steel nail\" = \"metal nails\"."
+      "trapNoteVi": "Paraphrase B2: \"chemical adhesive\" = \"glue\", \"steel nail\" = \"metal nails\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "office",
+          "phonetic": "/ˈɒf.ɪs/",
+          "meaning": "văn phòng",
+          "type": "noun"
+        },
+        {
+          "word": "lock",
+          "phonetic": "/lɒk/",
+          "meaning": "khóa cửa, ổ khóa",
+          "type": "verb"
+        }
+      ]
     },
     "75": {
       "answer": "A",
-      "explanationVi": "Tháng trước studio của ông vừa khánh thành một thư viện cộng đồng trung hòa carbon tại Osaka.",
+      "explanationVi": "Tháng trước studio của ông vừa khánh thành một thư viện cộng đồng trung hòa carbon tại Osaka. Do đó chọn (A) \"A carbon-neutral library in Osaka\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What project did TimberCraft Studio unveil last month?\" → Đáp án đúng (A): \"A carbon-neutral library in Osaka\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A wooden hotel tower in Kyoto\" không khớp thông tin trong bài nghe; (C) \"A museum of traditional tools\" không khớp thông tin trong bài nghe; (D) \"A geothermal power station\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Last month, his studio unveiled a carbon-neutral community library in Osaka",
-      "trapNoteVi": "Đừng nhầm Kyoto (nơi đặt trụ sở studio) với Osaka (nơi xây thư viện mới khánh thành tháng trước)!"
+      "trapNoteVi": "Đừng nhầm Kyoto (nơi đặt trụ sở studio) với Osaka (nơi xây thư viện mới khánh thành tháng trước)!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "project",
+          "phonetic": "/ˈprɒdʒ.ekt/",
+          "meaning": "dự án",
+          "type": "noun"
+        },
+        {
+          "word": "library",
+          "phonetic": "/ˈlaɪ.brər.i/",
+          "meaning": "thư viện",
+          "type": "noun"
+        }
+      ]
     },
     "76": {
       "answer": "D",
       "explanationVi": "Câu cuối giới thiệu chủ đề trò chuyện: cách nghề thủ công truyền thống giúp giảm mạnh rác thải xây dựng tại các đô thị hiện đại.",
+      "translationVi": "Câu hỏi gốc: \"What topic will Mr. Tanaka discuss during today’s interview?\" → Đáp án đúng (D): \"Using traditional methods to reduce urban construction waste\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Funding options for small architecture startups\" không khớp thông tin trong bài nghe; (B) \"Training apprentices in wooden furniture repair\" không khớp thông tin trong bài nghe; (C) \"Importing sustainable timber from overseas\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "explains how traditional craftsmanship can dramatically cut construction waste in modern cities.",
-      "trapNoteVi": "Cụm \"Stick around as ... explains...\" dẫn thẳng tới nội dung chính của buổi phỏng vấn."
+      "trapNoteVi": "Cụm \"Stick around as ... explains...\" dẫn thẳng tới nội dung chính của buổi phỏng vấn.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "interview",
+          "phonetic": "/ˈɪn.tə.vjuː/",
+          "meaning": "buổi phỏng vấn",
+          "type": "noun"
+        },
+        {
+          "word": "waste",
+          "phonetic": "/weɪst/",
+          "meaning": "lãng phí; rác thải",
+          "type": "verb"
+        }
+      ]
     },
     "77": {
       "answer": "B",
       "explanationVi": "Trước khi bước qua vạch vàng, Graham dặn mọi người đeo chắc kính bảo hộ và thu gọn khăn choàng hoặc dây máy ảnh rủ lỏng.",
+      "translationVi": "Câu hỏi gốc: \"What safety instruction does Graham give before entering the production floor?\" → Đáp án đúng (B): \"Secure protective eyewear and loose items\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Turn off all mobile phones completely\" không khớp thông tin trong bài nghe; (C) \"Leave handbags inside the tour bus\" không khớp thông tin trong bài nghe; (D) \"Wear heat-resistant gloves at all times\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "make sure your protective goggles are snug and that all loose scarves or camera straps are tucked away.",
-      "trapNoteVi": "Paraphrase B2: \"protective goggles are snug\" = \"secure protective eyewear\", \"tucked away\" = \"secure loose items\"."
+      "trapNoteVi": "Paraphrase B2: \"protective goggles are snug\" = \"secure protective eyewear\", \"tucked away\" = \"secure loose items\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "protective",
+          "phonetic": "/prəˈtektɪv/",
+          "meaning": "dùng để che chắn, bảo vệ",
+          "type": "adj"
+        },
+        {
+          "word": "item",
+          "phonetic": "/ˈaɪ.təm/",
+          "meaning": "món hàng, vật phẩm",
+          "type": "noun"
+        }
+      ]
     },
     "78": {
       "answer": "C",
       "explanationVi": "Ông nhắc quạt lọc khí trong phòng tráng men khá ồn nhằm báo trước cho du khách chuẩn bị tinh thần về tiếng ồn (và có thể khó nghe hơn trong phòng đó).",
+      "translationVi": "Câu hỏi gốc: \"Why does Graham say, \"the air-filtration fans make it pretty loud in there\"?\" → Đáp án đúng (C): \"To prepare guests for noise and explain why hearing him may be harder\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"To warn visitors that the fans need repair\" không khớp thông tin trong bài nghe; (B) \"To explain why the glazing room is closed today\" không khớp thông tin trong bài nghe; (D) \"To ask visitors to stay completely silent during the tour\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "the air-filtration fans make it pretty loud in there.",
-      "trapNoteVi": "Đừng suy diễn tiêu cực rằng quạt bị hỏng (A) hay phòng bị đóng cửa (B)!"
+      "trapNoteVi": "Đừng suy diễn tiêu cực rằng quạt bị hỏng (A) hay phòng bị đóng cửa (B)!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "filtration",
+          "phonetic": "/fɪlˈtreɪʃən/",
+          "meaning": "hệ thống lọc không khí / nước",
+          "type": "noun"
+        },
+        {
+          "word": "prepare",
+          "phonetic": "/prɪˈpeər/",
+          "meaning": "chuẩn bị",
+          "type": "verb"
+        }
+      ]
     },
     "79": {
       "answer": "A",
       "explanationVi": "Kết thúc chuyến tham quan tại phòng trưng bày outlet, khách đi tour được giảm 20% khi mua đồ gốm thủ công.",
+      "translationVi": "Câu hỏi gốc: \"What benefit do tour guests receive at the end of the visit?\" → Đáp án đúng (A): \"A 20 percent discount in the factory outlet\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"A complimentary ceramic mug\" không khớp thông tin trong bài nghe; (C) \"A private glazing lesson\" không khớp thông tin trong bài nghe; (D) \"Free shipping on online orders\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "wrap up in our outlet showroom, where tour guests receive twenty percent off any handmade stoneware.",
-      "trapNoteVi": "Nghe cụm \"twenty percent off\" ở câu kết bài hướng dẫn."
+      "trapNoteVi": "Nghe cụm \"twenty percent off\" ở câu kết bài hướng dẫn.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "benefit",
+          "phonetic": "/ˈben.ɪ.fɪt/",
+          "meaning": "phúc lợi, lợi ích",
+          "type": "noun"
+        },
+        {
+          "word": "guest",
+          "phonetic": "/ɡest/",
+          "meaning": "khách mời, vị khách",
+          "type": "noun"
+        }
+      ]
     },
     "80": {
       "answer": "D",
       "explanationVi": "Simone gọi từ \"BrightPath Legal\" để trao đổi về phụ lục hợp đồng thuê mặt bằng (\"commercial lease addendum\") và bản sửa đổi từ luật sư bên chủ nhà.",
+      "translationVi": "Câu hỏi gốc: \"Who is Simone?\" → Đáp án đúng (D): \"A legal representative\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A commercial kitchen contractor\" không khớp thông tin trong bài nghe; (B) \"A neon sign designer\" không khớp thông tin trong bài nghe; (C) \"A café franchise owner\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "this is Simone from BrightPath Legal. I’m calling about the commercial lease addendum",
-      "trapNoteVi": "Nghe ngay tên đơn vị công tác ở câu mở đầu."
+      "trapNoteVi": "Nghe ngay tên đơn vị công tác ở câu mở đầu.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "representative",
+          "phonetic": "/ˌrep.rɪˈzen.tə.tɪv/",
+          "meaning": "nhân viên đại diện chăm sóc",
+          "type": "noun"
+        },
+        {
+          "word": "lease",
+          "phonetic": "/liːs/",
+          "meaning": "hợp đồng thuê mặt bằng/nhà",
+          "type": "noun"
+        }
+      ]
     },
     "81": {
       "answer": "B",
       "explanationVi": "Điểm vướng mắc duy nhất còn lại (\"The only sticking point left\") là điều khoản biển hiệu: chủ tòa nhà muốn có quyền duyệt thiết kế cuối cùng với bất kỳ biển đèn neon ngoài trời nào.",
+      "translationVi": "Câu hỏi gốc: \"What single issue still needs to be resolved?\" → Đáp án đúng (B): \"Approval rights over exterior store signage\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"The rent-free kitchen construction period\" không khớp thông tin trong bài nghe; (C) \"The five-year lease renewal rate limit\" không khớp thông tin trong bài nghe; (D) \"The security deposit refund schedule\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "The only sticking point left is the signage clause: the property owner wants final design approval on any exterior neon sign",
-      "trapNoteVi": "Cụm B2 đàm phán: \"sticking point\" = điểm vướng mắc chưa chốt; 2 ý A và C đã được chấp thuận không phản đối (\"accepted without pushback\")!"
+      "trapNoteVi": "Cụm B2 đàm phán: \"sticking point\" = điểm vướng mắc chưa chốt; 2 ý A và C đã được chấp thuận không phản đối (\"accepted without pushback\")!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "resolve",
+          "phonetic": "/rɪˈzɒlv/",
+          "meaning": "giải quyết dứt điểm",
+          "type": "verb"
+        },
+        {
+          "word": "clause",
+          "phonetic": "/klɔːz/",
+          "meaning": "điều khoản (trong hợp đồng)",
+          "type": "noun"
+        }
+      ]
     },
     "82": {
       "answer": "C",
       "explanationVi": "Nếu chiều nay Martin xác nhận với người sáng lập Harborview, cô có thể gửi bản sạch để ký kết (\"clean execution copy\") vào sáng mai.",
+      "translationVi": "Câu hỏi gốc: \"When does Simone hope to send out the final contract for signing?\" → Đáp án đúng (C): \"Tomorrow morning\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Within an hour\" không khớp thông tin trong bài nghe; (B) \"Later this afternoon\" không khớp thông tin trong bài nghe; (D) \"Next Monday\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "we can circulate the clean execution copy tomorrow morning.",
-      "trapNoteVi": "Thuật ngữ pháp lý TOEIC 750+: \"execution copy\" = bản hợp đồng chính thức để ký!"
+      "trapNoteVi": "Thuật ngữ pháp lý TOEIC 750+: \"execution copy\" = bản hợp đồng chính thức để ký!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "contract",
+          "phonetic": "/ˈkɒn.trækt/",
+          "meaning": "hợp đồng",
+          "type": "noun"
+        },
+        {
+          "word": "morning",
+          "phonetic": "/ˈmɔː.nɪŋ/",
+          "meaning": "buổi sáng",
+          "type": "noun"
+        }
+      ]
     },
     "83": {
       "answer": "A",
-      "explanationVi": "Bản tin nêu rõ nhà ga Union Depot vừa mở lại sau dự án hiện đại hóa kéo dài 18 tháng.",
+      "explanationVi": "Bản tin nêu rõ nhà ga Union Depot vừa mở lại sau dự án hiện đại hóa kéo dài 18 tháng. Do đó chọn (A) \"Eighteen months\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"How long did the renovation of Union Depot take?\" → Đáp án đúng (A): \"Eighteen months\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Six months\" không khớp thông tin trong bài nghe; (C) \"Two years\" không khớp thông tin trong bài nghe; (D) \"One full week\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "following an eighteen-month modernization project.",
-      "trapNoteVi": "Nghe con số thời gian ngay câu mở đầu của bản tin."
+      "trapNoteVi": "Nghe con số thời gian ngay câu mở đầu của bản tin.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "renovation",
+          "phonetic": "/ˌren.əˈveɪ.ʃən/",
+          "meaning": "sự cải tạo, nâng cấp",
+          "type": "noun"
+        },
+        {
+          "word": "union",
+          "phonetic": "/ˈjuː.njən/",
+          "meaning": "công đoàn",
+          "type": "noun"
+        }
+      ]
     },
     "84": {
       "answer": "D",
       "explanationVi": "Đường hầm đi bộ ngầm nối thẳng Union Depot sang tuyến tàu điện ngầm trung tâm giúp giảm một nửa thời gian chuyển tuyến trong bão tuyết.",
+      "translationVi": "Câu hỏi gốc: \"What feature is highlighted as reducing passenger transfer times?\" → Đáp án đúng (D): \"An underground walkway connecting to the subway\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Restored arched skylights\" không khớp thông tin trong bài nghe; (B) \"Faster express locomotives\" không khớp thông tin trong bài nghe; (C) \"Contactless ticket kiosks\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "the underground pedestrian tunnel directly linking Union Depot to the downtown subway line, cutting transfer times in half",
-      "trapNoteVi": "Paraphrase B2: \"pedestrian tunnel\" = \"underground walkway\", \"cutting ... in half\" = \"reducing\"."
+      "trapNoteVi": "Paraphrase B2: \"pedestrian tunnel\" = \"underground walkway\", \"cutting ... in half\" = \"reducing\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "feature",
+          "phonetic": "/ˈfiː.tʃər/",
+          "meaning": "tính năng",
+          "type": "noun"
+        },
+        {
+          "word": "highlight",
+          "phonetic": "/ˈhaɪ.laɪt/",
+          "meaning": "làm nổi bật điểm ăn tiền",
+          "type": "verb"
+        }
+      ]
     },
     "85": {
       "answer": "B",
       "explanationVi": "Để mừng khai trương lại, các nhạc sĩ địa phương sẽ biểu diễn nhạc acoustic trực tiếp tại sảnh chính vào mỗi buổi chiều tuần này.",
+      "translationVi": "Câu hỏi gốc: \"How is Northern Rail celebrating the reopening this week?\" → Đáp án đúng (B): \"By hosting live afternoon music performances\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"By waiving subway fares all weekend\" không khớp thông tin trong bài nghe; (C) \"By handing out commemorative transit cards\" không khớp thông tin trong bài nghe; (D) \"By offering guided rooftop architecture tours\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "local musicians will perform live acoustic sets in the concourse every afternoon this week.",
-      "trapNoteVi": "Nghe cụm \"To celebrate the grand reopening...\" ở câu cuối cùng."
+      "trapNoteVi": "Nghe cụm \"To celebrate the grand reopening...\" ở câu cuối cùng.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "celebrate",
+          "phonetic": "/ˈsel.ə.breɪt/",
+          "meaning": "ăn mừng, kỷ niệm",
+          "type": "verb"
+        },
+        {
+          "word": "host",
+          "phonetic": "/həʊst/",
+          "meaning": "chủ nhà, người tổ chức",
+          "type": "noun"
+        }
+      ]
     },
     "86": {
       "answer": "C",
       "explanationVi": "Trước đây phải chờ tới chiều thứ Sáu mới chạy kiểm thử tự động, gây nút thắt cổ chai buộc cả nhóm phải làm thêm giờ muộn tối thứ Sáu hễ phát hiện lỗi nghiêm trọng.",
+      "translationVi": "Câu hỏi gốc: \"What problem existed with the previous testing workflow?\" → Đáp án đúng (C): \"Waiting until Friday caused frequent overtime when bugs appeared.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Automated tests frequently erased developer code.\" không khớp thông tin trong bài nghe; (B) \"The QA team lacked enough server storage.\" không khớp thông tin trong bài nghe; (D) \"Developers forgot to document their feature updates.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "That bottleneck has repeatedly forced late-Friday overtime whenever critical defects surfaced.",
-      "trapNoteVi": "Từ vựng công nghệ B2: \"bottleneck\" (nút thắt cổ chai), \"defects\" = \"bugs\"."
+      "trapNoteVi": "Từ vựng công nghệ B2: \"bottleneck\" (nút thắt cổ chai), \"defects\" = \"bugs\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "problem",
+          "phonetic": "/ˈprɒb.ləm/",
+          "meaning": "vấn đề, rắc rối",
+          "type": "noun"
+        },
+        {
+          "word": "workflow",
+          "phonetic": "/ˈwɜːk.fləʊ/",
+          "meaning": "luồng công việc",
+          "type": "noun"
+        }
+      ]
     },
     "87": {
       "answer": "A",
       "explanationVi": "Máy chủ tích hợp liên tục mới sẽ tự động chạy bộ kiểm thử mỗi lần gộp mã và báo kết quả tức thì trong vòng 10 phút.",
+      "translationVi": "Câu hỏi gốc: \"How quickly will the new system notify developers about test results?\" → Đáp án đúng (A): \"Within ten minutes of merging code\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"At the end of each workday\" không khớp thông tin trong bài nghe; (C) \"Every Friday at noon\" không khớp thông tin trong bài nghe; (D) \"Within twenty-four hours\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "giving developers instant alerts within ten minutes.",
-      "trapNoteVi": "Nghe chính xác mốc thời gian \"within ten minutes\"."
+      "trapNoteVi": "Nghe chính xác mốc thời gian \"within ten minutes\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "notify",
+          "phonetic": "/ˈnəʊ.tɪ.faɪ/",
+          "meaning": "thông báo chính thức",
+          "type": "verb"
+        },
+        {
+          "word": "result",
+          "phonetic": "/rɪˈzʌlt/",
+          "meaning": "kết quả",
+          "type": "noun"
+        }
+      ]
     },
     "88": {
       "answer": "D",
       "explanationVi": "Ngày mai Marcus sẽ tổ chức hai buổi hướng dẫn thực hành ngắn gọn tại Phòng đào tạo B để mọi người làm quen.",
+      "translationVi": "Câu hỏi gốc: \"What will happen in Training Room B tomorrow?\" → Đáp án đúng (D): \"Marcus will lead two short practical sessions on the new tool.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Engineers will install new laptop hardware.\" không khớp thông tin trong bài nghe; (B) \"The QA team will present quarterly metrics.\" không khớp thông tin trong bài nghe; (C) \"Management will review overtime pay policies.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "Marcus is hosting two brief hands-on walk-throughs in Training Room B tomorrow.",
-      "trapNoteVi": "Paraphrase B2: \"brief hands-on walk-throughs\" = \"short practical sessions\"."
+      "trapNoteVi": "Paraphrase B2: \"brief hands-on walk-throughs\" = \"short practical sessions\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "lead",
+          "phonetic": "/liːd/",
+          "meaning": "đầu mối khách hàng quan tâm",
+          "type": "noun"
+        },
+        {
+          "word": "host",
+          "phonetic": "/həʊst/",
+          "meaning": "chủ nhà, người tổ chức",
+          "type": "noun"
+        }
+      ]
     },
     "89": {
       "answer": "B",
-      "explanationVi": "Devon gọi theo dõi đơn hàng gồm hai máy quét kỹ thuật số trong miệng (\"two digital intraoral scanners\").",
+      "explanationVi": "Devon gọi theo dõi đơn hàng gồm hai máy quét kỹ thuật số trong miệng (\"two digital intraoral scanners\"). Do đó chọn (B) \"Digital intraoral scanners\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What products did Ms. Alvarez purchase?\" → Đáp án đúng (B): \"Digital intraoral scanners\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Ergonomic dental chairs\" không khớp thông tin trong bài nghe; (C) \"Sterilization cabinets\" không khớp thông tin trong bài nghe; (D) \"Waiting-room display screens\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "follow up on your order for two digital intraoral scanners.",
-      "trapNoteVi": "Nghe kỹ tên thiết bị ngay câu đầu tiên của lời nhắn."
+      "trapNoteVi": "Nghe kỹ tên thiết bị ngay câu đầu tiên của lời nhắn.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "digital",
+          "phonetic": "/ˈdɪdʒ.ɪ.təl/",
+          "meaning": "kỹ thuật số",
+          "type": "adj"
+        },
+        {
+          "word": "order",
+          "phonetic": "/ˈɔː.dər/",
+          "meaning": "gọi món, đặt hàng",
+          "type": "verb"
+        }
+      ]
     },
     "90": {
       "answer": "C",
       "explanationVi": "Devon cần ổ cắm 20-amp riêng ở Phòng điều trị 2 để lắp máy, nên anh nhắc việc nhà thầu điện tuần trước vẫn đang làm để kiểm tra xem thứ Năm đã xong ổ cắm chưa (nếu chưa thì dời sang thứ Sáu).",
+      "translationVi": "Câu hỏi gốc: \"Why does Devon mention that Ms. Alvarez’s contractor was doing electrical work last week?\" → Đáp án đúng (C): \"To check whether the room’s power outlet will be ready by Thursday\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"To recommend a different local electrician\" không khớp thông tin trong bài nghe; (B) \"To complain about a delay in his delivery schedule\" không khớp thông tin trong bài nghe; (D) \"To offer a discount on electrical wiring adapters\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "needs a dedicated twenty-amp outlet ... I know your contractor was still finishing electrical work last week, so just give me a ring ... if we need to slide installation to Friday",
-      "trapNoteVi": "Cụm B2 thân mật: \"slide installation to Friday\" = dời lịch lắp đặt sang thứ Sáu."
+      "trapNoteVi": "Cụm B2 thân mật: \"slide installation to Friday\" = dời lịch lắp đặt sang thứ Sáu.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "contractor",
+          "phonetic": "/kənˈtræk.tər/",
+          "meaning": "nhà thầu / nhân sự hợp đồng ngoài",
+          "type": "noun"
+        },
+        {
+          "word": "check",
+          "phonetic": "/tʃek/",
+          "meaning": "kiểm tra, xem lại",
+          "type": "verb"
+        }
+      ]
     },
     "91": {
       "answer": "A",
-      "explanationVi": "Câu cuối Devon dặn: \"Hãy gọi tôi trước trưa thứ Tư nếu cần chuyển lịch lắp đặt sang thứ Sáu.\"",
+      "explanationVi": "Câu cuối Devon dặn: \"Hãy gọi tôi trước trưa thứ Tư nếu cần chuyển lịch lắp đặt sang thứ Sáu.\". Do đó chọn (A) \"Wednesday at noon\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"By when should Ms. Alvarez call if she needs to reschedule?\" → Đáp án đúng (A): \"Wednesday at noon\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Thursday at 9:00 A.M.\" không khớp thông tin trong bài nghe; (C) \"Friday at 11:00 A.M.\" không khớp thông tin trong bài nghe; (D) \"This afternoon at 5:00 P.M.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "give me a ring before Wednesday noon if we need to slide installation to Friday",
-      "trapNoteVi": "Thành ngữ nghe rất hay thi: \"give me a ring\" = gọi điện cho tôi (\"call me\")."
+      "trapNoteVi": "Thành ngữ nghe rất hay thi: \"give me a ring\" = gọi điện cho tôi (\"call me\").",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "reschedule",
+          "phonetic": "/ˌriːˈʃed.juːl/",
+          "meaning": "dời lịch sang giờ khác",
+          "type": "verb"
+        },
+        {
+          "word": "moored",
+          "phonetic": "/mʊərd/",
+          "meaning": "đang neo đậu (tàu thuyền dọc cầu tàu)",
+          "type": "adj"
+        }
+      ]
     },
     "92": {
       "answer": "D",
       "explanationVi": "Xưởng của Nadia thu gom ga trải giường cotton cũ từ 45 khách sạn rồi tái chế dệt thành tấm ốp tường cách âm/tiêu âm bền đẹp cho trường học và văn phòng.",
+      "translationVi": "Câu hỏi gốc: \"What does ReCycle Textiles manufacture?\" → Đáp án đúng (D): \"Sound-absorbing wall panels made from old linens\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Organic cotton hotel sheets\" không khớp thông tin trong bài nghe; (B) \"Recycled plastic banquet chairs\" không khớp thông tin trong bài nghe; (C) \"Biodegradable laundry detergents\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "collects retired cotton sheets from forty-five hotels ... and weaves them into durable acoustic wall panels",
-      "trapNoteVi": "Paraphrase B2: \"acoustic wall panels\" = \"sound-absorbing wall panels\"; đừng nhầm với ga trải giường (nguyên liệu đầu vào ở A)!"
+      "trapNoteVi": "Paraphrase B2: \"acoustic wall panels\" = \"sound-absorbing wall panels\"; đừng nhầm với ga trải giường (nguyên liệu đầu vào ở A)!",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "recycle",
+          "phonetic": "/ˌriːˈsaɪ.kəl/",
+          "meaning": "tái chế",
+          "type": "verb"
+        },
+        {
+          "word": "collect",
+          "phonetic": "/kəˈlekt/",
+          "meaning": "thu thập, gom lại",
+          "type": "verb"
+        }
+      ]
     },
     "93": {
       "answer": "A",
-      "explanationVi": "Bốn năm trước bà khởi nghiệp từ một gara 2 chỗ đỗ xe khiêm tốn (\"a modest two-car garage\").",
+      "explanationVi": "Bốn năm trước bà khởi nghiệp từ một gara 2 chỗ đỗ xe khiêm tốn (\"a modest two-car garage\"). Do đó chọn (A) \"In a small two-car garage\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"Where did Nadia Osei originally start her business?\" → Đáp án đúng (A): \"In a small two-car garage\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Inside a regional hotel basement\" không khớp thông tin trong bài nghe; (C) \"At a university textile lab\" không khớp thông tin trong bài nghe; (D) \"In a thirty-person factory\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "launched the company four years ago in a modest two-car garage",
-      "trapNoteVi": "Chú ý phân biệt quá khứ (gara nhỏ) và hiện tại (xưởng 30 nhân sự)."
+      "trapNoteVi": "Chú ý phân biệt quá khứ (gara nhỏ) và hiện tại (xưởng 30 nhân sự).",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "start",
+          "phonetic": "/stɑːt/",
+          "meaning": "bắt đầu",
+          "type": "verb"
+        },
+        {
+          "word": "launch",
+          "phonetic": "/lɔːntʃ/",
+          "meaning": "ra mắt, tung ra sản phẩm",
+          "type": "verb"
+        }
+      ]
     },
     "94": {
       "answer": "C",
-      "explanationVi": "Câu cuối mời khách sau lễ trao giải hãy ghé xem các tấm ốp cách âm mẫu trưng bày cạnh cửa phòng tiệc.",
+      "explanationVi": "Câu cuối mời khách sau lễ trao giải hãy ghé xem các tấm ốp cách âm mẫu trưng bày cạnh cửa phòng tiệc. Do đó chọn (C) \"Sample wall panels near the banquet doors\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"What are guests invited to look at after the speech?\" → Đáp án đúng (C): \"Sample wall panels near the banquet doors\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"A short documentary about landfills\" không khớp thông tin trong bài nghe; (B) \"Copies of the annual impact report\" không khớp thông tin trong bài nghe; (D) \"Photographs of partner hotels\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "be sure to inspect the sample acoustic panels displayed beside the banquet doors.",
-      "trapNoteVi": "Nghe trực tiếp lời mời ở câu kết bài phát biểu."
+      "trapNoteVi": "Nghe trực tiếp lời mời ở câu kết bài phát biểu.",
+      "theoryTitle": "Part 4 · Bài nói & Đối chiếu Biểu đồ",
+      "theoryFormula": "Bắt con số/nhãn không đọc trực tiếp rồi dóng ngược sang cột tương ứng trên hình",
+      "vocabItems": [
+        {
+          "word": "guest",
+          "phonetic": "/ɡest/",
+          "meaning": "khách mời, vị khách",
+          "type": "noun"
+        },
+        {
+          "word": "invite",
+          "phonetic": "/ɪnˈvaɪt/",
+          "meaning": "mời",
+          "type": "verb"
+        }
+      ]
     },
     "95": {
       "answer": "B",
       "explanationVi": "Người nói cho biết sẽ bổ sung 2 quản lý khách hàng cho \"khu vực duy nhất không đạt chỉ tiêu\" → Đối chiếu 2 cột Target vs. Actual trên bảng: Northeast (154k > 140k), Southwest (138k > 125k), Pacific NW (132k > 130k) đều vượt, chỉ duy nhất Midwest ($96,000 < $110,000) hụt chỉ tiêu!",
+      "translationVi": "Câu hỏi gốc: \"Look at the graphic. Which sales region will receive two additional account managers?\" → Đáp án đúng (B): \"Midwest\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Northeast\" không khớp thông tin trong bài nghe; (C) \"Southwest\" không khớp thông tin trong bài nghe; (D) \"Pacific Northwest\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "the one territory that fell short of its target ... assigning two additional account managers (Bảng: Midwest $96,000 < $110,000)",
-      "trapNoteVi": "Câu kết hợp bảng cực chuẩn 750+: so sánh cột Target và Actual của cả 4 vùng để tìm đúng vùng duy nhất \"fell short\" (Midwest)!"
+      "trapNoteVi": "Câu kết hợp bảng cực chuẩn 750+: so sánh cột Target và Actual của cả 4 vùng để tìm đúng vùng duy nhất \"fell short\" (Midwest)!",
+      "theoryTitle": "Part 4 · Bài nói & Đối chiếu Biểu đồ",
+      "theoryFormula": "Bắt con số/nhãn không đọc trực tiếp rồi dóng ngược sang cột tương ứng trên hình",
+      "vocabItems": [
+        {
+          "word": "sale",
+          "phonetic": "/seɪl/",
+          "meaning": "đợt khuyến mãi, giảm giá",
+          "type": "noun"
+        },
+        {
+          "word": "account",
+          "phonetic": "/əˈkaʊnt/",
+          "meaning": "tài khoản",
+          "type": "noun"
+        }
+      ]
     },
     "96": {
       "answer": "D",
-      "explanationVi": "Nguyên nhân do 2 chuỗi siêu thị lớn trong vùng tái cơ cấu trung tâm phân phối vào tháng 8.",
+      "explanationVi": "Nguyên nhân do 2 chuỗi siêu thị lớn trong vùng tái cơ cấu trung tâm phân phối vào tháng 8. Do đó chọn (D) \"Two supermarket chains reorganized their distribution hubs.\" là khớp chính xác nhất với dẫn chứng trong bài.",
+      "translationVi": "Câu hỏi gốc: \"According to the speaker, why did that region miss its Q3 target?\" → Đáp án đúng (D): \"Two supermarket chains reorganized their distribution hubs.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Coffee bean prices rose sharply in July.\" không khớp thông tin trong bài nghe; (B) \"Several account managers left the company.\" không khớp thông tin trong bài nghe; (C) \"Severe storms closed highway routes.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "hit hard by two major regional supermarket chains reorganizing their distribution hubs in August.",
-      "trapNoteVi": "Nghe trực tiếp lý do sau cụm \"hit hard by...\"."
+      "trapNoteVi": "Nghe trực tiếp lý do sau cụm \"hit hard by...\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "price",
+          "phonetic": "/praɪs/",
+          "meaning": "giá cả",
+          "type": "noun"
+        },
+        {
+          "word": "account",
+          "phonetic": "/əˈkaʊnt/",
+          "meaning": "tài khoản",
+          "type": "noun"
+        }
+      ]
     },
     "97": {
       "answer": "A",
       "explanationVi": "Câu cuối dặn mọi người kiểm tra hộp thư ngay sau cuộc họp để xem bản đồ phân vùng mới cập nhật (\"updated territory maps\").",
+      "translationVi": "Câu hỏi gốc: \"What should staff look for in their e-mail after the meeting?\" → Đáp án đúng (A): \"Updated territory maps\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (B) \"Revised Q4 wholesale price lists\" không khớp thông tin trong bài nghe; (C) \"Travel reimbursement forms\" không khớp thông tin trong bài nghe; (D) \"Supermarket contact directories\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "check your inbox right after this meeting for updated territory maps.",
-      "trapNoteVi": "Nghe chính xác cụm danh từ ở câu kết."
+      "trapNoteVi": "Nghe chính xác cụm danh từ ở câu kết.",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "meeting",
+          "phonetic": "/ˈmiː.tɪŋ/",
+          "meaning": "cuộc họp",
+          "type": "noun"
+        },
+        {
+          "word": "update",
+          "phonetic": "/ʌpˈdeɪt/",
+          "meaning": "cập nhật",
+          "type": "verb"
+        }
+      ]
     },
     "98": {
       "answer": "C",
       "explanationVi": "Loa thông báo hành khách ở Parkview Suites hoặc Elm Hotel chuyển sang lên xe ở Gate E → Tra bảng: Parkview Suites & Elm Hotel thuộc tuyến \"Green Line\" (cổng cũ Gate B).",
+      "translationVi": "Câu hỏi gốc: \"Look at the graphic. Which shuttle route has been moved to Gate E?\" → Đáp án đúng (C): \"Green Line\".",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Blue Line\" không khớp thông tin trong bài nghe; (B) \"Gold Line\" không khớp thông tin trong bài nghe; (D) \"Red Line\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "passengers staying at Parkview Suites or the Elm Hotel should board at Gate E (Bảng: Parkview Suites, Elm Hotel -> Green Line)",
-      "trapNoteVi": "Câu kết hợp bảng điển hình: loa đọc tên 2 khách sạn, bạn phải dóng sang cột Route (Green Line)!"
+      "trapNoteVi": "Câu kết hợp bảng điển hình: loa đọc tên 2 khách sạn, bạn phải dóng sang cột Route (Green Line)!",
+      "theoryTitle": "Part 4 · Bài nói & Đối chiếu Biểu đồ",
+      "theoryFormula": "Bắt con số/nhãn không đọc trực tiếp rồi dóng ngược sang cột tương ứng trên hình",
+      "vocabItems": [
+        {
+          "word": "shuttle",
+          "phonetic": "/ˈʃʌt.əl/",
+          "meaning": "xe buýt đưa đón tuyến ngắn",
+          "type": "noun"
+        },
+        {
+          "word": "route",
+          "phonetic": "/ruːt/",
+          "meaning": "tuyến đường, lộ trình",
+          "type": "noun"
+        }
+      ]
     },
     "99": {
       "answer": "B",
       "explanationVi": "Lý do thay đổi cổng đón là do thi công sửa đường trên đại lộ Harbor Avenue (\"due to roadwork on Harbor Avenue\").",
+      "translationVi": "Câu hỏi gốc: \"Why was the pickup location adjusted?\" → Đáp án đúng (B): \"Road construction is taking place on Harbor Avenue.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"Too many buses arrived at Gate B at once.\" không khớp thông tin trong bài nghe; (C) \"A parade blocked the convention hall entrance.\" không khớp thông tin trong bài nghe; (D) \"The original bus broke down near the plaza.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "one important routing adjustment due to roadwork on Harbor Avenue",
-      "trapNoteVi": "Paraphrase trực tiếp: \"roadwork\" = \"road construction\"."
+      "trapNoteVi": "Paraphrase trực tiếp: \"roadwork\" = \"road construction\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "pickup",
+          "phonetic": "/ˈpɪkʌp/",
+          "meaning": "việc nhận xe thuê / đón khách tại sân bay",
+          "type": "noun"
+        },
+        {
+          "word": "route",
+          "phonetic": "/ruːt/",
+          "meaning": "tuyến đường, lộ trình",
+          "type": "noun"
+        }
+      ]
     },
     "100": {
       "answer": "D",
       "explanationVi": "Tủ gửi hành lý gần sảnh chính sẽ vẫn có nhân viên trực hỗ trợ tới 7:30 tối cho những ai đi thẳng ra sân bay.",
+      "translationVi": "Câu hỏi gốc: \"What is mentioned about the luggage storage lockers?\" → Đáp án đúng (D): \"Staff will remain on duty there until 7:30 P.M.\"",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"They require a five-dollar coin deposit.\" không khớp thông tin trong bài nghe; (B) \"They are located outside Gate D.\" không khớp thông tin trong bài nghe; (C) \"They close immediately after the keynote ends.\" không khớp thông tin trong bài nghe.",
       "evidenceQuote": "luggage storage lockers near the main lobby will remain staffed until seven-thirty P.M.",
-      "trapNoteVi": "Paraphrase B2: \"remain staffed until 7:30 P.M.\" = \"staff will remain on duty there until 7:30 P.M.\"."
+      "trapNoteVi": "Paraphrase B2: \"remain staffed until 7:30 P.M.\" = \"staff will remain on duty there until 7:30 P.M.\".",
+      "theoryTitle": "Part 4 · Bài nói ngắn (Thông báo · Thư thoại · Quảng cáo)",
+      "theoryFormula": "Đọc trước 3 câu hỏi; nghe rõ vai người nói ở câu mở đầu và lời kêu gọi cuối bài",
+      "vocabItems": [
+        {
+          "word": "luggage",
+          "phonetic": "/ˈlʌɡ.ɪdʒ/",
+          "meaning": "hành lý",
+          "type": "noun"
+        },
+        {
+          "word": "storage",
+          "phonetic": "/ˈstɔː.rɪdʒ/",
+          "meaning": "bộ nhớ lưu trữ",
+          "type": "noun"
+        }
+      ]
     }
   }
 }

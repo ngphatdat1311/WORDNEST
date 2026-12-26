@@ -1,11 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Lightbulb, Lock, Sparkles, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookmarkCheck,
+  BookmarkPlus,
+  CheckCircle2,
+  Highlighter,
+  Lightbulb,
+  Lock,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
-import { getStaticQuestionExplanation } from '@/lib/exam-static-explanations';
+import {
+  getStaticQuestionExplanation,
+  type StaticExplanationVocabItem,
+} from '@/lib/exam-static-explanations';
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ActiveTheoryCard, ExamMode, ExamQuestion } from '@/types/exam';
 
 interface QuickExplanationCardProps {
@@ -20,6 +34,7 @@ interface QuickExplanationCardProps {
   thinking: boolean;
   onAskCoMy: (question: ExamQuestion, userChoice: string) => void;
   onOpenUpgrade?: () => void;
+  onHighlightEvidence?: (quote: string, questionNumber: number) => void;
 }
 
 export const QuickExplanationCard = React.memo(function QuickExplanationCard({
@@ -34,18 +49,62 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   thinking,
   onAskCoMy,
   onOpenUpgrade,
+  onHighlightEvidence,
 }: QuickExplanationCardProps) {
+  const words = useWordNestStore((s) => s.words);
+  const addWord = useWordNestStore((s) => s.addWord);
+  const createFolder = useWordNestStore((s) => s.createFolder);
+  const showToast = useWordNestStore((s) => s.showToast);
+  const [savedLocal, setSavedLocal] = useState<Record<string, boolean>>({});
+
+  const existingWordSet = useMemo(
+    () => new Set(words.map((w) => w.word.trim().toLowerCase())),
+    [words]
+  );
+
   const trimmedChoice = userChoice.trim();
   const showTier1 = mode === 'review' || Boolean(trimmedChoice);
-  if (!showTier1) return null;
 
   const explGate = canViewStaticExplanation(activePlanTier, questionOrder, {
     isCustomExam,
   });
-  const staticExpl = explGate.allowed ? getStaticQuestionExplanation(examId, question) : null;
+  const staticExpl =
+    showTier1 && explGate.allowed ? getStaticQuestionExplanation(examId, question) : null;
+
+  const evidenceQuote = staticExpl?.evidenceQuote?.trim() || '';
+  useEffect(() => {
+    if (!showTier1 || !explGate.allowed || !evidenceQuote || !onHighlightEvidence) return;
+    if (evidenceQuote.length < 8) return;
+    onHighlightEvidence(evidenceQuote, question.number);
+  }, [showTier1, explGate.allowed, evidenceQuote, question.number, onHighlightEvidence]);
+
+  if (!showTier1) return null;
+
   const hasKey = question.hasAnswerKey !== false && Boolean((question.correctAnswer || '').trim());
   const isCorrectChoice = hasKey && isQuestionAnswerCorrect(question, trimmedChoice);
   const canRevealAnswerBadge = hasKey && (explGate.allowed || mode === 'review');
+
+  const handleSaveVocab = (item: StaticExplanationVocabItem) => {
+    const key = item.word.trim().toLowerCase();
+    if (!key || existingWordSet.has(key) || savedLocal[key]) return;
+    const folder = createFolder('TOEIC · Từ vựng phòng thi');
+    const rawType = (item.type || 'noun').toLowerCase();
+    const validType =
+      rawType === 'verb' || rawType === 'adj' || rawType === 'adv' || rawType === 'phrase'
+        ? rawType
+        : 'noun';
+    addWord({
+      word: item.word,
+      phonetic: item.phonetic || '',
+      meaning: item.meaning,
+      example: evidenceQuote || question.prompt || '',
+      type: validType,
+      level: 'medium',
+      folderIds: folder ? [folder.id] : undefined,
+    });
+    setSavedLocal((prev) => ({ ...prev, [key]: true }));
+    showToast(`Đã lưu "${item.word}" vào Sổ từ FSRS!`, 'success');
+  };
 
   return (
     <div
@@ -68,7 +127,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             <CheckCircle2 className="w-3 h-3" />
-            Giải nhanh · Câu {question.number}
+            Giải nhanh 4 lớp · Câu {question.number}
           </span>
           {canRevealAnswerBadge && (
             <span
@@ -154,7 +213,90 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
         </div>
       ) : staticExpl ? (
         <div className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text)' }}>
+          {/* Layer 1: Sentence / Mini-transcript summary */}
+          {staticExpl.translationVi && (
+            <div
+              data-testid="tier1-translation"
+              className="px-2.5 py-1.5 rounded-lg border text-[11px]"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <strong style={{ color: 'var(--text)' }}>Ngữ cảnh &amp; Câu gốc:</strong>{' '}
+              {staticExpl.translationVi}
+            </div>
+          )}
+
+          {/* Layer 2: Why correct & paraphrase */}
           <p>{staticExpl.explanationVi}</p>
+
+          {/* Evidence quote with 1-click highlight on exam paper */}
+          {evidenceQuote && (
+            <div
+              data-testid="tier1-evidence-quote"
+              className="px-2.5 py-1.5 rounded-lg border text-[11px] flex items-start justify-between gap-2"
+              style={{
+                backgroundColor: 'rgba(234,179,8,0.08)',
+                borderColor: 'rgba(234,179,8,0.35)',
+                color: 'var(--text2)',
+              }}
+            >
+              <span className="italic">
+                <strong className="not-italic" style={{ color: 'var(--text)' }}>
+                  Dẫn chứng:
+                </strong>{' '}
+                &ldquo;{evidenceQuote}&rdquo;
+              </span>
+              {onHighlightEvidence && (
+                <button
+                  type="button"
+                  data-testid="btn-highlight-evidence-on-paper"
+                  onClick={() => onHighlightEvidence(evidenceQuote, question.number)}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'rgba(202,138,4,0.45)',
+                    color: '#A16207',
+                  }}
+                >
+                  <Highlighter className="w-3 h-3" />
+                  Soi trên đề
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Layer 3: Explicit distractor elimination */}
+          {staticExpl.distractorAnalysisVi && (
+            <div
+              data-testid="tier1-distractors"
+              className="px-2.5 py-1.5 rounded-lg border text-[11px]"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              {staticExpl.distractorAnalysisVi}
+            </div>
+          )}
+
+          {/* Trap warning */}
+          {staticExpl.trapNoteVi && (
+            <div
+              className="px-2.5 py-1.5 rounded-lg text-[11px] flex items-start gap-1.5"
+              style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--text)' }}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                <strong className="text-amber-700">Bẫy hay gặp:</strong> {staticExpl.trapNoteVi}
+              </span>
+            </div>
+          )}
+
+          {/* Layer 4A: Formula / Strategy */}
           {(staticExpl.theoryTitle || staticExpl.theoryFormula) && (
             <div
               data-testid="tier1-grammar-rule"
@@ -166,7 +308,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               }}
             >
               {staticExpl.theoryTitle && (
-                <span className="font-bold">Ngữ pháp: {staticExpl.theoryTitle}</span>
+                <span className="font-bold">Công thức: {staticExpl.theoryTitle}</span>
               )}
               {staticExpl.theoryFormula && (
                 <code className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-black/5">
@@ -175,27 +317,45 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               )}
             </div>
           )}
-          {staticExpl.evidenceQuote && (
+
+          {/* Layer 4B: 1-click Save Vocab to FSRS */}
+          {staticExpl.vocabItems && staticExpl.vocabItems.length > 0 && (
             <div
-              className="px-2.5 py-1.5 rounded-lg border text-[11px] italic"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
+              data-testid="tier1-vocab-save-row"
+              className="flex flex-wrap items-center gap-1.5 pt-0.5"
             >
-              Dẫn chứng: &ldquo;{staticExpl.evidenceQuote}&rdquo;
-            </div>
-          )}
-          {staticExpl.trapNoteVi && (
-            <div
-              className="px-2.5 py-1.5 rounded-lg text-[11px] flex items-start gap-1.5"
-              style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--text)' }}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-              <span>
-                <strong className="text-amber-700">Bẫy hay gặp:</strong> {staticExpl.trapNoteVi}
+              <span className="text-[10.5px] font-semibold" style={{ color: 'var(--text3)' }}>
+                Từ vựng lõi:
               </span>
+              {staticExpl.vocabItems.slice(0, 3).map((v) => {
+                const key = v.word.trim().toLowerCase();
+                const isSaved = existingWordSet.has(key) || Boolean(savedLocal[key]);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid={`tier1-save-vocab-${key.replace(/\s+/g, '-')}`}
+                    disabled={isSaved}
+                    onClick={() => handleSaveVocab(v)}
+                    title={`${v.word} ${v.phonetic || ''}: ${v.meaning}`}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-semibold transition-opacity cursor-pointer disabled:cursor-default hover:opacity-85"
+                    style={{
+                      backgroundColor: isSaved ? 'rgba(22,163,74,0.12)' : 'var(--card)',
+                      borderColor: isSaved ? 'rgba(22,163,74,0.35)' : 'var(--border)',
+                      color: isSaved ? '#15803D' : 'var(--text)',
+                    }}
+                  >
+                    {isSaved ? (
+                      <BookmarkCheck className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <BookmarkPlus className="w-3 h-3 shrink-0" />
+                    )}
+                    <span>
+                      {isSaved ? `Đã lưu "${v.word}"` : `+ Lưu "${v.word}"`} ({v.meaning.split(',')[0]})
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

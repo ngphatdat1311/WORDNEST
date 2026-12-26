@@ -32,6 +32,8 @@ export interface ExamVocabItem {
   type: 'noun' | 'verb' | 'adj' | 'adv' | 'phrase';
   level: 'easy' | 'medium' | 'hard';
   topicTag?: string;
+  /** Question numbers in this exam where this vocabulary item actually appears */
+  appearsInQuestions?: number[];
 }
 
 export interface ExamPreStructure {
@@ -60,6 +62,7 @@ export interface ExamQuestion {
   trapQuote?: string;
   trapNoteVi?: string;
   audioScript?: string;
+  audioUrl?: string;
   skillTags: string[];
   topicTag?: string;
   grammarTag?: string;

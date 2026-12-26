@@ -2,6 +2,7 @@ import type {
   AiExamTargetLevel,
   ExamMistakeRecord,
   ExamPaper,
+  ExamPassage,
   ExamPreStructure,
   ExamQuestion,
   ExamVocabItem,
@@ -9,6 +10,10 @@ import type {
 import { BANK_FINANCE_AND_HEALTH_EXPANSION } from './bank-expansion/bank-finance-health.ts';
 import { BANK_FOOD_AND_TECH_EXPANSION } from './bank-expansion/bank-food-tech.ts';
 import { BANK_OFFICE_AND_TRAVEL_EXPANSION } from './bank-expansion/bank-office-travel.ts';
+import {
+  BANK_EXTRA_MINI_LISTENING,
+  BANK_MINI_PART7_EXPANSION,
+} from './bank-expansion/bank-part7-and-listening.ts';
 import {
   extractMiniListeningAudioScript,
   type CustomQuestionFormat,
@@ -27,7 +32,8 @@ export const CUSTOM_QUESTION_FORMATS: ReadonlyArray<{
   { id: 'all', label: 'Tất cả dạng bài', shortLabel: 'Tất cả dạng' },
   { id: 'part5', label: 'Part 5 · Câu lẻ', shortLabel: 'Part 5' },
   { id: 'part6_cloze', label: 'Part 6 · Đoạn văn ngắn', shortLabel: 'Part 6' },
-  { id: 'mini_listening', label: 'Mini-Listening · Phản xạ', shortLabel: 'Mini-Listening' },
+  { id: 'part7_mini', label: 'Part 7 · Đọc hiểu ngắn', shortLabel: 'Mini-Part 7' },
+  { id: 'mini_listening', label: 'Mini-Listening · Phản xạ (MP3)', shortLabel: 'Mini-Listening' },
 ] as const;
 
 export interface VocabTopicMeta {
@@ -1436,16 +1442,25 @@ const CORE_CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
 ];
 
 /**
- * Full 300-question static TOEIC question bank (0đ token!):
- * 50 questions × 6 vocabulary topics · 60 questions × 5 grammar patterns ·
- * 4 TOEIC levels (450–550, 600–700, 750–850, 850–990) · Part 5, Part 6 Short Cloze & Mini-Listening.
+ * Full 367-question static TOEIC question bank (0đ token!):
+ * 6 vocabulary topics · 5 grammar patterns · 4 TOEIC levels (450–990) ·
+ * Part 5, Part 6 Short Cloze, 36 Mini-Part 7 passages & 50 Mini-Listening Part 2 MP3s.
  */
-export const CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
+const RAW_CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
   ...CORE_CUSTOM_QUESTION_BANK.map((q) => ({ ...q, format: q.format ?? ('part5' as const) })),
   ...BANK_FOOD_AND_TECH_EXPANSION,
   ...BANK_OFFICE_AND_TRAVEL_EXPANSION,
   ...BANK_FINANCE_AND_HEALTH_EXPANSION,
+  ...BANK_MINI_PART7_EXPANSION,
+  ...BANK_EXTRA_MINI_LISTENING,
 ];
+
+export const CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = RAW_CUSTOM_QUESTION_BANK.map(
+  (q) =>
+    q.format === 'mini_listening'
+      ? { ...q, audioUrl: q.audioUrl || `/audio/mini-lc-${q.id}.mp3` }
+      : q
+);
 
 const BANK_BY_ID: ReadonlyMap<string, TaggedBankQuestion> = new Map(
   CUSTOM_QUESTION_BANK.map((q) => [q.id, q])
@@ -1651,8 +1666,35 @@ const MINI_LISTENING_PART2_HIDDEN_PROMPT =
 function buildPartLabelForBankQuestion(q: TaggedBankQuestion): string {
   const topicLabel = VOCAB_TOPIC_MAP[q.topic].shortLabel;
   if (q.format === 'part6_cloze') return `Part 6 · Đoạn ngắn · ${topicLabel}`;
+  if (q.format === 'part7_mini') return `Part 7 · Đọc hiểu ngắn · ${topicLabel}`;
   if (q.format === 'mini_listening') return `Mini-Listening · Part 2 · ${topicLabel}`;
   return `Part 5 · ${topicLabel}`;
+}
+
+function buildPassagesFromBankQuestions(selected: readonly TaggedBankQuestion[]): ExamPassage[] {
+  const seen = new Map<string, ExamPassage>();
+  let idx = 1;
+  for (const q of selected) {
+    if (!q.passageId || !q.passageParagraphs?.length || seen.has(q.passageId)) continue;
+    seen.set(q.passageId, {
+      id: q.passageId,
+      label: `Đoạn ${idx} · Part 7`,
+      title: q.passageTitle || `Workplace Passage ${idx}`,
+      subtitle: q.passageSubtitle,
+      paragraphs: [
+        {
+          id: `${q.passageId}-p1`,
+          heading: q.passageTitle,
+          sentences: q.passageParagraphs.map((text, sIdx) => ({
+            anchorId: `${q.passageId}-s${sIdx + 1}`,
+            text,
+          })),
+        },
+      ],
+    });
+    idx += 1;
+  }
+  return Array.from(seen.values());
 }
 
 const OPTION_LABELS_4 = ['A', 'B', 'C', 'D'] as const;
@@ -1773,9 +1815,12 @@ function buildExamQuestionFromBank(
     id: `${paperId}__${q.id}`,
     number: idx + 1,
     partLabel: buildPartLabelForBankQuestion(q),
+    ...(q.passageId ? { passageId: q.passageId } : {}),
     type: 'mcq',
     prompt: isMiniListening ? MINI_LISTENING_PART2_HIDDEN_PROMPT : q.prompt,
     ...(audioScript ? { audioScript } : {}),
+    ...(q.audioUrl ? { audioUrl: q.audioUrl } : {}),
+    ...(q.evidenceQuote ? { evidenceQuote: q.evidenceQuote } : {}),
     options: shuffledOptions,
     correctAnswer,
     hasAnswerKey: true,
@@ -1923,11 +1968,17 @@ export function assembleMistakeDrillPaper(
     };
   });
 
-  const fourOptSlotPlan = buildBalancedCorrectSlotPlan(chosen.length, 4, seed + 101);
-  const threeOptSlotPlan = buildBalancedCorrectSlotPlan(chosen.length, 3, seed + 211);
+  const passages = buildPassagesFromBankQuestions(chosen);
+  const orderedChosen = [
+    ...chosen.filter((q) => !q.passageId),
+    ...passages.flatMap((p) => chosen.filter((q) => q.passageId === p.id)),
+  ];
+
+  const fourOptSlotPlan = buildBalancedCorrectSlotPlan(orderedChosen.length, 4, seed + 101);
+  const threeOptSlotPlan = buildBalancedCorrectSlotPlan(orderedChosen.length, 3, seed + 211);
   let fourIdx = 0;
   let threeIdx = 0;
-  const questions: ExamQuestion[] = chosen.map((q, idx) => {
+  const questions: ExamQuestion[] = orderedChosen.map((q, idx) => {
     const targetCorrectSlot =
       q.format === 'mini_listening'
         ? threeOptSlotPlan[threeIdx++]
@@ -1955,7 +2006,7 @@ export function assembleMistakeDrillPaper(
     durationMin: Math.max(8, Math.round(chosen.length * 0.85)),
     levelLabel: 'Cá nhân hóa theo Sổ lỗi',
     description: directLabel,
-    passages: [],
+    passages,
     questions,
     vocabHighlights: Array.from(vocabMap.values()),
     topicTags: Array.from(new Set(chosen.map((q) => VOCAB_TOPIC_MAP[q.topic].shortLabel))),
@@ -1994,19 +2045,24 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
       : `Chủ đề: ${topicLabels.join(', ')} · Cấu trúc: ${grammarLabels.join(', ')}`;
 
   const paperSeed = config.seed ?? 20270130;
+  const passages = buildPassagesFromBankQuestions(preview.selectedQuestions);
+  const orderedSelected = [
+    ...preview.selectedQuestions.filter((q) => !q.passageId),
+    ...passages.flatMap((p) => preview.selectedQuestions.filter((q) => q.passageId === p.id)),
+  ];
   const fourOptSlotPlan = buildBalancedCorrectSlotPlan(
-    preview.selectedQuestions.length,
+    orderedSelected.length,
     4,
     paperSeed + 101
   );
   const threeOptSlotPlan = buildBalancedCorrectSlotPlan(
-    preview.selectedQuestions.length,
+    orderedSelected.length,
     3,
     paperSeed + 211
   );
   let fourIdx = 0;
   let threeIdx = 0;
-  const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) => {
+  const questions: ExamQuestion[] = orderedSelected.map((q, idx) => {
     const targetCorrectSlot =
       q.format === 'mini_listening'
         ? threeOptSlotPlan[threeIdx++]
@@ -2037,7 +2093,7 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
         ? 'Trộn nhiều mức (450–990)'
         : `Level ${config.levelFilter}`,
     description: subtitle,
-    passages: [],
+    passages,
     questions,
     vocabHighlights: preview.vocabHighlights,
     topicTags: topicLabels,

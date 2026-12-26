@@ -15,7 +15,7 @@ export type GrammarPatternId =
   | 'relative_clauses'
   | 'conditionals_passive';
 
-export type CustomQuestionFormat = 'part5' | 'part6_cloze' | 'mini_listening';
+export type CustomQuestionFormat = 'part5' | 'part6_cloze' | 'part7_mini' | 'mini_listening';
 
 export interface TaggedBankQuestion {
   id: string;
@@ -25,6 +25,12 @@ export interface TaggedBankQuestion {
   format?: CustomQuestionFormat;
   prompt: string;
   audioScript?: string;
+  audioUrl?: string;
+  passageId?: string;
+  passageTitle?: string;
+  passageSubtitle?: string;
+  passageParagraphs?: string[];
+  evidenceQuote?: string;
   options: Array<{ id: 'A' | 'B' | 'C' | 'D'; label: 'A' | 'B' | 'C' | 'D'; text: string }>;
   correctAnswer: 'A' | 'B' | 'C' | 'D';
   trapNoteVi: string;

@@ -10,9 +10,11 @@ import {
   CheckCircle2,
   GraduationCap,
   Layers,
+  RotateCcw,
   Timer,
   Volume2,
   X,
+  Zap,
 } from 'lucide-react';
 import { resolveExamWarmupBundle } from '@/lib/exam-warmup-data';
 import { getWarmupVocabReadiness } from '@/lib/vocab-deck-catalog';
@@ -20,6 +22,36 @@ import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamPaper, ExamVocabItem } from '@/types/exam';
+
+interface WarmupQuizItem {
+  vocab: ExamVocabItem;
+  options: string[];
+  correctIndex: number;
+}
+
+function buildWarmupMiniQuiz(items: ExamVocabItem[], roundSeed: number): WarmupQuizItem[] {
+  if (items.length < 2) return [];
+  const count = Math.min(5, items.length);
+  const rotated = items.map((_, i) => items[(i + roundSeed * 3) % items.length]);
+  const chosen = rotated.slice(0, count);
+  return chosen.map((vocab, idx) => {
+    const distractors = items
+      .filter((other) => other.word.toLowerCase() !== vocab.word.toLowerCase())
+      .sort((a, b) => {
+        const ha = ((a.word.charCodeAt(0) + idx * 7 + roundSeed * 13) % 29) - 14;
+        const hb = ((b.word.charCodeAt(0) + idx * 7 + roundSeed * 13) % 29) - 14;
+        return ha - hb;
+      })
+      .slice(0, 3)
+      .map((d) => d.meaning);
+    const allOpts = [vocab.meaning, ...distractors];
+    const targetIdx = (idx + roundSeed) % allOpts.length;
+    const tmp = allOpts[0];
+    allOpts[0] = allOpts[targetIdx];
+    allOpts[targetIdx] = tmp;
+    return { vocab, options: allOpts, correctIndex: targetIdx };
+  });
+}
 
 interface ExamWarmupModalProps {
   exam: ExamPaper;
@@ -29,9 +61,15 @@ interface ExamWarmupModalProps {
 }
 
 export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalProps) {
-  const [tab, setTab] = useState<'vocab' | 'structures'>('vocab');
+  const [tab, setTab] = useState<'vocab' | 'structures' | 'quiz'>('vocab');
   const [savedWordsMap, setSavedWordsMap] = useState<Record<string, boolean>>({});
   const [savedAll, setSavedAll] = useState(false);
+  const [quizRound, setQuizRound] = useState(0);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizPicked, setQuizPicked] = useState<number | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizSecondsLeft, setQuizSecondsLeft] = useState(60);
+  const [quizFinished, setQuizFinished] = useState(false);
 
   const words = useWordNestStore((s) => s.words);
   const addWord = useWordNestStore((s) => s.addWord);
@@ -51,6 +89,53 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
   }, [onClose]);
 
   const bundle = useMemo(() => resolveExamWarmupBundle(exam), [exam]);
+
+  const quizItems = useMemo(
+    () => buildWarmupMiniQuiz(bundle.vocabHighlights, quizRound),
+    [bundle.vocabHighlights, quizRound]
+  );
+
+  useEffect(() => {
+    if (tab !== 'quiz' || quizFinished || quizItems.length === 0) return;
+    const timer = window.setInterval(() => {
+      setQuizSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setQuizFinished(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [tab, quizFinished, quizItems.length]);
+
+  const startFreshQuiz = (nextRound?: number) => {
+    if (typeof nextRound === 'number') setQuizRound(nextRound);
+    setQuizIndex(0);
+    setQuizPicked(null);
+    setQuizScore(0);
+    setQuizSecondsLeft(60);
+    setQuizFinished(false);
+  };
+
+  const handleAnswerQuiz = (optIdx: number) => {
+    if (quizPicked !== null || quizFinished) return;
+    const active = quizItems[quizIndex];
+    if (!active) return;
+    setQuizPicked(optIdx);
+    if (optIdx === active.correctIndex) {
+      setQuizScore((s) => s + 1);
+    }
+  };
+
+  const handleNextQuizQuestion = () => {
+    if (quizIndex + 1 >= quizItems.length) {
+      setQuizFinished(true);
+    } else {
+      setQuizIndex((i) => i + 1);
+      setQuizPicked(null);
+    }
+  };
 
   const readiness = useMemo(
     () => getWarmupVocabReadiness(bundle.vocabHighlights, words),
@@ -220,6 +305,26 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               <Layers className="w-3.5 h-3.5" />
               Dạng câu &amp; Bẫy ({bundle.preExamStructures.length})
             </button>
+            {quizItems.length >= 2 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'quiz'}
+                data-testid="warmup-mini-quiz-tab"
+                onClick={() => {
+                  setTab('quiz');
+                  if (quizFinished) startFreshQuiz(quizRound + 1);
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+                style={{
+                  backgroundColor: tab === 'quiz' ? 'var(--card)' : 'transparent',
+                  color: tab === 'quiz' ? 'var(--accent-text)' : 'var(--text3)',
+                }}
+              >
+                <Zap className="w-3.5 h-3.5" />
+                Mini-Quiz 60s ({quizItems.length})
+              </button>
+            )}
           </div>
 
           {tab === 'vocab' && bundle.vocabHighlights.length > 0 && (
@@ -322,6 +427,18 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                             >
                               {item.type}
                             </span>
+                            {item.appearsInQuestions && item.appearsInQuestions.length > 0 && (
+                              <span
+                                data-testid={`warmup-word-questions-${key.replace(/\s+/g, '-')}`}
+                                className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                style={{
+                                  backgroundColor: 'var(--accent-soft)',
+                                  color: 'var(--accent-text)',
+                                }}
+                              >
+                                Câu {item.appearsInQuestions.slice(0, 2).join(', ')}
+                              </span>
+                            )}
                           </div>
                           {item.phonetic && (
                             <span className="text-[11px] font-mono block" style={{ color: 'var(--text3)' }}>
@@ -365,11 +482,12 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                         </span>
                       ) : isInBook ? (
                         <span
+                          data-testid={`warmup-in-book-badge-${key.replace(/\s+/g, '-')}`}
                           className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border inline-flex items-center gap-1"
                           style={{
-                            backgroundColor: 'var(--accent-soft)',
-                            borderColor: 'var(--border2)',
-                            color: 'var(--accent-text)',
+                            backgroundColor: 'rgba(22,163,74,0.12)',
+                            borderColor: 'rgba(22,163,74,0.35)',
+                            color: '#15803D',
                           }}
                         >
                           <Check className="w-3 h-3" />
@@ -395,6 +513,205 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                 );
               })}
               </div>
+            </div>
+          ) : tab === 'quiz' ? (
+            <div data-testid="warmup-mini-quiz-panel" className="space-y-4">
+              {quizItems.length === 0 ? (
+                <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                  Đề thi này chưa đủ từ vựng để tạo Mini-Quiz.
+                </p>
+              ) : quizFinished ? (
+                <div
+                  data-testid="warmup-mini-quiz-summary"
+                  className="rounded-2xl border p-5 text-center space-y-3"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div
+                    className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
+                    style={{
+                      backgroundColor:
+                        quizScore >= Math.ceil(quizItems.length * 0.6)
+                          ? 'rgba(22,163,74,0.14)'
+                          : 'rgba(245,158,11,0.14)',
+                      color:
+                        quizScore >= Math.ceil(quizItems.length * 0.6) ? '#15803D' : '#B45309',
+                    }}
+                  >
+                    <Zap className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>
+                      Hoàn thành Khởi động Active Recall: {quizScore}/{quizItems.length} câu đúng!
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                      {quizScore === quizItems.length
+                        ? 'Xuất sắc! Bạn đã nắm gọn các từ khóa bẫy trước khi vào phòng thi.'
+                        : 'Cực tốt! Những từ vừa gặp sẽ xuất hiện trực tiếp trong chính bộ đề này.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="warmup-quiz-retry-btn"
+                      onClick={() => startFreshQuiz(quizRound + 1)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Luyện thêm 5 từ khác
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                (() => {
+                  const activeQ = quizItems[quizIndex];
+                  const isAnswered = quizPicked !== null;
+                  const isRight = quizPicked === activeQ.correctIndex;
+                  return (
+                    <div
+                      className="rounded-2xl border p-4 space-y-3.5"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold" style={{ color: 'var(--accent-text)' }}>
+                          Câu {quizIndex + 1}/{quizItems.length} · Khởi động nhớ chủ động
+                        </span>
+                        <span
+                          data-testid="warmup-quiz-timer"
+                          className="inline-flex items-center gap-1 font-mono font-bold px-2.5 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              quizSecondsLeft <= 15
+                                ? 'rgba(220,38,38,0.12)'
+                                : 'var(--accent-soft)',
+                            color: quizSecondsLeft <= 15 ? '#B91C1C' : 'var(--accent-text)',
+                          }}
+                        >
+                          <Timer className="w-3 h-3" />
+                          {quizSecondsLeft}s
+                        </span>
+                      </div>
+
+                      <div
+                        className="rounded-xl border p-3.5 flex items-center justify-between gap-3"
+                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-lg font-bold" style={{ color: 'var(--text)' }}>
+                              {activeQ.vocab.word}
+                            </span>
+                            <span
+                              className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded"
+                              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
+                            >
+                              {activeQ.vocab.type}
+                            </span>
+                            {activeQ.vocab.appearsInQuestions &&
+                              activeQ.vocab.appearsInQuestions.length > 0 && (
+                                <span
+                                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                  style={{
+                                    backgroundColor: 'var(--accent-soft)',
+                                    color: 'var(--accent-text)',
+                                  }}
+                                >
+                                  Xuất hiện ở Câu {activeQ.vocab.appearsInQuestions.slice(0, 2).join(', ')}
+                                </span>
+                              )}
+                          </div>
+                          {activeQ.vocab.phonetic && (
+                            <p className="text-xs font-mono" style={{ color: 'var(--text3)' }}>
+                              {activeQ.vocab.phonetic}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(activeQ.vocab.word, 0.95)}
+                          aria-label={`Nghe phát âm ${activeQ.vocab.word}`}
+                          className="w-9 h-9 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer hover:opacity-80"
+                          style={{
+                            borderColor: 'var(--border)',
+                            backgroundColor: 'var(--bg)',
+                            color: 'var(--accent-text)',
+                          }}
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2">
+                        {activeQ.options.map((opt, idx) => {
+                          const isThisCorrect = idx === activeQ.correctIndex;
+                          const isThisPicked = idx === quizPicked;
+                          let bg = 'var(--card)';
+                          let border = 'var(--border)';
+                          let textColor = 'var(--text)';
+                          if (isAnswered) {
+                            if (isThisCorrect) {
+                              bg = 'rgba(22,163,74,0.12)';
+                              border = 'rgba(22,163,74,0.45)';
+                              textColor = '#15803D';
+                            } else if (isThisPicked) {
+                              bg = 'rgba(220,38,38,0.1)';
+                              border = 'rgba(220,38,38,0.4)';
+                              textColor = '#B91C1C';
+                            }
+                          }
+                          return (
+                            <button
+                              key={`${activeQ.vocab.word}-opt-${idx}`}
+                              type="button"
+                              data-testid={`warmup-quiz-opt-${idx}`}
+                              disabled={isAnswered}
+                              onClick={() => handleAnswerQuiz(idx)}
+                              className="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer disabled:cursor-default"
+                              style={{ backgroundColor: bg, borderColor: border, color: textColor }}
+                            >
+                              <span className="font-bold mr-2">
+                                {String.fromCharCode(65 + idx)}.
+                              </span>
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {isAnswered && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="text-xs space-y-0.5 flex-1 min-w-[200px]">
+                            <p
+                              className="font-bold"
+                              style={{ color: isRight ? '#15803D' : '#B91C1C' }}
+                            >
+                              {isRight ? '✓ Chính xác!' : '✗ Chưa đúng — xem câu ví dụ:'}
+                            </p>
+                            {activeQ.vocab.example && (
+                              <p className="italic text-[11px]" style={{ color: 'var(--text2)' }}>
+                                “{activeQ.vocab.example}”
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="warmup-quiz-next-btn"
+                            onClick={handleNextQuizQuestion}
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            {quizIndex + 1 >= quizItems.length ? 'Xem tổng kết →' : 'Câu tiếp theo →'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()
+              )}
             </div>
           ) : (
             <div className="space-y-3">

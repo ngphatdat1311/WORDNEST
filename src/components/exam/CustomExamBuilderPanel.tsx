@@ -177,7 +177,10 @@ export function CustomExamBuilderPanel({
     const cleared = clearSeenBankHistory();
     setSeenHistory(cleared);
     setSeed((s) => s + 97);
-    showToast('Đã làm mới danh sách câu đã luyện — toàn bộ 300 câu sẵn sàng trở lại!', 'default');
+    showToast(
+      `Đã làm mới danh sách câu đã luyện — toàn bộ ${CUSTOM_QUESTION_BANK.length} câu sẵn sàng trở lại!`,
+      'default'
+    );
   };
 
   return (
@@ -601,7 +604,7 @@ export function CustomExamBuilderPanel({
             </div>
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
               {builderMode === 'random'
-                ? 'Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho 300 câu chuẩn WordNest.'
+                ? `Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho ${CUSTOM_QUESTION_BANK.length} câu chuẩn WordNest.`
                 : `Khớp đúng tiêu chí: ${preview.exactMatchCount} câu` +
                   (preview.partialMatchCount > 0
                     ? ` · Ghép mở rộng liên quan: ${preview.partialMatchCount} câu để đủ ${preview.totalSelected} câu.`
