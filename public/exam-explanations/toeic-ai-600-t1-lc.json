@@ -1,0 +1,606 @@
+{
+  "examId": "toeic-ai-600-t1-lc",
+  "count": 100,
+  "questions": {
+    "1": {
+      "answer": "C",
+      "explanationVi": "Đáp án C đúng (\"Cô ấy đang chỉ vào biểu đồ trên bảng\") mô tả chính xác tư thế và hành động của nhân vật trong tranh 1.",
+      "evidenceQuote": "She is pointing at a chart on a board.",
+      "trapNoteVi": "Tránh bẫy A (erasing = xóa bảng) vì cô cầm bút dạ để chỉ/trình bày chứ không lau bảng."
+    },
+    "2": {
+      "answer": "A",
+      "explanationVi": "Đáp án A đúng (\"Một công nhân đang xếp các thùng hàng lên xe đẩy tay\") khớp đúng khung cảnh kho hàng trong tranh 2.",
+      "evidenceQuote": "A worker is loading boxes onto a hand truck.",
+      "trapNoteVi": "Nhớ cụm từ Part 1 rất hay thi: \"hand truck\" / \"dolly\" (xe đẩy hàng 2 bánh) khác với \"forklift\" (xe nâng máy ở C)."
+    },
+    "3": {
+      "answer": "D",
+      "explanationVi": "Đáp án D đúng (\"Họ đang xem kỹ một bản vẽ trải ra trên bàn\") miêu tả chuẩn hành động của hai kiến trúc sư trong tranh 3.",
+      "evidenceQuote": "They are examining a plan spread out on a table.",
+      "trapNoteVi": "Chú ý động từ B1+ \"examine\" (xem xét kỹ) và cụm phân từ \"spread out\" (được trải rộng ra)."
+    },
+    "4": {
+      "answer": "B",
+      "explanationVi": "Đáp án B đúng (\"Một nhân viên pha chế đang rót sữa vào tách\") khớp hoàn toàn động tác tay trong tranh 4.",
+      "evidenceQuote": "A barista is pouring milk into a cup.",
+      "trapNoteVi": "Nghe kỹ động từ \"pouring\" (đang rót) và tránh bị đánh lừa bởi các từ vựng cùng chủ đề quán cà phê ở A, C, D."
+    },
+    "5": {
+      "answer": "A",
+      "explanationVi": "Đáp án A đúng (\"Hành khách đang bước lên xe buýt thành phố\") mô tả đúng cảnh trạm xe buýt trong tranh 5.",
+      "evidenceQuote": "Passengers are boarding a city bus.",
+      "trapNoteVi": "Nhớ động từ \"board\" (= get on: lên xe buýt/tàu/máy bay) cực phổ biến ở trình độ TOEIC 600+."
+    },
+    "6": {
+      "answer": "D",
+      "explanationVi": "Đáp án D đúng (\"Bàn ghế đã được sắp xếp sẵn trên sân ngoài trời\") dùng bị động hiện tại hoàn thành tả trạng thái khung cảnh không có người.",
+      "evidenceQuote": "Tables and chairs have been arranged on a patio.",
+      "trapNoteVi": "Bẫy kinh điển Part 1 tranh KHÔNG người: loại ngay A (Customers are...) và B, C có \"are being + V3\" (đang bị ai đó làm)!"
+    },
+    "7": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Where\" (Hội nghị kinh doanh khu vực tổ chức ở đâu?) → B chỉ đúng địa điểm: \"Tại Trung tâm Hội nghị Harbor.\"",
+      "evidenceQuote": "Where will the regional sales summit be held? — At the Harbor Convention Center.",
+      "trapNoteVi": "Loại A (số lượng người) và C (bắt đầu bằng \"Yes\" + bẫy lặp từ \"sales\")."
+    },
+    "8": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Who\" (Ai phụ trách cập nhật cơ sở dữ liệu khách hàng?) → A nêu đúng người phụ trách: \"Daniel bên phòng vận hành lo việc đó.\"",
+      "evidenceQuote": "Who is responsible for updating the client database? — Daniel in the operations team handles that.",
+      "trapNoteVi": "Bẫy lặp từ: C lặp \"updated\" nhưng không trả lời cho câu hỏi \"Who\"."
+    },
+    "9": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"When\" (Khi nào bảo hành máy in hết hạn?) → C trả lời gián tiếp chuẩn 600+: \"Để tôi kiểm tra lại hóa đơn mua hàng.\"",
+      "evidenceQuote": "When does the warranty ... expire? — Let me check the purchase receipt.",
+      "trapNoteVi": "Ở mức 600–700, câu hỏi When rất hay trả lời gián tiếp kiểu \"Let me check...\" thay vì đọc thẳng ngày tháng!"
+    },
+    "10": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi Yes/No (\"Bạn đã nộp đơn hoàn công tác phí chưa?\") → B trả lời gián tiếp tự nhiên (chưa nộp): \"Tôi đang chờ hóa đơn khách sạn trước đã.\"",
+      "evidenceQuote": "Did you already submit the travel reimbursement form? — I am waiting for my hotel invoice first.",
+      "trapNoteVi": "Bẫy lặp từ: C lặp chữ \"form\" nhưng lạc nghĩa (chỉ vị trí tờ đơn trên kệ thay vì trả lời đã nộp chưa)."
+    },
+    "11": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Why\" (Tại sao buổi ra mắt sản phẩm bị hoãn 2 tuần?) → A nêu rõ nguyên nhân: \"Một nhà cung cấp bị trễ tiến độ.\"",
+      "evidenceQuote": "Why was the product launch delayed? — One of the suppliers fell behind schedule.",
+      "trapNoteVi": "Bẫy lặp từ: B lặp nguyên cụm \"Two weeks\" nhưng không hề giải thích lý do \"Why\"."
+    },
+    "12": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi lựa chọn \"Tuesday or Wednesday?\" → C chọn rõ 1 phương án kèm lý do: \"Thứ Tư thuận tiện hơn cho nhóm thiết kế.\"",
+      "evidenceQuote": "Tuesday or Wednesday? — Wednesday works better for the design team.",
+      "trapNoteVi": "Câu hỏi lựa chọn \"A or B\" không bao giờ trả lời Yes/No (loại thẳng A)."
+    },
+    "13": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi tần suất \"How often\" (Xe tải giao hàng xuất bến bao lâu một lần?) → A nêu đúng tần suất hằng ngày: \"Mỗi sáng 6 giờ và thêm chuyến lúc trưa.\"",
+      "evidenceQuote": "How often do the delivery trucks depart? — Every morning at six and again at noon.",
+      "trapNoteVi": "Phân biệt \"How often\" (tần suất: every morning/twice a week) với \"Where\" (B) và \"What\" (C)."
+    },
+    "14": {
+      "answer": "B",
+      "explanationVi": "Câu nhờ vả \"Could you review...?\" (Bạn xem giúp bản hợp đồng nháp trước 4 giờ được không?) → B đồng ý ngay: \"Được chứ, gửi qua hộp thư cho tôi đi.\"",
+      "evidenceQuote": "Could you review the draft contract? — Sure, send it over to my inbox.",
+      "trapNoteVi": "Bẫy từ đa nghĩa: A dùng \"reviews\" (đánh giá quán ăn) khác với \"review a contract\" (rà soát hợp đồng); C bẫy lặp số \"four\"."
+    },
+    "15": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi phủ định xác nhận (\"Cuộc họp ngân sách quý sắp bắt đầu trong 10 phút nữa phải không?\") → C đính chính: \"Thực ra cô Cho đã dời sang 2 giờ 30 rồi.\"",
+      "evidenceQuote": "Isn’t the quarterly budget meeting starting in ten minutes? — Actually, Ms. Cho pushed it back to two-thirty.",
+      "trapNoteVi": "Cụm động từ TOEIC 600+: \"push back\" = dời lịch muộn hơn (postpone/reschedule)."
+    },
+    "16": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi phương tiện \"How did you get to...?\" (Bạn tới chỗ khách hàng nhanh thế bằng cách nào?) → A nêu phương tiện: \"Tôi đi tàu điện tốc hành.\"",
+      "evidenceQuote": "How did you get to the client site so quickly? — I took the express commuter rail.",
+      "trapNoteVi": "Bẫy đồng âm kinh điển: \"site\" (địa điểm) trong câu hỏi bị nhầm với \"Web site\" ở C!"
+    },
+    "17": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật nêu sự cố (\"Điều hòa ở Studio B hôm nay kêu ồn bất thường\") → B phản hồi xử lý vấn đề hợp lý: \"Tôi sẽ báo bộ phận bảo trì tòa nhà ngay.\"",
+      "evidenceQuote": "The air conditioning ... seems unusually loud. — I’ll notify building maintenance right away.",
+      "trapNoteVi": "Với câu trần thuật nêu lỗi/vấn đề, luôn chọn câu đề xuất hành động khắc phục (\"I’ll notify / call / check...\")."
+    },
+    "18": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi số lượng \"How many\" (Cần đặt thêm bao nhiêu dây đeo thẻ?) → C trả lời đúng số lượng kèm cụm quen thuộc: \"Ít nhất 50 cái, phòng khi cần.\"",
+      "evidenceQuote": "How many extra badge lanyards should we order? — At least fifty, just in case.",
+      "trapNoteVi": "Loại A (mốc thời gian — When) và B (nhận xét giá cả chung chung)."
+    },
+    "19": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi gián tiếp \"Do you know whether...?\" (Bạn có biết chi nhánh trung tâm có mở cửa thứ Bảy không?) → B trả lời đúng trọng tâm giờ mở: \"Chỉ mở tới 1 giờ chiều thôi.\"",
+      "evidenceQuote": "stays open on Saturdays? — Only until one o’clock in the afternoon.",
+      "trapNoteVi": "Bẫy lặp từ kép: A lặp \"open\" (mở cửa phòng), C lặp \"downtown\"."
+    },
+    "20": {
+      "answer": "A",
+      "explanationVi": "Câu đề xuất \"Why don’t we...?\" (Sao mình không mời các thực tập sinh dự buổi góp ý thiết kế?) → A tán thành rất tự nhiên: \"Đó sẽ là trải nghiệm tuyệt vời cho họ.\"",
+      "evidenceQuote": "Why don’t we invite the interns...? — That would be great experience for them.",
+      "trapNoteVi": "Nhớ phân biệt: \"Why don’t we + V\" là lời GỢI Ý (trả lời đồng ý/từ chối), KHÔNG phải câu hỏi nguyên nhân \"Why\"!"
+    },
+    "21": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi lựa chọn \"Which courier service\" (Dùng hãng chuyển phát nào?) → C nêu tên hãng: \"RapidAir Express, vì họ có theo dõi đơn.\"",
+      "evidenceQuote": "Which courier service did we use? — RapidAir Express, because they offered tracking.",
+      "trapNoteVi": "Loại A (tình trạng hàng) và B (cách đóng gói)."
+    },
+    "22": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi Yes/No (\"Laptop mới cho nhóm marketing đã về chưa?\") → B cập nhật tình hình thực tế: \"Một nửa số máy đã được giao sáng nay rồi.\"",
+      "evidenceQuote": "Have the new laptops ... arrived yet? — Half of them were delivered this morning.",
+      "trapNoteVi": "Bẫy lặp từ: A lặp \"marketing\", C lặp \"laptop\" nhưng sai hoàn toàn ngữ cảnh giao hàng."
+    },
+    "23": {
+      "answer": "A",
+      "explanationVi": "Câu đề nghị giúp đỡ \"Would you like me to...?\" (Bạn có muốn tôi in thêm bản tóm tắt tài chính không?) → A từ chối lịch sự kèm lý do: \"Không cần đâu, ai cũng có bản mềm rồi.\"",
+      "evidenceQuote": "Would you like me to print extra copies? — No thanks, everyone has the digital file.",
+      "trapNoteVi": "Cách từ chối lịch sự \"No thanks, + lý do\" là dạng đáp án chuẩn nhất ở Part 2 mức 600+."
+    },
+    "24": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"Where\" (Tôi cất xe đạp ở đâu khi ở văn phòng?) → C chỉ đúng chỗ để xe: \"Có giá để xe có mái che cạnh lối vào phía Nam.\"",
+      "evidenceQuote": "Where can I store my bicycle? — There’s a covered rack beside the south entrance.",
+      "trapNoteVi": "Bẫy từ đa nghĩa cực hay: \"store\" (động từ = cất giữ) bị đánh lạc hướng bởi \"store\" (danh từ = cửa hàng ở A)!"
+    },
+    "25": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi đuôi xác nhận (\"Bạn đã đặt phòng họp có thiết bị video phải không?\") → B xác nhận: \"Đúng rồi, Phòng 405 có đủ bộ thiết bị.\"",
+      "evidenceQuote": "booked the conference room with video equipment, didn’t you? — Yes, Room 405 has the full setup.",
+      "trapNoteVi": "Loại A (nhắc tới \"documentary\" bẫy liên tưởng với \"video\") và C (số người mỗi bàn)."
+    },
+    "26": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"What\" ở quá khứ (\"Thanh tra nói gì về lối thoát hiểm mới?\") → A nêu kết quả kiểm tra: \"Chúng đã đạt mọi tiêu chuẩn an toàn.\"",
+      "evidenceQuote": "What did the inspector say about the new fire exits? — They passed every safety requirement.",
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"exit\" (lối thoát hiểm) khác với \"exit after the bridge\" (lối ra cầu cao tốc ở B); C sai thì (tương lai)."
+    },
+    "27": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"When\" (Khi nào sổ tay đào tạo bản sửa đổi sẵn sàng phát?) → C trả lời gián tiếp kiểu trạng thái tiến độ: \"Chúng tôi chỉ còn chờ khâu soát lỗi cuối thôi.\"",
+      "evidenceQuote": "When will the revised training manual be ready? — We’re just waiting on final proofreading.",
+      "trapNoteVi": "Tránh bẫy lặp từ \"Training\" ở A — ở trình độ 600–700, đáp án When rất thường diễn đạt bằng bước công việc còn lại."
+    },
+    "28": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật báo lỗi kỹ thuật (\"Tôi gặp trục trặc khi kết nối mạng văn phòng bằng máy tính bảng\") → B đưa ra cách khắc phục: \"Thử khởi động lại rồi đăng nhập lại xem.\"",
+      "evidenceQuote": "trouble connecting to the office network — Try restarting it and logging in again.",
+      "trapNoteVi": "Bẫy từ đa nghĩa: \"office network\" (mạng Wi-Fi/mạng nội bộ) vs. \"Networking events\" (sự kiện giao lưu kết nối ở A)!"
+    },
+    "29": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi lựa chọn \"airport hotel or closer to downtown?\" → A chọn phương án downtown kèm lý do thuyết phục.",
+      "evidenceQuote": "airport hotel or closer to downtown? — Downtown makes it easier to walk to client offices.",
+      "trapNoteVi": "Loại ngay B vì câu hỏi lựa chọn \"...or...\" không trả lời \"Yes\"."
+    },
+    "30": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"How much\" (Gói thuê bao tháng phần mềm kế toán bao nhiêu tiền?) → C trả lời gián tiếp cực hay: \"Còn tùy vào số lượng tài khoản người dùng mình cần.\"",
+      "evidenceQuote": "How much is the monthly subscription? — It depends on how many user seats we need.",
+      "trapNoteVi": "Mẫu câu gián tiếp siêu hay gặp ở TOEIC 600+: \"It depends on...\" (Còn tùy vào...) dùng được cho How much / When / How long!"
+    },
+    "31": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Who\" (Ai để các mẫu vải này ở quầy lễ tân?) → B chỉ rõ người mang tới: \"Một đại diện của TextilePro vừa ghé đưa.\"",
+      "evidenceQuote": "Who left these sample fabric swatches? — A representative from TextilePro dropped them off.",
+      "trapNoteVi": "Cụm động từ TOEIC quen thuộc: \"drop off\" (ghé gửi/để lại hàng); loại A vì nhầm \"reception counter\" (quầy lễ tân) với \"reception\" (tiệc chiêu đãi)."
+    },
+    "32": {
+      "answer": "B",
+      "explanationVi": "Cô Dawson tới quầy trả phòng để báo có khoản thu nhầm trên hóa đơn khách sạn (\"a mistake on my bill\").",
+      "evidenceQuote": "I noticed a mistake on my bill... a thirty-five-dollar charge for airport shuttle service",
+      "trapNoteVi": "Đừng chọn C (đặt xe đưa đón) — cô ấy nhắc tới shuttle là để báo mình KHÔNG dùng dịch vụ đó!"
+    },
+    "33": {
+      "answer": "D",
+      "explanationVi": "Cô nói rõ thực tế cô đã đi taxi từ sân bay chứ không đi xe trung chuyển của khách sạn.",
+      "evidenceQuote": "I actually took a taxi from the airport.",
+      "trapNoteVi": "Từ khóa đính chính \"but I actually...\" luôn chỉ sự thật đối lập với thông tin sai trên hóa đơn."
+    },
+    "34": {
+      "answer": "A",
+      "explanationVi": "Nhân viên lễ tân nói sẽ xóa ngay khoản phí 35 đô và in lại hóa đơn mới cho báo cáo công tác phí của cô.",
+      "evidenceQuote": "I’ll remove that charge immediately and print a corrected receipt",
+      "trapNoteVi": "Paraphrase chuẩn: \"remove that charge\" = \"delete the fee\", \"corrected\" = \"revised\"."
+    },
+    "35": {
+      "answer": "C",
+      "explanationVi": "Hai người đang trao đổi về màn hình thanh toán mới trên ứng dụng mua sắm di động (\"mobile shopping app\").",
+      "evidenceQuote": "tested the updated checkout screen on our mobile shopping app",
+      "trapNoteVi": "Nghe ngay câu mở đầu để bắt chính xác sản phẩm công nghệ đang được kiểm thử."
+    },
+    "36": {
+      "answer": "B",
+      "explanationVi": "Maya phát hiện lỗi nhỏ: khi nhập mã khuyến mãi, tổng tiền giảm giá không tự cập nhật mà phải chạm màn hình hai lần.",
+      "evidenceQuote": "When shoppers apply a promo code, the discount total doesn’t refresh until they tap the screen twice.",
+      "trapNoteVi": "Paraphrase: \"doesn’t refresh until...\" = \"do not update immediately\"."
+    },
+    "37": {
+      "answer": "D",
+      "explanationVi": "Cô nói sẽ nhờ Kevin vá lỗi đó trước khi tung bản cập nhật vào sáng mai (\"before we launch tomorrow morning\").",
+      "evidenceQuote": "patch that bug before we launch tomorrow morning.",
+      "trapNoteVi": "Bẫy mốc giờ: \"tonight\" là dự định ban đầu của người đàn ông, còn quyết định cuối cùng đã lùi sang \"tomorrow morning\"!"
+    },
+    "38": {
+      "answer": "A",
+      "explanationVi": "Công ty đặt 12 chiếc ghế công thái học nhưng hôm qua mới nhận 10 chiếc (thiếu 2 chiếc).",
+      "evidenceQuote": "We ordered twelve ergonomic desk chairs ... and only ten arrived yesterday.",
+      "trapNoteVi": "Tính nhẩm nhanh 12 - 10 = thiếu 2 chiếc → \"Part of his furniture order is missing\"."
+    },
+    "39": {
+      "answer": "C",
+      "explanationVi": "Do kích thước thùng hàng lớn, 2 chiếc ghế còn lại được xếp sang một xe giao hàng khác sẽ tới chiều nay.",
+      "evidenceQuote": "the final two chairs were placed on a separate delivery van",
+      "trapNoteVi": "Paraphrase: \"separate delivery van\" = \"a different truck\"."
+    },
+    "40": {
+      "answer": "B",
+      "explanationVi": "Người đàn ông nhờ gửi email đường link theo dõi đơn hàng để bàn bảo vệ tòa nhà biết giờ xe tới.",
+      "evidenceQuote": "Could you e-mail me the tracking link so our building security desk knows when to expect the van?",
+      "trapNoteVi": "Chú ý mẫu câu yêu cầu ở câu cuối: \"Could you e-mail me...?\"."
+    },
+    "41": {
+      "answer": "D",
+      "explanationVi": "Hai người đang bàn công tác chuẩn bị cho giải chạy thiện nguyện (\"charity fun run\") ở công viên Riverside.",
+      "evidenceQuote": "preparations going for the charity fun run in Riverside Park",
+      "trapNoteVi": "Đừng nhầm với các sự kiện công viên khác — nghe rõ cụm \"charity fun run\" + \"three hundred runners\"."
+    },
+    "42": {
+      "answer": "A",
+      "explanationVi": "Thành phố đã phê duyệt giấy phép tạm đóng đường (\"street closure permit\") vào ngày hôm qua.",
+      "evidenceQuote": "the city approved our street closure permit yesterday.",
+      "trapNoteVi": "Nhớ từ vựng B1+: \"permit\" (giấy phép) & \"street closure\" (đóng đường tạm thời cho sự kiện)."
+    },
+    "43": {
+      "answer": "C",
+      "explanationVi": "Vì còn thiếu khoảng 8 tình nguyện viên ở trạm nước số 2, cô sẽ đăng thông báo lên bảng tin cộng đồng sau bữa trưa để tuyển thêm.",
+      "evidenceQuote": "posting a reminder on our community bulletin board right after lunch to recruit a few more people.",
+      "trapNoteVi": "Paraphrase: \"recruit a few more people\" = \"find more volunteers\"."
+    },
+    "44": {
+      "answer": "B",
+      "explanationVi": "Câu chào mở đầu nêu đích danh \"Northstar Dental Clinic\" (phòng khám nha khoa) và khách hẹn lấy cao răng (\"routine cleaning\").",
+      "evidenceQuote": "Welcome to Northstar Dental Clinic... routine cleaning",
+      "trapNoteVi": "Nghe kỹ ngay 5 giây đầu — tên cơ sở luôn xuất hiện ở lời chào lễ tân."
+    },
+    "45": {
+      "answer": "A",
+      "explanationVi": "Vì đã hơn 1 năm kể từ lần khám trước, lễ tân nhờ anh điền tờ cập nhật tiền sử y tế ngắn.",
+      "evidenceQuote": "could you please fill out this short medical history update while you wait?",
+      "trapNoteVi": "Đừng nhầm với việc đưa thẻ bảo hiểm (đó là việc anh Gomez tự chủ động hỏi ở câu cuối)."
+    },
+    "46": {
+      "answer": "D",
+      "explanationVi": "Anh cho biết tháng trước mình mới đổi hãng bảo hiểm (\"switched insurance providers\") nên muốn đưa thẻ mới để quét.",
+      "evidenceQuote": "I switched insurance providers last month",
+      "trapNoteVi": "Paraphrase trực tiếp: \"switched insurance providers\" = \"changed his health insurance company\"."
+    },
+    "47": {
+      "answer": "C",
+      "explanationVi": "Nhóm 3 người đang chốt chuỗi hội thảo sức khỏe cho nhân viên (\"staff wellness workshop series\") trong tháng 10.",
+      "evidenceQuote": "finalize the staff wellness workshop series for October.",
+      "trapNoteVi": "Paraphrase chuẩn TOEIC: \"staff wellness\" = \"employee health\"."
+    },
+    "48": {
+      "answer": "B",
+      "explanationVi": "Sam kể vài nhân viên phòng kế toán xin lời khuyên cách bố trí màn hình kép để tránh mỏi cổ.",
+      "evidenceQuote": "Several employees in accounting asked for advice on setting up dual monitors without neck strain.",
+      "trapNoteVi": "Paraphrase: \"setting up dual monitors\" = \"arranging dual computer screens\"."
+    },
+    "49": {
+      "answer": "A",
+      "explanationVi": "Ở câu cuối, người đàn ông đầu tiên nói \"Meanwhile, I’ll book the large auditorium for both dates\" (còn việc gọi chuyên gia vật lý trị liệu là giao cho Elena).",
+      "evidenceQuote": "Meanwhile, I’ll book the large auditorium for both dates.",
+      "trapNoteVi": "Bẫy hội thoại 3 người: phân biệt rõ việc giao cho Elena (B) vs. việc người đàn ông tự làm (\"I’ll book...\" → A)!"
+    },
+    "50": {
+      "answer": "D",
+      "explanationVi": "Phàn nàn lặp đi lặp lại duy nhất là hàng xếp thanh toán đi chậm vào khung 8–9 giờ sáng vì chỉ mở 1 quầy thu ngân.",
+      "evidenceQuote": "the line moves slowly between eight and nine in the morning because there’s only one register open.",
+      "trapNoteVi": "Chú ý thông tin ngược: khách rất thích bánh ngọt và cà phê (loại A, B), vấn đề nằm ở tốc độ thanh toán."
+    },
+    "51": {
+      "answer": "A",
+      "explanationVi": "Từ thứ Hai, họ sẽ bố trí thêm một thu ngân thứ hai trong khung giờ cao điểm buổi sáng.",
+      "evidenceQuote": "Starting Monday, let’s schedule a second cashier during the morning rush",
+      "trapNoteVi": "Paraphrase: \"second cashier\" = \"additional cashier\", \"morning rush\" = \"peak hours\"."
+    },
+    "52": {
+      "answer": "C",
+      "explanationVi": "Liam đề xuất đặt kệ lấy hàng nhanh gần cửa để khách đặt qua ứng dụng di động lấy đồ luôn không phải xếp hàng.",
+      "evidenceQuote": "place a quick-pickup shelf near the door for mobile orders.",
+      "trapNoteVi": "Nghe trọn vế cuối cùng của đoạn hội thoại để nắm đúng mục đích của chiếc kệ."
+    },
+    "53": {
+      "answer": "B",
+      "explanationVi": "Khách hàng muốn đẩy lịch ký hợp đồng sớm hơn 2 ngày, từ thứ Sáu lên chiều thứ Tư.",
+      "evidenceQuote": "move up our contract signing from Friday to Wednesday afternoon",
+      "trapNoteVi": "Nhớ cụm động từ TOEIC 600+: \"move up\" = dời lịch SỚM HƠN (ngược với \"push back\" = lùi muộn hơn)!"
+    },
+    "54": {
+      "answer": "D",
+      "explanationVi": "Câu hỏi hàm ý: Nadia thốt lên \"Chiều thứ Tư á? Bộ phận pháp chế còn chưa xem xong điều khoản bảo hành nữa!\" để bày tỏ lo ngại lịch mới quá gấp.",
+      "evidenceQuote": "Wednesday afternoon? Wait—our legal counsel hasn’t even finished checking the warranty clauses yet!",
+      "trapNoteVi": "Mẹo câu hỏi hàm ý: nghe giọng điệu ngạc nhiên + câu đồng cảm của đồng nghiệp (\"I know, it’s tight\") → lo lắng quá gấp gáp!"
+    },
+    "55": {
+      "answer": "A",
+      "explanationVi": "Nadia sẽ đi thẳng xuống phòng pháp chế ngay lập tức để nhờ họ ưu tiên kiểm tra hợp đồng trong hôm nay.",
+      "evidenceQuote": "walk down to the legal department right now and ask them to prioritize our contract today",
+      "trapNoteVi": "Paraphrase: \"prioritize our contract today\" = \"review the document urgently\"."
+    },
+    "56": {
+      "answer": "C",
+      "explanationVi": "Nhân viên bảo tàng báo suất chiếu lúc 2 giờ vừa bán hết sạch vé (\"just sold out\").",
+      "evidenceQuote": "The two o’clock show actually just sold out, I’m afraid.",
+      "trapNoteVi": "Paraphrase trực tiếp: \"sold out\" = \"All seats ... have been taken\"."
+    },
+    "57": {
+      "answer": "B",
+      "explanationVi": "Khách đồng ý chọn suất chiếu lúc 3 giờ 30 chiều còn nhiều ghế trống.",
+      "evidenceQuote": "Three-thirty works nicely... One adult combo ticket, please.",
+      "trapNoteVi": "Bẫy giờ: 2:00 P.M. là suất đã hết vé; 3:30 P.M. mới là suất khách mua!"
+    },
+    "58": {
+      "answer": "A",
+      "explanationVi": "Trong lúc chờ tới suất 3:30, anh sẽ đi tham quan phòng trưng bày robot (\"robotics gallery\").",
+      "evidenceQuote": "I’d love to see the robotics gallery anyway.",
+      "trapNoteVi": "Cả hai người đều nhắc tới \"robotics gallery\" ở 2 lượt thoại cuối."
+    },
+    "59": {
+      "answer": "D",
+      "explanationVi": "Câu mở đầu nêu rõ nhóm đang hoàn thiện tờ rơi mùa thu cho dòng đèn sân vườn năng lượng mặt trời (\"solar garden lights\").",
+      "evidenceQuote": "the autumn brochure for our new solar garden lights.",
+      "trapNoteVi": "Nghe kỹ cụm danh từ ghép ngay câu đầu tiên của trưởng nhóm."
+    },
+    "60": {
+      "answer": "C",
+      "explanationVi": "Thành ngữ TOEIC 600–700: \"Music to my ears\" nghĩa là \"Tin vui quá / Nghe thật mát lòng\" (khi biết nhiếp ảnh gia đã tải xong ảnh nét).",
+      "evidenceQuote": "the photographer uploaded the final high-resolution photos... — Music to my ears!",
+      "trapNoteVi": "Bẫy nghĩa đen kinh điển: KHÔNG liên quan âm nhạc (A, B) hay loa (D) — đây là thành ngữ thể hiện sự vui mừng!"
+    },
+    "61": {
+      "answer": "B",
+      "explanationVi": "Trưởng nhóm nhờ Ben chèn các bức ảnh vừa tải vào bố cục tờ rơi ngay chiều nay để sáng mai kịp gửi nhà in.",
+      "evidenceQuote": "Ben, could you drop those images into the layout this afternoon",
+      "trapNoteVi": "Paraphrase thân mật trong công sở: \"drop those images into the layout\" = \"insert the final photos into the brochure layout\"."
+    },
+    "62": {
+      "answer": "A",
+      "explanationVi": "Hannah có hẹn ăn trưa với khách hàng tới 1 giờ chiều nên không dự được các buổi sáng.",
+      "evidenceQuote": "I have a client lunch until one o’clock, so I’ll miss the morning sessions",
+      "trapNoteVi": "Nghe trực tiếp nguyên nhân \"client lunch until one o’clock\"."
+    },
+    "63": {
+      "answer": "C",
+      "explanationVi": "Hannah nói muốn dự buổi hội thảo ở Room C3 ngay sau bữa trưa → Dóng bảng lịch Hall C: Room C3 (1:30 P.M.) là \"Building Accessible Apps\".",
+      "evidenceQuote": "catch the workshop in Room C3 right after lunch. (Bảng: Room C3 -> Building Accessible Apps)",
+      "trapNoteVi": "Câu kết hợp bảng: audio chỉ đọc số phòng \"Room C3\", bạn phải dóng sang cột Workshop Title trên bảng!"
+    },
+    "64": {
+      "answer": "D",
+      "explanationVi": "Anh nhắc ứng dụng hội chợ vừa báo cần đăng ký trước vì phòng giới hạn chỉ 40 chỗ ngồi.",
+      "evidenceQuote": "registration is required because seating is limited to forty people.",
+      "trapNoteVi": "Cụm \"Just a heads-up\" (= nhắc trước cho bạn biết) là tín hiệu vàng cho câu hỏi \"What does ... warn about?\"."
+    },
+    "65": {
+      "answer": "B",
+      "explanationVi": "Cô không chọn giấy bóng (\"shiny surface\") vì khách hàng thường hay ghi chú ra mặt sau danh thiếp.",
+      "evidenceQuote": "I don’t want a shiny surface because clients often write notes on the back of my card",
+      "trapNoteVi": "Paraphrase trực tiếp: \"shiny surface\" = \"glossy paper finish\"."
+    },
+    "66": {
+      "answer": "C",
+      "explanationVi": "Nhân viên chốt loại giấy \"linen finish\" (500 tấm, bề mặt vân vải) → Tra bảng: Textured Linen (500 cards) có giá $62.",
+      "evidenceQuote": "our linen finish is definitely the best choice. (Bảng: Textured Linen | 500 cards -> $62)",
+      "trapNoteVi": "Bẫy cùng số lượng: cả Glossy Coated ($45) và Textured Linen ($62) đều có 500 cards — phải nghe kỹ chất liệu \"linen\"!"
+    },
+    "67": {
+      "answer": "A",
+      "explanationVi": "Nếu cô gửi file logo trước 3 giờ chiều nay, danh thiếp sẽ sẵn sàng để lấy vào trưa thứ Năm.",
+      "evidenceQuote": "have the box ready for pickup by Thursday noon.",
+      "trapNoteVi": "Bẫy giờ: \"before three today\" là hạn gửi file logo, KHÔNG phải giờ đến lấy hàng (Thursday noon)!"
+    },
+    "68": {
+      "answer": "D",
+      "explanationVi": "Sofia là thành viên mới sắp nhận thẻ từ (\"before I hand over your keycard\") và đang được dẫn đi tham quan tầng 2.",
+      "evidenceQuote": "give you a quick tour of the second floor before I hand over your keycard... included in my monthly membership",
+      "trapNoteVi": "Nghe chi tiết \"keycard\" và \"my monthly membership\" để xác định cô là thành viên mới."
+    },
+    "69": {
+      "answer": "B",
+      "explanationVi": "Người đàn ông chỉ \"phòng đối diện thẳng qua hành lang từ Print and Mail Center\" → Nhìn sơ đồ: Print & Mail Center ở góc dưới phải, đối diện thẳng qua Main Corridor là \"Podcast Studio\".",
+      "evidenceQuote": "the room directly across the corridor from the Print and Mail Center (Sơ đồ: đối diện Print & Mail Center -> Podcast Studio)",
+      "trapNoteVi": "Câu định vị sơ đồ chuẩn TOEIC 600+: tìm mốc \"Print & Mail Center\" rồi nhìn thẳng sang bên kia hành lang!"
+    },
+    "70": {
+      "answer": "A",
+      "explanationVi": "Gói hội viên tháng đã bao gồm 4 giờ sử dụng miễn phí mỗi tháng, chỉ cần đặt lịch qua cổng thành viên.",
+      "evidenceQuote": "Your membership includes four free hours per month",
+      "trapNoteVi": "Paraphrase trực tiếp: \"free hours\" = \"at no extra cost\"."
+    },
+    "71": {
+      "answer": "C",
+      "explanationVi": "Chloe nhắc ông Henderson sáng nay mang xe tới để kiểm tra phanh (\"dropped off this morning for a brake inspection\").",
+      "evidenceQuote": "dropped off this morning for a brake inspection.",
+      "trapNoteVi": "Đừng nhầm với việc vá lốp — lốp xì hơi là lỗi thợ mới phát hiện thêm trong lúc kiểm tra!"
+    },
+    "72": {
+      "answer": "A",
+      "explanationVi": "Thợ máy phát hiện lốp trước bên trái bị xì hơi chậm do dính một chiếc đinh nhỏ.",
+      "evidenceQuote": "your front left tire has a slow leak caused by a small nail.",
+      "trapNoteVi": "Chú ý thông tin phủ định: má phanh vẫn còn tốt (\"plenty of life left\" → loại B!)."
+    },
+    "73": {
+      "answer": "D",
+      "explanationVi": "Câu cuối nhờ ông gọi lại số 555-0148 để xác nhận xem có đồng ý cho gara vá lốp hay không.",
+      "evidenceQuote": "Please call us back ... to let us know if you’d like us to go ahead with the tire repair.",
+      "trapNoteVi": "Cụm \"go ahead with\" = tiến hành làm (approve the repair)."
+    },
+    "74": {
+      "answer": "B",
+      "explanationVi": "Quảng cáo giới thiệu MotionHub Fitness — phòng tập thể hình/sức khỏe cung cấp lớp yoga, đạp xe trong nhà và tập sức mạnh.",
+      "evidenceQuote": "Discover MotionHub Fitness, the neighborhood wellness studio",
+      "trapNoteVi": "Nghe ngay tên thương hiệu ở câu thứ hai."
+    },
+    "75": {
+      "answer": "D",
+      "explanationVi": "Hội viên mới đăng ký trong dịp October Open House được tặng 2 buổi tập kèm PT miễn phí và miễn phí ghi danh.",
+      "evidenceQuote": "receives two complimentary personal training sessions and zero enrollment fees.",
+      "trapNoteVi": "Nhớ từ TOEIC quen thuộc: \"complimentary\" = miễn phí (\"free\")."
+    },
+    "76": {
+      "answer": "A",
+      "explanationVi": "Câu cuối kêu gọi truy cập website để nhận thẻ tập thử miễn phí 3 ngày (\"free three-day guest pass\").",
+      "evidenceQuote": "Visit motionhub.example.com today to claim your free three-day guest pass",
+      "trapNoteVi": "Paraphrase: \"guest pass\" = \"trial pass\"."
+    },
+    "77": {
+      "answer": "C",
+      "explanationVi": "Hướng dẫn viên chào đón khách tới Greenway Botanical Gardens (vườn bách thảo) trước chuyến tham quan nhà kính.",
+      "evidenceQuote": "thank you for joining us at the Greenway Botanical Gardens.",
+      "trapNoteVi": "Nghe ngay câu chào mở đầu để xác định địa điểm."
+    },
+    "78": {
+      "answer": "B",
+      "explanationVi": "Cô giải thích nhà kính giữ nhiệt độ ấm và ẩm để khách cân nhắc gửi áo khoác dày vào tủ khóa miễn phí ở cổng chính.",
+      "evidenceQuote": "the temperature is kept warm and humid ... so you may want to leave heavy coats in the free lockers",
+      "trapNoteVi": "Đọc nối câu nguyên nhân–kết quả với từ nối \"so\" ngay phía sau!"
+    },
+    "79": {
+      "answer": "A",
+      "explanationVi": "Du khách được chụp ảnh cá nhân nhưng được đề nghị tắt đèn flash và không dùng chân máy ảnh (tripods) trên lối đi hẹp.",
+      "evidenceQuote": "keep flash turned off and avoid using tripods along the narrow walkways.",
+      "trapNoteVi": "Nghe kỹ cặp danh từ sau \"avoid using\" / \"turned off\"."
+    },
+    "80": {
+      "answer": "D",
+      "explanationVi": "Người nói khen ngợi thời gian phản hồi email khách hàng giảm mạnh từ 18 tiếng xuống còn dưới 4 tiếng.",
+      "evidenceQuote": "average response time for e-mail inquiries dropped from eighteen hours down to just under four hours!",
+      "trapNoteVi": "Paraphrase: \"dropped from 18 hours to under 4 hours\" = \"became significantly faster\"."
+    },
+    "81": {
+      "answer": "B",
+      "explanationVi": "Tháng tới công ty sẽ mở rộng chính công cụ phân luồng phiếu hỗ trợ đó sang kênh trò chuyện trực tuyến (live-chat).",
+      "evidenceQuote": "Next month, we’ll expand that same tool to our live-chat channel as well.",
+      "trapNoteVi": "Nghe mốc chuyển ý tương lai \"Next month, we’ll expand...\"."
+    },
+    "82": {
+      "answer": "C",
+      "explanationVi": "Toàn bộ nhân viên hỗ trợ cần hoàn thành bài hướng dẫn trực tuyến dài 40 phút trước thứ Tư tuần sau.",
+      "evidenceQuote": "complete the forty-minute online tutorial by next Wednesday.",
+      "trapNoteVi": "Paraphrase: \"online tutorial\" = \"online training module\"."
+    },
+    "83": {
+      "answer": "A",
+      "explanationVi": "Tiến sĩ Marcus Vance là chuyên gia quy hoạch đô thị bền vững, có 15 năm làm kiến trúc sư trưởng hệ thống giao thông công cộng ở Vancouver.",
+      "evidenceQuote": "sustainable city planning... fifteen years as chief transit architect in Vancouver",
+      "trapNoteVi": "Nghe ngay 2 câu đầu phần giới thiệu để nắm đúng chuyên môn của diễn giả."
+    },
+    "84": {
+      "answer": "C",
+      "explanationVi": "Tối nay ông chia sẻ các nghiên cứu thực tế về việc chuyển đổi bãi đỗ xe ít dùng thành quảng trường khu phố sôi động.",
+      "evidenceQuote": "turning underused parking lots into vibrant neighborhood plazas.",
+      "trapNoteVi": "Paraphrase: \"turning ... into\" = \"transform ... into\"."
+    },
+    "85": {
+      "answer": "D",
+      "explanationVi": "Sau bài diễn thuyết, sách của ông sẽ được bán và ký tặng tại sảnh ngoài (\"available for signing in the outer foyer\").",
+      "evidenceQuote": "copies of his book will be available for signing in the outer foyer.",
+      "trapNoteVi": "Luôn nghe kỹ câu cuối cùng của bài giới thiệu diễn giả cho câu hỏi sự kiện tiếp theo."
+    },
+    "86": {
+      "answer": "B",
+      "explanationVi": "Hãng phà Coastline sẽ bổ sung 2 tàu hybrid tốc độ cao vào tuyến Bay Harbor từ ngày 1 tháng 11.",
+      "evidenceQuote": "add two high-speed hybrid vessels to its Bay Harbor route beginning November first.",
+      "trapNoteVi": "Từ vựng B1+: \"vessel\" = tàu thủy/phà (\"ferry/ship\")."
+    },
+    "87": {
+      "answer": "A",
+      "explanationVi": "Tàu mới rút ngắn thời gian vượt vịnh từ 45 phút xuống chỉ còn 25 phút.",
+      "evidenceQuote": "cuts the crossing time ... from forty-five minutes down to just twenty-five minutes.",
+      "trapNoteVi": "Bẫy con số: 45 phút (C) là thời gian CŨ; 25 phút (A) mới là thời gian của tàu MỚI!"
+    },
+    "88": {
+      "answer": "D",
+      "explanationVi": "Khách có thẻ năm được đặt trước chỗ ngồi cạnh cửa sổ thông qua ứng dụng di động mới của hãng.",
+      "evidenceQuote": "Commuters who hold an annual ferry pass can also reserve guaranteed window seats using the redesigned Coastline mobile app",
+      "trapNoteVi": "Đừng chọn C vì giá vé giữ nguyên (\"remain unchanged\"), không giảm 20%."
+    },
+    "89": {
+      "answer": "C",
+      "explanationVi": "Rachel gọi nhờ Derek ghé kho IT trước 5 giờ lấy bộ loa dự phòng vì bài chiếu của diễn giả có chèn video.",
+      "evidenceQuote": "Could you swing by the IT storage closet before five and grab our backup speaker kit?",
+      "trapNoteVi": "Cụm thân mật TOEIC 600+: \"swing by\" = ghé qua, \"grab\" = lấy/mang theo."
+    },
+    "90": {
+      "answer": "A",
+      "explanationVi": "Rachel nói mình đang kẹt xe trên đường lấy bảng vinh danh từ nhà in về để giải thích lý do cô không thể tự đi lấy bộ loa trước 5 giờ được.",
+      "evidenceQuote": "I’m stuck in traffic ... Could you swing by the IT storage closet before five...?",
+      "trapNoteVi": "Câu hỏi hàm ý: nối với câu nhờ vả ngay sau đó để thấy đây là lý do cô nhờ Derek làm thay."
+    },
+    "91": {
+      "answer": "B",
+      "explanationVi": "Câu cuối Rachel dặn: \"Nhắn tin báo tôi biết ngay khi bạn lấy được nhé!\" (\"Let me know by text\").",
+      "evidenceQuote": "Let me know by text once you have it!",
+      "trapNoteVi": "Nghe cụm ngắn gọn \"by text\" (= text message) ở đúng giây cuối cùng."
+    },
+    "92": {
+      "answer": "D",
+      "explanationVi": "Thông báo giảm giá 30% cho toàn bộ nội thất sân vườn và chậu cây gốm ở khu Garden Pavilion.",
+      "evidenceQuote": "all outdoor patio furniture and ceramic planters ... are marked down by thirty percent.",
+      "trapNoteVi": "Cụm động từ bán lẻ hay thi: \"marked down by 30%\" = giảm giá 30% (\"discounted by 30%\")."
+    },
+    "93": {
+      "answer": "B",
+      "explanationVi": "Khách cần giao hàng cồng kềnh tận nhà hôm sau hãy ghé Quầy Dịch vụ Khách hàng gần Lối ra B.",
+      "evidenceQuote": "Stop by our Customer Service Desk near Exit B to arrange next-day home delivery",
+      "trapNoteVi": "Đừng nhầm với \"greenhouse demonstration counter\" (nơi diễn ra lớp trồng thảo mộc miễn phí)."
+    },
+    "94": {
+      "answer": "A",
+      "explanationVi": "Lớp hướng dẫn trồng rau thơm/thảo mộc trong chậu miễn phí sẽ bắt đầu sau 15 phút nữa tại quầy trình diễn nhà kính.",
+      "evidenceQuote": "our free weekend gardening clinic on container herbs begins in fifteen minutes",
+      "trapNoteVi": "Paraphrase: \"gardening clinic\" = buổi hướng dẫn làm vườn (\"gardening demonstration\")."
+    },
+    "95": {
+      "answer": "C",
+      "explanationVi": "Owen gọi xác nhận yêu cầu tăng số lượng một món trong đơn tiệc trưa hội đồng quản trị hôm thứ Năm do có thêm 5 giám đốc tham dự.",
+      "evidenceQuote": "double-check one detail ... increase the order ... because five extra directors confirmed",
+      "trapNoteVi": "Nghe mục đích cuộc gọi ngay hai câu đầu tiên."
+    },
+    "96": {
+      "answer": "B",
+      "explanationVi": "Owen nói tăng \"món có tổng tiền 60 đô từ 2 khay lên 3 khay\" → Tra bảng hóa đơn: Subtotal $60.00 (Qty 2) là \"Fresh Fruit Tray\".",
+      "evidenceQuote": "increase the order for the sixty-dollar item from two trays to three trays (Bảng: $60.00 | Qty 2 -> Fresh Fruit Tray)",
+      "trapNoteVi": "Câu kết hợp bảng điển hình Part 4: loa không đọc tên món mà đọc số tiền \"$60\" + \"two trays\" để bạn tự dóng bảng!"
+    },
+    "97": {
+      "answer": "D",
+      "explanationVi": "Owen nhờ cô gọi lại trước 3 giờ chiều hôm nay để cập nhật hóa đơn và chốt khay trái cây bổ sung.",
+      "evidenceQuote": "Please give me a quick call back by three P.M. today",
+      "trapNoteVi": "Nghe chính xác mốc hạn \"by three P.M. today\" ở câu kết."
+    },
+    "98": {
+      "answer": "A",
+      "explanationVi": "Nguyên nhân đổi sân ga là do kiểm tra đường ray định kỳ trên tuyến hướng Đông (\"Due to routine track inspection\").",
+      "evidenceQuote": "Due to routine track inspection on the eastbound line",
+      "trapNoteVi": "Cụm \"Due to...\" luôn dẫn thẳng tới đáp án cho câu hỏi nguyên nhân!"
+    },
+    "99": {
+      "answer": "C",
+      "explanationVi": "Loa thông báo đổi sân ga cho chuyến tàu tốc hành lúc 10:25 → Tra bảng giờ tàu: 10:25 A.M. (EX-210, sân ga cũ 5) đi tới \"Riverton\".",
+      "evidenceQuote": "platform change for our ten-twenty-five express train. (Bảng: 10:25 A.M. -> EX-210 Riverton)",
+      "trapNoteVi": "Câu kết hợp bảng giờ tàu: loa chỉ đọc giờ khởi hành \"ten-twenty-five\", phải dóng sang cột Destination (Riverton)!"
+    },
+    "100": {
+      "answer": "B",
+      "explanationVi": "Nhân viên nhà ga mặc áo khoác màu xanh lá cây (\"in green jackets\") đứng gần thang cuốn chính để chỉ đường ra Sân ga 9.",
+      "evidenceQuote": "station attendants in green jackets are standing near the main escalators",
+      "trapNoteVi": "Nghe kỹ màu trang phục \"green jackets\" gần cuối bài thông báo."
+    }
+  }
+}

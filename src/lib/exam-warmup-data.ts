@@ -377,17 +377,351 @@ const IELTS_FALLBACK_WARMUP: ExamWarmupBundle = {
   ],
 };
 
+export const TOEIC_600_T1_LC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'Họp hành & Quản lý Dự án',
+    'Logistics & Giao nhận',
+    'Chăm sóc Khách hàng & Sự kiện',
+    'Giao thông & Công nghệ',
+  ],
+  grammarTags: [
+    'Phân biệt động tác & bị động trạng thái không người (Part 1)',
+    'Câu trả lời gián tiếp & bẫy từ đa nghĩa site/store/network (Part 2)',
+    'Hội thoại 3 người, câu hàm ý & dóng sơ đồ/bảng giá (Part 3–4)',
+  ],
+  vocabHighlights: [
+    {
+      word: 'hand truck',
+      phonetic: '/ˈhænd trʌk/',
+      meaning: 'xe đẩy hàng 2 bánh (trong kho, vận chuyển)',
+      example: 'A worker is loading boxes onto a hand truck.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'examine',
+      phonetic: '/ɪɡˈzæmɪn/',
+      meaning: 'xem xét kỹ, kiểm tra cẩn thận (bản vẽ, hồ sơ)',
+      example: 'They are examining an architectural plan on a table.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'reimbursement',
+      phonetic: '/ˌriːɪmˈbɜːrsmənt/',
+      meaning: 'khoản hoàn trả công tác phí / chi phí đã ứng',
+      example: 'Did you submit the travel reimbursement form?',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'push back',
+      phonetic: '/pʊʃ bæk/',
+      meaning: 'lùi lịch, dời cuộc họp muộn hơn',
+      example: 'Ms. Cho pushed the meeting back to two-thirty.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'move up',
+      phonetic: '/muːv ʌp/',
+      meaning: 'đẩy lịch sớm hơn dự kiến ban đầu',
+      example: 'The client wants to move up the signing to Wednesday.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'warranty',
+      phonetic: '/ˈwɔːrənti/',
+      meaning: 'giấy bảo hành, thời hạn bảo hành sản phẩm',
+      example: 'When does the warranty on this color printer expire?',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'courier',
+      phonetic: '/ˈkʊriər/',
+      meaning: 'đơn vị chuyển phát nhanh, nhân viên giao nhận',
+      example: 'Which courier service did we use for the shipment?',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'prioritize',
+      phonetic: '/praɪˈɔːrətaɪz/',
+      meaning: 'ưu tiên xử lý trước',
+      example: 'Please ask legal to prioritize our contract today.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'ergonomic',
+      phonetic: '/ˌɜːrɡəˈnɒmɪk/',
+      meaning: 'công thái học (thiết kế bảo vệ tư thế ngồi/làm việc)',
+      example: 'We ordered twelve ergonomic desk chairs last week.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'vessel',
+      phonetic: '/ˈvesl/',
+      meaning: 'tàu thủy, tàu phà chở khách/hàng',
+      example: 'Coastline Ferry will add two high-speed hybrid vessels.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'marked down',
+      phonetic: '/mɑːrkt daʊn/',
+      meaning: 'được giảm giá bán (bán lẻ, xả kho)',
+      example: 'All patio furniture is marked down by thirty percent.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'concourse',
+      phonetic: '/ˈkɒŋkɔːrs/',
+      meaning: 'sảnh chính rộng (trong nhà ga, sân bay)',
+      example: 'Platform 9 is located at the far end of the concourse.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'proofreading',
+      phonetic: '/ˈpruːfriːdɪŋ/',
+      meaning: 'công đoạn soát lỗi chính tả/in ấn cuối cùng',
+      example: 'We are just waiting on final proofreading of the manual.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'music to my ears',
+      phonetic: '/ˈmjuːzɪk tuː maɪ ɪərz/',
+      meaning: 'tin vui quá, nghe thật mát lòng (thành ngữ)',
+      example: 'The photos are ready already? Music to my ears!',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-600-p2-indirect',
+      title: 'Part 2 mức 600+: Câu trả lời gián tiếp & Bẫy từ đa nghĩa',
+      pattern: 'When / How much → "It depends on..." / "Let me check..." / "We’re waiting on..."',
+      trapVi: 'Cảnh giác bẫy đồng âm & đa nghĩa cực gắt: site ≠ Web site, store (cất giữ) ≠ store (cửa hàng), network (mạng Wi-Fi) ≠ networking (giao lưu)!',
+      example: 'Where can I store my bicycle? → There’s a covered rack beside the south entrance.',
+    },
+    {
+      id: 'toeic-600-p3-implied',
+      title: 'Part 3–4: Đọc vị câu hỏi Hàm ý & Thành ngữ công sở',
+      pattern: 'What does the speaker imply / mean when saying "..." → Nghe câu NGAY TRƯỚC & NGAY SAU',
+      trapVi: 'Tuyệt đối tránh dịch nghĩa đen! "Music to my ears" không liên quan âm nhạc mà là rất vui khi nghe tin tốt.',
+      example: '"I’m stuck in traffic..." → Giải thích lý do không thể tự đi lấy thiết bị và phải nhờ đồng nghiệp.',
+    },
+    {
+      id: 'toeic-600-p34-graphic',
+      title: 'Part 3–4 kết hợp Bảng biểu & Sơ đồ tầng (Q62–70 & Q95–100)',
+      pattern: 'Đọc lướt tên cột trước khi băng chạy → Bắt số phòng / số tiền / giờ tàu để dóng sang cột đáp án',
+      trapVi: 'Băng thường KHÔNG đọc trực tiếp đáp án mà đọc thông tin cột bên cạnh (VD: đọc "$60 / 2 trays" → dóng sang "Fresh Fruit Tray").',
+      example: 'Audio: "across the corridor from Print & Mail Center" → Nhìn sơ đồ chọn Podcast Studio.',
+    },
+  ],
+};
+
+export const TOEIC_600_T1_RC_WARMUP: ExamWarmupBundle = {
+  topicTags: [
+    'Chính sách Nhân sự & Làm việc Hybrid',
+    'Hợp đồng & Thanh toán Doanh nghiệp',
+    'Chuyển phát & Quản trị Chuỗi cung ứng',
+    'Đào tạo & Hội thảo Chuyên môn',
+  ],
+  grammarTags: [
+    'Despite vs. Although · In order to vs. So that · Prior to',
+    'Tương lai hoàn thành bị động (By the time...) & Rút gọn MĐQH (V-ing)',
+    'Đại từ sở hữu Whose · Liên từ tương quan Either/Neither · Tổng hợp 2–3 văn bản tính phí',
+  ],
+  vocabHighlights: [
+    {
+      word: 'eligible',
+      phonetic: '/ˈelɪdʒəbl/',
+      meaning: 'đủ điều kiện (được hưởng hoàn tiền, ưu đãi, trợ cấp)',
+      example: 'Sale items with a red tag are not eligible for cash refunds.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'prior to',
+      phonetic: '/ˈpraɪər tuː/',
+      meaning: 'trước khi (= before, đi với Danh từ hoặc V-ing)',
+      example: 'Return all guest badges prior to leaving the facility.',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'obtain',
+      phonetic: '/əbˈteɪn/',
+      meaning: 'đạt được, xin được (sự phê duyệt, giấy phép)',
+      example: 'Employees must obtain their manager’s written approval.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'exceed',
+      phonetic: '/ɪkˈsiːd/',
+      meaning: 'vượt quá (chỉ tiêu doanh số, kỳ vọng)',
+      example: 'Monthly sales exceeded our original target by 15 percent.',
+      type: 'verb',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'subsidy',
+      phonetic: '/ˈsʌbsədi/',
+      meaning: 'khoản trợ cấp (đi lại, ăn trưa, đào tạo)',
+      example: 'Staff receive a monthly commuter subsidy of up to $120.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'discrepancy',
+      phonetic: '/dɪˈskrepənsi/',
+      meaning: 'sự sai lệch, chênh lệch (trên hóa đơn, số liệu)',
+      example: 'I am writing about a billing discrepancy on our August invoice.',
+      type: 'noun',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'waive',
+      phonetic: '/weɪv/',
+      meaning: 'miễn giảm, bỏ qua khoản phí',
+      example: 'The $45 delivery fee is waived on food orders of $1,000 or more.',
+      type: 'verb',
+      level: 'hard',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'compostable',
+      phonetic: '/kəmˈpɒstəbl/',
+      meaning: 'có thể tự phân hủy sinh học',
+      example: 'Verdant Packaging switched to plant-based compostable pouches.',
+      type: 'adj',
+      level: 'hard',
+      topicTag: 'construction_tech',
+    },
+    {
+      word: 'courteous',
+      phonetic: '/ˈkɜːrtiəs/',
+      meaning: 'lịch sự, nhã nhặn (trong giao tiếp khách hàng)',
+      example: 'Staff handle disputes in a calm and courteous manner.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'health_service',
+    },
+    {
+      word: 'turnaround',
+      phonetic: '/ˈtɜːrnəraʊnd/',
+      meaning: 'thời gian hoàn thành trọn quy trình đơn hàng',
+      example: 'Please review our standard production and shipping turnaround.',
+      type: 'noun',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+    {
+      word: 'dry run',
+      phonetic: '/draɪ rʌn/',
+      meaning: 'buổi chạy thử, diễn tập trước khi thuyết trình thật',
+      example: 'Should we do a quick 15-minute dry run tomorrow at 3:00 P.M.?',
+      type: 'phrase',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'entitled',
+      phonetic: '/ɪnˈtaɪtld/',
+      meaning: 'có quyền được hưởng (chính sách, bồi thường)',
+      example: 'Delayed passengers are entitled to meal vouchers under the policy.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'travel_hotel',
+    },
+    {
+      word: 'effective',
+      phonetic: '/ɪˈfektɪv/',
+      meaning: 'có hiệu lực kể từ (đi kèm ngày tháng áp dụng chính sách)',
+      example: 'The flexible hybrid work policy is effective on April 1.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'office_hr',
+    },
+    {
+      word: 'itemized',
+      phonetic: '/ˈaɪtəmaɪzd/',
+      meaning: 'được liệt kê chi tiết từng khoản mục (hóa đơn)',
+      example: 'Please attach a copy of your itemized travel receipts.',
+      type: 'adj',
+      level: 'medium',
+      topicTag: 'finance_shopping',
+    },
+  ],
+  preExamStructures: [
+    {
+      id: 'toeic-600-p5-conj',
+      title: 'Phân biệt Giới từ vs. Liên từ nhượng bộ & mục đích',
+      pattern: 'Despite + Noun ≠ Although + S + V  |  In order to + V ≠ So that + S + can/will + V',
+      trapVi: 'Chỉ cần liếc sau chỗ trống: thấy động từ chia thì là chọn Liên từ; chỉ có cụm danh từ hoặc V-ing thì chốt Giới từ!',
+      example: 'Despite the heavy snowfall, trains arrived on schedule.',
+    },
+    {
+      id: 'toeic-600-p5-tense-reduce',
+      title: 'Tương lai hoàn thành & Rút gọn Mệnh đề quan hệ',
+      pattern: 'By the time + S + V(hiện tại), S + will have (been) + V3  |  Anyone + V-ing + ... + Main Verb',
+      trapVi: 'Đếm số động từ chia thì trong câu! Nếu câu đã có "should RSVP", chỗ trống đầu câu bắt buộc dùng dạng rút gọn V-ing ("planning").',
+      example: 'Anyone planning to attend the gala should RSVP by October 15.',
+    },
+    {
+      id: 'toeic-600-p7-math',
+      title: 'Part 7 Đôi & Ba: Bẫy "Waived Fee" & Quy tắc cộng/trừ ưu đãi',
+      pattern: 'Đọc kỹ phần Important Notes / Special Terms ở cuối Document 1 trước khi tính tổng tiền!',
+      trapVi: 'Đề 600–700 hay gài điều kiện miễn phí ship ("waived on orders ≥ $1,000") hoặc giảm $18 cho đơn > $250 — quên đọc ghi chú cuối bảng là dính bẫy cộng thừa ngay!',
+      example: '45 guests × $24 = $1,080 (≥ $1,000 → miễn $45 phí giao hàng, tổng vẫn là $1,080).',
+    },
+  ],
+};
+
 export function resolveExamWarmupBundle(exam: ExamPaper): ExamWarmupBundle {
   const curated =
     exam.id === 'toeic-ai-450-t1-lc'
       ? TOEIC_450_T1_LC_WARMUP
       : exam.id === 'toeic-ai-450-t1-rc'
         ? TOEIC_450_T1_RC_WARMUP
-        : exam.track === 'ielts_academic'
-          ? IELTS_FALLBACK_WARMUP
-          : exam.skill === 'listening'
-            ? TOEIC_450_T1_LC_WARMUP
-            : TOEIC_450_T1_RC_WARMUP;
+        : exam.id === 'toeic-ai-600-t1-lc'
+          ? TOEIC_600_T1_LC_WARMUP
+          : exam.id === 'toeic-ai-600-t1-rc'
+            ? TOEIC_600_T1_RC_WARMUP
+            : exam.track === 'ielts_academic'
+              ? IELTS_FALLBACK_WARMUP
+              : exam.skill === 'listening'
+                ? TOEIC_450_T1_LC_WARMUP
+                : TOEIC_450_T1_RC_WARMUP;
 
   return {
     topicTags:

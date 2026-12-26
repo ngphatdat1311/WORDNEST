@@ -6,7 +6,12 @@ import type {
   ExamTrack,
 } from '../types/exam.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
-import { TOEIC_450_T1_LC_WARMUP, TOEIC_450_T1_RC_WARMUP } from './exam-warmup-data.ts';
+import {
+  TOEIC_450_T1_LC_WARMUP,
+  TOEIC_450_T1_RC_WARMUP,
+  TOEIC_600_T1_LC_WARMUP,
+  TOEIC_600_T1_RC_WARMUP,
+} from './exam-warmup-data.ts';
 
 export interface AiExamLevelMeta {
   id: AiExamTargetLevel;
@@ -120,7 +125,50 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     coverImageUrl: '/exam-covers/toeic-ai-450-t1.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
   },
+  {
+    id: 'toeic-ai-600-t1-lc',
+    track: 'toeic_lr',
+    skill: 'listening',
+    targetLevel: '600-700',
+    bookGroup: 'WordNest TOEIC 600–700 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest TOEIC 600–700 · Bộ 1 — Listening (LC)',
+    subtitle: 'Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 45 phút)',
+    badge: 'WORDNEST · 600–700 LC',
+    durationMin: 45,
+    description:
+      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, câu trả lời gián tiếp Part 2, hội thoại 3 người, câu hàm ý, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải chi tiết.',
+    latexUrl: '/exams-latex/toeic-ai-600-t1-lc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-600-t1.jpg',
+    audioUrl: '/exam-audio/toeic-ai-600-t1-lc.mp3',
+    transcriptSegmentsUrl: '/exams-transcripts/toeic-ai-600-t1-lc.json',
+    qSpec: { startNum: 1, count: 100, track: 'toeic_lr', skill: 'listening' },
+  },
+  {
+    id: 'toeic-ai-600-t1-rc',
+    track: 'toeic_lr',
+    skill: 'reading',
+    targetLevel: '600-700',
+    bookGroup: 'WordNest TOEIC 600–700 · Bộ 1',
+    testNumber: 1,
+    title: 'WordNest TOEIC 600–700 · Bộ 1 — Reading (RC)',
+    subtitle: 'Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 75 phút)',
+    badge: 'WORDNEST · 600–700 RC',
+    durationMin: 75,
+    description:
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm có công thức ghi nhớ, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán đối chiếu chéo & 100/100 lời giải chi tiết.',
+    latexUrl: '/exams-latex/toeic-ai-600-t1-rc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-600-t1.jpg',
+    qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
+  },
 ];
+
+const WARMUP_BY_EXAM_ID = {
+  'toeic-ai-450-t1-lc': TOEIC_450_T1_LC_WARMUP,
+  'toeic-ai-450-t1-rc': TOEIC_450_T1_RC_WARMUP,
+  'toeic-ai-600-t1-lc': TOEIC_600_T1_LC_WARMUP,
+  'toeic-ai-600-t1-rc': TOEIC_600_T1_RC_WARMUP,
+} as const;
 
 export function buildAiGeneratedExams(
   buildQuestions: (
@@ -131,12 +179,7 @@ export function buildAiGeneratedExams(
   return AI_GENERATED_EXAM_SPECS.map((spec) => {
     const levelMeta = AI_EXAM_LEVEL_MAP[spec.targetLevel];
     const hasOfficialKeys = Boolean(OFFICIAL_EXAM_ANSWER_KEYS[spec.id]);
-    const warmup =
-      spec.id === 'toeic-ai-450-t1-lc'
-        ? TOEIC_450_T1_LC_WARMUP
-        : spec.id === 'toeic-ai-450-t1-rc'
-          ? TOEIC_450_T1_RC_WARMUP
-          : null;
+    const warmup = WARMUP_BY_EXAM_ID[spec.id as keyof typeof WARMUP_BY_EXAM_ID] || null;
     return {
       id: spec.id,
       track: spec.track,

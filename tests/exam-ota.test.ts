@@ -30,7 +30,7 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
     try {
       const packDir = path.join(tmpDir, 'exam-packs');
       fs.mkdirSync(path.join(packDir, 'files', 'exams-latex'), { recursive: true });
-      fs.writeFileSync(path.join(packDir, 'files', 'exams-latex', 'toeic-ai-600-t1-rc.tex'), '\\title{OTA Test}');
+      fs.writeFileSync(path.join(packDir, 'files', 'exams-latex', 'toeic-ota-mock-999-rc.tex'), '\\title{OTA Test}');
 
       const manifest = {
         catalogVersion: '2099.01.01-1',
@@ -38,23 +38,23 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
         highlights: ['OTA Test Exam'],
         exams: [
           {
-            id: 'toeic-ai-600-t1-rc',
+            id: 'toeic-ota-mock-999-rc',
             track: 'toeic_lr',
             skill: 'reading',
             targetLevel: '600-700',
-            bookGroup: 'WordNest AI TOEIC 600–700 · Bộ 1',
-            testNumber: 1,
-            title: 'WordNest AI TOEIC 600–700 · Bộ 1 — Reading (RC)',
+            bookGroup: 'WordNest TOEIC OTA Mock · Bộ 99',
+            testNumber: 99,
+            title: 'WordNest TOEIC OTA Mock · Bộ 99 — Reading (RC)',
             subtitle: 'OTA Test',
-            badge: 'TOEIC AI · 600–700 RC',
+            badge: 'WORDNEST · 600–700 RC',
             durationMin: 75,
             description: 'OTA test exam',
-            latexUrl: '/exams-latex/toeic-ai-600-t1-rc.tex',
+            latexUrl: '/exams-latex/toeic-ota-mock-999-rc.tex',
             qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
           },
         ],
         answerKeys: {
-          'toeic-ai-600-t1-rc': 'ABCD'.repeat(25),
+          'toeic-ota-mock-999-rc': 'ABCD'.repeat(25),
         },
       };
       fs.writeFileSync(path.join(packDir, 'ota-catalog.json'), JSON.stringify(manifest));
@@ -64,12 +64,12 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
 
       const otaPapers = buildInstalledOtaExamPapers();
       assert.equal(otaPapers.length, 1);
-      assert.equal(otaPapers[0].id, 'toeic-ai-600-t1-rc');
+      assert.equal(otaPapers[0].id, 'toeic-ota-mock-999-rc');
       assert.equal(otaPapers[0].questions.length, 100);
       assert.equal(otaPapers[0].questions[0].number, 101);
       assert.equal(otaPapers[0].questions[0].correctAnswer, 'A');
       assert.equal(otaPapers[0].questions[3].correctAnswer, 'D');
-      assert.equal(otaPapers[0].latexUrl, '/api/exam-pack-asset?path=exams-latex%2Ftoeic-ai-600-t1-rc.tex');
+      assert.equal(otaPapers[0].latexUrl, '/api/exam-pack-asset?path=exams-latex%2Ftoeic-ota-mock-999-rc.tex');
 
       const resolved = resolveOtaLocalFilePath(otaPapers[0].latexUrl!);
       assert.ok(resolved && fs.existsSync(resolved));
@@ -78,7 +78,7 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
         { ...otaPapers[0], title: 'Old Bundled Version' },
       ]);
       assert.equal(merged.length, 1);
-      assert.equal(merged[0].title, 'WordNest AI TOEIC 600–700 · Bộ 1 — Reading (RC)');
+      assert.equal(merged[0].title, 'WordNest TOEIC OTA Mock · Bộ 99 — Reading (RC)');
     } finally {
       if (prevDataDir === undefined) delete process.env.WORDNEST_DATA_DIR;
       else process.env.WORDNEST_DATA_DIR = prevDataDir;

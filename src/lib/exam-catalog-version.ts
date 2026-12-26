@@ -11,14 +11,14 @@ export interface ExamCatalogManifest {
  * Bump both this constant and public/exams-manifest.json whenever Admin adds new exams!
  */
 export const LOCAL_EXAM_CATALOG_MANIFEST: ExamCatalogManifest = {
-  catalogVersion: '2026.12.25-1',
-  updatedAt: '2026-12-25',
-  totalExams: 61,
-  totalMediaFiles: 1148,
+  catalogVersion: '2026.12.26-1',
+  updatedAt: '2026-12-26',
+  totalExams: 63,
+  totalMediaFiles: 1158,
   highlights: [
-    'Phát hành bộ đề đầu tiên mục "Đề AI biên soạn": WordNest AI TOEIC 450–550 · Bộ 1 (LC 100 câu 4 giọng US/UK/AU/CA tốc độ -4% + 6 ảnh Part 1 + Transcript mốc từng giây & RC 100 câu chuẩn form ETS)',
-    'Cắt lại chuẩn 100% ảnh Part 1 (Q1–Q6) từ PDF gốc cho ETS TOEIC 2024 LC, YBM Vol 3 LC & YBM Vol 2 LC',
-    'Nâng cấp Bảng Trắng Cô My AI & tối ưu Phòng Thi Mobile',
+    'Ra mắt bộ đề thực chiến độc quyền thứ 2: WordNest TOEIC 600–700 · Bộ 1 (LC 100 câu 4 giọng chuẩn tốc độ +0% + 6 ảnh Part 1 + Transcript từng giây & RC 100 câu + 200/200 lời giải tiếng Việt chi tiết)',
+    'Nạp trọn bộ 200/200 lời giải tĩnh tiếng Việt (0đ API) kèm công thức ngữ pháp & cảnh báo bẫy cho WordNest TOEIC 450–550 · Bộ 1',
+    'Nâng cấp Phòng Thi tự lưu nháp chống mất bài, tối ưu Audio di động & nút Báo lỗi câu hỏi',
   ],
 };
 
