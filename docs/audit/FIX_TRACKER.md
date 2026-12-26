@@ -9,12 +9,12 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (8 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (9 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
-| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `3 / 5` |
+| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `4 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
@@ -112,7 +112,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + thêm integration test giả lập Cloud Gateway Mode (không có `WORKER_SECRET`) gọi Cô My, TTS, đổi mật khẩu, xem thiết bị thành công với tài khoản `learner`.
 
 ### Đợt Fix 9/30 — Sửa Mất Dữ Liệu Store (`partialize`/`importBackup`) & Chống Xóa Trắng Cloud Sync
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `309/309` tests PASS)*
 - **Mã lỗi đóng:** `T1-01`, `T6-06`, `T8-06`, `T8-10`
 - **File dự kiến sửa:** `src/store/useWordNestStore.ts`, `src/lib/sync-merge.ts`, `src/lib/offline-sync-queue.ts`, `src/lib/cloud-sync.ts`, `cloudflare/d1-worker/src/index.ts`
 - **Nội dung chính:**

@@ -98,6 +98,7 @@ interface WordNestState {
   examMistakes: ExamMistakeRecord[];
   savedExamIds: string[];
   teacherSettings: TeacherSettings;
+  settingsUpdatedAt?: string;
   cloudSync: CloudSyncConfig;
   activePlanTier: EffectivePlanTier;
   toast: ToastState | null;
@@ -241,6 +242,203 @@ function finiteOrUndefined(val: unknown, min?: number, max?: number): number | u
   return n;
 }
 
+const ISO_DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const VALID_STUDY_TRACKS = new Set<StudyGoalTrack>([
+  'foundation',
+  'toeic_550',
+  'toeic_750',
+  'toeic_900',
+  'ielts_65',
+]);
+const VALID_DAILY_MISSIONS = new Set<DailyMissionKey>(['vocab', 'exam', 'listening']);
+
+function sanitizeStreakHistory(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean: Record<string, number> = {};
+  for (const [dateKey, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!ISO_DATE_KEY_RE.test(dateKey)) continue;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) continue;
+    clean[dateKey] = Math.round(val);
+  }
+  return clean;
+}
+
+function sanitizeStreakData(raw: unknown, fallback?: StreakData): StreakData {
+  const base: StreakData = fallback || {
+    count: 0,
+    lastDate: null,
+    history: {},
+    freezes: 1,
+    frozenDates: [],
+  };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const obj = raw as Partial<StreakData>;
+  const rawLastDate = typeof obj.lastDate === 'string' && ISO_DATE_KEY_RE.test(obj.lastDate)
+    ? obj.lastDate
+    : null;
+  return {
+    count: Math.round(finiteOrUndefined(obj.count, 0) ?? base.count),
+    lastDate: obj.lastDate === null ? null : (rawLastDate ?? base.lastDate),
+    history: sanitizeStreakHistory(obj.history),
+    freezes: Math.round(finiteOrUndefined(obj.freezes, 0, 3) ?? (base.freezes ?? 1)),
+    frozenDates: Array.isArray(obj.frozenDates)
+      ? Array.from(
+          new Set(
+            obj.frozenDates.filter(
+              (d): d is string => typeof d === 'string' && ISO_DATE_KEY_RE.test(d)
+            )
+          )
+        )
+      : (base.frozenDates || []),
+  };
+}
+
+function sanitizeDictationProgress(raw: unknown): Record<string, DictationLessonProgress> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean: Record<string, DictationLessonProgress> = {};
+  for (const [lessonId, rawProg] of Object.entries(raw as Record<string, unknown>)) {
+    if (!lessonId || !rawProg || typeof rawProg !== 'object' || Array.isArray(rawProg)) {
+      continue;
+    }
+    const p = rawProg as Partial<DictationLessonProgress>;
+    const completedSegmentIds = Array.isArray(p.completedSegmentIds)
+      ? Array.from(new Set(p.completedSegmentIds.filter((x): x is string => typeof x === 'string')))
+      : [];
+    clean[lessonId] = {
+      lessonId: typeof p.lessonId === 'string' && p.lessonId.trim() ? p.lessonId : lessonId,
+      completedSegmentIds,
+      lastSegmentIndex: Math.round(finiteOrUndefined(p.lastSegmentIndex, 0) ?? 0),
+      accuracySum: finiteOrUndefined(p.accuracySum, 0) ?? 0,
+      attempts: Math.round(finiteOrUndefined(p.attempts, 0) ?? 0),
+      lastPracticedAt:
+        typeof p.lastPracticedAt === 'string' && p.lastPracticedAt
+          ? p.lastPracticedAt
+          : new Date().toISOString(),
+    };
+  }
+  return clean;
+}
+
+function sanitizeStudyGoalTrack(raw: unknown): StudyGoalTrack | undefined {
+  return typeof raw === 'string' && VALID_STUDY_TRACKS.has(raw as StudyGoalTrack)
+    ? (raw as StudyGoalTrack)
+    : undefined;
+}
+
+function sanitizeDailyMinutes(raw: unknown): DailyStudyMinutes | undefined {
+  return raw === 15 || raw === 30 || raw === 45 ? raw : undefined;
+}
+
+function sanitizePlacementProfile(raw: unknown): PlacementProfile | null | undefined {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const p = raw as Partial<PlacementProfile>;
+  const score = finiteOrUndefined(p.score, 0);
+  const total = finiteOrUndefined(p.total, 0);
+  const recommendedTrack = sanitizeStudyGoalTrack(p.recommendedTrack);
+  if (score === undefined || total === undefined || !recommendedTrack) return undefined;
+  return {
+    score: Math.round(score),
+    total: Math.round(total),
+    listeningCorrect: Math.round(finiteOrUndefined(p.listeningCorrect, 0) ?? 0),
+    listeningTotal: Math.round(finiteOrUndefined(p.listeningTotal, 0) ?? 0),
+    vocabCorrect: Math.round(finiteOrUndefined(p.vocabCorrect, 0) ?? 0),
+    vocabTotal: Math.round(finiteOrUndefined(p.vocabTotal, 0) ?? 0),
+    grammarCorrect: Math.round(finiteOrUndefined(p.grammarCorrect, 0) ?? 0),
+    grammarTotal: Math.round(finiteOrUndefined(p.grammarTotal, 0) ?? 0),
+    estimatedCefr: typeof p.estimatedCefr === 'string' ? p.estimatedCefr : '',
+    estimatedBandLabel: typeof p.estimatedBandLabel === 'string' ? p.estimatedBandLabel : '',
+    recommendedTrack,
+    adviceVi: typeof p.adviceVi === 'string' ? p.adviceVi : '',
+    takenAt:
+      typeof p.takenAt === 'string' && p.takenAt ? p.takenAt : new Date().toISOString(),
+  };
+}
+
+function sanitizeRoadmapProgress(raw: unknown): RoadmapProgressState | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Partial<RoadmapProgressState>;
+  const currentWeekByTrack: Partial<Record<StudyGoalTrack, number>> = {};
+  const completedWeeksByTrack: Partial<Record<StudyGoalTrack, number[]>> = {};
+  const dailyCompletedByDate: Record<string, DailyMissionKey[]> = {};
+
+  if (obj.currentWeekByTrack && typeof obj.currentWeekByTrack === 'object' && !Array.isArray(obj.currentWeekByTrack)) {
+    for (const [trackKey, weekVal] of Object.entries(obj.currentWeekByTrack)) {
+      if (!VALID_STUDY_TRACKS.has(trackKey as StudyGoalTrack)) continue;
+      const safeWeek = finiteOrUndefined(weekVal, 1);
+      if (safeWeek !== undefined) {
+        currentWeekByTrack[trackKey as StudyGoalTrack] = Math.round(safeWeek);
+      }
+    }
+  }
+
+  if (obj.completedWeeksByTrack && typeof obj.completedWeeksByTrack === 'object' && !Array.isArray(obj.completedWeeksByTrack)) {
+    for (const [trackKey, weeks] of Object.entries(obj.completedWeeksByTrack)) {
+      if (!VALID_STUDY_TRACKS.has(trackKey as StudyGoalTrack) || !Array.isArray(weeks)) continue;
+      const cleanWeeks = Array.from(
+        new Set(
+          weeks
+            .map((w) => finiteOrUndefined(w, 1))
+            .filter((w): w is number => w !== undefined)
+            .map((w) => Math.round(w))
+        )
+      ).sort((a, b) => a - b);
+      completedWeeksByTrack[trackKey as StudyGoalTrack] = cleanWeeks;
+    }
+  }
+
+  if (obj.dailyCompletedByDate && typeof obj.dailyCompletedByDate === 'object' && !Array.isArray(obj.dailyCompletedByDate)) {
+    for (const [dateKey, missions] of Object.entries(obj.dailyCompletedByDate)) {
+      if (!ISO_DATE_KEY_RE.test(dateKey) || !Array.isArray(missions)) continue;
+      const cleanMissions = Array.from(
+        new Set(
+          missions.filter(
+            (m): m is DailyMissionKey =>
+              typeof m === 'string' && VALID_DAILY_MISSIONS.has(m as DailyMissionKey)
+          )
+        )
+      );
+      dailyCompletedByDate[dateKey] = cleanMissions;
+    }
+  }
+
+  return {
+    currentWeekByTrack,
+    completedWeeksByTrack,
+    dailyCompletedByDate,
+  };
+}
+
+function sanitizeSwGradingHistory(raw: unknown): SwGradingHistoryItem[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter(
+      (item): item is SwGradingHistoryItem =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        !Array.isArray(item) &&
+        typeof (item as Partial<SwGradingHistoryItem>).id === 'string' &&
+        ((item as Partial<SwGradingHistoryItem>).skill === 'speaking' ||
+          (item as Partial<SwGradingHistoryItem>).skill === 'writing') &&
+        typeof (item as Partial<SwGradingHistoryItem>).promptId === 'string' &&
+        typeof (item as Partial<SwGradingHistoryItem>).estimatedBand === 'number' &&
+        Number.isFinite((item as Partial<SwGradingHistoryItem>).estimatedBand)
+    )
+    .slice(0, 60);
+}
+
+function sanitizeSeenTours(raw: unknown): Record<string, boolean> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const clean: Record<string, boolean> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!key) continue;
+    if (typeof val === 'boolean') {
+      clean[key] = val;
+    }
+  }
+  return clean;
+}
+
 function normalizeImportedWord(raw: Partial<WordItem>): WordItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const wordStr = typeof raw.word === 'string' ? raw.word.trim() : '';
@@ -319,6 +517,7 @@ export const useWordNestStore = create<WordNestState>()(
       examMistakes: [],
       savedExamIds: [],
       teacherSettings: DEFAULT_TEACHER_SETTINGS,
+      settingsUpdatedAt: undefined,
       cloudSync: {
         enabled: false,
         autoSync: false,
@@ -994,12 +1193,17 @@ export const useWordNestStore = create<WordNestState>()(
 
       setDailyGoal: (goal) => {
         if (!Number.isFinite(goal)) return;
-        set({ dailyGoal: Math.max(5, Math.min(100, Math.round(goal))) });
+        set({
+          dailyGoal: Math.max(5, Math.min(100, Math.round(goal))),
+          settingsUpdatedAt: new Date().toISOString(),
+        });
       },
 
-      setStudyGoalTrack: (track) => set({ studyGoalTrack: track }),
+      setStudyGoalTrack: (track) =>
+        set({ studyGoalTrack: track, settingsUpdatedAt: new Date().toISOString() }),
 
-      setDailyMinutes: (minutes) => set({ dailyMinutes: minutes }),
+      setDailyMinutes: (minutes) =>
+        set({ dailyMinutes: minutes, settingsUpdatedAt: new Date().toISOString() }),
 
       savePlacementProfile: (profile) =>
         set((s) => ({
@@ -1146,6 +1350,7 @@ export const useWordNestStore = create<WordNestState>()(
             options && 'placementProfile' in options
               ? options.placementProfile ?? null
               : s.placementProfile,
+          settingsUpdatedAt: nowIso,
           onboardingCompleted: true,
         }));
         return { totalAdded: toAdd.length };
@@ -1369,6 +1574,7 @@ export const useWordNestStore = create<WordNestState>()(
           const nextHistory = [summary, ...s.examHistory].slice(0, 60);
           // Deduplicate mistakes by (examId, questionId) keeping newest entry, cap at 120
           const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
+          const incomingIds = new Set(mistakes.map((m) => m.id));
           const keptOld = s.examMistakes.filter(
             (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
           );
@@ -1376,6 +1582,13 @@ export const useWordNestStore = create<WordNestState>()(
           return {
             examHistory: nextHistory,
             examMistakes: nextMistakes,
+            deletedItems: s.deletedItems.filter(
+              (t) =>
+                !(
+                  t.kind === 'exam_mistake' &&
+                  (incomingIds.has(t.id) || (t.key && incomingKeys.has(t.key)))
+                )
+            ),
           };
         });
         get().recordActivity();
@@ -1408,24 +1621,67 @@ export const useWordNestStore = create<WordNestState>()(
             voicePresetV2135: true,
             voicePresetV2136: true,
           },
+          settingsUpdatedAt: new Date().toISOString(),
         }));
       },
 
       clearExamMistake: (mistakeId) => {
-        set((s) => ({
-          examMistakes: s.examMistakes.filter((m) => m.id !== mistakeId),
-        }));
+        const target = get().examMistakes.find((m) => m.id === mistakeId);
+        const deletedAt = new Date().toISOString();
+        set((s) => {
+          const nextMistakes = s.examMistakes.filter((m) => m.id !== mistakeId);
+          if (!target) {
+            return { examMistakes: nextMistakes };
+          }
+          const key = `${target.examId}:${target.questionId}`;
+          const tombstone: DeletedTombstone = {
+            kind: 'exam_mistake',
+            id: target.id,
+            key,
+            deletedAt,
+          };
+          return {
+            examMistakes: nextMistakes,
+            deletedItems: pruneExpiredTombstones([
+              tombstone,
+              ...s.deletedItems.filter(
+                (t) => !(t.kind === 'exam_mistake' && (t.id === target.id || t.key === key))
+              ),
+            ]),
+          };
+        });
       },
 
       toggleSavedExam: (examKey) => {
         const clean = String(examKey || '').trim();
         if (!clean) return false;
         const exists = get().savedExamIds.includes(clean);
-        set((s) => ({
-          savedExamIds: exists
-            ? s.savedExamIds.filter((k) => k !== clean)
-            : [clean, ...s.savedExamIds],
-        }));
+        const nowIso = new Date().toISOString();
+        set((s) => {
+          if (exists) {
+            const tombstone: DeletedTombstone = {
+              kind: 'saved_exam',
+              id: clean,
+              key: clean,
+              deletedAt: nowIso,
+            };
+            return {
+              savedExamIds: s.savedExamIds.filter((k) => k !== clean),
+              deletedItems: pruneExpiredTombstones([
+                tombstone,
+                ...s.deletedItems.filter(
+                  (t) => !(t.kind === 'saved_exam' && (t.id === clean || t.key === clean))
+                ),
+              ]),
+            };
+          }
+          return {
+            savedExamIds: [clean, ...s.savedExamIds],
+            deletedItems: s.deletedItems.filter(
+              (t) => !(t.kind === 'saved_exam' && (t.id === clean || t.key === clean))
+            ),
+          };
+        });
         return !exists;
       },
 
@@ -1455,6 +1711,9 @@ export const useWordNestStore = create<WordNestState>()(
           examMistakes: s.examMistakes,
           savedExamIds: s.savedExamIds,
           teacherSettings: s.teacherSettings,
+          seenTours: s.seenTours,
+          starterChecklistDismissed: s.starterChecklistDismissed,
+          ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
         };
       },
 
@@ -1467,12 +1726,21 @@ export const useWordNestStore = create<WordNestState>()(
         let incomingQuizStats: QuizStats | undefined;
         let incomingAirCombatStats: AirCombatStats | undefined;
         let incomingDailyGoal: number | undefined;
+        let incomingStudyGoalTrack: StudyGoalTrack | undefined;
+        let incomingDailyMinutes: DailyStudyMinutes | undefined;
+        let hasIncomingPlacementProfile = false;
+        let incomingPlacementProfile: PlacementProfile | null | undefined;
+        let incomingRoadmapProgress: RoadmapProgressState | undefined;
         let incomingCustomLessons: DictationLesson[] | undefined;
         let incomingDictationProgress: Record<string, DictationLessonProgress> | undefined;
         let incomingExamHistory: ExamAttemptSummary[] | undefined;
+        let incomingSwGradingHistory: SwGradingHistoryItem[] | undefined;
         let incomingExamMistakes: ExamMistakeRecord[] | undefined;
         let incomingSavedExamIds: string[] | undefined;
         let incomingTeacherSettings: Partial<TeacherSettings> | undefined;
+        let incomingSeenTours: Record<string, boolean> | undefined;
+        let incomingStarterChecklistDismissed: boolean | undefined;
+        let incomingSettingsUpdatedAt: string | undefined;
 
         if (Array.isArray(raw)) {
           rawWords = raw;
@@ -1489,19 +1757,8 @@ export const useWordNestStore = create<WordNestState>()(
           if (Array.isArray(obj.deletedItems)) {
             incomingDeleted = pruneExpiredTombstones(obj.deletedItems);
           }
-          if (obj.streak && typeof obj.streak === 'object') {
-            incomingStreak = {
-              count: finiteOrUndefined(obj.streak.count, 0) ?? 0,
-              lastDate: typeof obj.streak.lastDate === 'string' ? obj.streak.lastDate : null,
-              history:
-                obj.streak.history && typeof obj.streak.history === 'object'
-                  ? obj.streak.history
-                  : {},
-              freezes: finiteOrUndefined(obj.streak.freezes, 0, 3) ?? 1,
-              frozenDates: Array.isArray(obj.streak.frozenDates)
-                ? obj.streak.frozenDates.filter((d): d is string => typeof d === 'string')
-                : [],
-            };
+          if (obj.streak && typeof obj.streak === 'object' && !Array.isArray(obj.streak)) {
+            incomingStreak = sanitizeStreakData(obj.streak);
           }
           if (obj.quizStats && typeof obj.quizStats === 'object') {
             incomingQuizStats = {
@@ -1523,6 +1780,16 @@ export const useWordNestStore = create<WordNestState>()(
           if (typeof obj.dailyGoal === 'number' && Number.isFinite(obj.dailyGoal)) {
             incomingDailyGoal = Math.max(5, Math.min(100, Math.round(obj.dailyGoal)));
           }
+          incomingStudyGoalTrack = sanitizeStudyGoalTrack(obj.studyGoalTrack);
+          incomingDailyMinutes = sanitizeDailyMinutes(obj.dailyMinutes);
+          if ('placementProfile' in obj) {
+            const sanitizedPlacement = sanitizePlacementProfile(obj.placementProfile);
+            if (sanitizedPlacement !== undefined) {
+              hasIncomingPlacementProfile = true;
+              incomingPlacementProfile = sanitizedPlacement;
+            }
+          }
+          incomingRoadmapProgress = sanitizeRoadmapProgress(obj.roadmapProgress);
           if (Array.isArray(obj.customLessons)) {
             incomingCustomLessons = obj.customLessons
               .filter(
@@ -1534,8 +1801,12 @@ export const useWordNestStore = create<WordNestState>()(
               )
               .map((l) => (l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l));
           }
-          if (obj.dictationProgress && typeof obj.dictationProgress === 'object') {
-            incomingDictationProgress = obj.dictationProgress;
+          if (
+            obj.dictationProgress &&
+            typeof obj.dictationProgress === 'object' &&
+            !Array.isArray(obj.dictationProgress)
+          ) {
+            incomingDictationProgress = sanitizeDictationProgress(obj.dictationProgress);
           }
           if (Array.isArray(obj.examHistory)) {
             incomingExamHistory = obj.examHistory
@@ -1548,6 +1819,7 @@ export const useWordNestStore = create<WordNestState>()(
               )
               .slice(0, 60);
           }
+          incomingSwGradingHistory = sanitizeSwGradingHistory(obj.swGradingHistory);
           if (Array.isArray(obj.examMistakes)) {
             incomingExamMistakes = obj.examMistakes
               .filter(
@@ -1566,6 +1838,13 @@ export const useWordNestStore = create<WordNestState>()(
           }
           if (obj.teacherSettings && typeof obj.teacherSettings === 'object') {
             incomingTeacherSettings = obj.teacherSettings;
+          }
+          incomingSeenTours = sanitizeSeenTours(obj.seenTours);
+          if (typeof obj.starterChecklistDismissed === 'boolean') {
+            incomingStarterChecklistDismissed = obj.starterChecklistDismissed;
+          }
+          if (typeof obj.settingsUpdatedAt === 'string' && obj.settingsUpdatedAt.trim()) {
+            incomingSettingsUpdatedAt = obj.settingsUpdatedAt;
           }
         }
 
@@ -1609,11 +1888,22 @@ export const useWordNestStore = create<WordNestState>()(
             quizStats: incomingQuizStats ?? s.quizStats,
             airCombatStats: incomingAirCombatStats ?? s.airCombatStats,
             dailyGoal: incomingDailyGoal ?? s.dailyGoal,
+            studyGoalTrack: incomingStudyGoalTrack ?? s.studyGoalTrack,
+            dailyMinutes: incomingDailyMinutes ?? s.dailyMinutes,
+            placementProfile: hasIncomingPlacementProfile
+              ? (incomingPlacementProfile ?? null)
+              : s.placementProfile,
+            roadmapProgress: incomingRoadmapProgress ?? s.roadmapProgress,
             customLessons: incomingCustomLessons ?? s.customLessons,
             dictationProgress: incomingDictationProgress ?? s.dictationProgress,
             examHistory: incomingExamHistory ?? s.examHistory,
+            swGradingHistory: incomingSwGradingHistory ?? s.swGradingHistory,
             examMistakes: incomingExamMistakes ?? s.examMistakes,
             savedExamIds: incomingSavedExamIds ?? s.savedExamIds,
+            seenTours: incomingSeenTours ?? s.seenTours,
+            starterChecklistDismissed:
+              incomingStarterChecklistDismissed ?? s.starterChecklistDismissed,
+            settingsUpdatedAt: incomingSettingsUpdatedAt ?? s.settingsUpdatedAt,
             teacherSettings: incomingTeacherSettings
               ? {
                   ...DEFAULT_TEACHER_SETTINGS,
@@ -1638,12 +1928,22 @@ export const useWordNestStore = create<WordNestState>()(
           quizStats: incomingQuizStats,
           airCombatStats: incomingAirCombatStats,
           dailyGoal: incomingDailyGoal,
+          studyGoalTrack: incomingStudyGoalTrack,
+          dailyMinutes: incomingDailyMinutes,
+          ...(hasIncomingPlacementProfile
+            ? { placementProfile: incomingPlacementProfile ?? null }
+            : {}),
+          roadmapProgress: incomingRoadmapProgress,
           customLessons: incomingCustomLessons,
           dictationProgress: incomingDictationProgress,
           examHistory: incomingExamHistory,
+          swGradingHistory: incomingSwGradingHistory,
           examMistakes: incomingExamMistakes,
           savedExamIds: incomingSavedExamIds,
           teacherSettings: incomingTeacherSettings,
+          seenTours: incomingSeenTours,
+          starterChecklistDismissed: incomingStarterChecklistDismissed,
+          settingsUpdatedAt: incomingSettingsUpdatedAt,
         });
 
         const mergedWords = merged.words
@@ -1659,19 +1959,31 @@ export const useWordNestStore = create<WordNestState>()(
           folders: merged.folders ?? s.folders,
           trash: merged.trash ?? s.trash,
           deletedItems: merged.deletedItems ?? s.deletedItems,
-          streak: merged.streak ?? s.streak,
+          streak: merged.streak ? sanitizeStreakData(merged.streak, s.streak) : s.streak,
           quizStats: merged.quizStats ?? s.quizStats,
           airCombatStats: merged.airCombatStats ?? s.airCombatStats,
-          dailyGoal: incomingDailyGoal ?? s.dailyGoal,
+          dailyGoal: merged.dailyGoal ?? incomingDailyGoal ?? s.dailyGoal,
+          studyGoalTrack: merged.studyGoalTrack ?? s.studyGoalTrack,
+          dailyMinutes: merged.dailyMinutes ?? s.dailyMinutes,
+          placementProfile:
+            merged.placementProfile !== undefined ? merged.placementProfile : s.placementProfile,
+          roadmapProgress: merged.roadmapProgress ?? s.roadmapProgress,
           customLessons: merged.customLessons
             ? merged.customLessons.map((l) =>
                 l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
               )
             : s.customLessons,
-          dictationProgress: merged.dictationProgress ?? s.dictationProgress,
+          dictationProgress: merged.dictationProgress
+            ? sanitizeDictationProgress(merged.dictationProgress)
+            : s.dictationProgress,
           examHistory: merged.examHistory ?? s.examHistory,
+          swGradingHistory: merged.swGradingHistory ?? s.swGradingHistory,
           examMistakes: merged.examMistakes ?? s.examMistakes,
           savedExamIds: merged.savedExamIds ?? s.savedExamIds,
+          seenTours: merged.seenTours ?? s.seenTours,
+          starterChecklistDismissed:
+            merged.starterChecklistDismissed ?? s.starterChecklistDismissed,
+          settingsUpdatedAt: merged.settingsUpdatedAt ?? s.settingsUpdatedAt,
           teacherSettings: merged.teacherSettings
             ? {
                 ...DEFAULT_TEACHER_SETTINGS,
@@ -1704,41 +2016,8 @@ export const useWordNestStore = create<WordNestState>()(
           : currentState.words;
         const mergedProgress: Record<string, DictationLessonProgress> = {
           ...currentState.dictationProgress,
+          ...sanitizeDictationProgress(persisted.dictationProgress),
         };
-        if (
-          persisted.dictationProgress &&
-          typeof persisted.dictationProgress === 'object' &&
-          !Array.isArray(persisted.dictationProgress)
-        ) {
-          for (const [lessonId, rawProg] of Object.entries(persisted.dictationProgress)) {
-            if (!lessonId || !rawProg || typeof rawProg !== 'object' || Array.isArray(rawProg)) {
-              continue;
-            }
-            const p = rawProg as Partial<DictationLessonProgress>;
-            mergedProgress[lessonId] = {
-              lessonId: typeof p.lessonId === 'string' && p.lessonId ? p.lessonId : lessonId,
-              completedSegmentIds: Array.isArray(p.completedSegmentIds)
-                ? p.completedSegmentIds.filter((s): s is string => typeof s === 'string')
-                : [],
-              lastSegmentIndex:
-                typeof p.lastSegmentIndex === 'number' && Number.isFinite(p.lastSegmentIndex)
-                  ? Math.max(0, Math.round(p.lastSegmentIndex))
-                  : 0,
-              accuracySum:
-                typeof p.accuracySum === 'number' && Number.isFinite(p.accuracySum)
-                  ? Math.max(0, p.accuracySum)
-                  : 0,
-              attempts:
-                typeof p.attempts === 'number' && Number.isFinite(p.attempts)
-                  ? Math.max(0, Math.round(p.attempts))
-                  : 0,
-              lastPracticedAt:
-                typeof p.lastPracticedAt === 'string' && p.lastPracticedAt
-                  ? p.lastPracticedAt
-                  : new Date().toISOString(),
-            };
-          }
-        }
         const safeFolders = Array.isArray(persisted.folders)
           ? persisted.folders.filter(
               (f): f is FolderItem =>
@@ -1778,7 +2057,7 @@ export const useWordNestStore = create<WordNestState>()(
           : currentState.customLessons;
         const safeStreak =
           persisted.streak && typeof persisted.streak === 'object' && !Array.isArray(persisted.streak)
-            ? { ...currentState.streak, ...persisted.streak }
+            ? sanitizeStreakData(persisted.streak, currentState.streak)
             : currentState.streak;
         const safeQuizStats =
           persisted.quizStats &&
@@ -1824,45 +2103,26 @@ export const useWordNestStore = create<WordNestState>()(
               ? Math.max(5, Math.min(100, Math.round(persisted.dailyGoal)))
               : currentState.dailyGoal,
           dailyMinutes:
-            persisted.dailyMinutes === 15 ||
-            persisted.dailyMinutes === 30 ||
-            persisted.dailyMinutes === 45
-              ? persisted.dailyMinutes
-              : currentState.dailyMinutes,
+            sanitizeDailyMinutes(persisted.dailyMinutes) ?? currentState.dailyMinutes,
           studyGoalTrack:
-            persisted.studyGoalTrack === 'foundation' ||
-            persisted.studyGoalTrack === 'toeic_550' ||
-            persisted.studyGoalTrack === 'toeic_750' ||
-            persisted.studyGoalTrack === 'toeic_900' ||
-            persisted.studyGoalTrack === 'ielts_65'
-              ? persisted.studyGoalTrack
-              : currentState.studyGoalTrack,
-          placementProfile:
-            persisted.placementProfile &&
-            typeof persisted.placementProfile === 'object' &&
-            typeof persisted.placementProfile.score === 'number'
-              ? persisted.placementProfile
-              : currentState.placementProfile,
+            sanitizeStudyGoalTrack(persisted.studyGoalTrack) ?? currentState.studyGoalTrack,
+          placementProfile: (() => {
+            if (!('placementProfile' in persisted)) return currentState.placementProfile;
+            const cleaned = sanitizePlacementProfile(persisted.placementProfile);
+            return cleaned !== undefined ? cleaned : currentState.placementProfile;
+          })(),
           roadmapProgress:
-            persisted.roadmapProgress &&
-            typeof persisted.roadmapProgress === 'object' &&
-            !Array.isArray(persisted.roadmapProgress)
-              ? {
-                  currentWeekByTrack: persisted.roadmapProgress.currentWeekByTrack || {},
-                  completedWeeksByTrack: persisted.roadmapProgress.completedWeeksByTrack || {},
-                  dailyCompletedByDate: persisted.roadmapProgress.dailyCompletedByDate || {},
-                }
-              : currentState.roadmapProgress,
+            sanitizeRoadmapProgress(persisted.roadmapProgress) ?? currentState.roadmapProgress,
           seenTours:
-            persisted.seenTours &&
-            typeof persisted.seenTours === 'object' &&
-            !Array.isArray(persisted.seenTours)
-              ? persisted.seenTours
-              : currentState.seenTours,
+            sanitizeSeenTours(persisted.seenTours) ?? currentState.seenTours,
           starterChecklistDismissed:
             typeof persisted.starterChecklistDismissed === 'boolean'
               ? persisted.starterChecklistDismissed
               : currentState.starterChecklistDismissed,
+          settingsUpdatedAt:
+            typeof persisted.settingsUpdatedAt === 'string' && persisted.settingsUpdatedAt.trim()
+              ? persisted.settingsUpdatedAt
+              : currentState.settingsUpdatedAt,
           learnerLevel:
             persisted.learnerLevel === 'beginner' ||
             persisted.learnerLevel === 'intermediate' ||
@@ -1925,7 +2185,13 @@ export const useWordNestStore = create<WordNestState>()(
         quizStats: state.quizStats,
         airCombatStats: state.airCombatStats,
         dailyGoal: state.dailyGoal,
+        dailyMinutes: state.dailyMinutes,
+        studyGoalTrack: state.studyGoalTrack,
+        placementProfile: state.placementProfile,
+        roadmapProgress: state.roadmapProgress,
         onboardingCompleted: state.onboardingCompleted,
+        seenTours: state.seenTours,
+        starterChecklistDismissed: state.starterChecklistDismissed,
         learnerLevel: state.learnerLevel,
         customLessons: state.customLessons.map((l) =>
           l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
@@ -1936,6 +2202,7 @@ export const useWordNestStore = create<WordNestState>()(
         examMistakes: state.examMistakes,
         savedExamIds: state.savedExamIds,
         teacherSettings: state.teacherSettings,
+        settingsUpdatedAt: state.settingsUpdatedAt,
         cloudSync: state.cloudSync,
       }),
     }

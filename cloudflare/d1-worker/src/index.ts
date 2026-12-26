@@ -1542,9 +1542,22 @@ const worker = {
           }
 
           if (request.method === 'PUT') {
-            const body = (await request.json().catch(() => null)) as { payload?: unknown } | null;
+            const body = (await request.json().catch(() => null)) as {
+              payload?: unknown;
+              expectedUpdatedAt?: string | null;
+            } | null;
             if (!body || !body.payload) {
               return jsonResponse({ error: 'Thiếu dữ liệu payload để đồng bộ.' }, 400);
+            }
+            const hasExpected =
+              Object.prototype.hasOwnProperty.call(body, 'expectedUpdatedAt') &&
+              body.expectedUpdatedAt !== undefined;
+            if (
+              hasExpected &&
+              body.expectedUpdatedAt !== null &&
+              typeof body.expectedUpdatedAt !== 'string'
+            ) {
+              return jsonResponse({ error: 'Tham số expectedUpdatedAt không hợp lệ.' }, 400);
             }
             let summary;
             try {
@@ -1553,30 +1566,104 @@ const worker = {
               const msg = err instanceof Error ? err.message : 'Dữ liệu tiến độ không hợp lệ.';
               return jsonResponse({ error: msg }, msg.includes('5MB') ? 413 : 400);
             }
-            const now = new Date().toISOString();
-            await env.DB.prepare(
-              `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(user_id) DO UPDATE SET
-                 payload_json = excluded.payload_json,
-                 words_count = excluded.words_count,
-                 exams_count = excluded.exams_count,
-                 lessons_count = excluded.lessons_count,
-                 streak_count = excluded.streak_count,
-                 payload_bytes = excluded.payload_bytes,
-                 updated_at = excluded.updated_at`
-            )
-              .bind(
-                auth.user.id,
-                summary.payloadJson,
-                summary.wordsCount,
-                summary.examsCount,
-                summary.lessonsCount,
-                summary.streakCount,
-                summary.payloadBytes,
-                now
+            const expectedUpdatedAt = hasExpected ? (body.expectedUpdatedAt ?? null) : undefined;
+            const prevMs =
+              typeof expectedUpdatedAt === 'string' && Number.isFinite(Date.parse(expectedUpdatedAt))
+                ? Date.parse(expectedUpdatedAt)
+                : 0;
+            const now = new Date(Math.max(Date.now(), prevMs > 0 ? prevMs + 1 : 0)).toISOString();
+
+            if (hasExpected) {
+              const writeRes =
+                expectedUpdatedAt === null
+                  ? await env.DB.prepare(
+                      `INSERT OR IGNORE INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+                    )
+                      .bind(
+                        auth.user.id,
+                        summary.payloadJson,
+                        summary.wordsCount,
+                        summary.examsCount,
+                        summary.lessonsCount,
+                        summary.streakCount,
+                        summary.payloadBytes,
+                        now
+                      )
+                      .run()
+                  : await env.DB.prepare(
+                      `UPDATE user_progress
+                       SET payload_json = ?,
+                           words_count = ?,
+                           exams_count = ?,
+                           lessons_count = ?,
+                           streak_count = ?,
+                           payload_bytes = ?,
+                           updated_at = ?
+                       WHERE user_id = ? AND updated_at = ?`
+                    )
+                      .bind(
+                        summary.payloadJson,
+                        summary.wordsCount,
+                        summary.examsCount,
+                        summary.lessonsCount,
+                        summary.streakCount,
+                        summary.payloadBytes,
+                        now,
+                        auth.user.id,
+                        expectedUpdatedAt
+                      )
+                      .run();
+
+              if (Number(writeRes.meta?.changes ?? 0) !== 1) {
+                const currentRow = await env.DB.prepare('SELECT * FROM user_progress WHERE user_id = ?')
+                  .bind(auth.user.id)
+                  .first();
+                const currentProgress = currentRow ? mapProgressRow(currentRow) : null;
+                let currentPayload: unknown = null;
+                if (currentProgress?.payloadJson) {
+                  try {
+                    currentPayload = JSON.parse(currentProgress.payloadJson);
+                  } catch {
+                    currentPayload = null;
+                  }
+                }
+                return jsonResponse(
+                  {
+                    error: 'Dữ liệu trên máy chủ vừa được thiết bị khác cập nhật.',
+                    conflict: true,
+                    updatedAt: currentProgress?.updatedAt ?? null,
+                    payloadJson: currentProgress?.payloadJson ?? null,
+                    payload: currentPayload,
+                  },
+                  409
+                );
+              }
+            } else {
+              await env.DB.prepare(
+                `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(user_id) DO UPDATE SET
+                   payload_json = excluded.payload_json,
+                   words_count = excluded.words_count,
+                   exams_count = excluded.exams_count,
+                   lessons_count = excluded.lessons_count,
+                   streak_count = excluded.streak_count,
+                   payload_bytes = excluded.payload_bytes,
+                   updated_at = excluded.updated_at`
               )
-              .run();
+                .bind(
+                  auth.user.id,
+                  summary.payloadJson,
+                  summary.wordsCount,
+                  summary.examsCount,
+                  summary.lessonsCount,
+                  summary.streakCount,
+                  summary.payloadBytes,
+                  now
+                )
+                .run();
+            }
 
             return jsonResponse({
               ok: true,
@@ -2619,30 +2706,123 @@ const worker = {
         }
         if (request.method === 'PUT') {
           const p = (await request.json()) as Record<string, unknown>;
-          await env.DB.prepare(
-            `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(user_id) DO UPDATE SET
-               payload_json = excluded.payload_json,
-               words_count = excluded.words_count,
-               exams_count = excluded.exams_count,
-               lessons_count = excluded.lessons_count,
-               streak_count = excluded.streak_count,
-               payload_bytes = excluded.payload_bytes,
-               updated_at = excluded.updated_at`
-          )
-            .bind(
-              userId,
-              p.payloadJson,
-              p.wordsCount || 0,
-              p.examsCount || 0,
-              p.lessonsCount || 0,
-              p.streakCount || 0,
-              p.payloadBytes || 0,
-              p.updatedAt || new Date().toISOString()
+          const hasExpected =
+            Object.prototype.hasOwnProperty.call(p, 'expectedUpdatedAt') &&
+            p.expectedUpdatedAt !== undefined;
+          if (
+            hasExpected &&
+            p.expectedUpdatedAt !== null &&
+            typeof p.expectedUpdatedAt !== 'string'
+          ) {
+            return jsonResponse({ error: 'Tham số expectedUpdatedAt không hợp lệ.' }, 400);
+          }
+          const expectedUpdatedAt = hasExpected
+            ? ((p.expectedUpdatedAt as string | null) ?? null)
+            : undefined;
+          const requestedMs =
+            typeof p.updatedAt === 'string' && Number.isFinite(Date.parse(p.updatedAt))
+              ? Date.parse(p.updatedAt)
+              : Date.now();
+          const prevMs =
+            typeof expectedUpdatedAt === 'string' && Number.isFinite(Date.parse(expectedUpdatedAt))
+              ? Date.parse(expectedUpdatedAt)
+              : 0;
+          const nextUpdatedAt = new Date(
+            Math.max(requestedMs, prevMs > 0 ? prevMs + 1 : 0)
+          ).toISOString();
+
+          if (hasExpected) {
+            const writeRes =
+              expectedUpdatedAt === null
+                ? await env.DB.prepare(
+                    `INSERT OR IGNORE INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+                  )
+                    .bind(
+                      userId,
+                      p.payloadJson,
+                      p.wordsCount || 0,
+                      p.examsCount || 0,
+                      p.lessonsCount || 0,
+                      p.streakCount || 0,
+                      p.payloadBytes || 0,
+                      nextUpdatedAt
+                    )
+                    .run()
+                : await env.DB.prepare(
+                    `UPDATE user_progress
+                     SET payload_json = ?,
+                         words_count = ?,
+                         exams_count = ?,
+                         lessons_count = ?,
+                         streak_count = ?,
+                         payload_bytes = ?,
+                         updated_at = ?
+                     WHERE user_id = ? AND updated_at = ?`
+                  )
+                    .bind(
+                      p.payloadJson,
+                      p.wordsCount || 0,
+                      p.examsCount || 0,
+                      p.lessonsCount || 0,
+                      p.streakCount || 0,
+                      p.payloadBytes || 0,
+                      nextUpdatedAt,
+                      userId,
+                      expectedUpdatedAt
+                    )
+                    .run();
+
+            if (Number(writeRes.meta?.changes ?? 0) !== 1) {
+              const currentRow = await env.DB.prepare('SELECT * FROM user_progress WHERE user_id = ?')
+                .bind(userId)
+                .first();
+              const currentProgress = currentRow ? mapProgressRow(currentRow) : null;
+              let currentPayload: unknown = null;
+              if (currentProgress?.payloadJson) {
+                try {
+                  currentPayload = JSON.parse(currentProgress.payloadJson);
+                } catch {
+                  currentPayload = null;
+                }
+              }
+              return jsonResponse(
+                {
+                  error: 'Dữ liệu trên máy chủ vừa được thiết bị khác cập nhật.',
+                  conflict: true,
+                  updatedAt: currentProgress?.updatedAt ?? null,
+                  payloadJson: currentProgress?.payloadJson ?? null,
+                  payload: currentPayload,
+                },
+                409
+              );
+            }
+          } else {
+            await env.DB.prepare(
+              `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 payload_json = excluded.payload_json,
+                 words_count = excluded.words_count,
+                 exams_count = excluded.exams_count,
+                 lessons_count = excluded.lessons_count,
+                 streak_count = excluded.streak_count,
+                 payload_bytes = excluded.payload_bytes,
+                 updated_at = excluded.updated_at`
             )
-            .run();
-          return jsonResponse({ ok: true });
+              .bind(
+                userId,
+                p.payloadJson,
+                p.wordsCount || 0,
+                p.examsCount || 0,
+                p.lessonsCount || 0,
+                p.streakCount || 0,
+                p.payloadBytes || 0,
+                nextUpdatedAt
+              )
+              .run();
+          }
+          return jsonResponse({ ok: true, updatedAt: nextUpdatedAt });
         }
         if (request.method === 'DELETE') {
           await env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(userId).run();

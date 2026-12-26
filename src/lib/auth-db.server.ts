@@ -651,6 +651,24 @@ export function getLocalAuthDbPath(): string {
   return getLocalDbPath();
 }
 
+export class ProgressConflictError extends Error {
+  readonly status = 409;
+  readonly conflict = true;
+  readonly currentUpdatedAt: string | null;
+  readonly currentPayloadJson: string | null;
+
+  constructor(params: {
+    message?: string;
+    currentUpdatedAt: string | null;
+    currentPayloadJson: string | null;
+  }) {
+    super(params.message || 'Dữ liệu trên máy chủ vừa được thiết bị khác cập nhật.');
+    this.name = 'ProgressConflictError';
+    this.currentUpdatedAt = params.currentUpdatedAt;
+    this.currentPayloadJson = params.currentPayloadJson;
+  }
+}
+
 export async function callD1WorkerJson<T>(
   endpoint: string,
   init: RequestInit = {},
@@ -683,6 +701,19 @@ async function callD1Worker<T>(
     });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
+      if (res.status === 409 && body.conflict === true) {
+        const payloadJson =
+          typeof body.payloadJson === 'string'
+            ? body.payloadJson
+            : body.payload && typeof body.payload === 'object'
+              ? JSON.stringify(body.payload)
+              : null;
+        throw new ProgressConflictError({
+          message: typeof body.error === 'string' ? body.error : undefined,
+          currentUpdatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
+          currentPayloadJson: payloadJson,
+        });
+      }
       throw new Error(typeof body.error === 'string' ? body.error : `Cloudflare D1 Worker HTTP ${res.status}`);
     }
     return body as T;
@@ -908,24 +939,47 @@ export async function cloudGatewayGetProgress(bearerToken?: string): Promise<Use
 
 export async function cloudGatewaySaveProgress(
   payload: unknown,
-  bearerToken?: string
+  bearerToken?: string,
+  expectedUpdatedAt?: string | null
 ): Promise<UserProgressRecord> {
   const cloudUrl = getCloudGatewayUrl();
   const token = bearerToken || getRequestBearerToken();
   if (!cloudUrl || !token) {
     throw new Error('Thiếu phiên đăng nhập WordNest Cloud để đồng bộ tiến độ.');
   }
+  const reqBody =
+    expectedUpdatedAt !== undefined ? { payload, expectedUpdatedAt } : { payload };
   const res = await fetch(`${cloudUrl}/public/progress`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ payload }),
+    body: JSON.stringify(reqBody),
     signal: AbortSignal.timeout(15_000),
     cache: 'no-store',
   });
-  const body = (await res.json().catch(() => ({}))) as { progress?: UserProgressRecord; error?: string };
+  const body = (await res.json().catch(() => ({}))) as {
+    progress?: UserProgressRecord;
+    error?: string;
+    conflict?: boolean;
+    updatedAt?: string | null;
+    payloadJson?: string | null;
+    payload?: unknown;
+  };
+  if (res.status === 409 && body.conflict === true) {
+    const payloadJson =
+      typeof body.payloadJson === 'string'
+        ? body.payloadJson
+        : body.payload && typeof body.payload === 'object'
+          ? JSON.stringify(body.payload)
+          : null;
+    throw new ProgressConflictError({
+      message: typeof body.error === 'string' ? body.error : undefined,
+      currentUpdatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
+      currentPayloadJson: payloadJson,
+    });
+  }
   if (!res.ok || !body.progress) {
     throw new Error(typeof body.error === 'string' ? body.error : `Cloud progress PUT HTTP ${res.status}`);
   }
@@ -1796,9 +1850,15 @@ export async function dbSaveUserProgress(params: {
   actor?: string;
   isAdminEdit?: boolean;
   bearerToken?: string;
+  expectedUpdatedAt?: string | null;
 }): Promise<UserProgressRecord> {
   const summary = summarizeProgressPayload(params.payload);
-  const now = new Date().toISOString();
+  const expectedPrevMs =
+    typeof params.expectedUpdatedAt === 'string' &&
+    Number.isFinite(Date.parse(params.expectedUpdatedAt))
+      ? Date.parse(params.expectedUpdatedAt)
+      : 0;
+  const now = new Date(Math.max(Date.now(), expectedPrevMs > 0 ? expectedPrevMs + 1 : 0)).toISOString();
   const record: UserProgressRecord = {
     userId: params.userId,
     ...summary,
@@ -1807,16 +1867,28 @@ export async function dbSaveUserProgress(params: {
 
   if (getStorageMode() === 'cloudflare_d1') {
     if (isCloudGatewayMode() && !params.isAdminEdit) {
-      return cloudGatewaySaveProgress(params.payload, params.bearerToken);
+      return cloudGatewaySaveProgress(
+        params.payload,
+        params.bearerToken,
+        params.expectedUpdatedAt
+      );
     }
-    await callD1Worker(
+    const d1Body =
+      params.expectedUpdatedAt !== undefined
+        ? { ...record, expectedUpdatedAt: params.expectedUpdatedAt }
+        : record;
+    const d1Res = await callD1Worker<{ ok?: boolean; updatedAt?: string }>(
       `/api/progress/${encodeURIComponent(params.userId)}`,
       {
         method: 'PUT',
-        body: JSON.stringify(record),
+        body: JSON.stringify(d1Body),
       },
       { bearerToken: params.bearerToken }
     );
+    const savedRecord: UserProgressRecord = {
+      ...record,
+      updatedAt: typeof d1Res.updatedAt === 'string' ? d1Res.updatedAt : record.updatedAt,
+    };
     if (params.isAdminEdit && params.actor) {
       await callD1Worker('/api/audit', {
         method: 'POST',
@@ -1826,16 +1898,37 @@ export async function dbSaveUserProgress(params: {
           action: 'admin_edit_data',
           target: params.userId,
           detail: `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`,
-          createdAt: now,
+          createdAt: savedRecord.updatedAt,
         }),
       }).catch(() => {});
     }
-    return record;
+    return savedRecord;
   }
 
   return withLocalDbLock(() => {
     const db = readLocalDb();
-    db.progress[params.userId] = record;
+    const existing = db.progress[params.userId] || null;
+    if (params.expectedUpdatedAt !== undefined) {
+      const currentUpdatedAt = existing?.updatedAt ?? null;
+      if (currentUpdatedAt !== params.expectedUpdatedAt) {
+        throw new ProgressConflictError({
+          currentUpdatedAt,
+          currentPayloadJson: existing?.payloadJson ?? null,
+        });
+      }
+    }
+    const existingMs =
+      existing?.updatedAt && Number.isFinite(Date.parse(existing.updatedAt))
+        ? Date.parse(existing.updatedAt)
+        : 0;
+    const finalUpdatedAt = new Date(
+      Math.max(Date.parse(now), existingMs > 0 ? existingMs + 1 : 0)
+    ).toISOString();
+    const finalRecord: UserProgressRecord = {
+      ...record,
+      updatedAt: finalUpdatedAt,
+    };
+    db.progress[params.userId] = finalRecord;
     if (params.isAdminEdit && params.actor) {
       const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
       appendLocalAudit(
@@ -1847,7 +1940,7 @@ export async function dbSaveUserProgress(params: {
       );
     }
     writeLocalDb(db);
-    return record;
+    return finalRecord;
   });
 }
 

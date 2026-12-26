@@ -81,9 +81,9 @@ export interface FolderItem {
 }
 
 export interface DeletedTombstone {
-  kind: 'word' | 'folder' | 'lesson';
+  kind: 'word' | 'folder' | 'lesson' | 'saved_exam' | 'exam_mistake';
   id: string;
-  key?: string; // normalized word text or youtubeId for cross-device matching
+  key?: string; // normalized word text, youtubeId, savedExamId, or examId:questionId for cross-device matching
   deletedAt: string;
 }
 
@@ -237,4 +237,7 @@ export interface WordNestBackupV1 {
   examMistakes?: ExamMistakeRecord[];
   savedExamIds?: string[];
   teacherSettings?: Partial<TeacherSettings>;
+  seenTours?: Record<string, boolean>;
+  starterChecklistDismissed?: boolean;
+  settingsUpdatedAt?: string;
 }

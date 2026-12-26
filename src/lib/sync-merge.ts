@@ -6,16 +6,32 @@ import type {
 import { migrateTeacherSettingsVoice } from './tutor-voices.ts';
 import type {
   AirCombatStats,
+  DailyMissionKey,
+  DailyStudyMinutes,
   DeletedTombstone,
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
+  PlacementProfile,
   QuizStats,
+  RoadmapProgressState,
   StreakData,
+  StudyGoalTrack,
+  SwGradingHistoryItem,
   TrashEntry,
   WordItem,
   WordNestBackupV1,
 } from '../types/wordnest.ts';
+
+const ISO_DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const VALID_STUDY_TRACKS = new Set<StudyGoalTrack>([
+  'foundation',
+  'toeic_550',
+  'toeic_750',
+  'toeic_900',
+  'ielts_65',
+]);
+const VALID_DAILY_MISSIONS = new Set<DailyMissionKey>(['vocab', 'exam', 'listening']);
 
 function parseIsoMs(iso?: string): number {
   if (!iso || typeof iso !== 'string') return 0;
@@ -222,10 +238,18 @@ function mergeStreak(local?: StreakData, remote?: StreakData): StreakData | unde
   const a = local || { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] };
   const b = remote || { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] };
 
-  const history: Record<string, number> = { ...(a.history || {}) };
-  for (const [dateKey, count] of Object.entries(b.history || {})) {
-    history[dateKey] = Math.max(safeNum(history[dateKey]), safeNum(count));
-  }
+  const history: Record<string, number> = {};
+  const absorbHistory = (src?: Record<string, number>) => {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+    for (const [dateKey, count] of Object.entries(src)) {
+      if (!ISO_DATE_KEY_RE.test(dateKey)) continue;
+      if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) continue;
+      const safeCount = Math.round(count);
+      history[dateKey] = Math.max(history[dateKey] || 0, safeCount);
+    }
+  };
+  absorbHistory(a.history);
+  absorbHistory(b.history);
 
   const frozenDates = Array.from(
     new Set([...(a.frozenDates || []), ...(b.frozenDates || [])])
@@ -280,19 +304,58 @@ function mergeStreak(local?: StreakData, remote?: StreakData): StreakData | unde
   };
 }
 
+function sanitizeProgressEntry(
+  lessonId: string,
+  raw: unknown
+): DictationLessonProgress | null {
+  if (!lessonId || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const p = raw as Partial<DictationLessonProgress>;
+  const completedSegmentIds = Array.isArray(p.completedSegmentIds)
+    ? Array.from(new Set(p.completedSegmentIds.filter((x): x is string => typeof x === 'string')))
+    : [];
+  return {
+    lessonId: typeof p.lessonId === 'string' && p.lessonId.trim() ? p.lessonId : lessonId,
+    completedSegmentIds,
+    lastSegmentIndex:
+      typeof p.lastSegmentIndex === 'number' && Number.isFinite(p.lastSegmentIndex) && p.lastSegmentIndex >= 0
+        ? Math.round(p.lastSegmentIndex)
+        : 0,
+    lastPracticedAt: typeof p.lastPracticedAt === 'string' ? p.lastPracticedAt : '',
+    accuracySum:
+      typeof p.accuracySum === 'number' && Number.isFinite(p.accuracySum) && p.accuracySum >= 0
+        ? p.accuracySum
+        : 0,
+    attempts:
+      typeof p.attempts === 'number' && Number.isFinite(p.attempts) && p.attempts >= 0
+        ? Math.round(p.attempts)
+        : 0,
+  };
+}
+
 function mergeDictationProgress(
   local: Record<string, DictationLessonProgress> = {},
   remote: Record<string, DictationLessonProgress> = {}
 ): Record<string, DictationLessonProgress> {
-  const merged: Record<string, DictationLessonProgress> = { ...local };
-  for (const [lessonId, rProg] of Object.entries(remote)) {
+  const merged: Record<string, DictationLessonProgress> = {};
+  if (local && typeof local === 'object' && !Array.isArray(local)) {
+    for (const [lessonId, rawProg] of Object.entries(local)) {
+      const clean = sanitizeProgressEntry(lessonId, rawProg);
+      if (clean) merged[lessonId] = clean;
+    }
+  }
+  if (!remote || typeof remote !== 'object' || Array.isArray(remote)) {
+    return merged;
+  }
+  for (const [lessonId, rawRemote] of Object.entries(remote)) {
+    const rProg = sanitizeProgressEntry(lessonId, rawRemote);
+    if (!rProg) continue;
     const lProg = merged[lessonId];
     if (!lProg) {
       merged[lessonId] = rProg;
       continue;
     }
     const completedSegmentIds = Array.from(
-      new Set([...(lProg.completedSegmentIds || []), ...(rProg.completedSegmentIds || [])])
+      new Set([...lProg.completedSegmentIds, ...rProg.completedSegmentIds])
     );
     const remoteIsNewer = (rProg.lastPracticedAt || '') > (lProg.lastPracticedAt || '');
     // Keep numerator & denominator paired from the higher-attempts record so avg accuracy stays <= 100%
@@ -404,8 +467,9 @@ function mergeExamHistory(
 }
 
 function mergeExamMistakes(
-  local?: ExamMistakeRecord[],
-  remote?: ExamMistakeRecord[]
+  local: ExamMistakeRecord[] | undefined,
+  remote: ExamMistakeRecord[] | undefined,
+  deletedExamMistakes: Map<string, number>
 ): ExamMistakeRecord[] | undefined {
   const all = [...asArray<ExamMistakeRecord>(local), ...asArray<ExamMistakeRecord>(remote)];
   if (all.length === 0) return local || remote ? [] : undefined;
@@ -415,8 +479,16 @@ function mergeExamMistakes(
       continue;
     }
     const key = `${m.examId}:${m.questionId}`;
+    const deletedMs = Math.max(
+      typeof m.id === 'string' && m.id ? deletedExamMistakes.get(m.id) || 0 : 0,
+      deletedExamMistakes.get(key) || 0
+    );
+    const createdMs = parseIsoMs(m.createdAt);
+    if (deletedMs > 0 && deletedMs >= createdMs) {
+      continue;
+    }
     const prev = byKey.get(key);
-    if (!prev || parseIsoMs(m.createdAt) >= parseIsoMs(prev.createdAt)) {
+    if (!prev || createdMs >= parseIsoMs(prev.createdAt)) {
       byKey.set(key, m);
     }
   }
@@ -425,14 +497,124 @@ function mergeExamMistakes(
     .slice(0, 120);
 }
 
+function mergeSwGradingHistory(
+  local?: SwGradingHistoryItem[],
+  remote?: SwGradingHistoryItem[]
+): SwGradingHistoryItem[] | undefined {
+  const all = [...asArray<SwGradingHistoryItem>(local), ...asArray<SwGradingHistoryItem>(remote)];
+  if (all.length === 0) return local || remote ? [] : undefined;
+  const byId = new Map<string, SwGradingHistoryItem>();
+  for (const item of all) {
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim()) continue;
+    const prev = byId.get(item.id);
+    if (!prev || parseIsoMs(item.createdAt) >= parseIsoMs(prev.createdAt)) {
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => parseIsoMs(b.createdAt) - parseIsoMs(a.createdAt))
+    .slice(0, 60);
+}
+
+function getPlacementTimestampMs(profile: PlacementProfile | null | undefined): number {
+  if (!profile || typeof profile !== 'object') return 0;
+  const withAlt = profile as PlacementProfile & { completedAt?: string };
+  return Math.max(parseIsoMs(profile.takenAt), parseIsoMs(withAlt.completedAt));
+}
+
+function mergePlacementProfile(
+  local: PlacementProfile | null | undefined,
+  remote: PlacementProfile | null | undefined
+): PlacementProfile | null | undefined {
+  if (local === undefined && remote === undefined) return undefined;
+  if (!local && !remote) return null;
+  if (!local) return remote ?? null;
+  if (!remote) return local;
+  return getPlacementTimestampMs(remote) > getPlacementTimestampMs(local) ? remote : local;
+}
+
+function mergeRoadmapProgress(
+  local?: RoadmapProgressState,
+  remote?: RoadmapProgressState
+): RoadmapProgressState | undefined {
+  if (!local && !remote) return undefined;
+  const currentWeekByTrack: Partial<Record<StudyGoalTrack, number>> = {};
+  const completedWeeksByTrack: Partial<Record<StudyGoalTrack, number[]>> = {};
+  const dailyCompletedByDate: Record<string, DailyMissionKey[]> = {};
+
+  for (const src of [local, remote]) {
+    if (!src || typeof src !== 'object') continue;
+    if (src.currentWeekByTrack && typeof src.currentWeekByTrack === 'object') {
+      for (const [trackKey, weekVal] of Object.entries(src.currentWeekByTrack)) {
+        if (!VALID_STUDY_TRACKS.has(trackKey as StudyGoalTrack)) continue;
+        if (typeof weekVal !== 'number' || !Number.isFinite(weekVal) || weekVal < 1) continue;
+        const track = trackKey as StudyGoalTrack;
+        const rounded = Math.round(weekVal);
+        currentWeekByTrack[track] = Math.max(currentWeekByTrack[track] || 1, rounded);
+      }
+    }
+    if (src.completedWeeksByTrack && typeof src.completedWeeksByTrack === 'object') {
+      for (const [trackKey, weeks] of Object.entries(src.completedWeeksByTrack)) {
+        if (!VALID_STUDY_TRACKS.has(trackKey as StudyGoalTrack)) continue;
+        if (!Array.isArray(weeks)) continue;
+        const track = trackKey as StudyGoalTrack;
+        const set = new Set<number>(completedWeeksByTrack[track] || []);
+        for (const w of weeks) {
+          if (typeof w === 'number' && Number.isFinite(w) && w >= 1) {
+            set.add(Math.round(w));
+          }
+        }
+        completedWeeksByTrack[track] = Array.from(set).sort((a, b) => a - b);
+      }
+    }
+    if (src.dailyCompletedByDate && typeof src.dailyCompletedByDate === 'object') {
+      for (const [dateKey, missions] of Object.entries(src.dailyCompletedByDate)) {
+        if (!ISO_DATE_KEY_RE.test(dateKey) || !Array.isArray(missions)) continue;
+        const set = new Set<DailyMissionKey>(dailyCompletedByDate[dateKey] || []);
+        for (const m of missions) {
+          if (typeof m === 'string' && VALID_DAILY_MISSIONS.has(m as DailyMissionKey)) {
+            set.add(m as DailyMissionKey);
+          }
+        }
+        dailyCompletedByDate[dateKey] = Array.from(set);
+      }
+    }
+  }
+
+  return {
+    currentWeekByTrack,
+    completedWeeksByTrack,
+    dailyCompletedByDate,
+  };
+}
+
+function mergeSeenTours(
+  local?: Record<string, boolean>,
+  remote?: Record<string, boolean>
+): Record<string, boolean> | undefined {
+  if (!local && !remote) return undefined;
+  const merged: Record<string, boolean> = {};
+  for (const src of [local, remote]) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+    for (const [key, val] of Object.entries(src)) {
+      if (!key) continue;
+      merged[key] = Boolean(merged[key]) || Boolean(val);
+    }
+  }
+  return merged;
+}
+
 function mergeTeacherSettings(
   local?: Partial<TeacherSettings>,
-  remote?: Partial<TeacherSettings>
+  remote?: Partial<TeacherSettings>,
+  preferRemote = false
 ): Partial<TeacherSettings> | undefined {
   if (!local && !remote) return undefined;
   const normRemote = remote ? migrateTeacherSettingsVoice(remote) : {};
   const normLocal = local ? migrateTeacherSettingsVoice(local) : {};
-  return migrateTeacherSettingsVoice({ ...normRemote, ...normLocal });
+  return preferRemote
+    ? migrateTeacherSettingsVoice({ ...normLocal, ...normRemote })
+    : migrateTeacherSettingsVoice({ ...normRemote, ...normLocal });
 }
 
 /**
@@ -456,6 +638,8 @@ export function mergeWordNestBackups(
   const deletedWordByKey = new Map<string, number>();
   const deletedFolders = new Map<string, number>();
   const deletedLessons = new Map<string, number>();
+  const deletedSavedExams = new Map<string, number>();
+  const deletedExamMistakes = new Map<string, number>();
 
   for (const t of deletedItems) {
     const ms = parseIsoMs(t.deletedAt);
@@ -467,6 +651,12 @@ export function mergeWordNestBackups(
     } else if (t.kind === 'lesson') {
       deletedLessons.set(t.id, Math.max(deletedLessons.get(t.id) || 0, ms));
       if (t.key) deletedLessons.set(t.key, Math.max(deletedLessons.get(t.key) || 0, ms));
+    } else if (t.kind === 'saved_exam') {
+      deletedSavedExams.set(t.id, Math.max(deletedSavedExams.get(t.id) || 0, ms));
+      if (t.key) deletedSavedExams.set(t.key, Math.max(deletedSavedExams.get(t.key) || 0, ms));
+    } else if (t.kind === 'exam_mistake') {
+      deletedExamMistakes.set(t.id, Math.max(deletedExamMistakes.get(t.id) || 0, ms));
+      if (t.key) deletedExamMistakes.set(t.key, Math.max(deletedExamMistakes.get(t.key) || 0, ms));
     }
   }
 
@@ -553,6 +743,20 @@ export function mergeWordNestBackups(
     return true;
   });
 
+  const mergedExamMistakes = mergeExamMistakes(
+    local.examMistakes,
+    remote.examMistakes,
+    deletedExamMistakes
+  );
+  const liveMistakeMsById = new Map<string, number>();
+  const liveMistakeMsByKey = new Map<string, number>();
+  for (const m of asArray<ExamMistakeRecord>(mergedExamMistakes)) {
+    const ms = parseIsoMs(m.createdAt);
+    if (m.id) liveMistakeMsById.set(m.id, Math.max(liveMistakeMsById.get(m.id) || 0, ms));
+    const key = `${m.examId}:${m.questionId}`;
+    liveMistakeMsByKey.set(key, Math.max(liveMistakeMsByKey.get(key) || 0, ms));
+  }
+
   const prunedDeletedItems = deletedItems.filter((t) => {
     const delMs = parseIsoMs(t.deletedAt);
     if (t.kind === 'word') {
@@ -572,8 +776,48 @@ export function mergeWordNestBackups(
       );
       return !(liveMs > delMs);
     }
+    if (t.kind === 'exam_mistake') {
+      const liveMs = Math.max(
+        liveMistakeMsById.get(t.id) || 0,
+        t.key ? liveMistakeMsByKey.get(t.key) || 0 : 0
+      );
+      return !(liveMs > delMs);
+    }
     return true;
   });
+
+  const localSettingsMs = parseIsoMs(local.settingsUpdatedAt);
+  const remoteSettingsMs = parseIsoMs(remote.settingsUpdatedAt);
+  const preferRemoteSettings = remoteSettingsMs > localSettingsMs;
+  const mergedSettingsUpdatedAt =
+    localSettingsMs === 0 && remoteSettingsMs === 0
+      ? undefined
+      : preferRemoteSettings
+        ? remote.settingsUpdatedAt
+        : local.settingsUpdatedAt;
+
+  const mergedDailyGoal = preferRemoteSettings
+    ? (remote.dailyGoal ?? local.dailyGoal ?? 15)
+    : (local.dailyGoal ?? remote.dailyGoal ?? 15);
+  const mergedStudyGoalTrack: StudyGoalTrack | undefined = preferRemoteSettings
+    ? (remote.studyGoalTrack ?? local.studyGoalTrack)
+    : (local.studyGoalTrack ?? remote.studyGoalTrack);
+  const mergedDailyMinutes: DailyStudyMinutes | undefined = preferRemoteSettings
+    ? (remote.dailyMinutes ?? local.dailyMinutes)
+    : (local.dailyMinutes ?? remote.dailyMinutes);
+
+  const mergedSavedExamIds = Array.from(
+    new Set([
+      ...asArray<string>(local.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0),
+      ...asArray<string>(remote.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0),
+    ])
+  ).filter((examId) => !deletedSavedExams.has(examId));
+
+  const mergedStarterChecklistDismissed =
+    typeof local.starterChecklistDismissed === 'boolean' ||
+    typeof remote.starterChecklistDismissed === 'boolean'
+      ? Boolean(local.starterChecklistDismissed) || Boolean(remote.starterChecklistDismissed)
+      : undefined;
 
   return {
     version: '2.8.2',
@@ -585,17 +829,36 @@ export function mergeWordNestBackups(
     streak: mergeStreak(local.streak, remote.streak),
     quizStats: mergeQuizStats(local.quizStats, remote.quizStats),
     airCombatStats: mergeAirCombatStats(local.airCombatStats, remote.airCombatStats),
-    dailyGoal: local.dailyGoal ?? remote.dailyGoal ?? 15,
+    dailyGoal: mergedDailyGoal,
+    ...(mergedStudyGoalTrack !== undefined ? { studyGoalTrack: mergedStudyGoalTrack } : {}),
+    ...(mergedDailyMinutes !== undefined ? { dailyMinutes: mergedDailyMinutes } : {}),
+    ...(local.placementProfile !== undefined || remote.placementProfile !== undefined
+      ? { placementProfile: mergePlacementProfile(local.placementProfile, remote.placementProfile) }
+      : {}),
+    ...(local.roadmapProgress !== undefined || remote.roadmapProgress !== undefined
+      ? { roadmapProgress: mergeRoadmapProgress(local.roadmapProgress, remote.roadmapProgress) }
+      : {}),
     customLessons: mergedCustomLessons,
     dictationProgress: mergeDictationProgress(local.dictationProgress, remote.dictationProgress),
     examHistory: mergeExamHistory(local.examHistory, remote.examHistory),
-    examMistakes: mergeExamMistakes(local.examMistakes, remote.examMistakes),
-    savedExamIds: Array.from(
-      new Set([
-        ...asArray<string>(local.savedExamIds).filter((x) => typeof x === 'string'),
-        ...asArray<string>(remote.savedExamIds).filter((x) => typeof x === 'string'),
-      ])
+    ...(local.swGradingHistory !== undefined || remote.swGradingHistory !== undefined
+      ? { swGradingHistory: mergeSwGradingHistory(local.swGradingHistory, remote.swGradingHistory) }
+      : {}),
+    examMistakes: mergedExamMistakes,
+    savedExamIds: mergedSavedExamIds,
+    teacherSettings: mergeTeacherSettings(
+      local.teacherSettings,
+      remote.teacherSettings,
+      preferRemoteSettings
     ),
-    teacherSettings: mergeTeacherSettings(local.teacherSettings, remote.teacherSettings),
+    ...(local.seenTours !== undefined || remote.seenTours !== undefined
+      ? { seenTours: mergeSeenTours(local.seenTours, remote.seenTours) }
+      : {}),
+    ...(mergedStarterChecklistDismissed !== undefined
+      ? { starterChecklistDismissed: mergedStarterChecklistDismissed }
+      : {}),
+    ...(mergedSettingsUpdatedAt !== undefined
+      ? { settingsUpdatedAt: mergedSettingsUpdatedAt }
+      : {}),
   };
 }

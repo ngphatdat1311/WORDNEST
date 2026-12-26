@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { dbGetUserProgress, dbSaveUserProgress, getStorageMode } from '@/lib/auth-db.server';
+import {
+  dbGetUserProgress,
+  dbSaveUserProgress,
+  getStorageMode,
+  ProgressConflictError,
+} from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
@@ -64,9 +69,9 @@ export async function PUT(req: NextRequest) {
         { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { payload?: unknown } | null = null;
+    let body: { payload?: unknown; expectedUpdatedAt?: string | null } | null = null;
     try {
-      body = JSON.parse(rawBody.text) as { payload?: unknown };
+      body = JSON.parse(rawBody.text) as { payload?: unknown; expectedUpdatedAt?: string | null };
     } catch {
       body = null;
     }
@@ -76,6 +81,20 @@ export async function PUT(req: NextRequest) {
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+    const hasExpectedUpdatedAt =
+      Object.prototype.hasOwnProperty.call(body, 'expectedUpdatedAt') &&
+      body.expectedUpdatedAt !== undefined;
+    if (
+      hasExpectedUpdatedAt &&
+      body.expectedUpdatedAt !== null &&
+      typeof body.expectedUpdatedAt !== 'string'
+    ) {
+      return NextResponse.json(
+        { error: 'Tham số expectedUpdatedAt không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const expectedUpdatedAt = hasExpectedUpdatedAt ? (body.expectedUpdatedAt ?? null) : undefined;
 
     // Server-side Free tier quota enforcement for FSRS words (100) and custom Dictation lessons (5).
     // Preserves grandfathered data when a paid subscription expires by capping at Math.max(planLimit, existingCount).
@@ -142,6 +161,7 @@ export async function PUT(req: NextRequest) {
       actor: auth.user.username,
       isAdminEdit: false,
       bearerToken: auth.sessionToken,
+      ...(hasExpectedUpdatedAt ? { expectedUpdatedAt } : {}),
     });
     return NextResponse.json(
       {
@@ -154,6 +174,25 @@ export async function PUT(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    if (err instanceof ProgressConflictError) {
+      let currentPayload: unknown = null;
+      if (err.currentPayloadJson) {
+        try {
+          currentPayload = JSON.parse(err.currentPayloadJson);
+        } catch {
+          currentPayload = null;
+        }
+      }
+      return NextResponse.json(
+        {
+          error: err.message,
+          conflict: true,
+          updatedAt: err.currentUpdatedAt,
+          payload: currentPayload,
+        },
+        { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     console.error('[PUT /api/auth/progress]', err);
     const msg = err instanceof Error ? err.message : '';
     const isValidation = msg.includes('không hợp lệ') || msg.includes('vượt quá giới hạn');

@@ -163,58 +163,155 @@ export async function syncAuthProgressConflictFree(params: {
       };
     }
 
+    // NEVER proceed to PUT when GET failed with 5xx/429/etc., otherwise a fresh device would wipe Cloud data!
+    if (!getRes.ok && getRes.status !== 404) {
+      const errBody = (await getRes.json().catch(() => ({}))) as { error?: string };
+      return {
+        ok: false,
+        error:
+          errBody.error ||
+          `Không thể tải dữ liệu đám mây để đối chiếu (HTTP ${getRes.status}). Đã hủy đồng bộ để bảo vệ dữ liệu.`,
+      };
+    }
+
     let remotePayload: WordNestBackupV1 | null = null;
+    let remoteUpdatedAt: string | null = null;
     if (getRes.ok) {
-      const getData = (await getRes.json().catch(() => null)) as { payload?: unknown } | null;
-      if (getData?.payload && typeof getData.payload === 'object') {
+      const getData = (await getRes.json().catch(() => null)) as {
+        payload?: unknown;
+        updatedAt?: unknown;
+      } | null;
+      if (!getData || typeof getData !== 'object') {
+        return {
+          ok: false,
+          error: 'Phản hồi dữ liệu từ máy chủ không hợp lệ. Đã hủy đồng bộ để bảo vệ dữ liệu.',
+        };
+      }
+      if (getData.payload && typeof getData.payload === 'object') {
         remotePayload = getData.payload as WordNestBackupV1;
       }
+      remoteUpdatedAt = typeof getData.updatedAt === 'string' ? getData.updatedAt : null;
     }
 
-    const freshLocal = params.getLocalSnapshot();
-    let payloadToPush: WordNestBackupV1 = freshLocal;
+    const MAX_CONFLICT_RETRIES = 2;
     let mergedRemote = false;
 
-    if (remotePayload) {
-      payloadToPush = mergeWordNestBackups(freshLocal, remotePayload);
-      mergedRemote = true;
-      params.applyMergedLocal(payloadToPush);
-    }
+    for (let attempt = 0; attempt <= MAX_CONFLICT_RETRIES; attempt++) {
+      const freshLocal = params.getLocalSnapshot();
+      let payloadToPush: WordNestBackupV1 = freshLocal;
 
-    const putRes = await fetchFn('/api/auth/progress', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ payload: payloadToPush }),
-    });
+      if (remotePayload) {
+        payloadToPush = mergeWordNestBackups(freshLocal, remotePayload);
+        mergedRemote = true;
+        params.applyMergedLocal(payloadToPush);
+      }
 
-    if (putRes.status === 401 || putRes.status === 403) {
+      const putRes = await fetchFn('/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payload: payloadToPush,
+          expectedUpdatedAt: remoteUpdatedAt,
+        }),
+      });
+
+      if (putRes.status === 401 || putRes.status === 403) {
+        return {
+          ok: false,
+          unauthorized: true,
+          error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đồng bộ.',
+        };
+      }
+
+      if (putRes.status === 409) {
+        if (attempt >= MAX_CONFLICT_RETRIES) {
+          return {
+            ok: false,
+            error:
+              'Dữ liệu trên máy chủ đang được thiết bị khác cập nhật liên tục. Vui lòng thử đồng bộ lại sau.',
+          };
+        }
+        const conflictBody = (await putRes.json().catch(() => null)) as {
+          payload?: unknown;
+          updatedAt?: unknown;
+        } | null;
+
+        if (
+          conflictBody &&
+          Object.prototype.hasOwnProperty.call(conflictBody, 'updatedAt') &&
+          (typeof conflictBody.updatedAt === 'string' || conflictBody.updatedAt === null)
+        ) {
+          remoteUpdatedAt = conflictBody.updatedAt;
+          remotePayload =
+            conflictBody.payload && typeof conflictBody.payload === 'object'
+              ? (conflictBody.payload as WordNestBackupV1)
+              : null;
+        } else {
+          // Fallback: pull latest remote state before re-merging
+          const reGetRes = await fetchFn('/api/auth/progress', { cache: 'no-store' });
+          if (reGetRes.status === 401 || reGetRes.status === 403) {
+            return {
+              ok: false,
+              unauthorized: true,
+              error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đồng bộ.',
+            };
+          }
+          if (!reGetRes.ok && reGetRes.status !== 404) {
+            return {
+              ok: false,
+              error: `Không thể tải lại dữ liệu mới nhất sau xung đột đồng bộ (HTTP ${reGetRes.status}).`,
+            };
+          }
+          if (reGetRes.ok) {
+            const reGetData = (await reGetRes.json().catch(() => null)) as {
+              payload?: unknown;
+              updatedAt?: unknown;
+            } | null;
+            if (!reGetData || typeof reGetData !== 'object') {
+              return {
+                ok: false,
+                error: 'Phản hồi máy chủ không hợp lệ khi xử lý xung đột đồng bộ.',
+              };
+            }
+            remoteUpdatedAt = typeof reGetData.updatedAt === 'string' ? reGetData.updatedAt : null;
+            remotePayload =
+              reGetData.payload && typeof reGetData.payload === 'object'
+                ? (reGetData.payload as WordNestBackupV1)
+                : null;
+          } else {
+            remoteUpdatedAt = null;
+            remotePayload = null;
+          }
+        }
+        continue;
+      }
+
+      if (!putRes.ok) {
+        const errBody = (await putRes.json().catch(() => ({}))) as { error?: string };
+        return {
+          ok: false,
+          error: errBody.error || 'Chưa thể đồng bộ lên máy chủ lúc này.',
+        };
+      }
+
+      const putData = (await putRes.json().catch(() => ({}))) as {
+        updatedAt?: string;
+        wordsCount?: number;
+        examsCount?: number;
+      };
+
       return {
-        ok: false,
-        unauthorized: true,
-        error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đồng bộ.',
+        ok: true,
+        mergedRemote,
+        syncedAt: putData.updatedAt || new Date().toISOString(),
+        wordsCount: putData.wordsCount,
+        examsCount: putData.examsCount,
       };
     }
-
-    if (!putRes.ok) {
-      const errBody = (await putRes.json().catch(() => ({}))) as { error?: string };
-      return {
-        ok: false,
-        error: errBody.error || 'Chưa thể đồng bộ lên máy chủ lúc này.',
-      };
-    }
-
-    const putData = (await putRes.json().catch(() => ({}))) as {
-      updatedAt?: string;
-      wordsCount?: number;
-      examsCount?: number;
-    };
 
     return {
-      ok: true,
-      mergedRemote,
-      syncedAt: putData.updatedAt || new Date().toISOString(),
-      wordsCount: putData.wordsCount,
-      examsCount: putData.examsCount,
+      ok: false,
+      error: 'Không thể hoàn tất đồng bộ do xung đột dữ liệu.',
     };
   } catch {
     return {
