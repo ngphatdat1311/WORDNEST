@@ -17,6 +17,7 @@ import {
   resolvePublicAppOrigin,
   shouldUseSecureCookie,
 } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 
 export const runtime = 'nodejs';
 
@@ -138,6 +139,7 @@ export async function GET(req: NextRequest) {
     ) {
       return redirectWithAuthError(req, 'admin_google_blocked');
     }
+    captureServerError(err, { route: 'GET /api/auth/google/callback' });
     console.error('[GET /api/auth/google/callback]', err);
     return redirectWithAuthError(req, 'google_internal_error');
   }

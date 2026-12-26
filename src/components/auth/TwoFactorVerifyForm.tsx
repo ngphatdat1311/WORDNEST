@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, KeyRound, Loader2, ShieldCheck, Smartphone } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import { trackProductEvent } from '@/lib/observability.client';
 import { REMEMBER_USER_KEY, type TwoFactorChallenge } from './LoginPasswordForm';
 
 interface TwoFactorVerifyFormProps {
@@ -72,6 +73,10 @@ export function TwoFactorVerifyForm({
       } catch {
         // ignore storage errors
       }
+      trackProductEvent('auth_login_completed', {
+        method: 'password_2fa',
+        role: data.user.role,
+      });
       onLoginSuccess(data.user, data.storageMode || 'local_file');
     } catch {
       setError('Không thể kết nối máy chủ xác thực 2FA. Vui lòng thử lại.');

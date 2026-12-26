@@ -33,6 +33,7 @@ import {
   shouldUseSecureCookie,
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -217,6 +218,7 @@ export async function POST(req: NextRequest) {
         }
       );
     }
+    captureServerError(err, { route: 'POST /api/auth/login' });
     console.error('[POST /api/auth/login]', err);
     return NextResponse.json(
       { error: 'Lỗi máy chủ khi đăng nhập. Vui lòng thử lại sau.' },

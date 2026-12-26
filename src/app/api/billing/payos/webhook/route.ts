@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import {
   fulfillPaidOrderOnce,
   getPayosConfig,
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    captureServerError(err, { route: 'POST /api/billing/payos/webhook' });
     console.error('[POST /api/billing/payos/webhook]', err);
     return NextResponse.json(
       { error: 'Webhook processing error' },

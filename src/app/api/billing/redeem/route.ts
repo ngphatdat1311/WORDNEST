@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import { redeemClubActivationCode } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
+    captureServerError(err, { route: 'POST /api/billing/redeem' });
     console.error('[POST /api/billing/redeem]', err);
     return NextResponse.json(
       { ok: false, error: 'Không thể kích hoạt mã CLB lúc này.' },

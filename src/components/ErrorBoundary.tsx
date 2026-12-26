@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
+import { captureClientError } from '@/lib/observability.client';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -30,6 +31,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     console.error('[WordNest ErrorBoundary]', error, errorInfo);
+    try {
+      captureClientError(error, {
+        boundary: 'react-error-boundary',
+        ...(errorInfo?.componentStack
+          ? { componentStack: errorInfo.componentStack.slice(0, 300) }
+          : {}),
+      });
+    } catch {
+      // Never allow observability reporting to cause a secondary crash
+    }
   }
 
   handleReset = () => {

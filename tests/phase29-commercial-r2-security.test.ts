@@ -109,11 +109,13 @@ test('Phase 29: Security CSP, PWA manifest & observability DSN sanitization are 
   const dsn = parseSentryDsn('https://abc123key@o99999.ingest.sentry.io/4500123');
   assert.ok(dsn);
   assert.equal(dsn.publicKey, 'abc123key');
-  assert.ok(dsn.endpoint.includes('o99999.ingest.sentry.io/api/4500123/store/'));
+  assert.equal(dsn.projectId, '4500123');
+  assert.ok(dsn.envelopeEndpoint.includes('o99999.ingest.sentry.io/api/4500123/envelope/'));
+  assert.ok(!dsn.envelopeEndpoint.includes('/store/'));
 
   const safeMsg = sanitizeTelemetryMessage('Failed with key AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz and Bearer eyJhbGciOi.test');
   assert.ok(!safeMsg.includes('AIzaSy'));
   assert.ok(!safeMsg.includes('eyJhbGciOi'));
-  assert.ok(safeMsg.includes('[REDACTED_KEY]'));
-  assert.ok(safeMsg.includes('Bearer [REDACTED]'));
+  assert.ok(safeMsg.includes('[REDACTED_SECRET]'));
+  assert.ok(safeMsg.includes('Bearer [REDACTED_SECRET]'));
 });

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import { trackProductEvent } from '@/lib/observability.client';
 
 export const REMEMBER_USER_KEY = 'wn_remembered_username_v1';
 
@@ -189,6 +190,10 @@ export function LoginPasswordForm({
       } catch {
         // ignore storage errors
       }
+      trackProductEvent('auth_login_completed', {
+        method: 'password',
+        role: data.user.role,
+      });
       onLoginSuccess(data.user, data.storageMode || 'local_file');
     } catch {
       setError('Không thể kết nối máy chủ đăng nhập. Vui lòng thử lại.');

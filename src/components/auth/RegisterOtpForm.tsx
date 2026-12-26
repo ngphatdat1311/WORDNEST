@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Mail, Send, Sparkles } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import { trackProductEvent } from '@/lib/observability.client';
 import { REMEMBER_USER_KEY } from './LoginPasswordForm';
 
 interface RegisterOtpFormProps {
@@ -122,6 +123,9 @@ export function RegisterOtpForm({
       } catch {
         // ignore
       }
+      trackProductEvent('auth_signup_completed', {
+        method: 'email_otp',
+      });
       onLoginSuccess(data.user, data.storageMode || 'local_file');
     } catch {
       setError('Không thể kết nối máy chủ để hoàn tất đăng ký.');

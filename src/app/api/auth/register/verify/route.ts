@@ -19,6 +19,7 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialVerifyOtp } from '@/lib/commercial-db.server';
+import { captureServerError } from '@/lib/observability.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -151,6 +152,9 @@ export async function POST(req: NextRequest) {
     const msg = err instanceof Error ? err.message : 'Không thể hoàn tất đăng ký tài khoản.';
     const isClient =
       msg.includes('Email') || msg.includes('Tên hiển thị') || msg.includes('Mật khẩu');
+    if (!isClient) {
+      captureServerError(err, { route: 'POST /api/auth/register/verify' });
+    }
     return NextResponse.json(
       { error: msg },
       { status: isClient ? 400 : 500, headers: PRIVATE_NO_STORE_HEADERS }

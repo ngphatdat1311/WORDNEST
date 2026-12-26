@@ -24,6 +24,7 @@ import {
   type BillingSkuId,
 } from '@/lib/billing-catalog';
 import { formatVnd } from '@/lib/format';
+import { trackProductEvent } from '@/lib/observability.client';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
@@ -110,6 +111,15 @@ export function BillingCheckoutModal({
   // T3-05: Capture-phase LIFO Escape closes ONLY BillingCheckoutModal without closing AccountProfileModal parent
   useModalEscape(open, onClose);
 
+  // Track funnel event when checkout modal opens (0 PII, non-blocking)
+  useEffect(() => {
+    if (!open) return;
+    trackProductEvent('checkout_opened', {
+      initial_sku: initialSku,
+      initial_tab: initialTab,
+    });
+  }, [open, initialSku, initialTab]);
+
   // Poll order status every 3s while QR is open
   useEffect(() => {
     if (!open || !activeOrder || paidSuccess) return;
@@ -124,6 +134,11 @@ export function BillingCheckoutModal({
         if (!res.ok || !active) return;
         const data = (await res.json()) as { ok?: boolean; paid?: boolean };
         if (data.ok && data.paid && active) {
+          trackProductEvent('checkout_paid', {
+            method: 'vietqr',
+            plan_tier: activeOrder.planTier,
+            amount_vnd: activeOrder.finalAmountVnd,
+          });
           setPaidSuccess({
             title: 'Thanh toán thành công — Gói học đã mở khóa!',
             detail: `Đơn #${activeOrder.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
@@ -198,6 +213,12 @@ export function BillingCheckoutModal({
       }
 
       if (data.instantActivated) {
+        trackProductEvent('checkout_paid', {
+          method: 'coupon_100',
+          sku: selectedSku,
+          plan_tier: data.order.planTier,
+          amount_vnd: data.order.finalAmountVnd,
+        });
         setPaidSuccess({
           title: 'Kích hoạt thành công với mã ưu đãi 100%!',
           detail: `Đơn #${data.order.orderCode} đã được mở khóa tức thì trên tài khoản của bạn.`,
@@ -236,6 +257,11 @@ export function BillingCheckoutModal({
         setError(data.error || 'Không thể giả lập xác nhận đơn.');
         return;
       }
+      trackProductEvent('checkout_paid', {
+        method: 'sandbox',
+        plan_tier: activeOrder.planTier,
+        amount_vnd: activeOrder.finalAmountVnd,
+      });
       setPaidSuccess({
         title: 'Thanh toán thành công — Gói học đã mở khóa!',
         detail: `Đơn #${activeOrder.orderCode} (${formatVnd(activeOrder.finalAmountVnd)}) đã tự động kích hoạt gói & gửi biên lai.`,
@@ -283,6 +309,10 @@ export function BillingCheckoutModal({
       const expText = data.expiresAt
         ? new Date(data.expiresAt).toLocaleDateString('vi-VN')
         : '';
+      trackProductEvent('checkout_paid', {
+        method: 'club_code',
+        plan_tier: 'club',
+      });
       setPaidSuccess({
         title: 'Kích hoạt mã Lớp Học / CLB thành công!',
         detail: `Tài khoản của bạn đã mở khóa toàn bộ quyền lợi Gia Sư Pro${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,

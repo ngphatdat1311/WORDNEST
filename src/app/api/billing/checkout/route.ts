@@ -5,6 +5,7 @@ import {
   requireAuthenticatedUser,
   resolvePublicAppOrigin,
 } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import { createVietQrCheckout } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
+    captureServerError(err, { route: 'POST /api/billing/checkout' });
     console.error('[POST /api/billing/checkout]', err);
     return NextResponse.json(
       { ok: false, error: 'Không thể khởi tạo đơn thanh toán lúc này.' },

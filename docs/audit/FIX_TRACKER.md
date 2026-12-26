@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (28 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (29 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -18,7 +18,7 @@
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
-| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `3 / 5` |
+| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `4 / 5` |
 
 ---
 
@@ -307,7 +307,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + Playwright xác minh `/khong-ton-tai-404` & `/opengraph-image` HTTP 200.
 
 ### Đợt Fix 29/30 — Chuẩn Hóa Observability (Sentry Envelope + Server Error Tracking + Funnel) & Phủ Test Thực Chất
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `477/477` tests PASS [77 suites] — `observability-core.ts` & `observability.server.ts` chuẩn Sentry Envelope API + PII/Secret sanitizer, gắn đủ Error Boundaries & 7 API trọng yếu + PostHog funnel; thêm 20 test thực chất phủ API Route Handlers, toàn bộ nhánh `cloudflare_d1` qua `node:sqlite`, và `Promise.all` concurrency stress trên cả `local_file` & `cloudflare_d1`)*
 - **Mã lỗi đóng:** `T10-06`, `T10-07`, `T10-08`, `T10-09`, `T10-10`
 - **File dự kiến sửa:** `src/lib/observability.client.ts`, `src/lib/observability.server.ts` (mới), `src/components/ObservabilityProvider.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/components/ErrorBoundary.tsx`, `next.config.ts`, và bổ sung bộ test trong `tests/`
 - **Nội dung chính:**

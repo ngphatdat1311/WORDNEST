@@ -33,6 +33,7 @@ import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { checkAndConsumeTutorQuota, resolveByokHeaderForUser } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import {
   buildNdjsonSingleShotResponse,
   buildSmartOfflineReply,
@@ -132,6 +133,19 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  try {
+    return await handleExamTutorPost(request);
+  } catch (err) {
+    captureServerError(err, { route: 'POST /api/exam-tutor' });
+    console.error('[POST /api/exam-tutor]', err);
+    return NextResponse.json(
+      { error: 'Đã xảy ra sự cố khi kết nối Cô My. Vui lòng thử lại sau.' },
+      { status: 500 }
+    );
+  }
+}
+
+async function handleExamTutorPost(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
 

@@ -16,6 +16,7 @@ import {
   loadStaticExamExplanations,
 } from '@/lib/exam-static-explanations';
 import { canAccessExam, getPlanEntitlements } from '@/lib/plan-entitlements';
+import { trackProductEvent } from '@/lib/observability.client';
 import { isLeechWord } from '@/lib/srs';
 import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import { getContextualQuickPrompts } from '@/lib/tutor-quick-prompts';
@@ -260,6 +261,21 @@ export function ExamStudio({
       cancelled = true;
     };
   }, [rawExam.id, mode, activePlanTier, examAccess.allowed]);
+
+  // Track funnel event once per exam session start (0 PII, non-blocking)
+  const trackedStartKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!examAccess.allowed) return;
+    const startKey = `${rawExam.id}::${initialMode}`;
+    if (trackedStartKeyRef.current === startKey) return;
+    trackedStartKeyRef.current = startKey;
+    trackProductEvent('exam_started', {
+      exam_id: rawExam.id,
+      mode: initialMode,
+      exam_track: rawExam.track || 'toeic',
+      total_questions: rawExam.questions.length,
+    });
+  }, [rawExam.id, rawExam.track, rawExam.questions.length, initialMode, examAccess.allowed]);
 
   // Welcome splash
   const [showExamWelcome, setShowExamWelcome] = useState<boolean>(true);
@@ -654,6 +670,14 @@ export function ExamStudio({
 
       recordExamAttempt(summary, mistakes);
       clearDraftOnSubmit();
+      trackProductEvent('exam_submitted', {
+        exam_id: exam.id,
+        mode: initialMode,
+        auto_submitted: autoSubmitted,
+        correct_count: summary.correctCount,
+        total_count: summary.totalCount,
+        duration_sec: elapsedSec,
+      });
       setAttemptResult({ summary, perQuestionCorrect });
       setMode('review');
 
