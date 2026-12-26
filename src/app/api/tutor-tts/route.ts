@@ -18,6 +18,11 @@ import {
   TtlLruCache,
 } from '@/lib/server-cache';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
+import {
+  recordGeminiTtsFailure,
+  recordGeminiTtsSuccess,
+  shouldAttemptGeminiTts,
+} from '@/lib/tutor-voice-resilience';
 import { findTutorVoicePreset } from '@/lib/tutor-voices';
 
 export const runtime = 'nodejs';
@@ -78,17 +83,26 @@ async function synthesizeGeminiHumanVoice(params: {
     .trim();
   if (!plainText) return null;
 
+  // Fast circuit breaker: skip Gemini TTS immediately (<1ms) if recently throttled/timed out
+  if (!shouldAttemptGeminiTts()) {
+    return null;
+  }
+
   // CRITICAL: Send ONLY pure verbatim text to gemini-3.8-flash-lite-tts!
   // Passing instruction prose inside `contents` causes the TTS model to speak/act out an intro.
-  // Retry up to 2 keys on HTTP 429 so a rate-limited key rotates immediately to the next healthy key.
+  // Retry at most once on HTTP 429 with tight timeout (4.5s -> 3.2s) so failover to Hoài My/Ava stays crisp.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (params.signal.aborted) return null;
     const keyRes = await resolveSharedGeminiApiKey(params.headers);
-    if (!keyRes.apiKey || keyRes.invalidHeaderKey) return null;
+    if (!keyRes.apiKey || keyRes.invalidHeaderKey) {
+      recordGeminiTtsFailure('missing-or-invalid-key', 401);
+      return null;
+    }
 
     const startedAt = Date.now();
     const timeoutCtrl = new AbortController();
-    const timer = setTimeout(() => timeoutCtrl.abort(), 8_500);
+    const timeoutMs = attempt === 0 ? 4_500 : 3_200;
+    const timer = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
     const combinedSignal = AbortSignal.any([params.signal, timeoutCtrl.signal]);
 
     try {
@@ -115,6 +129,7 @@ async function synthesizeGeminiHumanVoice(params: {
         if (res.status === 429 && !keyRes.fromClientHeader && !keyRes.viaCloudProxy && attempt === 0) {
           continue;
         }
+        recordGeminiTtsFailure(`http-${res.status}`, res.status);
         return null;
       }
 
@@ -130,10 +145,18 @@ async function synthesizeGeminiHumanVoice(params: {
       } | null;
 
       const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-      if (!inline?.data) return null;
+      if (!inline?.data) {
+        recordGeminiTtsFailure('empty-inline-audio');
+        return null;
+      }
 
       const rawBytes = new Uint8Array(Buffer.from(inline.data, 'base64'));
-      if (rawBytes.byteLength < 1024) return null;
+      if (rawBytes.byteLength < 1024) {
+        recordGeminiTtsFailure('audio-too-short');
+        return null;
+      }
+
+      recordGeminiTtsSuccess();
 
       const mime = String(inline.mimeType || 'audio/wav').toLowerCase();
       let finalBytes: Uint8Array = rawBytes;
@@ -165,6 +188,9 @@ async function synthesizeGeminiHumanVoice(params: {
 
       return { bytes: finalBytes, contentType };
     } catch {
+      if (!params.signal.aborted) {
+        recordGeminiTtsFailure('timeout-or-network');
+      }
       return null;
     } finally {
       clearTimeout(timer);
@@ -281,6 +307,9 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const routeStartedAt = Date.now();
+  let fellBackFromGemini = false;
+
   // 1. Primary path for Gemini 3.8 Flash Lite TTS human voices (e.g. Cô My · Aoede)
   if (preset.provider === 'gemini' && preset.geminiVoiceName) {
     const geminiAudio = await synthesizeGeminiHumanVoice({
@@ -305,35 +334,38 @@ export async function POST(request: NextRequest) {
           'Cache-Control': 'private, max-age=3600',
           'X-WordNest-TTS-Cache': 'MISS',
           'X-WordNest-TTS-Provider': 'gemini-tts',
+          'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
           ...baseVoiceHeaders,
         },
       });
     }
+    fellBackFromGemini = true;
   }
 
-  // 2. Edge Neural TTS (direct choice for 0-token presets OR automatic resilient fallback)
+  // 2. Edge Neural TTS (direct choice for 0-token presets OR sub-second parallel fallback)
   let audioBytes: Uint8Array | null = null;
   if (preset.viVoiceId && preset.enVoiceId) {
     const segments = splitBilingualVoiceSegments(rawText).slice(0, 14);
-    const rendered: Array<{ lang: 'vi' | 'en'; bytes: Uint8Array }> = [];
-
-    for (const seg of segments) {
-      if (request.signal.aborted) break;
-      const isEn = seg.lang === 'en';
-      const voice = isEn ? preset.enVoiceId : preset.viVoiceId;
-      const bytes = await synthSingleSegment({
-        text: seg.text,
-        voice,
-        xmlLang: isEn ? 'en-US' : 'vi-VN',
-        rate: numericRate,
-        baseRateOffset: isEn ? (preset.enRateOffset ?? -10) : preset.defaultRateOffset,
-        pitchHz: isEn ? 0 : (preset.viPitchHz ?? 0),
-        signal: request.signal,
-      });
-      if (bytes) {
-        rendered.push({ lang: seg.lang, bytes });
-      }
-    }
+    const renderedResults = await Promise.all(
+      segments.map(async (seg) => {
+        if (request.signal.aborted) return null;
+        const isEn = seg.lang === 'en';
+        const voice = isEn ? preset.enVoiceId! : preset.viVoiceId!;
+        const bytes = await synthSingleSegment({
+          text: seg.text,
+          voice,
+          xmlLang: isEn ? 'en-US' : 'vi-VN',
+          rate: numericRate,
+          baseRateOffset: isEn ? (preset.enRateOffset ?? -10) : preset.defaultRateOffset,
+          pitchHz: isEn ? 0 : (preset.viPitchHz ?? 0),
+          signal: request.signal,
+        });
+        return bytes ? { lang: seg.lang, bytes } : null;
+      })
+    );
+    const rendered = renderedResults.filter(
+      (item): item is { lang: 'vi' | 'en'; bytes: Uint8Array } => item !== null
+    );
 
     if (rendered.length > 0) {
       audioBytes = concatMp3ChunksWithPause(rendered, preset.switchPauseMs ?? 85);
@@ -371,6 +403,8 @@ export async function POST(request: NextRequest) {
       'Cache-Control': 'private, max-age=3600',
       'X-WordNest-TTS-Cache': 'MISS',
       'X-WordNest-TTS-Provider': 'edge-neural',
+      ...(fellBackFromGemini ? { 'X-WordNest-TTS-Fallback': 'aoede->edge' } : {}),
+      'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
       ...baseVoiceHeaders,
     },
   });

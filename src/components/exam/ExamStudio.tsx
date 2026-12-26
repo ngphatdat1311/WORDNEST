@@ -50,6 +50,7 @@ import {
   loadStaticExamExplanations,
 } from '@/lib/exam-static-explanations';
 import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
+import { getContextualQuickPrompts } from '@/lib/tutor-quick-prompts';
 import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
@@ -2814,10 +2815,27 @@ export function ExamStudio({
     }
     return null;
   }, [chatMessages]);
+  const contextualQuickPrompts = useMemo(
+    () =>
+      getContextualQuickPrompts({
+        questionNumber: currentQuestion?.number,
+        partLabel: currentQuestion?.partLabel,
+        skillTags: currentQuestion?.skillTags,
+        examId: exam.id,
+        hasAnswered: Boolean(currentQuestion && answers[currentQuestion.id]),
+        isReviewMode: mode === 'review',
+      }),
+    [currentQuestion, exam.id, answers, mode]
+  );
+
   const activeReplyChips =
-    latestTeacherMsg?.replyChips && latestTeacherMsg.replyChips.length > 0
+    latestTeacherMsg?.questionId === currentQuestion?.id &&
+    latestTeacherMsg?.replyChips &&
+    latestTeacherMsg.replyChips.length > 0
       ? latestTeacherMsg.replyChips
-      : DEFAULT_STARTER_CHIPS;
+      : contextualQuickPrompts.length > 0
+        ? contextualQuickPrompts
+        : DEFAULT_STARTER_CHIPS;
 
   return (
     <div
@@ -3715,10 +3733,11 @@ export function ExamStudio({
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
                 >
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x pr-6 pb-0.5">
-                    {activeReplyChips.slice(0, 2).map((chip) => (
+                    {activeReplyChips.slice(0, 3).map((chip) => (
                       <button
                         key={chip}
                         type="button"
+                        data-testid="tutor-quick-prompt-chip"
                         disabled={thinking}
                         onClick={() => handleSendStudentChat(chip)}
                         className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"

@@ -6541,7 +6541,23 @@ function buildPlaceholderQuestions(
           ],
       correctAnswer: officialKey,
       hasAnswerKey: Boolean(officialKey),
-      skillTags: [spec.track === 'toeic_lr' ? (spec.skill === 'listening' ? 'detail_comprehension' : 'toeic_part5') : 'ielts_mcq'],
+      skillTags: [
+        spec.track === 'toeic_lr'
+          ? spec.skill === 'listening'
+            ? num <= 6
+              ? 'toeic_part1'
+              : num <= 31
+                ? 'toeic_part2'
+                : num <= 70
+                  ? 'toeic_part3'
+                  : 'toeic_part4'
+            : num <= 130
+              ? 'toeic_part5'
+              : num <= 146
+                ? 'toeic_part6'
+                : 'toeic_part7'
+          : 'ielts_mcq',
+      ],
       socraticHintVi: `Hãy đọc kỹ nội dung Câu ${num} trên trang PDF (hoặc bôi đen đoạn văn rồi bấm Hỏi AI) để Cô My phân tích chi tiết nhé!`,
       explanationVi: officialKey
         ? `Đáp án chính thức từ sách: (${officialKey}). Bấm Hỏi Cô My hoặc bôi đen câu ${num} để Cô My giải thích chi tiết từng phương án & từ bẫy nhé!`

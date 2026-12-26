@@ -6,6 +6,29 @@
 
 ---
 
+## Đợt 19 / 30 (Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Gia Sư Cô My Phản Hồi Nhanh (TTFT ~1.1–1.5s), Tự Chuyển Giọng Aoede → Hoài My Không Lỗi Đỏ & Gợi Ý Hỏi Nhanh Chuẩn 7 Part TOEIC
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Tăng tốc độ phản hồi đầu tiên (TTFT) cho Gia sư Cô My ([`src/app/api/exam-tutor/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/exam-tutor/route.ts)):**
+    - Loại bỏ bước dò cầu nối local (`127.0.0.1:41938`) không cần thiết ở chế độ tự động khi không bật `WORDNEST_BRIDGE_TOKEN` / `WORDNEST_ENABLE_LOCAL_BRIDGE=1`, kèm giới hạn thời gian dò tối đa `2.5s` và cầu dao ngắt tạm `5 phút` nếu cổng cục bộ tắt → giảm trễ khởi động lạnh, đưa TTFT thực tế xuống còn **`~1.1–1.5 giây`** trên bản phát trực tuyến (`NDJSON streaming`).
+  - [x] **Cầu dao tự bảo vệ giọng nói Aoede → Hoài My/Ava không bao giờ báo lỗi đỏ ([`src/lib/tutor-voice-resilience.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/tutor-voice-resilience.ts) & [`src/app/api/tutor-tts/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/tutor-tts/route.ts)):**
+    - Bổ sung cơ chế Circuit Breaker thông minh (nghỉ `90s` khi nghẽn mạng/5xx, `120s` khi chạm giới hạn 429, `300s` khi lỗi khóa 401/403) kết hợp siết timeout Aoede (`4.5s` lượt 1, `3.2s` lượt 2) và tổng hợp song song (`Promise.all`) các đoạn song ngữ Anh–Việt khi dự phòng sang Edge Neural **Hoài My + Ava** để người học vẫn nghe tiếng mượt mà tức thì.
+    - Trả thêm header chẩn đoán (`X-WordNest-TTS-Provider`, `X-WordNest-TTS-Fallback`, `X-WordNest-TTS-Latency-Ms`) phục vụ giám sát vận hành.
+  - [x] **Gợi ý câu hỏi nhanh 1 chạm đúng ngữ cảnh từng Part TOEIC ([`src/lib/tutor-quick-prompts.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/tutor-quick-prompts.ts) & [`src/components/exam/ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx)):**
+    - Xây dựng `getContextualQuickPrompts()` cung cấp 3 câu hỏi gợi ý tiếng Việt sát thực tế cho **đủ cả 7 Part TOEIC** (Part 1 soi tranh, Part 2 bẫy đồng âm/gián tiếp, Part 3–4 định vị đoạn hội thoại/bài nói, Part 5 nhắc công thức & soi bẫy từ loại, Part 6 mạch liên kết đoạn văn, Part 7 dịch đoạn chứng cứ & đối chiếu đa đoạn).
+    - Tự động đổi gợi ý tức thì khi học viên chuyển từ câu Part 1 → Part 7, vẫn ưu tiên hiển thị gợi ý hỏi nối tiếp từ Cô My sau khi đã giải câu đó.
+  - [x] **Sửa lỗi gán nhãn Part toàn đề phát hiện trong Test Live ([`src/lib/drive-exam-catalog.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/drive-exam-catalog.ts) & [`src/lib/toeic-analytics.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/toeic-analytics.ts)):**
+    - Sửa lỗi gán cứng `toeic_part5` cho toàn bộ câu 101–200 (giờ gán đúng `toeic_part1..7` theo dải câu hỏi chuẩn TOEIC) và nâng ưu tiên `partLabel` trong `resolveToeicPartId()`, giúp cả gợi ý Cô My lẫn bảng phân tích điểm yếu 7 Part đạt độ chính xác 100%.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/tutor-voice-resilience.ts`, `src/lib/tutor-quick-prompts.ts`, `src/app/api/tutor-tts/route.ts`, `src/app/api/exam-tutor/route.ts`, `src/components/exam/ExamStudio.tsx`, `src/lib/drive-exam-catalog.ts`, `src/lib/toeic-analytics.ts`, `tests/phase19-tutor-ttft-voice-and-quick-prompts.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **231/231 PASS** (thêm bộ test kiểm chứng Circuit Breaker Aoede→Edge và gợi ý chuẩn 7 Part TOEIC).
+  - **Test Live API thật:** `POST /api/tutor-tts` trả giọng thật `gemini-tts` (Aoede, HTTP 200, `201KB`, cache hit `14–29ms`); `POST /api/exam-tutor` Lượt 1 phát trực tuyến đạt **TTFT `1.11s–1.56s`** (`gemini-3.5-flash-lite`), Lượt 2 hỏi nối tiếp trả lời tự nhiên trong `1.86s–2.12s` không lặp bài giải cũ.
+  - **Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`):** Đã soi trực tiếp 3 ảnh chụp màn hình (Part 2 Desktop, Part 7 Desktop, Part 5 Mobile) — nút gợi ý đổi chuẩn theo từng Part, **0 tràn ngang, 0 lỗi console, 0 lỗi trang**.
+- **Ghi chú bàn giao cho Đợt 20 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 19 rồi chuyển sang **Đợt 20 (Hoàn tất Chương 4)**: Băng rôn **Chế độ Ngoại tuyến thông minh (Offline-First Resilience)** tự lưu tạm khi rớt Wi-Fi & đồng bộ lại khi có mạng mà không ghi đè mất tiến độ, cùng **Hồ sơ & Cài đặt Tài khoản Học viên** (đổi tên hiển thị, đổi mật khẩu, xem & đăng xuất thiết bị đang đăng nhập, mục tiêu hàng ngày, chế độ Sáng/Tối, gói cước & hạn mức Cô My còn lại).
+
+---
+
 ## Đợt 18 / 30 (Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Báo Cáo Điểm Yếu 7 Part TOEIC · Dự Báo Điểm 990 · Thẻ Chứng Nhận Khoe Kết Quả (Vuông 1:1 & Story 9:16)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Xây dựng bộ máy phân tích TOEIC 7 Part & Dự báo điểm 990 ([`src/lib/toeic-analytics.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/toeic-analytics.ts)):**

@@ -1067,10 +1067,17 @@ export async function POST(request: NextRequest) {
   const bridgeToken = (process.env.WORDNEST_BRIDGE_TOKEN || '').trim();
   let fallbackReason = 'no-provider-configured';
 
-  // 1. Try Antigravity Local Bridge (skip if multimodal image/audio needs Gemini Vision/Audio!)
+  // 1. Try Antigravity Local Bridge ONLY when explicitly selected OR bridge env is configured
+  // (Prevents wasting cold-start loopback probes on Web/Production where Gemini Cloud is primary -> faster TTFT!)
+  const localBridgeConfigured = Boolean(
+    bridgeToken || process.env.WORDNEST_ENABLE_LOCAL_BRIDGE === '1'
+  );
   const canTryAgy =
     backendMode === 'antigravity_local' ||
-    (backendMode === 'auto' && !hasMultimodalMedia && Date.now() >= agyCircuitOpenUntilMs);
+    (backendMode === 'auto' &&
+      localBridgeConfigured &&
+      !hasMultimodalMedia &&
+      Date.now() >= agyCircuitOpenUntilMs);
   if (canTryAgy && remainingBudgetMs() >= 1500) {
     // Security (S4): Always send X-WordNest-Token ONLY to the hardcoded local Antigravity Bridge URL,
     // never to a client-supplied localEndpoint, and forbid HTTP redirects.
@@ -1078,6 +1085,10 @@ export async function POST(request: NextRequest) {
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (bridgeToken) headers['X-WordNest-Token'] = bridgeToken;
+      const agyTimeoutMs =
+        backendMode === 'antigravity_local'
+          ? Math.min(perStepTimeoutMs, remainingBudgetMs())
+          : Math.min(2_500, remainingBudgetMs());
       const res = await fetch(agyUrl, {
         method: 'POST',
         headers,
@@ -1087,10 +1098,7 @@ export async function POST(request: NextRequest) {
           userPrompt: textOnlyPrompts.userPrompt,
           speedProfile,
         }),
-        signal: AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(Math.min(perStepTimeoutMs, remainingBudgetMs())),
-        ]),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(agyTimeoutMs)]),
       });
       if (res.ok) {
         agyCircuitOpenUntilMs = 0;
@@ -1122,11 +1130,11 @@ export async function POST(request: NextRequest) {
         }
         fallbackReason = 'antigravity-invalid-json';
       } else {
-        agyCircuitOpenUntilMs = Date.now() + 30_000;
+        agyCircuitOpenUntilMs = Date.now() + 300_000;
         fallbackReason = `antigravity-http-${res.status}`;
       }
     } catch {
-      agyCircuitOpenUntilMs = Date.now() + 30_000;
+      agyCircuitOpenUntilMs = Date.now() + 300_000;
       fallbackReason = 'antigravity-unreachable';
     }
   }

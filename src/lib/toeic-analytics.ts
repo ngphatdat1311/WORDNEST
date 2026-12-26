@@ -145,13 +145,7 @@ export function resolveToeicPartId(input: {
   skillTags?: string[];
   examId?: string;
 }): ToeicPartId | null {
-  const tags = (input.skillTags || []).map((t) => String(t).toLowerCase());
-  for (const meta of TOEIC_PARTS_META) {
-    if (tags.includes(meta.skillTag) || tags.includes(meta.id)) {
-      return meta.id;
-    }
-  }
-
+  // 1) Explicit partLabel is the highest-accuracy signal (works on both full exams & custom Part 5/6/Mini-Listening)
   const label = String(input.partLabel || '').toLowerCase();
   if (/part\s*1\b/.test(label)) return 'part1';
   if (/part\s*2\b|mini-listening/.test(label)) return 'part2';
@@ -161,12 +155,21 @@ export function resolveToeicPartId(input: {
   if (/part\s*6\b/.test(label)) return 'part6';
   if (/part\s*7\b/.test(label)) return 'part7';
 
-  // Custom bank questions (wn-custom / wn-mistake-drill) default to Part 5 unless tagged otherwise
+  // 2) Explicit canonical part skillTags
+  const tags = (input.skillTags || []).map((t) => String(t).toLowerCase());
+  for (const meta of TOEIC_PARTS_META) {
+    if (tags.includes(meta.skillTag) || tags.includes(meta.id)) {
+      return meta.id;
+    }
+  }
+
+  // 3) Custom bank questions default to Part 5 when label/tags don't override
   const examId = String(input.examId || '').toLowerCase();
   if (examId.startsWith('wn-custom') || examId.startsWith('wn-mistake-drill')) {
     return 'part5';
   }
 
+  // 4) Full-exam official TOEIC numbering (1..200)
   const n = input.number;
   if (typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 200) {
     if (n <= 6) return 'part1';
