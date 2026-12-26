@@ -149,6 +149,94 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
         "track": "toeic_lr",
         "skill": "reading"
       }
+    },
+    {
+      "id": "toeic-ai-600-t3-lc",
+      "track": "toeic_lr",
+      "skill": "listening",
+      "targetLevel": "600-700",
+      "bookGroup": "WordNest TOEIC 600–700 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 600–700 · Bộ 3 — Listening (LC)",
+      "subtitle": "Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 45 phút)",
+      "badge": "WORDNEST · 600–700 LC",
+      "durationMin": 45,
+      "description": "Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-600-t3-lc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-600-t3.jpg",
+      "audioUrl": "/exam-audio/toeic-ai-600-t3-lc.mp3",
+      "transcriptSegmentsUrl": "/exams-transcripts/toeic-ai-600-t3-lc.json",
+      "qSpec": {
+        "startNum": 1,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "listening"
+      }
+    },
+    {
+      "id": "toeic-ai-600-t3-rc",
+      "track": "toeic_lr",
+      "skill": "reading",
+      "targetLevel": "600-700",
+      "bookGroup": "WordNest TOEIC 600–700 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 600–700 · Bộ 3 — Reading (RC)",
+      "subtitle": "Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 75 phút)",
+      "badge": "WORDNEST · 600–700 RC",
+      "durationMin": 75,
+      "description": "Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-600-t3-rc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-600-t3.jpg",
+      "qSpec": {
+        "startNum": 101,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "reading"
+      }
+    },
+    {
+      "id": "toeic-ai-600-t4-lc",
+      "track": "toeic_lr",
+      "skill": "listening",
+      "targetLevel": "600-700",
+      "bookGroup": "WordNest TOEIC 600–700 · Bộ 4",
+      "testNumber": 4,
+      "title": "WordNest TOEIC 600–700 · Bộ 4 — Listening (LC)",
+      "subtitle": "Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 45 phút)",
+      "badge": "WORDNEST · 600–700 LC",
+      "durationMin": 45,
+      "description": "Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-600-t4-lc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-600-t4.jpg",
+      "audioUrl": "/exam-audio/toeic-ai-600-t4-lc.mp3",
+      "transcriptSegmentsUrl": "/exams-transcripts/toeic-ai-600-t4-lc.json",
+      "qSpec": {
+        "startNum": 1,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "listening"
+      }
+    },
+    {
+      "id": "toeic-ai-600-t4-rc",
+      "track": "toeic_lr",
+      "skill": "reading",
+      "targetLevel": "600-700",
+      "bookGroup": "WordNest TOEIC 600–700 · Bộ 4",
+      "testNumber": 4,
+      "title": "WordNest TOEIC 600–700 · Bộ 4 — Reading (RC)",
+      "subtitle": "Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 75 phút)",
+      "badge": "WORDNEST · 600–700 RC",
+      "durationMin": 75,
+      "description": "Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-600-t4-rc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-600-t4.jpg",
+      "qSpec": {
+        "startNum": 101,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "reading"
+      }
     }
   ],
   "answerKeys": {
@@ -157,7 +245,11 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
     "toeic-ai-450-t2-lc": "BDACDCABCACBABCBACBACBACBABCACBDACBDACBDADBCADBCADBCADBCADBDCACDBDACBDACDBADCBADBCADBDACBDACBDBADACD",
     "toeic-ai-450-t2-rc": "BDAACDBABDACBCADABCCBADCBDBCADACBDBDACCABDACBDBCADCABDCABDCABDCABDCACBDCADBADCBDCABDABDCACDBACDBADCB",
     "toeic-ai-850-t2-lc": "BDACDBCABCABACBCBACABCABBCABCABDACBDACADBDCABDCABDCABDCABDCDABCDABCDABCDABCDADBCADBCADBCADCDABCDABDC",
-    "toeic-ai-850-t2-rc": "CBADBCADBCADBCADCABDACBDABCDACBDACADBCDABCADBCDABDCABCADBCADBCADBCADBCDACBDBCADBADCBADCBADBCADBCABDC"
+    "toeic-ai-850-t2-rc": "CBADBCADBCADBCADCABDACBDABCDACBDACADBCDABCADBCDABDCABCADBCADBCADBCADBCDACBDBCADBADCBADCBADBCADBCABDC",
+    "toeic-ai-600-t3-lc": "BDACDBACBABCABCBACBACBCABCABCABDACBDACBDACBDBCADBCADBCADBCADCBDACADBCDACDBACDBACDBACDBDACADDBCADBCAD",
+    "toeic-ai-600-t3-rc": "ABDCBACCDBBACADBCDCABDDABBCADCADBCABDCADBACBDCBDACDBACDBDACABDCABDCACBDCADBACDBACADBCADBACDBACDBACDB",
+    "toeic-ai-600-t4-lc": "CADBDABACBACABCBACBCABACBABCBACDACBDACBDADBCADBCADBCADBCADBCDBADCADBCACBDADCBDACBDACBDCABDCADBCBDCAD",
+    "toeic-ai-600-t4-rc": "ACBDCABDBACBDACABDBCADCBADACBDABCDDBACBDACBDACBDACDBCADBCADBCADBCADBDACDACBCADBCADBCABCDABCADBCDBACD"
   },
   "warmups": {
     "toeic-ai-750-t2-lc": {
@@ -1540,6 +1632,1059 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
           "pattern": "Bước 1: Xác định đúng mẫu số gốc / loại trừ hạng mục không áp ưu đãi -> Bước 2: Nhân đơn giá × số lượng chuẩn xác",
           "trapVi": "Soi kỹ 4 bẫy điểm 900+ của Bộ 2: trần 30% tính trên tổng xin tài trợ $360,000 chứ không phải $400,000 (Q178); lỗi hồ sơ chủ hàng chỉ miễn 12 giờ kho lạnh chứ không phải 24 giờ (Q183); giảm giá nhóm 10% loại trừ vé tour địa nhiệt EUR 110 (Q187, Q189); và lọc đủ 3 điều kiện AND thu hồi cảm biến (Q192, Q194).",
           "example": "4 NAC 3-Day (EUR 2,880) + 1 NAC Single-Day (EUR 300) = EUR 3,180 × 0.9 = EUR 2,862 + 3 Site Tours (EUR 330) = EUR 3,192."
+        }
+      ]
+    },
+    "toeic-ai-600-t3-lc": {
+      "topicTags": [
+        "Vận Tải Đường Sắt & Đô Thị",
+        "Thiết Kế Nội Thất & Cải Tạo Văn Phòng",
+        "Thương Mại Điện Tử & Chăm Sóc Khách Hàng",
+        "Hội Thảo Doanh Nghiệp & Đào Tạo Nhân Sự"
+      ],
+      "grammarTags": [
+        "Part 1: Phân biệt tranh 0 người (is resting / is stopped / are arranged) vs. bẫy có người & being V3",
+        "Part 2: 12/25 Hồi đáp gián tiếp (48%) + 3 Tag Questions + 3 Negative Questions + bẫy từ đa nghĩa/gần âm",
+        "Part 3–4: 2 Hội thoại 3 người, 5 câu Ngụ ý (Implied Meaning) & 5 Bảng biểu/Sơ đồ đối chiếu 2–3 cột"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "commuter",
+          "phonetic": "/kəˈmjuːtər/",
+          "meaning": "người đi làm hằng ngày bằng tàu hoặc phương tiện công cộng",
+          "example": "How much does the annual commuter rail pass cost this year?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            17,
+            27,
+            41,
+            42,
+            43,
+            62,
+            63,
+            64,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            89,
+            90,
+            91
+          ]
+        },
+        {
+          "word": "timetable",
+          "phonetic": "/ˈtaɪmteɪbl/",
+          "meaning": "bảng giờ tàu/xe chạy, lịch trình khởi hành",
+          "example": "Let me check the timetable on my phone.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            8,
+            64
+          ]
+        },
+        {
+          "word": "renovation",
+          "phonetic": "/ˌrenəˈveɪʃn/",
+          "meaning": "việc cải tạo, tu sửa không gian văn phòng/công trình",
+          "example": "What color carpeting did the renovation committee pick for the lobby?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            13,
+            15,
+            36,
+            37,
+            77,
+            78,
+            79
+          ]
+        },
+        {
+          "word": "quote",
+          "phonetic": "/kwoʊt/",
+          "meaning": "bảng báo giá thi công hoặc dịch vụ",
+          "example": "Did you have a chance to review the remodeling quote from Oakridge Builders?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            35,
+            36,
+            37
+          ]
+        },
+        {
+          "word": "reception",
+          "phonetic": "/rɪˈsepʃn/",
+          "meaning": "tín hiệu thu sóng âm thanh/điện thoại (nghĩa khác: quầy lễ tân)",
+          "example": "The signal reception kept cutting out near the back of the room.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            38,
+            39,
+            40
+          ]
+        },
+        {
+          "word": "onboarding",
+          "phonetic": "/ˈɒnbɔːrdɪŋ/",
+          "meaning": "quy trình định hướng hội nhập dành cho nhân viên mới",
+          "example": "When will the new employee onboarding portal go live?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            19,
+            92,
+            93,
+            94
+          ]
+        },
+        {
+          "word": "restock",
+          "phonetic": "/ˌriːˈstɒk/",
+          "meaning": "nhập hàng bổ sung vào kho dự trữ",
+          "example": "Sam already placed a restock order this morning.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            25,
+            53,
+            54,
+            55
+          ]
+        },
+        {
+          "word": "reservation",
+          "phonetic": "/ˌrezərˈveɪʃn/",
+          "meaning": "việc đặt vé tàu, đặt phòng hội nghị trước",
+          "example": "I’ll have to switch my reservation to the one-thirty departure.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            47,
+            48,
+            49,
+            65,
+            66,
+            67
+          ]
+        },
+        {
+          "word": "acoustic",
+          "phonetic": "/əˈkuːstɪk/",
+          "meaning": "thuộc về âm học, có chức năng tiêu âm/cách âm",
+          "example": "I definitely prefer the felt acoustic panels for our café workspace.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            56,
+            57,
+            58,
+            77,
+            78,
+            79
+          ]
+        },
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɒmplɪˈmentri/",
+          "meaning": "miễn phí, được tặng kèm ưu đãi cho khách hàng",
+          "example": "Take a printed catalog and a complimentary coffee voucher for our lounge.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "dining_food",
+          "appearsInQuestions": [
+            49,
+            68,
+            69,
+            70,
+            72,
+            74,
+            75,
+            76,
+            98,
+            99,
+            100
+          ]
+        },
+        {
+          "word": "voucher",
+          "phonetic": "/ˈvaʊtʃər/",
+          "meaning": "phiếu ưu đãi đổi đồ uống hoặc dịch vụ miễn phí",
+          "example": "Passengers delayed more than fifteen minutes may pick up a complimentary hot beverage voucher.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            33,
+            49,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            97
+          ]
+        },
+        {
+          "word": "reschedule",
+          "phonetic": "/ˌriːˈskedʒuːl/",
+          "meaning": "dời lịch hẹn, sắp xếp lại khung giờ mới",
+          "example": "If you need to reschedule your delivery window, please call our dispatch line before six P.M.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            71,
+            72,
+            73
+          ]
+        },
+        {
+          "word": "dispatcher",
+          "phonetic": "/dɪˈspætʃər/",
+          "meaning": "nhân viên điều độ, điều phối vận tải đường sắt/giao vận",
+          "example": "Our dispatchers need a quiet environment to maintain clear radio contact with train operators.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            83,
+            84,
+            85
+          ]
+        },
+        {
+          "word": "perk",
+          "phonetic": "/pɜːrk/",
+          "meaning": "quyền lợi ưu đãi cộng thêm dành cho thành viên/nhân viên",
+          "example": "We’ve also added an exciting new perk this month across all paid membership tiers.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            95,
+            96,
+            97
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-600-t3-p2-indirect",
+          "title": "Part 2 mức 600–700: Hồi đáp gián tiếp & Bẫy từ đa nghĩa",
+          "pattern": "Tag/Negative Q (didn’t you? / Isn’t...?) → \"Actually, accounting handles...\" · \"He swapped time slots...\"",
+          "trapVi": "Tuyệt đối tránh bẫy lặp âm và từ đa nghĩa rất tinh vi trong Bộ 3: invoice/voice, train/training, ship (gửi hàng)/cargo ship, parking permit/city park, floor plan/second floor, walk someone through/five-minute walk.",
+          "example": "Isn’t Lucas presenting the warehouse safety review at three? → He swapped time slots with Naomi because of a client call."
+        },
+        {
+          "id": "toeic-600-t3-p34-implied",
+          "title": "Part 3–4: Giải mã 5 câu Ngụ ý (Implied Meaning) qua câu liền kề",
+          "pattern": "\"double what we set aside\" (vượt ngân sách) · \"sell out fast\" (đặt vé ngay) · \"not a single seat is empty\" (bài nói cực hút khách)",
+          "trapVi": "Không suy đoán rời rạc theo nghĩa đen của câu trích dẫn. Luôn nghe câu dẫn ngay trước hoặc câu đáp ngay sau để thấy mục đích giao tiếp thực sự.",
+          "example": "\"You’d better open the rail app now—seats on the afternoon express sell out fast.\" → The man should book the later train right away."
+        },
+        {
+          "id": "toeic-600-t3-p34-graphics",
+          "title": "Part 3–4 Đồ họa: Đối chiếu 2 trục thông tin không đọc thẳng đáp án",
+          "pattern": "Audio đọc đặc điểm cột A + cột B (\"airport express before 8:00\" / \"65 guests + full-day\") → Tra ngang ra cột đáp án (Platform 4 / $860)",
+          "trapVi": "Ở câu Q68 và Q98, audio sẽ paraphrase tên sản phẩm (\"sound-absorbing wall dividers\" = Acoustic Partitions) hoặc đọc chủ đề (\"Inventory Barcode Tools\" = Logistics) chứ không đọc thẳng số gian hàng/tên phòng ban.",
+          "example": "Audio: \"removes minimum order + unlimited express + without paying nearly $100\" → Bảng: Gold ($59)."
+        }
+      ]
+    },
+    "toeic-ai-600-t3-rc": {
+      "topicTags": [
+        "Vận tải Đường sắt, Tàu cao tốc & Giao thông Đô thị",
+        "Thiết kế Nội thất, Cải tạo Văn phòng & Bảo trì Hạ tầng",
+        "Thương mại Điện tử, Đổi trả Bảo hành & Chăm sóc Khách hàng",
+        "Tổ chức Hội thảo Doanh nghiệp, Tuyển dụng & Đào tạo Nhân sự"
+      ],
+      "grammarTags": [
+        "Từ loại (Word Form) & Phân từ chủ động/bị động (-ing / -ed) chuẩn B1–B1+",
+        "Thì Hoàn thành (Since / By the time), Bị động, Liên từ vs Giới từ (Despite / Unless / While) & So...that / Enough",
+        "Part 6–7: Chèn câu bằng từ quy chiếu, Implied Meaning tin nhắn, Câu NOT & Toán đối chiếu 2 bước"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "commute",
+          "phonetic": "/kəˈmjuːt/",
+          "meaning": "đi làm hằng ngày giữa nhà và nơi làm việc",
+          "example": "Many suburban employees commute to the downtown office by light rail each morning.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            103,
+            107,
+            111,
+            118,
+            131,
+            132
+          ]
+        },
+        {
+          "word": "renovate",
+          "phonetic": "/ˈren.ə.veɪt/",
+          "meaning": "cải tạo, tu sửa nâng cấp văn phòng hoặc nhà ga",
+          "example": "The municipal transit authority plans to renovate three historic subway stations next spring.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            106,
+            139,
+            140,
+            141,
+            142,
+            149
+          ]
+        },
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɑːm.pləˈmen.tər.i/",
+          "meaning": "miễn phí, được tặng kèm (bữa ăn, thẻ gửi xe, giao hàng)",
+          "example": "All registered conference attendees will receive a complimentary lunch voucher at check-in.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "dining_food",
+          "appearsInQuestions": [
+            109,
+            139,
+            140,
+            141,
+            142,
+            151
+          ]
+        },
+        {
+          "word": "itinerary",
+          "phonetic": "/aɪˈtɪn.ə.rer.i/",
+          "meaning": "lịch trình chuyến đi, lộ trình công tác chi tiết",
+          "example": "Please review your updated travel itinerary carefully before departing for Osaka.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            112,
+            115
+          ]
+        },
+        {
+          "word": "warranty",
+          "phonetic": "/ˈwɔːr.ən.ti/",
+          "meaning": "chế độ bảo hành thiết bị hoặc linh kiện",
+          "example": "Every commercial espresso machine sold by BrewTech includes a two-year parts and labor warranty.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            115,
+            191,
+            192,
+            193,
+            194,
+            195
+          ]
+        },
+        {
+          "word": "eligible",
+          "phonetic": "/ˈel.ɪ.dʒə.bəl/",
+          "meaning": "đủ điều kiện, hợp lệ để hưởng chính sách ưu đãi",
+          "example": "Full-time employees who have completed six months of service are eligible for the transit subsidy.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            118,
+            143,
+            144,
+            145,
+            146,
+            191
+          ]
+        },
+        {
+          "word": "submit",
+          "phonetic": "/səbˈmɪt/",
+          "meaning": "nộp, đệ trình (ngân sách, đơn xin phép, yêu cầu sửa chữa)",
+          "example": "Department managers must submit their quarterly maintenance budgets through the internal portal.",
+          "type": "verb",
+          "level": "easy",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            121,
+            135,
+            136,
+            137,
+            138,
+            159
+          ]
+        },
+        {
+          "word": "inventory",
+          "phonetic": "/ˈɪn.vən.tɔːr.i/",
+          "meaning": "hàng tồn kho, danh mục hàng hóa lưu kho",
+          "example": "Warehouse clerks will verify the entire lighting inventory to prevent unexpected stockouts.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            112,
+            124,
+            138,
+            145
+          ]
+        },
+        {
+          "word": "accommodate",
+          "phonetic": "/əˈkɑː.mə.deɪt/",
+          "meaning": "chứa được, đáp ứng đủ sức chứa hoặc nhu cầu của khách",
+          "example": "The newly expanded conference hall can comfortably accommodate up to 400 participants.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            128
+          ]
+        },
+        {
+          "word": "maintenance",
+          "phonetic": "/ˈmeɪn.tən.əns/",
+          "meaning": "sự bảo trì, bảo dưỡng cơ sở hạ tầng và thiết bị",
+          "example": "During the five-day maintenance period, shuttle vans will operate every twenty minutes.",
+          "type": "noun",
+          "level": "easy",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            117,
+            121,
+            131,
+            132,
+            133,
+            134
+          ]
+        },
+        {
+          "word": "reimburse",
+          "phonetic": "/ˌriː.ɪmˈbɜːrs/",
+          "meaning": "hoàn trả chi phí đào tạo hoặc công tác đã ứng trước",
+          "example": "All full-time employees with one year of service are eligible for training reimbursement.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            159,
+            160,
+            161
+          ]
+        },
+        {
+          "word": "ergonomic",
+          "phonetic": "/ˌɜːr.ɡəˈnɑː.mɪk/",
+          "meaning": "công thái học, thiết kế bàn ghế bảo vệ sức khỏe người ngồi",
+          "example": "The complete set of ergonomic chairs ordered for the training center is expected Tuesday.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            120,
+            149,
+            150,
+            151,
+            152,
+            186
+          ]
+        },
+        {
+          "word": "defective",
+          "phonetic": "/dɪˈfek.tɪv/",
+          "meaning": "bị lỗi phần cứng, hư hỏng cần đổi trả",
+          "example": "Defective items qualify for a free return shipping label and a free replacement.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            191,
+            192,
+            193,
+            194,
+            195
+          ]
+        },
+        {
+          "word": "refund",
+          "phonetic": "/ˈriː.fʌnd/",
+          "meaning": "hoàn tiền, khoản tiền trả lại cho khách hàng",
+          "example": "If you prefer to cancel the backordered trays for a full refund, reply before April 10.",
+          "type": "noun",
+          "level": "easy",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            153,
+            154,
+            155,
+            156,
+            157,
+            158
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-600-t3-p5-conj-prep-tenses",
+          "title": "Part 5 · Phân biệt Giới từ vs Liên từ & Cặp cấu trúc So...that / Enough",
+          "pattern": "Despite / During + Noun Phrase | Although / Unless / While + S + V | so + Adj + that + S + V | Adj + enough + to V",
+          "trapVi": "Kiểm tra ngay sau chỗ trống có động từ chia thì hay không: đi với cụm danh từ chọn giới từ (Despite, During), đi với mệnh đề S + V chọn liên từ (Unless, While, Although). Với cấu trúc mức độ, luôn nhớ \"enough\" đứng SAU tính từ/trạng từ (strong enough to carry) nhưng đứng TRƯỚC danh từ (enough space).",
+          "example": "Despite the brief morning shower, all regional shuttle vans departed on time, and the new waiting room was large enough to hold sixty commuters."
+        },
+        {
+          "id": "toeic-600-t3-p67-cohesion-insertion",
+          "title": "Part 6 & Part 7 · Giải câu Chèn câu bằng Từ chỉ định & Danh từ tóm tắt",
+          "pattern": "Câu trước giới thiệu đối tượng/danh sách cụ thể -> Câu cần chèn hoặc câu ngay sau nối bằng \"That + N / This + N / These + N\"",
+          "trapVi": "Khi gặp câu chèn ở Part 6 hoặc vị trí [1]–[4] ở Part 7, đừng dịch rời rạc từng câu: hãy gạch chân cụm từ quy chiếu (như \"that temporary stop\", \"this review process\", \"these interior improvements\") để ghép liền kề với đúng câu vừa nhắc tới đối tượng đó.",
+          "example": "Engineers proposed a new riverfront cycling lane. Public feedback on that proposed lane will be collected throughout October."
+        },
+        {
+          "id": "toeic-600-t3-p7-crossdoc-math",
+          "title": "Part 7 Đôi & Ba · Toán đối chiếu 2 bước & Điều khoản loại trừ phí",
+          "pattern": "Bước 1: Lọc hạng mục ĐƯỢC/KHÔNG ĐƯỢC áp ưu đãi hoặc miễn phí (đọc kỹ chú thích trong ngoặc) -> Bước 2: Nhân đơn giá × số lượng/ngày rồi trừ chiết khấu hoặc phí xử lý",
+          "trapVi": "Bẫy phổ biến nhất ở mức 600–700 là áp dụng giảm giá nhầm cho cả phí nhân công/dịch vụ phụ vốn bị loại trừ, quên kiểm tra hạn chót đặt sớm theo ngày gửi email, hoặc quên trừ đồng thời cả phí nhập kho (%) lẫn cước vận chuyển hoàn hàng ($).",
+          "example": "Thuê 2 thiết bị ($100 + $80)/ngày × 3 ngày = $540, giảm 10% thiết bị còn $486 + $150 phí nhân công không giảm = $636."
+        }
+      ]
+    },
+    "toeic-ai-600-t4-lc": {
+      "topicTags": [
+        "Dự Án Xây Dựng & Đấu Thầu Công Trình",
+        "Xuất Bản Sách & Thư Viện Số",
+        "Thiết Bị Công Nghệ Văn Phòng",
+        "Chuỗi Quán Cà Phê & Nhượng Quyền",
+        "Nhân Sự & Phúc Lợi Sức Khỏe Nhân Viên"
+      ],
+      "grammarTags": [
+        "Part 1: Phân biệt tranh 0 người (sit/rest/have been V3) và bẫy bị động tiếp diễn (is/are being V3)",
+        "Part 2: 52% Hồi đáp gián tiếp, 3 Câu hỏi Đuôi, 3 Câu hỏi Phủ định & bẫy đa nghĩa (monitor, service, press)",
+        "Part 3–4: 2 Hội thoại 3 người, 5 Câu Hàm ý (Implied Meaning) & 5 Bảng biểu/Sơ đồ tra chéo dữ kiện"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "inspection",
+          "phonetic": "/ɪnˈspekʃn/",
+          "meaning": "cuộc kiểm tra an toàn, công tác thanh tra kỹ thuật",
+          "example": "When will the safety inspection for the bridge expansion begin?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            7,
+            62,
+            63,
+            64
+          ]
+        },
+        {
+          "word": "franchise",
+          "phonetic": "/ˈfræntʃaɪz/",
+          "meaning": "chuỗi nhượng quyền thương hiệu, cửa hàng nhượng quyền",
+          "example": "We’re only ten days away from opening our twelfth BeanCraft Coffee franchise on Maple Avenue.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "dining_food",
+          "appearsInQuestions": [
+            11,
+            16,
+            38,
+            39,
+            40,
+            83,
+            84,
+            85
+          ]
+        },
+        {
+          "word": "blueprint",
+          "phonetic": "/ˈbluːprɪnt/",
+          "meaning": "bản vẽ thiết kế mặt bằng hoặc kết cấu công trình",
+          "example": "Didn’t you send the revised floor blueprint to the structural engineer?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            14,
+            32,
+            82
+          ]
+        },
+        {
+          "word": "enroll",
+          "phonetic": "/ɪnˈroʊl/",
+          "meaning": "đăng ký tham gia gói bảo hiểm, phúc lợi hoặc khóa học",
+          "example": "How can new employees enroll in the company’s dental insurance plan?",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            18,
+            98,
+            99,
+            100
+          ]
+        },
+        {
+          "word": "renovation",
+          "phonetic": "/ˌrenəˈveɪʃn/",
+          "meaning": "dự án cải tạo, sửa sang nâng cấp công trình",
+          "example": "Where are the sealed bid envelopes for the municipal park renovation?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            21,
+            32,
+            33,
+            34
+          ]
+        },
+        {
+          "word": "reschedule",
+          "phonetic": "/ˌriːˈskedʒuːl/",
+          "meaning": "dời lịch sang thời điểm hoặc ngày khác",
+          "example": "Sure, I’ll call the newspaper’s ad desk before noon to reschedule it.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            22,
+            38,
+            39,
+            40,
+            44,
+            63,
+            76
+          ]
+        },
+        {
+          "word": "distributor",
+          "phonetic": "/dɪˈstrɪbjətər/",
+          "meaning": "nhà phân phối hàng hóa, văn phòng phẩm hoặc vật tư",
+          "example": "Why haven’t we received the monthly invoice from our office-supply distributor yet?",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            24
+          ]
+        },
+        {
+          "word": "ergonomic",
+          "phonetic": "/ˌɜːrɡəˈnɒmɪk/",
+          "meaning": "công thái học, thiết kế hỗ trợ tư thế và sức khỏe khi làm việc",
+          "example": "Which ergonomic chair model did the wellness committee select for the headquarters?",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            26,
+            59,
+            60,
+            61
+          ]
+        },
+        {
+          "word": "proofread",
+          "phonetic": "/ˈpruːfriːd/",
+          "meaning": "đọc rà soát lỗi chính tả và nội dung trước khi nộp hoặc in",
+          "example": "Could you help me proofread the tender proposal before I upload it?",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            30
+          ]
+        },
+        {
+          "word": "procurement",
+          "phonetic": "/prəˈkjʊrmənt/",
+          "meaning": "bộ phận hoặc hoạt động thu mua, tiếp nhận hồ sơ thầu",
+          "example": "The city procurement office requires all sealed bids by four P.M. on Thursday.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            32,
+            33,
+            34
+          ]
+        },
+        {
+          "word": "inventory",
+          "phonetic": "/ˈɪnvəntɔːri/",
+          "meaning": "hàng tồn kho, số lượng sách hoặc vật tư sẵn có",
+          "example": "With pre-orders already above our inventory, bookstores will run out in days.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            35,
+            36,
+            37
+          ]
+        },
+        {
+          "word": "waive",
+          "phonetic": "/weɪv/",
+          "meaning": "miễn trừ, không thu một khoản phí giao hàng hoặc phí thủ tục",
+          "example": "I can deliver a comparable replacement lift on Thursday evening and waive the delivery fee.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            50,
+            51,
+            52
+          ]
+        },
+        {
+          "word": "stipend",
+          "phonetic": "/ˈstaɪpend/",
+          "meaning": "khoản trợ cấp hoặc phụ cấp chi phí cố định cho nhân viên",
+          "example": "I have a question about the four-hundred-dollar home-office equipment stipend.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            59,
+            60,
+            61
+          ]
+        },
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɒmplɪˈmentri/",
+          "meaning": "miễn phí, được tặng kèm ưu đãi cho khách hàng hoặc nhân viên",
+          "example": "Employees who enroll before Friday will receive a complimentary fitness wristband.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            77,
+            78,
+            79,
+            86,
+            87,
+            88,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-600-t4-p1-noperson",
+          "title": "Part 1: Tranh 0 người (Q1, Q3, Q5) — Chọn Trạng thái, Loại \"being V3\"",
+          "pattern": "S (vật) + are sitting / are lined up / rest on / have been left ≠ S + is/are being + V3",
+          "trapVi": "Trong Bộ 4 có tới 3 tranh hoàn toàn không có người (bàn làm việc, giá sách cổ, bàn ghế trống). Bất cứ câu nào nghe thấy being unplugged, being packed hay being pushed đều là bẫy loại ngay!",
+          "example": "A ceramic mug and a wireless keyboard are sitting on a wooden desk. (Q1) · Hardcover books are lined up upright on a shelf. (Q3)"
+        },
+        {
+          "id": "toeic-600-t4-p2-indirect",
+          "title": "Part 2 mức 600–700: 52% Hồi đáp Gián tiếp & Bẫy Đa nghĩa kinh điển",
+          "pattern": "Câu hỏi Đuôi / Phủ định → \"Actually, they asked for...\" · \"Only if...\" · \"Check the email...\"",
+          "trapVi": "Đề Bộ 4 cài loạt bẫy đa nghĩa và gần âm cực sát thi thật: monitor (màn hình/theo dõi), jam (kẹt giấy/tắc đường), service (bảo dưỡng máy/chăm sóc khách hàng), go to press (đưa in/họp báo), screening (khám tầm soát/màn chiếu).",
+          "example": "The paperback edition goes to press on Monday, doesn’t it? → Only if the designer finishes correcting the recipe index tonight. (Q27)"
+        },
+        {
+          "id": "toeic-600-t4-p34-graphics",
+          "title": "Part 3–4 Đồ họa & Hàm ý: Đọc câu hỏi trước 5 giây, nối từ đồng nghĩa sang bảng",
+          "pattern": "Audio không đọc thẳng tên đáp án trên bảng mà nêu đặc điểm nhận diện (crane & rigging → 10:00 A.M.; 42 staff → Business Plus; 2 personal training sessions → $42)",
+          "trapVi": "Với 5 câu Implied Meaning (Q36, Q48, Q60, Q78, Q87), đừng dịch nghĩa đen từng từ (grayed out, won’t get past accounting, absorbing 100% of the extra cost) mà luôn nghe câu đứng ngay trước và sau câu trích dẫn.",
+          "example": "Audio: \"choose the tier that includes two personal training sessions\" → Bảng: Total Wellness → $42/tháng. (Q98)"
+        }
+      ]
+    },
+    "toeic-ai-600-t4-rc": {
+      "topicTags": [
+        "Quản lý Dự án Xây dựng, Cải tạo & Đấu thầu Công trình",
+        "Xuất bản Sách, Thư viện Số & Sách nói",
+        "Thiết bị Công nghệ Văn phòng & Không gian Làm việc Chung",
+        "Chuỗi Cà phê Nhượng quyền & Cung ứng Nguyên liệu Sỉ",
+        "Nhân sự, Phúc lợi & Tầm soát Sức khỏe Nhân viên"
+      ],
+      "grammarTags": [
+        "Từ loại trọng tâm B1–B1+ (Adv + V-ed + N, remain + Adv + Adj, timely + N, help + O + V-bare)",
+        "Thì, Bị động Tương lai, Hòa hợp Chủ vị (Each of), Điều kiện Loại 1–2 & Liên từ vs Giới từ (Although / Despite)",
+        "Part 6–7: Chèn câu theo Từ quy chiếu, Câu hỏi NOT, Closest in Meaning, Implied Meaning & Toán đối chiếu 2 bước"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "blueprint",
+          "phonetic": "/ˈbluː.prɪnt/",
+          "meaning": "bản vẽ thiết kế kỹ thuật công trình",
+          "example": "The engineering team updated the revised blueprint before ordering steel beams for the warehouse.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            101,
+            165,
+            166,
+            167
+          ]
+        },
+        {
+          "word": "franchise",
+          "phonetic": "/ˈfræn.tʃaɪz/",
+          "meaning": "cửa hàng nhượng quyền, mô hình nhượng quyền thương hiệu",
+          "example": "Opening a regional franchise requires following the parent brand’s training and quality guidelines.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "dining_food",
+          "appearsInQuestions": [
+            104,
+            129,
+            147,
+            148,
+            159,
+            160,
+            161,
+            181,
+            182,
+            183,
+            184,
+            185
+          ]
+        },
+        {
+          "word": "subscriber",
+          "phonetic": "/səbˈskraɪ.bər/",
+          "meaning": "người đăng ký gói thuê bao, hội viên dịch vụ số",
+          "example": "Every monthly subscriber receives an e-mail digest highlighting newly added business podcasts.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            107,
+            168,
+            169,
+            170,
+            171
+          ]
+        },
+        {
+          "word": "reimburse",
+          "phonetic": "/ˌriː.ɪmˈbɜːrs/",
+          "meaning": "hoàn trả chi phí công tác hoặc phúc lợi đã ứng trước",
+          "example": "The accounting office will reimburse travelers for approved train tickets within ten business days.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            110,
+            156,
+            157,
+            158
+          ]
+        },
+        {
+          "word": "maintenance",
+          "phonetic": "/ˈmeɪn.tən.əns/",
+          "meaning": "sự bảo trì, bảo dưỡng thiết bị và tòa nhà",
+          "example": "Routine elevator maintenance is scheduled on Sunday mornings to minimize disruption for office tenants.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            113,
+            186,
+            187,
+            188,
+            189,
+            190
+          ]
+        },
+        {
+          "word": "prohibit",
+          "phonetic": "/prəˈhɪb.ɪt/",
+          "meaning": "cấm, nghiêm cấm theo quy định",
+          "example": "Park regulations strictly prohibit leaving commercial delivery vans overnight in visitor spaces.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            116
+          ]
+        },
+        {
+          "word": "deadline",
+          "phonetic": "/ˈded.laɪn/",
+          "meaning": "hạn chót nộp hồ sơ hoặc hoàn thành công việc",
+          "example": "Applicants who miss the Wednesday submission deadline will be considered during the next hiring cycle.",
+          "type": "noun",
+          "level": "easy",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            119,
+            186,
+            187,
+            188,
+            189,
+            190
+          ]
+        },
+        {
+          "word": "candidate",
+          "phonetic": "/ˈkæn.dɪ.dət/",
+          "meaning": "ứng viên tham gia ứng tuyển việc làm",
+          "example": "The hiring panel praised each finalist before choosing the candidate with the strongest retail background.",
+          "type": "noun",
+          "level": "easy",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            123
+          ]
+        },
+        {
+          "word": "durable",
+          "phonetic": "/ˈdʊr.ə.bəl/",
+          "meaning": "bền bỉ, chịu lực và thời tiết tốt",
+          "example": "Warehouse supervisors ordered durable plastic crates that can withstand repeated shipping trips.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            127
+          ]
+        },
+        {
+          "word": "ergonomic",
+          "phonetic": "/ˌɜːr.ɡəˈnɑː.mɪk/",
+          "meaning": "công thái học, hỗ trợ tư thế ngồi làm việc lành mạnh",
+          "example": "Upgrading to an ergonomic keyboard helped reduce wrist fatigue for our customer support specialists.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            109,
+            125,
+            156,
+            157,
+            158
+          ]
+        },
+        {
+          "word": "renovation",
+          "phonetic": "/ˌren.əˈveɪ.ʃən/",
+          "meaning": "sự cải tạo, trùng tu và hiện đại hóa công trình",
+          "example": "The downtown hotel scheduled its lobby renovation during the quietest month of the winter season.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            101,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167
+          ]
+        },
+        {
+          "word": "stipend",
+          "phonetic": "/ˈstaɪ.pend/",
+          "meaning": "khoản trợ cấp cố định cho sức khỏe hoặc công tác",
+          "example": "New remote hires receive a one-time equipment stipend to set up a comfortable home workspace.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            156,
+            157,
+            158
+          ]
+        },
+        {
+          "word": "proposal",
+          "phonetic": "/prəˈpoʊ.zəl/",
+          "meaning": "bản đề xuất dự án, hồ sơ dự thầu",
+          "example": "Management will review each vendor’s written proposal before awarding the annual cleaning contract.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            128,
+            186,
+            187,
+            188,
+            189,
+            190
+          ]
+        },
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɑːm.pləˈmen.tər.i/",
+          "meaning": "miễn phí, được tặng kèm trong gói dịch vụ",
+          "example": "Conference attendees who register before Friday will receive complimentary parking at the convention center.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            142,
+            151,
+            152,
+            172,
+            173,
+            174,
+            175,
+            196,
+            197,
+            198,
+            199,
+            200
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-600-t4-p5-wordform-grammar",
+          "title": "Part 5 · Từ loại Cốt lõi & Điều kiện / Liên từ vs Giới từ",
+          "pattern": "Adv + V-ed + N | Each of + N số nhiều + V số ít | Although + S + V ≠ Despite + N | If + V(s/es), will V | If + were, would V",
+          "trapVi": "Nhìn kỹ thành phần đứng ngay sau chỗ trống trước khi chọn đáp án: nếu là mệnh đề đủ chủ ngữ và động từ chia thì chọn liên từ (Although / Unless), nếu chỉ là cụm danh từ chọn giới từ (Despite / During); với cấu trúc \"Each of + danh từ số nhiều\", chủ ngữ chính là \"Each\" số ít nên động từ phải chia số ít.",
+          "example": "Although the supplier shipped the spare parts late, the assembly team met its weekly target. / Despite rising fuel prices, delivery rates stayed flat."
+        },
+        {
+          "id": "toeic-600-t4-p67-cohesion",
+          "title": "Part 6 & Part 7 · Giải câu Chèn câu bằng Từ quy chiếu (Cohesion)",
+          "pattern": "Câu chèn giới thiệu khái niệm hoặc quy định mới -> Câu liền sau gọi lại bằng từ chỉ định (this / that / these / such + N) hoặc đại từ quy chiếu",
+          "trapVi": "Cả 3 phương án nhiễu ở câu chèn câu thường bám sát chủ đề đoạn văn. Bí quyết chính xác là đọc kỹ câu NGAY SAU chỗ trống để bắt cụm từ chỉ định (ví dụ: \"that courier\", \"this policy\", \"such upgrades\") rồi chọn câu giới thiệu trực tiếp đối tượng đó.",
+          "example": "A free evening courier will transport lab samples between both clinics. Technicians using that courier must seal every container before 5:00 P.M."
+        },
+        {
+          "id": "toeic-600-t4-p7-crossdoc-math",
+          "title": "Part 7 Đôi & Ba · Toán Đối chiếu 2 Bước & Ngưỡng Miễn trừ",
+          "pattern": "Bước 1: Áp đúng khung giá theo số lượng hoặc tính lại tổng tiền hàng sau khi chỉnh đơn -> Bước 2: Kiểm tra điều kiện loại trừ chiết khấu, ngưỡng miễn phí giao hàng hoặc phụ phí khách ngoài",
+          "trapVi": "Đừng dừng lại sau bước 1: luôn đối chiếu ghi chú nhỏ ở tài liệu bảng giá để kiểm tra xem chiết khấu có loại trừ phí làm gấp không, đơn hàng sau khi giảm số lượng có tụt xuống dưới ngưỡng miễn phí vận chuyển không, và khách không phải hội viên có phải trả thêm phí thiết bị thuê kèm không.",
+          "example": "Đơn gốc $900 giảm 2 hộp ($80/hộp) còn $740 (< ngưỡng miễn ship $800) -> cộng $45 phí giao hàng = $785."
         }
       ]
     }

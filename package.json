@@ -1,7 +1,7 @@
 {
   "name": "wordnest",
-  "version": "3.1.0",
-  "description": "WordNest v3.1 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 5 Bộ Đề Thực Chiến độc quyền 1.000 câu, 300+ câu Đi chợ tự lắp đề & Gia sư 1-1 Cô My.",
+  "version": "3.2.0",
+  "description": "WordNest v3.2 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 10 Bộ Đề Thực Chiến độc quyền 2.000 câu, 367 câu Đi chợ tự lắp đề, Cổng Giáo viên/CLB & Gia sư 1-1 Cô My.",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
   "license": "MIT",

@@ -1,0 +1,478 @@
+{
+  "examId": "toeic-ai-600-t4-lc",
+  "totalDurationSec": 2993,
+  "segments": [
+    {
+      "qStart": 1,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 0,
+      "endSec": 22,
+      "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
+    },
+    {
+      "qStart": 1,
+      "qEnd": 1,
+      "part": "Part 1",
+      "startSec": 22,
+      "endSec": 53,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) A woman is typing a report on a silver laptop.\n[speaker1 · US] (B) Several notebooks have been stacked beside a coffee mug.\n[speaker1 · US] (C) A ceramic mug and a wireless keyboard are sitting on a wooden desk.\n[speaker1 · US] (D) A computer monitor is being unplugged from a desk."
+    },
+    {
+      "qStart": 2,
+      "qEnd": 2,
+      "part": "Part 1",
+      "startSec": 53,
+      "endSec": 85,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Heavy machinery and building materials are located at a construction site.\n[speaker1 · UK] (B) A passenger train is passing beside a tall office building.\n[speaker1 · UK] (C) Rows of delivery vans are parked in an underground garage.\n[speaker1 · UK] (D) Pedestrians are crossing a wide bridge over a river."
+    },
+    {
+      "qStart": 3,
+      "qEnd": 3,
+      "part": "Part 1",
+      "startSec": 85,
+      "endSec": 116,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A librarian is returning old volumes to a cart.\n[speaker1 · AU] (B) Open magazines are scattered across a reading table.\n[speaker1 · AU] (C) Cardboard boxes are being packed with vintage novels.\n[speaker1 · AU] (D) Hardcover books are lined up upright on a shelf."
+    },
+    {
+      "qStart": 4,
+      "qEnd": 4,
+      "part": "Part 1",
+      "startSec": 116,
+      "endSec": 147,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A man is carrying a heavy stack of books down a staircase.\n[speaker1 · CA] (B) Two people are smiling at each other between library bookshelves.\n[speaker1 · CA] (C) Several students are sitting at computers in a study hall.\n[speaker1 · CA] (D) A woman is writing notes on a whiteboard near a window."
+    },
+    {
+      "qStart": 5,
+      "qEnd": 5,
+      "part": "Part 1",
+      "startSec": 147,
+      "endSec": 179,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · AU] (A) An employee is shutting down a laptop before leaving work.\n[speaker1 · AU] (B) Office chairs are being pushed into a conference room.\n[speaker1 · AU] (C) A telephone and a desk lamp have been placed next to a monitor.\n[speaker1 · AU] (D) A partially closed laptop and a mouse rest on a desk behind an empty chair."
+    },
+    {
+      "qStart": 6,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 179,
+      "endSec": 211,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · CA] (A) Two coffee cups and a mobile phone have been left on a long wooden table.\n[speaker1 · CA] (B) A barista is pouring hot coffee into ceramic mugs.\n[speaker1 · CA] (C) Waiters are clearing empty plates from an outdoor patio.\n[speaker1 · CA] (D) Pastry trays have been arranged on a glass display counter."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 211,
+      "endSec": 228,
+      "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 7,
+      "part": "Part 2",
+      "startSec": 228,
+      "endSec": 253,
+      "text": "Number 7.\n[speaker1 · US] When will the safety inspection for the bridge expansion begin?\n[speaker2 · UK] (A) In the contractor’s downtown office.\n[speaker2 · UK] (B) Right after the morning site briefing at nine.\n[speaker2 · UK] (C) Yes, everyone wore a hard hat."
+    },
+    {
+      "qStart": 8,
+      "qEnd": 8,
+      "part": "Part 2",
+      "startSec": 253,
+      "endSec": 277,
+      "text": "Number 8.\n[speaker1 · AU] Where should I store the extra boxes of promotional flyers for the coffee chain?\n[speaker2 · CA] (A) On the top shelf in the supply room.\n[speaker2 · CA] (B) About five hundred colorful copies.\n[speaker2 · CA] (C) Because the grand opening is on Friday."
+    },
+    {
+      "qStart": 9,
+      "qEnd": 9,
+      "part": "Part 2",
+      "startSec": 277,
+      "endSec": 302,
+      "text": "Number 9.\n[speaker1 · UK] Who is leading the training session on the new accounting software?\n[speaker2 · US] (A) By updating the client invoices.\n[speaker2 · US] (B) On the second Tuesday of next month.\n[speaker2 · US] (C) Check the email that Hannah sent out this morning."
+    },
+    {
+      "qStart": 10,
+      "qEnd": 10,
+      "part": "Part 2",
+      "startSec": 302,
+      "endSec": 327,
+      "text": "Number 10.\n[speaker1 · CA] Why did the city library extend its evening hours this semester?\n[speaker2 · AU] (A) Near the east entrance of the park.\n[speaker2 · AU] (B) Because university students requested more study space.\n[speaker2 · AU] (C) I borrowed two history books yesterday."
+    },
+    {
+      "qStart": 11,
+      "qEnd": 11,
+      "part": "Part 2",
+      "startSec": 327,
+      "endSec": 356,
+      "text": "Number 11.\n[speaker1 · US] The franchise agreement has already been reviewed by our legal team, hasn’t it?\n[speaker2 · UK] (A) Actually, they asked for one more day to verify the royalty clause.\n[speaker2 · UK] (B) Our team won the regional coffee award.\n[speaker2 · UK] (C) Yes, the new cafe opens at seven o’clock."
+    },
+    {
+      "qStart": 12,
+      "qEnd": 12,
+      "part": "Part 2",
+      "startSec": 356,
+      "endSec": 381,
+      "text": "Number 12.\n[speaker1 · AU] How much will it cost to upgrade all twenty office monitors?\n[speaker2 · US] (A) They arrived from the warehouse yesterday.\n[speaker2 · US] (B) Please monitor the printing queue closely.\n[speaker2 · US] (C) Around four thousand dollars, including installation."
+    },
+    {
+      "qStart": 13,
+      "qEnd": 13,
+      "part": "Part 2",
+      "startSec": 381,
+      "endSec": 407,
+      "text": "Number 13.\n[speaker1 · CA] What time does the shuttle bus leave for the corporate wellness retreat?\n[speaker2 · UK] (A) Didn’t Marcus post the departure schedule on the intranet?\n[speaker2 · UK] (B) It takes forty minutes to reach the resort.\n[speaker2 · UK] (C) Yes, I signed up for the yoga workshop."
+    },
+    {
+      "qStart": 14,
+      "qEnd": 14,
+      "part": "Part 2",
+      "startSec": 407,
+      "endSec": 434,
+      "text": "Number 14.\n[speaker1 · US] Didn’t you send the revised floor blueprint to the structural engineer?\n[speaker2 · AU] (A) The building has twelve spacious floors.\n[speaker2 · AU] (B) I’m waiting for Mr. Ortiz to approve the ceiling height first.\n[speaker2 · AU] (C) No, the print shop is closed on Sunday."
+    },
+    {
+      "qStart": 15,
+      "qEnd": 15,
+      "part": "Part 2",
+      "startSec": 434,
+      "endSec": 461,
+      "text": "Number 15.\n[speaker1 · UK] Would you prefer to publish the travel guide as a hardcover edition or an e-book first?\n[speaker2 · CA] (A) Yes, I enjoyed reading that travel blog.\n[speaker2 · CA] (B) At the international book fair in October.\n[speaker2 · CA] (C) Let’s launch the digital version first to reduce printing costs."
+    },
+    {
+      "qStart": 16,
+      "qEnd": 16,
+      "part": "Part 2",
+      "startSec": 461,
+      "endSec": 489,
+      "text": "Number 16.\n[speaker1 · US] Has the catering vendor confirmed the pastry delivery for tomorrow’s franchise meeting?\n[speaker2 · UK] (A) Usually ten boxes of croissants.\n[speaker2 · UK] (B) Yes, she called ten minutes ago to confirm the eight A.M. drop-off.\n[speaker2 · UK] (C) In Conference Room B on the fourth floor."
+    },
+    {
+      "qStart": 17,
+      "qEnd": 17,
+      "part": "Part 2",
+      "startSec": 489,
+      "endSec": 516,
+      "text": "Number 17.\n[speaker1 · US] The wireless printer near the reception desk keeps jamming whenever I print double-sided.\n[speaker2 · CA] (A) I’ll submit a repair ticket to the IT help desk right away.\n[speaker2 · CA] (B) Traffic jams are always worse on rainy mornings.\n[speaker2 · CA] (C) Only twenty pages per minute."
+    },
+    {
+      "qStart": 18,
+      "qEnd": 18,
+      "part": "Part 2",
+      "startSec": 516,
+      "endSec": 541,
+      "text": "Number 18.\n[speaker1 · CA] How can new employees enroll in the company’s dental insurance plan?\n[speaker2 · AU] (A) During the first week of September.\n[speaker2 · AU] (B) Because medical benefits were expanded this year.\n[speaker2 · AU] (C) By completing the online form on the human resources portal."
+    },
+    {
+      "qStart": 19,
+      "qEnd": 19,
+      "part": "Part 2",
+      "startSec": 541,
+      "endSec": 568,
+      "text": "Number 19.\n[speaker1 · UK] You attended the construction bidding workshop in Seattle, didn’t you?\n[speaker2 · US] (A) The workshop room holds sixty chairs.\n[speaker2 · US] (B) Yes, I learned several useful tips on preparing cost estimates.\n[speaker2 · US] (C) Next Wednesday afternoon at two."
+    },
+    {
+      "qStart": 20,
+      "qEnd": 20,
+      "part": "Part 2",
+      "startSec": 568,
+      "endSec": 593,
+      "text": "Number 20.\n[speaker1 · US] Can we move the editorial board meeting from Wednesday to Thursday afternoon?\n[speaker2 · CA] (A) We hired three freelance editors last spring.\n[speaker2 · CA] (B) On the third floor beside the archive room.\n[speaker2 · CA] (C) Let me check whether our guest author is available then."
+    },
+    {
+      "qStart": 21,
+      "qEnd": 21,
+      "part": "Part 2",
+      "startSec": 593,
+      "endSec": 620,
+      "text": "Number 21.\n[speaker1 · AU] Where are the sealed bid envelopes for the municipal park renovation?\n[speaker2 · UK] (A) Ask Clara—she locked them in the finance cabinet before lunch.\n[speaker2 · UK] (B) We received bids from six local contractors.\n[speaker2 · UK] (C) Yes, the renovation starts in April."
+    },
+    {
+      "qStart": 22,
+      "qEnd": 22,
+      "part": "Part 2",
+      "startSec": 620,
+      "endSec": 648,
+      "text": "Number 22.\n[speaker1 · CA] Isn’t the espresso machine at the Harbor Street cafe supposed to be serviced today?\n[speaker2 · US] (A) Two medium lattes to go, please.\n[speaker2 · US] (B) The technician rescheduled for tomorrow morning because of a parts delay.\n[speaker2 · US] (C) Yes, the customer service desk is open until six."
+    },
+    {
+      "qStart": 23,
+      "qEnd": 23,
+      "part": "Part 2",
+      "startSec": 648,
+      "endSec": 673,
+      "text": "Number 23.\n[speaker1 · UK] Whose security badge was left on the scanner in the digital library?\n[speaker2 · AU] (A) I think it belongs to Kevin from the cataloging team.\n[speaker2 · AU] (B) Please scan the barcode on the back cover.\n[speaker2 · AU] (C) Near the main reference counter."
+    },
+    {
+      "qStart": 24,
+      "qEnd": 24,
+      "part": "Part 2",
+      "startSec": 673,
+      "endSec": 702,
+      "text": "Number 24.\n[speaker1 · US] Why haven’t we received the monthly invoice from our office-supply distributor yet?\n[speaker2 · UK] (A) We ordered fifty cartons of copy paper.\n[speaker2 · UK] (B) Yes, the distributor is based in Portland.\n[speaker2 · UK] (C) They recently switched to a new billing platform, so statements are running late."
+    },
+    {
+      "qStart": 25,
+      "qEnd": 25,
+      "part": "Part 2",
+      "startSec": 702,
+      "endSec": 727,
+      "text": "Number 25.\n[speaker1 · AU] Would you like me to reserve a quiet booth for your interview with the architect?\n[speaker2 · CA] (A) The architect designed three public libraries.\n[speaker2 · CA] (B) That would be great, since the main lobby gets quite noisy.\n[speaker2 · CA] (C) About forty-five minutes long."
+    },
+    {
+      "qStart": 26,
+      "qEnd": 26,
+      "part": "Part 2",
+      "startSec": 727,
+      "endSec": 755,
+      "text": "Number 26.\n[speaker1 · UK] Which ergonomic chair model did the wellness committee select for the headquarters?\n[speaker2 · CA] (A) They haven’t announced the final choice yet because two samples are still being tested.\n[speaker2 · CA] (B) Please pull up a chair near the window.\n[speaker2 · CA] (C) Every employee gets an annual health checkup."
+    },
+    {
+      "qStart": 27,
+      "qEnd": 27,
+      "part": "Part 2",
+      "startSec": 755,
+      "endSec": 783,
+      "text": "Number 27.\n[speaker1 · UK] The paperback edition of the cookbook goes to press on Monday, doesn’t it?\n[speaker2 · AU] (A) I usually buy hardcover cookbooks as gifts.\n[speaker2 · AU] (B) Only if the designer finishes correcting the recipe index tonight.\n[speaker2 · AU] (C) Yes, the press conference starts at noon."
+    },
+    {
+      "qStart": 28,
+      "qEnd": 28,
+      "part": "Part 2",
+      "startSec": 783,
+      "endSec": 810,
+      "text": "Number 28.\n[speaker1 · CA] Haven’t the regional cafe managers submitted their quarterly staffing budgets?\n[speaker2 · US] (A) In the regional warehouse near the highway.\n[speaker2 · US] (B) About fifteen part-time baristas per store.\n[speaker2 · US] (C) Yes, every branch uploaded its spreadsheet before the noon deadline."
+    },
+    {
+      "qStart": 29,
+      "qEnd": 29,
+      "part": "Part 2",
+      "startSec": 810,
+      "endSec": 835,
+      "text": "Number 29.\n[speaker1 · US] How long will the server migration take this weekend?\n[speaker2 · AU] (A) Two floors below the data center.\n[speaker2 · AU] (B) Roughly three hours, starting at midnight on Saturday.\n[speaker2 · AU] (C) Yes, all staff should back up their folders."
+    },
+    {
+      "qStart": 30,
+      "qEnd": 30,
+      "part": "Part 2",
+      "startSec": 835,
+      "endSec": 862,
+      "text": "Number 30.\n[speaker1 · UK] Could you help me proofread the tender proposal before I upload it?\n[speaker2 · CA] (A) Sure, just let me wrap up this phone call with a vendor first.\n[speaker2 · CA] (B) The proposal has forty-two pages in total.\n[speaker2 · CA] (C) No, I already downloaded the software update."
+    },
+    {
+      "qStart": 31,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 862,
+      "endSec": 889,
+      "text": "Number 31.\n[speaker1 · US] I noticed that the registration deadline for the company’s annual health screening is this Friday.\n[speaker2 · AU] (A) The projector screen needs to be adjusted.\n[speaker2 · AU] (B) Yes, the clinic is on Oak Avenue.\n[speaker2 · AU] (C) Thanks for reminding me—I still need to pick my appointment slot."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 889,
+      "endSec": 907,
+      "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 34,
+      "part": "Part 3",
+      "startSec": 907,
+      "endSec": 990,
+      "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Daniel, we have a problem with our tender for the Riverside Library renovation. Our steel supplier just sent an updated quote raising beam prices by eight percent.\n[speaker2 · UK] That is steep, especially since the city procurement office requires all sealed bids by four P.M. on Thursday.\n[speaker1 · US] Exactly. If we submit the old figures, we will lose money on the structural phase. Do you think we can adjust our labor contingencies to keep the total competitive?\n[speaker2 · UK] Let me revise the project cost spreadsheet right now and compare two alternative suppliers. Meanwhile, could you call the procurement office to confirm whether digital appendices are accepted?\nNumber 32. Why is the woman concerned?\nNumber 33. When is the bid submission deadline?\nNumber 34. What will the man do next?"
+    },
+    {
+      "qStart": 35,
+      "qEnd": 37,
+      "part": "Part 3",
+      "startSec": 990,
+      "endSec": 1076,
+      "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Nadia, did you see the latest pre-order report for Smart Workplaces? Retailers have already requested two thousand five hundred copies.\n[speaker2 · CA] Really? Our initial print run was only set at two thousand copies, and the release date is still three weeks away.\n[speaker1 · AU] I was thinking we could wait until launch week to see how fast it sells before scheduling a second printing.\n[speaker2 · CA] With pre-orders already above our inventory, bookstores will run out in days. Let’s double the order to four thousand copies now.\n[speaker1 · AU] Good point. I’ll email the printing plant right away to confirm whether they have enough specialty paper stock on hand.\nNumber 35. What are the speakers mainly discussing?\nNumber 36. What does the woman imply when she says, \"bookstores will run out in days\"?\nNumber 37. What does the man say he will email the printing plant about?"
+    },
+    {
+      "qStart": 38,
+      "qEnd": 40,
+      "part": "Part 3",
+      "startSec": 1076,
+      "endSec": 1176,
+      "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Thanks for meeting me, Ben and Claire. We’re only ten days away from opening our twelfth BeanCraft Coffee franchise on Maple Avenue. How is the store build-out looking, Ben?\n[speaker2 · US] Inside, the espresso bar and wood counters are completely installed. The only holdup is the illuminated exterior sign—the city still hasn’t approved our installation permit.\n[speaker3 · AU] Oh, I already booked a full-page coupon ad in this Sunday’s local newspaper. If the sign isn’t up yet, customers might walk right past the storefront.\n[speaker1 · UK] Good catch, Claire. Could you push that newspaper promotion back by one week so it lines up with our grand opening banner?\n[speaker3 · AU] Sure, I’ll call the newspaper’s ad desk before noon to reschedule it.\n[speaker2 · US] And I’ll follow up with the sign contractor this afternoon to see if they submitted the revised electrical diagram to city hall.\nNumber 38. What type of business do the speakers most likely work for?\nNumber 39. What problem does Ben mention?\nNumber 40. What does Claire agree to do?"
+    },
+    {
+      "qStart": 41,
+      "qEnd": 43,
+      "part": "Part 3",
+      "startSec": 1176,
+      "endSec": 1263,
+      "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · CA] Hannah, we really need to upgrade the audio setup in Conference Room C. During yesterday’s quarterly review, our remote clients complained about a loud echo every time someone spoke.\n[speaker2 · US] I noticed that too. The room has glass walls, so our old ceiling microphone picks up too much reflection. What kind of equipment should we order instead?\n[speaker1 · CA] I compared two conferencing kits this morning. I recommend getting a tabletop microphone with built-in background noise reduction so voices sound clear across the whole table.\n[speaker2 · US] Sounds practical. Let’s submit the purchase order today and ask IT to finish installing it before Monday’s board meeting.\nNumber 41. What problem occurred during recent client meetings?\nNumber 42. What feature does the man recommend looking for?\nNumber 43. When does the woman want the new equipment installed?"
+    },
+    {
+      "qStart": 44,
+      "qEnd": 46,
+      "part": "Part 3",
+      "startSec": 1263,
+      "endSec": 1356,
+      "text": "Questions 44 through 46 refer to the following conversation.\n[speaker1 · US] Hi Omar, I’m checking in with department heads about our new employee wellness program. I noticed very few people from your engineering team signed up for the noon stretching and nutrition workshops.\n[speaker2 · UK] Actually, my team was really excited about those sessions. The issue is that we hold our daily project stand-up meeting right at twelve o’clock, so nobody can break away.\n[speaker1 · US] Oh, I didn’t realize there was a schedule conflict. What if we add a late-afternoon session starting at five-fifteen on Tuesdays and Thursdays?\n[speaker2 · UK] That would work much better for staff in the office. What about the engineers who work remotely three days a week?\n[speaker1 · US] We’re already planning to record short instructional videos so remote employees can follow along whenever their schedule allows.\nNumber 44. Why is the woman speaking with the man?\nNumber 45. Why have many engineers missed the sessions?\nNumber 46. What solution does the woman propose for remote employees?"
+    },
+    {
+      "qStart": 47,
+      "qEnd": 49,
+      "part": "Part 3",
+      "startSec": 1356,
+      "endSec": 1442,
+      "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · AU] Hello, I’m calling the Westfield Digital Library support desk. Ever since your reading app updated yesterday, I haven’t been able to download any e-books onto my tablet.\n[speaker2 · US] I’m sorry about the inconvenience. Let me check your device compatibility first. Roughly how old is your tablet, and which operating system is it running?\n[speaker1 · AU] I bought it about six years ago, so it stopped receiving system updates last winter.\n[speaker2 · US] Aha—that explains why the download button stays grayed out. Fortunately, you don’t need a new tablet right away. You can still read all of our digital titles directly through your tablet’s web browser without using the app.\nNumber 47. Why is the man calling the library?\nNumber 48. What does the woman mean when she says, \"that explains why the download button stays grayed out\"?\nNumber 49. What workaround does the woman suggest?"
+    },
+    {
+      "qStart": 50,
+      "qEnd": 52,
+      "part": "Part 3",
+      "startSec": 1442,
+      "endSec": 1529,
+      "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · UK] Hello, this is Rachel Cho from Summit Builders. We’re currently renting two electric scissor lifts from you at our Harborview warehouse project, and I need to extend the lease by four days.\n[speaker2 · CA] Hi Ms. Cho. Let me pull up your rental contract. Did the exterior painting run behind schedule?\n[speaker1 · UK] Yes, two days of heavy rain kept our painting crew off the walls, so we won’t finish until next Tuesday.\n[speaker2 · CA] I see. One of your lifts is free all next week, but the second unit is already reserved by another contractor starting Friday morning. However, I can deliver a comparable replacement lift on Thursday evening and waive the delivery fee.\nNumber 50. Why does the woman want to extend the equipment rental?\nNumber 51. What issue does the man point out?\nNumber 52. What does the man offer to do on Thursday evening?"
+    },
+    {
+      "qStart": 53,
+      "qEnd": 55,
+      "part": "Part 3",
+      "startSec": 1529,
+      "endSec": 1615,
+      "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · US] Maya, I just got the lab report on the forty sacks of Colombian coffee beans that arrived this morning. The moisture level came back slightly higher than our standard range.\n[speaker2 · AU] Hmm, that can happen when port humidity spikes. Before we reject the whole shipment, let me run a small test roast this afternoon and cup it to check the flavor profile.\n[speaker1 · US] Good idea, because finding a replacement lot before next week’s wholesale orders would be tough. What if the flavor still meets our standards?\n[speaker2 · AU] If the sample batch tastes clean, we’ll keep the beans and ask the exporter for a ten percent credit since they’ll need extra roasting time.\nNumber 53. What is the problem with the recent shipment of coffee beans?\nNumber 54. What will the woman do this afternoon?\nNumber 55. What will the speakers ask the supplier for if the beans pass the test?"
+    },
+    {
+      "qStart": 56,
+      "qEnd": 58,
+      "part": "Part 3",
+      "startSec": 1615,
+      "endSec": 1719,
+      "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · CA] Thanks for bringing the cover proofs for Bridges of the North, David. Gareth and I want to finalize everything for our architectural photography book launch.\n[speaker2 · US] No problem, Elena. I printed two cloth-bound options: this warm gray linen version and this dark navy version. Both use gold foil for the title.\n[speaker1 · CA] I definitely prefer the dark navy cloth. Against the gray linen, the gold title fades a bit, whereas on the navy cover the gold lettering stands out cleanly.\n[speaker3 · UK] I agree with Elena—the navy looks much sharper under museum lighting. Speaking of the venue, the City Architecture Museum just confirmed our reception hall for October eighteenth.\n[speaker2 · US] Wonderful! Do you need any promotional graphics from my team for the reception?\n[speaker3 · UK] Yes, please. Could you send me the high-resolution cover files by Wednesday so our vendor can print the entrance banners in time?\nNumber 56. What product are the speakers preparing to launch?\nNumber 57. Why does Elena prefer the dark navy cover?\nNumber 58. What does Gareth ask David to send by Wednesday?"
+    },
+    {
+      "qStart": 59,
+      "qEnd": 61,
+      "part": "Part 3",
+      "startSec": 1719,
+      "endSec": 1820,
+      "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · UK] Excuse me, Denise. I started in the analytics department last month, and I have a question about the four-hundred-dollar home-office equipment stipend.\n[speaker2 · US] Welcome aboard! Yes, full-time staff can claim up to four hundred dollars for ergonomic chairs, external monitors, or desk accessories. What did you purchase?\n[speaker1 · UK] I bought a standing desk converter last week. I think I misplaced the paper slip, though—can I just upload a screenshot of my credit card statement?\n[speaker2 · US] Unfortunately, bank statements alone won’t get past accounting. You’ll need an itemized receipt showing the product name and tax. Most furniture stores let you log in to their website and download a duplicate invoice.\n[speaker1 · UK] Oh, I used my email address at checkout, so I’ll log into the retailer’s portal right after lunch and grab a PDF copy.\nNumber 59. What does the man want to be reimbursed for?\nNumber 60. What does the woman imply when she says, \"bank statements alone won’t get past accounting\"?\nNumber 61. What will the man most likely do next?"
+    },
+    {
+      "qStart": 62,
+      "qEnd": 64,
+      "part": "Part 3",
+      "startSec": 1820,
+      "endSec": 1918,
+      "text": "Questions 62 through 64 refer to the following conversation and schedule.\n[speaker1 · US] Tanya, are we all set for Friday’s safety inspections across Northside Tower? I want every zone signed off before the municipal audit next week.\n[speaker2 · AU] Almost everything is on track, except we need to move one session to Saturday morning. A concrete-pump truck is scheduled to park right beside the crane and rigging area at nine-forty-five, so L. Gomez won’t have safe clearance to inspect the rigging gear then.\n[speaker1 · US] Makes sense—safety comes first. I’ll notify the crane operator about the new Saturday slot. By the way, did M. Sato get the updated exterior scaffolding checklist?\n[speaker2 · AU] Yes, I printed laminated copies this morning and placed them on the desk inside the on-site trailer so the afternoon crew can grab them easily.\nNumber 62. Look at the graphic. Which inspection time will be moved to Saturday morning?\nNumber 63. Why does that inspection need to be rescheduled?\nNumber 64. Where did the woman leave the updated scaffolding checklists?"
+    },
+    {
+      "qStart": 65,
+      "qEnd": 67,
+      "part": "Part 3",
+      "startSec": 1918,
+      "endSec": 2023,
+      "text": "Questions 65 through 67 refer to the following conversation and pricing chart.\n[speaker1 · CA] Caroline, we need to renew our CloudDesk Office Suite license before the end of the month. Since we just hired seven regional sales reps, our headcount has grown to forty-two employees.\n[speaker2 · UK] That means we can’t stay on Team Standard anymore because its thirty-five-user cap is too small. Still, paying nearly a thousand dollars a month for unlimited seats would be overkill right now.\n[speaker1 · CA] I completely agree. The next tier up gives us room to grow up to seventy-five seats and five terabytes of shared storage, which covers all our design archives comfortably.\n[speaker2 · UK] Five hundred ninety dollars fits right inside our quarterly IT budget. One last thing—will migrating our old email archives interrupt Friday afternoon work?\n[speaker1 · CA] Not at all. CloudDesk runs the entire email transfer automatically on Saturday night so nobody experiences any downtime.\nNumber 65. Look at the graphic. Which software plan will the speakers most likely choose?\nNumber 66. Why can the speakers no longer stay on their current plan?\nNumber 67. When will the company’s email archives be transferred?"
+    },
+    {
+      "qStart": 68,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 2023,
+      "endSec": 2116,
+      "text": "Questions 68 through 70 refer to the following conversation and floor plan.\n[speaker1 · UK] Lauren, did the electrical contractor confirm tomorrow’s maintenance window for the renovated lobby?\n[speaker2 · US] Yes, they’ll be rewiring the power outlets for our audio-editing workstations and desktop computers from nine A.M. until noon, so we’ll have to close that corner to patrons all morning.\n[speaker1 · UK] That’s fine, as long as visitors can still use the self-checkout kiosks and return their borrowed books as usual. Let’s put directional signs near the Central Information Desk.\n[speaker2 · US] Already printed! Is there anything else you’d like me to do before we lock up at six?\n[speaker1 · UK] Could you publish a brief closure announcement on the library’s homepage before closing time so patrons who planned to edit podcasts tomorrow aren’t caught by surprise?\nNumber 68. Look at the graphic. Which zone will be closed to patrons tomorrow morning?\nNumber 69. How long is the electrical work expected to last?\nNumber 70. What does the man ask the woman to do before the library closes today?"
+    },
+    {
+      "qStart": 71,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2116,
+      "endSec": 2132,
+      "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
+    },
+    {
+      "qStart": 71,
+      "qEnd": 73,
+      "part": "Part 4",
+      "startSec": 2132,
+      "endSec": 2214,
+      "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · US] Hello Ms. Jenkins, this is Ray Morales calling from Apex Timber Supply about Order 4820 for your Crestline Construction site. Your engineered roof trusses were originally scheduled for delivery at seven A.M. this Tuesday. However, emergency highway paving along Route 9 means our flatbed truck will arrive ninety minutes later, at approximately eight-thirty A.M. Also, please note that the two bundles of cedar siding are temporarily back-ordered and will ship separately on Thursday at no extra freight charge. Could you please call me back at extension 304 to confirm that a site foreman will be waiting at the south gate to sign for the roof trusses?\nNumber 71. Why is Ray Morales calling?\nNumber 72. When is the truck now expected to arrive on Tuesday?\nNumber 73. What does the speaker ask Ms. Jenkins to do?"
+    },
+    {
+      "qStart": 74,
+      "qEnd": 76,
+      "part": "Part 4",
+      "startSec": 2214,
+      "endSec": 2301,
+      "text": "Questions 74 through 76 refer to the following announcement.\n[speaker1 · UK] Good morning, everyone. This is a quick update from the IT department for all staff in the marketing and editorial teams. Starting next Monday, we will begin replacing company laptops that are more than three years old with lighter models featuring longer battery life. Before your scheduled swap appointment, please make sure you upload all local project files to our encrypted cloud drive, because technicians will wipe old hard drives immediately after collection. If your daily work requires specialized graphic-design software to be pre-installed on your new machine, please send a brief request to the IT help desk by five P.M. this Thursday.\nNumber 74. Who is this announcement primarily intended for?\nNumber 75. What must staff do before turning in their old laptops?\nNumber 76. Why should some employees contact the help desk by Thursday?"
+    },
+    {
+      "qStart": 77,
+      "qEnd": 79,
+      "part": "Part 4",
+      "startSec": 2301,
+      "endSec": 2382,
+      "text": "Questions 77 through 79 refer to the following radio advertisement.\n[speaker1 · AU] Are you searching for your next great read without crowding your shelves at home? PageTurner Books now offers an all-in-one hybrid membership that pairs unlimited digital audiobooks and e-books with one brand-new paperback delivered straight to your doorstep every month. And unlike huge online marketplaces, every monthly recommendation is hand-picked by experienced local booksellers—no confusing algorithms guessing what you like. Visit pageturnerclub.com before June thirtieth and enter promo code READ20 to receive twenty percent off your first month plus a complimentary canvas tote bag.\nNumber 77. What is included in the PageTurner hybrid membership?\nNumber 78. Why does the speaker say, \"no confusing algorithms guessing what you like\"?\nNumber 79. What will customers receive if they use promo code READ20 before June 30?"
+    },
+    {
+      "qStart": 80,
+      "qEnd": 82,
+      "part": "Part 4",
+      "startSec": 2382,
+      "endSec": 2463,
+      "text": "Questions 80 through 82 refer to the following introduction.\n[speaker1 · CA] Good morning, everyone, and welcome to the annual Sustainable Building Summit. It is my pleasure to introduce our opening keynote speaker, Professor Martin Lindholm. Over the past twenty years, Professor Lindholm has advised city planners across Canada and Scandinavia on transforming historic brick warehouses into energy-efficient public libraries and community hubs. His latest book, Adaptive Cities, won the National Urban Design Prize this past March. Following his forty-minute presentation, Professor Lindholm will join us in the main atrium for a brief book signing before the afternoon breakout workshops get under way.\nNumber 80. What is Professor Lindholm best known for?\nNumber 81. What happened in March?\nNumber 82. What will happen in the main atrium after the presentation?"
+    },
+    {
+      "qStart": 83,
+      "qEnd": 85,
+      "part": "Part 4",
+      "startSec": 2463,
+      "endSec": 2543,
+      "text": "Questions 83 through 85 refer to the following tour guide speech.\n[speaker1 · US] Welcome, everyone, to the BeanCraft Central Roastery and Barista Academy! We’re thrilled to host so many prospective franchise partners today. Over the next hour, we’ll walk through our small-batch roasting floor, where green coffee beans from twelve partner farms are inspected and roasted daily. Because the cast-iron roasting drums reach extremely high temperatures during each cycle, please stay behind the painted yellow safety lines and keep all loose bags zipped closed. Our tour concludes in the tasting room upstairs, where our head trainer will pour three single-origin brews and answer all of your questions about franchise licensing fees.\nNumber 83. Who are the listeners most likely to be?\nNumber 84. Why are visitors asked to stay behind the yellow lines?\nNumber 85. What will visitors do at the end of the tour?"
+    },
+    {
+      "qStart": 86,
+      "qEnd": 88,
+      "part": "Part 4",
+      "startSec": 2543,
+      "endSec": 2631,
+      "text": "Questions 86 through 88 refer to the following excerpt from a meeting.\n[speaker1 · UK] Thank you all for joining today’s human resources briefing. Beginning next month, we’re rolling out an upgraded employee health package across all offices. The new plan doubles our annual vision-care allowance and introduces four complimentary mental-health counseling sessions per year. I know several supervisors worried that expanding coverage would lead to higher employee payroll deductions—well, I’m pleased to confirm that the company is absorbing one hundred percent of the extra cost. Please hand out the printed summary booklets during your Monday team meetings and remind everyone that open enrollment closes on May twenty-fifth.\nNumber 86. What new benefit is being added to the employee health package?\nNumber 87. What does the speaker imply when she says, \"the company is absorbing one hundred percent of the extra cost\"?\nNumber 88. What are managers asked to do on Monday?"
+    },
+    {
+      "qStart": 89,
+      "qEnd": 91,
+      "part": "Part 4",
+      "startSec": 2631,
+      "endSec": 2719,
+      "text": "Questions 89 through 91 refer to the following business report.\n[speaker1 · AU] Good evening, I’m Tessa Reid with Regional Business Beat. While digital e-book revenues remained flat over the past twelve months, independent publishing houses across the region reported a surprising fourteen percent jump in print sales of local history titles and illustrated cookbooks. Industry analysts credit cozy neighborhood bookstores, which have reinvented themselves as welcoming community venues hosting author readings and evening coffee clubs. Staying profitable hasn’t been easy, though—later in the broadcast, we’ll interview the founder of Harbor Press about how print-on-demand technology is helping smaller publishers cut warehouse expenses.\nNumber 89. According to the report, what category of books saw a 14 percent sales increase?\nNumber 90. What factor do analysts credit for the growth in print sales?\nNumber 91. What will happen later in the broadcast?"
+    },
+    {
+      "qStart": 92,
+      "qEnd": 94,
+      "part": "Part 4",
+      "startSec": 2719,
+      "endSec": 2798,
+      "text": "Questions 92 through 94 refer to the following training session excerpt.\n[speaker1 · CA] Alright, everyone, let’s move on to step two of our new library cataloging software. Whenever a carton of newly purchased hardcover books arrives in the processing room, scan the barcode on the back cover first so the system automatically imports the author name, publication year, and subject tags from the national database. If a rare edition or local community publication does not appear in the national database, simply click the manual-entry tab and type in the title and ISBN before printing the spine label. Before we break for coffee at ten-thirty, please practice scanning the five sample books stacked beside your workstation monitor.\nNumber 92. What is the main purpose of this training session?\nNumber 93. When should staff use the manual-entry tab?\nNumber 94. What will the trainees do before the coffee break?"
+    },
+    {
+      "qStart": 95,
+      "qEnd": 97,
+      "part": "Part 4",
+      "startSec": 2798,
+      "endSec": 2889,
+      "text": "Questions 95 through 97 refer to the following presentation and opening schedule.\n[speaker1 · US] Good afternoon, regional managers. Here is our confirmed autumn expansion schedule for four new RoastLine Coffee branches. Construction at three of the sites is right on pace. However, our municipal safety check for the patio railings was delayed by five days, so the branch featuring outdoor terrace seating will now open on October fifteenth instead of its originally listed date. Meanwhile, because the University Square location expects heavy evening student traffic, we’re extending its closing time to eleven P.M. during exam weeks. Finally, across all four launches, any customer who downloads our mobile rewards app during opening week will receive a complimentary espresso beverage.\nNumber 95. Look at the graphic. Which branch’s opening date has been postponed?\nNumber 96. What special adjustment is planned for the University Square branch during exam weeks?\nNumber 97. How can customers get a free beverage during launch week?"
+    },
+    {
+      "qStart": 98,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2889,
+      "endSec": 2985,
+      "text": "Questions 98 through 100 refer to the following presentation and benefits chart.\n[speaker1 · UK] Welcome to the final segment of VitalCorp’s new-hire orientation. As part of our employee wellness initiative, VitalCorp pays half of the standard monthly rate at CityFit Athletic Clubs, so the discounted prices shown on this chart are your exact out-of-pocket costs. As a limited-time bonus, employees who enroll before Friday will receive a complimentary fitness wristband if they choose the tier that includes two personal training sessions. Whichever option fits your lifestyle best, remember that you are allowed to switch tiers twice a year without paying any administrative fee. To activate your digital gym pass today, simply stop by the HR table outside the auditorium and show your employee ID badge.\nNumber 98. Look at the graphic. How much per month does the tier offering a complimentary fitness wristband cost?\nNumber 99. What are employees allowed to do twice a year at no extra fee?\nNumber 100. What must employees do to activate their digital gym pass today?"
+    },
+    {
+      "qStart": 100,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2985,
+      "endSec": 2993,
+      "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
+    }
+  ]
+}

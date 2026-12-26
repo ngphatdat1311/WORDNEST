@@ -1,0 +1,2406 @@
+{
+  "examId": "toeic-ai-600-t3-rc",
+  "count": 100,
+  "questions": {
+    "101": {
+      "answer": "A",
+      "explanationVi": "Chỗ trống đứng ngay sau nội động từ \"responded\" (phản hồi) để bổ nghĩa cho cách thức hành động diễn ra nhanh chóng, vì vậy cần một trạng từ đuôi -ly. Cụm \"responded promptly to\" nghĩa là phản hồi kịp thời đối với yêu cầu, nên chọn (A) promptly.",
+      "translationVi": "Đội ngũ hỗ trợ khách hàng trực tuyến đã phản hồi kịp thời đối với thắc mắc về hóa đơn, xử lý xong sai sót trong vòng hai giờ.",
+      "distractorAnalysisVi": "Loại (B) prompt vì là tính từ không bổ nghĩa trực tiếp cho động từ thường; loại (C) promptness vì là danh từ sai chức năng ngữ pháp; loại (D) prompted là động từ quá khứ/phân từ không thể đứng ngay sau động từ chính \"responded\".",
+      "evidenceQuote": "The online customer support team responded ___ to the billing inquiry, resolving the error within two hours.",
+      "trapNoteVi": "Cấu trúc \"động từ thường + ___ + giới từ (to/with/in)\" trong Part 5 gần như luôn cần trạng từ để bổ nghĩa cho động từ đứng trước.",
+      "theoryTitle": "Từ loại — Trạng từ bổ nghĩa cho động từ thường",
+      "theoryFormula": "S + V (intransitive) + Adv (-ly) + Prepositional Phrase",
+      "vocabItems": [
+        {
+          "word": "promptly",
+          "phonetic": "/ˈprɑːmpt.li/",
+          "meaning": "nhanh chóng, kịp thời",
+          "type": "adv"
+        },
+        {
+          "word": "inquiry",
+          "phonetic": "/ɪnˈkwaɪə.ri/",
+          "meaning": "câu hỏi, yêu cầu tra cứu thông tin",
+          "type": "noun"
+        }
+      ]
+    },
+    "102": {
+      "answer": "B",
+      "explanationVi": "Mệnh đề trạng ngữ mở đầu bằng \"Since + V-ing (in January)\" diễn tả mốc thời gian bắt đầu trong quá khứ kéo dài đến hiện tại. Do đó mệnh đề chính bắt buộc chia ở thì hiện tại hoàn thành với chủ ngữ số ít \"MapleHome Goods\", chọn (B) has reduced.",
+      "translationVi": "Kể từ khi ra mắt cổng đổi trả trên di động vào tháng Một, MapleHome Goods đã rút ngắn thời gian phản hồi khách hàng gần bốn mươi phần trăm.",
+      "distractorAnalysisVi": "Loại (A) reduces vì hiện tại đơn diễn tả thói quen, không đi với mốc \"Since + quá khứ\"; loại (C) was reducing là quá khứ tiếp diễn chỉ hành động đang xảy ra tại một thời điểm quá khứ; loại (D) will reduce là tương lai đơn không khớp với \"Since\".",
+      "evidenceQuote": "Since launching its mobile return portal in January, MapleHome Goods ___ customer response times by nearly forty percent.",
+      "trapNoteVi": "Cứ thấy \"Since + mốc thời gian quá khứ / V-ing\" ở đầu câu là dấu hiệu kinh điển của thì hiện tại hoàn thành (has/have + V3/ed).",
+      "theoryTitle": "Thì Hiện tại hoàn thành với Since",
+      "theoryFormula": "Since + mốc quá khứ / V-ing, S + has / have + V3/ed",
+      "vocabItems": [
+        {
+          "word": "portal",
+          "phonetic": "/ˈpɔːr.təl/",
+          "meaning": "cổng thông tin trực tuyến",
+          "type": "noun"
+        },
+        {
+          "word": "response time",
+          "phonetic": "/rɪˈspɑːns taɪm/",
+          "meaning": "thời gian phản hồi",
+          "type": "phrase"
+        }
+      ]
+    },
+    "103": {
+      "answer": "D",
+      "explanationVi": "Câu mô tả việc nhân viên sống ở ngoại ô đi lại hằng ngày vào văn phòng trung tâm bằng tàu điện nhẹ để tránh tắc đường cao tốc. Động từ \"commute\" (đi làm hằng ngày giữa nhà và nơi làm việc) khớp hoàn toàn với giới từ \"to\" và phương tiện \"by light rail\", chọn (D).",
+      "translationVi": "Nhiều nhân viên ở vùng ngoại ô đi làm hằng ngày tới văn phòng trung tâm bằng tàu điện nhẹ mỗi sáng để tránh ùn tắc trên đường cao tốc.",
+      "distractorAnalysisVi": "Loại (A) donate (quyên góp) sai nghĩa; loại (B) expire (hết hạn) thường dùng cho hợp đồng hoặc thẻ; loại (C) assemble (lắp ráp, tụ họp) không đi với ngữ cảnh di chuyển hằng ngày bằng tàu điện.",
+      "evidenceQuote": "Many suburban employees ___ to the downtown office by light rail each morning to avoid highway congestion.",
+      "trapNoteVi": "Trong chủ đề giao thông đô thị, động từ \"commute to + địa điểm + by + phương tiện\" là cụm cố định rất hay xuất hiện ở mức 600–700.",
+      "theoryTitle": "Từ vựng giao thông công sở — Commute",
+      "theoryFormula": "commute (from A) to B by + phương tiện giao thông",
+      "vocabItems": [
+        {
+          "word": "commute",
+          "phonetic": "/kəˈmjuːt/",
+          "meaning": "đi làm hằng ngày (từ nhà đến cơ quan)",
+          "type": "verb"
+        },
+        {
+          "word": "congestion",
+          "phonetic": "/kənˈdʒes.tʃən/",
+          "meaning": "tình trạng tắc nghẽn giao thông",
+          "type": "noun"
+        }
+      ]
+    },
+    "104": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống đứng sau cụm tính từ/danh từ bổ ngữ \"overall employee\" và ngay trước cụm giới từ \"in the open workspace\" cùng động từ chính \"increased\", nên cần một danh từ làm hạt nhân chủ ngữ. Danh từ \"satisfaction\" (sự hài lòng) hoàn chỉnh cụm \"employee satisfaction\", chọn (C).",
+      "translationVi": "Sau đợt thiết kế lại bố cục văn phòng, mức độ hài lòng chung của nhân viên tại không gian làm việc mở đã tăng lên rõ rệt.",
+      "distractorAnalysisVi": "Loại (A) satisfy vì là động từ nguyên mẫu không làm danh từ chính của chủ ngữ; loại (B) satisfied là tính từ chỉ cảm xúc của người; loại (D) satisfactory là tính từ mang nghĩa đạt yêu cầu, thiếu danh từ phía sau.",
+      "evidenceQuote": "Following the office layout redesign, overall employee ___ in the open workspace increased noticeably.",
+      "trapNoteVi": "Danh từ ghép \"employee satisfaction\" (sự hài lòng của nhân viên) rất phổ biến trong TOEIC; đừng bị đánh lừa bởi tính từ \"overall\" mà chọn thêm tính từ.",
+      "theoryTitle": "Từ loại — Danh từ làm hạt nhân chủ ngữ",
+      "theoryFormula": "Adj + Noun (modifier) + Noun (head) + Prepositional Phrase + V",
+      "vocabItems": [
+        {
+          "word": "redesign",
+          "phonetic": "/ˌriː.dɪˈzaɪn/",
+          "meaning": "sự thiết kế lại",
+          "type": "noun"
+        },
+        {
+          "word": "satisfaction",
+          "phonetic": "/ˌsæt.ɪsˈfæk.ʃən/",
+          "meaning": "sự hài lòng",
+          "type": "noun"
+        }
+      ]
+    },
+    "105": {
+      "answer": "B",
+      "explanationVi": "Chủ ngữ \"All passenger elevators\" là vật chịu tác động của hành động kiểm tra, kết hợp với cụm chỉ tác nhân \"by certified engineers\" và mốc thời gian tương lai \"this Saturday morning\". Do đó cần thể bị động ở thì tương lai đơn, chọn (B) will be inspected.",
+      "translationVi": "Tất cả thang máy chở khách tại Tòa nhà B sẽ được các kỹ sư có chứng chỉ kiểm tra vào sáng thứ Bảy này.",
+      "distractorAnalysisVi": "Loại (A) will inspect vì là thể chủ động (thang máy không thể tự kiểm tra); loại (C) have inspected sai cả thì hiện tại hoàn thành lẫn thể chủ động; loại (D) are inspecting là thể chủ động thiếu tân ngữ.",
+      "evidenceQuote": "All passenger elevators in Tower B ___ by certified engineers this Saturday morning.",
+      "trapNoteVi": "Khi chủ ngữ là thiết bị/vật thể và sau chỗ trống có \"by + người thực hiện\", hãy kiểm tra ngay cấu trúc bị động \"be + V3/ed\".",
+      "theoryTitle": "Câu bị động ở thì Tương lai đơn",
+      "theoryFormula": "S (vật) + will be + V3/ed + by + Agent + trạng từ tương lai",
+      "vocabItems": [
+        {
+          "word": "elevator",
+          "phonetic": "/ˈel.ə.veɪ.tər/",
+          "meaning": "thang máy",
+          "type": "noun"
+        },
+        {
+          "word": "certified",
+          "phonetic": "/ˈsɜːr.tə.faɪd/",
+          "meaning": "có chứng chỉ, được cấp phép",
+          "type": "adj"
+        }
+      ]
+    },
+    "106": {
+      "answer": "A",
+      "explanationVi": "Ngữ cảnh nói về cơ quan giao thông đô thị lên kế hoạch cải tạo ba nhà ga tàu điện ngầm lâu đời bằng hệ thống chiếu sáng sáng hơn và sân ga rộng hơn. Động từ \"renovate\" (cải tạo, tu sửa công trình) mang đúng nghĩa này và đi trực tiếp với tân ngữ, chọn (A).",
+      "translationVi": "Cơ quan giao thông đô thị dự định cải tạo ba nhà ga tàu điện ngầm lâu đời với hệ thống đèn sáng hơn và sân ga rộng hơn vào mùa xuân tới.",
+      "distractorAnalysisVi": "Loại (B) hesitate (do dự) là nội động từ và sai nghĩa; loại (C) translate (dịch thuật) không dùng cho nhà ga; loại (D) participate (tham gia) cần giới từ \"in\" và không hợp nghĩa công trình.",
+      "evidenceQuote": "The municipal transit authority plans to ___ three historic subway stations with brighter lighting and wider platforms next spring.",
+      "trapNoteVi": "Trong TOEIC, \"renovate\" luôn gắn liền với các tân ngữ kiến trúc như building, office, lobby, station, hotel.",
+      "theoryTitle": "Từ vựng cải tạo hạ tầng — Renovate",
+      "theoryFormula": "plan to + renovate + building / station / office",
+      "vocabItems": [
+        {
+          "word": "renovate",
+          "phonetic": "/ˈren.ə.veɪt/",
+          "meaning": "cải tạo, tu sửa công trình",
+          "type": "verb"
+        },
+        {
+          "word": "municipal",
+          "phonetic": "/mjuːˈnɪs.ə.pəl/",
+          "meaning": "thuộc về thành phố, đô thị",
+          "type": "adj"
+        }
+      ]
+    },
+    "107": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống đứng sau động từ liên kết \"is\" và trạng từ chỉ mức độ \"remarkably\" (đáng kể, nổi bật), nên cần một tính từ để miêu tả đặc điểm của ứng dụng bán vé tàu. Do đó chọn tính từ (C) convenient (tiện lợi).",
+      "translationVi": "Ứng dụng đặt vé tàu ngoại ô bản nâng cấp vô cùng tiện lợi cho những hành khách đi lần đầu.",
+      "distractorAnalysisVi": "Loại (A) convenience và (D) conveniences vì đều là danh từ không thể đứng sau trạng từ \"remarkably\"; loại (B) conveniently là trạng từ không dùng làm bổ ngữ miêu tả tính chất sau động từ \"be\".",
+      "evidenceQuote": "The upgraded commuter rail ticketing app is remarkably ___ for first-time riders.",
+      "trapNoteVi": "Đừng thấy trạng từ \"remarkably\" mà bỏ qua động từ liên kết \"is\" phía trước — mẫu \"be + Adv + Adj\" rất hay ra thi.",
+      "theoryTitle": "Từ loại — Tính từ sau động từ liên kết và trạng từ",
+      "theoryFormula": "S + be / become / remain + Adv + Adj",
+      "vocabItems": [
+        {
+          "word": "commuter",
+          "phonetic": "/kəˈmjuː.tər/",
+          "meaning": "người đi làm hằng ngày bằng phương tiện công cộng",
+          "type": "noun"
+        },
+        {
+          "word": "convenient",
+          "phonetic": "/kənˈviː.ni.ənt/",
+          "meaning": "thuận tiện, tiện lợi",
+          "type": "adj"
+        }
+      ]
+    },
+    "108": {
+      "answer": "C",
+      "explanationVi": "Phía trước chỗ trống là danh từ \"The architectural firm\" (công ty kiến trúc), còn ngay sau chỗ trống là cụm danh từ \"sustainable design\" (thiết kế bền vững thuộc sở hữu của công ty đó) đóng vai trò chủ ngữ cho động từ \"won\". Đại từ quan hệ sở hữu duy nhất phù hợp là (C) whose.",
+      "translationVi": "Công ty kiến trúc có thiết kế bền vững giành giải thưởng giao thông khu vực sẽ giám sát dự án nâng cấp Ga Trung Tâm.",
+      "distractorAnalysisVi": "Loại (A) who vì dùng cho người và đứng trước động từ; loại (B) whom dùng làm tân ngữ cho người; loại (D) which không thể đứng trước cụm danh từ không có mạo từ để biểu thị quan hệ sở hữu.",
+      "evidenceQuote": "The architectural firm ___ sustainable design won the regional transit award will oversee the Central Station upgrade.",
+      "trapNoteVi": "Nhớ mẹo vàng: \"whose\" dùng được cho cả người lẫn vật/tổ chức, miễn là phía sau có cụm danh từ không chứa mạo từ (the/a/an).",
+      "theoryTitle": "Mệnh đề quan hệ sở hữu với Whose",
+      "theoryFormula": "Noun (người/vật/tổ chức) + whose + Noun Phrase + Verb",
+      "vocabItems": [
+        {
+          "word": "sustainable",
+          "phonetic": "/səˈsteɪ.nə.bəl/",
+          "meaning": "bền vững, thân thiện môi trường",
+          "type": "adj"
+        },
+        {
+          "word": "oversee",
+          "phonetic": "/ˌoʊ.vərˈsiː/",
+          "meaning": "giám sát, phụ trách quản lý",
+          "type": "verb"
+        }
+      ]
+    },
+    "109": {
+      "answer": "D",
+      "explanationVi": "Câu đề cập đến quyền lợi phiếu ăn trưa dành cho toàn bộ khách tham dự hội nghị đã đăng ký tại quầy check-in. Tính từ \"complimentary\" (miễn phí, tặng kèm) là từ chuyên dụng phổ biến nhất trong bối cảnh hội thảo và khách sạn, chọn (D).",
+      "translationVi": "Tất cả khách tham dự hội nghị đã đăng ký sẽ nhận được một phiếu ăn trưa miễn phí tại quầy làm thủ tục vào sáng thứ Năm.",
+      "distractorAnalysisVi": "Loại (A) hesitant (lưỡng lự) chỉ thái độ con người; loại (B) fragile (dễ vỡ) dùng cho hàng hóa; loại (C) vacant (trống, còn bỏ không) thường đi với phòng ốc hoặc vị trí việc làm.",
+      "evidenceQuote": "All registered conference attendees will receive a ___ lunch voucher at the check-in desk on Thursday morning.",
+      "trapNoteVi": "Trong TOEIC, \"complimentary\" (có chữ i) nghĩa là miễn phí, rất hay dùng để paraphrase cho \"free of charge\" ở Part 7.",
+      "theoryTitle": "Từ vựng sự kiện & dịch vụ — Complimentary",
+      "theoryFormula": "complimentary + lunch / pass / shuttle / admission (= free)",
+      "vocabItems": [
+        {
+          "word": "complimentary",
+          "phonetic": "/ˌkɑːm.pləˈmen.tər.i/",
+          "meaning": "miễn phí, được tặng kèm",
+          "type": "adj"
+        },
+        {
+          "word": "voucher",
+          "phonetic": "/ˈvaʊ.tʃər/",
+          "meaning": "phiếu mua hàng, phiếu ăn uống",
+          "type": "noun"
+        }
+      ]
+    },
+    "110": {
+      "answer": "B",
+      "explanationVi": "Chủ ngữ \"Early feedback\" (phản hồi ban đầu) là sự vật mang lại cảm giác khích lệ cho cơ quan vận hành, đứng sau \"has been + trạng từ overwhelmingly\". Do đó cần phân từ hiện tại đóng vai trò tính từ chủ động (B) encouraging (đáng khích lệ, tích cực).",
+      "translationVi": "Phản hồi ban đầu từ hành khách về hệ thống cổng soát vé không tiếp xúc mới nhìn chung là vô cùng đáng khích lệ.",
+      "distractorAnalysisVi": "Loại (A) encourage vì là động từ nguyên mẫu; loại (C) encouraged là phân từ quá khứ dùng cho cảm xúc của con người (cảm thấy được khích lệ), không dùng cho \"feedback\"; loại (D) encouragement là danh từ không đi sau trạng từ \"overwhelmingly\".",
+      "evidenceQuote": "Early feedback from riders regarding the new contactless fare gates has been overwhelmingly ___.",
+      "trapNoteVi": "Phân biệt nhanh tính từ đuôi -ing (chỉ bản chất gây cảm xúc của sự vật: encouraging feedback) và đuôi -ed (chỉ cảm xúc của người: encouraged staff).",
+      "theoryTitle": "Tính từ phân từ chủ động (-ing) vs bị động (-ed)",
+      "theoryFormula": "Vật/Sự việc + be + V-ing (bản chất) | Người + be + V-ed (cảm xúc)",
+      "vocabItems": [
+        {
+          "word": "contactless",
+          "phonetic": "/ˈkɑːn.tækt.ləs/",
+          "meaning": "không tiếp xúc (thanh toán, soát vé)",
+          "type": "adj"
+        },
+        {
+          "word": "encouraging",
+          "phonetic": "/ɪnˈkɜːr.ɪ.dʒɪŋ/",
+          "meaning": "đáng khích lệ, đầy hứa hẹn",
+          "type": "adj"
+        }
+      ]
+    },
+    "111": {
+      "answer": "B",
+      "explanationVi": "Phía sau chỗ trống là cụm danh từ \"heavy rain across the metropolitan area\" (không có động từ chia thì) và vế sau mang nghĩa tương phản (mọi chuyến tàu vẫn đến đúng giờ). Do đó cần giới từ chỉ sự nhượng bộ (B) Despite.",
+      "translationVi": "Mặc dù mưa lớn khắp khu vực đô thị, mọi chuyến tàu ngoại ô tốc hành đều đến đúng lịch trình sáng nay.",
+      "distractorAnalysisVi": "Loại (A) Although, (C) While và (D) Unless vì cả ba đều là liên từ bắt buộc phải đi theo sau bởi một mệnh đề đầy đủ (S + V), không đi với cụm danh từ.",
+      "evidenceQuote": "___ heavy rain across the metropolitan area, every express commuter train arrived on schedule this morning.",
+      "trapNoteVi": "Kiểm tra ngay xem sau chỗ trống có động từ chính hay không: không có động từ thì loại sạch liên từ (Although/While/Unless) để chọn giới từ (Despite).",
+      "theoryTitle": "Phân biệt Giới từ Despite và Liên từ Although",
+      "theoryFormula": "Despite / In spite of + Noun Phrase | Although / Even though + S + V",
+      "vocabItems": [
+        {
+          "word": "metropolitan",
+          "phonetic": "/ˌmet.rəˈpɑːl.ə.tən/",
+          "meaning": "thuộc về đô thị lớn",
+          "type": "adj"
+        },
+        {
+          "word": "on schedule",
+          "phonetic": "/ɑːn ˈskedʒ.uːl/",
+          "meaning": "đúng tiến độ, đúng giờ",
+          "type": "phrase"
+        }
+      ]
+    },
+    "112": {
+      "answer": "A",
+      "explanationVi": "Câu nhắc nhân viên kiểm tra kỹ giấy tờ/lịch trình chuyến đi đã cập nhật trước khi khởi hành dự hội thảo nhà cung cấp tại Osaka. Danh từ \"itinerary\" (lịch trình công tác/chuyến đi) khớp chính xác với tính từ \"travel\" và động từ \"departing\", chọn (A).",
+      "translationVi": "Vui lòng xem kỹ lịch trình công tác đã cập nhật của bạn trước khi khởi hành tham dự hội thảo nhà cung cấp tại Osaka.",
+      "distractorAnalysisVi": "Loại (B) inventory (hàng tồn kho) thuộc kho vận; loại (C) cafeteria (nhà ăn tự phục vụ) sai ngữ cảnh; loại (D) stationery (văn phòng phẩm) không liên quan đến lịch bay hay lịch công tác.",
+      "evidenceQuote": "Please review your updated travel ___ carefully before departing for the supplier workshop in Osaka.",
+      "trapNoteVi": "Cụm \"travel itinerary\" (lịch trình chuyến đi) là từ tủ cực kỳ hay gặp trong cả Part 5 lẫn Part 3–4 chủ đề công tác.",
+      "theoryTitle": "Từ vựng công tác — Travel Itinerary",
+      "theoryFormula": "review / confirm / adjust + travel itinerary",
+      "vocabItems": [
+        {
+          "word": "itinerary",
+          "phonetic": "/aɪˈtɪn.ə.rer.i/",
+          "meaning": "lịch trình chuyến đi, lộ trình công tác",
+          "type": "noun"
+        },
+        {
+          "word": "depart",
+          "phonetic": "/dɪˈpɑːrt/",
+          "meaning": "khởi hành, xuất phát",
+          "type": "verb"
+        }
+      ]
+    },
+    "113": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống nằm giữa cụm \"the smooth\" (mạo từ + tính từ) và giới từ \"of\", đây là vị trí tiêu chuẩn của một danh từ. Cụm \"the smooth operation of...\" nghĩa là sự vận hành trơn tru của hội nghị, nên chọn (C) operation.",
+      "translationVi": "Để đảm bảo sự vận hành trơn tru của hội nghị thượng đỉnh logistics thường niên, các tình nguyện viên sự kiện sẽ có mặt tại địa điểm trước 7:00 sáng.",
+      "distractorAnalysisVi": "Loại (A) operate vì là động từ; loại (B) operational là tính từ thiếu danh từ đi kèm phía sau; loại (D) operationally là trạng từ không thể đứng sau tính từ \"smooth\" trước giới từ \"of\".",
+      "evidenceQuote": "To ensure the smooth ___ of the annual logistics summit, event volunteers will arrive at the venue by 7:00 A.M.",
+      "trapNoteVi": "Gặp khung \"the + Adj + ___ + of\" là chốt ngay danh từ trong vòng 3 giây mà không cần dịch toàn câu.",
+      "theoryTitle": "Từ loại — Danh từ trong cụm \"the + Adj + N + of\"",
+      "theoryFormula": "the + Adjective + Noun + of + Noun Phrase",
+      "vocabItems": [
+        {
+          "word": "operation",
+          "phonetic": "/ˌɑː.pəˈreɪ.ʃən/",
+          "meaning": "sự vận hành, hoạt động",
+          "type": "noun"
+        },
+        {
+          "word": "venue",
+          "phonetic": "/ˈven.juː/",
+          "meaning": "địa điểm tổ chức sự kiện",
+          "type": "noun"
+        }
+      ]
+    },
+    "114": {
+      "answer": "A",
+      "explanationVi": "Phía sau chỗ trống là một mệnh đề đầy đủ \"you confirm your workshop seat...\" và mệnh đề chính nêu hệ quả nếu không xác nhận (chỗ sẽ bị nhường cho danh sách chờ). Liên từ điều kiện phủ định \"Unless\" (= If ... not, trừ khi) là lựa chọn duy nhất hợp cả ngữ pháp lẫn logic, chọn (A).",
+      "translationVi": "Trừ khi bạn xác nhận chỗ ngồi hội thảo trước trưa thứ Sáu, suất của bạn sẽ được chuyển cho nhân viên trong danh sách chờ.",
+      "distractorAnalysisVi": "Loại (B) Despite, (C) During và (D) Because of vì cả ba đều là giới từ chỉ đi với cụm danh từ, không thể mở đầu cho mệnh đề có chủ ngữ và động từ \"you confirm\".",
+      "evidenceQuote": "___ you confirm your workshop seat by Friday at noon, your spot will be released to employees on the waiting list.",
+      "trapNoteVi": "Một câu vừa kiểm tra phân biệt liên từ/giới từ vừa kiểm tra nghĩa điều kiện: sau chỗ trống là mệnh đề (S+V) nên loại ngay 3 giới từ còn lại.",
+      "theoryTitle": "Liên từ điều kiện phủ định Unless",
+      "theoryFormula": "Unless + S + V (hiện tại đơn), S + will + V-bare (= If ... not)",
+      "vocabItems": [
+        {
+          "word": "confirm",
+          "phonetic": "/kənˈfɜːrm/",
+          "meaning": "xác nhận",
+          "type": "verb"
+        },
+        {
+          "word": "release",
+          "phonetic": "/rɪˈliːs/",
+          "meaning": "nhường lại, giải phóng (chỗ trống)",
+          "type": "verb"
+        }
+      ]
+    },
+    "115": {
+      "answer": "D",
+      "explanationVi": "Câu nói về quyền lợi đi kèm khi mua máy pha cà phê thương mại, bao gồm linh kiện và công sửa chữa trong hai năm (\"two-year parts and labor\"). Danh từ \"warranty\" (chế độ bảo hành) là từ duy nhất hợp cụm cố định này, chọn (D).",
+      "translationVi": "Mỗi chiếc máy pha cà phê thương mại do BrewTech bán ra đều đi kèm chế độ bảo hành linh kiện và nhân công trong hai năm.",
+      "distractorAnalysisVi": "Loại (A) itinerary (lịch trình du lịch/công tác); loại (B) directory (danh bạ, bảng chỉ dẫn); loại (C) allowance (tiền trợ cấp, phụ cấp) — cả ba đều không đi với \"parts and labor\".",
+      "evidenceQuote": "Every commercial espresso machine sold by BrewTech includes a two-year parts and labor ___.",
+      "trapNoteVi": "Cụm \"parts and labor warranty\" (bảo hành linh kiện và nhân công) xuất hiện cực kỳ thường xuyên trong bài mua sắm thiết bị TOEIC.",
+      "theoryTitle": "Từ vựng mua sắm & hậu mãi — Warranty",
+      "theoryFormula": "a two-year / extended + parts and labor warranty",
+      "vocabItems": [
+        {
+          "word": "warranty",
+          "phonetic": "/ˈwɔːr.ən.ti/",
+          "meaning": "chế độ bảo hành, giấy bảo hành",
+          "type": "noun"
+        },
+        {
+          "word": "commercial",
+          "phonetic": "/kəˈmɜːr.ʃəl/",
+          "meaning": "thương mại, chuyên dụng cho kinh doanh",
+          "type": "adj"
+        }
+      ]
+    },
+    "116": {
+      "answer": "B",
+      "explanationVi": "Chỗ trống nằm giữa trợ động từ \"was\" và phân từ quá khứ \"inspected\" trong cấu trúc câu bị động, cần một trạng từ để bổ nghĩa cho mức độ cẩn thận của quá trình kiểm tra. Vì vậy chọn trạng từ (B) carefully.",
+      "translationVi": "Hệ thống giàn đèn của trung tâm hội nghị đã được các kỹ thuật viên có chứng chỉ kiểm tra cẩn thận trước bài phát biểu khai mạc.",
+      "distractorAnalysisVi": "Loại (A) careful và (D) caring vì là tính từ không bổ nghĩa cho động từ phân từ \"inspected\"; loại (C) carefulness là danh từ sai cấu trúc ngữ pháp.",
+      "evidenceQuote": "The conference center’s lighting rig was ___ inspected by certified technicians before the opening keynote.",
+      "trapNoteVi": "Vị trí kẹp giữa \"be\" và \"V3/ed\" trong câu bị động (be + ___ + V3/ed) là vị trí vàng của trạng từ đuôi -ly.",
+      "theoryTitle": "Vị trí trạng từ trong câu bị động",
+      "theoryFormula": "S + be + Adv (-ly) + V3/ed (+ by Agent)",
+      "vocabItems": [
+        {
+          "word": "inspect",
+          "phonetic": "/ɪnˈspekt/",
+          "meaning": "kiểm tra kỹ lưỡng, thanh tra",
+          "type": "verb"
+        },
+        {
+          "word": "keynote",
+          "phonetic": "/ˈkiː.noʊt/",
+          "meaning": "bài diễn văn/phát biểu chủ đạo",
+          "type": "noun"
+        }
+      ]
+    },
+    "117": {
+      "answer": "C",
+      "explanationVi": "Phía sau chỗ trống là một mệnh đề hoàn chỉnh ở thì quá khứ tiếp diễn \"the online checkout page was undergoing scheduled maintenance\". Trong bốn lựa chọn, chỉ có (C) While là liên từ đi được với mệnh đề (mang nghĩa trong khi/mặc dù trong lúc đó).",
+      "translationVi": "Trong khi trang thanh toán trực tuyến đang được bảo trì định kỳ, người mua sắm vẫn có thể xem thông số kỹ thuật sản phẩm.",
+      "distractorAnalysisVi": "Loại (A) During, (B) Despite và (D) Without vì cả ba đều là giới từ chỉ đứng trước danh từ hoặc V-ing, không thể đi với mệnh đề có chủ ngữ và động từ \"was undergoing\".",
+      "evidenceQuote": "___ the online checkout page was undergoing scheduled maintenance, shoppers were still able to browse product specifications.",
+      "trapNoteVi": "Rất nhiều thí sinh hay nhầm \"During\" với \"While\": nhớ rằng \"During + Noun\" còn \"While + S + V (đặc biệt là thì tiếp diễn)\".",
+      "theoryTitle": "Phân biệt Liên từ While và Giới từ During",
+      "theoryFormula": "While + S + was/were + V-ing | During + Noun Phrase",
+      "vocabItems": [
+        {
+          "word": "undergo",
+          "phonetic": "/ˌʌn.dərˈɡoʊ/",
+          "meaning": "trải qua (bảo trì, kiểm tra)",
+          "type": "verb"
+        },
+        {
+          "word": "specification",
+          "phonetic": "/ˌspes.ə.fəˈkeɪ.ʃən/",
+          "meaning": "thông số kỹ thuật",
+          "type": "noun"
+        }
+      ]
+    },
+    "118": {
+      "answer": "D",
+      "explanationVi": "Câu quy định điều kiện để nhân viên toàn thời gian được hưởng khoản trợ cấp thẻ đi tàu hằng năm sau sáu tháng làm việc. Cụm tính từ cố định \"be eligible for + N\" (đủ điều kiện hưởng quyền lợi gì) khớp tuyệt đối với giới từ \"for\", chọn (D).",
+      "translationVi": "Nhân viên toàn thời gian đã hoàn thành sáu tháng làm việc đủ điều kiện nhận khoản trợ cấp thẻ đi lại hằng năm.",
+      "distractorAnalysisVi": "Loại (A) crowded (đông đúc) không đi với \"for\" và sai nghĩa; loại (B) accurate (chính xác) dùng cho số liệu/báo cáo; loại (C) portable (di động, dễ mang theo) dùng cho thiết bị.",
+      "evidenceQuote": "Full-time employees who have completed six months of service are ___ for the annual commuter pass subsidy.",
+      "trapNoteVi": "Cụm \"be eligible for + quyền lợi / be eligible to + V\" là cấu trúc tủ về chính sách nhân sự ở mức 600–700.",
+      "theoryTitle": "Cụm tính từ cố định — Be eligible for",
+      "theoryFormula": "be eligible for + Noun (quyền lợi/ưu đãi) | be eligible to + V",
+      "vocabItems": [
+        {
+          "word": "eligible",
+          "phonetic": "/ˈel.ɪ.dʒə.bəl/",
+          "meaning": "đủ điều kiện, hợp lệ",
+          "type": "adj"
+        },
+        {
+          "word": "subsidy",
+          "phonetic": "/ˈsʌb.sə.di/",
+          "meaning": "khoản trợ cấp, hỗ trợ tài chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "119": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống đứng ngay sau trạng từ \"newly\" và trước cụm danh từ \"office workstations\" (bàn làm việc — đối tượng được lắp đặt, mang nghĩa bị động). Do đó bắt buộc dùng phân từ quá khứ đóng vai trò tính từ (C) installed (mới được lắp đặt).",
+      "translationVi": "Tất cả các bàn làm việc văn phòng mới được lắp đặt phải tuân thủ các hướng dẫn an toàn điện mới cập nhật của tòa nhà.",
+      "distractorAnalysisVi": "Loại (A) install vì là động từ nguyên mẫu; loại (B) installing là phân từ chủ động sai nghĩa vì bàn làm việc không tự lắp đặt; loại (D) installation là danh từ không thể đứng sau trạng từ \"newly\".",
+      "evidenceQuote": "All newly ___ office workstations must comply with the building’s updated electrical safety guidelines.",
+      "trapNoteVi": "Trạng từ \"newly\" đứng trước danh từ chỉ vật gần như luôn kéo theo phân từ quá khứ V-ed (newly installed, newly renovated, newly hired).",
+      "theoryTitle": "Phân từ quá khứ làm tính từ sau trạng từ (Adv + V-ed + N)",
+      "theoryFormula": "newly / recently / formally + V-ed (passive meaning) + Noun",
+      "vocabItems": [
+        {
+          "word": "workstation",
+          "phonetic": "/ˈwɜːrk.steɪ.ʃən/",
+          "meaning": "bàn/góc làm việc văn phòng",
+          "type": "noun"
+        },
+        {
+          "word": "comply with",
+          "phonetic": "/kəmˈplaɪ wɪð/",
+          "meaning": "tuân thủ (quy định, tiêu chuẩn)",
+          "type": "phrase"
+        }
+      ]
+    },
+    "120": {
+      "answer": "A",
+      "explanationVi": "Chủ ngữ chính của câu là danh từ số ít \"The complete set\" (trọn bộ), còn cụm \"of ergonomic chairs ordered for the training center\" chỉ là thành phần bổ nghĩa. Kết hợp với dấu hiệu tương lai gần \"expected to arrive next Tuesday\", động từ chia số ít ở hiện tại đơn là (A) is.",
+      "translationVi": "Trọn bộ ghế công thái học đặt mua cho trung tâm đào tạo dự kiến sẽ được giao tới vào thứ Ba tới.",
+      "distractorAnalysisVi": "Loại (B) are, (C) were và (D) have been vì cả ba đều là dạng động từ số nhiều, bị bẫy chia theo danh từ số nhiều \"chairs\" đứng gần chỗ trống thay vì chủ ngữ thật \"set\".",
+      "evidenceQuote": "The complete set of ergonomic chairs ordered for the training center ___ expected to arrive next Tuesday.",
+      "trapNoteVi": "Bẫy hòa hợp chủ vị kinh điển: luôn gạch bỏ cụm giới từ \"of + N số nhiều\" để nhìn đúng danh từ hạt nhân đứng trước \"of\" (\"set\" = số ít).",
+      "theoryTitle": "Hòa hợp Chủ ngữ – Động từ với cụm \"N1 + of + N2\"",
+      "theoryFormula": "The set / group / list (số ít) + of + N (số nhiều) + V (số ít)",
+      "vocabItems": [
+        {
+          "word": "ergonomic",
+          "phonetic": "/ˌɜːr.ɡəˈnɑː.mɪk/",
+          "meaning": "công thái học, thiết kế tốt cho sức khỏe",
+          "type": "adj"
+        },
+        {
+          "word": "training center",
+          "phonetic": "/ˈtreɪ.nɪŋ ˈsen.tər/",
+          "meaning": "trung tâm đào tạo",
+          "type": "phrase"
+        }
+      ]
+    },
+    "121": {
+      "answer": "B",
+      "explanationVi": "Câu yêu cầu các trưởng phòng nộp ngân sách bảo trì hàng quý qua cổng tài chính nội bộ trước hạn chót thứ Sáu. Ngoại động từ \"submit\" (nộp, đệ trình hồ sơ/ngân sách) là từ duy nhất đi trực tiếp với tân ngữ \"budgets\" và hợp nghĩa, chọn (B).",
+      "translationVi": "Các trưởng phòng phải nộp ngân sách bảo trì hằng quý thông qua cổng tài chính nội bộ trước 5:00 chiều thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) arrive (đến nơi), (C) depart (khởi hành) và (D) reside (cư trú) vì cả ba đều là nội động từ không lấy tân ngữ trực tiếp \"budgets\" và hoàn toàn sai ngữ cảnh hành chính.",
+      "evidenceQuote": "Department managers must ___ their quarterly maintenance budgets through the internal finance portal by 5:00 P.M. on Friday.",
+      "trapNoteVi": "Động từ \"submit\" thường đi với các tân ngữ tài liệu như application, budget, report, receipt, proposal và đi kèm giới từ \"by + hạn chót\".",
+      "theoryTitle": "Từ vựng hành chính văn phòng — Submit",
+      "theoryFormula": "submit + budget / report / form + through / via + portal + by + deadline",
+      "vocabItems": [
+        {
+          "word": "submit",
+          "phonetic": "/səbˈmɪt/",
+          "meaning": "nộp, gửi trình (hồ sơ, báo cáo)",
+          "type": "verb"
+        },
+        {
+          "word": "maintenance",
+          "phonetic": "/ˈmeɪn.tən.əns/",
+          "meaning": "sự bảo trì, bảo dưỡng",
+          "type": "noun"
+        }
+      ]
+    },
+    "122": {
+      "answer": "D",
+      "explanationVi": "Chỗ trống nằm trong cấu trúc \"a major + ___ + of\" (mạo từ + tính từ + danh từ + giới từ of), đòi hỏi một danh từ đếm được số ít. Danh từ \"expansion\" (sự mở rộng) diễn đạt chính xác kế hoạch mở rộng mạng lưới xe buýt, chọn (D).",
+      "translationVi": "Cơ quan giao thông đã công bố kế hoạch mở rộng lớn mạng lưới xe buýt ngoại ô nhằm phục vụ hai khu công nghệ mới xây dựng.",
+      "distractorAnalysisVi": "Loại (A) expand vì là động từ; loại (B) expansive (rộng lớn) và (C) expanded (được mở rộng) đều là tính từ không thể đứng làm hạt nhân trước giới từ \"of\".",
+      "evidenceQuote": "The transit agency announced a major ___ of its suburban bus network to serve two newly built technology parks.",
+      "trapNoteVi": "Nhìn nhanh cặp dấu hiệu \"a + Adj + ___ + of\": vị trí này luôn đòi hỏi một danh từ (thường có hậu tố -tion, -sion, -ment).",
+      "theoryTitle": "Từ loại — Danh từ với hậu tố -sion",
+      "theoryFormula": "a / an / the + Adj + Noun (-sion/-tion) + of + Noun Phrase",
+      "vocabItems": [
+        {
+          "word": "expansion",
+          "phonetic": "/ɪkˈspæn.ʃən/",
+          "meaning": "sự mở rộng, phát triển quy mô",
+          "type": "noun"
+        },
+        {
+          "word": "suburban",
+          "phonetic": "/səˈbɜːr.bən/",
+          "meaning": "thuộc vùng ngoại ô",
+          "type": "adj"
+        }
+      ]
+    },
+    "123": {
+      "answer": "D",
+      "explanationVi": "Câu dùng cấu trúc chỉ kết quả \"so + tính từ (high) + that + mệnh đề kết quả (organizers moved...)\", mang nghĩa nhu cầu cao đến mức ban tổ chức phải chuyển sang phòng tiệc lớn. Do đó chọn (D) so.",
+      "translationVi": "Nhu cầu tham dự buổi hội thảo thiết kế nội thất buổi chiều cao đến mức ban tổ chức đã chuyển phiên học sang hội trường lớn.",
+      "distractorAnalysisVi": "Loại (A) such vì phải đi với cụm danh từ (\"such high demand that...\"); loại (B) very không đi với mệnh đề kết quả \"that\"; loại (C) too đi với \"to V\" (\"too high to hold\") chứ không đi với \"that + S + V\".",
+      "evidenceQuote": "Demand for the afternoon interior-design workshop was ___ high that organizers moved the session to the main ballroom.",
+      "trapNoteVi": "So sánh nhanh 3 cấu trúc hay gây nhầm: \"so + Adj + that + S + V\", \"such + (a/an) + Adj + N + that + S + V\", và \"too + Adj + to V\".",
+      "theoryTitle": "Cấu trúc chỉ kết quả So ... that",
+      "theoryFormula": "S + be + so + Adj + that + S + V",
+      "vocabItems": [
+        {
+          "word": "ballroom",
+          "phonetic": "/ˈbɔːl.ruːm/",
+          "meaning": "hội trường lớn, phòng tiệc khách sạn",
+          "type": "noun"
+        },
+        {
+          "word": "demand",
+          "phonetic": "/dɪˈmænd/",
+          "meaning": "nhu cầu (của thị trường, khách hàng)",
+          "type": "noun"
+        }
+      ]
+    },
+    "124": {
+      "answer": "A",
+      "explanationVi": "Ngữ cảnh nói về nhân viên kho kiểm đếm toàn bộ lượng hàng đèn chiếu sáng trước đợt khuyến mãi trực tuyến để tránh tình trạng hết hàng đột ngột (\"prevent unexpected stockouts\"). Danh từ \"inventory\" (hàng tồn kho, danh mục hàng hóa trong kho) phù hợp tuyệt đối, chọn (A).",
+      "translationVi": "Trước khi đợt giảm giá trực tuyến theo mùa bắt đầu, nhân viên kho sẽ kiểm tra toàn bộ lượng hàng tồn kho đèn chiếu sáng để tránh hết hàng đột ngột.",
+      "distractorAnalysisVi": "Loại (B) biography (tiểu sử), (C) auditorium (khán phòng) và (D) signature (chữ ký) vì hoàn toàn không liên quan đến công việc kiểm kho và tránh hết hàng.",
+      "evidenceQuote": "Before the seasonal online sale begins, warehouse clerks will verify the entire lighting ___ to prevent unexpected stockouts.",
+      "trapNoteVi": "Trong chủ đề kho vận và thương mại điện tử, \"verify/check/update inventory\" là cụm từ cực kỳ quen thuộc của đề TOEIC.",
+      "theoryTitle": "Từ vựng thương mại điện tử & kho vận — Inventory",
+      "theoryFormula": "verify / track / restock + (product) inventory",
+      "vocabItems": [
+        {
+          "word": "inventory",
+          "phonetic": "/ˈɪn.vən.tɔːr.i/",
+          "meaning": "hàng tồn kho, danh mục kiểm kê",
+          "type": "noun"
+        },
+        {
+          "word": "stockout",
+          "phonetic": "/ˈstɑːk.aʊt/",
+          "meaning": "tình trạng hết hàng trong kho",
+          "type": "noun"
+        }
+      ]
+    },
+    "125": {
+      "answer": "B",
+      "explanationVi": "Chỗ trống đứng ngay trước danh từ không đếm được \"parking\" (chỗ đậu xe) và sau ngoại động từ \"lacks\", cần một tính từ bổ nghĩa cho danh từ đó. Chọn tính từ (B) adequate (đầy đủ, thỏa đáng).",
+      "translationVi": "Vì kho trung tâm thiếu chỗ đậu xe đầy đủ cho xe tải giao hàng cỡ lớn, các lô hàng nhập kho đều được xếp lịch trước 8:00 sáng.",
+      "distractorAnalysisVi": "Loại (A) adequately vì là trạng từ không bổ nghĩa trực tiếp cho danh từ \"parking\"; loại (C) adequacy và (D) adequacies đều là danh từ không hợp cấu trúc bổ nghĩa trước \"parking\".",
+      "evidenceQuote": "Because the downtown warehouse lacks ___ parking for large delivery trucks, inbound shipments are scheduled before 8:00 A.M.",
+      "trapNoteVi": "Động từ \"lack\" là ngoại động từ đi thẳng với cụm danh từ (không có giới từ \"of\"), nên \"lacks + Adj + Noun\" là mẫu chuẩn xác.",
+      "theoryTitle": "Từ loại — Tính từ bổ nghĩa trực tiếp cho danh từ",
+      "theoryFormula": "S + V (lack/need/provide) + Adjective + Noun",
+      "vocabItems": [
+        {
+          "word": "adequate",
+          "phonetic": "/ˈæd.ə.kwət/",
+          "meaning": "đầy đủ, đáp ứng yêu cầu",
+          "type": "adj"
+        },
+        {
+          "word": "inbound",
+          "phonetic": "/ˈɪn.baʊnd/",
+          "meaning": "chiều đi vào, hàng nhập về",
+          "type": "adj"
+        }
+      ]
+    },
+    "126": {
+      "answer": "B",
+      "explanationVi": "Cấu trúc chỉ mức độ đủ/không đủ để thực hiện hành động là \"Adj + enough + to V\". Vì tính từ \"wide\" đứng trước chỗ trống và phía sau có \"to transport\", chọn (B) enough.",
+      "translationVi": "Thang máy chở hàng ở khu nhà phụ phía đông không đủ rộng để vận chuyển những chiếc bàn hội nghị đã lắp ráp hoàn chỉnh.",
+      "distractorAnalysisVi": "Loại (A) too, (C) very và (D) quite vì cả ba trạng từ chỉ mức độ này đều phải đứng TRƯỚC tính từ (ví dụ: \"too narrow to transport\"), không bao giờ đứng SAU tính từ.",
+      "evidenceQuote": "The freight elevator in the east annex is not wide ___ to transport the fully assembled conference tables.",
+      "trapNoteVi": "Ghi nhớ vị trí ngược nhau của \"enough\": đứng SAU tính từ/trạng từ (wide enough) nhưng đứng TRƯỚC danh từ (enough space).",
+      "theoryTitle": "Cấu trúc Tính từ + Enough + to V",
+      "theoryFormula": "S + be (not) + Adjective + enough + to V-bare",
+      "vocabItems": [
+        {
+          "word": "freight elevator",
+          "phonetic": "/freɪt ˈel.ə.veɪ.tər/",
+          "meaning": "thang máy chở hàng",
+          "type": "phrase"
+        },
+        {
+          "word": "annex",
+          "phonetic": "/ˈæn.eks/",
+          "meaning": "khu nhà phụ, tòa nhà mở rộng",
+          "type": "noun"
+        }
+      ]
+    },
+    "127": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống đứng ngay trước tính từ so sánh hơn \"brighter\" (sáng hơn) để nhấn mạnh mức độ thay đổi rõ rệt. Từ loại duy nhất có thể bổ nghĩa cho tính từ so sánh hơn là trạng từ, nên chọn (C) noticeably.",
+      "translationVi": "Các phòng họp mới được tân trang trên tầng bốn nay sáng sủa hơn rõ rệt nhờ hệ thống giếng trời trần lớn hơn.",
+      "distractorAnalysisVi": "Loại (A) notice vì là động từ/danh từ; loại (B) noticeable là tính từ không đứng bổ nghĩa trực tiếp cho tính từ \"brighter\"; loại (D) noticed là động từ quá khứ/phân từ sai vị trí.",
+      "evidenceQuote": "The refurbished meeting rooms on the fourth floor are now ___ brighter thanks to the larger ceiling skylights.",
+      "trapNoteVi": "Trạng từ đuôi -ly thường dùng để bổ nghĩa cho tính từ so sánh hơn (noticeably brighter, significantly faster, considerably lower).",
+      "theoryTitle": "Từ loại — Trạng từ bổ nghĩa cho tính từ so sánh hơn",
+      "theoryFormula": "be + Adv (-ly) + Comparative Adjective (-er / more Adj)",
+      "vocabItems": [
+        {
+          "word": "refurbish",
+          "phonetic": "/ˌriːˈfɜːr.bɪʃ/",
+          "meaning": "tân trang, làm mới nội thất",
+          "type": "verb"
+        },
+        {
+          "word": "skylight",
+          "phonetic": "/ˈskaɪ.laɪt/",
+          "meaning": "cửa sổ trần, giếng trời",
+          "type": "noun"
+        }
+      ]
+    },
+    "128": {
+      "answer": "A",
+      "explanationVi": "Câu mô tả sức chứa của hội trường mới mở rộng lên tới 400 người tham dự. Động từ \"accommodate\" (chứa được, đáp ứng đủ chỗ cho bao nhiêu người) là từ chuẩn mực nhất khi nói về sức chứa phòng họp và khách sạn, chọn (A).",
+      "translationVi": "Hội trường hội nghị mới mở rộng có thể thoải mái chứa tới 400 người tham dự cho phiên phát biểu chủ đạo thường niên.",
+      "distractorAnalysisVi": "Loại (B) interrupt (làm gián đoạn); loại (C) apologize (xin lỗi, nội động từ đi với \"for\"); loại (D) investigate (điều tra) — cả ba đều không diễn đạt sức chứa địa điểm.",
+      "evidenceQuote": "The newly expanded conference hall can comfortably ___ up to 400 participants for the annual keynote session.",
+      "trapNoteVi": "Động từ \"accommodate\" có hai nghĩa hay gặp nhất trong TOEIC: (1) chứa được (accommodate 400 guests) và (2) đáp ứng yêu cầu (accommodate a request).",
+      "theoryTitle": "Từ vựng tổ chức sự kiện — Accommodate",
+      "theoryFormula": "room / hall / hotel + accommodate + up to [số lượng] guests",
+      "vocabItems": [
+        {
+          "word": "accommodate",
+          "phonetic": "/əˈkɑː.mə.deɪt/",
+          "meaning": "chứa được, cung cấp đủ chỗ ngồi/chỗ ở",
+          "type": "verb"
+        },
+        {
+          "word": "participant",
+          "phonetic": "/pɑːrˈtɪs.ə.pənt/",
+          "meaning": "người tham dự",
+          "type": "noun"
+        }
+      ]
+    },
+    "129": {
+      "answer": "D",
+      "explanationVi": "Chỗ trống đứng ngay sau tính từ sở hữu \"her\" và trước giới từ \"to + V-ing (mentoring)\", nên bắt buộc cần một danh từ. Cụm cố định \"dedication to + V-ing/N\" (sự tận tâm đối với việc gì) rất thông dụng trong khen thưởng nhân sự, chọn (D) dedication.",
+      "translationVi": "Giám đốc nhân sự đã khen ngợi cô Tanaka vì sự tận tâm của cô trong việc hướng dẫn các chuyên viên chăm sóc khách hàng mới tuyển.",
+      "distractorAnalysisVi": "Loại (A) dedicate vì là động từ; loại (B) dedicated là tính từ cần danh từ phía sau; loại (C) dedicating không dùng làm danh từ trừu tượng sau \"her\" trong cụm cố định này.",
+      "evidenceQuote": "The human resources director praised Ms. Tanaka for her ___ to mentoring newly hired customer-care specialists.",
+      "trapNoteVi": "Cụm \"dedication to + V-ing\" và \"commitment to + V-ing\" có giới từ \"to\" nên động từ theo sau luôn thêm -ing.",
+      "theoryTitle": "Từ loại — Danh từ sau tính từ sở hữu (Possessive + N)",
+      "theoryFormula": "my / his / her / their + Noun (dedication) + to + V-ing / N",
+      "vocabItems": [
+        {
+          "word": "dedication",
+          "phonetic": "/ˌded.əˈkeɪ.ʃən/",
+          "meaning": "sự tận tâm, cống hiến",
+          "type": "noun"
+        },
+        {
+          "word": "mentor",
+          "phonetic": "/ˈmen.tɔːr/",
+          "meaning": "hướng dẫn, cố vấn nghề nghiệp",
+          "type": "verb"
+        }
+      ]
+    },
+    "130": {
+      "answer": "C",
+      "explanationVi": "Mệnh đề thời gian \"By the time + S + V-ed (reached)\" diễn tả một mốc trong quá khứ, do đó hành động hoàn tất trước mốc đó (đội kỹ thuật điện đã thay xong máy phát điện dự phòng) phải chia ở thì quá khứ hoàn thành, chọn (C) had already finished.",
+      "translationVi": "Vào lúc quản lý cơ sở vật chất khu vực tới nhà kho, đội kỹ thuật điện đã hoàn thành việc thay thế máy phát điện dự phòng rồi.",
+      "distractorAnalysisVi": "Loại (A) finishes vì là hiện tại đơn lệch thì quá khứ; loại (B) has finished là hiện tại hoàn thành không đi với mốc quá khứ đơn \"reached\"; loại (D) will finish là tương lai đơn sai mốc thời gian.",
+      "evidenceQuote": "By the time the regional facilities manager reached the warehouse, the electrical crew ___ replacing the backup generator.",
+      "trapNoteVi": "Học thuộc cặp phối thì kinh điển với \"By the time\": vế phụ chia Quá khứ đơn -> vế chính chia Quá khứ hoàn thành (had + V3/ed).",
+      "theoryTitle": "Phối thì Quá khứ hoàn thành với By the time",
+      "theoryFormula": "By the time + S + V-ed, S + had (already) + V3/ed",
+      "vocabItems": [
+        {
+          "word": "facilities manager",
+          "phonetic": "/fəˈsɪl.ə.tiz ˈmæn.ɪ.dʒər/",
+          "meaning": "quản lý cơ sở vật chất",
+          "type": "phrase"
+        },
+        {
+          "word": "backup generator",
+          "phonetic": "/ˈbæk.ʌp ˈdʒen.ə.reɪ.tər/",
+          "meaning": "máy phát điện dự phòng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "131": {
+      "answer": "A",
+      "explanationVi": "Đoạn văn thông báo tuyến xe buýt trung chuyển Route B sẽ tạm thời thay đổi tần suất chạy từ 10 phút sang 20 phút trong lúc hai xe bảo dưỡng động cơ. Động từ \"adjust\" (điều chỉnh lịch trình/dịch vụ) diễn đạt đúng hành động này, chọn (A).",
+      "translationVi": "Bắt đầu từ thứ Hai ngày 4 tháng 5, MetroLink Transit sẽ tạm thời điều chỉnh dịch vụ xe buýt trung chuyển Tuyến B giữa Khu công nghiệp Oakwood và Ga đường sắt Eastgate trong lúc hai xe buýt trải qua đợt kiểm tra động cơ định kỳ.",
+      "distractorAnalysisVi": "Loại (B) purchase (mua sắm), (C) celebrate (ăn mừng) và (D) approve (phê duyệt) vì không hợp nghĩa với việc thay đổi tạm thời tần suất tuyến xe buýt.",
+      "evidenceQuote": "Starting Monday, May 4, MetroLink Transit will temporarily ___ Route B shuttle service between Oakwood Industrial Park and Eastgate Rail Station while two buses undergo scheduled engine inspections.",
+      "trapNoteVi": "Đọc câu tiếp theo (\"every twenty minutes instead of the usual ten-minute interval\") để xác nhận dịch vụ chỉ điều chỉnh tần suất chứ không hủy bỏ hay mua mới.",
+      "theoryTitle": "Từ vựng vận tải công cộng — Adjust service",
+      "theoryFormula": "temporarily adjust + schedule / route / service",
+      "vocabItems": [
+        {
+          "word": "shuttle service",
+          "phonetic": "/ˈʃʌt.əl ˈsɜːr.vɪs/",
+          "meaning": "dịch vụ xe buýt trung chuyển",
+          "type": "phrase"
+        },
+        {
+          "word": "interval",
+          "phonetic": "/ˈɪn.tər.vəl/",
+          "meaning": "khoảng cách thời gian giữa các chuyến",
+          "type": "noun"
+        }
+      ]
+    },
+    "132": {
+      "answer": "D",
+      "explanationVi": "Cả thông báo nói về đợt bảo trì sắp diễn ra (\"Starting Monday, May 4... will temporarily adjust\"), nên hành động xe trung chuyển chạy cách nhau 20 phút trong năm ngày tới phải chia ở thì tương lai đơn, chọn (D) will operate.",
+      "translationVi": "Trong giai đoạn bảo trì kéo dài năm ngày, các xe trung chuyển sẽ vận hành cách nhau hai mươi phút một chuyến thay vì khoảng cách mười phút như thường lệ.",
+      "distractorAnalysisVi": "Loại (A) operated vì là quá khứ đơn trái với kế hoạch sắp diễn ra; loại (B) have operated là hiện tại hoàn thành sai ngữ cảnh tương lai; loại (C) operating là phân từ thiếu trợ động từ chia thì.",
+      "evidenceQuote": "During the five-day maintenance period, shuttle vans ___ every twenty minutes instead of the usual ten-minute interval.",
+      "trapNoteVi": "Trong Part 6, luôn kiểm tra thì động từ của câu trước và câu sau (\"will temporarily adjust... will resume\") để chọn đúng thì đồng nhất.",
+      "theoryTitle": "Sự hòa hợp thì trong đoạn thông báo kế hoạch (Part 6)",
+      "theoryFormula": "During the upcoming period, S + will + V-bare",
+      "vocabItems": [
+        {
+          "word": "operate",
+          "phonetic": "/ˈɑː.pə.reɪt/",
+          "meaning": "vận hành, chạy tuyến",
+          "type": "verb"
+        },
+        {
+          "word": "maintenance period",
+          "phonetic": "/ˈmeɪn.tən.əns ˈpɪr.i.əd/",
+          "meaning": "giai đoạn bảo trì",
+          "type": "phrase"
+        }
+      ]
+    },
+    "133": {
+      "answer": "B",
+      "explanationVi": "Câu đứng ngay sau chỗ trống dùng cụm từ quy chiếu \"That temporary boarding area\" (Khu vực lên xe tạm thời đó). Vì vậy câu chèn bắt buộc phải giới thiệu một điểm đón khách tạm thời mới — chỉ có (B) nhắc đến việc dời điểm đón Eastgate sang Bến số 3 đến tối thứ Sáu khớp hoàn toàn.",
+      "translationVi": "Ngoài ra, điểm đón khách tại Eastgate sẽ chuyển dịch năm mươi mét về phía đông sang Bến số 3 cho đến tối thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) vì nói về bán thẻ tháng quý sau, không nhắc điểm đón tạm; loại (C) kể chuyện mua xe điện năm ngoái lệch mạch; loại (D) nói về tem đỗ xe cá nhân không liên quan đến điểm đón xe buýt.",
+      "evidenceQuote": "That temporary boarding area is clearly marked with yellow directional signs near the north security gate.",
+      "trapNoteVi": "Gặp câu chèn Part 6, hãy soi ngay đại từ/cụm danh từ chỉ định ở câu sau (\"That temporary boarding area\") để ghép đúng đối tượng được giới thiệu ở câu chèn.",
+      "theoryTitle": "Chèn câu Part 6 — Liên kết bằng từ quy chiếu (Cohesion)",
+      "theoryFormula": "Câu chèn giới thiệu địa điểm mới -> Câu sau dùng \"That temporary boarding area\"",
+      "vocabItems": [
+        {
+          "word": "boarding area",
+          "phonetic": "/ˈbɔːr.dɪŋ ˈer.i.ə/",
+          "meaning": "khu vực lên xe/tàu",
+          "type": "phrase"
+        },
+        {
+          "word": "directional sign",
+          "phonetic": "/dəˈrek.ʃən.əl saɪn/",
+          "meaning": "biển chỉ dẫn hướng đi",
+          "type": "phrase"
+        }
+      ]
+    },
+    "134": {
+      "answer": "C",
+      "explanationVi": "Chỗ trống đứng ngay sau động từ \"will resume\" (sẽ khôi phục lại) và trước cụm trạng ngữ thời gian \"at 6:00 A.M.\", cần một trạng từ bổ nghĩa cho động từ \"resume\". Do đó chọn trạng từ (C) officially (chính thức).",
+      "translationVi": "Tần suất xe buýt mười phút một chuyến như thường lệ sẽ chính thức khôi phục lại lúc 6:00 sáng thứ Hai, ngày 11 tháng 5.",
+      "distractorAnalysisVi": "Loại (A) official vì là tính từ không bổ nghĩa cho động từ \"resume\"; loại (B) officer (nhân viên, sĩ quan) và (D) office (văn phòng) đều là danh từ sai vị trí ngữ pháp.",
+      "evidenceQuote": "Regular ten-minute bus intervals will resume ___ at 6:00 A.M. on Monday, May 11.",
+      "trapNoteVi": "Động từ \"resume\" là nội động từ trong ngữ cảnh này (lịch trình tự hoạt động lại), nên phía sau đi kèm trạng từ \"officially\" chứ không cần tân ngữ.",
+      "theoryTitle": "Từ loại — Trạng từ bổ nghĩa cho động từ Resume",
+      "theoryFormula": "S + will resume + Adv (-ly) + at [time]",
+      "vocabItems": [
+        {
+          "word": "resume",
+          "phonetic": "/rɪˈzuːm/",
+          "meaning": "tiếp tục lại, khôi phục hoạt động",
+          "type": "verb"
+        },
+        {
+          "word": "real-time",
+          "phonetic": "/ˈriː.əl taɪm/",
+          "meaning": "theo thời gian thực",
+          "type": "adj"
+        }
+      ]
+    },
+    "135": {
+      "answer": "A",
+      "explanationVi": "Câu giới thiệu chính sách bảo đảm linh kiện 12 tháng đi kèm mỗi máy photocopy đa năng trước khi chào mời gói bảo hành mở rộng. Danh từ \"guarantee\" (sự bảo đảm, bảo hành) khớp hoàn toàn với cụm \"a twelve-month parts ___\", chọn (A).",
+      "translationVi": "Mỗi chiếc máy đều đi kèm hỗ trợ qua điện thoại tiêu chuẩn và chế độ bảo hành linh kiện trong mười hai tháng.",
+      "distractorAnalysisVi": "Loại (B) corridor (hành lang) và (C) furniture (đồ nội thất) vì sai hoàn toàn chủ đề thiết bị; loại (D) receipt (biên lai) không đi với thời hạn \"twelve-month parts\".",
+      "evidenceQuote": "Each machine comes with standard phone support and a twelve-month parts ___.",
+      "trapNoteVi": "Trong bối cảnh hậu mãi thiết bị văn phòng, \"parts guarantee\" đồng nghĩa gần gũi với \"parts warranty\".",
+      "theoryTitle": "Từ vựng dịch vụ hậu mãi — Guarantee",
+      "theoryFormula": "a twelve-month + parts / service + guarantee",
+      "vocabItems": [
+        {
+          "word": "guarantee",
+          "phonetic": "/ˌɡer.ənˈtiː/",
+          "meaning": "sự bảo đảm, cam kết bảo hành",
+          "type": "noun"
+        },
+        {
+          "word": "multifunction",
+          "phonetic": "/ˌmʌl.tiˈfʌŋk.ʃən/",
+          "meaning": "đa chức năng",
+          "type": "adj"
+        }
+      ]
+    },
+    "136": {
+      "answer": "B",
+      "explanationVi": "Chỗ trống đứng giữa tính từ sở hữu \"our\" và cụm danh từ tên gói dịch vụ \"Extended Care Plan\", cần một tính từ để miêu tả phạm vi toàn diện của gói chăm sóc mở rộng. Do đó chọn tính từ (B) comprehensive (toàn diện).",
+      "translationVi": "Vì việc in ấn hằng ngày với tần suất cao có thể gây hao mòn ngoài ý muốn sau năm đầu tiên, chúng tôi hân hạnh gửi tặng quý công ty Gói Chăm Sóc Mở Rộng toàn diện với mức chiết khấu doanh nghiệp 15 phần trăm.",
+      "distractorAnalysisVi": "Loại (A) comprehend vì là động từ (hiểu); loại (C) comprehensively là trạng từ không bổ nghĩa trực tiếp cho cụm danh từ \"Extended Care Plan\"; loại (D) comprehension (sự đọc hiểu) sai nghĩa và sai từ loại.",
+      "evidenceQuote": "Because heavy daily printing can lead to unexpected wear after the first year, we are pleased to offer your firm our ___ Extended Care Plan at a 15 percent corporate discount.",
+      "trapNoteVi": "Tính từ \"comprehensive\" (toàn diện) là từ ghép cực kỳ quen thuộc đi trước các danh từ như plan, coverage, insurance, guide, inspection.",
+      "theoryTitle": "Từ loại — Tính từ bổ nghĩa cho tên gói dịch vụ",
+      "theoryFormula": "Possessive Adj (our) + Adjective (comprehensive) + Noun Phrase",
+      "vocabItems": [
+        {
+          "word": "comprehensive",
+          "phonetic": "/ˌkɑːm.prəˈhen.sɪv/",
+          "meaning": "toàn diện, bao quát đầy đủ",
+          "type": "adj"
+        },
+        {
+          "word": "wear",
+          "phonetic": "/wer/",
+          "meaning": "sự hao mòn do sử dụng",
+          "type": "noun"
+        }
+      ]
+    },
+    "137": {
+      "answer": "D",
+      "explanationVi": "Phía sau chỗ trống là một mệnh đề hoàn chỉnh \"a repair request is submitted through our online client portal\" (yêu cầu sửa chữa được gửi đi). Trong 4 phương án, chỉ có (D) after vừa đóng vai trò liên từ thời gian đi được với mệnh đề vừa mang nghĩa hợp lý (kỹ thuật viên tới trong vòng 4 giờ sau khi gửi yêu cầu).",
+      "translationVi": "Theo gói ba năm này, một kỹ thuật viên có chứng chỉ sẽ có mặt tại văn phòng của bạn trong vòng bốn giờ làm việc sau khi yêu cầu sửa chữa được gửi qua cổng khách hàng trực tuyến của chúng tôi.",
+      "distractorAnalysisVi": "Loại (A) during, (B) despite và (C) between vì cả ba đều là giới từ chỉ đi với danh từ/cụm danh từ, không thể nối với mệnh đề \"a repair request is submitted\".",
+      "evidenceQuote": "Under this three-year plan, a certified technician will arrive at your office within four business hours ___ a repair request is submitted through our online client portal.",
+      "trapNoteVi": "Khi gặp mệnh đề (S + V) ngay sau chỗ trống, loại ngay các giới từ thuần túy (during/despite/between) và chọn liên từ thời gian \"after\".",
+      "theoryTitle": "Liên từ thời gian After nối hai mệnh đề",
+      "theoryFormula": "Main Clause (future) + after + S + V (present simple)",
+      "vocabItems": [
+        {
+          "word": "preventive",
+          "phonetic": "/prɪˈven.tɪv/",
+          "meaning": "phòng ngừa, bảo dưỡng định kỳ",
+          "type": "adj"
+        },
+        {
+          "word": "coverage tier",
+          "phonetic": "/ˈkʌv.ər.ɪdʒ tɪr/",
+          "meaning": "hạng mức bảo hành",
+          "type": "phrase"
+        }
+      ]
+    },
+    "138": {
+      "answer": "C",
+      "explanationVi": "Câu ngay trước chỗ trống hướng dẫn cách đăng ký (\"To enroll your three copiers... simply complete the enclosed activation form\"). Vì vậy câu tiếp theo cần nêu bước tiếp theo sau khi khách gửi đơn đăng ký — phương án (C) nhắc trực tiếp đến \"Once your enrollment is processed\" và việc gửi chứng nhận dịch vụ qua email khớp mạch hoàn toàn.",
+      "translationVi": "Ngay khi hồ sơ đăng ký của bạn được xử lý, các chứng nhận dịch vụ cập nhật sẽ được gửi qua email trong vòng hai ngày làm việc.",
+      "distractorAnalysisVi": "Loại (A) vì nói về showroom đóng cửa kiểm kho không liên quan đến đăng ký bảo hành; loại (B) nói về chi nhánh mới của khách hàng lạc đề; loại (D) nói về tái chế hộp mực không khớp bước đăng ký.",
+      "evidenceQuote": "To enroll your three copiers before this introductory offer expires on June 30, simply complete the enclosed activation form.",
+      "trapNoteVi": "Chú ý cặp từ lặp chủ đề \"enroll\" (câu trước) -> \"enrollment\" (câu chèn C): đây là cầu nối ngữ nghĩa rất đặc trưng của TOEIC Part 6.",
+      "theoryTitle": "Chèn câu Part 6 — Trình tự quy trình & lặp từ khóa",
+      "theoryFormula": "Hướng dẫn thao tác (enroll / submit form) -> Bước xác nhận tiếp theo (Once your enrollment is processed...)",
+      "vocabItems": [
+        {
+          "word": "enroll",
+          "phonetic": "/ɪnˈroʊl/",
+          "meaning": "đăng ký tham gia (gói dịch vụ, khóa học)",
+          "type": "verb"
+        },
+        {
+          "word": "activation form",
+          "phonetic": "/ˌæk.təˈveɪ.ʃən fɔːrm/",
+          "meaning": "mẫu đơn kích hoạt dịch vụ",
+          "type": "phrase"
+        }
+      ]
+    },
+    "139": {
+      "answer": "A",
+      "explanationVi": "Trong thư mời dự hội thảo thiết kế không gian làm việc xanh, các kiến trúc sư và chuyên gia bền vững sẽ trình bày các giải pháp thực tiễn giúp giảm chi phí điện. Động từ \"present\" (trình bày, giới thiệu tại hội thảo) hợp ngữ cảnh nhất, chọn (A).",
+      "translationVi": "Các kiến trúc sư thương mại và chuyên gia tư vấn phát triển bền vững sẽ trình bày những chiến lược thực tế nhằm giảm chi phí điện văn phòng đồng thời tối đa hóa ánh sáng tự nhiên.",
+      "distractorAnalysisVi": "Loại (B) cancel (hủy bỏ) và (D) postpone (trì hoãn) vì mâu thuẫn với mục đích mời tham dự hội thảo; loại (C) borrow (mượn) hoàn toàn sai nghĩa với tân ngữ \"practical strategies\".",
+      "evidenceQuote": "Commercial architects and sustainability consultants will ___ practical strategies for reducing office electricity costs while maximizing natural daylight.",
+      "trapNoteVi": "Động từ \"present\" (trình bày) thường đi với các danh từ như strategies, findings, data, proposals trong email mời hội thảo.",
+      "theoryTitle": "Từ vựng hội thảo doanh nghiệp — Present strategies",
+      "theoryFormula": "speakers / consultants + will present + strategies / findings",
+      "vocabItems": [
+        {
+          "word": "sustainability",
+          "phonetic": "/səˌsteɪ.nəˈbɪl.ə.ti/",
+          "meaning": "tính bền vững, thân thiện môi trường",
+          "type": "noun"
+        },
+        {
+          "word": "acoustic panel",
+          "phonetic": "/əˈkuː.stɪk ˈpæn.əl/",
+          "meaning": "tấm tiêu âm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "140": {
+      "answer": "D",
+      "explanationVi": "Chỗ trống đứng sau giới từ \"without\" cùng hai từ bổ nghĩa \"constant staff\", đóng vai trò là danh từ hạt nhân của cụm giới từ. Danh từ không đếm được \"supervision\" (sự giám sát) tạo thành cụm tự nhiên \"without constant staff supervision\", chọn (D).",
+      "translationVi": "Người tham dự cũng sẽ tham quan hai góc làm việc mẫu trang bị tấm tiêu âm tái chế, bàn mô-đun và cảm biến khí hậu thông minh giúp điều chỉnh nhiệt độ phòng mà không cần nhân viên giám sát liên tục.",
+      "distractorAnalysisVi": "Loại (A) supervise vì là động từ không đi trực tiếp sau tính từ \"constant\"; loại (B) supervised và (C) supervisory đều là tính từ thiếu danh từ trung tâm phía sau.",
+      "evidenceQuote": "Attendees will also tour two model workstations equipped with recycled acoustic panels, modular desks, and smart climate sensors that regulate room temperatures without constant staff ___.",
+      "trapNoteVi": "Cụm \"without + Adj + Noun\" (without constant supervision, without prior approval) là cấu trúc từ loại cực hay gặp ở Part 6.",
+      "theoryTitle": "Từ loại — Danh từ sau giới từ Without",
+      "theoryFormula": "without + (Adj) + (Noun modifier) + Noun",
+      "vocabItems": [
+        {
+          "word": "supervision",
+          "phonetic": "/ˌsuː.pərˈvɪʒ.ən/",
+          "meaning": "sự giám sát, theo dõi",
+          "type": "noun"
+        },
+        {
+          "word": "regulate",
+          "phonetic": "/ˈreɡ.jə.leɪt/",
+          "meaning": "điều tiết, điều chỉnh tự động",
+          "type": "verb"
+        }
+      ]
+    },
+    "141": {
+      "answer": "B",
+      "explanationVi": "Câu trước chỗ trống nhấn mạnh số chỗ ngồi có hạn (\"limited to 120 guests\"), còn câu sau nói về quyền lợi của người đăng ký sớm trước ngày 25/6 (\"Those who register before June 25...\"). Phương án (B) khuyên khách đặt chỗ trực tuyến sớm vì các buổi trước hết chỗ nhanh, tạo cầu nối mạch lạc giữa giới hạn chỗ và ưu đãi đăng ký sớm.",
+      "translationVi": "Vì các buổi hội thảo mùa xuân của chúng tôi đã nhanh chóng kín chỗ, chúng tôi khuyến khích bạn đặt chỗ trực tuyến càng sớm càng tốt.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nêu vị trí địa lý không nối với việc đăng ký sớm; loại (C) mô tả màu sắc tấm tiêu âm lạc mạch; loại (D) kể dự án thư viện tháng trước không liên quan đến giới hạn 120 ghế.",
+      "evidenceQuote": "Admission is complimentary for corporate facilities managers, though auditorium seating is limited to 120 guests.",
+      "trapNoteVi": "Đọc kẹp cả câu trước (\"limited to 120 guests\") lẫn câu sau (\"Those who register before June 25\") để thấy ngay nút thắt \"đăng ký sớm\".",
+      "theoryTitle": "Chèn câu Part 6 — Liên kết nguyên nhân và lời kêu gọi hành động",
+      "theoryFormula": "Giới hạn chỗ ngồi -> Lời khuyên đăng ký sớm (B) -> Quà tặng cho người đăng ký sớm",
+      "vocabItems": [
+        {
+          "word": "capacity",
+          "phonetic": "/kəˈpæs.ə.ti/",
+          "meaning": "sức chứa tối đa",
+          "type": "noun"
+        },
+        {
+          "word": "reserve",
+          "phonetic": "/rɪˈzɜːrv/",
+          "meaning": "đặt trước (chỗ ngồi, phòng)",
+          "type": "verb"
+        }
+      ]
+    },
+    "142": {
+      "answer": "A",
+      "explanationVi": "Câu trước nêu tiện ích bữa sáng nhẹ và cà phê giao lưu lúc 8:30 sáng; câu sau bổ sung thêm một quyền lợi nữa là thẻ gửi xe miễn phí tại quầy lễ tân. Do đó cần trạng từ liên kết mang nghĩa bổ sung (A) Additionally (Ngoài ra, thêm vào đó).",
+      "translationVi": "Ngoài ra, thẻ gửi xe miễn phí trong nhà xe sẽ được phát tại bàn đăng ký.",
+      "distractorAnalysisVi": "Loại (B) However (tuy nhiên) vì hai câu không đối lập nhau; loại (C) Otherwise (nếu không thì) sai quan hệ điều kiện; loại (D) Instead (thay vào đó) sai vì thẻ gửi xe đi kèm chứ không thay thế bữa sáng.",
+      "evidenceQuote": "A light breakfast and networking coffee hour will begin at 8:30 A.M. ___, complimentary garage parking passes will be distributed at the registration desk.",
+      "trapNoteVi": "Khi câu trước và câu sau cùng liệt kê hai quyền lợi/thông tin tích cực song song, ưu tiên chọn nhóm bổ sung (Additionally, Furthermore, Moreover).",
+      "theoryTitle": "Trạng từ liên kết bổ sung ý — Additionally",
+      "theoryFormula": "Benefit 1. Additionally, + Benefit 2.",
+      "vocabItems": [
+        {
+          "word": "distribute",
+          "phonetic": "/dɪˈstrɪb.juːt/",
+          "meaning": "phân phát, phát ra",
+          "type": "verb"
+        },
+        {
+          "word": "networking",
+          "phonetic": "/ˈnet.wɜːr.kɪŋ/",
+          "meaning": "giao lưu, kết nối đối tác",
+          "type": "noun"
+        }
+      ]
+    },
+    "143": {
+      "answer": "C",
+      "explanationVi": "Ban lãnh đạo vừa đưa ra quyết định áp dụng lại lịch làm việc linh hoạt mùa hè (kết quả có hiệu lực ngay hiện tại để nhân viên đăng ký từ ngày 6/5). Chủ ngữ số ít \"senior management\" ở thể chủ động kết hợp với thì hiện tại hoàn thành (C) has decided là chính xác nhất.",
+      "translationVi": "Sau những phản hồi tích cực từ chương trình thí điểm năm ngoái, ban lãnh đạo cấp cao đã quyết định áp dụng trở lại Lịch Làm Việc Linh Hoạt Mùa Hè từ ngày 1 tháng 6 đến hết ngày 28 tháng 8.",
+      "distractorAnalysisVi": "Loại (A) deciding vì thiếu trợ động từ chia thì chính; loại (B) will be decided là thể bị động sai nghĩa (ban lãnh đạo là chủ thể ra quyết định); loại (D) was deciding là quá khứ tiếp diễn không hợp thông báo chính sách đã chốt.",
+      "evidenceQuote": "Following positive feedback from last year’s pilot program, senior management ___ to bring back our Summer Flexible Work Schedule from June 1 through August 28.",
+      "trapNoteVi": "Trong thông báo nội bộ, thì hiện tại hoàn thành (has decided / has approved / has announced) rất thường dùng để công bố quyết định vừa được thông qua.",
+      "theoryTitle": "Thì Hiện tại hoàn thành công bố quyết định",
+      "theoryFormula": "Management / The committee + has decided + to V-bare",
+      "vocabItems": [
+        {
+          "word": "pilot program",
+          "phonetic": "/ˈpaɪ.lət ˈproʊ.ɡræm/",
+          "meaning": "chương trình thí điểm",
+          "type": "phrase"
+        },
+        {
+          "word": "senior management",
+          "phonetic": "/ˈsiː.njər ˈmæn.ɪdʒ.mənt/",
+          "meaning": "ban lãnh đạo cấp cao",
+          "type": "phrase"
+        }
+      ]
+    },
+    "144": {
+      "answer": "B",
+      "explanationVi": "Chỗ trống đứng giữa mạo từ \"a\" và danh từ \"workweek\" (tuần làm việc), cần một tính từ phân từ mang nghĩa bị động (tuần làm việc được điều chỉnh giờ để nghỉ sớm chiều thứ Sáu). Do đó chọn (B) modified.",
+      "translationVi": "Theo chính sách này, nhân viên toàn thời gian đủ điều kiện có thể chọn ca sớm từ 7:30 sáng đến 4:00 chiều hoặc tuần làm việc điều chỉnh kết thúc lúc 1:00 chiều thứ Sáu sau khi làm giờ dài hơn từ thứ Hai đến thứ Năm.",
+      "distractorAnalysisVi": "Loại (A) modify vì là động từ nguyên mẫu; loại (C) modification là danh từ không bổ nghĩa tự nhiên cho \"workweek\" trong cấu trúc này; loại (D) modifying là phân từ chủ động sai nghĩa vì tuần làm việc được điều chỉnh chứ không tự đi điều chỉnh.",
+      "evidenceQuote": "Under this policy, eligible full-time employees may choose either an early shift from 7:30 A.M. to 4:00 P.M. or a ___ workweek that concludes at 1:00 P.M. on Fridays after longer hours Monday through Thursday.",
+      "trapNoteVi": "Cụm \"a modified workweek / schedule\" (lịch làm việc điều chỉnh) dùng phân từ quá khứ V-ed để miêu tả lịch đã được thay đổi cấu trúc.",
+      "theoryTitle": "Phân từ quá khứ làm tính từ trước danh từ",
+      "theoryFormula": "a / an + V-ed (modified / revised / updated) + Noun",
+      "vocabItems": [
+        {
+          "word": "modified",
+          "phonetic": "/ˈmɑː.də.faɪd/",
+          "meaning": "được điều chỉnh, thay đổi cho phù hợp",
+          "type": "adj"
+        },
+        {
+          "word": "conclude",
+          "phonetic": "/kənˈkluːd/",
+          "meaning": "kết thúc, hoàn tất",
+          "type": "verb"
+        }
+      ]
+    },
+    "145": {
+      "answer": "D",
+      "explanationVi": "Câu đứng ngay sau chỗ trống mở đầu bằng cụm quy chiếu \"This coordination ensures that customer service desks... remain fully staffed\" (Sự điều phối này đảm bảo quầy chăm sóc khách hàng luôn đủ người trực). Do đó câu chèn phải nói về việc quản lý phối hợp cân đối nhân sự giữa các phòng ban — phương án (D) khớp 100%.",
+      "translationVi": "Các giám sát viên sẽ cùng nhau xem xét các đề xuất nhằm cân đối nhân sự trực trong từng phòng ban trước khi phê duyệt lịch riêng cho từng cá nhân.",
+      "distractorAnalysisVi": "Loại (A) vì nói về thực đơn căng-tin lạc đề; loại (B) nói về thực tập sinh kiểm kho không liên quan đến lịch văn phòng; loại (C) nói về ngày phép mùa thu không giải thích cho cụm \"This coordination\".",
+      "evidenceQuote": "This coordination ensures that customer service desks and client phone lines remain fully staffed during core business hours from 9:00 A.M. to 3:00 P.M.",
+      "trapNoteVi": "Cụm \"This coordination\" ở câu sau chính là chiếc neo bắt buộc câu chèn phải nói tới hành động phối hợp (review requests together to balance coverage).",
+      "theoryTitle": "Chèn câu Part 6 — Liên kết bằng danh từ tóm tắt (This coordination)",
+      "theoryFormula": "Hành động phối hợp (review together / balance coverage) -> This coordination ensures...",
+      "vocabItems": [
+        {
+          "word": "coordination",
+          "phonetic": "/koʊˌɔːr.dəˈneɪ.ʃən/",
+          "meaning": "sự điều phối, phối hợp nhịp nhàng",
+          "type": "noun"
+        },
+        {
+          "word": "core business hours",
+          "phonetic": "/kɔːr ˈbɪz.nəs ˈaʊərz/",
+          "meaning": "giờ làm việc cốt lõi bắt buộc có mặt",
+          "type": "phrase"
+        }
+      ]
+    },
+    "146": {
+      "answer": "C",
+      "explanationVi": "Câu hướng dẫn nhân viên nhập lịch làm việc mùa hè thông qua cổng nhân sự trực tuyến. Giới từ \"through\" (thông qua phương tiện/hệ thống nào) đi chuẩn xác với \"the employee HR portal\", chọn (C).",
+      "translationVi": "Sau khi được phê duyệt, vui lòng nhập giờ làm việc mùa hè của bạn thông qua cổng nhân sự dành cho nhân viên trước ngày 27 tháng 5.",
+      "distractorAnalysisVi": "Loại (A) among (giữa từ 3 đối tượng trở lên); loại (B) beside (bên cạnh về vị trí vật lý); loại (D) against (chống lại, tựa vào) — cả ba đều không dùng cho hệ thống cổng điện tử.",
+      "evidenceQuote": "Once approved, please enter your summer hours ___ the employee HR portal before May 27.",
+      "trapNoteVi": "Khi thấy \"the online portal / Web site / app\" sau động từ submit/enter/apply, hai giới từ chuẩn nhất là \"through\" và \"via\".",
+      "theoryTitle": "Giới từ chỉ phương tiện trực tuyến — Through / Via",
+      "theoryFormula": "enter / submit / register + through / via + online portal",
+      "vocabItems": [
+        {
+          "word": "paid leave",
+          "phonetic": "/peɪd liːv/",
+          "meaning": "ngày nghỉ phép có hưởng lương",
+          "type": "phrase"
+        },
+        {
+          "word": "overtime",
+          "phonetic": "/ˈoʊ.vər.taɪm/",
+          "meaning": "giờ làm thêm ngoài giờ quy định",
+          "type": "noun"
+        }
+      ]
+    },
+    "147": {
+      "answer": "B",
+      "explanationVi": "Thông báo nêu rõ thang cuốn ở khu North Concourse dẫn ra Sân ga số 2 sẽ đóng cửa từ 18–22/5 để đội kỹ thuật thay động cơ truyền động và lắp đèn LED tay vịn. Phương án (B) diễn đạt lại chính xác lý do này.",
+      "translationVi": "Tại sao thang cuốn sẽ đóng cửa từ ngày 18 đến ngày 22 tháng 5?",
+      "distractorAnalysisVi": "Loại (A) vì quầy vé chỉ dùng làm mốc chỉ dẫn cầu thang bộ phía đông, không bị di dời; loại (C) vì mọi giờ tàu chạy đều không đổi; loại (D) vì bài không nhắc đến việc sơn lại Sân ga số 2.",
+      "evidenceQuote": "From May 18 to May 22, the North Concourse escalator to Platform 2 will close while crews replace the drive motor and install LED handrail lights.",
+      "trapNoteVi": "Đề dùng cách diễn đạt lại (paraphrase) rất chuẩn 600–700: \"replace the drive motor and install LED handrail lights\" -> \"upgrading its motor and handrail lights\".",
+      "theoryTitle": "Part 7 — Đọc hiểu nguyên nhân (Why) và Paraphrase",
+      "theoryFormula": "replace motor + install LED lights = upgrading motor and handrail lights",
+      "vocabItems": [
+        {
+          "word": "concourse",
+          "phonetic": "/ˈkɑːŋ.kɔːrs/",
+          "meaning": "sảnh chính rộng ở nhà ga/sân bay",
+          "type": "noun"
+        },
+        {
+          "word": "adjacent",
+          "phonetic": "/əˈdʒeɪ.sənt/",
+          "meaning": "liền kề, ngay bên cạnh",
+          "type": "adj"
+        }
+      ]
+    },
+    "148": {
+      "answer": "D",
+      "explanationVi": "Đoạn hai nêu rõ nhân viên mặc áo ghi-lê cam sẽ hỗ trợ hành khách mang hành lý hoặc xe đẩy trẻ em trong giờ cao điểm các ngày trong tuần. Chọn (D).",
+      "translationVi": "Điều gì được nêu về các nhân viên nhà ga?",
+      "distractorAnalysisVi": "Loại (A) vì không có chương trình bán vé giảm giá; loại (B) vì không nhắc xe trung chuyển; loại (C) vì họ trực trong giờ cao điểm sáng/chiều (7:00–9:30 và 16:30–19:00), không phải ca đêm.",
+      "evidenceQuote": "Attendants in orange vests will assist riders with luggage or strollers during weekday rush hours (7:00–9:30 A.M. and 4:30–7:00 P.M.).",
+      "trapNoteVi": "Chú ý cặp từ đồng nghĩa kinh điển: \"rush hours\" = \"peak hours\" (giờ cao điểm), \"luggage\" = \"bags\" (hành lý).",
+      "theoryTitle": "Part 7 — Paraphrase cụm thời gian & hành khách",
+      "theoryFormula": "weekday rush hours = peak hours | luggage = bags",
+      "vocabItems": [
+        {
+          "word": "attendant",
+          "phonetic": "/əˈten.dənt/",
+          "meaning": "nhân viên trực hỗ trợ khách",
+          "type": "noun"
+        },
+        {
+          "word": "stroller",
+          "phonetic": "/ˈstroʊ.lər/",
+          "meaning": "xe đẩy em bé",
+          "type": "noun"
+        }
+      ]
+    },
+    "149": {
+      "answer": "A",
+      "explanationVi": "Trước đó Ben Carter hỏi ai có thể ra bến nhận hàng lúc 1:30 chiều gặp tài xế giao 12 chiếc bàn công thái học, và Nadia bận họp với Kế toán. Leo Kim nhắn \"Leave it to me\" rồi nói rõ sẽ ký biên bản giao hàng và dẫn đội vận chuyển ra thang máy hàng — tức là anh nhận gặp tài xế giao hàng lúc 1:30 chiều, chọn (A).",
+      "translationVi": "Lúc 10:16 sáng, anh Kim có ý gì khi viết \"Cứ để tôi lo\"?",
+      "distractorAnalysisVi": "Loại (B) vì việc đối chiếu hóa đơn thảm là của Nadia Ortiz; loại (C) vì đội thợ sơn đã gần hoàn tất phòng họp; loại (D) vì anh không nhắc đến việc đi gặp khách hàng thay Ben.",
+      "evidenceQuote": "Leave it to me. I will sign the manifest and guide the movers to the freight elevator.",
+      "trapNoteVi": "Với câu hỏi Implied Meaning (hàm ý tin nhắn), luôn đọc 1–2 tin nhắn ngay trước yêu cầu và vế giải thích ngay sau câu trích dẫn.",
+      "theoryTitle": "Part 7 — Đọc hiểu hàm ý trong chuỗi tin nhắn (Implied Meaning)",
+      "theoryFormula": "Xác định lời nhờ vả phía trước + câu hành động cụ thể ngay sau câu trích dẫn",
+      "vocabItems": [
+        {
+          "word": "loading dock",
+          "phonetic": "/ˈloʊ.dɪŋ dɑːk/",
+          "meaning": "bến bốc dỡ/nhận hàng hóa",
+          "type": "phrase"
+        },
+        {
+          "word": "manifest",
+          "phonetic": "/ˈmæn.ə.fest/",
+          "meaning": "phiếu kê khai hàng giao",
+          "type": "noun"
+        }
+      ]
+    },
+    "150": {
+      "answer": "C",
+      "explanationVi": "Lúc 10:14 sáng, Nadia Ortiz cho biết cô phải xem lại hóa đơn thảm (\"review the carpet invoice\") với phòng Kế toán lúc 1:30 chiều. Phương án (C) khớp hoàn toàn (\"invoice\" = \"bill\").",
+      "translationVi": "Tại sao cô Ortiz không thể gặp tài xế lúc 1:30 chiều?",
+      "distractorAnalysisVi": "Loại (A) vì Ben Carter mới là người đang ở văn phòng khách hàng; loại (B) vì quầy lễ tân đã lắp xong; loại (D) vì thang máy chở hàng vẫn hoạt động bình thường.",
+      "evidenceQuote": "I must review the carpet invoice with Accounting at 1:30 P.M.",
+      "trapNoteVi": "Cẩn thận bẫy đổi nhân vật trong tin nhắn 3 người: Ben bận ở chỗ khách hàng (A), còn Nadia bận đối chiếu hóa đơn với Kế toán (C).",
+      "theoryTitle": "Part 7 — Phân tách nhân vật trong chuỗi tin nhắn nhóm",
+      "theoryFormula": "invoice = bill | đối chiếu đúng tên người nhắn với lý do tương ứng",
+      "vocabItems": [
+        {
+          "word": "reception counter",
+          "phonetic": "/rɪˈsep.ʃən ˈkaʊn.tər/",
+          "meaning": "quầy lễ tân",
+          "type": "phrase"
+        },
+        {
+          "word": "invoice",
+          "phonetic": "/ˈɪn.vɔɪs/",
+          "meaning": "hóa đơn thanh toán",
+          "type": "noun"
+        }
+      ]
+    },
+    "151": {
+      "answer": "D",
+      "explanationVi": "Đoạn hai nêu rõ các dự án cho văn phòng dưới 1.000 mét vuông đều được hoàn thiện gọn trong một dịp cuối tuần (\"Projects under 1,000 square meters finish in one weekend\"). Chọn (D).",
+      "translationVi": "LumaSpace nhấn mạnh ưu điểm gì dành cho các văn phòng có diện tích dưới 1.000 mét vuông?",
+      "distractorAnalysisVi": "Loại (A) vì quảng cáo không nhắc gỗ sồi nhập khẩu; loại (B) vì không đề cập trả sau 6 tháng; loại (C) vì không có dịch vụ vệ sinh hằng tuần.",
+      "evidenceQuote": "Projects under 1,000 square meters finish in one weekend.",
+      "trapNoteVi": "Cụm \"finish in one weekend\" được diễn đạt lại gần nguyên văn thành \"finish within one weekend\".",
+      "theoryTitle": "Part 7 — Đọc hiểu quảng cáo dịch vụ & chi tiết nổi bật",
+      "theoryFormula": "finish in one weekend = finish within one weekend",
+      "vocabItems": [
+        {
+          "word": "partition",
+          "phonetic": "/pɑːrˈtɪʃ.ən/",
+          "meaning": "vách ngăn phòng",
+          "type": "noun"
+        },
+        {
+          "word": "fixture",
+          "phonetic": "/ˈfɪks.tʃər/",
+          "meaning": "thiết bị chiếu sáng/nội thất gắn cố định",
+          "type": "noun"
+        }
+      ]
+    },
+    "152": {
+      "answer": "B",
+      "explanationVi": "Mục Summer Offer nêu rõ khách đặt lịch khảo sát mặt bằng trước ngày 30/6 sẽ nhận được một bản vẽ bố cục 3D miễn phí trị giá 450 đô-la (\"complimentary 3D layout blueprint\"). Chọn (B).",
+      "translationVi": "Khách hàng sẽ nhận được gì nếu đặt lịch tư vấn trước ngày 30 tháng 6?",
+      "distractorAnalysisVi": "Loại (A) vì 450 đô-la là giá trị ước tính của bản vẽ 3D chứ không phải tiền hoàn mặt; loại (C) vì không miễn phí lắp đặt; loại (D) vì không tặng ghế.",
+      "evidenceQuote": "Book a floor consultation before June 30 for a complimentary 3D layout blueprint ($450 value).",
+      "trapNoteVi": "Cẩn thận bẫy con số \"$450\": trong bài là \"($450 value)\" (trị giá 450 đô), không phải tiền hoàn mặt.",
+      "theoryTitle": "Part 7 — Bẫy giá trị ưu đãi trong quảng cáo",
+      "theoryFormula": "complimentary 3D layout blueprint = free 3D office layout plan",
+      "vocabItems": [
+        {
+          "word": "consultation",
+          "phonetic": "/ˌkɑːn.səlˈteɪ.ʃən/",
+          "meaning": "buổi tư vấn, khảo sát chuyên môn",
+          "type": "noun"
+        },
+        {
+          "word": "blueprint",
+          "phonetic": "/ˈbluː.prɪnt/",
+          "meaning": "bản vẽ thiết kế chi tiết",
+          "type": "noun"
+        }
+      ]
+    },
+    "153": {
+      "answer": "A",
+      "explanationVi": "Email thông báo bốn tay đỡ màn hình đã gửi đi (tới ngày 8/4), còn hai khay đi dây tạm hết hàng nên công ty tách đơn giao riêng ngày 13/4 mà không thu thêm phí. Vì vậy mục đích chính là báo đơn hàng giao làm hai đợt, chọn (A).",
+      "translationVi": "Mục đích của bức email là gì?",
+      "distractorAnalysisVi": "Loại (B) vì khách chưa yêu cầu hoàn tiền mà mới được gợi ý nếu muốn hủy; loại (C) vì không hỏi địa chỉ; loại (D) vì không phải thư quảng cáo giảm giá.",
+      "evidenceQuote": "Rather than delaying everything, we split the shipment at no extra charge.",
+      "trapNoteVi": "Câu hỏi mục đích email luôn tổng quát cả hai đoạn: tách đơn (\"split the shipment\") = giao thành hai đợt (\"arrive in two shipments\").",
+      "theoryTitle": "Part 7 — Xác định mục đích chính của Email thương mại điện tử",
+      "theoryFormula": "split the shipment = arrive in two shipments",
+      "vocabItems": [
+        {
+          "word": "backordered",
+          "phonetic": "/ˈbækˌɔːr.dərd/",
+          "meaning": "tạm hết hàng trong kho, chờ bổ sung",
+          "type": "adj"
+        },
+        {
+          "word": "store credit",
+          "phonetic": "/stɔːr ˈkred.ɪt/",
+          "meaning": "tiền thưởng/tín dụng mua hàng tại cửa hàng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "154": {
+      "answer": "C",
+      "explanationVi": "Đoạn hai nêu rõ công ty đã cộng khoản tín dụng mua hàng 15 đô-la để bù đắp cho sự chậm trễ (\"added a $15 store credit for the delay\"). Chọn (C).",
+      "translationVi": "Kestrel đã tặng gì để bù đắp cho sự chậm trễ?",
+      "distractorAnalysisVi": "Loại (A) vì không có lắp đặt miễn phí; loại (B) vì hàng vẫn gửi Express Ground; loại (D) vì hai khay đi dây không tặng miễn phí mà chỉ miễn thêm cước tách đơn.",
+      "evidenceQuote": "The trays ship on April 13, and we added a $15 store credit for the delay.",
+      "trapNoteVi": "Cụm \"store credit\" luôn đồng nghĩa với \"credit toward a future order\" (khoản trừ tiền cho đơn mua sau).",
+      "theoryTitle": "Part 7 — Chi tiết bồi thường chăm sóc khách hàng",
+      "theoryFormula": "store credit = credit toward a future order",
+      "vocabItems": [
+        {
+          "word": "delay",
+          "phonetic": "/dɪˈleɪ/",
+          "meaning": "sự chậm trễ, trì hoãn",
+          "type": "noun"
+        },
+        {
+          "word": "shipment",
+          "phonetic": "/ˈʃɪp.mənt/",
+          "meaning": "lô hàng gửi đi, đợt giao hàng",
+          "type": "noun"
+        }
+      ]
+    },
+    "155": {
+      "answer": "D",
+      "explanationVi": "Câu cuối hướng dẫn rõ: để hủy hai khay đi dây và nhận hoàn tiền đầy đủ, chỉ cần trả lời email trước ngày 10 tháng 4. Chọn (D).",
+      "translationVi": "Cô Alvarez nên làm gì để hủy các khay đi dây?",
+      "distractorAnalysisVi": "Loại (A) vì không yêu cầu gọi kho Chicago; loại (B) vì không cần trả tay đỡ màn hình; loại (C) vì Express Ground chỉ là bên vận chuyển.",
+      "evidenceQuote": "To cancel the trays for a full refund, reply before April 10.",
+      "trapNoteVi": "Câu hỏi \"What should X do if...\" thường nằm ngay câu điều kiện/mục đích cuối thư.",
+      "theoryTitle": "Part 7 — Đọc hiểu hướng dẫn hành động điều kiện",
+      "theoryFormula": "To cancel for a full refund -> reply before April 10",
+      "vocabItems": [
+        {
+          "word": "refund",
+          "phonetic": "/ˈriː.fʌnd/",
+          "meaning": "khoản tiền hoàn lại",
+          "type": "noun"
+        },
+        {
+          "word": "cancel",
+          "phonetic": "/ˈkæn.səl/",
+          "meaning": "hủy bỏ (đơn hàng, lịch hẹn)",
+          "type": "verb"
+        }
+      ]
+    },
+    "156": {
+      "answer": "B",
+      "explanationVi": "Ở đoạn một, Derek Cho khen động cơ nâng hạ kép chạy êm gần như không tiếng ồn (\"almost no noise\") và bàn phím lưu được bốn mức chiều cao cài đặt sẵn (\"stores four height presets\"). Chọn (B).",
+      "translationVi": "Anh Cho khen ngợi tính năng nào của chiếc bàn OakLine Pro?",
+      "distractorAnalysisVi": "Loại (A) vì bài không nhắc sạc điện thoại; loại (C) vì anh trả thêm 65 đô-la cho lắp ráp chứ không miễn phí; loại (D) vì mặt bàn không gập gọn.",
+      "evidenceQuote": "The dual-motor lift runs smoothly with almost no noise, and the keypad stores four height presets.",
+      "trapNoteVi": "Cụm \"almost no noise\" được diễn đạt lại thành \"quiet motor\".",
+      "theoryTitle": "Part 7 — Đọc hiểu bài đánh giá sản phẩm (Review)",
+      "theoryFormula": "almost no noise = quiet motor | four height presets",
+      "vocabItems": [
+        {
+          "word": "preset",
+          "phonetic": "/ˈpriː.set/",
+          "meaning": "mức cài đặt sẵn",
+          "type": "noun"
+        },
+        {
+          "word": "sturdy",
+          "phonetic": "/ˈstɜːr.di/",
+          "meaning": "chắc chắn, bền vững",
+          "type": "adj"
+        }
+      ]
+    },
+    "157": {
+      "answer": "D",
+      "explanationVi": "Bài đánh giá nêu rõ 3 sự cố của buổi lắp ráp: kỹ thuật viên đến trễ 90 phút (A), quên mang cờ-lê lục giác (B) và anh Cho phải cho mượn bộ dụng cụ cá nhân (C). Hoàn toàn không nhắc chuyện mặt bàn bị trầy xước. Chọn (D).",
+      "translationVi": "Điều nào KHÔNG được nhắc đến như một vấn đề của buổi lắp ráp?",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì cả ba đều được ghi nguyên văn trong đoạn hai (\"arrived ninety minutes late\", \"forgot the hex wrench\", \"lent him my toolset\").",
+      "evidenceQuote": "The technician arrived ninety minutes late and forgot the hex wrench for the cable tray, so I lent him my toolset.",
+      "trapNoteVi": "Với câu hỏi NOT, gạch trừ lần lượt 3 ý có thật trong bài để chốt nhanh phương án không xuất hiện.",
+      "theoryTitle": "Part 7 — Kỹ thuật loại trừ cho câu hỏi NOT",
+      "theoryFormula": "Loại 3 chi tiết có thật (late / forgot wrench / lent tools) -> Chọn ý không có (D)",
+      "vocabItems": [
+        {
+          "word": "assembly",
+          "phonetic": "/əˈsem.bli/",
+          "meaning": "việc lắp ráp sản phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "toolset",
+          "phonetic": "/ˈtuːl.set/",
+          "meaning": "bộ dụng cụ sửa chữa, lắp ráp",
+          "type": "noun"
+        }
+      ]
+    },
+    "158": {
+      "answer": "A",
+      "explanationVi": "Câu cuối cho biết bộ phận hỗ trợ OakLine đã nhanh chóng xin lỗi và hoàn lại một nửa phí lắp ráp (\"apologized promptly and refunded half of the assembly fee\"). Chọn (A).",
+      "translationVi": "Bộ phận hỗ trợ của OakLine đã phản hồi khiếu nại của anh Cho như thế nào?",
+      "distractorAnalysisVi": "Loại (B) và (C) vì không cử thợ thứ hai hay gửi cờ-lê; loại (D) vì họ chỉ hoàn một nửa phí lắp ráp chứ không hoàn tiền toàn bộ chiếc bàn.",
+      "evidenceQuote": "Still, OakLine support apologized promptly and refunded half of the assembly fee.",
+      "trapNoteVi": "Phân biệt kỹ \"half of the assembly fee\" (một nửa phí lắp ráp) với \"full price of the desk\" (toàn bộ tiền bàn).",
+      "theoryTitle": "Part 7 — Đọc hiểu phản hồi dịch vụ hậu mãi",
+      "theoryFormula": "refunded half of the assembly fee = returning half of the assembly fee",
+      "vocabItems": [
+        {
+          "word": "complaint",
+          "phonetic": "/kəmˈpleɪnt/",
+          "meaning": "lời phàn nàn, khiếu nại",
+          "type": "noun"
+        },
+        {
+          "word": "apologize",
+          "phonetic": "/əˈpɑː.lə.dʒaɪz/",
+          "meaning": "xin lỗi",
+          "type": "verb"
+        }
+      ]
+    },
+    "159": {
+      "answer": "C",
+      "explanationVi": "Mục đầu tiên quy định nhân viên toàn thời gian đã làm việc được một năm (\"Full-time staff with one year of service\") đủ điều kiện đăng ký nhận hỗ trợ tối đa 1.500 đô-la mỗi năm. Chọn (C).",
+      "translationVi": "Ai đủ điều kiện nhận khoản trợ cấp đào tạo hằng năm của HarborGrid?",
+      "distractorAnalysisVi": "Loại (A) vì chỉ áp dụng cho nhân viên toàn thời gian; loại (B) vì yêu cầu tối thiểu 1 năm làm việc; loại (D) vì không dành cho nhà cung cấp bên ngoài.",
+      "evidenceQuote": "Full-time staff with one year of service may claim up to $1,500 yearly to cover approved workshops, certifications, or technical seminars.",
+      "trapNoteVi": "Kiểm tra đủ hai tiêu chí \"full-time\" + \"one year of service\" để loại nhanh bẫy part-time và intern.",
+      "theoryTitle": "Part 7 — Đọc hiểu trang FAQ chính sách nhân sự",
+      "theoryFormula": "eligible = qualifies | full-time + one year of service",
+      "vocabItems": [
+        {
+          "word": "reimburse",
+          "phonetic": "/ˌriː.ɪmˈbɜːrs/",
+          "meaning": "hoàn trả chi phí đã ứng trước",
+          "type": "verb"
+        },
+        {
+          "word": "tuition",
+          "phonetic": "/tuːˈɪʃ.ən/",
+          "meaning": "học phí khóa đào tạo",
+          "type": "noun"
+        }
+      ]
+    },
+    "160": {
+      "answer": "A",
+      "explanationVi": "Trong cụm \"up to $1,500 yearly to cover approved workshops\", động từ \"cover\" mang nghĩa chi trả, trang trải chi phí cho các khóa học được phê duyệt — gần nghĩa nhất với (A) pay for.",
+      "translationVi": "Trong đoạn 1, từ \"cover\" gần nghĩa nhất với từ nào sau đây?",
+      "distractorAnalysisVi": "Loại (B) hide from (che giấu), (C) report on (đưa tin) và (D) travel across (đi qua) vì không phù hợp ngữ cảnh tài chính đi với số tiền 1.500 đô-la.",
+      "evidenceQuote": "Full-time staff with one year of service may claim up to $1,500 yearly to cover approved workshops, certifications, or technical seminars.",
+      "trapNoteVi": "Thay thử đáp án vào câu gốc: \"$1,500 yearly to pay for approved workshops\" hoàn toàn tự nhiên.",
+      "theoryTitle": "Part 7 — Từ vựng trong ngữ cảnh (Closest in meaning)",
+      "theoryFormula": "cover + expenses / workshops / tuition = pay for",
+      "vocabItems": [
+        {
+          "word": "certification",
+          "phonetic": "/ˌsɜːr.tə.fəˈkeɪ.ʃən/",
+          "meaning": "chứng chỉ chuyên môn",
+          "type": "noun"
+        },
+        {
+          "word": "syllabus",
+          "phonetic": "/ˈsɪl.ə.bəs/",
+          "meaning": "đề cương khóa học",
+          "type": "noun"
+        }
+      ]
+    },
+    "161": {
+      "answer": "B",
+      "explanationVi": "Mục cuối yêu cầu trong 30 ngày sau khi hoàn tất, nhân viên phải tải lên biên lai chi tiết và chứng chỉ hoàn thành với điểm từ 80% trở lên (nếu khóa có chấm điểm). Chọn (B).",
+      "translationVi": "Nhân viên phải tải lên gì sau khóa học có chấm điểm để được hoàn tiền?",
+      "distractorAnalysisVi": "Loại (A) vì không cần thư giảng viên; loại (C) vì không yêu cầu slide thuyết trình; loại (D) vì tiền tự cộng vào kỳ lương tháng kế tiếp.",
+      "evidenceQuote": "Within thirty days after finishing, upload your itemized receipt and completion certificate (80% grade or higher, if graded).",
+      "trapNoteVi": "Đọc kỹ chi tiết trong ngoặc đơn \"(80% grade or higher, if graded)\" để chọn chuẩn đáp án B.",
+      "theoryTitle": "Part 7 — Khai thác chi tiết điều kiện trong mục FAQ",
+      "theoryFormula": "itemized receipt + completion certificate (80% or higher)",
+      "vocabItems": [
+        {
+          "word": "itemized",
+          "phonetic": "/ˈaɪ.tə.maɪzd/",
+          "meaning": "liệt kê chi tiết từng khoản mục",
+          "type": "adj"
+        },
+        {
+          "word": "paycheck",
+          "phonetic": "/ˈpeɪ.tʃek/",
+          "meaning": "kỳ lương tháng",
+          "type": "noun"
+        }
+      ]
+    },
+    "162": {
+      "answer": "D",
+      "explanationVi": "Câu mở đầu thông báo nêu rõ mục đích là cải thiện luồng lưu thông không khí và giảm điện năng tiêu thụ mùa hè (\"To improve airflow and lower summer energy use\"). Chọn (D).",
+      "translationVi": "Tại sao đợt bảo trì được lên lịch vào ngày 11 tháng 7?",
+      "distractorAnalysisVi": "Loại (A) và (B) vì thang máy hàng và máy chủ internet đều chạy bình thường; loại (C) vì không nhắc việc thay thảm.",
+      "evidenceQuote": "To improve airflow and lower summer energy use, crews will clean ducts and service rooftop cooling units on Saturday, July 11 (6:00 A.M.–4:00 P.M.).",
+      "trapNoteVi": "Cụm \"lower summer energy use\" được paraphrase gọn thành \"cut energy use\".",
+      "theoryTitle": "Part 7 — Xác định mục đích bảo trì cơ sở hạ tầng",
+      "theoryFormula": "To + V (improve airflow / lower energy use) = main reason",
+      "vocabItems": [
+        {
+          "word": "tenant",
+          "phonetic": "/ˈten.ənt/",
+          "meaning": "đơn vị/người thuê văn phòng",
+          "type": "noun"
+        },
+        {
+          "word": "duct",
+          "phonetic": "/dʌkt/",
+          "meaning": "ống dẫn khí điều hòa",
+          "type": "noun"
+        }
+      ]
+    },
+    "163": {
+      "answer": "C",
+      "explanationVi": "Thông báo ghi rõ điều hòa trên các tầng 2 đến 8 sẽ ngắt trong khung giờ này (\"Air conditioning shuts off on Floors 2–8\"), còn nhà vệ sinh sảnh, thang máy hàng và máy chủ internet vẫn chạy bình thường. Chọn (C).",
+      "translationVi": "Dịch vụ nào sẽ KHÔNG hoạt động từ 6:00 sáng đến 4:00 chiều thứ Bảy?",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì cả ba đều nằm trong danh sách \"run normally\".",
+      "evidenceQuote": "Air conditioning shuts off on Floors 2–8, though lobby restrooms, freight elevators, and internet servers run normally.",
+      "trapNoteVi": "Chú ý từ khóa phủ định \"NOT operate\" = \"shuts off\" (bị ngắt).",
+      "theoryTitle": "Part 7 — Câu hỏi NOT phân biệt dịch vụ ngắt vs hoạt động",
+      "theoryFormula": "shuts off = NOT operate | run normally = operate",
+      "vocabItems": [
+        {
+          "word": "portable",
+          "phonetic": "/ˈpɔːr.tə.bəl/",
+          "meaning": "di động, dễ di chuyển",
+          "type": "adj"
+        },
+        {
+          "word": "first-come, first-served",
+          "phonetic": "/ˌfɜːrst.kʌm ˌfɜːrst.sɜːrvd/",
+          "meaning": "đến trước được phục vụ trước",
+          "type": "phrase"
+        }
+      ]
+    },
+    "164": {
+      "answer": "A",
+      "explanationVi": "Đoạn hai quy định khách thuê làm việc vào thứ Bảy phải đăng ký với bộ phận bảo vệ trước 3:00 chiều thứ Sáu ngày 10/7 và mang theo giấy tờ có ảnh (\"sign up at security by 3:00 P.M. Friday, July 10 and bring photo ID\"). Chọn (A).",
+      "translationVi": "Khách thuê phải làm gì để vào văn phòng vào thứ Bảy, ngày 11 tháng 7?",
+      "distractorAnalysisVi": "Loại (B) vì quạt chỉ mượn tùy nhu cầu đến trước; loại (C) vì không thu phụ phí ngoài giờ; loại (D) vì vẫn vào được trong ngày miễn là đăng ký trước.",
+      "evidenceQuote": "Tenants working Saturday must sign up at security by 3:00 P.M. Friday, July 10 and bring photo ID.",
+      "trapNoteVi": "Cụm \"sign up ... by 3:00 P.M. Friday\" = \"register ... by Friday afternoon\".",
+      "theoryTitle": "Part 7 — Đọc hiểu yêu cầu bắt buộc (Must)",
+      "theoryFormula": "sign up = register | 3:00 P.M. Friday = Friday afternoon",
+      "vocabItems": [
+        {
+          "word": "photo ID",
+          "phonetic": "/ˈfoʊ.toʊ aɪˈdiː/",
+          "meaning": "giấy tờ tùy thân/thẻ có ảnh",
+          "type": "phrase"
+        },
+        {
+          "word": "cooling unit",
+          "phonetic": "/ˈkuː.lɪŋ ˈjuː.nɪt/",
+          "meaning": "cụm máy làm lạnh/điều hòa trung tâm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "165": {
+      "answer": "B",
+      "explanationVi": "Lúc 8:05 sáng, Mei-Ling Wu nhắn cửa hội nghị mở sau 25 phút nữa (\"in twenty-five minutes\"). Cộng 8:05 A.M. + 25 phút = 8:30 A.M., chọn (B).",
+      "translationVi": "Cửa hội nghị sẽ mở lúc mấy giờ?",
+      "distractorAnalysisVi": "Loại (A) vì 8:05 sáng là giờ gửi tin nhắn; loại (C) và (D) do tính sai khoảng cộng 25 phút.",
+      "evidenceQuote": "Mei-Ling Wu (8:05 A.M.): Morning! Summit doors open in twenty-five minutes, and the line is already past the coffee bar.",
+      "trapNoteVi": "Luôn kết hợp mốc giờ tin nhắn (8:05 A.M.) với khoảng thời gian \"in twenty-five minutes\" để tính ra 8:30 A.M.",
+      "theoryTitle": "Part 7 — Tính mốc giờ dựa trên timestamp tin nhắn",
+      "theoryFormula": "8:05 A.M. + 25 minutes = 8:30 A.M.",
+      "vocabItems": [
+        {
+          "word": "coffee bar",
+          "phonetic": "/ˈkɑː.fi bɑːr/",
+          "meaning": "quầy phục vụ cà phê",
+          "type": "phrase"
+        },
+        {
+          "word": "walk-in",
+          "phonetic": "/ˈwɔːk.ɪn/",
+          "meaning": "khách đến trực tiếp không đăng ký trước",
+          "type": "adj"
+        }
+      ]
+    },
+    "166": {
+      "answer": "D",
+      "explanationVi": "Ngay trước đó Samir Patel cho biết chiếc máy in dự phòng (\"backup printer\") đang nằm trong tủ kho sau quầy gửi áo (\"storage closet behind the coat check\"). Do đó câu \"On my way to grab it now!\" nghĩa là anh Grant đang đi tới tủ kho lấy máy in dự phòng đó về, chọn (D).",
+      "translationVi": "Lúc 8:12 sáng, anh Grant có ý gì khi viết \"Tôi đang đi lấy nó ngay đây!\"?",
+      "distractorAnalysisVi": "Loại (A) vì không đi mua cà phê; loại (B) vì không qua Quầy A; loại (C) vì việc phát lịch in anh nhờ Mei-Ling dặn tình nguyện viên làm.",
+      "evidenceQuote": "Yes, it is in the storage closet behind the coat check, beside extra lanyards.",
+      "trapNoteVi": "Truy vết đại từ \"it\" ngược lên đúng 1 tin nhắn trước: \"it\" = máy in dự phòng đặt trong tủ kho.",
+      "theoryTitle": "Part 7 — Giải hàm ý bằng truy vết đại từ trong hội thoại chat",
+      "theoryFormula": "grab it -> it = backup printer -> in the storage closet",
+      "vocabItems": [
+        {
+          "word": "lanyard",
+          "phonetic": "/ˈlæn.jərd/",
+          "meaning": "dây đeo thẻ sự kiện",
+          "type": "noun"
+        },
+        {
+          "word": "coat check",
+          "phonetic": "/koʊt tʃek/",
+          "meaning": "quầy gửi áo khoác",
+          "type": "phrase"
+        }
+      ]
+    },
+    "167": {
+      "answer": "C",
+      "explanationVi": "Cuối tin nhắn lúc 8:12 sáng, anh Grant nhờ Mei-Ling bảo tình nguyện viên phát bản lịch trình in sẵn cho khách đang xếp hàng (\"please have volunteers hand out printed schedules\"). Cụm \"hand out\" đồng nghĩa trực tiếp với \"distribute\", chọn (C).",
+      "translationVi": "Anh Grant nhờ cô Wu bảo tình nguyện viên làm gì?",
+      "distractorAnalysisVi": "Loại (A) vì anh tự đi lấy máy in dự phòng; loại (B) vì không dời quầy cà phê; loại (D) vì dây đeo thẻ đã có sẵn trong tủ kho.",
+      "evidenceQuote": "Mei-Ling, please have volunteers hand out printed schedules.",
+      "trapNoteVi": "Cụm động từ \"hand out\" luôn tương đương \"distribute\" (phát tài liệu) trong đề thi TOEIC.",
+      "theoryTitle": "Part 7 — Cụm động từ và từ đồng nghĩa hành động",
+      "theoryFormula": "hand out printed schedules = distribute printed schedules",
+      "vocabItems": [
+        {
+          "word": "hand out",
+          "phonetic": "/hænd aʊt/",
+          "meaning": "phát ra (tài liệu, tờ rơi)",
+          "type": "phrase"
+        },
+        {
+          "word": "jam",
+          "phonetic": "/dʒæm/",
+          "meaning": "bị kẹt giấy/kẹt máy",
+          "type": "verb"
+        }
+      ]
+    },
+    "168": {
+      "answer": "A",
+      "explanationVi": "Ngay tiêu đề và đoạn một nêu rõ Riverdale Transit sắp khai trương tuyến tàu điện nhẹ mở rộng dài 14 km mang tên East Corridor kết nối trung tâm với Khu Thương mại Sân bay. Chọn (A).",
+      "translationVi": "Bài báo chủ yếu viết về điều gì?",
+      "distractorAnalysisVi": "Loại (B) vì tuyến tàu giúp giảm tải Quốc lộ 9 chứ không mở rộng đường; loại (C) vì tấm pin mặt trời chỉ dùng cho màn hình nhà ga; loại (D) vì không nhắc phí đỗ xe.",
+      "evidenceQuote": "Riverdale Transit opens its 14-kilometer East Corridor rail line Saturday, linking downtown straight to the Airport Business District.",
+      "trapNoteVi": "Câu hỏi ý chính bài báo (mainly about) luôn bám sát tiêu đề và câu đầu đoạn 1.",
+      "theoryTitle": "Part 7 — Đọc hiểu ý chính bài báo tin tức",
+      "theoryFormula": "Tiêu đề + Câu chủ đề đoạn 1 = Ý chính toàn bài",
+      "vocabItems": [
+        {
+          "word": "corridor",
+          "phonetic": "/ˈkɔːr.ə.dɔːr/",
+          "meaning": "hành lang giao thông, tuyến đường huyết mạch",
+          "type": "noun"
+        },
+        {
+          "word": "off-peak",
+          "phonetic": "/ˌɔːfˈpiːk/",
+          "meaning": "ngoài giờ cao điểm",
+          "type": "adj"
+        }
+      ]
+    },
+    "169": {
+      "answer": "C",
+      "explanationVi": "Trong câu \"Planners expect it to ease Route 9 traffic\", động từ \"ease\" mang nghĩa làm dịu bớt, giảm bớt áp lực giao thông trên Quốc lộ 9 — đồng nghĩa sát nhất với (C) reduce.",
+      "translationVi": "Trong đoạn 1, từ \"ease\" gần nghĩa nhất với từ nào sau đây?",
+      "distractorAnalysisVi": "Loại (A) measure (đo lường), (B) redirect (chuyển hướng) và (D) delay (trì hoãn) vì không mang nghĩa làm giảm mật độ giao thông.",
+      "evidenceQuote": "Planners expect it to ease Route 9 traffic by serving 18,000 daily riders in year one.",
+      "trapNoteVi": "Cụm \"ease traffic\" luôn tương đương \"reduce traffic\" (giảm ùn tắc).",
+      "theoryTitle": "Part 7 — Từ vựng đồng nghĩa theo ngữ cảnh (Ease = Reduce)",
+      "theoryFormula": "ease traffic / pressure = reduce / alleviate",
+      "vocabItems": [
+        {
+          "word": "ease",
+          "phonetic": "/iːz/",
+          "meaning": "làm dịu bớt, giảm nhẹ",
+          "type": "verb"
+        },
+        {
+          "word": "recruit",
+          "phonetic": "/rɪˈkruːt/",
+          "meaning": "tuyển dụng nhân sự",
+          "type": "verb"
+        }
+      ]
+    },
+    "170": {
+      "answer": "B",
+      "explanationVi": "Cuối đoạn hai nêu rõ để khuyến khích người lái xe dùng thử tuyến mới, mọi lượt đi trên tuyến East Corridor đều miễn phí suốt cuối tuần khai trương (\"rides are free... all opening weekend\"). \"free rides\" = \"waiving fares\", chọn (B).",
+      "translationVi": "Riverdale Transit khuyến khích người lái xe dùng thử tuyến mới bằng cách nào?",
+      "distractorAnalysisVi": "Loại (A) vì nhà ga chỉ có tủ khóa xe đạp; loại (C) vì tàu chạy 8 phút/chuyến giờ cao điểm; loại (D) vì không nhắc phòng chờ sân bay.",
+      "evidenceQuote": "Rides are free across the East Corridor all opening weekend.",
+      "trapNoteVi": "Cụm \"rides are free\" được paraphrase chuẩn TOEIC thành \"waiving fares\" (miễn tiền vé).",
+      "theoryTitle": "Part 7 — Paraphrase ưu đãi miễn phí (Free rides = Waiving fares)",
+      "theoryFormula": "rides are free = waiving fares",
+      "vocabItems": [
+        {
+          "word": "waive",
+          "phonetic": "/weɪv/",
+          "meaning": "miễn trừ (phí, vé)",
+          "type": "verb"
+        },
+        {
+          "word": "fare",
+          "phonetic": "/fer/",
+          "meaning": "giá vé tàu xe",
+          "type": "noun"
+        }
+      ]
+    },
+    "171": {
+      "answer": "D",
+      "explanationVi": "Câu cần chèn chứa cụm từ chỉ định \"that proposed southern route\" (tuyến phía nam được đề xuất đó). Câu đứng ngay trước vị trí [4] vừa giới thiệu lần đầu \"a future southern branch\" (nhánh phía nam trong tương lai). Vậy vị trí [4] là lựa chọn duy nhất khớp mạch quy chiếu, chọn (D).",
+      "translationVi": "Câu sau đây phù hợp nhất ở vị trí nào? \"Các buổi điều trần công khai về tuyến phía nam được đề xuất đó bắt đầu vào tháng Mười Một.\"",
+      "distractorAnalysisVi": "Loại (A) [1], (B) [2] và (C) [3] vì trước ba vị trí này bài báo chưa hề nhắc tới tuyến nhánh phía nam nào, khiến cụm \"that proposed southern route\" bị lơ lửng.",
+      "evidenceQuote": "Meanwhile, officials are reviewing paths for a future southern branch.",
+      "trapNoteVi": "Gạch chân cụm \"that proposed southern route\" và nối ngay sau câu có \"a future southern branch\" ở vị trí [4].",
+      "theoryTitle": "Part 7 — Chèn câu [1]–[4] bằng từ chỉ định (That + Noun)",
+      "theoryFormula": "a future southern branch -> [4] that proposed southern route",
+      "vocabItems": [
+        {
+          "word": "public hearing",
+          "phonetic": "/ˈpʌb.lɪk ˈhɪr.ɪŋ/",
+          "meaning": "buổi điều trần lấy ý kiến công chúng",
+          "type": "phrase"
+        },
+        {
+          "word": "branch",
+          "phonetic": "/bræntʃ/",
+          "meaning": "tuyến nhánh đường sắt",
+          "type": "noun"
+        }
+      ]
+    },
+    "172": {
+      "answer": "C",
+      "explanationVi": "Đoạn một nêu rõ tòa nhà này được xây dựng làm xưởng in vào năm 1954 (\"Built as a printing plant in 1954\"). Chọn (C).",
+      "translationVi": "Tòa nhà ban đầu được sử dụng làm gì?",
+      "distractorAnalysisVi": "Loại (A) vì bến cảng chỉ là tầm nhìn từ sân thượng; loại (B) và (D) không hề được nhắc tới trong bài.",
+      "evidenceQuote": "Built as a printing plant in 1954, the building now features soundproof phone booths, standing desks, and a rooftop break terrace overlooking the harbor.",
+      "trapNoteVi": "Cẩn thận bẫy từ \"harbor\" ở cuối câu: sân thượng nhìn ra bến cảng, còn công năng gốc năm 1954 là nhà máy in.",
+      "theoryTitle": "Part 7 — Đọc hiểu chi tiết lịch sử công trình",
+      "theoryFormula": "Built as a printing plant = originally used as a printing plant",
+      "vocabItems": [
+        {
+          "word": "soundproof",
+          "phonetic": "/ˈsaʊnd.pruːf/",
+          "meaning": "cách âm",
+          "type": "adj"
+        },
+        {
+          "word": "terrace",
+          "phonetic": "/ˈter.əs/",
+          "meaning": "sân thượng, hiên ngoài trời",
+          "type": "noun"
+        }
+      ]
+    },
+    "173": {
+      "answer": "A",
+      "explanationVi": "Đoạn hai giải thích để bảo vệ hạn chót, đội thi công nâng cấp từng tầng một trong khi nhân viên làm việc tại văn phòng vệ tinh Westside (\"crews upgraded one floor at a time while staff worked at our Westside satellite office\"). Chọn (A).",
+      "translationVi": "Meridian đã bảo vệ hạn chót biên tập trong đợt cải tạo bằng cách nào?",
+      "distractorAnalysisVi": "Loại (B) vì không thuê biên tập tự do; loại (C) vì \"two weeks early\" là tiến độ cải tạo xong sớm hơn 2 tuần; loại (D) vì không chuyển máy in lên tầng năm.",
+      "evidenceQuote": "To protect deadlines, crews upgraded one floor at a time while staff worked at our Westside satellite office.",
+      "trapNoteVi": "Cụm \"one floor at a time\" đi kèm \"satellite office\" khớp nguyên văn đáp án A.",
+      "theoryTitle": "Part 7 — Paraphrase giải pháp vận hành văn phòng",
+      "theoryFormula": "To protect deadlines -> one floor at a time + satellite office",
+      "vocabItems": [
+        {
+          "word": "remodel",
+          "phonetic": "/ˌriːˈmɑː.dəl/",
+          "meaning": "đợt cải tạo, sửa sang lại kiến trúc",
+          "type": "noun"
+        },
+        {
+          "word": "satellite office",
+          "phonetic": "/ˈsæt.əl.aɪt ˈɔː.fɪs/",
+          "meaning": "văn phòng vệ tinh, chi nhánh phụ",
+          "type": "phrase"
+        }
+      ]
+    },
+    "174": {
+      "answer": "D",
+      "explanationVi": "Đoạn hai ghi nhận cô Hannah Sato nhấn mạnh dự án hoàn thành sớm hai tuần và thấp hơn 6% ngân sách (\"finishing two weeks early and 6 percent under budget\"). Chọn (D).",
+      "translationVi": "Cô Sato đã nêu điều gì về kết quả dự án cải tạo?",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài không nhắc tới tăng gấp đôi chỗ ngồi, giải thưởng hay thêm kỹ sư.",
+      "evidenceQuote": "Lead Hannah Sato credited weekly teamwork for finishing two weeks early and 6 percent under budget.",
+      "trapNoteVi": "Cụm \"under budget\" đồng nghĩa trực tiếp với \"below budget\" (thấp hơn ngân sách).",
+      "theoryTitle": "Part 7 — Đọc hiểu kết quả dự án & số liệu",
+      "theoryFormula": "two weeks early + 6 percent under budget = below budget",
+      "vocabItems": [
+        {
+          "word": "under budget",
+          "phonetic": "/ˈʌn.dər ˈbʌdʒ.ɪt/",
+          "meaning": "thấp hơn ngân sách dự kiến",
+          "type": "phrase"
+        },
+        {
+          "word": "lounge",
+          "phonetic": "/laʊndʒ/",
+          "meaning": "khu vực sảnh nghỉ chung",
+          "type": "noun"
+        }
+      ]
+    },
+    "175": {
+      "answer": "B",
+      "explanationVi": "Câu cần chèn bắt đầu bằng \"Alongside these workspace upgrades\" (Bên cạnh những nâng cấp không gian làm việc này). Câu ngay trước vị trí [2] vừa liệt kê cụ thể các hạng mục nâng cấp đó (bốt điện thoại cách âm, bàn đứng, sân thượng nghỉ ngơi). Do đó vị trí [2] khớp mạch hoàn hảo, chọn (B).",
+      "translationVi": "Câu sau đây phù hợp nhất ở vị trí nào? \"Bên cạnh những nâng cấp không gian làm việc này, cửa sổ kính hai lớp mới dự kiến sẽ cắt giảm 25 phần trăm chi phí sưởi ấm.\"",
+      "distractorAnalysisVi": "Loại (A) [1] vì trước [1] chưa liệt kê các nâng cấp không gian làm việc; loại (C) [3] vì câu trước [3] nói về tiến độ và ngân sách; loại (D) [4] vì đoạn cuối nói về lịch chuyển vào và buổi hướng dẫn.",
+      "evidenceQuote": "Built as a printing plant in 1954, the building now features soundproof phone booths, standing desks, and a rooftop break terrace overlooking the harbor.",
+      "trapNoteVi": "Cụm danh từ tóm tắt \"these workspace upgrades\" gom lại chính danh sách vừa nêu trước [2].",
+      "theoryTitle": "Part 7 — Chèn câu [1]–[4] bằng cụm danh từ tóm tắt (These upgrades)",
+      "theoryFormula": "Liệt kê hạng mục nâng cấp -> [2] Alongside these workspace upgrades...",
+      "vocabItems": [
+        {
+          "word": "double-glazed",
+          "phonetic": "/ˌdʌb.əlˈɡleɪzd/",
+          "meaning": "kính hai lớp cách nhiệt",
+          "type": "adj"
+        },
+        {
+          "word": "heating cost",
+          "phonetic": "/ˈhiː.tɪŋ kɑːst/",
+          "meaning": "chi phí sưởi ấm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "176": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 1 quy định phí giao nhận 60 đô-la được miễn phí (\"complimentary\") cho các đơn thuê từ 3 ngày liên tiếp trở lên. Tài liệu 2 xác nhận Harborview Biotech thuê thiết bị trọn 3 ngày liên tiếp từ 10 đến 12 tháng 6. Chọn (A).",
+      "translationVi": "Tại sao Harborview Biotech sẽ KHÔNG phải trả phí giao hàng 60 đô-la?",
+      "distractorAnalysisVi": "Loại (B) vì việc thuê kỹ thuật viên không miễn phí giao hàng; loại (C) vì không miễn phí ngoài vùng đô thị; loại (D) vì cô Morrison yêu cầu giao và lắp đặt trước 7:30 sáng.",
+      "evidenceQuote": "Metro delivery and pickup cost $60, or are complimentary on 3+ day bookings.",
+      "trapNoteVi": "Đối chiếu chéo: \"complimentary on 3+ day bookings\" (Tài liệu 1) khớp với \"three consecutive days\" (Tài liệu 2).",
+      "theoryTitle": "Part 7 Đôi — Đối chiếu điều kiện miễn phí giữa 2 văn bản",
+      "theoryFormula": "Chính sách (Doc 1: 3+ days -> complimentary delivery) + Đơn đặt (Doc 2: June 10–12 = 3 days)",
+      "vocabItems": [
+        {
+          "word": "consecutive",
+          "phonetic": "/kənˈsek.jə.tɪv/",
+          "meaning": "liên tiếp, liên tục",
+          "type": "adj"
+        },
+        {
+          "word": "symposium",
+          "phonetic": "/sɪmˈpoʊ.zi.əm/",
+          "meaning": "hội nghị chuyên đề",
+          "type": "noun"
+        }
+      ]
+    },
+    "177": {
+      "answer": "C",
+      "explanationVi": "Bước 1: Cộng đơn giá thiết bị mỗi ngày = Máy chiếu (150) + Màn chiếu (50) + Hệ thống PA (100) = 300 đô-la/ngày; nhân 3 ngày = 900 đô-la. Bước 2: Thuê 3+ ngày liên tiếp được giảm 10% phí thiết bị: 900 × 90% = 810 đô-la. Chọn (C).",
+      "translationVi": "Harborview sẽ trả bao nhiêu cho riêng phần thuê thiết bị sau khi giảm giá?",
+      "distractorAnalysisVi": "Loại (A) 720 đô-la do nhầm mức giảm 20%; loại (B) 900 đô-la là tổng trước giảm giá 10%; loại (D) 990 đô-la là cộng nhầm kỹ thuật viên rồi mới giảm 10%.",
+      "evidenceQuote": "Rentals of 3+ consecutive days get 10% off equipment fees only (technician fees are not discounted).",
+      "trapNoteVi": "Toán 2 bước sạch: ($150 + $50 + $100) × 3 = $900 -> trừ 10% ($90) = $810; không tính micro vì khách đã có sẵn.",
+      "theoryTitle": "Part 7 Đôi — Toán đối chiếu 2 bước (Đơn giá × Số ngày × Giảm giá)",
+      "theoryFormula": "($150 + $50 + $100) × 3 = $900 -> $900 × 0.90 = $810",
+      "vocabItems": [
+        {
+          "word": "equipment",
+          "phonetic": "/ɪˈkwɪp.mənt/",
+          "meaning": "thiết bị, trang thiết bị",
+          "type": "noun"
+        },
+        {
+          "word": "set up",
+          "phonetic": "/set ʌp/",
+          "meaning": "lắp đặt, chuẩn bị thiết bị",
+          "type": "phrase"
+        }
+      ]
+    },
+    "178": {
+      "answer": "D",
+      "explanationVi": "Tổng hóa đơn gồm: tiền thiết bị sau giảm 10% là 810 đô-la + 1 ngày kỹ thuật viên trực ngày 10/6 nguyên giá 200 đô-la (Tài liệu 1 nêu rõ phí kỹ thuật viên không được giảm) + 0 đô-la giao nhận = 1.010 đô-la. Chọn (D).",
+      "translationVi": "Tổng số tiền trên hóa đơn gửi tới Harborview sẽ là bao nhiêu?",
+      "distractorAnalysisVi": "Loại (A) 990 đô-la do giảm 10% nhầm cho cả phí kỹ thuật viên (1.100 × 0,9); loại (B) 1.100 đô-la do quên giảm giá 10%; loại (C) 1.070 đô-la do cộng nhầm phí giao hàng 60 đô-la đã được miễn.",
+      "evidenceQuote": "Because our June 10 keynote features live remote speakers, please also book one On-Site AV Technician for June 10 only.",
+      "trapNoteVi": "Đọc kỹ phần loại trừ \"(technician fees are not discounted)\" để cộng nguyên giá 200 đô-la vào 810 đô-la.",
+      "theoryTitle": "Part 7 Đôi — Cộng tổng hóa đơn có điều khoản loại trừ chiết khấu",
+      "theoryFormula": "Thiết bị sau giảm ($810) + Kỹ thuật viên ($200) + Giao nhận ($0) = $1,010",
+      "vocabItems": [
+        {
+          "word": "invoice",
+          "phonetic": "/ˈɪn.vɔɪs/",
+          "meaning": "hóa đơn thanh toán",
+          "type": "noun"
+        },
+        {
+          "word": "technician",
+          "phonetic": "/tekˈnɪʃ.ən/",
+          "meaning": "kỹ thuật viên",
+          "type": "noun"
+        }
+      ]
+    },
+    "179": {
+      "answer": "B",
+      "explanationVi": "Trong email, cô Morrison nêu rõ lý do đặt kỹ thuật viên cho ngày 10/6 là vì phiên khai mạc có các diễn giả trực tuyến từ xa (\"Because our June 10 keynote features live remote speakers\"). Chọn (B).",
+      "translationVi": "Tại sao cô Morrison yêu cầu một kỹ thuật viên vào ngày 10 tháng 6?",
+      "distractorAnalysisVi": "Loại (A) vì không nhắc mở khóa sân khấu; loại (C) vì công ty đã có micro riêng và không nói cần ghép nối; loại (D) vì không nhắc chuyển phòng.",
+      "evidenceQuote": "Because our June 10 keynote features live remote speakers, please also book one On-Site AV Technician for June 10 only.",
+      "trapNoteVi": "Đọc câu mở đầu bằng \"Because...\" để chốt ngay nguyên nhân trực tiếp.",
+      "theoryTitle": "Part 7 — Đọc hiểu chi tiết nguyên nhân trong Email đặt hàng",
+      "theoryFormula": "Because + live remote speakers -> book technician for June 10",
+      "vocabItems": [
+        {
+          "word": "remote",
+          "phonetic": "/rɪˈmoʊt/",
+          "meaning": "từ xa, trực tuyến",
+          "type": "adj"
+        },
+        {
+          "word": "keynote",
+          "phonetic": "/ˈkiː.noʊt/",
+          "meaning": "phiên phát biểu chủ đạo",
+          "type": "noun"
+        }
+      ]
+    },
+    "180": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 2 ghi rõ: \"We already own wireless microphones, so we do not need the lapel set.\" Ba thiết bị còn lại đều có trong danh sách 1–3. Chọn (A).",
+      "translationVi": "Hạng mục nào trong danh sách KHÔNG được Harborview Biotech thuê?",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì cả ba thiết bị này đều được đặt thuê rõ ràng tại mục 1, 2, 3 trong email.",
+      "evidenceQuote": "We already own wireless microphones, so we do not need the lapel set.",
+      "trapNoteVi": "Chi tiết không thuê micro cài áo đồng thời giúp tránh cộng nhầm 40 đô-la/ngày ở Q177–Q178.",
+      "theoryTitle": "Part 7 Đôi — Loại trừ hạng mục không đặt mua",
+      "theoryFormula": "So sánh bảng giá (5 mục) với đơn đặt (4 mục) -> thiếu bộ micro cài áo",
+      "vocabItems": [
+        {
+          "word": "lapel",
+          "phonetic": "/ləˈpel/",
+          "meaning": "ve áo (micro cài áo)",
+          "type": "noun"
+        },
+        {
+          "word": "portable",
+          "phonetic": "/ˈpɔːr.tə.bəl/",
+          "meaning": "di động, dễ mang theo",
+          "type": "adj"
+        }
+      ]
+    },
+    "181": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 1 nêu rõ vị trí tại văn phòng trung tâm Toronto áp dụng lịch kết hợp (\"hybrid schedule (three days in-office, two days remote)\"). Chọn (C).",
+      "translationVi": "Điều gì được nêu về lịch làm việc tại Crestline?",
+      "distractorAnalysisVi": "Loại (A) vì văn phòng ở Toronto và không làm từ xa 100%; loại (B) vì chỉ đi công tác tối đa 4 dịp cuối tuần/năm; loại (D) vì không phải hợp đồng mùa hè 6 tháng.",
+      "evidenceQuote": "We seek a Corporate Event Coordinator in Toronto on a hybrid schedule (three days in-office, two days remote).",
+      "trapNoteVi": "Cụm \"hybrid schedule\" đi kèm giải thích cụ thể trong ngoặc là dấu hiệu trực tiếp cho đáp án C.",
+      "theoryTitle": "Part 7 Đôi — Đọc hiểu thông báo tuyển dụng (Job Posting)",
+      "theoryFormula": "hybrid schedule = mixes in-office days with remote days",
+      "vocabItems": [
+        {
+          "word": "hybrid schedule",
+          "phonetic": "/ˈhaɪ.brɪd ˈskedʒ.uːl/",
+          "meaning": "lịch làm việc kết hợp văn phòng và từ xa",
+          "type": "phrase"
+        },
+        {
+          "word": "room block",
+          "phonetic": "/ruːm blɑːk/",
+          "meaning": "khối phòng khách sạn đặt cho đoàn",
+          "type": "phrase"
+        }
+      ]
+    },
+    "182": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 1 yêu cầu thành thạo phần mềm Cvent. Tài liệu 2 xác nhận anh Park dùng Cvent hằng ngày tại NorthStar Software để quản lý đăng ký, điểm danh và khảo sát. Chọn (A).",
+      "translationVi": "Anh Park đáp ứng yêu cầu phần mềm của Crestline như thế nào?",
+      "distractorAnalysisVi": "Loại (B) vì anh không tự lập trình ứng dụng bán vé; loại (C) và (D) không hề được nhắc tới trong thư ứng tuyển.",
+      "evidenceQuote": "I used Cvent daily for registration, check-ins, and surveys while negotiating venue contracts.",
+      "trapNoteVi": "Đối chiếu mục \"Requirements\" (Doc 1: Cvent software) với câu kinh nghiệm phần mềm (Doc 2).",
+      "theoryTitle": "Part 7 Đôi — Đối chiếu yêu cầu tuyển dụng và hồ sơ ứng viên",
+      "theoryFormula": "Requirement (Cvent) -> Evidence (used Cvent daily)",
+      "vocabItems": [
+        {
+          "word": "proficiency",
+          "phonetic": "/prəˈfɪʃ.ən.si/",
+          "meaning": "sự thành thạo, trình độ vững vàng",
+          "type": "noun"
+        },
+        {
+          "word": "venue",
+          "phonetic": "/ˈven.juː/",
+          "meaning": "địa điểm tổ chức sự kiện",
+          "type": "noun"
+        }
+      ]
+    },
+    "183": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 1 đặt hạn nộp 22/5 và yêu cầu CV cùng tóm tắt hai sự kiện cũ. Tài liệu 2 cho thấy anh gửi ngày 18/5 (sớm 4 ngày) kèm đầy đủ CV và hai bản tóm tắt sự kiện. Chọn (D).",
+      "translationVi": "Điều gì được cho thấy về hồ sơ ứng tuyển của anh Park?",
+      "distractorAnalysisVi": "Loại (A) vì gửi 18/5 trước hạn 22/5; loại (B) vì anh có đính kèm đủ hai tóm tắt sự kiện; loại (C) vì anh có 4 năm kinh nghiệm (>3 năm).",
+      "evidenceQuote": "Attached are my résumé and summaries of our 2025 Vancouver Forum and 2026 Toronto Summit.",
+      "trapNoteVi": "Trừ ngày nhanh: hạn 22/5 − ngày gửi 18/5 = nộp sớm 4 ngày (\"four days early\").",
+      "theoryTitle": "Part 7 Đôi — Kiểm tra đối chiếu ngày nộp & danh mục hồ sơ",
+      "theoryFormula": "May 22 - May 18 = 4 days early + résumé & 2 summaries",
+      "vocabItems": [
+        {
+          "word": "negotiate",
+          "phonetic": "/nəˈɡoʊ.ʃi.eɪt/",
+          "meaning": "đàm phán, thương lượng",
+          "type": "verb"
+        },
+        {
+          "word": "forum",
+          "phonetic": "/ˈfɔːr.əm/",
+          "meaning": "diễn đàn chuyên ngành",
+          "type": "noun"
+        }
+      ]
+    },
+    "184": {
+      "answer": "B",
+      "explanationVi": "Tài liệu 1 nêu phỏng vấn trực tiếp diễn ra từ ngày 2 đến 4 tháng 6; dựa trên ngày gửi thư ở Tài liệu 2 là thứ Hai 18/5, ta suy ra ngày 4/6 rơi vào thứ Năm. Vì anh Park bận ở Montreal ngày 2–3/6 nên xin gặp trực tiếp tại Toronto vào thứ Năm, 4/6. Chọn (B).",
+      "translationVi": "Khi nào anh Park có thể dự phỏng vấn trực tiếp tại Toronto?",
+      "distractorAnalysisVi": "Loại (A) 2/6 và (C) 3/6 vì anh đang ở Montreal (chiều 3/6 anh chỉ đề xuất gọi video); loại (D) 22/5 là hạn nộp đơn.",
+      "evidenceQuote": "Because I assist with a Montreal trade show on June 2–3, could we meet in Toronto on June 4, or hold a video call on June 3 afternoon?",
+      "trapNoteVi": "Đọc kỹ chữ \"in-person interview in Toronto\" để loại ngày 3/6 (chỉ gọi video) và suy đúng thứ từ mốc Monday, May 18.",
+      "theoryTitle": "Part 7 Đôi — Đối chiếu lịch phỏng vấn giữa hai văn bản",
+      "theoryFormula": "Interviews June 2–4 (Doc 1) − Montreal June 2–3 (Doc 2) = Thursday, June 4",
+      "vocabItems": [
+        {
+          "word": "in-person",
+          "phonetic": "/ɪn ˈpɜːr.sən/",
+          "meaning": "trực tiếp, gặp mặt trực tiếp",
+          "type": "adj"
+        },
+        {
+          "word": "trade show",
+          "phonetic": "/treɪd ʃoʊ/",
+          "meaning": "hội chợ thương mại",
+          "type": "phrase"
+        }
+      ]
+    },
+    "185": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 2 nêu rõ: \"Because I assist with a Montreal trade show on June 2–3\" (\"assist with\" = \"helping with\"). Chọn (C).",
+      "translationVi": "Tại sao anh Park sẽ ở Montreal vào ngày 2 và ngày 3 tháng 6?",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì email không hề đề cập đến việc chuyển nhà, dự lễ tốt nghiệp hay phỏng vấn nơi khác.",
+      "evidenceQuote": "Because I assist with a Montreal trade show on June 2–3, could we meet in Toronto on June 4, or hold a video call on June 3 afternoon?",
+      "trapNoteVi": "Cụm \"assist with a Montreal trade show\" đồng nghĩa với \"helping with a regional trade show\".",
+      "theoryTitle": "Part 7 — Đọc hiểu chi tiết lịch trình cá nhân",
+      "theoryFormula": "assist with = helping with",
+      "vocabItems": [
+        {
+          "word": "assist",
+          "phonetic": "/əˈsɪst/",
+          "meaning": "hỗ trợ, phụ giúp",
+          "type": "verb"
+        },
+        {
+          "word": "survey",
+          "phonetic": "/ˈsɜːr.veɪ/",
+          "meaning": "bảng khảo sát",
+          "type": "noun"
+        }
+      ]
+    },
+    "186": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 1 nêu rõ đơn thanh toán trước hoặc vào ngày 31/8 mới được giảm 10%. Tài liệu 3 cho biết Oakridge đặt gian hàng vào ngày 3/9 (trễ 3 ngày sau hạn 31/8) nên trả đủ giá tiêu chuẩn 1.600 đô-la. Chọn (A).",
+      "translationVi": "Tại sao Oakridge phải trả đủ mức giá tiêu chuẩn 1.600 đô-la?",
+      "distractorAnalysisVi": "Loại (B) vì Corner Booth không bị loại khỏi ưu đãi đặt sớm; loại (C) vì treo biểu ngữ thuộc gói Island; loại (D) vì họ vẫn chỉ dùng 2 thẻ.",
+      "evidenceQuote": "Bookings paid by August 31 get 10% off.",
+      "trapNoteVi": "Đối chiếu ngày đặt \"September 3\" (Doc 3) với hạn chót \"August 31\" (Doc 1) -> muộn 3 ngày.",
+      "theoryTitle": "Part 7 Ba — Đối chiếu hạn chót ưu đãi giữa tờ rơi và email",
+      "theoryFormula": "Booked Sept 3 vs Cutoff Aug 31 -> 3 days late -> Standard Rate",
+      "vocabItems": [
+        {
+          "word": "prototype",
+          "phonetic": "/ˈproʊ.tə.taɪp/",
+          "meaning": "mẫu thử nghiệm ban đầu",
+          "type": "noun"
+        },
+        {
+          "word": "exhibitor",
+          "phonetic": "/ɪɡˈzɪb.ə.tər/",
+          "meaning": "đơn vị trưng bày gian hàng",
+          "type": "noun"
+        }
+      ]
+    },
+    "187": {
+      "answer": "D",
+      "explanationVi": "Bước 1: Chênh lệch giá giữa Corner Booth (1.600 đô-la) và Standard Booth (1.200 đô-la) là 400 đô-la. Bước 2: Email gửi ngày 12/9 (trước hạn 20/9) nên được hoàn phần chênh lệch trừ 75 đô-la phí xử lý: 400 − 75 = 325 đô-la. Chọn (D).",
+      "translationVi": "Oakridge sẽ nhận được khoản tiền hoàn thực tế là bao nhiêu sau khi hạ hạng gian hàng?",
+      "distractorAnalysisVi": "Loại (A) 400 đô-la do quên trừ 75 đô-la phí xử lý; loại (B) 475 đô-la do cộng nhầm 75 đô-la; loại (C) 250 đô-la sai phép tính.",
+      "evidenceQuote": "Exhibitors who paid standard rates and downgrade before September 20 receive a refund of the standard rate difference minus a $75 processing fee.",
+      "trapNoteVi": "Kiểm tra đủ 2 điều kiện: đã trả giá chuẩn ($1,600) + gửi trước 20/9 (ngày 12/9) -> $1,600 − $1,200 − $75 = $325.",
+      "theoryTitle": "Part 7 Ba — Toán hoàn phí 2 bước (Chênh lệch giá − Phí xử lý)",
+      "theoryFormula": "($1,600 - $1,200) - $75 = $325",
+      "vocabItems": [
+        {
+          "word": "downgrade",
+          "phonetic": "/ˈdaʊn.ɡreɪd/",
+          "meaning": "hạ cấp, chuyển sang gói nhỏ hơn",
+          "type": "verb"
+        },
+        {
+          "word": "processing fee",
+          "phonetic": "/ˈprɑː.ses.ɪŋ fiː/",
+          "meaning": "phí xử lý hồ sơ/thủ tục",
+          "type": "phrase"
+        }
+      ]
+    },
+    "188": {
+      "answer": "B",
+      "explanationVi": "Tra bảng ở Tài liệu 1: gói Standard Booth có kích thước 3m × 3m (A), gồm 2 thẻ (C), ổ cắm điện và quyền dự hội thảo (D). Quyền vào phòng chờ (\"lounge access\") chỉ thuộc gói Island (2.800 đô-la). Chọn (B).",
+      "translationVi": "Phát biểu nào KHÔNG đúng về Gian Hàng Tiêu Chuẩn mới của Oakridge?",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì cả ba quyền lợi đều ghi rõ ở dòng Standard Booth trong Tài liệu 1.",
+      "evidenceQuote": "Standard (3m × 3m) | $1,200 | 2 badges, power strip, workshop access",
+      "trapNoteVi": "Dò đúng duy nhất hàng Standard Booth trong bảng để phát hiện \"lounge access\" bị trộn từ hàng Island.",
+      "theoryTitle": "Part 7 Ba — Câu hỏi NOT đối chiếu bảng quyền lợi",
+      "theoryFormula": "Hàng Standard: 2 badges, power strip, workshop access (KHÔNG có lounge access)",
+      "vocabItems": [
+        {
+          "word": "perk",
+          "phonetic": "/pɜːrk/",
+          "meaning": "quyền lợi đi kèm, đặc quyền",
+          "type": "noun"
+        },
+        {
+          "word": "lounge",
+          "phonetic": "/laʊndʒ/",
+          "meaning": "phòng chờ khách mời",
+          "type": "noun"
+        }
+      ]
+    },
+    "189": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 3 cho biết cô Bennett sẽ dự buổi sáng thứ Sáu của cô Gomez (\"Ms. Gomez’s Friday morning session\"). Tra bảng lịch ở Tài liệu 2, buổi của Elena Gomez lúc 10:30 sáng thứ Sáu 16/10 tổ chức tại Room 202. Chọn (A).",
+      "translationVi": "Cô Bennett sẽ đến phòng nào vào sáng thứ Sáu, ngày 16 tháng 10?",
+      "distractorAnalysisVi": "Loại (B) Room 104 vì là phòng của Maya Sato (thứ Năm) và Thomas Reid (thứ Bảy); loại (C) Room 108 là chiều thứ Năm của David Okafor; loại (D) không phải phòng hội thảo.",
+      "evidenceQuote": "Fri, Oct 16 · 10:30 A.M. | Modular Green Materials | Elena Gomez | Room 202",
+      "trapNoteVi": "Móc nối chéo: Ms. Gomez (Doc 3) -> Elena Gomez, Fri Oct 16 (Doc 2) -> Room 202.",
+      "theoryTitle": "Part 7 Ba — Đối chiếu chéo tên diễn giả sang số phòng",
+      "theoryFormula": "Ms. Gomez (Doc 3) -> Elena Gomez -> Room 202 (Doc 2)",
+      "vocabItems": [
+        {
+          "word": "modular",
+          "phonetic": "/ˈmɑː.dʒə.lər/",
+          "meaning": "dạng mô-đun lắp ghép linh hoạt",
+          "type": "adj"
+        },
+        {
+          "word": "registrar",
+          "phonetic": "/ˈredʒ.ə.strɑːr/",
+          "meaning": "cán bộ đăng ký sự kiện",
+          "type": "noun"
+        }
+      ]
+    },
+    "190": {
+      "answer": "C",
+      "explanationVi": "Tài liệu 3 giải thích rõ: bộ kệ trưng bày mẫu thử nghiệm của công ty sẽ không kịp hoàn thành đúng hạn (\"prototype shelving unit will not be ready in time\") nên họ không cần diện tích gian hàng góc nữa. Chọn (C).",
+      "translationVi": "Tại sao Oakridge chuyển sang gian hàng nhỏ hơn?",
+      "distractorAnalysisVi": "Loại (A) và (B) vì không nhắc cắt ngân sách hay hủy chuyến; loại (D) sai vì Corner Booth vẫn có quyền dự hội thảo.",
+      "evidenceQuote": "Because our prototype shelving unit will not be ready in time, we no longer need corner space.",
+      "trapNoteVi": "Đọc câu mở đầu bằng \"Because...\" trong Tài liệu 3 để bắt đúng lý do.",
+      "theoryTitle": "Part 7 — Xác định nguyên nhân thay đổi đăng ký",
+      "theoryFormula": "Because prototype shelving unit not ready -> switch to smaller booth",
+      "vocabItems": [
+        {
+          "word": "shelving",
+          "phonetic": "/ˈʃel.vɪŋ/",
+          "meaning": "hệ thống kệ trưng bày",
+          "type": "noun"
+        },
+        {
+          "word": "aisle",
+          "phonetic": "/aɪl/",
+          "meaning": "lối đi giữa các gian hàng",
+          "type": "noun"
+        }
+      ]
+    },
+    "191": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 3 cho biết màn hình bị lỗi đèn nền nhấp nháy và điểm ảnh chết (lỗi phần cứng), và anh yêu cầu ngày 24/3 (18 ngày sau giao hàng 6/3, nằm trong hạn 30 ngày). Theo Tài liệu 1, hàng lỗi được miễn phí nhãn gửi trả và đổi máy mới miễn phí không mất phí nhập kho. Chọn (D).",
+      "translationVi": "Điều gì đúng về chiếc Màn Hình UltraView 27-Inch?",
+      "distractorAnalysisVi": "Loại (A) vì chỉ USB-C Travel Dock ghi FINAL SALE; loại (B) vì phí nhập kho 15% chỉ áp cho hàng mở hộp không lỗi; loại (C) vì 18 ngày vẫn trong hạn 30 ngày.",
+      "evidenceQuote": "Hardware defects qualify for a free return label and a full refund or free replacement (no restocking fee).",
+      "trapNoteVi": "Đối chiếu 3 tài liệu: Giao 6/3 -> Báo 24/3 (18 <= 30 ngày) + Lỗi phần cứng -> Đổi miễn phí + Free return label.",
+      "theoryTitle": "Part 7 Ba — Đối chiếu điều kiện đổi hàng lỗi",
+      "theoryFormula": "Hardware defect (Doc 3) + <=30 days (Doc 2) -> Free replacement & label (Doc 1)",
+      "vocabItems": [
+        {
+          "word": "defective",
+          "phonetic": "/dɪˈfek.tɪv/",
+          "meaning": "bị lỗi kỹ thuật, hư hỏng",
+          "type": "adj"
+        },
+        {
+          "word": "restocking fee",
+          "phonetic": "/ˌriːˈstɑː.kɪŋ fiː/",
+          "meaning": "phí nhập kho lại hàng trả",
+          "type": "phrase"
+        }
+      ]
+    },
+    "192": {
+      "answer": "B",
+      "explanationVi": "Bước 1: Giá bàn phím trên biên nhận (Tài liệu 2) là 120 đô-la. Do anh đã mở hộp dùng thử và máy không lỗi, chịu phí nhập kho 15%: 120 × 15% = 18 đô-la (còn 102 đô-la). Bước 2: Trừ tiếp 12 đô-la nhãn vận chuyển trả trước (Tài liệu 1): 102 − 12 = 90 đô-la. Chọn (B).",
+      "translationVi": "Anh Morales sẽ nhận lại bao nhiêu tiền khi trả chiếc bàn phím?",
+      "distractorAnalysisVi": "Loại (A) 102 đô-la do quên trừ 12 đô-la phí ship trả hàng; loại (C) 108 đô-la do quên trừ 15% phí nhập kho; loại (D) 120 đô-la chỉ áp dụng cho hàng lỗi.",
+      "evidenceQuote": "Opened working returns incur a 15% restocking fee plus $12 prepaid return shipping; both are deducted from the refund.",
+      "trapNoteVi": "Toán 2 bước sạch: $120 − $18 (15%) − $12 (shipping) = $90.",
+      "theoryTitle": "Part 7 Ba — Toán hoàn tiền trừ 2 khoản phí",
+      "theoryFormula": "$120 - ($120 × 15%) - $12 = $90",
+      "vocabItems": [
+        {
+          "word": "deduct",
+          "phonetic": "/dɪˈdʌkt/",
+          "meaning": "khấu trừ vào tiền hoàn",
+          "type": "verb"
+        },
+        {
+          "word": "prepaid",
+          "phonetic": "/ˌpriːˈpeɪd/",
+          "meaning": "đã thanh toán trước",
+          "type": "adj"
+        }
+      ]
+    },
+    "193": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 1 nêu đăng ký số sê-ri trong vòng 14 ngày từ ngày giao hàng sẽ nâng bảo hành từ 1 năm lên 2 năm miễn phí. Tài liệu 2 ghi giao ngày 6/3, Tài liệu 3 ghi anh đăng ký ngày 12/3 (sau 6 ngày <= 14 ngày). Vậy bảo hành là 2 năm, chọn (A).",
+      "translationVi": "Thời hạn bảo hành cho bộ chia USB-C Travel Dock của anh Morales là bao lâu?",
+      "distractorAnalysisVi": "Loại (B) 1 năm vì là mức mặc định trước khi đăng ký; loại (C) 30 ngày là hạn đổi trả; loại (D) 14 ngày là hạn đăng ký số sê-ri.",
+      "evidenceQuote": "Registering a serial number online within 14 days of delivery extends coverage from 1 year to 2 years free.",
+      "trapNoteVi": "Trừ ngày: đăng ký 12/3 − giao hàng 6/3 = 6 ngày (<= 14 ngày) -> gia hạn thành 2 năm.",
+      "theoryTitle": "Part 7 Ba — Kiểm tra điều kiện gia hạn bảo hành theo ngày",
+      "theoryFormula": "Delivered Mar 6 -> Registered Mar 12 (6 days <= 14 days) -> 2 years",
+      "vocabItems": [
+        {
+          "word": "serial number",
+          "phonetic": "/ˈsɪr.i.əl ˈnʌm.bər/",
+          "meaning": "số sê-ri thiết bị",
+          "type": "phrase"
+        },
+        {
+          "word": "coverage",
+          "phonetic": "/ˈkʌv.ər.ɪdʒ/",
+          "meaning": "phạm vi/thời hạn bảo hành",
+          "type": "noun"
+        }
+      ]
+    },
+    "194": {
+      "answer": "C",
+      "explanationVi": "Mục Final Sale trong Tài liệu 1 nêu rõ các mặt hàng ghi FINAL SALE không đủ điều kiện hoàn tiền mặt (\"ineligible for cash refunds\"), dù hàng lỗi vẫn được đổi mới. Chọn (C).",
+      "translationVi": "Theo Tài liệu 1, quy định nào áp dụng cho mặt hàng FINAL SALE?",
+      "distractorAnalysisVi": "Loại (A) vì đơn hàng vẫn miễn phí giao hàng; loại (B) vì chính sách cho phép đăng ký số sê-ri; loại (D) vì 14 ngày là hạn đăng ký bảo hành.",
+      "evidenceQuote": "Items marked FINAL SALE are ineligible for cash refunds, though defective units may be replaced.",
+      "trapNoteVi": "Dò thẳng dòng tiêu đề phụ \"Final Sale:\" ở Tài liệu 1 để chốt đáp án trong 5 giây.",
+      "theoryTitle": "Part 7 — Tra cứu điều khoản chính sách bán hàng",
+      "theoryFormula": "FINAL SALE -> ineligible for cash refunds",
+      "vocabItems": [
+        {
+          "word": "ineligible",
+          "phonetic": "/ɪnˈel.ɪ.dʒə.bəl/",
+          "meaning": "không đủ điều kiện",
+          "type": "adj"
+        },
+        {
+          "word": "workflow",
+          "phonetic": "/ˈwɜːrk.floʊ/",
+          "meaning": "quy trình làm việc",
+          "type": "noun"
+        }
+      ]
+    },
+    "195": {
+      "answer": "D",
+      "explanationVi": "Tài liệu 3 nêu bàn phím hoạt động bình thường nhưng bố cục nhỏ gọn không phù hợp thói quen gõ của anh (\"its compact layout does not suit my typing workflow\"). Chọn (D).",
+      "translationVi": "Tại sao anh Morales muốn trả lại chiếc bàn phím?",
+      "distractorAnalysisVi": "Loại (A) vì anh xác nhận bàn phím chạy bình thường (\"works fine\"); loại (B) và (C) không hề được nhắc tới.",
+      "evidenceQuote": "It works fine, but its compact layout does not suit my typing workflow, so I want a refund using your prepaid label.",
+      "trapNoteVi": "Cụm \"does not suit my typing workflow\" = \"does not fit his typing habits\".",
+      "theoryTitle": "Part 7 — Đọc hiểu lý do hoàn trả sản phẩm",
+      "theoryFormula": "does not suit my typing workflow = does not fit his typing habits",
+      "vocabItems": [
+        {
+          "word": "compact",
+          "phonetic": "/kəmˈpækt/",
+          "meaning": "nhỏ gọn",
+          "type": "adj"
+        },
+        {
+          "word": "backlight",
+          "phonetic": "/ˈbæk.laɪt/",
+          "meaning": "đèn nền màn hình",
+          "type": "noun"
+        }
+      ]
+    },
+    "196": {
+      "answer": "B",
+      "explanationVi": "Tài liệu 1 nêu rõ Toa 2 là Toa Làm Việc Yên Tĩnh nơi cấm gọi điện thoại (\"Quiet Work Car (Car 2) where phone calls are prohibited\"). Chọn (B).",
+      "translationVi": "Theo Tài liệu 1, quy định nào áp dụng bên trong Toa số 2?",
+      "distractorAnalysisVi": "Loại (A) vì mỗi ghế đều có ổ cắm điện; loại (C) vì cô Lin đi Business Class vẫn ngồi Toa 2; loại (D) vì không có lệnh cấm đồ uống nóng.",
+      "evidenceQuote": "Every train provides free Wi-Fi, seat power outlets, and a Quiet Work Car (Car 2) where phone calls are prohibited.",
+      "trapNoteVi": "Từ \"prohibited\" đồng nghĩa trực tiếp với \"may not\" (không được phép).",
+      "theoryTitle": "Part 7 — Paraphrase quy định cấm (Prohibited = May not)",
+      "theoryFormula": "phone calls are prohibited = may not make phone calls",
+      "vocabItems": [
+        {
+          "word": "prohibit",
+          "phonetic": "/proʊˈhɪb.ɪt/",
+          "meaning": "nghiêm cấm",
+          "type": "verb"
+        },
+        {
+          "word": "nonstop",
+          "phonetic": "/ˌnɑːnˈstɑːp/",
+          "meaning": "chạy thẳng không dừng dọc đường",
+          "type": "adj"
+        }
+      ]
+    },
+    "197": {
+      "answer": "A",
+      "explanationVi": "Tài liệu 3 cho biết cô Lin đi chuyến chạy thẳng đến Seattle lúc 8:45 sáng (\"nonstop train arriving in Seattle at 8:45 A.M.\"). Tra bảng Tài liệu 2, chuyến chạy thẳng đến Seattle lúc 8:45 sáng là #SL-102 (xuất phát 6:30 sáng). Chọn (A).",
+      "translationVi": "Cô Lin đã đi chuyến tàu nào tới Seattle vào ngày 13 tháng 4?",
+      "distractorAnalysisVi": "Loại (B) #SL-104 vì dừng ở Tacoma và tới 9:45 sáng; loại (C) #SL-106 vì tới 10:45 sáng; loại (D) vì cô đi tàu sáng.",
+      "evidenceQuote": "#SL-102 | 6:30 A.M. | Nonstop | 8:45 A.M.",
+      "trapNoteVi": "Ghép giờ đến \"8:45 A.M.\" (Doc 3) với bảng lịch tàu (Doc 2) -> #SL-102.",
+      "theoryTitle": "Part 7 Ba — Đối chiếu giờ đến để tìm mã chuyến tàu",
+      "theoryFormula": "Arrives Seattle 8:45 A.M. nonstop (Doc 3) -> #SL-102 (Doc 2)",
+      "vocabItems": [
+        {
+          "word": "departure lounge",
+          "phonetic": "/dɪˈpɑːr.tʃər laʊndʒ/",
+          "meaning": "phòng chờ khởi hành",
+          "type": "phrase"
+        },
+        {
+          "word": "spotless",
+          "phonetic": "/ˈspɑːt.ləs/",
+          "meaning": "sạch bóng, không tì vết",
+          "type": "adj"
+        }
+      ]
+    },
+    "198": {
+      "answer": "C",
+      "explanationVi": "Bước 1: Giá vé một chiều hạng Business tuyến Portland–Seattle là 75 đô-la (Tài liệu 2), nên vé khứ hồi nguyên giá = 75 × 2 = 150 đô-la. Bước 2: Cô đặt vé ngày 10/4 (trước hạn 30/4) cho hạng Business khứ hồi nên được giảm 20% dịp khai trương (Tài liệu 1): 150 × 80% = 120 đô-la. Chọn (C).",
+      "translationVi": "Cô Lin đã trả bao nhiêu cho chiếc vé khứ hồi hạng Thương gia của mình?",
+      "distractorAnalysisVi": "Loại (A) 150 đô-la do quên giảm giá 20%; loại (B) 90 đô-la là giá khứ hồi hạng Economy (45 × 2); loại (D) 75 đô-la chỉ là giá một chiều.",
+      "evidenceQuote": "Passengers booking round-trip Business Class tickets on or before April 30 receive a 20% launch discount (Economy excluded).",
+      "trapNoteVi": "Kiểm tra đủ 3 điều kiện ưu đãi: Khứ hồi + Business Class + Đặt ngày 10/4 (<= 30/4) -> $75 × 2 × 0.80 = $120.",
+      "theoryTitle": "Part 7 Ba — Toán giá vé khứ hồi kèm ưu đãi ra mắt",
+      "theoryFormula": "($75 × 2) × 0.80 = $120",
+      "vocabItems": [
+        {
+          "word": "round-trip",
+          "phonetic": "/ˌraʊndˈtrɪp/",
+          "meaning": "khứ hồi (hai chiều)",
+          "type": "adj"
+        },
+        {
+          "word": "launch discount",
+          "phonetic": "/lɔːntʃ ˈdɪs.kaʊnt/",
+          "meaning": "ưu đãi giảm giá khai trương",
+          "type": "phrase"
+        }
+      ]
+    },
+    "199": {
+      "answer": "D",
+      "explanationVi": "Tra Tài liệu 2: Train #SL-102 chạy từ 6:30 đến 8:45 sáng (2 giờ 15 phút). Train #SL-104 chạy từ 7:15 đến 9:45 sáng vì dừng ở Tacoma (2 giờ 30 phút). Chênh lệch thời gian chạy tàu: 2 giờ 30 phút − 2 giờ 15 phút = 15 phút lâu hơn. Chọn (D).",
+      "translationVi": "Chuyến tàu #SL-104 mất nhiều thời gian đến Seattle hơn chuyến #SL-102 bao lâu?",
+      "distractorAnalysisVi": "Loại (A) 45 phút vì đó là khoảng cách giờ khởi hành (7:15 − 6:30); loại (B) 30 phút và (C) 60 phút (9:45 − 8:45) do trừ nhầm giờ đến thay vì thời lượng chuyến đi.",
+      "evidenceQuote": "#SL-104 | 7:15 A.M. | Tacoma (8:25 A.M.) | 9:45 A.M.",
+      "trapNoteVi": "Tránh bẫy (C) 60 phút: phải tính thời lượng từng chuyến (2h30 − 2h15 = 15 phút).",
+      "theoryTitle": "Part 7 — So sánh thời lượng hành trình trên lịch tàu",
+      "theoryFormula": "2h30m (#SL-104) - 2h15m (#SL-102) = 15 minutes longer",
+      "vocabItems": [
+        {
+          "word": "one-way",
+          "phonetic": "/ˌwʌnˈweɪ/",
+          "meaning": "một chiều",
+          "type": "adj"
+        },
+        {
+          "word": "halfway",
+          "phonetic": "/ˌhæfˈweɪ/",
+          "meaning": "nửa chặng đường",
+          "type": "adv"
+        }
+      ]
+    },
+    "200": {
+      "answer": "B",
+      "explanationVi": "Ở đoạn hai của email, cô Lin phản ánh ổ cắm điện ở Ghế 14B Toa 2 bị lỏng làm tuột sạc máy tính (\"the power outlet at Seat 14B in Car 2 was loose, disconnecting my laptop charger\"). Chọn (B).",
+      "translationVi": "Cô Lin báo cáo sự cố bảo trì nào?",
+      "distractorAnalysisVi": "Loại (A) vì Wi-Fi ổn định giúp cô làm xong slide; loại (C) vì Toa 2 rất yên tĩnh; loại (D) vì xe đẩy trên tàu hết cà phê chứ không phải máy pha hỏng ở phòng chờ Portland.",
+      "evidenceQuote": "Two minor suggestions: the café cart ran out of hot coffee halfway through the ride, and the power outlet at Seat 14B in Car 2 was loose, disconnecting my laptop charger.",
+      "trapNoteVi": "Phân biệt giữa vấn đề dịch vụ (hết cà phê trên tàu) với sự cố bảo trì thiết bị (ổ cắm điện bị lỏng ở Ghế 14B).",
+      "theoryTitle": "Part 7 — Đọc hiểu góp ý bảo trì thiết bị",
+      "theoryFormula": "loose power outlet at Seat 14B -> maintenance issue",
+      "vocabItems": [
+        {
+          "word": "power outlet",
+          "phonetic": "/ˈpaʊ.ər ˈaʊt.let/",
+          "meaning": "ổ cắm điện",
+          "type": "phrase"
+        },
+        {
+          "word": "disconnect",
+          "phonetic": "/ˌdɪs.kəˈnekt/",
+          "meaning": "ngắt kết nối, tuột phích cắm",
+          "type": "verb"
+        }
+      ]
+    }
+  }
+}

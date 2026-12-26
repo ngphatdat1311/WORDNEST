@@ -9,6 +9,23 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.2.0] - 2026-12-27
+
+Phiên bản **WordNest v3.2.0 (300-User UX Upgrade & 10 Exclusive TOEIC Sets Edition)** — tổng hợp trọn bộ **6 Đợt Nâng Cấp Trải Nghiệm & Sư Phạm (`UX-101` → `UX-604`, 28/28 hạng mục)** từ Chiến dịch Thực nghiệm 300 Người Dùng & **nhân đôi kho Đề Thực Chiến TOEIC lên 10 bộ (2.000 câu)** đã qua Hội Đồng Thầy Cô Khảo Thí thẩm định mù độc lập:
+
+- **Kho Đề Thực Chiến Độc Quyền 10 Bộ = 2.000 Câu (OTA `v2026.12.27-3`):**
+  - Bổ sung 5 bộ đề 100% nguyên bản kiểm định 2 phiên độc lập (`Xưởng Ra Đề` ↔ `Hội Đồng Thầy Cô Khảo Thí`): **`450–550 · Bộ 2`**, **`600–700 · Bộ 3`**, **`600–700 · Bộ 4`**, **`750–850 · Bộ 2`**, và **`850–990 · Bộ 2`** (nâng tổng kho lên 20 đề LC/RC, 60 ảnh Part 1, 10 file MP3 4 giọng US/UK/AU/CA liền mạch kèm 590 đoạn Transcript mốc từng giây).
+  - Nâng cấp toàn bộ **2.000/2.000 lời giải tĩnh** lên chuẩn 4 lớp (dịch ngữ cảnh, lý do & nút **Soi trên đề** đánh dấu dẫn chứng, loại trừ cụ thể 3 đáp án nhiễu, công thức Part 1–7 + nút lưu 1 chạm vào FSRS v5), đồng bộ 100% từ vựng Ôn nhanh Warmup kèm **Mini-Quiz 60 giây Active Recall**.
+  - Mở rộng Ngân hàng **Đi chợ Tự lắp đề** lên **367 câu** (bổ sung 36 câu Mini-Part 7 + 50 câu Mini-Listening phát MP3 giọng người thật US/UK/AU/CA, xáo trộn đáp án A/B/C/D cân bằng).
+- **Trải Nghiệm Học Tập, Gia Sư Cô My & Mobile-First (`UX-101` → `UX-405`):**
+  - Tách bạch rõ gói `Tự Học 12 tháng` & `Gia Sư Pro 3 tháng` cùng VietQR mở app ngân hàng 1 chạm; Paywall Free mở modal nâng cấp ngay tại chỗ không rời phòng thi.
+  - Ngăn kéo **Script Listening song ngữ** hỗ trợ vòng lặp A–B & tự dừng cuối câu; **Nghe chép Video & Shadowing** bổ sung từ điển chạm-tra-lưu, chấm phát âm theo từng từ, bộ lọc tiếng Việt/khử ồn VNI IME.
+  - **Cô My 1-1** hỗ trợ hỏi nối tiếp ngay trong lúc xem lại đề, nghe thử giọng miễn quota, áp dụng tốc độ đọc trực tiếp cho giọng Gemini Aoede, kèm **BYOK Gemini Wizard** rút gọn 60 giây.
+  - Cải thiện toàn diện trải nghiệm một tay trên điện thoại (`390px`), lưu nháp phòng thi bền vững, bảng phân tích 7 Part TOEIC, thẻ chứng nhận điểm HD có QR giới thiệu & Dark Mode chuẩn tương phản.
+- **Hệ Sinh Thái Giáo Viên, CLB & Mở Rộng Sóng 2 (`UX-601` → `UX-604`):**
+  - Ra mắt **Cổng Giáo Viên & Chủ nhiệm CLB (`/giao-vien`)** với mã tham gia lớp 6 ký tự, nhập danh sách CSV không cần OTP, giao bài tập tuần chống chuyển tab, theo dõi cảnh báo rớt streak & luân chuyển suất học (Seat Reallocation).
+  - Bổ sung **4 bậc gói B2B/CLB linh hoạt**, Cổng Affiliate 20–30%, kênh hỗ trợ Zalo OA, tóm tắt 3 dòng dễ hiểu trên cả 3 trang pháp lý, Daily Seed + chế độ trình chiếu toàn màn hình cho Vocab Arcade và **Phòng luyện TOEIC Speaking & Writing** (11 đề Speaking + 8 đề Writing thang 0–200).
+
 ## [3.1.0] - 2026-12-26
 
 Phiên bản **WordNest v3.1.0 (Production Hardened Edition)** — hoàn tất trọn vẹn chiến dịch **10 đợt Kiểm toán Độc lập (`133` phát hiện: `26 P0`, `60 P1`, `37 P2`, `10 P3`) + 30 đợt Sửa lỗi & Tối ưu tuần tự** (`0 P0`, `0 P1` tồn đọng):
