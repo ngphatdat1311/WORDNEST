@@ -8,6 +8,7 @@ import type {
   TeacherSettings,
   TeachingAction,
 } from '../types/exam.ts';
+import { resolveToeicPartId, TOEIC_PART_MAP } from './toeic-analytics.ts';
 
 export interface TeacherPersonaMeta {
   id: TeacherPersonaId;
@@ -1072,6 +1073,26 @@ export function gradeExamAttempt(params: {
       skillBreakdown[tag].total += 1;
       if (ok) skillBreakdown[tag].correct += 1;
     }
+
+    // Record exact TOEIC Part 1..7 accuracy for 7-Part weakness analytics (Đợt 18)
+    if (exam.track === 'toeic_lr') {
+      const partId = resolveToeicPartId({
+        number: q.number,
+        partLabel: q.partLabel,
+        skillTags: q.skillTags,
+        examId: exam.id,
+      });
+      if (partId) {
+        const partTag = TOEIC_PART_MAP[partId].skillTag;
+        if (!q.skillTags.includes(partTag)) {
+          if (!skillBreakdown[partTag]) {
+            skillBreakdown[partTag] = { correct: 0, total: 0 };
+          }
+          skillBreakdown[partTag].total += 1;
+          if (ok) skillBreakdown[partTag].correct += 1;
+        }
+      }
+    }
   }
 
   const answeredCount = Object.values(answers).filter((v) => v.trim()).length;
@@ -1792,6 +1813,10 @@ export const SKILL_TAG_LABELS_VI: Record<string, string> = {
   contrast_clause: 'Mệnh đề nhượng bộ',
   word_limit: 'Giới hạn số từ',
   collocation: 'Cụm từ cố định (Collocation)',
+  toeic_part1: 'TOEIC Part 1 — Mô tả tranh',
+  toeic_part2: 'TOEIC Part 2 — Hỏi – Đáp',
+  toeic_part3: 'TOEIC Part 3 — Hội thoại ngắn',
+  toeic_part4: 'TOEIC Part 4 — Bài nói ngắn',
   toeic_part5: 'TOEIC Part 5 — Ngữ pháp câu',
   toeic_part6: 'TOEIC Part 6 — Điền đoạn văn',
   toeic_part7: 'TOEIC Part 7 — Đọc hiểu đôi',

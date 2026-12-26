@@ -1,0 +1,446 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Download, Share2, Sparkles, X } from 'lucide-react';
+import { useDialogA11y } from '@/lib/use-focus-trap';
+
+export interface ShareableCertificateData {
+  headline: string;
+  scoreBig: string;
+  scoreUnit?: string;
+  subtitle: string;
+  badgeText: string;
+  metrics: Array<{ label: string; value: string }>;
+  footerNote?: string;
+  defaultLearnerName?: string;
+}
+
+interface ShareableResultCardModalProps {
+  open: boolean;
+  data: ShareableCertificateData | null;
+  onClose: () => void;
+  onToast?: (msg: string, tone?: 'default' | 'success' | 'error') => void;
+}
+
+type CardAspect = 'square' | 'story';
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function renderCertificateCanvas(
+  canvas: HTMLCanvasElement,
+  data: ShareableCertificateData,
+  learnerName: string,
+  aspect: CardAspect
+) {
+  const W = 1080;
+  const H = aspect === 'story' ? 1920 : 1080;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // 1. Warm Editorial Ivory Gradient Background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#FBF7EE');
+  bg.addColorStop(0.55, '#F3EBD9');
+  bg.addColorStop(1, '#E9DEC7');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle decorative warm radial glow
+  const glow = ctx.createRadialGradient(W * 0.5, H * 0.36, 40, W * 0.5, H * 0.36, W * 0.65);
+  glow.addColorStop(0, 'rgba(166, 123, 67, 0.14)');
+  glow.addColorStop(1, 'rgba(166, 123, 67, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Luxury Double Border Frame
+  const pad = 54;
+  ctx.strokeStyle = 'rgba(139, 111, 71, 0.65)';
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 28);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(23, 75, 70, 0.28)';
+  ctx.lineWidth = 1.5;
+  drawRoundedRect(ctx, pad + 14, pad + 14, W - (pad + 14) * 2, H - (pad + 14) * 2, 20);
+  ctx.stroke();
+
+  const isStory = aspect === 'story';
+  const topY = isStory ? 180 : 122;
+
+  // 3. Top Brand Row
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#174B46';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', W / 2, topY);
+
+  // Badge pill
+  const pillText = data.badgeText.toUpperCase();
+  ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+  const pillW = Math.min(W - 220, ctx.measureText(pillText).width + 64);
+  const pillY = topY + (isStory ? 56 : 36);
+  ctx.fillStyle = '#174B46';
+  drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#FBF7EE';
+  ctx.fillText(pillText, W / 2, pillY + 32);
+
+  // 4. Learner Name & Headline
+  const nameY = pillY + (isStory ? 165 : 108);
+  ctx.fillStyle = '#7A5B36';
+  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText('CHỨNG NHẬN THÀNH TÍCH HỌC TẬP', W / 2, nameY);
+
+  const cleanName = learnerName.trim() || 'Học viên WordNest';
+  ctx.fillStyle = '#1C2422';
+  ctx.font = '700 54px Georgia, "Times New Roman", serif';
+  ctx.fillText(cleanName, W / 2, nameY + 70);
+
+  // Ornamental gold divider
+  const divY = nameY + 104;
+  ctx.strokeStyle = 'rgba(166, 123, 67, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 140, divY);
+  ctx.lineTo(W / 2 + 140, divY);
+  ctx.stroke();
+
+  // 5. Big Score Showcase Card
+  const cardW = W - 210;
+  const cardH = isStory ? 440 : 280;
+  const cardX = (W - cardW) / 2;
+  const cardY = divY + (isStory ? 80 : 38);
+
+  const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+  cardGrad.addColorStop(0, '#174B46');
+  cardGrad.addColorStop(1, '#113834');
+  ctx.fillStyle = cardGrad;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(218, 179, 114, 0.55)';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#DFC38E';
+  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText(data.headline, W / 2, cardY + (isStory ? 90 : 62));
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 ${isStory ? 132 : 104}px Georgia, "Times New Roman", serif`;
+  ctx.fillText(data.scoreBig, W / 2, cardY + (isStory ? 245 : 178));
+
+  if (data.scoreUnit) {
+    ctx.fillStyle = '#D5E7E4';
+    ctx.font = '600 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.scoreUnit, W / 2, cardY + (isStory ? 305 : 220));
+  }
+
+  // Subtitle wrapped inside card
+  ctx.fillStyle = 'rgba(251, 247, 238, 0.88)';
+  ctx.font = '500 23px system-ui, -apple-system, sans-serif';
+  const subLines = wrapText(ctx, data.subtitle, cardW - 96).slice(0, 2);
+  subLines.forEach((line, i) => {
+    ctx.fillText(line, W / 2, cardY + (isStory ? 365 : 254) + i * 32);
+  });
+
+  // 6. Metrics Strip (3 warm ivory tiles)
+  const metrics = data.metrics.slice(0, 3);
+  const gap = 24;
+  const tileW = (cardW - gap * (metrics.length - 1)) / Math.max(1, metrics.length);
+  const tileH = isStory ? 164 : 124;
+  const tileY = cardY + cardH + (isStory ? 72 : 34);
+
+  metrics.forEach((m, i) => {
+    const tx = cardX + i * (tileW + gap);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+    drawRoundedRect(ctx, tx, tileY, tileW, tileH, 20);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(139, 111, 71, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#174B46';
+    ctx.font = `700 ${isStory ? 44 : 34}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(m.value, tx + tileW / 2, tileY + (isStory ? 84 : 62));
+
+    ctx.fillStyle = '#5D5348';
+    ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(m.label, tx + tileW / 2, tileY + (isStory ? 128 : 96));
+  });
+
+  // 7. Motivational quote on Story layout
+  if (isStory) {
+    const quoteY = tileY + tileH + 115;
+    ctx.fillStyle = '#4B4136';
+    ctx.font = 'italic 30px Georgia, "Times New Roman", serif';
+    ctx.fillText('“Mỗi ngày tiến bộ một bước, mục tiêu TOEIC sẽ trong tầm tay.”', W / 2, quoteY);
+  }
+
+  // 8. Footer with Date & Domain
+  const footerY = H - (isStory ? 135 : 98);
+  ctx.strokeStyle = 'rgba(139, 111, 71, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cardX, footerY - 46);
+  ctx.lineTo(cardX + cardW, footerY - 46);
+  ctx.stroke();
+
+  const todayStr = new Date().toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#5D5348';
+  ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText(data.footerNote || `Ghi nhận ngày ${todayStr}`, cardX, footerY);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#174B46';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
+}
+
+export function ShareableResultCardModal({
+  open,
+  data,
+  onClose,
+  onToast,
+}: ShareableResultCardModalProps) {
+  const [aspect, setAspect] = useState<CardAspect>('square');
+  const [customName, setCustomName] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.localStorage.getItem('wn_share_card_name') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [copiedCaption, setCopiedCaption] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(open, dialogRef);
+
+  const effectiveName = customName || data?.defaultLearnerName || 'Học viên WordNest';
+
+  useEffect(() => {
+    if (!open || !data || !canvasRef.current) return;
+    renderCertificateCanvas(canvasRef.current, data, effectiveName, aspect);
+  }, [open, data, effectiveName, aspect]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open || !data) return null;
+
+  const handleDownloadPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wordnest-thanh-tich-${aspect}-${Date.now().toString(36)}.png`;
+    a.click();
+    onToast?.('Đã tải ảnh Thẻ Thành Tích sắc nét về máy!', 'success');
+  };
+
+  const handleCopyCaption = async () => {
+    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.vn`;
+    try {
+      await navigator.clipboard.writeText(caption);
+      setCopiedCaption(true);
+      onToast?.('Đã sao chép lời khoe thành tích!', 'success');
+      window.setTimeout(() => setCopiedCaption(false), 2000);
+    } catch {
+      onToast?.('Không sao chép được tự động, bạn có thể tải ảnh trực tiếp nhé.', 'default');
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/55 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thẻ Chứng Nhận Thành Tích WordNest"
+        data-testid="shareable-result-card-modal"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border shadow-2xl p-4 sm:p-6 space-y-4"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="font-serif-display text-lg sm:text-xl font-semibold flex items-center gap-2">
+              <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Thẻ Chứng Nhận Thành Tích
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text3)' }}>
+              Tải ảnh chuẩn HD không vỡ chữ để lưu kỷ niệm hoặc chia sẻ lên Facebook, Zalo, TikTok.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại"
+            className="w-8 h-8 rounded-xl border inline-flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Controls: Name + Format Switcher */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="space-y-1 block">
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+              Tên hiển thị trên thẻ
+            </span>
+            <input
+              type="text"
+              data-testid="share-card-name-input"
+              value={customName}
+              onChange={(e) => {
+                const next = e.target.value;
+                setCustomName(next);
+                try {
+                  window.localStorage.setItem('wn_share_card_name', next);
+                } catch {
+                  // ignore
+                }
+              }}
+              placeholder={data.defaultLearnerName || 'Nhập tên của bạn...'}
+              maxLength={32}
+              className="w-full h-9 px-3 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </label>
+
+          <div className="space-y-1">
+            <span className="text-[11px] font-semibold block" style={{ color: 'var(--text2)' }}>
+              Chọn khung ảnh xuất
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="share-aspect-square"
+                onClick={() => setAspect('square')}
+                className="h-9 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: aspect === 'square' ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: aspect === 'square' ? 'var(--accent)' : 'var(--border)',
+                  color: aspect === 'square' ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                Vuông 1:1 (Facebook)
+              </button>
+              <button
+                type="button"
+                data-testid="share-aspect-story"
+                onClick={() => setAspect('story')}
+                className="h-9 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: aspect === 'story' ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: aspect === 'story' ? 'var(--accent)' : 'var(--border)',
+                  color: aspect === 'story' ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                Dọc 9:16 (Story/TikTok)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Rendered Certificate Preview */}
+        <div
+          className="rounded-2xl border p-3 sm:p-4 flex justify-center items-center"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <canvas
+            ref={canvasRef}
+            data-testid="share-card-canvas"
+            className={`rounded-xl shadow-md border ${
+              aspect === 'story' ? 'max-h-[420px] w-auto' : 'max-w-[380px] w-full h-auto'
+            }`}
+            style={{ borderColor: 'var(--border)' }}
+          />
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            data-testid="btn-copy-share-caption"
+            onClick={() => void handleCopyCaption()}
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+          >
+            {copiedCaption ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedCaption ? 'Đã sao chép lời khoe' : 'Sao chép lời khoe'}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-download-share-png"
+            onClick={handleDownloadPng}
+            className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            Tải ảnh PNG ({aspect === 'story' ? 'Story 9:16' : 'Vuông 1:1'})
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export { Share2 };

@@ -6,6 +6,27 @@
 
 ---
 
+## Đợt 18 / 30 (Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Báo Cáo Điểm Yếu 7 Part TOEIC · Dự Báo Điểm 990 · Thẻ Chứng Nhận Khoe Kết Quả (Vuông 1:1 & Story 9:16)
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Xây dựng bộ máy phân tích TOEIC 7 Part & Dự báo điểm 990 ([`src/lib/toeic-analytics.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/toeic-analytics.ts)):**
+    - Nâng cấp [`gradeExamAttempt()`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/exam-catalog.ts) tự động chấm & lưu tỷ lệ đúng chi tiết từng phần **`toeic_part1` → `toeic_part7`** cho mọi bài thi TOEIC (từ đề 200 câu tới bài Đi chợ / Ôn lỗi sai), kèm nhãn tiếng Việt rõ ràng trong `SKILL_TAG_LABELS_VI`.
+    - Hỗ trợ tương thích ngược cho cả lịch sử bài thi cũ (tự ánh xạ theo dải số câu hỏi 1–200 trên Sổ lỗi sai), tự động tìm ra **Part yếu nhất** cần ưu tiên kéo điểm và tính **Điểm TOEIC dự báo (/990 = Nghe /495 + Đọc /495)** so với mục tiêu lộ trình (`450 / 550 / 750 / 900`).
+  - [x] **Nâng cấp màn hình Tiến độ ([`src/components/ProgressView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ProgressView.tsx)):**
+    - **Thẻ 1 — Dự báo điểm TOEIC & Biểu đồ tiến bộ:** hiển thị điểm ước tính `~XXX / 990` (tách Nghe & Đọc), khoảng cách tới mục tiêu lộ trình, thanh độ sẵn sàng, biểu đồ đường SVG trực quan có đường gạch ngang mốc mục tiêu, và nút 1 chạm **`Tạo Thẻ Khoe Thành Tích`**.
+    - **Thẻ 2 — Phân tích điểm yếu 7 Part TOEIC:** 7 thanh tiến độ màu trực quan (`Xanh lá >=80%`, `Vàng 60–79%`, `Đỏ <60%`, `Chưa luyện`), gắn nhãn **`Cần kéo điểm`** nổi bật ở Part yếu nhất kèm khung mẹo làm bài & nút **`Luyện ngay Part này →`** nhảy thẳng sang phòng Luyện đề tương ứng.
+  - [x] **Xây dựng Thẻ Chứng Nhận Thành Tích xuất ảnh HD ([`src/components/ShareableResultCardModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ShareableResultCardModal.tsx)):**
+    - Vẽ trực tiếp bằng Canvas 2D sắc nét chuẩn HD theo bảng màu kem–gỗ–xanh ngọc sang trọng của WordNest, hỗ trợ đổi tên hiển thị (tự nhớ vào máy), chuyển nhanh 2 khung ảnh **Vuông 1:1 (`1080×1080`, Facebook/Zalo)** và **Dọc 9:16 (`1080×1920`, Story/TikTok)**, tải ảnh PNG 1 chạm & sao chép sẵn lời khoe.
+    - Gắn nút mở trực tiếp ở cả trang **Tiến độ** (`Tạo Thẻ Khoe Thành Tích`) lẫn thanh kết quả ngay sau khi nộp bài trong [`ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx) (`Tải Thẻ Thành Tích`).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/toeic-analytics.ts`, `src/lib/exam-catalog.ts`, `src/components/ShareableResultCardModal.tsx`, `src/components/ProgressView.tsx`, `src/components/exam/ExamStudio.tsx`, `tests/phase18-toeic-analytics-and-share-card.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **229/229 PASS** (3 test mới kiểm chứng ánh xạ 7 Part TOEIC, tự lưu `toeic_part1..7` khi chấm bài, xác định Part yếu nhất, dự báo 990 & chuỗi tiến bộ theo thời gian).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): mở trang Tiến độ thấy đủ biểu đồ dự báo 990 + phân tích 7 Part TOEIC + nút `Luyện ngay Part này` điều hướng chuẩn sang Luyện đề; mở hộp thoại Thẻ Chứng Nhận xuất chuẩn cả 2 khổ Canvas `1080×1080` và `1080×1920` (ảnh nét, không cắt chữ); soi 4 ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 19 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 18 rồi chuyển sang **Đợt 19**: Tối ưu tốc độ phản hồi (TTFT) cho **Gia sư Cô My**, củng cố cơ chế tự chuyển mượt giọng **Aoede → Hoài My/Ava** dưới 1 giây không báo lỗi đỏ, và bổ sung **Gợi ý câu hỏi nhanh đúng ngữ cảnh từng Part TOEIC** (Part 1–7)!
+
+---
+
 ## Đợt 17 / 30 (Hoàn Tất Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Ngân Hàng 300 Câu "Đi Chợ Tự Lắp Đề" Chống Trùng Lặp & Chế Độ "Luyện Lại Đúng Câu Hay Sai"
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Mở rộng Ngân hàng "Đi chợ Tự lắp đề" từ 48 → tròn 300 câu TOEIC chất lượng cao (0đ API)** qua 3 gói dữ liệu phân tách sạch sẽ:

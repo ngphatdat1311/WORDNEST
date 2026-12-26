@@ -3,6 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
+  Award,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ExternalLink,
@@ -14,14 +17,21 @@ import {
   KeyRound,
   Loader2,
   RotateCcw,
+  Share2,
   Target,
+  TrendingUp,
   Trophy,
   Volume2,
   Wand2,
 } from 'lucide-react';
+import {
+  ShareableResultCardModal,
+  type ShareableCertificateData,
+} from '@/components/ShareableResultCardModal';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
+import { buildToeicAnalyticsReport, type ToeicPartStat } from '@/lib/toeic-analytics';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { WordType } from '@/types/wordnest';
 
@@ -43,7 +53,9 @@ export function ProgressView() {
   const placementProfile = useWordNestStore((s) => s.placementProfile);
   const quizStats = useWordNestStore((s) => s.quizStats);
   const examHistory = useWordNestStore((s) => s.examHistory);
+  const examMistakes = useWordNestStore((s) => s.examMistakes);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const cloudSync = useWordNestStore((s) => s.cloudSync);
   const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
   const bulkUpdateWords = useWordNestStore((s) => s.bulkUpdateWords);
@@ -51,6 +63,7 @@ export function ProgressView() {
   const showToast = useWordNestStore((s) => s.showToast);
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [geminiDraft, setGeminiDraft] = useState<string | null>(null);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
@@ -121,6 +134,64 @@ export function ProgressView() {
     () => getEffectiveStreakCount(streak, todayKey),
     [streak, todayKey]
   );
+
+  const toeicAnalytics = useMemo(
+    () =>
+      buildToeicAnalyticsReport({
+        examHistory,
+        examMistakes,
+        studyGoalTrack,
+        placementProfile,
+      }),
+    [examHistory, examMistakes, studyGoalTrack, placementProfile]
+  );
+
+  const shareCertificateData = useMemo<ShareableCertificateData>(() => {
+    const scoreBig =
+      toeicAnalytics.predictedTotal > 0 ? `~${toeicAnalytics.predictedTotal}` : 'Đang khởi động';
+    return {
+      badgeText: `Lộ trình ${STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.shortTitle || 'TOEIC'}`,
+      headline: toeicAnalytics.hasExamData
+        ? 'ĐIỂM TOEIC ƯỚC TÍNH HIỆN TẠI'
+        : 'HÀNH TRÌNH CHINH PHỤC TOEIC',
+      scoreBig,
+      scoreUnit:
+        toeicAnalytics.predictedTotal > 0
+          ? `/ 990 · Nghe ~${toeicAnalytics.predictedListening} · Đọc ~${toeicAnalytics.predictedReading}`
+          : `Mục tiêu: ${toeicAnalytics.targetScore}+ TOEIC`,
+      subtitle:
+        toeicAnalytics.gapToTarget === 0 && toeicAnalytics.predictedTotal > 0
+          ? `Đã chạm vững mục tiêu ${toeicAnalytics.targetScore}+ TOEIC!`
+          : `Đạt ${toeicAnalytics.readinessPct}% tiến độ hướng tới mốc ${toeicAnalytics.targetScore}+ TOEIC`,
+      metrics: [
+        { label: 'Đề đã luyện', value: String(examHistory.length) },
+        { label: 'Từ nhớ vững', value: String(masteredCount) },
+        { label: 'Chuỗi ngày học', value: `${effectiveStreakCount} ngày` },
+      ],
+      defaultLearnerName: 'Học viên WordNest',
+    };
+  }, [
+    toeicAnalytics,
+    studyGoalTrack,
+    examHistory.length,
+    masteredCount,
+    effectiveStreakCount,
+  ]);
+
+  const handlePracticePart = (part: ToeicPartStat) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('wn_exam_initial_shelf', part.meta.practiceTarget);
+      } catch {
+        // ignore
+      }
+    }
+    setActiveTab('exam');
+    showToast(
+      `Đã mở khu luyện ${part.meta.shortLabel} (${part.meta.labelVi}) — chọn đề để bắt đầu nhé!`,
+      'default'
+    );
+  };
 
   const heatmapDays = useMemo(() => {
     const frozenSet = new Set(streak.frozenDates || []);
@@ -287,6 +358,362 @@ export function ProgressView() {
             Bảo vệ chuỗi: {streak.freezes ?? 1} ngày
           </div>
         </div>
+      </div>
+
+      {/* ═══ ĐỢT 18: TOEIC 990 SCORE FORECAST + 7-PART WEAKNESS BREAKDOWN ═══ */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Card 1: Score Forecast & Trend Chart */}
+        <section
+          data-testid="toeic-score-forecast-card"
+          className="bg-warm-card rounded-2xl p-5 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2 flex-wrap">
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-semibold inline-flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  Dự báo điểm TOEIC &amp; Tiến bộ
+                </h2>
+                <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
+                  Ước tính từ các lần luyện đề gần nhất so với mục tiêu {toeicAnalytics.targetScore}+
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="btn-open-share-card"
+                onClick={() => setShowShareModal(true)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                Tạo Thẻ Khoe Thành Tích
+              </button>
+            </div>
+
+            <div className="flex items-end justify-between gap-3 flex-wrap pt-1">
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-1.5">
+                  <span
+                    data-testid="predicted-toeic-total"
+                    className="font-serif-display text-3xl sm:text-4xl font-bold tabular-nums"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {toeicAnalytics.predictedTotal > 0 ? `~${toeicAnalytics.predictedTotal}` : '--'}
+                  </span>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--text3)' }}>
+                    / 990 điểm
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--text2)' }}>
+                  <span>
+                    Nghe: <strong>{toeicAnalytics.predictedListening > 0 ? `~${toeicAnalytics.predictedListening}/495` : '--'}</strong>
+                  </span>
+                  <span>·</span>
+                  <span>
+                    Đọc: <strong>{toeicAnalytics.predictedReading > 0 ? `~${toeicAnalytics.predictedReading}/495` : '--'}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right space-y-0.5">
+                <span
+                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      toeicAnalytics.gapToTarget === 0 && toeicAnalytics.predictedTotal > 0
+                        ? 'rgba(22, 163, 74, 0.12)'
+                        : 'var(--bg2)',
+                    color:
+                      toeicAnalytics.gapToTarget === 0 && toeicAnalytics.predictedTotal > 0
+                        ? '#15803D'
+                        : 'var(--text2)',
+                  }}
+                >
+                  <Award className="w-3 h-3" />
+                  {toeicAnalytics.predictedTotal === 0
+                    ? `Mục tiêu: ${toeicAnalytics.targetScore}+`
+                    : toeicAnalytics.gapToTarget === 0
+                      ? `Đạt mốc ${toeicAnalytics.targetScore}+!`
+                      : `Còn ${toeicAnalytics.gapToTarget} điểm tới ${toeicAnalytics.targetScore}+`}
+                </span>
+                <div className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+                  Độ sẵn sàng: {toeicAnalytics.readinessPct}%
+                </div>
+              </div>
+            </div>
+
+            {/* Readiness Progress Bar */}
+            <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${Math.max(4, toeicAnalytics.readinessPct)}%`,
+                  backgroundColor: toeicAnalytics.readinessPct >= 100 ? 'var(--green)' : 'var(--accent)',
+                }}
+              />
+            </div>
+
+            {/* Responsive SVG Score Trend Chart */}
+            {toeicAnalytics.trendPoints.length > 0 ? (
+              <div
+                className="rounded-xl border p-3"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                {(() => {
+                  const pts = toeicAnalytics.trendPoints;
+                  const W = 420;
+                  const H = 132;
+                  const padL = 34;
+                  const padR = 14;
+                  const padT = 14;
+                  const padB = 24;
+                  const plotW = W - padL - padR;
+                  const plotH = H - padT - padB;
+                  const yFor = (score: number) =>
+                    padT + plotH - (Math.max(0, Math.min(990, score)) / 990) * plotH;
+                  const xFor = (i: number) =>
+                    pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+                  const targetY = yFor(toeicAnalytics.targetScore);
+                  const polyPoints = pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.estimated990).toFixed(1)}`).join(' ');
+                  return (
+                    <svg
+                      viewBox={`0 0 ${W} ${H}`}
+                      className="w-full h-32 overflow-visible"
+                      role="img"
+                      aria-label="Biểu đồ dự báo điểm TOEIC qua các lần thi"
+                    >
+                      {[300, 600, 900].map((tick) => {
+                        const y = yFor(tick);
+                        return (
+                          <g key={tick}>
+                            <line
+                              x1={padL}
+                              x2={W - padR}
+                              y1={y}
+                              y2={y}
+                              stroke="var(--border)"
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={padL - 6}
+                              y={y + 3}
+                              textAnchor="end"
+                              fontSize="9"
+                              fill="var(--text3)"
+                            >
+                              {tick}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Target score dashed line */}
+                      <line
+                        x1={padL}
+                        x2={W - padR}
+                        y1={targetY}
+                        y2={targetY}
+                        stroke="#16A34A"
+                        strokeWidth="1.25"
+                        strokeDasharray="4 4"
+                      />
+                      <text
+                        x={W - padR}
+                        y={Math.max(10, targetY - 4)}
+                        textAnchor="end"
+                        fontSize="9"
+                        fontWeight="600"
+                        fill="#15803D"
+                      >
+                        Mục tiêu {toeicAnalytics.targetScore}
+                      </text>
+
+                      {/* Trend polyline */}
+                      {pts.length > 1 && (
+                        <polyline
+                          fill="none"
+                          stroke="var(--accent)"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={polyPoints}
+                        />
+                      )}
+
+                      {/* Data points */}
+                      {pts.map((p, i) => {
+                        const cx = xFor(i);
+                        const cy = yFor(p.estimated990);
+                        return (
+                          <g key={p.attemptId}>
+                            <circle cx={cx} cy={cy} r="4.2" fill="var(--accent)" stroke="var(--card)" strokeWidth="1.8">
+                              <title>{`${p.dateShort}: ~${p.estimated990}/990 (${p.rawLabel})`}</title>
+                            </circle>
+                            <text
+                              x={cx}
+                              y={H - 6}
+                              textAnchor="middle"
+                              fontSize="9"
+                              fill="var(--text3)"
+                            >
+                              {p.dateShort}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  );
+                })()}
+              </div>
+            ) : (
+              <div
+                className="rounded-xl border px-3.5 py-4 text-center space-y-2"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                  Hoàn thành ít nhất 1 bài luyện đề TOEIC để hệ thống vẽ biểu đồ tiến bộ và dự báo điểm 990 chính xác cho bạn.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('exam')}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Làm bài đầu tiên ngay
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Card 2: 7-Part TOEIC Weakness Breakdown */}
+        <section
+          data-testid="toeic-7part-breakdown-card"
+          className="bg-warm-card rounded-2xl p-5 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-semibold inline-flex items-center gap-1.5">
+                  <BarChart3 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  Phân tích điểm yếu 7 Part TOEIC
+                </h2>
+                <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
+                  Tỷ lệ làm đúng từng phần (Part 1–4 Nghe · Part 5–7 Đọc) để ưu tiên kéo điểm nhanh nhất
+                </p>
+              </div>
+              <span
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+              >
+                {toeicAnalytics.testedPartCount}/7 Part
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {toeicAnalytics.partStats.map((stat) => {
+                const isWeakest =
+                  toeicAnalytics.weakestPart?.meta.id === stat.meta.id && stat.accuracyPct !== null;
+                const barColor =
+                  stat.status === 'strong'
+                    ? '#16A34A'
+                    : stat.status === 'average'
+                      ? '#D97706'
+                      : stat.status === 'weak'
+                        ? '#DC2626'
+                        : 'var(--bg3)';
+                return (
+                  <div key={stat.meta.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-semibold shrink-0" style={{ color: 'var(--text)' }}>
+                          {stat.meta.shortLabel}
+                        </span>
+                        <span className="truncate text-[11.5px]" style={{ color: 'var(--text2)' }}>
+                          {stat.meta.labelVi}
+                        </span>
+                        {isWeakest && (
+                          <span
+                            className="text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"
+                            style={{ backgroundColor: 'rgba(220,38,38,0.1)', color: '#B91C1C' }}
+                          >
+                            Cần kéo điểm
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11.5px] font-semibold tabular-nums shrink-0" style={{ color: 'var(--text2)' }}>
+                        {stat.accuracyPct !== null
+                          ? `${stat.accuracyPct}% (${stat.correct}/${stat.total})`
+                          : 'Chưa luyện'}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${stat.accuracyPct !== null ? Math.max(4, stat.accuracyPct) : 0}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Weakest Part Action Callout */}
+          {toeicAnalytics.weakestPart ? (
+            <div
+              className="rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{
+                backgroundColor: 'rgba(217, 119, 6, 0.08)',
+                borderColor: 'rgba(217, 119, 6, 0.35)',
+              }}
+            >
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-xs font-bold" style={{ color: 'var(--text)' }}>
+                  Ưu tiên cải thiện: {toeicAnalytics.weakestPart.meta.shortLabel} —{' '}
+                  {toeicAnalytics.weakestPart.meta.labelVi} ({toeicAnalytics.weakestPart.accuracyPct}%)
+                </div>
+                <p className="text-[11px] leading-snug" style={{ color: 'var(--text2)' }}>
+                  {toeicAnalytics.weakestPart.meta.tipVi}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="btn-practice-weakest-part"
+                onClick={() => handlePracticePart(toeicAnalytics.weakestPart!)}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span>Luyện ngay Part này</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div
+              className="rounded-xl border px-3.5 py-3 flex items-center justify-between gap-2"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                Làm 1 bài đề TOEIC hoặc 15 câu Đi chợ để mở khóa bản đồ điểm yếu 7 Part.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('exam')}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border shrink-0 cursor-pointer hover:opacity-85"
+                style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)', backgroundColor: 'var(--card)' }}
+              >
+                Vào Luyện đề
+              </button>
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Placement Profile Card */}
@@ -689,6 +1116,13 @@ export function ProgressView() {
           )}
         </div>
       </div>
+
+      <ShareableResultCardModal
+        open={showShareModal}
+        data={shareCertificateData}
+        onClose={() => setShowShareModal(false)}
+        onToast={showToast}
+      />
     </div>
   );
 }

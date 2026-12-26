@@ -24,12 +24,14 @@ import {
   Save,
   Send,
   Settings2,
+  Share2,
   Sparkles,
   Square,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import {
   claimAudioChannel,
@@ -1030,6 +1032,7 @@ export function ExamStudio({
     perQuestionCorrect: Record<string, boolean>;
   } | null>(null);
   const [vocabImported, setVocabImported] = useState(false);
+  const [showShareResultModal, setShowShareResultModal] = useState(false);
 
   // Live AI Teacher state (Cô My 1-1 — Text Chat + Direct On-Paper Marks, zero distracting TTS)
   const persona = TEACHER_PERSONAS.minh;
@@ -3109,25 +3112,65 @@ export function ExamStudio({
             </div>
           </div>
 
-          {exam.vocabHighlights.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              disabled={vocabImported}
-              onClick={handleImportExamVocab}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
-              style={{
-                borderColor: vocabImported ? 'rgba(22,163,74,0.35)' : 'var(--accent)',
-                backgroundColor: vocabImported ? 'rgba(22,163,74,0.1)' : 'var(--accent-soft)',
-                color: vocabImported ? '#15803D' : 'var(--accent)',
-              }}
+              data-testid="btn-studio-share-card"
+              onClick={() => setShowShareResultModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
             >
-              <BookmarkPlus className="w-3.5 h-3.5" />
-              {vocabImported
-                ? `Đã lưu ${exam.vocabHighlights.length} từ vào Sổ từ`
-                : `Lưu ${exam.vocabHighlights.length} từ vào Sổ từ`}
+              <Share2 className="w-3.5 h-3.5" />
+              Tải Thẻ Thành Tích
             </button>
-          )}
+            {exam.vocabHighlights.length > 0 && (
+              <button
+                type="button"
+                disabled={vocabImported}
+                onClick={handleImportExamVocab}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
+                style={{
+                  borderColor: vocabImported ? 'rgba(22,163,74,0.35)' : 'var(--accent)',
+                  backgroundColor: vocabImported ? 'rgba(22,163,74,0.1)' : 'var(--accent-soft)',
+                  color: vocabImported ? '#15803D' : 'var(--accent)',
+                }}
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                {vocabImported
+                  ? `Đã lưu ${exam.vocabHighlights.length} từ vào Sổ từ`
+                  : `Lưu ${exam.vocabHighlights.length} từ vào Sổ từ`}
+              </button>
+            )}
+          </div>
         </div>
+      )}
+
+      {attemptResult && (
+        <ShareableResultCardModal
+          open={showShareResultModal}
+          data={{
+            badgeText: exam.badge || 'WORDNEST TOEIC',
+            headline: 'KẾT QUẢ HOÀN THÀNH BÀI THI',
+            scoreBig: attemptResult.summary.scoreLabel.replace(/^TOEIC\s*(?:Listening|Reading)?\s*/i, ''),
+            scoreUnit: attemptResult.summary.unkeyed
+              ? `Hoàn thành ${attemptResult.summary.answeredCount}/${attemptResult.summary.totalCount} câu`
+              : `Đúng ${attemptResult.summary.correctCount}/${attemptResult.summary.totalCount} câu (${Math.round(
+                  (attemptResult.summary.correctCount / Math.max(1, attemptResult.summary.totalCount)) * 100
+                )}%)`,
+            subtitle: exam.title,
+            metrics: [
+              {
+                label: 'Câu làm đúng',
+                value: `${attemptResult.summary.correctCount}/${attemptResult.summary.totalCount}`,
+              },
+              { label: 'Thời gian', value: formatClock(attemptResult.summary.durationSec) },
+              { label: 'Chế độ', value: attemptResult.summary.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My' },
+            ],
+            defaultLearnerName: 'Học viên WordNest',
+          }}
+          onClose={() => setShowShareResultModal(false)}
+          onToast={showToast}
+        />
       )}
 
       {/* Mobile Pane Toggle */}
