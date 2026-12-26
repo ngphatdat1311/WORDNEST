@@ -6,6 +6,7 @@ import {
 } from '@/lib/dictation-engine';
 import type { VietsubEntry } from '@/lib/vietsub-cache';
 import type { DictationLesson, DictationMode, TranscriptSegment } from '@/types/wordnest';
+import type { YouTubePlayerErrorInfo } from './useYouTubeDictationPlayer';
 
 export type DictationToken = ReturnType<typeof tokenizeSentence>[number];
 export type PerWordEvalResult = ReturnType<typeof evaluatePerWordDictation>;
@@ -116,9 +117,12 @@ export interface DictationHeaderBarProps {
   completedNow: boolean;
   revealed: boolean;
   geminiApiKey?: string;
+  playerError?: YouTubePlayerErrorInfo | null;
   playerHostRef: RefObject<HTMLDivElement | null>;
   audioRef: RefObject<HTMLAudioElement | null>;
   onBack: () => void;
+  onRetryLoadPlayer?: () => void;
+  onSpeakCurrentSegmentTts?: () => void;
   onToggleMaskVideoSubtitles: () => void;
   onRefreshFullTranscript: () => void;
   onTriggerAiTranscribe: () => void;
@@ -177,8 +181,20 @@ export interface DictationTypingAreaProps {
   onChangeMode: (mode: DictationMode) => void;
   onToggleImeGuard: () => void;
   onSetActiveFullIdx: (updater: number | null | ((cur: number | null) => number | null)) => void;
-  onFullWordChange: (idx: number, rawVal: string, selectionStart?: number | null) => void;
-  onBlankInputChange: (idx: number, rawVal: string, selectionStart?: number | null) => void;
+  onFullWordChange: (
+    idx: number,
+    rawVal: string,
+    selectionStart?: number | null,
+    inputEl?: HTMLInputElement | null,
+    lastKey?: string | null
+  ) => void;
+  onBlankInputChange: (
+    idx: number,
+    rawVal: string,
+    selectionStart?: number | null,
+    inputEl?: HTMLInputElement | null,
+    lastKey?: string | null
+  ) => void;
   onChipTap: (chipId: string, tokenNormalized: string) => void;
   onFocusFullSlot: (targetIdx: number, caret?: 'start' | 'end') => void;
   onFindNextEditableFullSlot: (fromIdx: number, wordsSnapshot: string[]) => number | null;

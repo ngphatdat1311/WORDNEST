@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   BookmarkCheck,
   Check,
@@ -20,6 +20,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { formatTime, isDictationWordMatch } from '@/lib/dictation-engine';
+import { extractImeKeyFromKeyboardEvent } from '@/lib/vietnamese-ime-guard';
 import { ShadowingPanel } from '../../ShadowingPanel';
 import { InlineTeacherCoachButton } from '../../exam/InlineTeacherCoachButton';
 import type { DictationTypingAreaProps } from './dictation-studio-types';
@@ -84,6 +85,22 @@ export function DictationTypingArea({
   onRetryVietsub,
   onRetranslateVietsubAi,
 }: DictationTypingAreaProps) {
+  const lastImeKeyRef = useRef<{ key: string; ts: number } | null>(null);
+
+  const captureImeKey = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    const key = extractImeKeyFromKeyboardEvent(e);
+    if (key) {
+      lastImeKeyRef.current = { key, ts: Date.now() };
+    }
+  }, []);
+
+  const consumeRecentImeKey = useCallback((): string | null => {
+    const entry = lastImeKeyRef.current;
+    lastImeKeyRef.current = null;
+    if (!entry || Date.now() - entry.ts > 500) return null;
+    return entry.key;
+  }, []);
+
   if (!currentSeg) {
     return (
       <div className="bg-warm-card rounded-2xl p-8 text-center space-y-4">
@@ -305,9 +322,16 @@ export function DictationTypingArea({
                     data-blank-idx={idx}
                     value={val}
                     onChange={(e) =>
-                      onBlankInputChange(idx, e.target.value, e.target.selectionStart)
+                      onBlankInputChange(
+                        idx,
+                        e.target.value,
+                        e.target.selectionStart,
+                        e.currentTarget,
+                        consumeRecentImeKey()
+                      )
                     }
                     onKeyDown={(e) => {
+                      captureImeKey(e);
                       const pos = blankIndices.indexOf(idx);
                       if (e.key === 'Tab' && !e.shiftKey) {
                         e.preventDefault();
@@ -470,9 +494,16 @@ export function DictationTypingArea({
                     onFocus={() => onSetActiveFullIdx(idx)}
                     onBlur={() => onSetActiveFullIdx((cur) => (cur === idx ? null : cur))}
                     onChange={(e) =>
-                      onFullWordChange(idx, e.target.value, e.target.selectionStart)
+                      onFullWordChange(
+                        idx,
+                        e.target.value,
+                        e.target.selectionStart,
+                        e.currentTarget,
+                        consumeRecentImeKey()
+                      )
                     }
                     onKeyDown={(e) => {
+                      captureImeKey(e);
                       const inputEl = e.currentTarget;
                       const selStart = inputEl.selectionStart ?? 0;
                       const selEnd = inputEl.selectionEnd ?? 0;

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Eye,
   FastForward,
   FileAudio,
@@ -19,14 +20,17 @@ import {
   Minimize2,
   Pause,
   Play,
+  RefreshCw,
   Repeat,
   RotateCcw,
   Share2,
   Sparkles,
+  Volume2,
   Wand2,
 } from 'lucide-react';
 import { formatTime } from '@/lib/dictation-engine';
 import { PART_SIZE, type DictationHeaderBarProps } from './dictation-studio-types';
+import { getYouTubeWatchUrl } from './useYouTubeDictationPlayer';
 
 export function DictationHeaderBar({
   lesson,
@@ -368,6 +372,7 @@ export function DictationMediaPlayerCard({
   autoLoop,
   autoAdvance,
   playbackRate,
+  playerError,
   playerHostRef,
   audioRef,
   onAudioPlay,
@@ -381,6 +386,8 @@ export function DictationMediaPlayerCard({
   onToggleAutoAdvance,
   onCyclePlaybackRate,
   onTriggerAiTranscribe,
+  onRetryLoadPlayer,
+  onSpeakCurrentSegmentTts,
 }: Pick<
   DictationHeaderBarProps,
   | 'lesson'
@@ -396,6 +403,7 @@ export function DictationMediaPlayerCard({
   | 'autoLoop'
   | 'autoAdvance'
   | 'playbackRate'
+  | 'playerError'
   | 'playerHostRef'
   | 'audioRef'
   | 'onAudioPlay'
@@ -409,6 +417,8 @@ export function DictationMediaPlayerCard({
   | 'onToggleAutoAdvance'
   | 'onCyclePlaybackRate'
   | 'onTriggerAiTranscribe'
+  | 'onRetryLoadPlayer'
+  | 'onSpeakCurrentSegmentTts'
 >) {
   return (
     <>
@@ -464,7 +474,7 @@ export function DictationMediaPlayerCard({
               }`}
             >
               <div ref={playerHostRef} className="w-full h-full" />
-              {maskVideoSubtitles && !compactVideo && (
+              {maskVideoSubtitles && !compactVideo && !playerError && (
                 <div
                   className="pointer-events-none absolute inset-x-0 bottom-10 h-[20%] backdrop-blur-md bg-black/55 flex items-center justify-center"
                   aria-hidden="true"
@@ -474,7 +484,96 @@ export function DictationMediaPlayerCard({
                   </span>
                 </div>
               )}
+              {playerError && !compactVideo && (
+                <div
+                  role="alert"
+                  data-testid="youtube-player-error"
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-neutral-950/95 text-white gap-3"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1 max-w-md">
+                    <p className="font-semibold text-sm sm:text-base">{playerError.title}</p>
+                    <p className="text-xs text-white/75 leading-relaxed">{playerError.detail}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    {lesson.youtubeId && (
+                      <a
+                        href={getYouTubeWatchUrl(lesson.youtubeId)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-90"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Mở trực tiếp trên YouTube
+                      </a>
+                    )}
+                    {onRetryLoadPlayer && (
+                      <button
+                        type="button"
+                        onClick={onRetryLoadPlayer}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/25 bg-white/10 hover:bg-white/15 text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Thử tải lại
+                      </button>
+                    )}
+                    {currentSeg && onSpeakCurrentSegmentTts && (
+                      <button
+                        type="button"
+                        onClick={onSpeakCurrentSegmentTts}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-emerald-400/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        Nghe bằng giọng đọc TTS
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
+
+            {compactVideo && playerError && (
+              <div
+                role="alert"
+                className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b text-xs"
+                style={{
+                  backgroundColor: 'var(--red-soft)',
+                  borderColor: 'var(--red-border)',
+                  color: 'var(--red-text)',
+                }}
+              >
+                <span className="font-medium flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  {playerError.title}
+                </span>
+                <div className="flex items-center gap-2">
+                  {lesson.youtubeId && (
+                    <a
+                      href={getYouTubeWatchUrl(lesson.youtubeId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline font-semibold inline-flex items-center gap-1"
+                    >
+                      Mở trên YouTube
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {onRetryLoadPlayer && (
+                    <button
+                      type="button"
+                      onClick={onRetryLoadPlayer}
+                      className="px-2 py-0.5 rounded-lg border font-semibold cursor-pointer"
+                      style={{ borderColor: 'currentColor' }}
+                    >
+                      Thử tải lại
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {compactVideo && (
               <div

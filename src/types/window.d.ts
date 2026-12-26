@@ -131,6 +131,7 @@ export interface WordNestYouTubeNamespace {
       events?: {
         onReady?: (e: { target: WordNestYouTubePlayer }) => void;
         onStateChange?: (e: { data: number }) => void;
+        onError?: (e: { data: number; target?: WordNestYouTubePlayer }) => void;
       };
     }
   ) => WordNestYouTubePlayer;

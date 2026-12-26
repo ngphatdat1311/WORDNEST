@@ -12,10 +12,11 @@ import {
   selectBlankIndices,
   tokenizeSentence,
 } from '@/lib/dictation-engine';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
 import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
-import { playChime, vibrateLight } from '@/lib/speech';
+import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { DictationMode, TranscriptSegment } from '@/types/wordnest';
 import { ManualTranscriptModal } from './ManualTranscriptModal';
@@ -101,10 +102,17 @@ export function DictationPlayerStudio({
 
   const studioLoadAbortRef = useRef<AbortController | null>(null);
   const studioMountedRef = useRef(true);
-  const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navPlayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongChipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTapsRef = useRef(0);
+
+  const clearAutoAdvanceTimer = useCallback(() => {
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+  }, []);
 
   const currentSeg: TranscriptSegment | undefined = lesson.segments[segIndex];
   const completedIds = useMemo(
@@ -149,11 +157,11 @@ export function DictationPlayerStudio({
     return () => {
       studioMountedRef.current = false;
       studioLoadAbortRef.current?.abort();
-      if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
+      clearAutoAdvanceTimer();
       if (navPlayTimeoutRef.current) clearTimeout(navPlayTimeoutRef.current);
       if (wrongChipTimeoutRef.current) clearTimeout(wrongChipTimeoutRef.current);
     };
-  }, []);
+  }, [clearAutoAdvanceTimer]);
 
   const studioLoadBusy = refreshingFull || aiTranscribing;
   useEffect(() => {
@@ -182,7 +190,7 @@ export function DictationPlayerStudio({
 
   const selectSegment = useCallback(
     (nextIdx: number) => {
-      if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
+      clearAutoAdvanceTimer();
       player.clearLoopTimer();
       if (navPlayTimeoutRef.current) clearTimeout(navPlayTimeoutRef.current);
       if (wrongChipTimeoutRef.current) clearTimeout(wrongChipTimeoutRef.current);
@@ -198,7 +206,7 @@ export function DictationPlayerStudio({
       setCompletedNow(false);
       setLessonLastIndex(lesson.id, nextIdx);
     },
-    [lesson.id, setLessonLastIndex, player]
+    [lesson.id, setLessonLastIndex, player, clearAutoAdvanceTimer]
   );
 
   const handleCancelStudioLoad = () => {
@@ -223,21 +231,19 @@ export function DictationPlayerStudio({
     setStudioLoadStage('Đang kiểm tra phụ đề YouTube...');
     setStudioLoadElapsed(0);
 
+    const timeoutAbort = createTimeoutAbortSignal(65000);
+    const combinedAbort = combineAbortSignals([controller.signal, timeoutAbort.signal]);
+
     try {
       const headers: Record<string, string> = {};
       const cleanGeminiKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
       if (cleanGeminiKey) headers['x-gemini-key'] = cleanGeminiKey;
-      const timeoutSignal = AbortSignal.timeout(65000);
-      const combinedSignal =
-        typeof AbortSignal.any === 'function'
-          ? AbortSignal.any([controller.signal, timeoutSignal])
-          : controller.signal;
 
       const result = await fetchYoutubeTranscriptWithProgress(
         `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}`,
         {
           headers,
-          signal: combinedSignal,
+          signal: combinedAbort.signal,
           onProgress: (pct, stage) => {
             if (!studioMountedRef.current || controller.signal.aborted) return;
             setStudioLoadProgress((prev) => Math.max(prev, pct));
@@ -281,6 +287,8 @@ export function DictationPlayerStudio({
         showToast('Lỗi kết nối khi cập nhật phụ đề', 'error');
       }
     } finally {
+      timeoutAbort.cleanup();
+      combinedAbort.cleanup();
       if (studioLoadAbortRef.current === controller) studioLoadAbortRef.current = null;
       if (studioMountedRef.current) {
         setRefreshingFull(false);
@@ -304,20 +312,18 @@ export function DictationPlayerStudio({
     setStudioLoadStage('AI đang kết nối & nghe trực tiếp âm thanh video...');
     setStudioLoadElapsed(0);
 
+    const timeoutAbort = createTimeoutAbortSignal(70000);
+    const combinedAbort = combineAbortSignals([controller.signal, timeoutAbort.signal]);
+
     try {
       const headers: Record<string, string> = {};
       if (keyToUse) headers['x-gemini-key'] = keyToUse;
-      const timeoutSignal = AbortSignal.timeout(70000);
-      const combinedSignal =
-        typeof AbortSignal.any === 'function'
-          ? AbortSignal.any([controller.signal, timeoutSignal])
-          : controller.signal;
 
       const result = await fetchYoutubeTranscriptWithProgress(
         `/api/youtube/transcript?url=${encodeURIComponent(lesson.youtubeId)}&forceAi=1`,
         {
           headers,
-          signal: combinedSignal,
+          signal: combinedAbort.signal,
           onProgress: (pct, stage) => {
             if (!studioMountedRef.current || controller.signal.aborted) return;
             setStudioLoadProgress((prev) => Math.max(prev, pct));
@@ -331,10 +337,20 @@ export function DictationPlayerStudio({
       const data = result.data as {
         segments?: TranscriptSegment[];
         warning?: string;
+        error?: string;
         needsAiKey?: boolean;
+        quotaExceeded?: boolean;
+        canUsePersonalKey?: boolean;
       } | null;
       if (!result.ok || !data) {
-        showToast('AI không thể xử lý video này lúc này. Vui lòng thử lại sau vài giây!', 'error');
+        if (data?.needsAiKey || (data?.quotaExceeded && data?.canUsePersonalKey)) {
+          setShowManualModal(true);
+        }
+        showToast(
+          (typeof data?.error === 'string' && data.error) ||
+            'AI không thể xử lý video này lúc này. Vui lòng thử lại sau vài giây!',
+          'error'
+        );
         return;
       }
       if (Array.isArray(data.segments) && data.segments.length > 0) {
@@ -352,7 +368,7 @@ export function DictationPlayerStudio({
         if (data.needsAiKey) setShowManualModal(true);
         showToast(
           data.warning ||
-            'AI chưa bóc được lời thoại từ video này. Hãy kiểm tra Gemini API Key hoặc video có đang ở chế độ Công khai không!',
+            'AI chưa bóc được lời thoại từ video này. Hãy kiểm tra video có đang ở chế độ Công khai hoặc thử dán phụ đề thủ công!',
           'error'
         );
       }
@@ -364,6 +380,8 @@ export function DictationPlayerStudio({
         showToast('Lỗi kết nối mạng khi gọi AI nghe video. Vui lòng thử lại!', 'error');
       }
     } finally {
+      timeoutAbort.cleanup();
+      combinedAbort.cleanup();
       if (studioLoadAbortRef.current === controller) studioLoadAbortRef.current = null;
       if (studioMountedRef.current) {
         setAiTranscribing(false);
@@ -374,12 +392,10 @@ export function DictationPlayerStudio({
     }
   };
 
+  // Call Shared Key Pool directly via /api/youtube/transcript?forceAi=1 (quota-guarded server-side);
+  // only fall back to ManualTranscriptModal if the server responds with needsAiKey / quotaExceeded.
   const handleTriggerAiTranscribe = () => {
-    if (geminiApiKey?.trim()) {
-      void handleAiTranscribeVideo();
-    } else {
-      setShowManualModal(true);
-    }
+    void handleAiTranscribeVideo();
   };
 
   const handleNextSegment = useCallback(() => {
@@ -438,8 +454,9 @@ export function DictationPlayerStudio({
       }
 
       if (autoAdvance && segIndex < lesson.segments.length - 1) {
-        if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
-        autoAdvanceRef.current = setTimeout(() => {
+        clearAutoAdvanceTimer();
+        autoAdvanceTimerRef.current = setTimeout(() => {
+          autoAdvanceTimerRef.current = null;
           handleNextSegment();
         }, 1350);
       }
@@ -460,6 +477,7 @@ export function DictationPlayerStudio({
       showToast,
       autoAdvance,
       handleNextSegment,
+      clearAutoAdvanceTimer,
     ]
   );
 
@@ -499,13 +517,16 @@ export function DictationPlayerStudio({
   const handleFullWordChange = (
     idx: number,
     rawVal: string,
-    selectionStart?: number | null
+    selectionStart?: number | null,
+    inputEl?: HTMLInputElement | null,
+    lastKey?: string | null
   ) => {
     if (!currentSeg || completedNow) return;
     const prevVal = fullWords[idx] || '';
-    const cleaned = imeGuardEnabled
-      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart).value
-      : rawVal;
+    const imeRes = imeGuardEnabled
+      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey })
+      : { value: rawVal, cursorOffsetDelta: 0 };
+    const cleaned = imeRes.value;
 
     const nextWords = Array.from({ length: tokens.length }, (_, i) => fullWords[i] || '');
     let focusHandled = false;
@@ -558,29 +579,55 @@ export function DictationPlayerStudio({
         findNextEditableFullSlot(idx, nextWords) ?? findNextEditableFullSlot(-1, nextWords);
       if (nextEditable !== null) {
         focusFullSlot(nextEditable, nextWords[nextEditable] ? 'end' : 'start');
+        focusHandled = true;
       }
+    }
+
+    if (
+      !focusHandled &&
+      !/\s/.test(cleaned) &&
+      typeof selectionStart === 'number' &&
+      (imeRes.cursorOffsetDelta !== 0 || cleaned !== rawVal)
+    ) {
+      const nextPos = Math.max(0, Math.min(cleaned.length, selectionStart + imeRes.cursorOffsetDelta));
+      requestAnimationFrame(() => {
+        const el =
+          inputEl ??
+          document.querySelector<HTMLInputElement>(`input[data-full-word-idx="${idx}"]`);
+        if (!el || document.activeElement !== el) return;
+        try {
+          el.setSelectionRange(nextPos, nextPos);
+        } catch {
+          // Ignore on unsupported input types
+        }
+      });
     }
   };
 
   const handleBlankInputChange = (
     idx: number,
     rawVal: string,
-    selectionStart?: number | null
+    selectionStart?: number | null,
+    inputEl?: HTMLInputElement | null,
+    lastKey?: string | null
   ) => {
     if (!currentSeg || blankIndices.length === 0 || completedNow) return;
     const prevVal = blankInputs[idx] || '';
-    const recovered = imeGuardEnabled
-      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart).value
-      : rawVal;
+    const imeRes = imeGuardEnabled
+      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey })
+      : { value: rawVal, cursorOffsetDelta: 0 };
+    const recovered = imeRes.value;
     const nextVal = recovered.replace(/\s+/g, '');
     const nextMap = { ...blankInputs, [idx]: nextVal };
     setBlankInputs(nextMap);
 
+    let movedFocus = false;
     if (isDictationWordMatch(nextVal, tokens[idx]?.normalized || '')) {
       const pos = blankIndices.indexOf(idx);
       const nextIdx = blankIndices[pos + 1];
       if (nextIdx !== undefined) {
         document.querySelector<HTMLInputElement>(`input[data-blank-idx="${nextIdx}"]`)?.focus();
+        movedFocus = true;
       }
     }
 
@@ -589,6 +636,25 @@ export function DictationPlayerStudio({
     );
     if (allCorrect) {
       handleSentenceSuccess();
+    } else if (
+      !movedFocus &&
+      typeof selectionStart === 'number' &&
+      (imeRes.cursorOffsetDelta !== 0 || nextVal !== rawVal)
+    ) {
+      const adjustedCaret = Math.max(0, selectionStart + imeRes.cursorOffsetDelta);
+      const removedSpacesBeforeCaret =
+        recovered.slice(0, adjustedCaret).match(/\s/g)?.length ?? 0;
+      const nextPos = Math.max(0, Math.min(nextVal.length, adjustedCaret - removedSpacesBeforeCaret));
+      requestAnimationFrame(() => {
+        const el =
+          inputEl ?? document.querySelector<HTMLInputElement>(`input[data-blank-idx="${idx}"]`);
+        if (!el || document.activeElement !== el) return;
+        try {
+          el.setSelectionRange(nextPos, nextPos);
+        } catch {
+          // Ignore on unsupported input types
+        }
+      });
     }
   };
 
@@ -864,21 +930,36 @@ export function DictationPlayerStudio({
             autoLoop={player.autoLoop}
             autoAdvance={autoAdvance}
             playbackRate={player.playbackRate}
+            playerError={player.playerError}
             playerHostRef={player.playerHostRef}
             audioRef={player.audioRef}
             onAudioPlay={() => player.setIsPlaying(true)}
-            onAudioPause={() => player.setIsPlaying(false)}
+            onAudioPause={() => {
+              clearAutoAdvanceTimer();
+              player.clearLoopTimer();
+              player.setIsPlaying(false);
+            }}
             onAudioEnded={() => {
               player.setIsPlaying(false);
+              clearAutoAdvanceTimer();
               if (player.autoLoop && !completedNow && !revealed) {
-                setTimeout(() => player.playSegment(), 850);
+                autoAdvanceTimerRef.current = setTimeout(() => {
+                  autoAdvanceTimerRef.current = null;
+                  if (studioMountedRef.current) player.playSegment();
+                }, 850);
               }
             }}
             onPrevSegment={handlePrevSegment}
-            onTogglePlayPause={player.togglePlayPause}
+            onTogglePlayPause={() => {
+              clearAutoAdvanceTimer();
+              player.togglePlayPause();
+            }}
             onRewindTwoSeconds={player.rewindTwoSeconds}
             onNextSegment={handleNextSegment}
-            onToggleAutoLoop={() => player.setAutoLoop((v) => !v)}
+            onToggleAutoLoop={() => {
+              clearAutoAdvanceTimer();
+              player.setAutoLoop((v) => !v);
+            }}
             onToggleAutoAdvance={() => setAutoAdvance((v) => !v)}
             onCyclePlaybackRate={() => {
               const idx = SPEED_OPTIONS.indexOf(
@@ -888,6 +969,12 @@ export function DictationPlayerStudio({
               player.setPlaybackRate(SPEED_OPTIONS[nextIdx]);
             }}
             onTriggerAiTranscribe={handleTriggerAiTranscribe}
+            onRetryLoadPlayer={player.retryLoadPlayer}
+            onSpeakCurrentSegmentTts={() => {
+              if (currentSeg) {
+                speakEnglish(currentSeg.text, player.playbackRate);
+              }
+            }}
           />
 
           <DictationTypingArea
@@ -932,8 +1019,14 @@ export function DictationPlayerStudio({
             onFocusFullSlot={focusFullSlot}
             onFindNextEditableFullSlot={findNextEditableFullSlot}
             onFindPrevEditableFullSlot={findPrevEditableFullSlot}
-            onPlaySegment={() => player.playSegment()}
-            onTogglePlayPause={player.togglePlayPause}
+            onPlaySegment={() => {
+              clearAutoAdvanceTimer();
+              player.playSegment();
+            }}
+            onTogglePlayPause={() => {
+              clearAutoAdvanceTimer();
+              player.togglePlayPause();
+            }}
             onRewindTwoSeconds={player.rewindTwoSeconds}
             onNextSegment={handleNextSegment}
             onHint={handleHint}

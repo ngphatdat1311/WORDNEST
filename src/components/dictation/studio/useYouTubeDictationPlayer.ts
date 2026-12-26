@@ -4,6 +4,70 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { TranscriptSegment } from '@/types/wordnest';
 import type { YTPlayer } from './dictation-studio-types';
 
+export type YouTubePlayerErrorCategory =
+  | 'invalid_id'
+  | 'html5_error'
+  | 'not_found_or_private'
+  | 'embed_disabled'
+  | 'api_load_failed'
+  | 'unknown';
+
+export interface YouTubePlayerErrorInfo {
+  code: number;
+  category: YouTubePlayerErrorCategory;
+  title: string;
+  detail: string;
+}
+
+export function getYouTubeWatchUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`;
+}
+
+export function classifyYouTubePlayerError(code: number): YouTubePlayerErrorInfo {
+  switch (code) {
+    case 2:
+      return {
+        code,
+        category: 'invalid_id',
+        title: 'ID video YouTube không hợp lệ',
+        detail:
+          'Mã video không đúng định dạng YouTube. Hãy mở trực tiếp trên YouTube để kiểm tra hoặc chọn bài học khác.',
+      };
+    case 5:
+      return {
+        code,
+        category: 'html5_error',
+        title: 'Trình phát HTML5 gặp sự cố',
+        detail:
+          'Trình duyệt không phát được luồng video lúc này. Hãy thử tải lại hoặc tiếp tục luyện nghe bằng giọng đọc TTS.',
+      };
+    case 100:
+      return {
+        code,
+        category: 'not_found_or_private',
+        title: 'Video không tồn tại hoặc đang ở chế độ riêng tư',
+        detail:
+          'Video đã bị xóa hoặc chuyển sang riêng tư trên YouTube (mã lỗi 100). Bạn vẫn có thể học theo phụ đề bằng giọng đọc TTS.',
+      };
+    case 101:
+    case 150:
+    case 153:
+      return {
+        code,
+        category: 'embed_disabled',
+        title: 'Chủ kênh tắt phát nhúng ngoài YouTube',
+        detail: `Chủ kênh không cho phép phát video này trong trình nhúng (mã lỗi ${code}). Hãy mở trực tiếp trên YouTube hoặc luyện nghe bằng giọng đọc TTS.`,
+      };
+    default:
+      return {
+        code,
+        category: 'unknown',
+        title: 'Không thể phát video YouTube lúc này',
+        detail: `Trình phát YouTube gặp lỗi${code > 0 ? ` (mã ${code})` : ''}. Bạn có thể thử tải lại, mở trực tiếp trên YouTube hoặc nghe bằng giọng đọc TTS.`,
+      };
+  }
+}
+
 let ytApiPromise: Promise<void> | null = null;
 
 function loadYouTubeApi(): Promise<void> {
@@ -81,6 +145,16 @@ export function useYouTubeDictationPlayer(params: {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(isAudioLesson);
+  const [playerErrorState, setPlayerErrorState] = useState<{
+    videoId: string;
+    info: YouTubePlayerErrorInfo;
+  } | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const playerError =
+    !isAudioLesson && youtubeId && playerErrorState?.videoId === youtubeId
+      ? playerErrorState.info
+      : null;
 
   const playerRef = useRef<YTPlayer | null>(null);
   const playerHostRef = useRef<HTMLDivElement | null>(null);
@@ -100,6 +174,15 @@ export function useYouTubeDictationPlayer(params: {
       loopTimeoutRef.current = null;
     }
   }, []);
+
+  const retryLoadPlayer = useCallback(() => {
+    clearLoopTimer();
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+    setPlayerReady(false);
+    setPlayerErrorState(null);
+    setReloadNonce((n) => n + 1);
+  }, [clearLoopTimer]);
 
   // Mount YouTube IFrame API Player into an imperatively created child div (safe for React reconciliation)
   useEffect(() => {
@@ -129,6 +212,7 @@ export function useYouTubeDictationPlayer(params: {
           events: {
             onReady: (e) => {
               if (!mounted) return;
+              setPlayerErrorState(null);
               setPlayerReady(true);
               e.target.setPlaybackRate(playbackRate);
             },
@@ -137,11 +221,31 @@ export function useYouTubeDictationPlayer(params: {
               const playing = e.data === (window.YT?.PlayerState?.PLAYING ?? 1);
               setIsPlaying(playing);
             },
+            onError: (e) => {
+              if (!mounted) return;
+              clearLoopTimer();
+              isPlayingRef.current = false;
+              setIsPlaying(false);
+              setPlayerReady(false);
+              const info = classifyYouTubePlayerError(typeof e?.data === 'number' ? e.data : -1);
+              setPlayerErrorState({ videoId: youtubeId, info });
+              showToast(info.title, 'error');
+            },
           },
         });
       })
       .catch(() => {
         if (mounted) {
+          setPlayerErrorState({
+            videoId: youtubeId,
+            info: {
+              code: -1,
+              category: 'api_load_failed',
+              title: 'Không tải được trình phát YouTube',
+              detail:
+                'Hãy kiểm tra kết nối mạng rồi bấm Thử tải lại, mở trực tiếp trên YouTube hoặc học tiếp bằng giọng đọc TTS.',
+            },
+          });
           showToast('Không tải được trình phát YouTube. Hãy kiểm tra mạng!', 'error');
         }
       });
@@ -158,7 +262,7 @@ export function useYouTubeDictationPlayer(params: {
       if (host) host.innerHTML = '';
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [youtubeId, isAudioLesson]);
+  }, [youtubeId, isAudioLesson, reloadNonce]);
 
   // Cancel queued loop replay immediately when user disables autoLoop
   useEffect(() => {
@@ -312,6 +416,8 @@ export function useYouTubeDictationPlayer(params: {
     isPlaying,
     setIsPlaying,
     playerReady,
+    playerError,
+    retryLoadPlayer,
     playSegment,
     togglePlayPause,
     rewindTwoSeconds,

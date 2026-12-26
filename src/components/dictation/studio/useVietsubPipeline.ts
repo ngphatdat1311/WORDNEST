@@ -22,42 +22,62 @@ export function useVietsubPipeline(params: {
     params;
 
   const [viCache, setViCache] = useState<Record<string, VietsubEntry>>({});
-  const [viCacheReady, setViCacheReady] = useState(false);
+  const [loadedLessonId, setLoadedLessonId] = useState<string | null>(null);
   const [loadingVi, setLoadingVi] = useState(false);
   const [retranslatingAi, setRetranslatingAi] = useState(false);
   const [editingViSegId, setEditingViSegId] = useState<string | null>(null);
   const [editViDraft, setEditViDraft] = useState('');
 
+  const viCacheReady = loadedLessonId === lesson.id;
+
   const viCacheRef = useRef<Record<string, VietsubEntry>>({});
   const inFlightViIdsRef = useRef<Map<string, AbortController>>(new Map());
   const activeViAbortsRef = useRef<Set<AbortController>>(new Set());
   const viBatchAbortRef = useRef<AbortController | null>(null);
+  const transcriptVersionRef = useRef(0);
+
+  // Content signature of the active transcript so re-transcribe / AI rewrite / manual edit
+  // immediately aborts stale translations even when lesson.id stays unchanged.
+  const transcriptSignature = useMemo(
+    () => lesson.segments.map((s) => `${s.id}:${segmentTextSignature(s.text)}`).join('|'),
+    [lesson.segments]
+  );
+
+  const abortActiveViRequests = useCallback(() => {
+    transcriptVersionRef.current += 1;
+    viBatchAbortRef.current?.abort();
+    viBatchAbortRef.current = null;
+    for (const ctrl of activeViAbortsRef.current) {
+      ctrl.abort();
+    }
+    activeViAbortsRef.current.clear();
+    inFlightViIdsRef.current.clear();
+  }, []);
+
+  // Abort all in-flight Vietsub requests & bump transcriptVersion whenever transcript changes or unmounts
+  useEffect(() => {
+    return () => {
+      abortActiveViRequests();
+    };
+  }, [lesson.id, transcriptSignature, abortActiveViRequests]);
 
   // Hydrate persistent per-lesson Vietsub cache from IndexedDB once per lesson
   useEffect(() => {
     let active = true;
-    const activeAborts = activeViAbortsRef.current;
-    const inFlightIds = inFlightViIdsRef.current;
+    const myVersion = transcriptVersionRef.current;
     loadLessonVietsubCache(lesson.id)
       .then((cached) => {
-        if (!active) return;
+        if (!active || transcriptVersionRef.current !== myVersion) return;
         viCacheRef.current = cached;
         setViCache(cached);
-        setViCacheReady(true);
+        setLoadedLessonId(lesson.id);
       })
       .catch(() => {
-        if (!active) return;
-        setViCacheReady(true);
+        if (!active || transcriptVersionRef.current !== myVersion) return;
+        setLoadedLessonId(lesson.id);
       });
     return () => {
       active = false;
-      viBatchAbortRef.current?.abort();
-      viBatchAbortRef.current = null;
-      for (const ctrl of activeAborts) {
-        ctrl.abort();
-      }
-      activeAborts.clear();
-      inFlightIds.clear();
     };
   }, [lesson.id]);
 
@@ -93,14 +113,18 @@ export function useVietsubPipeline(params: {
   const currentVi = currentViEntry?.vi || '';
 
   const resetViCache = useCallback(() => {
+    abortActiveViRequests();
     viCacheRef.current = {};
     setViCache({});
-    inFlightViIdsRef.current.clear();
-  }, []);
+    setLoadingVi(false);
+    setRetranslatingAi(false);
+  }, [abortActiveViRequests]);
 
   // Tier 2/3/4: Context-aware batch Vietsub translator with 12-sentence prefetch & persistent cache
   const requestVietsubBatch = useCallback(
     async (startIdx: number, opts?: { preferAi?: boolean; forceCurrent?: boolean }) => {
+      const requestVersion = transcriptVersionRef.current;
+      const requestLessonId = lesson.id;
       const preferAi = Boolean(opts?.preferAi);
       const forceCurrent = Boolean(opts?.forceCurrent);
       const batchSize = preferAi ? 6 : 12;
@@ -169,7 +193,13 @@ export function useVietsubPipeline(params: {
           signal: controller.signal,
         });
 
-        if (!studioMountedRef.current || controller.signal.aborted) return;
+        if (
+          !studioMountedRef.current ||
+          controller.signal.aborted ||
+          transcriptVersionRef.current !== requestVersion
+        ) {
+          return;
+        }
 
         if (!res.ok) {
           if (preferAi) {
@@ -184,7 +214,13 @@ export function useVietsubPipeline(params: {
           aiAvailable?: boolean;
         };
 
-        if (!studioMountedRef.current || controller.signal.aborted) return;
+        if (
+          !studioMountedRef.current ||
+          controller.signal.aborted ||
+          transcriptVersionRef.current !== requestVersion
+        ) {
+          return;
+        }
 
         const trMap = data.translations || {};
         const srcMap = data.sources || {};
@@ -205,7 +241,7 @@ export function useVietsubPipeline(params: {
           const merged = { ...viCacheRef.current, ...updates };
           viCacheRef.current = merged;
           setViCache(merged);
-          void saveLessonVietsubCache(lesson.id, merged);
+          void saveLessonVietsubCache(requestLessonId, merged);
         }
 
         if (preferAi) {
@@ -219,7 +255,12 @@ export function useVietsubPipeline(params: {
           }
         }
       } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
+        if (
+          (err instanceof Error && err.name === 'AbortError') ||
+          transcriptVersionRef.current !== requestVersion
+        ) {
+          return;
+        }
         if (preferAi && studioMountedRef.current) {
           showToast('Lỗi kết nối khi gọi AI dịch phụ đề.', 'error');
         }
@@ -231,7 +272,11 @@ export function useVietsubPipeline(params: {
           }
         }
         const isLatestCurrent = !includesCurrent || viBatchAbortRef.current === controller;
-        if (studioMountedRef.current && isLatestCurrent) {
+        const canResetSpinner =
+          studioMountedRef.current &&
+          ((transcriptVersionRef.current === requestVersion && isLatestCurrent) ||
+            activeViAbortsRef.current.size === 0);
+        if (canResetSpinner) {
           if (preferAi) {
             setRetranslatingAi(false);
           }
