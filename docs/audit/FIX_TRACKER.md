@@ -9,11 +9,11 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (0 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (1 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `0 / 5` |
+| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `1 / 5` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
@@ -25,7 +25,7 @@
 ## NHÓM 1 (ĐỢT 1–5): KHÓA VAN AN TOÀN P0 — PAYOS, AUTH, ADMIN, BẢN QUYỀN & ENV
 
 ### Đợt Fix 1/30 — Khóa Chặt Bảo Mật Thanh Toán PayOS, Atomic Fulfillment & Coupon/Club Race Condition
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Commit sắp tạo · Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `264/264` unit & concurrency tests PASS)*
 - **Mã lỗi đóng:** `T7-01`, `T7-02`, `T7-03`, `T7-22`, `T7-23` (phần orders), `T8-05`
 - **File dự kiến sửa:** `src/lib/payos.server.ts`, `src/lib/commercial-db.server.ts`, `src/app/api/billing/payos/webhook/route.ts`, `src/app/api/billing/orders/[orderCode]/route.ts`, `src/app/api/billing/sandbox-confirm/route.ts`, `cloudflare/d1-worker/src/index.ts`
 - **Nội dung chính:**

@@ -20,7 +20,7 @@ interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
   first<T = Record<string, unknown>>(): Promise<T | null>;
-  run(): Promise<{ success: boolean }>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
 }
 
 interface D1Database {
@@ -2149,23 +2149,56 @@ const worker = {
             const existing = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ?').bind(orderCode).first();
             if (!existing) return jsonResponse({ error: 'Order not found' }, 404);
             const now = new Date().toISOString();
-            await env.DB.prepare(
-              `UPDATE orders
-                 SET status = ?, provider_tx_id = ?, checkout_url = ?, qr_code = ?, paid_at = ?, updated_at = ?
-               WHERE order_code = ?`
-            )
-              .bind(
-                patch.status ?? existing.status,
-                patch.providerTxId !== undefined ? patch.providerTxId : existing.provider_tx_id,
-                patch.checkoutUrl !== undefined ? patch.checkoutUrl : existing.checkout_url,
-                patch.qrCode !== undefined ? patch.qrCode : existing.qr_code,
-                patch.paidAt !== undefined ? patch.paidAt : existing.paid_at,
-                now,
-                orderCode
-              )
-              .run();
+            const onlyIfStatus =
+              typeof patch.onlyIfStatus === 'string' && patch.onlyIfStatus.trim()
+                ? patch.onlyIfStatus.trim()
+                : null;
+            const nextStatus = patch.status ?? existing.status;
+            const nextProviderTxId =
+              patch.providerTxId !== undefined ? patch.providerTxId : existing.provider_tx_id;
+            const nextCheckoutUrl =
+              patch.checkoutUrl !== undefined ? patch.checkoutUrl : existing.checkout_url;
+            const nextQrCode =
+              patch.qrCode !== undefined ? patch.qrCode : existing.qr_code;
+            const nextPaidAt =
+              patch.paidAt !== undefined ? patch.paidAt : existing.paid_at;
+
+            const updateResult = onlyIfStatus
+              ? await env.DB.prepare(
+                  `UPDATE orders
+                     SET status = ?, provider_tx_id = ?, checkout_url = ?, qr_code = ?, paid_at = ?, updated_at = ?
+                   WHERE order_code = ? AND status = ?`
+                )
+                  .bind(
+                    nextStatus,
+                    nextProviderTxId,
+                    nextCheckoutUrl,
+                    nextQrCode,
+                    nextPaidAt,
+                    now,
+                    orderCode,
+                    onlyIfStatus
+                  )
+                  .run()
+              : await env.DB.prepare(
+                  `UPDATE orders
+                     SET status = ?, provider_tx_id = ?, checkout_url = ?, qr_code = ?, paid_at = ?, updated_at = ?
+                   WHERE order_code = ?`
+                )
+                  .bind(
+                    nextStatus,
+                    nextProviderTxId,
+                    nextCheckoutUrl,
+                    nextQrCode,
+                    nextPaidAt,
+                    now,
+                    orderCode
+                  )
+                  .run();
+
+            const transitioned = Number(updateResult.meta?.changes ?? 0) === 1;
             const updated = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ?').bind(orderCode).first();
-            return jsonResponse({ ok: true, order: updated });
+            return jsonResponse({ ok: true, transitioned, order: updated });
           }
         }
 
@@ -2211,20 +2244,29 @@ const worker = {
         const redeemMatch = url.pathname.match(/^\/api\/commercial\/coupons\/([^/]+)\/redeem$/);
         if (redeemMatch && request.method === 'POST') {
           const code = decodeURIComponent(redeemMatch[1]).trim().toUpperCase();
+          const nowIso = new Date().toISOString();
           const row = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
           if (!row) return jsonResponse({ ok: false, error: 'Mã ưu đãi không tồn tại.' }, 404);
           if (!Number(row.active)) return jsonResponse({ ok: false, error: 'Mã ưu đãi đã tạm ngưng.' }, 400);
-          if (row.expires_at && String(row.expires_at) < new Date().toISOString()) {
+          if (row.expires_at && String(row.expires_at) < nowIso) {
             return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết hạn.' }, 400);
           }
           if (Number(row.used_count) >= Number(row.max_uses)) {
-            return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 400);
+            return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 409);
           }
-          await env.DB.prepare(
-            'UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND used_count < max_uses'
+          const updateResult = await env.DB.prepare(
+            `UPDATE coupons
+                SET used_count = used_count + 1
+              WHERE code = ?
+                AND active = 1
+                AND used_count < max_uses
+                AND (expires_at IS NULL OR expires_at >= ?)`
           )
-            .bind(code)
+            .bind(code, nowIso)
             .run();
+          if (Number(updateResult.meta?.changes ?? 0) !== 1) {
+            return jsonResponse({ ok: false, error: 'Mã đã hết lượt hoặc không còn hiệu lực.' }, 409);
+          }
           const updated = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
           return jsonResponse({ ok: true, coupon: updated });
         }

@@ -7,6 +7,8 @@ import {
   dbUpdateUser,
   getLocalAuthDbPath,
   getStorageMode,
+  invalidateCloudMeCache,
+  invalidateD1UsersCache,
   normalizeEmail,
   normalizePlanTier,
   type PlanTier,
@@ -332,6 +334,8 @@ export async function commercialGrantSubscription(params: {
       method: 'POST',
       body: JSON.stringify(record),
     });
+    invalidateD1UsersCache();
+    invalidateCloudMeCache();
     return record;
   }
 
@@ -430,6 +434,28 @@ export async function commercialCreateOrder(params: {
   });
 }
 
+function mapD1OrderRow(r: Record<string, unknown>): OrderRecord {
+  return {
+    id: String(r.id),
+    orderCode: String(r.order_code),
+    userId: String(r.user_id),
+    planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
+    durationDays: Number(r.duration_days) || 30,
+    amountVnd: Number(r.amount_vnd) || 0,
+    discountVnd: Number(r.discount_vnd) || 0,
+    finalAmountVnd: Number(r.final_amount_vnd) || 0,
+    couponCode: r.coupon_code ? String(r.coupon_code) : null,
+    status: (r.status as OrderStatus) || 'pending',
+    paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
+    providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
+    checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
+    qrCode: r.qr_code ? String(r.qr_code) : null,
+    paidAt: r.paid_at ? String(r.paid_at) : null,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
+}
+
 export async function commercialGetOrderByCode(orderCode: string): Promise<OrderRecord | null> {
   const code = String(orderCode || '').trim();
   if (!code) return null;
@@ -439,25 +465,7 @@ export async function commercialGetOrderByCode(orderCode: string): Promise<Order
     );
     const r = res.order;
     if (!r) return null;
-    return {
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    };
+    return mapD1OrderRow(r);
   }
   const db = readLocalCommercialDb();
   return db.orders.find((o) => o.orderCode === code) || null;
@@ -468,19 +476,25 @@ export async function commercialUpdateOrderStatus(params: {
   status: OrderStatus;
   providerTxId?: string | null;
   paidAt?: string | null;
+  onlyIfStatus?: OrderStatus;
 }): Promise<OrderRecord | null> {
   const code = String(params.orderCode || '').trim();
   const now = new Date().toISOString();
 
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1WorkerJson(`/api/commercial/orders/${encodeURIComponent(code)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status: params.status,
-        providerTxId: params.providerTxId,
-        paidAt: params.paidAt ?? (params.status === 'paid' ? now : undefined),
-      }),
-    });
+    const res = await callD1WorkerJson<{ ok?: boolean; transitioned?: boolean; order?: Record<string, unknown> | null }>(
+      `/api/commercial/orders/${encodeURIComponent(code)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: params.status,
+          providerTxId: params.providerTxId,
+          paidAt: params.paidAt ?? (params.status === 'paid' ? now : undefined),
+          onlyIfStatus: params.onlyIfStatus,
+        }),
+      }
+    );
+    if (res.order) return mapD1OrderRow(res.order);
     return commercialGetOrderByCode(code);
   }
 
@@ -488,13 +502,103 @@ export async function commercialUpdateOrderStatus(params: {
     const db = readLocalCommercialDb();
     const order = db.orders.find((o) => o.orderCode === code);
     if (!order) return null;
+    if (params.onlyIfStatus && order.status !== params.onlyIfStatus) {
+      return { ...order };
+    }
     order.status = params.status;
     if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
     if (params.paidAt !== undefined) order.paidAt = params.paidAt;
     else if (params.status === 'paid' && !order.paidAt) order.paidAt = now;
     order.updatedAt = now;
     writeLocalCommercialDb(db);
-    return order;
+    return { ...order };
+  });
+}
+
+/**
+ * Atomic single-winner transition `pending -> paid` for an order.
+ * Guarantees AT MOST ONE concurrent caller observes `transitioned: true` across
+ * both `local_file` (serialized write lock) and `cloudflare_d1` (`WHERE status = 'pending'` + `meta.changes === 1`).
+ */
+export async function commercialTransitionOrderToPaidAtomic(params: {
+  orderCode: string;
+  providerTxId?: string | null;
+  paidAt?: string | null;
+  paidAmountVnd?: number;
+  skipAmountCheck?: boolean;
+}): Promise<{
+  transitioned: boolean;
+  order: OrderRecord | null;
+  reason?: 'not_found' | 'already_paid' | 'invalid_status' | 'insufficient_amount';
+}> {
+  const code = String(params.orderCode || '').trim();
+  if (!code) {
+    return { transitioned: false, order: null, reason: 'not_found' };
+  }
+  const now = new Date().toISOString();
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1WorkerJson<{
+        ok?: boolean;
+        transitioned?: boolean;
+        order?: Record<string, unknown> | null;
+      }>(`/api/commercial/orders/${encodeURIComponent(code)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'paid',
+          onlyIfStatus: 'pending',
+          providerTxId: params.providerTxId,
+          paidAt: params.paidAt ?? now,
+        }),
+      });
+      const mapped = res.order ? mapD1OrderRow(res.order) : await commercialGetOrderByCode(code);
+      if (res.transitioned === true && mapped) {
+        return { transitioned: true, order: mapped };
+      }
+      if (!mapped) {
+        return { transitioned: false, order: null, reason: 'not_found' };
+      }
+      if (mapped.status === 'paid') {
+        return { transitioned: false, order: mapped, reason: 'already_paid' };
+      }
+      return { transitioned: false, order: mapped, reason: 'invalid_status' };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/not found|404/i.test(msg)) {
+        return { transitioned: false, order: null, reason: 'not_found' };
+      }
+      throw err;
+    }
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const order = db.orders.find((o) => o.orderCode === code);
+    if (!order) {
+      return { transitioned: false, order: null, reason: 'not_found' as const };
+    }
+    if (order.status === 'paid') {
+      return { transitioned: false, order: { ...order }, reason: 'already_paid' as const };
+    }
+    if (order.status !== 'pending') {
+      return { transitioned: false, order: { ...order }, reason: 'invalid_status' as const };
+    }
+    if (!params.skipAmountCheck && params.paidAmountVnd !== undefined) {
+      if (
+        typeof params.paidAmountVnd !== 'number' ||
+        !Number.isFinite(params.paidAmountVnd) ||
+        params.paidAmountVnd < order.finalAmountVnd
+      ) {
+        return { transitioned: false, order: { ...order }, reason: 'insufficient_amount' as const };
+      }
+    }
+    order.status = 'paid';
+    if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
+    order.paidAt = params.paidAt ?? now;
+    order.updatedAt = now;
+    writeLocalCommercialDb(db);
+    return { transitioned: true, order: { ...order } };
   });
 }
 
@@ -692,11 +796,14 @@ export async function commercialRedeemCoupon(code: string): Promise<{
 
   if (getStorageMode() === 'cloudflare_d1') {
     try {
-      const res = await callD1WorkerJson<{ ok: boolean; coupon?: Record<string, unknown> }>(
-        `/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`,
-        { method: 'POST' }
-      );
-      if (!res.ok || !res.coupon) return { ok: false, error: 'Không thể áp dụng mã ưu đãi.' };
+      const res = await callD1WorkerJson<{
+        ok: boolean;
+        coupon?: Record<string, unknown>;
+        error?: string;
+      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, { method: 'POST' });
+      if (!res.ok || !res.coupon) {
+        return { ok: false, error: res.error || 'Không thể áp dụng mã ưu đãi.' };
+      }
       const r = res.coupon;
       return {
         ok: true,
