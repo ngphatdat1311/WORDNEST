@@ -1,23 +1,28 @@
-import { NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
+import { createCachedJsonResponse } from '@/lib/http-cache.server';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: Request) {
   const googleEnabled = Boolean(
     (process.env.GOOGLE_CLIENT_ID || '').trim() &&
       (process.env.GOOGLE_CLIENT_SECRET || '').trim()
   );
   const resendConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
+  const isProd = process.env.NODE_ENV === 'production';
 
-  return NextResponse.json(
+  return createCachedJsonResponse(
+    request,
     {
       ok: true,
       emailOtpEnabled: true,
       googleEnabled,
       resendConfigured,
-      localDevOtpPreview: !resendConfigured && process.env.NODE_ENV !== 'production',
+      localDevOtpPreview: !resendConfigured && !isProd,
     },
-    { headers: PRIVATE_NO_STORE_HEADERS }
+    {
+      cacheControl: isProd
+        ? 'public, max-age=300, stale-while-revalidate=600'
+        : 'public, max-age=60, stale-while-revalidate=300',
+    }
   );
 }

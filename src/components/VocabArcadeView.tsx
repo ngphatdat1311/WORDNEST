@@ -514,7 +514,7 @@ export function VocabArcadeView() {
 
       {/* 3x2 Full-Bleed Studio Game Cover Poster Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {ARCADE_GAMES_META.map((game) => {
+        {ARCADE_GAMES_META.map((game, idx) => {
           const visual = GAME_COVER_VISUALS[game.id];
           const rec =
             game.id === 'air_combat'
@@ -555,7 +555,7 @@ export function VocabArcadeView() {
               <img
                 src={visual.coverSrc}
                 alt={game.title}
-                loading="eager"
+                loading={idx < 2 ? 'eager' : 'lazy'}
                 decoding="async"
                 className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
               />

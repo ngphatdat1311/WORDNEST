@@ -28,6 +28,7 @@ import {
   type LatexBlockNode,
   type LatexInlineNode,
 } from '@/lib/latex-exam';
+import { resolveMediaUrl } from '@/lib/media-url';
 import type { WordPaperAnnotation } from '@/types/exam';
 import {
   InlineQuestionAnswerControls,
@@ -82,8 +83,11 @@ function ExamPaperImage({
   const [failed, setFailed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
+  const resolvedSrc = resolveMediaUrl(src) || src;
   const effectiveSrc =
-    retryCount > 0 ? `${src}${src.includes('?') ? '&' : '?'}retry=${retryCount}` : src;
+    retryCount > 0
+      ? `${resolvedSrc}${resolvedSrc.includes('?') ? '&' : '?'}retry=${retryCount}`
+      : resolvedSrc;
 
   return (
     <figure

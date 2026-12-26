@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (26 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (27 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -18,7 +18,7 @@
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
-| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `1 / 5` |
+| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `2 / 5` |
 
 ---
 
@@ -287,7 +287,7 @@
 - **Tiêu chí Verify:** `npm run build:commercial` — đo lại Initial JS bundle `/` giảm từ `1.132 KB` xuống mục tiêu `< 700 KB` raw (`< 220 KB` gzip).
 
 ### Đợt Fix 27/30 — Sửa Service Worker v3, Tối Ưu Media/WebP & HTTP Caching
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `451/451` tests PASS, `verify:commercial` PASS — SW `wordnest-v3-offline-v1` gỡ precache 1.3 MB `pdf.worker.min.mjs`, cache theo pathname, Cache-First cho `/_next/static/`; `ETag`/`304` + `Cache-Control` cho `/api/exam-catalog` & `/api/auth/providers`; nén 35 ảnh độc quyền `-21.2%` + bật `image/avif,image/webp` Web)*
 - **Mã lỗi đóng:** `T9-03`, `T9-08`, `T9-10`
 - **File dự kiến sửa:** `public/sw.js`, `src/app/api/exam-catalog/route.ts`, `src/app/api/auth/providers/route.ts`, tối ưu ảnh `public/exam-images/` & `public/exam-covers/` (hoặc pipeline R2 + WebP)
 - **Nội dung chính:**

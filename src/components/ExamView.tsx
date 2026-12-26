@@ -37,6 +37,7 @@ import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
+import { resolveMediaUrl } from '@/lib/media-url';
 import { canAccessExam } from '@/lib/plan-entitlements';
 import {
   deleteCustomPdfExam,
@@ -1327,7 +1328,7 @@ export function ExamView() {
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={paper.coverImageUrl}
+                            src={resolveMediaUrl(paper.coverImageUrl) || paper.coverImageUrl}
                             alt={groupName || paper.title}
                             width={76}
                             height={104}

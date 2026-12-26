@@ -25,12 +25,39 @@ const CSP_DIRECTIVES = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+const extraMediaRemotePatterns: NonNullable<NonNullable<NextConfig['images']>['remotePatterns']> = [];
+if (mediaOrigin) {
+  try {
+    const parsedMedia = new URL(mediaOrigin);
+    const protocol = parsedMedia.protocol === 'http:' ? 'http' : 'https';
+    if (
+      parsedMedia.hostname &&
+      parsedMedia.hostname !== 'media.wordnest.vn' &&
+      !parsedMedia.hostname.endsWith('.r2.dev')
+    ) {
+      extraMediaRemotePatterns.push({
+        protocol,
+        hostname: parsedMedia.hostname,
+        ...(parsedMedia.port ? { port: parsedMedia.port } : {}),
+      });
+    }
+  } catch {
+    // Ignore invalid NEXT_PUBLIC_MEDIA_BASE_URL
+  }
+}
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   serverExternalPackages: ['node-edge-tts', 'ws'],
   images: {
-    unoptimized: true,
+    unoptimized: isElectronBuild,
+    formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'media.wordnest.vn' },
+      { protocol: 'https', hostname: '**.r2.dev' },
+      ...extraMediaRemotePatterns,
+    ],
   },
   async headers() {
     const baseSecurityHeaders = [
@@ -80,6 +107,15 @@ const nextConfig: NextConfig = {
       {
         source: '/exam-covers/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/images/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
       },
     ];
   },

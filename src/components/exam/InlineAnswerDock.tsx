@@ -25,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
+import { resolveMediaUrl } from '@/lib/media-url';
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import {
   claimAudioChannel,
@@ -699,9 +700,12 @@ export function ListeningAudioBar({
   const unifiedTests = useMemo(() => {
     const rawTracks =
       controls.audioTracks && controls.audioTracks.length > 0
-        ? controls.audioTracks
+        ? controls.audioTracks.map((t) => ({
+            ...t,
+            url: resolveMediaUrl(t.url) || t.url,
+          }))
         : controls.audioUrl
-          ? [{ id: 'main', title: 'Full Audio', url: controls.audioUrl }]
+          ? [{ id: 'main', title: 'Full Audio', url: resolveMediaUrl(controls.audioUrl) || controls.audioUrl }]
           : [];
     return groupTracksIntoUnifiedTests(rawTracks, 'Full Audio');
   }, [controls.audioTracks, controls.audioUrl]);
