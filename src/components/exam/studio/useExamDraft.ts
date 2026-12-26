@@ -35,6 +35,8 @@ interface UseExamDraftParams {
   setWordAnnotations: React.Dispatch<React.SetStateAction<WordPaperAnnotation[]>>;
   setStudentHighlights: React.Dispatch<React.SetStateAction<StudentPdfHighlight[]>>;
   setQIndex: React.Dispatch<React.SetStateAction<number>>;
+  audioCurrentSecRef?: React.RefObject<number>;
+  onRestoreAudioSec?: (sec: number) => void;
   showToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
@@ -57,6 +59,8 @@ export function useExamDraft({
   setWordAnnotations,
   setStudentHighlights,
   setQIndex,
+  audioCurrentSecRef,
+  onRestoreAudioSec,
   showToast,
 }: UseExamDraftParams) {
   const totalExamSec = Math.max(60, durationMin * 60);
@@ -126,11 +130,13 @@ export function useExamDraft({
     const answeredCount = Object.values(cur.answers).filter(
       (v) => String(v || '').trim().length > 0
     ).length;
+    const liveAudioSec = Math.max(0, Math.floor(audioCurrentSecRef?.current || 0));
     const hasExtraMarks =
       cur.wordAnnotations.length > 0 ||
       cur.studentHighlights.length > 0 ||
       Object.values(cur.userStruckOpts).some(Boolean) ||
-      Object.values(cur.flagged).some(Boolean);
+      Object.values(cur.flagged).some(Boolean) ||
+      liveAudioSec >= 3;
     if (answeredCount === 0 && !hasExtraMarks) return;
 
     saveExamDraft({
@@ -145,8 +151,9 @@ export function useExamDraft({
       qIndex: cur.qIndex,
       remainingSec: liveRemainingSecRef.current,
       totalQuestions: cur.totalQuestions,
+      ...(liveAudioSec > 0 ? { audioCurrentSec: liveAudioSec } : {}),
     });
-  }, []);
+  }, [audioCurrentSecRef]);
 
   const handleTimerTickSec = useCallback((sec: number) => {
     liveRemainingSecRef.current = sec;
@@ -175,9 +182,10 @@ export function useExamDraft({
   useEffect(() => {
     if (mode === 'review' || pendingDraft || isEphemeralDraftExamId(examId)) return;
 
+    // Periodic timeLeftSec & audioCurrentSec persistence (every 3s so bus commuters never lose audio timestamp — UX-205)
     const periodicTimer = window.setInterval(() => {
       flushDraftNow();
-    }, 15_000);
+    }, 3_000);
 
     const handlePageHide = () => {
       flushDraftNow();
@@ -220,9 +228,21 @@ export function useExamDraft({
     liveRemainingSecRef.current = nextRem;
     setTimerSeedSec(nextRem);
     setTimerResetKey((k) => k + 1);
+    const savedAudioSec =
+      typeof pendingDraft.audioCurrentSec === 'number' && pendingDraft.audioCurrentSec > 0
+        ? Math.floor(pendingDraft.audioCurrentSec)
+        : 0;
+    if (savedAudioSec > 0) {
+      if (audioCurrentSecRef) audioCurrentSecRef.current = savedAudioSec;
+      onRestoreAudioSec?.(savedAudioSec);
+    }
     setPendingDraft(null);
+    const audioSuffix =
+      savedAudioSec > 0
+        ? ` · Audio tại ${String(Math.floor(savedAudioSec / 60)).padStart(2, '0')}:${String(savedAudioSec % 60).padStart(2, '0')}`
+        : '';
     showToast(
-      `Đã khôi phục ${pendingDraft.answeredCount}/${questions.length} câu làm dở (Câu ${questions[restoredQIdx]?.number || restoredQIdx + 1}).`,
+      `Đã khôi phục ${pendingDraft.answeredCount}/${questions.length} câu làm dở (Câu ${questions[restoredQIdx]?.number || restoredQIdx + 1}${audioSuffix}).`,
       'success'
     );
   }, [
@@ -235,6 +255,8 @@ export function useExamDraft({
     setWordAnnotations,
     setStudentHighlights,
     setQIndex,
+    audioCurrentSecRef,
+    onRestoreAudioSec,
     showToast,
   ]);
 

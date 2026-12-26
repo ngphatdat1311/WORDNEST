@@ -14,6 +14,7 @@ import {
   Layers,
   List,
   ListPlus,
+  MoreHorizontal,
   Network,
   Pencil,
   Plus,
@@ -90,6 +91,7 @@ export function WordlistView() {
   const [bulkFolderTarget, setBulkFolderTarget] = useState<FolderItem | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
+  const [mobileMenuWordId, setMobileMenuWordId] = useState<string | null>(null);
 
   const renameDialogRef = useRef<HTMLDivElement | null>(null);
   const folderPickerDialogRef = useRef<HTMLDivElement | null>(null);
@@ -702,59 +704,122 @@ export function WordlistView() {
                     )}
 
                     <div
-                      className="pt-2 border-t flex items-center justify-between"
+                      className="pt-2 border-t space-y-2"
                       style={{ borderColor: 'var(--border)' }}
                     >
-                      <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                        {w.category || 'Khác'}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => speakEnglish(w.word)}
-                          aria-label={`Phát âm ${w.word}`}
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--accent-text)' }}
-                        >
-                          <Volume2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFolderPickerWordId(w.id)}
-                          aria-label="Gán thư mục"
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: w.folderIds.length ? 'var(--gold)' : 'var(--text3)' }}
-                        >
-                          <Folder className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSuspendWord(w.id)}
-                          aria-label={w.suspended ? 'Bỏ tạm ẩn' : 'Tạm ẩn khỏi ôn tập'}
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: w.suspended ? 'var(--gold)' : 'var(--text3)' }}
-                        >
-                          <EyeOff className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingWord(w)}
-                          aria-label={`Sửa ${w.word}`}
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--blue-text)' }}
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteWordSoft(w.id)}
-                          aria-label={`Xóa ${w.word}`}
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: 'var(--red-text)' }}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                          {w.category || 'Khác'}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => speakEnglish(w.word)}
+                            aria-label={`Phát âm ${w.word}`}
+                            className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border inline-flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--border)',
+                              color: 'var(--accent-text)',
+                            }}
+                          >
+                            <Volume2 className="w-4 h-4" />
+                            <span>Nghe</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="wordlist-mobile-more-btn"
+                            onClick={() =>
+                              setMobileMenuWordId((cur) => (cur === w.id ? null : w.id))
+                            }
+                            aria-label={`Thao tác khác cho ${w.word}`}
+                            aria-expanded={mobileMenuWordId === w.id}
+                            className="min-w-[44px] min-h-[44px] rounded-xl border inline-flex items-center justify-center cursor-pointer"
+                            style={{
+                              backgroundColor:
+                                mobileMenuWordId === w.id ? 'var(--accent-soft)' : 'var(--bg)',
+                              borderColor:
+                                mobileMenuWordId === w.id ? 'var(--accent)' : 'var(--border)',
+                              color:
+                                mobileMenuWordId === w.id ? 'var(--accent-text)' : 'var(--text2)',
+                            }}
+                          >
+                            <MoreHorizontal className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
+
+                      {mobileMenuWordId === w.id && (
+                        <div
+                          data-testid="wordlist-mobile-action-menu"
+                          className="grid grid-cols-2 gap-1.5 pt-1"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileMenuWordId(null);
+                              setFolderPickerWordId(w.id);
+                            }}
+                            className="min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--border)',
+                              color: w.folderIds.length ? 'var(--gold)' : 'var(--text2)',
+                            }}
+                          >
+                            <Folder className="w-3.5 h-3.5" />
+                            <span>Thư mục</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileMenuWordId(null);
+                              toggleSuspendWord(w.id);
+                            }}
+                            className="min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--border)',
+                              color: w.suspended ? 'var(--gold)' : 'var(--text2)',
+                            }}
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                            <span>{w.suspended ? 'Bỏ tạm ẩn' : 'Tạm ẩn'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileMenuWordId(null);
+                              setEditingWord(w);
+                            }}
+                            className="min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--border)',
+                              color: 'var(--blue-text)',
+                            }}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Sửa từ</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileMenuWordId(null);
+                              deleteWordSoft(w.id);
+                            }}
+                            className="min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: 'rgba(220,38,38,0.06)',
+                              borderColor: 'rgba(220,38,38,0.25)',
+                              color: 'var(--red-text)',
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Xóa từ</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                   );

@@ -10,6 +10,7 @@ import {
   ShoppingBasket,
 } from 'lucide-react';
 import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
+import { LandingTrialButton } from '@/components/marketing/LandingTrialButton';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import {
   FaqAccordion,
@@ -172,6 +173,7 @@ export default function LandingPage() {
                     <span>Bắt đầu học miễn phí</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
+                  <LandingTrialButton />
                   <Link
                     href="/bang-gia"
                     className="px-6 py-3.5 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-all hover:-translate-y-0.5"

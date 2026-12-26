@@ -16,8 +16,10 @@ export interface PlacementQuestion {
   id: string;
   skill: PlacementSkill;
   difficulty: 'A2' | 'B1' | 'B2' | 'C1';
-  /** Spoken English sentence for listening items (played via Web Speech / TTS) */
+  /** Spoken English sentence for listening items (played via Web Speech / TTS fallback) */
   audioScript?: string;
+  /** Pre-rendered studio MP3 audio clip for crisp mobile playback without Web Speech glitches */
+  audioUrl?: string;
   promptVi: string;
   promptEn?: string;
   options: PlacementOption[];
@@ -117,6 +119,7 @@ export const PLACEMENT_TEST_QUESTIONS: readonly PlacementQuestion[] = [
     id: 'pt-l1',
     skill: 'listening',
     difficulty: 'A2',
+    audioUrl: '/audio/placement-l1.mp3',
     audioScript: 'Excuse me, where is the nearest subway station?',
     promptVi: 'Bấm loa để nghe câu hỏi ngắn và chọn câu trả lời phù hợp nhất:',
     options: [
@@ -132,6 +135,7 @@ export const PLACEMENT_TEST_QUESTIONS: readonly PlacementQuestion[] = [
     id: 'pt-l2',
     skill: 'listening',
     difficulty: 'B1',
+    audioUrl: '/audio/placement-l2.mp3',
     audioScript: 'Would you like me to print out the quarterly sales report before the meeting?',
     promptVi: 'Nghe lời đề nghị trong văn phòng và chọn phản hồi tự nhiên nhất:',
     options: [
@@ -147,6 +151,7 @@ export const PLACEMENT_TEST_QUESTIONS: readonly PlacementQuestion[] = [
     id: 'pt-l3',
     skill: 'listening',
     difficulty: 'B2',
+    audioUrl: '/audio/placement-l3.mp3',
     audioScript: 'Why was the product launch postponed until next Thursday?',
     promptVi: 'Nghe câu hỏi và chọn đáp án đúng (cẩn thận bẫy lặp từ):',
     options: [
@@ -209,16 +214,16 @@ export const PLACEMENT_TEST_QUESTIONS: readonly PlacementQuestion[] = [
     id: 'pt-v4',
     skill: 'vocabulary',
     difficulty: 'C1',
-    promptVi: 'Chọn từ học thuật (IELTS / TOEIC 850+) chính xác nhất:',
-    promptEn: 'Expanding urban green spaces can help ______ the harmful effects of extreme summer heat.',
+    promptVi: 'Chọn động từ công sở (TOEIC 750–850) chính xác nhất:',
+    promptEn: 'The new software was introduced to ______ the invoice approval process and save staff two hours every day.',
     options: [
-      { id: 'A', text: 'exacerbate' },
-      { id: 'B', text: 'mitigate' },
-      { id: 'C', text: 'escalate' },
-      { id: 'D', text: 'scrutinize' },
+      { id: 'A', text: 'postpone' },
+      { id: 'B', text: 'streamline' },
+      { id: 'C', text: 'hesitate' },
+      { id: 'D', text: 'interrupt' },
     ],
     correctAnswer: 'B',
-    explanationVi: '"mitigate effects" = giảm nhẹ tác hại (trái nghĩa với exacerbate = làm trầm trọng thêm).',
+    explanationVi: '"streamline a process" = tinh gọn quy trình để tiết kiệm thời gian (từ tủ cực hay gặp ở TOEIC 750+ Part 5 & Part 7).',
   },
 
   // ─── GRAMMAR (3 questions) ───

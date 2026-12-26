@@ -54,6 +54,7 @@ export interface InteractiveExamControls {
   activePlanTier?: EffectivePlanTier;
   isCustomExam?: boolean;
   isListening?: boolean;
+  examTitle?: string;
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
   transcriptPdfUrl?: string;
@@ -76,6 +77,7 @@ export interface InteractiveExamControls {
     endSec?: number;
     questionNumber: number;
     autoPlay: boolean;
+    seekOnly?: boolean;
   } | null;
   /** Question number currently being played (or null if paused) */
   playingQuestionNumber?: number | null;
@@ -881,6 +883,29 @@ export function ListeningAudioBar({
     if (!el) return;
     if (!req.autoPlay) {
       activeClipRangeRef.current = null;
+      if (req.seekOnly && req.startSec > 0) {
+        const clampedRestore = Math.max(0, Math.min(globalDurationSec, req.startSec));
+        if (!isMergedStream) {
+          seekElementSafely(el, clampedRestore);
+        } else {
+          const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
+            clampedRestore,
+            timeline.offsets,
+            timeline.durations
+          );
+          if (nextSeg === safeSegIdx) {
+            seekElementSafely(el, localSec);
+          } else {
+            pendingSeekSecRef.current = localSec;
+            autoPlayNextRef.current = false;
+            queueMicrotask(() => {
+              setLocalCurrentSec(localSec);
+              setSegIdx(nextSeg);
+            });
+          }
+        }
+        return;
+      }
       el.pause();
       return;
     }
@@ -925,6 +950,61 @@ export function ListeningAudioBar({
     controls.onAudioPlayStateChange?.(isPlaying);
   }, [isPlaying, controls]);
 
+  // Web Media Session API (UX-205): lock-screen controls & metadata on mobile commuters
+  const seekGlobalRef = useRef<(targetSec: number) => void>(() => {});
+  const globalCurrentSecRef = useRef<number>(0);
+  useEffect(() => {
+    globalCurrentSecRef.current = globalCurrentSec;
+  }, [globalCurrentSec]);
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !activeTest) return;
+    try {
+      const ms = navigator.mediaSession;
+      if (typeof MediaMetadata !== 'undefined') {
+        ms.metadata = new MediaMetadata({
+          title: controls.examTitle || activeTest.label || 'WordNest TOEIC Listening',
+          artist: 'WordNest · Phòng Luyện Đề',
+          album: activeTest.label || 'TOEIC Listening',
+        });
+      }
+      ms.playbackState = isPlaying ? 'playing' : 'paused';
+      ms.setActionHandler('play', () => {
+        const el = audioRef.current;
+        if (el && el.paused) safePlayAudio(el);
+      });
+      ms.setActionHandler('pause', () => {
+        audioRef.current?.pause();
+      });
+      ms.setActionHandler('seekbackward', (details) => {
+        const offset = details?.seekOffset ?? 5;
+        seekGlobalRef.current(globalCurrentSecRef.current - offset);
+      });
+      ms.setActionHandler('seekforward', (details) => {
+        const offset = details?.seekOffset ?? 5;
+        seekGlobalRef.current(globalCurrentSecRef.current + offset);
+      });
+      ms.setActionHandler('seekto', (details) => {
+        if (typeof details?.seekTime === 'number' && Number.isFinite(details.seekTime)) {
+          seekGlobalRef.current(details.seekTime);
+        }
+      });
+    } catch {
+      // Ignore unsupported MediaSession handlers
+    }
+    return () => {
+      try {
+        const ms = navigator.mediaSession;
+        ms.setActionHandler('play', null);
+        ms.setActionHandler('pause', null);
+        ms.setActionHandler('seekbackward', null);
+        ms.setActionHandler('seekforward', null);
+        ms.setActionHandler('seekto', null);
+      } catch {
+        // Ignore cleanup error
+      }
+    };
+  }, [activeTest, controls.examTitle, isPlaying, safePlayAudio]);
+
   // Release decoded audio buffer & audio channel cleanly on segment change / retry / unmount
   useEffect(() => {
     const el = audioRef.current;
@@ -941,6 +1021,45 @@ export function ListeningAudioBar({
       }
     };
   }, [effectiveSegmentSrc]);
+
+  const handleSeekGlobal = useCallback(
+    (targetGlobalSec: number) => {
+      activeClipRangeRef.current = null;
+      const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
+      if (!isMergedStream) {
+        if (audioRef.current) {
+          seekElementSafely(audioRef.current, clamped);
+        }
+        return;
+      }
+      const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
+        clamped,
+        timeline.offsets,
+        timeline.durations
+      );
+      if (nextSeg === safeSegIdx && audioRef.current) {
+        seekElementSafely(audioRef.current, localSec);
+      } else {
+        pendingSeekSecRef.current = localSec;
+        autoPlayNextRef.current = isPlaying;
+        setLocalCurrentSec(localSec);
+        setSegIdx(nextSeg);
+      }
+    },
+    [
+      globalDurationSec,
+      isMergedStream,
+      isPlaying,
+      safeSegIdx,
+      seekElementSafely,
+      timeline.durations,
+      timeline.offsets,
+    ]
+  );
+
+  useEffect(() => {
+    seekGlobalRef.current = handleSeekGlobal;
+  }, [handleSeekGlobal]);
 
   if (!activeTest || !activeSegment) return null;
 
@@ -987,30 +1106,6 @@ export function ListeningAudioBar({
       safePlayAudio(el);
     } else {
       el.pause();
-    }
-  };
-
-  const handleSeekGlobal = (targetGlobalSec: number) => {
-    activeClipRangeRef.current = null;
-    const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
-    if (!isMergedStream) {
-      if (audioRef.current) {
-        seekElementSafely(audioRef.current, clamped);
-      }
-      return;
-    }
-    const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
-      clamped,
-      timeline.offsets,
-      timeline.durations
-    );
-    if (nextSeg === safeSegIdx && audioRef.current) {
-      seekElementSafely(audioRef.current, localSec);
-    } else {
-      pendingSeekSecRef.current = localSec;
-      autoPlayNextRef.current = isPlaying;
-      setLocalCurrentSec(localSec);
-      setSegIdx(nextSeg);
     }
   };
 
@@ -1192,11 +1287,22 @@ export function ListeningAudioBar({
             )}
           </button>
 
-          {/* Unified Single-Timeline Scrubber (compact on 390px so Speed + Script stay on the SAME row) */}
+          {/* Unified Single-Timeline Scrubber (Mobile shows -5s/+5s + tall touch scrubber — UX-201) */}
           <div
-            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[440px] h-10 sm:h-8 px-2 rounded-full border"
+            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[440px] h-10 sm:h-8 px-1.5 sm:px-2 rounded-full border"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
+            <button
+              type="button"
+              data-testid="exam-audio-back-mobile"
+              onClick={() => handleSeekGlobal(globalCurrentSec - 5)}
+              aria-label="Lùi 5 giây"
+              title="Lùi 5 giây"
+              className="inline-flex sm:hidden min-w-[32px] min-h-[36px] items-center justify-center rounded-full hover:bg-black/5 cursor-pointer shrink-0 text-[10px] font-bold tabular-nums"
+              style={{ color: 'var(--text2)' }}
+            >
+              -5s
+            </button>
             <button
               type="button"
               onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
@@ -1215,7 +1321,7 @@ export function ListeningAudioBar({
               {formatAudioClock(globalCurrentSec)}
             </span>
 
-            <div className="relative flex-1 min-w-[42px] flex items-center">
+            <div className="relative flex-1 min-w-[36px] flex items-center py-2">
               <input
                 type="range"
                 min={0}
@@ -1223,7 +1329,7 @@ export function ListeningAudioBar({
                 value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
                 onChange={(e) => handleSeekGlobal(Number(e.target.value))}
                 aria-label="Thanh thời gian Audio đề thi"
-                className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
+                className="w-full h-2.5 sm:h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
                 style={{
                   background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
                 }}
@@ -1231,13 +1337,24 @@ export function ListeningAudioBar({
             </div>
 
             <span
-              className="text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
+              className="hidden xs:inline sm:inline text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
               style={{ color: 'var(--text3)' }}
               title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
             >
               {formatAudioClock(globalDurationSec)}
             </span>
 
+            <button
+              type="button"
+              data-testid="exam-audio-fwd-mobile"
+              onClick={() => handleSeekGlobal(globalCurrentSec + 5)}
+              aria-label="Tua tới 5 giây"
+              title="Tua tới 5 giây"
+              className="inline-flex sm:hidden min-w-[32px] min-h-[36px] items-center justify-center rounded-full hover:bg-black/5 cursor-pointer shrink-0 text-[10px] font-bold tabular-nums"
+              style={{ color: 'var(--text2)' }}
+            >
+              +5s
+            </button>
             <button
               type="button"
               onClick={() => handleSeekGlobal(globalCurrentSec + 10)}

@@ -55,43 +55,27 @@ interface GoogleOAuthSectionProps {
 export function GoogleOAuthSection({
   mode,
   googleEnabled,
-  onDisabledClick,
 }: GoogleOAuthSectionProps) {
+  if (!googleEnabled) return null;
+
   const label =
     mode === 'register' ? 'Đăng ký nhanh bằng Google (1 chạm)' : 'Tiếp tục bằng Google';
 
   return (
     <div className="mb-4">
-      {googleEnabled ? (
-        <a
-          href="/api/auth/google/start"
-          data-testid="google-oauth-btn"
-          className="w-full h-11 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors hover:opacity-90"
-          style={{
-            backgroundColor: 'var(--bg)',
-            borderColor: 'var(--border2)',
-            color: 'var(--text)',
-          }}
-        >
-          <GoogleIcon />
-          {label}
-        </a>
-      ) : (
-        <button
-          type="button"
-          data-testid="google-oauth-btn"
-          onClick={onDisabledClick}
-          className="w-full h-11 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors hover:opacity-90"
-          style={{
-            backgroundColor: 'var(--bg)',
-            borderColor: 'var(--border2)',
-            color: 'var(--text)',
-          }}
-        >
-          <GoogleIcon />
-          {label}
-        </button>
-      )}
+      <a
+        href="/api/auth/google/start"
+        data-testid="google-oauth-btn"
+        className="w-full h-11 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors hover:opacity-90"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border2)',
+          color: 'var(--text)',
+        }}
+      >
+        <GoogleIcon />
+        {label}
+      </a>
 
       <div className="relative my-4 flex items-center justify-center">
         <div className="w-full border-t" style={{ borderColor: 'var(--border)' }} />

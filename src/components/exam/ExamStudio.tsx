@@ -225,10 +225,12 @@ export function ExamStudio({
     preloadedSegmentsRef,
     timedSegments,
     listeningStateRef,
+    audioCurrentSecRef,
     questionAudioMap,
     audioSeekRequest,
     playingQuestionNumber,
     handlePlayQuestionAudio,
+    handleRestoreAudioSec,
     stopQuestionAudio,
     handleAudioPlayStateChange,
     handleAudioTimeUpdate,
@@ -460,6 +462,8 @@ export function ExamStudio({
     setWordAnnotations,
     setStudentHighlights,
     setQIndex,
+    audioCurrentSecRef,
+    onRestoreAudioSec: handleRestoreAudioSec,
     showToast,
   });
 
@@ -1043,6 +1047,7 @@ export function ExamStudio({
       activePlanTier,
       isCustomExam,
       isListening: exam.skill === 'listening',
+      examTitle: exam.title,
       audioUrl: exam.audioUrl,
       audioTracks: exam.audioTracks,
       transcriptPdfUrl: mode === 'mock' ? undefined : exam.transcriptPdfUrl,
@@ -1065,6 +1070,7 @@ export function ExamStudio({
     [
       displayQuestions,
       exam.skill,
+      exam.title,
       exam.audioUrl,
       exam.audioTracks,
       exam.transcriptPdfUrl,
@@ -1454,6 +1460,7 @@ export function ExamStudio({
           onSttThinkingChange={setThinking}
           onShowToast={showToast}
           onOpenUpgrade={() => setShowUpgradeModal(true)}
+          onToggleMobilePane={() => setMobilePane((p) => (p === 'paper' ? 'sheet' : 'paper'))}
         />
       </div>
 

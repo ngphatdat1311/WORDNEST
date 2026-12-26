@@ -121,6 +121,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     endSec?: number;
     questionNumber: number;
     autoPlay: boolean;
+    seekOnly?: boolean;
   } | null>(null);
   const [playingQuestionNumber, setPlayingQuestionNumber] = useState<number | null>(null);
   const playingQuestionNumberRef = useRef<number | null>(null);
@@ -129,6 +130,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
   const [audioDurationHintSec, setAudioDurationHintSec] = useState<number>(2700);
   const audioDurationHintSecRef = useRef<number>(2700);
   const listeningStateRef = useRef<ListeningPlaybackState | null>(null);
+  const audioCurrentSecRef = useRef<number>(0);
 
   useEffect(() => {
     playingQuestionNumberRef.current = playingQuestionNumber;
@@ -225,8 +227,23 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     }
   }, []);
 
+  const handleRestoreAudioSec = useCallback((sec: number) => {
+    const clean = Math.max(0, Math.floor(sec));
+    if (clean <= 0) return;
+    audioCurrentSecRef.current = clean;
+    seekSeqRef.current += 1;
+    setAudioSeekRequest({
+      seq: seekSeqRef.current,
+      startSec: clean,
+      questionNumber: 0,
+      autoPlay: false,
+      seekOnly: true,
+    });
+  }, []);
+
   const handleAudioTimeUpdate = useCallback((info: ListeningPlaybackState) => {
     listeningStateRef.current = info;
+    audioCurrentSecRef.current = Math.max(0, Math.floor(info.currentSec || 0));
     if (
       info.durationSec > 60 &&
       Math.abs(info.durationSec - audioDurationHintSecRef.current) > 30
@@ -304,10 +321,12 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     preloadedSegmentsRef,
     timedSegments,
     listeningStateRef,
+    audioCurrentSecRef,
     questionAudioMap,
     audioSeekRequest,
     playingQuestionNumber,
     handlePlayQuestionAudio,
+    handleRestoreAudioSec,
     stopQuestionAudio,
     handleAudioPlayStateChange,
     handleAudioTimeUpdate,

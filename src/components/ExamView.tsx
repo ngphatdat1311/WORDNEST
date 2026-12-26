@@ -1370,7 +1370,7 @@ export function ExamView() {
                               type="button"
                               data-testid="btn-toggle-save-exam"
                               onClick={() => handleToggleSaveBook(key, bookLabel)}
-                              className="px-2 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer hover:bg-black/[0.03]"
+                              className="min-h-[40px] sm:min-h-0 px-2.5 py-2 sm:px-2 sm:py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer hover:bg-black/[0.03]"
                               style={{
                                 color: isSaved ? 'var(--wood)' : 'var(--text3)',
                               }}
@@ -1458,7 +1458,7 @@ export function ExamView() {
                                       onClick={() =>
                                         setSelectedTestByGroup((prev) => ({ ...prev, [key]: t.id }))
                                       }
-                                      className="px-3 py-1 rounded-[9px] text-xs font-semibold transition-all cursor-pointer"
+                                      className="min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1 rounded-[9px] text-xs font-semibold transition-all cursor-pointer"
                                       style={{
                                         backgroundColor: active ? 'var(--card)' : 'transparent',
                                         color: active ? 'var(--text)' : 'var(--text2)',
@@ -1486,7 +1486,7 @@ export function ExamView() {
                           <button
                             type="button"
                             onClick={() => handleStartExam(paper, 'tutor')}
-                            className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
+                            className="w-full min-h-[44px] sm:min-h-0 py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
                             style={{ backgroundColor: 'var(--accent)' }}
                           >
                             <GraduationCap className="w-4 h-4 shrink-0" />
@@ -1498,7 +1498,7 @@ export function ExamView() {
                               type="button"
                               data-testid="btn-card-warmup"
                               onClick={() => setWarmupExam(paper)}
-                              className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                              className="min-h-[44px] sm:min-h-0 py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
                               style={{
                                 backgroundColor: 'var(--bg)',
                                 borderColor: 'var(--border)',
@@ -1512,7 +1512,7 @@ export function ExamView() {
                             <button
                               type="button"
                               onClick={() => handleStartExam(paper, 'mock')}
-                              className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                              className="min-h-[44px] sm:min-h-0 py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
                               style={{
                                 backgroundColor: 'var(--bg)',
                                 borderColor: 'var(--border)',

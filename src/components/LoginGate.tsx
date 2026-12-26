@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Moon, Sun } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Moon, Sparkles, Sun } from 'lucide-react';
 import { COPYRIGHT_YEAR, SUPPORT_EMAIL } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import {
@@ -29,6 +29,13 @@ const TwoFactorVerifyForm = dynamic(
   () =>
     import('./auth/TwoFactorVerifyForm').then((m) => ({
       default: m.TwoFactorVerifyForm,
+    })),
+  { ssr: false }
+);
+const QuickTrialModal = dynamic(
+  () =>
+    import('./auth/QuickTrialModal').then((m) => ({
+      default: m.QuickTrialModal,
     })),
   { ssr: false }
 );
@@ -91,6 +98,7 @@ export function LoginGate({
 
   // Admin-only 2FA Authenticator challenge step
   const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [quickTrialOpen, setQuickTrialOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -422,8 +430,27 @@ export function LoginGate({
               />
             )}
 
+            {!twoFactorChallenge && (
+              <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button
+                  type="button"
+                  data-testid="login-quick-trial-btn"
+                  onClick={() => setQuickTrialOpen(true)}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Thử 5 câu TOEIC miễn phí (không cần đăng ký)</span>
+                </button>
+              </div>
+            )}
+
             <p
-              className="mt-5 text-center text-[11px] leading-relaxed"
+              className="mt-4 text-center text-[11px] leading-relaxed"
               style={{ color: 'var(--text3)' }}
             >
               Cần hỗ trợ nhanh? Liên hệ{' '}
@@ -457,6 +484,17 @@ export function LoginGate({
       <div className="w-full max-w-5xl mx-auto text-center text-[11px]" style={{ color: 'var(--text3)' }}>
         © {COPYRIGHT_YEAR} WordNest · Lưu tiến độ tự động theo tài khoản
       </div>
+
+      {quickTrialOpen && (
+        <QuickTrialModal
+          open={quickTrialOpen}
+          onClose={() => setQuickTrialOpen(false)}
+          onProceedToSignup={() => {
+            setQuickTrialOpen(false);
+            switchTab('register');
+          }}
+        />
+      )}
     </div>
   );
 }

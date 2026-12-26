@@ -15,6 +15,8 @@ export interface ExamDraftRecord {
   wordAnnotations?: WordPaperAnnotation[];
   studentHighlights?: StudentPdfHighlight[];
   userStruckOpts?: Record<string, boolean>;
+  /** Persisted Listening playback position in seconds (UX-205) */
+  audioCurrentSec?: number;
 }
 
 const STORAGE_KEY = 'wordnest_exam_drafts_v1';
@@ -40,8 +42,10 @@ function hasMeaningfulDraftContent(rec: {
   wordAnnotations?: WordPaperAnnotation[];
   studentHighlights?: StudentPdfHighlight[];
   userStruckOpts?: Record<string, boolean>;
+  audioCurrentSec?: number;
 }): boolean {
   if (rec.answeredCount > 0) return true;
+  if (typeof rec.audioCurrentSec === 'number' && rec.audioCurrentSec >= 3) return true;
   if (Array.isArray(rec.wordAnnotations) && rec.wordAnnotations.length > 0) return true;
   if (Array.isArray(rec.studentHighlights) && rec.studentHighlights.length > 0) return true;
   if (rec.userStruckOpts && Object.values(rec.userStruckOpts).some(Boolean)) return true;

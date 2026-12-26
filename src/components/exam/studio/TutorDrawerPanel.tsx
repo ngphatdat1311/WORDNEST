@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Flag, GraduationCap, Info, Loader2, Volume2, VolumeX, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, FileText, Flag, GraduationCap, Info, Loader2, Volume2, VolumeX, X } from 'lucide-react';
 import type { EffectivePlanTier } from '@/lib/plan-entitlements';
 import type {
   ActiveTheoryCard,
@@ -57,6 +57,7 @@ interface TutorDrawerPanelProps {
   onSttThinkingChange: (thinking: boolean) => void;
   onShowToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
   onOpenUpgrade?: () => void;
+  onToggleMobilePane?: () => void;
 }
 
 export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
@@ -100,14 +101,24 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onSttThinkingChange,
   onShowToast,
   onOpenUpgrade,
+  onToggleMobilePane,
 }: TutorDrawerPanelProps) {
+  const [showMobileRecap, setShowMobileRecap] = useState(false);
+  const currentUserChoice = currentQuestion ? (answers[currentQuestion.id] || '').trim() : '';
+  const hasRealRecapText = Boolean(
+    currentQuestion &&
+      currentQuestion.prompt &&
+      !/Xem trực tiếp trên đề thi/i.test(currentQuestion.prompt)
+  );
+
   return (
-    <section
-      data-teacher-chat-pane="true"
-      className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
-        visibleOnMobile ? 'flex' : 'hidden lg:flex'
-      }`}
-    >
+    <>
+      <section
+        data-teacher-chat-pane="true"
+        className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
+          visibleOnMobile ? 'flex' : 'hidden lg:flex'
+        }`}
+      >
       <div
         className="flex-1 rounded-2xl border flex flex-col min-h-0 overflow-hidden"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -128,6 +139,22 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             />
 
             <div className="flex items-center gap-1.5 shrink-0">
+              {onToggleMobilePane && visibleOnMobile && (
+                <button
+                  type="button"
+                  data-testid="mobile-back-to-paper-btn"
+                  onClick={onToggleMobilePane}
+                  className="lg:hidden min-h-[36px] inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    backgroundColor: 'var(--accent)',
+                    color: '#fff',
+                  }}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Về đề</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onToggleVoiceEnabled}
@@ -149,14 +176,14 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             </div>
           </div>
 
-          {/* Compact, zero-clip Question Navigator & Progress Bar */}
+          {/* Compact, zero-clip Question Navigator & Progress Bar (44px touch targets on Mobile — UX-201) */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={qIndex <= 0}
                 onClick={() => onSelectQuestionRow(Math.max(0, qIndex - 1))}
-                className="w-7 h-7 rounded-lg border flex items-center justify-center disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer"
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 aria-label="Câu trước"
               >
@@ -166,7 +193,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 value={qIndex}
                 onChange={(e) => onSelectQuestionRow(Number(e.target.value))}
                 aria-label="Nhảy tới câu hỏi"
-                className="h-7 px-2 rounded-lg border text-[11px] font-bold outline-none cursor-pointer tabular-nums"
+                className="min-h-[44px] sm:min-h-0 sm:h-7 px-2.5 sm:px-2 rounded-lg border text-xs sm:text-[11px] font-bold outline-none cursor-pointer tabular-nums"
                 style={{
                   borderColor: 'var(--accent)',
                   backgroundColor: 'var(--accent-soft)',
@@ -188,7 +215,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 type="button"
                 disabled={qIndex >= questions.length - 1}
                 onClick={() => onSelectQuestionRow(Math.min(questions.length - 1, qIndex + 1))}
-                className="w-7 h-7 rounded-lg border flex items-center justify-center disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer"
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 aria-label="Câu tiếp theo"
               >
@@ -202,7 +229,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 data-testid="btn-report-question"
                 onClick={onOpenReportModal}
                 title={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
                 style={{
                   borderColor: 'var(--border)',
                   backgroundColor: 'var(--card)',
@@ -271,6 +298,67 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                       <X className="w-3.5 h-3.5" />
                     </button>
                   ) : null}
+                </div>
+              )}
+
+              {/* Mobile-Only Collapsible Question Recap so learners see Câu X while talking to Cô My (UX-203) */}
+              {currentQuestion && hasRealRecapText && (
+                <div
+                  data-testid="mobile-question-recap"
+                  className="lg:hidden rounded-2xl border overflow-hidden text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileRecap((v) => !v)}
+                    aria-expanded={showMobileRecap}
+                    className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="font-semibold inline-flex items-center gap-1.5 truncate" style={{ color: 'var(--accent-text)' }}>
+                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        Xem lại đề Câu {currentQuestion.number}
+                        {currentUserChoice ? ` · Bạn chọn ${currentUserChoice}` : ''}
+                      </span>
+                    </span>
+                    {showMobileRecap ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                    )}
+                  </button>
+                  {showMobileRecap && (
+                    <div
+                      className="px-3 pb-2.5 pt-1 border-t space-y-1.5"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      {currentQuestion.prompt && (
+                        <p className="leading-relaxed font-medium" style={{ color: 'var(--text)' }}>
+                          {currentQuestion.prompt}
+                        </p>
+                      )}
+                      {currentQuestion.options && currentQuestion.options.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 pt-0.5">
+                          {currentQuestion.options.map((opt) => (
+                            <div
+                              key={opt.id}
+                              className="text-[11px] px-2 py-1 rounded-lg border"
+                              style={{
+                                backgroundColor:
+                                  currentUserChoice === opt.id ? 'var(--accent-soft)' : 'var(--card)',
+                                borderColor:
+                                  currentUserChoice === opt.id ? 'var(--accent)' : 'var(--border)',
+                                color: 'var(--text2)',
+                              }}
+                            >
+                              <strong style={{ color: 'var(--text)' }}>({opt.label})</strong>{' '}
+                              {opt.text}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -343,5 +431,21 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
         )}
       </div>
     </section>
+
+      {/* Mobile 1-Hand Bottom-Thumb Floating Button to open Cô My from Paper view (zero overlap inside chat — UX-203) */}
+      {onToggleMobilePane && mode !== 'mock' && !visibleOnMobile && (
+        <button
+          type="button"
+          data-testid="mobile-thumb-tutor-fab"
+          onClick={onToggleMobilePane}
+          aria-label={`Mở Cô My & Giải thích Câu ${currentQuestion?.number || qIndex + 1}`}
+          className="lg:hidden fixed right-4 bottom-20 z-40 min-h-[44px] px-4 py-2.5 rounded-full text-xs font-semibold text-white shadow-lg inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          <GraduationCap className="w-4 h-4 shrink-0" />
+          <span>Cô My · Câu {currentQuestion?.number || qIndex + 1}</span>
+        </button>
+      )}
+    </>
   );
 });

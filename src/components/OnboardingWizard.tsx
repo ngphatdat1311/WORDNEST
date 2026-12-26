@@ -5,7 +5,9 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   Clock,
   GraduationCap,
   Headphones,
@@ -16,6 +18,7 @@ import {
   Target,
   Volume2,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   dailyMinutesToWordGoal,
@@ -119,13 +122,45 @@ export function OnboardingWizard({
   }, [existingNorms, selectedPacks]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const placementAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [showReviewAccordion, setShowReviewAccordion] = useState(false);
   useDialogA11y(open, dialogRef);
+
+  useEffect(() => {
+    return () => {
+      try {
+        placementAudioRef.current?.pause();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
 
   if (!open) return null;
 
   const currentQuestion = PLACEMENT_TEST_QUESTIONS[qIndex] || PLACEMENT_TEST_QUESTIONS[0];
   const answeredCount = Object.keys(answers).length;
   const activeTrackMeta = STUDY_GOAL_TRACK_MAP[finalTrack] || STUDY_GOAL_TRACKS[1];
+
+  const playPlacementAudio = (rate: number) => {
+    const q = currentQuestion;
+    if (q.audioUrl) {
+      try {
+        if (!placementAudioRef.current) placementAudioRef.current = new Audio();
+        placementAudioRef.current.pause();
+        placementAudioRef.current.src = q.audioUrl;
+        placementAudioRef.current.playbackRate = rate;
+        placementAudioRef.current.currentTime = 0;
+        void placementAudioRef.current.play().catch(() => {
+          if (q.audioScript) speakEnglish(q.audioScript, rate);
+        });
+        return;
+      } catch {
+        // fallback to Web Speech below
+      }
+    }
+    if (q.audioScript) speakEnglish(q.audioScript, rate);
+  };
 
   const handleSelectGoal = (track: StudyGoalTrack) => {
     setSelectedGoal(track);
@@ -165,7 +200,30 @@ export function OnboardingWizard({
   };
 
   const handleAnswerOption = (optId: 'A' | 'B' | 'C' | 'D') => {
-    const nextAnswers = { ...answers, [currentQuestion.id]: optId };
+    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: optId }));
+  };
+
+  const handleNextQuestion = () => {
+    try {
+      placementAudioRef.current?.pause();
+    } catch {
+      // ignore
+    }
+    if (qIndex < PLACEMENT_TEST_QUESTIONS.length - 1) {
+      setQIndex((prev) => prev + 1);
+    } else {
+      handleFinishTest(answers);
+    }
+  };
+
+  const handleDontKnowQuestion = () => {
+    try {
+      placementAudioRef.current?.pause();
+    } catch {
+      // ignore
+    }
+    const nextAnswers = { ...answers };
+    delete nextAnswers[currentQuestion.id];
     setAnswers(nextAnswers);
     if (qIndex < PLACEMENT_TEST_QUESTIONS.length - 1) {
       setQIndex((prev) => prev + 1);
@@ -437,17 +495,17 @@ export function OnboardingWizard({
                     <button
                       type="button"
                       data-testid="placement-play-audio-btn"
-                      onClick={() => speakEnglish(currentQuestion.audioScript!, 0.96)}
-                      className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer hover:opacity-92"
+                      onClick={() => playPlacementAudio(1.0)}
+                      className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer hover:opacity-92"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
                       <Volume2 className="w-4 h-4" />
-                      <span>Nghe câu hỏi</span>
+                      <span>Nghe câu hỏi (MP3 chuẩn)</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => speakEnglish(currentQuestion.audioScript!, 0.78)}
-                      className="px-3.5 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => playPlacementAudio(0.8)}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       style={{
                         backgroundColor: 'var(--card)',
                         borderColor: 'var(--border2)',
@@ -501,6 +559,36 @@ export function OnboardingWizard({
                     </button>
                   );
                 })}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="placement-dont-know-btn"
+                  onClick={handleDontKnowQuestion}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  Em chưa biết (Bỏ qua câu này)
+                </button>
+                <button
+                  type="button"
+                  data-testid="placement-next-question-btn"
+                  disabled={!answers[currentQuestion.id]}
+                  onClick={handleNextQuestion}
+                  className="min-h-[44px] px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <span>
+                    {qIndex < PLACEMENT_TEST_QUESTIONS.length - 1
+                      ? 'Câu tiếp theo'
+                      : 'Chấm điểm & Xem kết quả'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
           )}
@@ -600,6 +688,65 @@ export function OnboardingWizard({
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
                     {testProfile.adviceVi}
                   </p>
+
+                  {/* Expandable 10-Question Detailed Answer Key & Explanations (UX-204) */}
+                  <div
+                    className="rounded-xl border overflow-hidden"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <button
+                      type="button"
+                      data-testid="placement-review-toggle-btn"
+                      onClick={() => setShowReviewAccordion((v) => !v)}
+                      aria-expanded={showReviewAccordion}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      <span>Xem bảng chữa chi tiết 10 câu đầu vào (đáp án &amp; giải thích)</span>
+                      {showReviewAccordion ? (
+                        <ChevronUp className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
+                    {showReviewAccordion && (
+                      <div
+                        data-testid="placement-review-list"
+                        className="border-t divide-y max-h-64 overflow-y-auto"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
+                        {PLACEMENT_TEST_QUESTIONS.map((q, idx) => {
+                          const picked = answers[q.id];
+                          const right = picked === q.correctAnswer;
+                          const correctOpt = q.options.find((o) => o.id === q.correctAnswer);
+                          return (
+                            <div key={q.id} className="p-3 space-y-1 text-xs">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-semibold" style={{ color: 'var(--text)' }}>
+                                  Câu {idx + 1}: {q.promptEn || q.audioScript}
+                                </span>
+                                {right ? (
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
+                                ) : (
+                                  <XCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--red)' }} />
+                                )}
+                              </div>
+                              <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                                Bạn chọn:{' '}
+                                <strong>{picked ? `(${picked})` : 'Bỏ qua'}</strong> · Đáp án đúng:{' '}
+                                <strong style={{ color: 'var(--green-text)' }}>
+                                  ({q.correctAnswer}) {correctOpt?.text}
+                                </strong>
+                              </div>
+                              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+                                {q.explanationVi}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

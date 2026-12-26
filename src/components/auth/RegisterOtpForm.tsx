@@ -15,6 +15,26 @@ interface RegisterOtpFormProps {
   onLoginSuccess: (user: PublicAuthUser, storageMode: StorageBackendMode) => void;
 }
 
+const OTP_DRAFT_STORAGE_KEY = 'wn_register_otp_draft_v1';
+
+interface RegisterOtpDraft {
+  email?: string;
+  displayName?: string;
+  otpSent?: boolean;
+}
+
+function readRegisterOtpDraft(): RegisterOtpDraft {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(OTP_DRAFT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as RegisterOtpDraft;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function RegisterOtpForm({
   showPassword,
   submitting,
@@ -23,13 +43,31 @@ export function RegisterOtpForm({
   setSuccessMessage,
   onLoginSuccess,
 }: RegisterOtpFormProps) {
-  const [regEmail, setRegEmail] = useState('');
-  const [regDisplayName, setRegDisplayName] = useState('');
+  const initialDraft = readRegisterOtpDraft();
+  const [regEmail, setRegEmail] = useState(initialDraft.email || '');
+  const [regDisplayName, setRegDisplayName] = useState(initialDraft.displayName || '');
   const [regPassword, setRegPassword] = useState('');
   const [regOtpCode, setRegOtpCode] = useState('');
-  const [regOtpSent, setRegOtpSent] = useState(false);
+  const [regOtpSent, setRegOtpSent] = useState(Boolean(initialDraft.otpSent && initialDraft.email));
   const [regDevOtp, setRegDevOtp] = useState<string | null>(null);
   const [regCooldown, setRegCooldown] = useState(0);
+
+  // Persist email/displayName/otpSent to sessionStorage so switching to Gmail app on Mobile never wipes the form (UX-204)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(
+        OTP_DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          email: regEmail,
+          displayName: regDisplayName,
+          otpSent: regOtpSent,
+        })
+      );
+    } catch {
+      // ignore storage restrictions
+    }
+  }, [regEmail, regDisplayName, regOtpSent]);
 
   useEffect(() => {
     if (regCooldown <= 0) return;
@@ -120,6 +158,7 @@ export function RegisterOtpForm({
       }
       try {
         window.localStorage.setItem(REMEMBER_USER_KEY, data.user.email || data.user.username);
+        window.sessionStorage.removeItem(OTP_DRAFT_STORAGE_KEY);
       } catch {
         // ignore
       }
