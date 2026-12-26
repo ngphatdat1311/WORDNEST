@@ -5,6 +5,7 @@ import path from 'node:path';
 
 export type UserRole = 'admin' | 'learner';
 export type StorageBackendMode = 'cloudflare_d1' | 'local_file';
+export type PlanTier = 'free' | 'self_study' | 'pro' | 'club';
 
 export interface AuthUserRecord {
   id: string;
@@ -17,6 +18,12 @@ export interface AuthUserRecord {
   totpEnabled?: boolean;
   totpSecret?: string | null;
   totpRecoveryHashes?: string[];
+  email?: string | null;
+  emailVerified?: boolean;
+  googleSub?: string | null;
+  planTier?: PlanTier;
+  planExpiresAt?: string | null;
+  clubName?: string | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string | null;
@@ -31,6 +38,12 @@ export interface PublicAuthUser {
   mustChangePassword: boolean;
   totpEnabled: boolean;
   totpRecoveryCount: number;
+  email: string | null;
+  emailVerified: boolean;
+  googleSub: string | null;
+  planTier: PlanTier;
+  planExpiresAt: string | null;
+  clubName: string | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
@@ -260,6 +273,15 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   }
 }
 
+export function normalizePlanTier(raw: unknown): PlanTier {
+  if (raw === 'self_study' || raw === 'pro' || raw === 'club') return raw;
+  return 'free';
+}
+
+export function normalizeEmail(raw: string): string {
+  return String(raw || '').trim().toLowerCase();
+}
+
 export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
   const isAdmin = u.role === 'admin';
   const totpEnabled = isAdmin && Boolean(u.totpEnabled && u.totpSecret);
@@ -272,6 +294,12 @@ export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
     mustChangePassword: Boolean(u.mustChangePassword),
     totpEnabled,
     totpRecoveryCount: totpEnabled && Array.isArray(u.totpRecoveryHashes) ? u.totpRecoveryHashes.length : 0,
+    email: u.email ? normalizeEmail(u.email) : null,
+    emailVerified: Boolean(u.emailVerified),
+    googleSub: u.googleSub ?? null,
+    planTier: normalizePlanTier(u.planTier),
+    planExpiresAt: u.planExpiresAt ?? null,
+    clubName: u.clubName ?? null,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     lastLoginAt: u.lastLoginAt ?? null,
@@ -463,6 +491,18 @@ export function buildD1AuthHeaders(bearerToken?: string): { url: string; headers
     };
   }
   return null;
+}
+
+export function getLocalAuthDbPath(): string {
+  return getLocalDbPath();
+}
+
+export async function callD1WorkerJson<T>(
+  endpoint: string,
+  init: RequestInit = {},
+  opts?: { bearerToken?: string }
+): Promise<T> {
+  return callD1Worker<T>(endpoint, init, opts);
 }
 
 async function callD1Worker<T>(
@@ -1016,6 +1056,20 @@ export async function dbFindUserById(id: string): Promise<AuthUserRecord | null>
   return users.find((u) => u.id === id) || null;
 }
 
+export async function dbFindUserByEmail(email: string): Promise<AuthUserRecord | null> {
+  const norm = normalizeEmail(email);
+  if (!norm) return null;
+  const users = await dbListUsers();
+  return users.find((u) => u.email && normalizeEmail(u.email) === norm) || null;
+}
+
+export async function dbFindUserByGoogleSub(googleSub: string): Promise<AuthUserRecord | null> {
+  const clean = String(googleSub || '').trim();
+  if (!clean) return null;
+  const users = await dbListUsers();
+  return users.find((u) => u.googleSub === clean) || null;
+}
+
 export async function dbMarkUserLogin(
   userId: string,
   username: string,
@@ -1059,6 +1113,12 @@ export async function dbCreateUser(params: {
   password: string;
   role: UserRole;
   actor: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  googleSub?: string | null;
+  planTier?: PlanTier;
+  planExpiresAt?: string | null;
+  clubName?: string | null;
 }): Promise<AuthUserRecord> {
   const username = normalizeUsername(params.username);
   if (!isValidUsername(username)) {
@@ -1068,6 +1128,8 @@ export async function dbCreateUser(params: {
     throw new Error('Mật khẩu phải từ 6 đến 128 ký tự.');
   }
   const displayName = String(params.displayName || '').trim().slice(0, 60) || username;
+  const email = params.email ? normalizeEmail(params.email) : null;
+  const googleSub = params.googleSub ? String(params.googleSub).trim() : null;
   const now = new Date().toISOString();
   const record: AuthUserRecord = {
     id: `usr_${crypto.randomBytes(6).toString('hex')}`,
@@ -1077,6 +1139,12 @@ export async function dbCreateUser(params: {
     passwordHash: hashPassword(params.password),
     disabled: false,
     mustChangePassword: false,
+    email,
+    emailVerified: Boolean(params.emailVerified),
+    googleSub,
+    planTier: normalizePlanTier(params.planTier),
+    planExpiresAt: params.planExpiresAt ?? null,
+    clubName: params.clubName ?? null,
     createdAt: now,
     updatedAt: now,
     lastLoginAt: null,
@@ -1086,6 +1154,12 @@ export async function dbCreateUser(params: {
     const existing = await dbFindUserByUsername(username);
     if (existing) {
       throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+    }
+    if (email) {
+      const existingEmail = await dbFindUserByEmail(email);
+      if (existingEmail) {
+        throw new Error(`Email "${email}" đã được đăng ký.`);
+      }
     }
     await callD1Worker('/api/users', { method: 'POST', body: JSON.stringify(record) });
     invalidateD1UsersCache();
@@ -1108,6 +1182,9 @@ export async function dbCreateUser(params: {
     if (db.users.some((u) => u.username === username)) {
       throw new Error(`Tài khoản "${username}" đã tồn tại.`);
     }
+    if (email && db.users.some((u) => u.email && normalizeEmail(u.email) === email)) {
+      throw new Error(`Email "${email}" đã được đăng ký.`);
+    }
     db.users.push(record);
     appendLocalAudit(db, params.actor, 'create_user', username, `Cấp tài khoản mới (${record.role}) cho ${displayName}.`);
     writeLocalDb(db);
@@ -1124,6 +1201,12 @@ export async function dbUpdateUser(params: {
   disabled?: boolean;
   mustChangePassword?: boolean;
   newPassword?: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  googleSub?: string | null;
+  planTier?: PlanTier;
+  planExpiresAt?: string | null;
+  clubName?: string | null;
 }): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
   const users = await dbListUsers();
   const target = users.find((u) => u.id === params.userId);
@@ -1180,6 +1263,26 @@ export async function dbUpdateUser(params: {
       patch.mustChangePassword = false;
     }
     changes.push('đổi mật khẩu');
+  }
+  if (params.email !== undefined) {
+    patch.email = params.email ? normalizeEmail(params.email) : null;
+    changes.push(`email=${patch.email || 'trống'}`);
+  }
+  if (typeof params.emailVerified === 'boolean') {
+    patch.emailVerified = params.emailVerified;
+  }
+  if (params.googleSub !== undefined) {
+    patch.googleSub = params.googleSub ? String(params.googleSub).trim() : null;
+  }
+  if (params.planTier !== undefined) {
+    patch.planTier = normalizePlanTier(params.planTier);
+    changes.push(`gói=${patch.planTier}`);
+  }
+  if (params.planExpiresAt !== undefined) {
+    patch.planExpiresAt = params.planExpiresAt ?? null;
+  }
+  if (params.clubName !== undefined) {
+    patch.clubName = params.clubName ?? null;
   }
 
   const detail = changes.length ? `Cập nhật ${target.username}: ${changes.join(', ')}` : `Cập nhật ${target.username}`;
@@ -1739,7 +1842,11 @@ export function buildAccountPlanSummary(user: PublicAuthUser): AccountPlanSummar
 
 export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
-    return [];
+    const res = await callD1Worker<{ devices: UserDeviceRecord[] }>(
+      `/api/commercial/devices/${encodeURIComponent(userId)}`,
+      { method: 'GET' }
+    ).catch(() => ({ devices: [] }));
+    return Array.isArray(res.devices) ? res.devices : [];
   }
   const db = readLocalDb();
   const list = Array.isArray(db.devices?.[userId]) ? db.devices![userId] : [];
@@ -1756,6 +1863,23 @@ export async function dbTouchUserDevice(params: {
   const now = new Date().toISOString();
 
   if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{
+      devices?: UserDeviceRecord[];
+      evictedDevice?: UserDeviceRecord;
+    }>(`/api/commercial/devices/${encodeURIComponent(params.userId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        id: cleanId || `dev_${crypto.randomBytes(6).toString('hex')}`,
+        deviceLabel: info.deviceLabel,
+        browser: info.browser,
+        os: info.os,
+        maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+        createdAt: now,
+      }),
+    }).catch(() => null);
+    if (res && Array.isArray(res.devices)) {
+      return { devices: res.devices, evictedDevice: res.evictedDevice };
+    }
     return {
       devices: [
         {
@@ -1820,7 +1944,11 @@ export async function dbRevokeUserDevice(params: {
   }
 
   if (getStorageMode() === 'cloudflare_d1') {
-    return { removed: true, devices: [] };
+    const res = await callD1Worker<{ devices?: UserDeviceRecord[] }>(
+      `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`,
+      { method: 'DELETE' }
+    ).catch(() => ({ devices: [] }));
+    return { removed: true, devices: Array.isArray(res.devices) ? res.devices : [] };
   }
 
   return withLocalDbLock(() => {

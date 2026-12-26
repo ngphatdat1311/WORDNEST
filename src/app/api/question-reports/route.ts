@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { getAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  commercialCreateQuestionFeedback,
+  type FeedbackReason,
+} from '@/lib/commercial-db.server';
 
-const ALLOWED_REASONS = new Set([
+const ALLOWED_REASONS = new Set<FeedbackReason>([
   'wrong_answer',
   'typo_display',
   'audio_image_mismatch',
@@ -24,35 +29,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Thiếu thông tin mã đề thi.' }, { status: 400 });
     }
 
-    const reason =
-      typeof body.reason === 'string' && ALLOWED_REASONS.has(body.reason)
-        ? body.reason
+    const reason: FeedbackReason =
+      typeof body.reason === 'string' && ALLOWED_REASONS.has(body.reason as FeedbackReason)
+        ? (body.reason as FeedbackReason)
         : 'other';
 
-    const record = {
-      id: `qr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    const user = await getAuthenticatedUser(req).catch(() => null);
+    const saved = await commercialCreateQuestionFeedback({
+      userId: user?.id ?? null,
+      username: user?.username ?? 'anonymous',
       examId: body.examId.trim().slice(0, 120),
-      examTitle: String(body.examTitle || '').trim().slice(0, 200),
-      questionId: String(body.questionId || '').trim().slice(0, 80),
+      examTitle: String(body.examTitle || '').trim().slice(0, 200) || null,
+      questionId: String(body.questionId || '').trim().slice(0, 80) || null,
       questionNumber:
         typeof body.questionNumber === 'number' && Number.isFinite(body.questionNumber)
           ? Math.max(0, Math.round(body.questionNumber))
           : 0,
       reason,
       note: String(body.note || '').trim().slice(0, 600),
-      createdAt: new Date().toISOString(),
-    };
+    });
 
     try {
       const dataDir = path.join(process.cwd(), 'data');
       await fs.mkdir(dataDir, { recursive: true });
       const filePath = path.join(dataDir, 'question-reports.jsonl');
-      await fs.appendFile(filePath, JSON.stringify(record) + '\n', 'utf8');
+      await fs.appendFile(filePath, JSON.stringify(saved) + '\n', 'utf8');
     } catch {
-      // Read-only serverless runtime fallback: still acknowledge receipt cleanly
+      // Read-only serverless runtime fallback: D1 / commercial DB already stored the record
     }
 
-    return NextResponse.json({ ok: true, id: record.id });
+    return NextResponse.json({ ok: true, id: saved.id });
   } catch {
     return NextResponse.json({ error: 'Không thể gửi báo lỗi lúc này.' }, { status: 500 });
   }

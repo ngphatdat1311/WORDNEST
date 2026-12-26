@@ -1,5 +1,10 @@
--- WordNest Cloudflare D1 Database Schema (5GB Free, Never Pauses)
--- Apply via: npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
+-- WordNest v3.0 Commercial Cloudflare D1 Database Schema (5GB Free, Never Pauses)
+-- Apply fresh DB via:
+--   npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
+-- Upgrade existing DB safely without data loss via:
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0002_commercial_v3.sql
+
+PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -12,10 +17,21 @@ CREATE TABLE IF NOT EXISTS users (
   totp_enabled INTEGER NOT NULL DEFAULT 0,
   totp_secret TEXT,
   totp_recovery_hashes TEXT,
+  email TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  google_sub TEXT,
+  plan_tier TEXT NOT NULL DEFAULT 'free' CHECK (plan_tier IN ('free', 'self_study', 'pro', 'club')),
+  plan_expires_at TEXT,
+  club_name TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   last_login_at TEXT
 );
+
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_plan_tier ON users(plan_tier);
 
 CREATE TABLE IF NOT EXISTS user_progress (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -38,7 +54,6 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 
 CREATE TABLE IF NOT EXISTS ai_keys (
   id TEXT PRIMARY KEY,
@@ -69,3 +84,129 @@ CREATE TABLE IF NOT EXISTS ai_usage_logs (
 
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_user_id ON ai_usage_logs(user_id);
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- WORDNEST v3.0 COMMERCIAL TABLES (8 TABLES)
+-- ═════════════════════════════════════════════════════════════════════════════
+
+-- 1. Email OTP codes for self-signup, email verification & password reset
+CREATE TABLE IF NOT EXISTS email_otps (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  purpose TEXT NOT NULL CHECK (purpose IN ('register', 'reset_password', 'verify_email')),
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC);
+
+-- 2. Active devices per user (enforces max 2 concurrent devices)
+CREATE TABLE IF NOT EXISTS user_devices (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_label TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  os TEXT NOT NULL,
+  session_version TEXT,
+  last_active_at TEXT NOT NULL,
+  revoked_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC);
+
+-- 3. Commercial subscriptions ledger per user
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_tier TEXT NOT NULL CHECK (plan_tier IN ('free', 'self_study', 'pro', 'club')),
+  status TEXT NOT NULL CHECK (status IN ('active', 'expired', 'cancelled')),
+  started_at TEXT NOT NULL,
+  expires_at TEXT,
+  source_order_id TEXT,
+  club_name TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status ON subscriptions(user_id, status, expires_at DESC);
+
+-- 4. PayOS & manual orders ledger (idempotent by order_code)
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  order_code TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_tier TEXT NOT NULL CHECK (plan_tier IN ('self_study', 'pro', 'club')),
+  duration_days INTEGER NOT NULL DEFAULT 30,
+  amount_vnd INTEGER NOT NULL,
+  discount_vnd INTEGER NOT NULL DEFAULT 0,
+  final_amount_vnd INTEGER NOT NULL,
+  coupon_code TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+  payment_provider TEXT NOT NULL DEFAULT 'payos' CHECK (payment_provider IN ('payos', 'manual', 'coupon_100')),
+  provider_tx_id TEXT,
+  checkout_url TEXT,
+  qr_code TEXT,
+  paid_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
+
+-- 5. Discount coupons & B2B/Club activation codes
+CREATE TABLE IF NOT EXISTS coupons (
+  code TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('percent', 'fixed_vnd', 'club_activation')),
+  discount_value INTEGER NOT NULL DEFAULT 0,
+  grant_plan_tier TEXT CHECK (grant_plan_tier IS NULL OR grant_plan_tier IN ('self_study', 'pro', 'club')),
+  grant_duration_days INTEGER,
+  club_name TEXT,
+  max_uses INTEGER NOT NULL DEFAULT 1,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  expires_at TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+-- 6. Daily & monthly AI quota counters per user (protects Gemini & Aoede TTS budget)
+CREATE TABLE IF NOT EXISTS quota_counters (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  period_key TEXT NOT NULL,
+  metric TEXT NOT NULL CHECK (metric IN ('tutor_turns', 'aoede_turns', 'sw_grades')),
+  used_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, period_key, metric)
+);
+CREATE INDEX IF NOT EXISTS idx_quota_counters_period ON quota_counters(period_key, metric);
+
+-- 7. Learner question error reports & content QA feedback
+CREATE TABLE IF NOT EXISTS question_feedback (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  username TEXT NOT NULL DEFAULT 'anonymous',
+  exam_id TEXT NOT NULL,
+  exam_title TEXT,
+  question_id TEXT,
+  question_number INTEGER NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL CHECK (reason IN ('wrong_answer', 'typo_display', 'audio_image_mismatch', 'other')),
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+  resolved_by TEXT,
+  resolved_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_question_feedback_status ON question_feedback(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_question_feedback_exam ON question_feedback(exam_id, question_number);
+
+-- 8. Founders waitlist & early-access signups
+CREATE TABLE IF NOT EXISTS waitlist (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL DEFAULT '',
+  target_track TEXT NOT NULL DEFAULT 'toeic_600',
+  source TEXT NOT NULL DEFAULT 'landing',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC);

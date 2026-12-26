@@ -1,0 +1,858 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  callD1WorkerJson,
+  dbListUserDevices,
+  dbUpdateUser,
+  getLocalAuthDbPath,
+  getStorageMode,
+  normalizeEmail,
+  normalizePlanTier,
+  type PlanTier,
+  type StorageBackendMode,
+} from './auth-db.server.ts';
+
+export type OtpPurpose = 'register' | 'reset_password' | 'verify_email';
+export type SubscriptionStatus = 'active' | 'expired' | 'cancelled';
+export type OrderStatus = 'pending' | 'paid' | 'cancelled' | 'expired' | 'refunded';
+export type OrderProvider = 'payos' | 'manual' | 'coupon_100';
+export type CouponKind = 'percent' | 'fixed_vnd' | 'club_activation';
+export type QuotaMetric = 'tutor_turns' | 'aoede_turns' | 'sw_grades';
+export type FeedbackReason = 'wrong_answer' | 'typo_display' | 'audio_image_mismatch' | 'other';
+export type FeedbackStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface EmailOtpRecord {
+  id: string;
+  email: string;
+  purpose: OtpPurpose;
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+  consumedAt: string | null;
+  createdAt: string;
+}
+
+export interface SubscriptionRecord {
+  id: string;
+  userId: string;
+  planTier: PlanTier;
+  status: SubscriptionStatus;
+  startedAt: string;
+  expiresAt: string | null;
+  sourceOrderId: string | null;
+  clubName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderCode: string;
+  userId: string;
+  planTier: Exclude<PlanTier, 'free'>;
+  durationDays: number;
+  amountVnd: number;
+  discountVnd: number;
+  finalAmountVnd: number;
+  couponCode: string | null;
+  status: OrderStatus;
+  paymentProvider: OrderProvider;
+  providerTxId: string | null;
+  checkoutUrl: string | null;
+  qrCode: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CouponRecord {
+  code: string;
+  kind: CouponKind;
+  discountValue: number;
+  grantPlanTier: Exclude<PlanTier, 'free'> | null;
+  grantDurationDays: number | null;
+  clubName: string | null;
+  maxUses: number;
+  usedCount: number;
+  active: boolean;
+  expiresAt: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface QuotaCounterRecord {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  usedCount: number;
+  updatedAt: string;
+}
+
+export interface QuestionFeedbackRecord {
+  id: string;
+  userId: string | null;
+  username: string;
+  examId: string;
+  examTitle: string | null;
+  questionId: string | null;
+  questionNumber: number;
+  reason: FeedbackReason;
+  note: string;
+  status: FeedbackStatus;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface WaitlistRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  targetTrack: string;
+  source: string;
+  createdAt: string;
+}
+
+interface LocalCommercialStore {
+  version: number;
+  emailOtps: EmailOtpRecord[];
+  subscriptions: SubscriptionRecord[];
+  orders: OrderRecord[];
+  coupons: CouponRecord[];
+  quotaCounters: Record<string, QuotaCounterRecord>;
+  questionFeedback: QuestionFeedbackRecord[];
+  waitlist: WaitlistRecord[];
+}
+
+export const COMMERCIAL_TABLE_NAMES = [
+  'email_otps',
+  'user_devices',
+  'subscriptions',
+  'orders',
+  'coupons',
+  'quota_counters',
+  'question_feedback',
+  'waitlist',
+] as const;
+
+let localCommercialLock: Promise<void> = Promise.resolve();
+async function withCommercialLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const prev = localCommercialLock;
+  let release!: () => void;
+  localCommercialLock = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
+function getLocalCommercialPath(): string {
+  const authPath = getLocalAuthDbPath();
+  return path.join(path.dirname(authPath), 'wordnest-commercial-db.json');
+}
+
+function readLocalCommercialDb(): LocalCommercialStore {
+  const filePath = getLocalCommercialPath();
+  if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
+    try {
+      const parsed = JSON.parse(
+        fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8')
+      ) as Partial<LocalCommercialStore>;
+      return {
+        version: parsed.version || 1,
+        emailOtps: Array.isArray(parsed.emailOtps) ? parsed.emailOtps : [],
+        subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
+        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+        coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+        quotaCounters:
+          parsed.quotaCounters && typeof parsed.quotaCounters === 'object' ? parsed.quotaCounters : {},
+        questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
+        waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : [],
+      };
+    } catch {
+      // Fall through to clean store
+    }
+  }
+  return {
+    version: 1,
+    emailOtps: [],
+    subscriptions: [],
+    orders: [],
+    coupons: [],
+    quotaCounters: {},
+    questionFeedback: [],
+    waitlist: [],
+  };
+}
+
+function writeLocalCommercialDb(store: LocalCommercialStore): void {
+  const filePath = getLocalCommercialPath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
+  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
+}
+
+export function hashOtpCode(email: string, purpose: OtpPurpose, code: string): string {
+  const cleanEmail = normalizeEmail(email);
+  const cleanCode = String(code || '').trim();
+  return crypto
+    .createHash('sha256')
+    .update(`wn-otp-v1::${cleanEmail}::${purpose}::${cleanCode}`)
+    .digest('hex');
+}
+
+export function generateSixDigitOtp(): string {
+  const n = crypto.randomInt(0, 1_000_000);
+  return String(n).padStart(6, '0');
+}
+
+// ─── 1. EMAIL OTPS ───────────────────────────────────────────────────────────
+
+export async function commercialCreateOtp(params: {
+  email: string;
+  purpose: OtpPurpose;
+  code: string;
+  ttlMinutes?: number;
+}): Promise<EmailOtpRecord> {
+  const email = normalizeEmail(params.email);
+  const now = new Date();
+  const ttlMs = Math.max(1, Math.min(30, params.ttlMinutes ?? 10)) * 60_000;
+  const record: EmailOtpRecord = {
+    id: `otp_${crypto.randomBytes(6).toString('hex')}`,
+    email,
+    purpose: params.purpose,
+    codeHash: hashOtpCode(email, params.purpose, params.code),
+    expiresAt: new Date(now.getTime() + ttlMs).toISOString(),
+    attempts: 0,
+    consumedAt: null,
+    createdAt: now.toISOString(),
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/otps', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    });
+    return record;
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    db.emailOtps.unshift(record);
+    if (db.emailOtps.length > 500) db.emailOtps = db.emailOtps.slice(0, 500);
+    writeLocalCommercialDb(db);
+    return record;
+  });
+}
+
+export async function commercialVerifyOtp(params: {
+  email: string;
+  purpose: OtpPurpose;
+  code: string;
+  maxAttempts?: number;
+}): Promise<{
+  ok: boolean;
+  reason?: 'not_found' | 'expired' | 'too_many_attempts' | 'invalid_code';
+  attemptsRemaining?: number;
+}> {
+  const email = normalizeEmail(params.email);
+  const codeHash = hashOtpCode(email, params.purpose, params.code);
+  const maxAttempts = Math.max(1, Math.min(10, params.maxAttempts ?? 5));
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    return callD1WorkerJson('/api/commercial/otps/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email, purpose: params.purpose, codeHash, maxAttempts }),
+    });
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const latest = db.emailOtps.find(
+      (o) => o.email === email && o.purpose === params.purpose && !o.consumedAt
+    );
+    if (!latest) return { ok: false, reason: 'not_found' as const };
+    const nowIso = new Date().toISOString();
+    if (latest.expiresAt < nowIso) return { ok: false, reason: 'expired' as const };
+    if (latest.attempts >= maxAttempts) return { ok: false, reason: 'too_many_attempts' as const };
+
+    const a = Buffer.from(latest.codeHash, 'utf8');
+    const b = Buffer.from(codeHash, 'utf8');
+    const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
+    if (!matched) {
+      latest.attempts += 1;
+      writeLocalCommercialDb(db);
+      return {
+        ok: false,
+        reason: 'invalid_code' as const,
+        attemptsRemaining: Math.max(0, maxAttempts - latest.attempts),
+      };
+    }
+
+    latest.consumedAt = nowIso;
+    writeLocalCommercialDb(db);
+    return { ok: true };
+  });
+}
+
+// ─── 2. SUBSCRIPTIONS ────────────────────────────────────────────────────────
+
+export async function commercialGrantSubscription(params: {
+  userId: string;
+  planTier: PlanTier;
+  expiresAt: string | null;
+  sourceOrderId?: string | null;
+  clubName?: string | null;
+  actor: string;
+  actorId: string;
+}): Promise<SubscriptionRecord> {
+  const now = new Date().toISOString();
+  const planTier = normalizePlanTier(params.planTier);
+  const record: SubscriptionRecord = {
+    id: `sub_${crypto.randomBytes(6).toString('hex')}`,
+    userId: params.userId,
+    planTier,
+    status: 'active',
+    startedAt: now,
+    expiresAt: params.expiresAt,
+    sourceOrderId: params.sourceOrderId ?? null,
+    clubName: params.clubName ?? null,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    });
+    return record;
+  }
+
+  await withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    db.subscriptions.unshift(record);
+    writeLocalCommercialDb(db);
+  });
+  await dbUpdateUser({
+    userId: params.userId,
+    actor: params.actor,
+    actorId: params.actorId,
+    planTier,
+    planExpiresAt: params.expiresAt,
+    clubName: params.clubName ?? null,
+  });
+  return record;
+}
+
+export async function commercialListUserSubscriptions(userId: string): Promise<SubscriptionRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ subscriptions: Record<string, unknown>[] }>(
+      `/api/commercial/subscriptions?userId=${encodeURIComponent(userId)}`
+    );
+    return (res.subscriptions || []).map((r) => ({
+      id: String(r.id),
+      userId: String(r.user_id),
+      planTier: normalizePlanTier(r.plan_tier),
+      status: (r.status as SubscriptionStatus) || 'active',
+      startedAt: String(r.started_at),
+      expiresAt: r.expires_at ? String(r.expires_at) : null,
+      sourceOrderId: r.source_order_id ? String(r.source_order_id) : null,
+      clubName: r.club_name ? String(r.club_name) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return db.subscriptions.filter((s) => s.userId === userId);
+}
+
+// ─── 3. ORDERS ───────────────────────────────────────────────────────────────
+
+export async function commercialCreateOrder(params: {
+  orderCode: string;
+  userId: string;
+  planTier: Exclude<PlanTier, 'free'>;
+  durationDays: number;
+  amountVnd: number;
+  discountVnd?: number;
+  couponCode?: string | null;
+  paymentProvider?: OrderProvider;
+  checkoutUrl?: string | null;
+  qrCode?: string | null;
+}): Promise<OrderRecord> {
+  const now = new Date().toISOString();
+  const discountVnd = Math.max(0, Math.round(params.discountVnd || 0));
+  const amountVnd = Math.max(0, Math.round(params.amountVnd));
+  const finalAmountVnd = Math.max(0, amountVnd - discountVnd);
+  const record: OrderRecord = {
+    id: `ord_${crypto.randomBytes(6).toString('hex')}`,
+    orderCode: String(params.orderCode).trim(),
+    userId: params.userId,
+    planTier: params.planTier,
+    durationDays: Math.max(1, Math.round(params.durationDays)),
+    amountVnd,
+    discountVnd,
+    finalAmountVnd,
+    couponCode: params.couponCode ? params.couponCode.trim().toUpperCase() : null,
+    status: 'pending',
+    paymentProvider: params.paymentProvider || 'payos',
+    providerTxId: null,
+    checkoutUrl: params.checkoutUrl ?? null,
+    qrCode: params.qrCode ?? null,
+    paidAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/orders', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    });
+    return record;
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    if (db.orders.some((o) => o.orderCode === record.orderCode)) {
+      throw new Error(`Mã đơn hàng "${record.orderCode}" đã tồn tại.`);
+    }
+    db.orders.unshift(record);
+    writeLocalCommercialDb(db);
+    return record;
+  });
+}
+
+export async function commercialGetOrderByCode(orderCode: string): Promise<OrderRecord | null> {
+  const code = String(orderCode || '').trim();
+  if (!code) return null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ order: Record<string, unknown> | null }>(
+      `/api/commercial/orders/${encodeURIComponent(code)}`
+    );
+    const r = res.order;
+    if (!r) return null;
+    return {
+      id: String(r.id),
+      orderCode: String(r.order_code),
+      userId: String(r.user_id),
+      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
+      durationDays: Number(r.duration_days) || 30,
+      amountVnd: Number(r.amount_vnd) || 0,
+      discountVnd: Number(r.discount_vnd) || 0,
+      finalAmountVnd: Number(r.final_amount_vnd) || 0,
+      couponCode: r.coupon_code ? String(r.coupon_code) : null,
+      status: (r.status as OrderStatus) || 'pending',
+      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
+      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
+      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
+      qrCode: r.qr_code ? String(r.qr_code) : null,
+      paidAt: r.paid_at ? String(r.paid_at) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    };
+  }
+  const db = readLocalCommercialDb();
+  return db.orders.find((o) => o.orderCode === code) || null;
+}
+
+export async function commercialUpdateOrderStatus(params: {
+  orderCode: string;
+  status: OrderStatus;
+  providerTxId?: string | null;
+  paidAt?: string | null;
+}): Promise<OrderRecord | null> {
+  const code = String(params.orderCode || '').trim();
+  const now = new Date().toISOString();
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson(`/api/commercial/orders/${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: params.status,
+        providerTxId: params.providerTxId,
+        paidAt: params.paidAt ?? (params.status === 'paid' ? now : undefined),
+      }),
+    });
+    return commercialGetOrderByCode(code);
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const order = db.orders.find((o) => o.orderCode === code);
+    if (!order) return null;
+    order.status = params.status;
+    if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
+    if (params.paidAt !== undefined) order.paidAt = params.paidAt;
+    else if (params.status === 'paid' && !order.paidAt) order.paidAt = now;
+    order.updatedAt = now;
+    writeLocalCommercialDb(db);
+    return order;
+  });
+}
+
+export async function commercialListUserOrders(userId: string): Promise<OrderRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
+      `/api/commercial/orders?userId=${encodeURIComponent(userId)}`
+    );
+    return (res.orders || []).map((r) => ({
+      id: String(r.id),
+      orderCode: String(r.order_code),
+      userId: String(r.user_id),
+      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
+      durationDays: Number(r.duration_days) || 30,
+      amountVnd: Number(r.amount_vnd) || 0,
+      discountVnd: Number(r.discount_vnd) || 0,
+      finalAmountVnd: Number(r.final_amount_vnd) || 0,
+      couponCode: r.coupon_code ? String(r.coupon_code) : null,
+      status: (r.status as OrderStatus) || 'pending',
+      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
+      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
+      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
+      qrCode: r.qr_code ? String(r.qr_code) : null,
+      paidAt: r.paid_at ? String(r.paid_at) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return db.orders.filter((o) => o.userId === userId);
+}
+
+// ─── 4. COUPONS ──────────────────────────────────────────────────────────────
+
+export async function commercialCreateCoupon(params: {
+  code: string;
+  kind: CouponKind;
+  discountValue: number;
+  grantPlanTier?: Exclude<PlanTier, 'free'> | null;
+  grantDurationDays?: number | null;
+  clubName?: string | null;
+  maxUses?: number;
+  expiresAt?: string | null;
+  createdBy: string;
+}): Promise<CouponRecord> {
+  const code = String(params.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+    throw new Error('Mã ưu đãi chỉ gồm 3–32 ký tự chữ hoa, số, gạch ngang hoặc gạch dưới.');
+  }
+  const record: CouponRecord = {
+    code,
+    kind: params.kind,
+    discountValue: Math.max(0, Math.round(params.discountValue)),
+    grantPlanTier: params.grantPlanTier ?? null,
+    grantDurationDays: params.grantDurationDays ?? null,
+    clubName: params.clubName ?? null,
+    maxUses: Math.max(1, Math.round(params.maxUses ?? 1)),
+    usedCount: 0,
+    active: true,
+    expiresAt: params.expiresAt ?? null,
+    createdBy: params.createdBy,
+    createdAt: new Date().toISOString(),
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/coupons', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    });
+    return record;
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const idx = db.coupons.findIndex((c) => c.code === code);
+    if (idx >= 0) db.coupons[idx] = record;
+    else db.coupons.unshift(record);
+    writeLocalCommercialDb(db);
+    return record;
+  });
+}
+
+export async function commercialRedeemCoupon(code: string): Promise<{
+  ok: boolean;
+  coupon?: CouponRecord;
+  error?: string;
+}> {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Vui lòng nhập mã ưu đãi.' };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1WorkerJson<{ ok: boolean; coupon?: Record<string, unknown> }>(
+        `/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`,
+        { method: 'POST' }
+      );
+      if (!res.ok || !res.coupon) return { ok: false, error: 'Không thể áp dụng mã ưu đãi.' };
+      const r = res.coupon;
+      return {
+        ok: true,
+        coupon: {
+          code: String(r.code),
+          kind: r.kind as CouponKind,
+          discountValue: Number(r.discount_value) || 0,
+          grantPlanTier: (r.grant_plan_tier as Exclude<PlanTier, 'free'> | null) ?? null,
+          grantDurationDays: r.grant_duration_days ? Number(r.grant_duration_days) : null,
+          clubName: r.club_name ? String(r.club_name) : null,
+          maxUses: Number(r.max_uses) || 1,
+          usedCount: Number(r.used_count) || 0,
+          active: Boolean(Number(r.active)),
+          expiresAt: r.expires_at ? String(r.expires_at) : null,
+          createdBy: String(r.created_by || 'admin'),
+          createdAt: String(r.created_at),
+        },
+      };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Mã ưu đãi không hợp lệ.' };
+    }
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const coupon = db.coupons.find((c) => c.code === cleanCode);
+    if (!coupon) return { ok: false, error: 'Mã ưu đãi không tồn tại.' };
+    if (!coupon.active) return { ok: false, error: 'Mã ưu đãi đã tạm ngưng.' };
+    if (coupon.expiresAt && coupon.expiresAt < new Date().toISOString()) {
+      return { ok: false, error: 'Mã ưu đãi đã hết hạn.' };
+    }
+    if (coupon.usedCount >= coupon.maxUses) {
+      return { ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' };
+    }
+    coupon.usedCount += 1;
+    writeLocalCommercialDb(db);
+    return { ok: true, coupon: { ...coupon } };
+  });
+}
+
+// ─── 5. QUOTA COUNTERS ───────────────────────────────────────────────────────
+
+function quotaKey(userId: string, periodKey: string, metric: QuotaMetric): string {
+  return `${userId}::${periodKey}::${metric}`;
+}
+
+export async function commercialGetQuotaCount(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+}): Promise<number> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ usedCount?: number }>(
+      `/api/commercial/quota?userId=${encodeURIComponent(params.userId)}&periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`
+    );
+    return Number(res.usedCount || 0);
+  }
+  const db = readLocalCommercialDb();
+  const entry = db.quotaCounters[quotaKey(params.userId, params.periodKey, params.metric)];
+  return entry ? entry.usedCount : 0;
+}
+
+export async function commercialIncrementQuota(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  delta?: number;
+}): Promise<number> {
+  const delta = Math.max(1, Math.round(params.delta ?? 1));
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ usedCount?: number }>('/api/commercial/quota', {
+      method: 'POST',
+      body: JSON.stringify({ ...params, delta }),
+    });
+    return Number(res.usedCount || delta);
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const key = quotaKey(params.userId, params.periodKey, params.metric);
+    const prev = db.quotaCounters[key]?.usedCount || 0;
+    const next = prev + delta;
+    db.quotaCounters[key] = {
+      userId: params.userId,
+      periodKey: params.periodKey,
+      metric: params.metric,
+      usedCount: next,
+      updatedAt: new Date().toISOString(),
+    };
+    writeLocalCommercialDb(db);
+    return next;
+  });
+}
+
+// ─── 6. QUESTION FEEDBACK ────────────────────────────────────────────────────
+
+export async function commercialCreateQuestionFeedback(params: {
+  userId?: string | null;
+  username?: string;
+  examId: string;
+  examTitle?: string | null;
+  questionId?: string | null;
+  questionNumber?: number;
+  reason: FeedbackReason;
+  note?: string;
+}): Promise<QuestionFeedbackRecord> {
+  const record: QuestionFeedbackRecord = {
+    id: `qfb_${crypto.randomBytes(6).toString('hex')}`,
+    userId: params.userId ?? null,
+    username: String(params.username || 'anonymous').trim().slice(0, 60),
+    examId: String(params.examId).trim().slice(0, 120),
+    examTitle: params.examTitle ? String(params.examTitle).trim().slice(0, 200) : null,
+    questionId: params.questionId ? String(params.questionId).trim().slice(0, 80) : null,
+    questionNumber: Math.max(0, Math.round(params.questionNumber || 0)),
+    reason: params.reason,
+    note: String(params.note || '').trim().slice(0, 600),
+    status: 'open',
+    resolvedBy: null,
+    resolvedAt: null,
+    createdAt: new Date().toISOString(),
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/question-feedback', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    });
+    return record;
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    db.questionFeedback.unshift(record);
+    writeLocalCommercialDb(db);
+    return record;
+  });
+}
+
+export async function commercialListQuestionFeedback(
+  status?: FeedbackStatus
+): Promise<QuestionFeedbackRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await callD1WorkerJson<{ items: Record<string, unknown>[] }>(
+      `/api/commercial/question-feedback${query}`
+    );
+    return (res.items || []).map((r) => ({
+      id: String(r.id),
+      userId: r.user_id ? String(r.user_id) : null,
+      username: String(r.username || 'anonymous'),
+      examId: String(r.exam_id),
+      examTitle: r.exam_title ? String(r.exam_title) : null,
+      questionId: r.question_id ? String(r.question_id) : null,
+      questionNumber: Number(r.question_number) || 0,
+      reason: (r.reason as FeedbackReason) || 'other',
+      note: String(r.note || ''),
+      status: (r.status as FeedbackStatus) || 'open',
+      resolvedBy: r.resolved_by ? String(r.resolved_by) : null,
+      resolvedAt: r.resolved_at ? String(r.resolved_at) : null,
+      createdAt: String(r.created_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return status ? db.questionFeedback.filter((f) => f.status === status) : db.questionFeedback;
+}
+
+// ─── 7. WAITLIST ─────────────────────────────────────────────────────────────
+
+export async function commercialAddWaitlistEntry(params: {
+  email: string;
+  fullName?: string;
+  targetTrack?: string;
+  source?: string;
+}): Promise<{ entry: WaitlistRecord; alreadyRegistered: boolean }> {
+  const email = normalizeEmail(params.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Địa chỉ email chưa đúng định dạng.');
+  }
+  const now = new Date().toISOString();
+  const entry: WaitlistRecord = {
+    id: `wl_${crypto.randomBytes(6).toString('hex')}`,
+    email,
+    fullName: String(params.fullName || '').trim().slice(0, 80),
+    targetTrack: String(params.targetTrack || 'toeic_600').trim().slice(0, 40),
+    source: String(params.source || 'landing').trim().slice(0, 40),
+    createdAt: now,
+  };
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/waitlist', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    });
+    return { entry, alreadyRegistered: false };
+  }
+
+  return withCommercialLock(() => {
+    const db = readLocalCommercialDb();
+    const existing = db.waitlist.find((w) => w.email === email);
+    if (existing) {
+      if (entry.fullName) existing.fullName = entry.fullName;
+      existing.targetTrack = entry.targetTrack;
+      writeLocalCommercialDb(db);
+      return { entry: { ...existing }, alreadyRegistered: true };
+    }
+    db.waitlist.unshift(entry);
+    writeLocalCommercialDb(db);
+    return { entry, alreadyRegistered: false };
+  });
+}
+
+export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ items: Record<string, unknown>[] }>('/api/commercial/waitlist');
+    return (res.items || []).map((r) => ({
+      id: String(r.id),
+      email: String(r.email),
+      fullName: String(r.full_name || ''),
+      targetTrack: String(r.target_track || 'toeic_600'),
+      source: String(r.source || 'landing'),
+      createdAt: String(r.created_at),
+    }));
+  }
+  const db = readLocalCommercialDb();
+  return db.waitlist;
+}
+
+// ─── 8. SCHEMA & TABLE HEALTH SUMMARY ────────────────────────────────────────
+
+export async function commercialGetSchemaSummary(sampleUserId?: string): Promise<{
+  storageMode: StorageBackendMode;
+  schemaVersion: string;
+  tables: Record<(typeof COMMERCIAL_TABLE_NAMES)[number], number>;
+}> {
+  const mode = getStorageMode();
+  if (mode === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{
+      schemaVersion: string;
+      tables: Record<(typeof COMMERCIAL_TABLE_NAMES)[number], number>;
+    }>('/api/commercial/health');
+    return {
+      storageMode: mode,
+      schemaVersion: res.schemaVersion || 'v3.0-commercial',
+      tables: res.tables,
+    };
+  }
+
+  const db = readLocalCommercialDb();
+  const sampleDevices = sampleUserId ? await dbListUserDevices(sampleUserId) : [];
+  return {
+    storageMode: mode,
+    schemaVersion: 'v3.0-commercial',
+    tables: {
+      email_otps: db.emailOtps.length,
+      user_devices: sampleDevices.length,
+      subscriptions: db.subscriptions.length,
+      orders: db.orders.length,
+      coupons: db.coupons.length,
+      quota_counters: Object.keys(db.quotaCounters).length,
+      question_feedback: db.questionFeedback.length,
+      waitlist: db.waitlist.length,
+    },
+  };
+}

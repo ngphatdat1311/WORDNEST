@@ -1,0 +1,118 @@
+-- WordNest v3.0 Commercial Non-Destructive Migration (0002)
+-- Safe to run on an existing WordNest v2.x Cloudflare D1 database.
+-- Note: Adding columns on `users` is guarded automatically by the Worker's `ensureCommercialSchema()`,
+-- or apply these ALTER statements once on a pre-v3.0 database before running the table creations below.
+
+CREATE TABLE IF NOT EXISTS email_otps (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  purpose TEXT NOT NULL CHECK (purpose IN ('register', 'reset_password', 'verify_email')),
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_devices (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_label TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  os TEXT NOT NULL,
+  session_version TEXT,
+  last_active_at TEXT NOT NULL,
+  revoked_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_tier TEXT NOT NULL CHECK (plan_tier IN ('free', 'self_study', 'pro', 'club')),
+  status TEXT NOT NULL CHECK (status IN ('active', 'expired', 'cancelled')),
+  started_at TEXT NOT NULL,
+  expires_at TEXT,
+  source_order_id TEXT,
+  club_name TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status ON subscriptions(user_id, status, expires_at DESC);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  order_code TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_tier TEXT NOT NULL CHECK (plan_tier IN ('self_study', 'pro', 'club')),
+  duration_days INTEGER NOT NULL DEFAULT 30,
+  amount_vnd INTEGER NOT NULL,
+  discount_vnd INTEGER NOT NULL DEFAULT 0,
+  final_amount_vnd INTEGER NOT NULL,
+  coupon_code TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+  payment_provider TEXT NOT NULL DEFAULT 'payos' CHECK (payment_provider IN ('payos', 'manual', 'coupon_100')),
+  provider_tx_id TEXT,
+  checkout_url TEXT,
+  qr_code TEXT,
+  paid_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  code TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('percent', 'fixed_vnd', 'club_activation')),
+  discount_value INTEGER NOT NULL DEFAULT 0,
+  grant_plan_tier TEXT CHECK (grant_plan_tier IS NULL OR grant_plan_tier IN ('self_study', 'pro', 'club')),
+  grant_duration_days INTEGER,
+  club_name TEXT,
+  max_uses INTEGER NOT NULL DEFAULT 1,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  expires_at TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quota_counters (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  period_key TEXT NOT NULL,
+  metric TEXT NOT NULL CHECK (metric IN ('tutor_turns', 'aoede_turns', 'sw_grades')),
+  used_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, period_key, metric)
+);
+CREATE INDEX IF NOT EXISTS idx_quota_counters_period ON quota_counters(period_key, metric);
+
+CREATE TABLE IF NOT EXISTS question_feedback (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  username TEXT NOT NULL DEFAULT 'anonymous',
+  exam_id TEXT NOT NULL,
+  exam_title TEXT,
+  question_id TEXT,
+  question_number INTEGER NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL CHECK (reason IN ('wrong_answer', 'typo_display', 'audio_image_mismatch', 'other')),
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+  resolved_by TEXT,
+  resolved_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_question_feedback_status ON question_feedback(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_question_feedback_exam ON question_feedback(exam_id, question_number);
+
+CREATE TABLE IF NOT EXISTS waitlist (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL DEFAULT '',
+  target_track TEXT NOT NULL DEFAULT 'toeic_600',
+  source TEXT NOT NULL DEFAULT 'landing',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC);

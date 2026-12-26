@@ -94,6 +94,7 @@ function createMockD1() {
           return { success: true };
         }
         if (q.startsWith('INSERT INTO users')) {
+          const hasCommercial = bound.length >= 19;
           const rec: MockUser = {
             id: String(bound[0]),
             username: String(bound[1]),
@@ -105,9 +106,11 @@ function createMockD1() {
             totp_enabled: Number(bound[7]),
             totp_secret: bound[8] ? String(bound[8]) : null,
             totp_recovery_hashes: bound[9] ? String(bound[9]) : null,
-            created_at: String(bound[10]),
-            updated_at: String(bound[11]),
-            last_login_at: bound[12] ? String(bound[12]) : null,
+            created_at: String(hasCommercial ? bound[16] : bound[10]),
+            updated_at: String(hasCommercial ? bound[17] : bound[11]),
+            last_login_at: (hasCommercial ? bound[18] : bound[12])
+              ? String(hasCommercial ? bound[18] : bound[12])
+              : null,
           };
           users.set(rec.id, rec);
           return { success: true };
@@ -126,7 +129,8 @@ function createMockD1() {
           return { success: true };
         }
         if (q.startsWith('UPDATE users SET display_name = ?')) {
-          const u = users.get(String(bound[10]));
+          const hasCommercial = bound.length >= 17;
+          const u = users.get(String(bound[bound.length - 1]));
           if (u) {
             u.display_name = String(bound[0]);
             u.role = String(bound[1]);
@@ -136,8 +140,10 @@ function createMockD1() {
             u.totp_enabled = Number(bound[5]);
             u.totp_secret = bound[6] ? String(bound[6]) : null;
             u.totp_recovery_hashes = bound[7] ? String(bound[7]) : null;
-            u.updated_at = String(bound[8]);
-            u.last_login_at = bound[9] ? String(bound[9]) : null;
+            u.updated_at = String(hasCommercial ? bound[14] : bound[8]);
+            u.last_login_at = (hasCommercial ? bound[15] : bound[9])
+              ? String(hasCommercial ? bound[15] : bound[9])
+              : null;
           }
           return { success: true };
         }

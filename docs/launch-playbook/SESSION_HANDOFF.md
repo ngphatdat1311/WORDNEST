@@ -6,6 +6,27 @@
 
 ---
 
+## Đợt 21 / 30 (Mở Màn Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Nâng Cấp Cơ Sở Dữ Liệu Cloudflare D1 (8 Bảng Thương Mại) & Cách Ly Đa Tài Khoản
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Mở rộng lược đồ Cloudflare D1 đủ 8 bảng thương mại + nâng cấp bảng `users` không mất dữ liệu cũ ([`cloudflare/d1-worker/schema.sql`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/schema.sql) & [`cloudflare/d1-worker/migrations/0002_commercial_v3.sql`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/migrations/0002_commercial_v3.sql)):**
+    - Bổ sung 6 cột thương mại an toàn cho bảng `users`: `email` (chỉ mục duy nhất), `email_verified`, `google_sub` (chỉ mục duy nhất), `plan_tier` (`free | self_study | pro | club`), `plan_expires_at`, `club_name`.
+    - Tạo đủ 8 bảng thương mại có khóa ngoại & chỉ mục đầy đủ: **`email_otps`**, **`user_devices`**, **`subscriptions`**, **`orders`**, **`coupons`**, **`quota_counters`**, **`question_feedback`**, **`waitlist`**.
+  - [x] **Nâng cấp Cloudflare Worker API ([`cloudflare/d1-worker/src/index.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/src/index.ts) & [`wrangler.toml`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/wrangler.toml)):**
+    - Tự động kiểm tra và bổ sung cột mới + 8 bảng thương mại qua `ensureCommercialTables(db)` mà không làm mất dữ liệu tài khoản cũ.
+    - Mở đầy đủ nhóm cổng bảo mật `/api/commercial/*` (chỉ gọi từ máy chủ/Admin): quản lý mã OTP, giới hạn tối đa 2 thiết bị, gói cước, đơn hàng PayOS, mã giảm giá/CLB, bộ đếm hạn mức AI, báo lỗi câu hỏi, danh sách chờ và kiểm tra sức khỏe 8 bảng (`/api/commercial/health`).
+  - [x] **Xây dựng tầng dữ liệu thương mại chạy song song 2 chế độ Cloudflare D1 & Local File ([`src/lib/commercial-db.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/commercial-db.server.ts) & [`src/lib/auth-db.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/auth-db.server.ts)):**
+    - Thêm tra cứu nhanh theo email (`dbFindUserByEmail`) và tài khoản Google (`dbFindUserByGoogleSub`), đồng bộ danh sách thiết bị 2 chiều lên D1.
+    - Nối thẳng nút báo lỗi câu hỏi [`src/app/api/question-reports/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/question-reports/route.ts) lưu trực tiếp vào bảng `question_feedback`, và tạo cổng kiểm tra tình trạng DB thương mại dành riêng cho Admin [`src/app/api/admin/commercial-health/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/admin/commercial-health/route.ts).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `cloudflare/d1-worker/schema.sql`, `cloudflare/d1-worker/migrations/0002_commercial_v3.sql`, `cloudflare/d1-worker/wrangler.toml`, `cloudflare/d1-worker/src/index.ts`, `src/lib/auth-db.server.ts`, `src/lib/commercial-db.server.ts`, `src/app/api/question-reports/route.ts`, `src/app/api/admin/commercial-health/route.ts`, `tests/phase21-commercial-d1-schema.test.ts`, `tests/cloud-gateway.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi (kiểm tra sạch cả Next.js lẫn Cloudflare D1 Worker) · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **237/237 PASS** (3 test mới chạy trực tiếp `schema.sql` & `0002_commercial_v3.sql` trên động cơ SQLite thật, kiểm chứng nâng cấp v2→v3 không mất dữ liệu và kiểm chứng cách ly tuyệt đối 5 tài khoản độc lập ghi đồng thời trên đủ 8 bảng).
+  - **Test Live API & Trình duyệt thật:** `/api/auth/me` trả đủ trường thương mại (`planTier`, `email`, `emailVerified`); `/api/admin/commercial-health` chặn chuẩn `403` với tài khoản học viên; `/api/question-reports` lưu thẳng vào bảng `question_feedback` (`qfb_...`); Playwright Desktop & Mobile **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 22 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 21 rồi chuyển sang **Đợt 22**: Mở khóa tự đăng ký cho mọi học viên trên [`LoginGate.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/LoginGate.tsx) (3 tab **Đăng nhập · Tạo tài khoản miễn phí · Quên mật khẩu**), tích hợp gửi **Email mã OTP 6 số qua Resend** (có chế độ hiển thị mã test khi chạy local chưa gắn khóa), và tích hợp nút **Đăng nhập nhanh bằng Google 1 chạm**!
+
+---
+
 ## Đợt 20 / 30 (Hoàn Tất Chương 4 — Lộ Trình WordNest v3.0) — 26/12/2026 — Chế Độ Học Ngoại Tuyến Không Mất Dữ Liệu (Offline-First Resilience) & Màn Hình Hồ Sơ Cá Nhân Học Viên
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Xây dựng bộ đệm chống mất dữ liệu & đồng bộ gộp không ghi đè khi rớt mạng ([`src/lib/offline-sync-queue.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/offline-sync-queue.ts) & [`src/components/OfflineStatusBanner.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/OfflineStatusBanner.tsx)):**

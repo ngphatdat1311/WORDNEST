@@ -39,6 +39,8 @@ interface Env {
   GEMINI_API_KEY?: string;
 }
 
+type PlanTier = 'free' | 'self_study' | 'pro' | 'club';
+
 interface UserRow {
   id: string;
   username: string;
@@ -50,6 +52,12 @@ interface UserRow {
   totpEnabled: boolean;
   totpSecret: string | null;
   totpRecoveryHashes: string[];
+  email: string | null;
+  emailVerified: boolean;
+  googleSub: string | null;
+  planTier: PlanTier;
+  planExpiresAt: string | null;
+  clubName: string | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
@@ -107,6 +115,7 @@ let aiUsageTableReady = false;
 let users2faColumnsReady = false;
 let appSettingsTableReady = false;
 let examAiCacheTableReady = false;
+let commercialTablesReady = false;
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const lastUsedTotpStep = new Map<string, number>();
@@ -377,7 +386,158 @@ async function ensureUsers2faColumns(db: D1Database): Promise<void> {
   if (!existing.has('totp_recovery_hashes')) {
     await db.prepare('ALTER TABLE users ADD COLUMN totp_recovery_hashes TEXT').run();
   }
+  if (!existing.has('email')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN email TEXT').run();
+  }
+  if (!existing.has('email_verified')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!existing.has('google_sub')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN google_sub TEXT').run();
+  }
+  if (!existing.has('plan_tier')) {
+    await db.prepare("ALTER TABLE users ADD COLUMN plan_tier TEXT NOT NULL DEFAULT 'free'").run();
+  }
+  if (!existing.has('plan_expires_at')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN plan_expires_at TEXT').run();
+  }
+  if (!existing.has('club_name')) {
+    await db.prepare('ALTER TABLE users ADD COLUMN club_name TEXT').run();
+  }
+  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email IS NOT NULL').run();
+  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_users_plan_tier ON users(plan_tier)').run();
   users2faColumnsReady = true;
+}
+
+async function ensureCommercialTables(db: D1Database): Promise<void> {
+  if (commercialTablesReady) return;
+  await ensureUsers2faColumns(db);
+  await db.batch([
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS email_otps (
+         id TEXT PRIMARY KEY,
+         email TEXT NOT NULL,
+         purpose TEXT NOT NULL CHECK (purpose IN ('register', 'reset_password', 'verify_email')),
+         code_hash TEXT NOT NULL,
+         expires_at TEXT NOT NULL,
+         attempts INTEGER NOT NULL DEFAULT 0,
+         consumed_at TEXT,
+         created_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS user_devices (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         device_label TEXT NOT NULL,
+         browser TEXT NOT NULL,
+         os TEXT NOT NULL,
+         session_version TEXT,
+         last_active_at TEXT NOT NULL,
+         revoked_at TEXT,
+         created_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS subscriptions (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         plan_tier TEXT NOT NULL CHECK (plan_tier IN ('free', 'self_study', 'pro', 'club')),
+         status TEXT NOT NULL CHECK (status IN ('active', 'expired', 'cancelled')),
+         started_at TEXT NOT NULL,
+         expires_at TEXT,
+         source_order_id TEXT,
+         club_name TEXT,
+         created_at TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status ON subscriptions(user_id, status, expires_at DESC)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS orders (
+         id TEXT PRIMARY KEY,
+         order_code TEXT NOT NULL UNIQUE,
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         plan_tier TEXT NOT NULL CHECK (plan_tier IN ('self_study', 'pro', 'club')),
+         duration_days INTEGER NOT NULL DEFAULT 30,
+         amount_vnd INTEGER NOT NULL,
+         discount_vnd INTEGER NOT NULL DEFAULT 0,
+         final_amount_vnd INTEGER NOT NULL,
+         coupon_code TEXT,
+         status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+         payment_provider TEXT NOT NULL DEFAULT 'payos' CHECK (payment_provider IN ('payos', 'manual', 'coupon_100')),
+         provider_tx_id TEXT,
+         checkout_url TEXT,
+         qr_code TEXT,
+         paid_at TEXT,
+         created_at TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS coupons (
+         code TEXT PRIMARY KEY,
+         kind TEXT NOT NULL CHECK (kind IN ('percent', 'fixed_vnd', 'club_activation')),
+         discount_value INTEGER NOT NULL DEFAULT 0,
+         grant_plan_tier TEXT CHECK (grant_plan_tier IS NULL OR grant_plan_tier IN ('self_study', 'pro', 'club')),
+         grant_duration_days INTEGER,
+         club_name TEXT,
+         max_uses INTEGER NOT NULL DEFAULT 1,
+         used_count INTEGER NOT NULL DEFAULT 0,
+         active INTEGER NOT NULL DEFAULT 1,
+         expires_at TEXT,
+         created_by TEXT NOT NULL,
+         created_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS quota_counters (
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         period_key TEXT NOT NULL,
+         metric TEXT NOT NULL CHECK (metric IN ('tutor_turns', 'aoede_turns', 'sw_grades')),
+         used_count INTEGER NOT NULL DEFAULT 0,
+         updated_at TEXT NOT NULL,
+         PRIMARY KEY (user_id, period_key, metric)
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_quota_counters_period ON quota_counters(period_key, metric)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS question_feedback (
+         id TEXT PRIMARY KEY,
+         user_id TEXT,
+         username TEXT NOT NULL DEFAULT 'anonymous',
+         exam_id TEXT NOT NULL,
+         exam_title TEXT,
+         question_id TEXT,
+         question_number INTEGER NOT NULL DEFAULT 0,
+         reason TEXT NOT NULL CHECK (reason IN ('wrong_answer', 'typo_display', 'audio_image_mismatch', 'other')),
+         note TEXT NOT NULL DEFAULT '',
+         status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+         resolved_by TEXT,
+         resolved_at TEXT,
+         created_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_question_feedback_status ON question_feedback(status, created_at DESC)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_question_feedback_exam ON question_feedback(exam_id, question_number)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS waitlist (
+         id TEXT PRIMARY KEY,
+         email TEXT NOT NULL UNIQUE,
+         full_name TEXT NOT NULL DEFAULT '',
+         target_track TEXT NOT NULL DEFAULT 'toeic_600',
+         source TEXT NOT NULL DEFAULT 'landing',
+         created_at TEXT NOT NULL
+       )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC)'),
+  ]);
+  commercialTablesReady = true;
 }
 
 async function ensureAiKeysTable(db: D1Database): Promise<void> {
@@ -469,6 +629,11 @@ function parseRecoveryHashes(raw: unknown): string[] {
   return [];
 }
 
+function normalizePlanTier(raw: unknown): PlanTier {
+  if (raw === 'self_study' || raw === 'pro' || raw === 'club') return raw;
+  return 'free';
+}
+
 function mapUserRow(r: Record<string, unknown>): UserRow {
   return {
     id: String(r.id),
@@ -481,6 +646,12 @@ function mapUserRow(r: Record<string, unknown>): UserRow {
     totpEnabled: Boolean(Number(r.totp_enabled || 0)),
     totpSecret: r.totp_secret ? String(r.totp_secret) : null,
     totpRecoveryHashes: parseRecoveryHashes(r.totp_recovery_hashes),
+    email: r.email ? String(r.email) : null,
+    emailVerified: Boolean(Number(r.email_verified || 0)),
+    googleSub: r.google_sub ? String(r.google_sub) : null,
+    planTier: normalizePlanTier(r.plan_tier),
+    planExpiresAt: r.plan_expires_at ? String(r.plan_expires_at) : null,
+    clubName: r.club_name ? String(r.club_name) : null,
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
     lastLoginAt: r.last_login_at ? String(r.last_login_at) : null,
@@ -499,6 +670,12 @@ function toPublicUser(u: UserRow) {
     mustChangePassword: Boolean(u.mustChangePassword),
     totpEnabled,
     totpRecoveryCount: totpEnabled ? u.totpRecoveryHashes.length : 0,
+    email: u.email ?? null,
+    emailVerified: Boolean(u.emailVerified),
+    googleSub: u.googleSub ?? null,
+    planTier: u.planTier || 'free',
+    planExpiresAt: u.planExpiresAt ?? null,
+    clubName: u.clubName ?? null,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     lastLoginAt: u.lastLoginAt ?? null,
@@ -1214,8 +1391,8 @@ const worker = {
           ? JSON.stringify(u.totpRecoveryHashes)
           : null;
         await env.DB.prepare(
-          `INSERT INTO users (id, username, display_name, role, password_hash, disabled, must_change_password, totp_enabled, totp_secret, totp_recovery_hashes, created_at, updated_at, last_login_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO users (id, username, display_name, role, password_hash, disabled, must_change_password, totp_enabled, totp_secret, totp_recovery_hashes, email, email_verified, google_sub, plan_tier, plan_expires_at, club_name, created_at, updated_at, last_login_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             u.id,
@@ -1228,6 +1405,12 @@ const worker = {
             u.totpEnabled ? 1 : 0,
             u.totpSecret || null,
             recoveryHashesJson,
+            u.email ? String(u.email).trim().toLowerCase() : null,
+            u.emailVerified ? 1 : 0,
+            u.googleSub ? String(u.googleSub).trim() : null,
+            normalizePlanTier(u.planTier),
+            u.planExpiresAt || null,
+            u.clubName || null,
             u.createdAt,
             u.updatedAt,
             u.lastLoginAt || null
@@ -1275,13 +1458,38 @@ const worker = {
                 ? JSON.stringify(patch.totpRecoveryHashes)
                 : null
               : existing.totp_recovery_hashes ?? null,
+          email:
+            patch.email !== undefined
+              ? patch.email
+                ? String(patch.email).trim().toLowerCase()
+                : null
+              : existing.email ?? null,
+          emailVerified:
+            typeof patch.emailVerified === 'boolean'
+              ? patch.emailVerified
+                ? 1
+                : 0
+              : Number(existing.email_verified || 0),
+          googleSub:
+            patch.googleSub !== undefined
+              ? patch.googleSub
+                ? String(patch.googleSub).trim()
+                : null
+              : existing.google_sub ?? null,
+          planTier:
+            patch.planTier !== undefined
+              ? normalizePlanTier(patch.planTier)
+              : normalizePlanTier(existing.plan_tier),
+          planExpiresAt:
+            patch.planExpiresAt !== undefined ? patch.planExpiresAt : existing.plan_expires_at ?? null,
+          clubName: patch.clubName !== undefined ? patch.clubName : existing.club_name ?? null,
           updatedAt: patch.updatedAt ?? new Date().toISOString(),
           lastLoginAt: patch.lastLoginAt !== undefined ? patch.lastLoginAt : existing.last_login_at,
         };
 
         await env.DB.prepare(
           `UPDATE users
-             SET display_name = ?, role = ?, password_hash = ?, disabled = ?, must_change_password = ?, totp_enabled = ?, totp_secret = ?, totp_recovery_hashes = ?, updated_at = ?, last_login_at = ?
+             SET display_name = ?, role = ?, password_hash = ?, disabled = ?, must_change_password = ?, totp_enabled = ?, totp_secret = ?, totp_recovery_hashes = ?, email = ?, email_verified = ?, google_sub = ?, plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ?, last_login_at = ?
            WHERE id = ?`
         )
           .bind(
@@ -1293,6 +1501,12 @@ const worker = {
             next.totpEnabled,
             next.totpSecret,
             next.totpRecoveryHashes,
+            next.email,
+            next.emailVerified,
+            next.googleSub,
+            next.planTier,
+            next.planExpiresAt,
+            next.clubName,
             next.updatedAt,
             next.lastLoginAt,
             id
@@ -1318,11 +1532,15 @@ const worker = {
         });
       }
 
-      // DELETE /api/users/:id (atomic batch)
+      // DELETE /api/users/:id (atomic batch across user & tenant-scoped tables)
       if (userMatch && request.method === 'DELETE') {
+        await ensureCommercialTables(env.DB);
         const id = decodeURIComponent(userMatch[1]);
         await env.DB.batch([
           env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(id),
+          env.DB.prepare('DELETE FROM user_devices WHERE user_id = ?').bind(id),
+          env.DB.prepare('DELETE FROM subscriptions WHERE user_id = ?').bind(id),
+          env.DB.prepare('DELETE FROM quota_counters WHERE user_id = ?').bind(id),
           env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
         ]);
         return jsonResponse({ ok: true });
@@ -1635,6 +1853,506 @@ const worker = {
             .bind(settingKey, JSON.stringify(body.value), now)
             .run();
           return jsonResponse({ ok: true, key: settingKey, updatedAt: now });
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 3. COMMERCIAL v3.0 D1 ROUTES (`/api/commercial/*`, 8 TABLES)
+      // ═══════════════════════════════════════════════════════════════════════
+      if (url.pathname.startsWith('/api/commercial/')) {
+        await ensureCommercialTables(env.DB);
+
+        // GET /api/commercial/health
+        if (request.method === 'GET' && url.pathname === '/api/commercial/health') {
+          const tableNames = [
+            'email_otps',
+            'user_devices',
+            'subscriptions',
+            'orders',
+            'coupons',
+            'quota_counters',
+            'question_feedback',
+            'waitlist',
+          ] as const;
+          const counts: Record<string, number> = {};
+          for (const tbl of tableNames) {
+            const row = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM ${tbl}`).first<{ cnt?: number }>();
+            counts[tbl] = Number(row?.cnt || 0);
+          }
+          return jsonResponse({ ok: true, schemaVersion: 'v3.0-commercial', tables: counts });
+        }
+
+        // POST /api/commercial/otps
+        if (request.method === 'POST' && url.pathname === '/api/commercial/otps') {
+          const o = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare(
+            `INSERT INTO email_otps (id, email, purpose, code_hash, expires_at, attempts, consumed_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              o.id,
+              String(o.email || '').trim().toLowerCase(),
+              o.purpose,
+              o.codeHash,
+              o.expiresAt,
+              0,
+              null,
+              o.createdAt || new Date().toISOString()
+            )
+            .run();
+          return jsonResponse({ ok: true }, 201);
+        }
+
+        // POST /api/commercial/otps/verify
+        if (request.method === 'POST' && url.pathname === '/api/commercial/otps/verify') {
+          const body = (await request.json()) as {
+            email?: string;
+            purpose?: string;
+            codeHash?: string;
+            maxAttempts?: number;
+          };
+          const email = String(body.email || '').trim().toLowerCase();
+          const purpose = String(body.purpose || 'register');
+          const codeHash = String(body.codeHash || '');
+          const maxAttempts = Number(body.maxAttempts) || 5;
+          const latest = await env.DB.prepare(
+            `SELECT * FROM email_otps
+             WHERE email = ? AND purpose = ? AND consumed_at IS NULL
+             ORDER BY created_at DESC LIMIT 1`
+          )
+            .bind(email, purpose)
+            .first();
+          if (!latest) return jsonResponse({ ok: false, reason: 'not_found' });
+          const nowIso = new Date().toISOString();
+          if (String(latest.expires_at) < nowIso) {
+            return jsonResponse({ ok: false, reason: 'expired' });
+          }
+          const attempts = Number(latest.attempts || 0);
+          if (attempts >= maxAttempts) {
+            return jsonResponse({ ok: false, reason: 'too_many_attempts' });
+          }
+          if (!timingSafeEqualStr(String(latest.code_hash), codeHash)) {
+            await env.DB.prepare('UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?')
+              .bind(latest.id)
+              .run();
+            return jsonResponse({ ok: false, reason: 'invalid_code', attemptsRemaining: maxAttempts - attempts - 1 });
+          }
+          await env.DB.prepare('UPDATE email_otps SET consumed_at = ? WHERE id = ?')
+            .bind(nowIso, latest.id)
+            .run();
+          return jsonResponse({ ok: true, id: latest.id });
+        }
+
+        // GET / PUT / DELETE /api/commercial/devices/:userId
+        const devMatch = url.pathname.match(/^\/api\/commercial\/devices\/([^/]+)$/);
+        if (devMatch) {
+          const userId = decodeURIComponent(devMatch[1]);
+          if (request.method === 'GET') {
+            const { results } = await env.DB.prepare(
+              'SELECT * FROM user_devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_active_at DESC'
+            )
+              .bind(userId)
+              .all();
+            return jsonResponse({
+              devices: results.map((r) => ({
+                id: String(r.id),
+                userId: String(r.user_id),
+                deviceLabel: String(r.device_label),
+                browser: String(r.browser),
+                os: String(r.os),
+                sessionVersion: r.session_version ? String(r.session_version) : null,
+                lastActiveAt: String(r.last_active_at),
+                createdAt: String(r.created_at),
+              })),
+            });
+          }
+          if (request.method === 'PUT') {
+            const body = (await request.json()) as Record<string, unknown>;
+            const maxDevices = Math.max(1, Math.min(5, Number(body.maxDevices) || 2));
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO user_devices (id, user_id, device_label, browser, os, session_version, last_active_at, revoked_at, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 device_label = excluded.device_label,
+                 browser = excluded.browser,
+                 os = excluded.os,
+                 session_version = excluded.session_version,
+                 last_active_at = excluded.last_active_at,
+                 revoked_at = NULL`
+            )
+              .bind(
+                body.id,
+                userId,
+                body.deviceLabel || 'Trình duyệt Web',
+                body.browser || 'Trình duyệt Web',
+                body.os || 'Máy tính',
+                body.sessionVersion || null,
+                now,
+                body.createdAt || now
+              )
+              .run();
+            const { results } = await env.DB.prepare(
+              'SELECT * FROM user_devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_active_at DESC'
+            )
+              .bind(userId)
+              .all();
+            let evictedDevice: Record<string, unknown> | undefined;
+            if (results.length > maxDevices) {
+              const toEvict = results.slice(maxDevices);
+              for (const ev of toEvict) {
+                await env.DB.prepare('UPDATE user_devices SET revoked_at = ? WHERE id = ? AND user_id = ?')
+                  .bind(now, ev.id, userId)
+                  .run();
+              }
+              evictedDevice = {
+                id: String(toEvict[0].id),
+                userId: String(toEvict[0].user_id),
+                deviceLabel: String(toEvict[0].device_label),
+                browser: String(toEvict[0].browser),
+                os: String(toEvict[0].os),
+                lastActiveAt: String(toEvict[0].last_active_at),
+                createdAt: String(toEvict[0].created_at),
+              };
+            }
+            const activeRows = results.slice(0, maxDevices).map((r) => ({
+              id: String(r.id),
+              userId: String(r.user_id),
+              deviceLabel: String(r.device_label),
+              browser: String(r.browser),
+              os: String(r.os),
+              lastActiveAt: String(r.last_active_at),
+              createdAt: String(r.created_at),
+            }));
+            return jsonResponse({ ok: true, devices: activeRows, ...(evictedDevice ? { evictedDevice } : {}) });
+          }
+          if (request.method === 'DELETE') {
+            const deviceId = String(url.searchParams.get('deviceId') || '').trim();
+            if (!deviceId) return jsonResponse({ error: 'Missing deviceId' }, 400);
+            const now = new Date().toISOString();
+            await env.DB.prepare('UPDATE user_devices SET revoked_at = ? WHERE id = ? AND user_id = ?')
+              .bind(now, deviceId, userId)
+              .run();
+            const { results } = await env.DB.prepare(
+              'SELECT * FROM user_devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_active_at DESC'
+            )
+              .bind(userId)
+              .all();
+            return jsonResponse({
+              ok: true,
+              devices: results.map((r) => ({
+                id: String(r.id),
+                userId: String(r.user_id),
+                deviceLabel: String(r.device_label),
+                browser: String(r.browser),
+                os: String(r.os),
+                lastActiveAt: String(r.last_active_at),
+                createdAt: String(r.created_at),
+              })),
+            });
+          }
+        }
+
+        // GET / POST /api/commercial/subscriptions
+        if (url.pathname === '/api/commercial/subscriptions') {
+          if (request.method === 'GET') {
+            const userId = url.searchParams.get('userId');
+            const stmt = userId
+              ? env.DB.prepare('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC').bind(userId)
+              : env.DB.prepare('SELECT * FROM subscriptions ORDER BY created_at DESC LIMIT 200');
+            const { results } = await stmt.all();
+            return jsonResponse({ subscriptions: results });
+          }
+          if (request.method === 'POST') {
+            const s = (await request.json()) as Record<string, unknown>;
+            const now = new Date().toISOString();
+            await env.DB.batch([
+              env.DB.prepare(
+                `INSERT INTO subscriptions (id, user_id, plan_tier, status, started_at, expires_at, source_order_id, club_name, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              ).bind(
+                s.id,
+                s.userId,
+                normalizePlanTier(s.planTier),
+                s.status || 'active',
+                s.startedAt || now,
+                s.expiresAt || null,
+                s.sourceOrderId || null,
+                s.clubName || null,
+                s.createdAt || now,
+                now
+              ),
+              env.DB.prepare(
+                'UPDATE users SET plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ? WHERE id = ?'
+              ).bind(
+                normalizePlanTier(s.planTier),
+                s.expiresAt || null,
+                s.clubName || null,
+                now,
+                s.userId
+              ),
+            ]);
+            return jsonResponse({ ok: true }, 201);
+          }
+        }
+
+        // GET / POST /api/commercial/orders & GET / PATCH /api/commercial/orders/:orderCode
+        if (url.pathname === '/api/commercial/orders') {
+          if (request.method === 'GET') {
+            const userId = url.searchParams.get('userId');
+            const stmt = userId
+              ? env.DB.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC').bind(userId)
+              : env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300');
+            const { results } = await stmt.all();
+            return jsonResponse({ orders: results });
+          }
+          if (request.method === 'POST') {
+            const o = (await request.json()) as Record<string, unknown>;
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO orders (id, order_code, user_id, plan_tier, duration_days, amount_vnd, discount_vnd, final_amount_vnd, coupon_code, status, payment_provider, provider_tx_id, checkout_url, qr_code, paid_at, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+              .bind(
+                o.id,
+                String(o.orderCode),
+                o.userId,
+                o.planTier,
+                Number(o.durationDays) || 30,
+                Number(o.amountVnd) || 0,
+                Number(o.discountVnd) || 0,
+                Number(o.finalAmountVnd) || 0,
+                o.couponCode || null,
+                o.status || 'pending',
+                o.paymentProvider || 'payos',
+                o.providerTxId || null,
+                o.checkoutUrl || null,
+                o.qrCode || null,
+                o.paidAt || null,
+                o.createdAt || now,
+                now
+              )
+              .run();
+            return jsonResponse({ ok: true }, 201);
+          }
+        }
+
+        const orderMatch = url.pathname.match(/^\/api\/commercial\/orders\/([^/]+)$/);
+        if (orderMatch) {
+          const orderCode = decodeURIComponent(orderMatch[1]);
+          if (request.method === 'GET') {
+            const row = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ?').bind(orderCode).first();
+            return jsonResponse({ order: row || null });
+          }
+          if (request.method === 'PATCH') {
+            const patch = (await request.json()) as Record<string, unknown>;
+            const existing = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ?').bind(orderCode).first();
+            if (!existing) return jsonResponse({ error: 'Order not found' }, 404);
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `UPDATE orders
+                 SET status = ?, provider_tx_id = ?, checkout_url = ?, qr_code = ?, paid_at = ?, updated_at = ?
+               WHERE order_code = ?`
+            )
+              .bind(
+                patch.status ?? existing.status,
+                patch.providerTxId !== undefined ? patch.providerTxId : existing.provider_tx_id,
+                patch.checkoutUrl !== undefined ? patch.checkoutUrl : existing.checkout_url,
+                patch.qrCode !== undefined ? patch.qrCode : existing.qr_code,
+                patch.paidAt !== undefined ? patch.paidAt : existing.paid_at,
+                now,
+                orderCode
+              )
+              .run();
+            const updated = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ?').bind(orderCode).first();
+            return jsonResponse({ ok: true, order: updated });
+          }
+        }
+
+        // GET / POST /api/commercial/coupons & POST /api/commercial/coupons/:code/redeem
+        if (url.pathname === '/api/commercial/coupons') {
+          if (request.method === 'GET') {
+            const code = url.searchParams.get('code');
+            if (code) {
+              const row = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?')
+                .bind(code.trim().toUpperCase())
+                .first();
+              return jsonResponse({ coupon: row || null });
+            }
+            const { results } = await env.DB.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all();
+            return jsonResponse({ coupons: results });
+          }
+          if (request.method === 'POST') {
+            const c = (await request.json()) as Record<string, unknown>;
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT OR REPLACE INTO coupons (code, kind, discount_value, grant_plan_tier, grant_duration_days, club_name, max_uses, used_count, active, expires_at, created_by, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+              .bind(
+                String(c.code || '').trim().toUpperCase(),
+                c.kind,
+                Number(c.discountValue) || 0,
+                c.grantPlanTier || null,
+                c.grantDurationDays ? Number(c.grantDurationDays) : null,
+                c.clubName || null,
+                Math.max(1, Number(c.maxUses) || 1),
+                Number(c.usedCount) || 0,
+                c.active === false ? 0 : 1,
+                c.expiresAt || null,
+                c.createdBy || 'admin',
+                c.createdAt || now
+              )
+              .run();
+            return jsonResponse({ ok: true }, 201);
+          }
+        }
+
+        const redeemMatch = url.pathname.match(/^\/api\/commercial\/coupons\/([^/]+)\/redeem$/);
+        if (redeemMatch && request.method === 'POST') {
+          const code = decodeURIComponent(redeemMatch[1]).trim().toUpperCase();
+          const row = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
+          if (!row) return jsonResponse({ ok: false, error: 'Mã ưu đãi không tồn tại.' }, 404);
+          if (!Number(row.active)) return jsonResponse({ ok: false, error: 'Mã ưu đãi đã tạm ngưng.' }, 400);
+          if (row.expires_at && String(row.expires_at) < new Date().toISOString()) {
+            return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết hạn.' }, 400);
+          }
+          if (Number(row.used_count) >= Number(row.max_uses)) {
+            return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 400);
+          }
+          await env.DB.prepare(
+            'UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND used_count < max_uses'
+          )
+            .bind(code)
+            .run();
+          const updated = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
+          return jsonResponse({ ok: true, coupon: updated });
+        }
+
+        // GET / POST /api/commercial/quota
+        if (url.pathname === '/api/commercial/quota') {
+          if (request.method === 'GET') {
+            const userId = String(url.searchParams.get('userId') || '').trim();
+            const periodKey = String(url.searchParams.get('periodKey') || '').trim();
+            const metric = String(url.searchParams.get('metric') || 'tutor_turns').trim();
+            if (!userId || !periodKey) return jsonResponse({ error: 'Missing userId or periodKey' }, 400);
+            const row = await env.DB.prepare(
+              'SELECT used_count, updated_at FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?'
+            )
+              .bind(userId, periodKey, metric)
+              .first<{ used_count?: number; updated_at?: string }>();
+            return jsonResponse({
+              ok: true,
+              usedCount: Number(row?.used_count || 0),
+              updatedAt: row?.updated_at || null,
+            });
+          }
+          if (request.method === 'POST') {
+            const q = (await request.json()) as {
+              userId?: string;
+              periodKey?: string;
+              metric?: string;
+              delta?: number;
+            };
+            const userId = String(q.userId || '').trim();
+            const periodKey = String(q.periodKey || '').trim();
+            const metric = String(q.metric || 'tutor_turns').trim();
+            const delta = Math.max(1, Number(q.delta) || 1);
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO quota_counters (user_id, period_key, metric, used_count, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(user_id, period_key, metric) DO UPDATE SET
+                 used_count = quota_counters.used_count + excluded.used_count,
+                 updated_at = excluded.updated_at`
+            )
+              .bind(userId, periodKey, metric, delta, now)
+              .run();
+            const row = await env.DB.prepare(
+              'SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?'
+            )
+              .bind(userId, periodKey, metric)
+              .first<{ used_count?: number }>();
+            return jsonResponse({ ok: true, usedCount: Number(row?.used_count || delta) });
+          }
+        }
+
+        // GET / POST / PATCH /api/commercial/question-feedback
+        if (url.pathname === '/api/commercial/question-feedback') {
+          if (request.method === 'GET') {
+            const status = url.searchParams.get('status');
+            const stmt = status
+              ? env.DB.prepare('SELECT * FROM question_feedback WHERE status = ? ORDER BY created_at DESC LIMIT 200').bind(status)
+              : env.DB.prepare('SELECT * FROM question_feedback ORDER BY created_at DESC LIMIT 200');
+            const { results } = await stmt.all();
+            return jsonResponse({ items: results });
+          }
+          if (request.method === 'POST') {
+            const fb = (await request.json()) as Record<string, unknown>;
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO question_feedback (id, user_id, username, exam_id, exam_title, question_id, question_number, reason, note, status, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+            )
+              .bind(
+                fb.id,
+                fb.userId || null,
+                fb.username || 'anonymous',
+                fb.examId,
+                fb.examTitle || null,
+                fb.questionId || null,
+                Number(fb.questionNumber) || 0,
+                fb.reason || 'other',
+                fb.note || '',
+                fb.createdAt || now
+              )
+              .run();
+            return jsonResponse({ ok: true }, 201);
+          }
+          if (request.method === 'PATCH') {
+            const patch = (await request.json()) as { id?: string; status?: string; resolvedBy?: string };
+            if (!patch.id) return jsonResponse({ error: 'Missing feedback id' }, 400);
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              'UPDATE question_feedback SET status = ?, resolved_by = ?, resolved_at = ? WHERE id = ?'
+            )
+              .bind(patch.status || 'resolved', patch.resolvedBy || 'admin', now, patch.id)
+              .run();
+            return jsonResponse({ ok: true });
+          }
+        }
+
+        // GET / POST /api/commercial/waitlist
+        if (url.pathname === '/api/commercial/waitlist') {
+          if (request.method === 'GET') {
+            const { results } = await env.DB.prepare(
+              'SELECT * FROM waitlist ORDER BY created_at DESC LIMIT 500'
+            ).all();
+            return jsonResponse({ items: results });
+          }
+          if (request.method === 'POST') {
+            const w = (await request.json()) as Record<string, unknown>;
+            const email = String(w.email || '').trim().toLowerCase();
+            if (!email) return jsonResponse({ error: 'Missing email' }, 400);
+            const now = new Date().toISOString();
+            await env.DB.prepare(
+              `INSERT INTO waitlist (id, email, full_name, target_track, source, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(email) DO UPDATE SET
+                 full_name = CASE WHEN excluded.full_name != '' THEN excluded.full_name ELSE waitlist.full_name END,
+                 target_track = excluded.target_track`
+            )
+              .bind(
+                w.id,
+                email,
+                String(w.fullName || '').trim(),
+                String(w.targetTrack || 'toeic_600').trim(),
+                String(w.source || 'landing').trim(),
+                w.createdAt || now
+              )
+              .run();
+            return jsonResponse({ ok: true }, 201);
+          }
         }
       }
 
