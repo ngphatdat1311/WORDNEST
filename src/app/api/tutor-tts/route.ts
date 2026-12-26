@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { evaluateAndConsumeAoedePolicy } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
@@ -312,35 +313,46 @@ export async function POST(request: NextRequest) {
 
   const routeStartedAt = Date.now();
   let fellBackFromGemini = false;
+  let voicePolicyHeader = 'edge_default';
 
   // 1. Primary path for Gemini 3.8 Flash Lite TTS human voices (e.g. Cô My · Aoede)
+  // Budget Guard (Phase 24): Pro turns 1..200/month use Aoede; turns 201..600 route seamlessly to 0đ Hoài My + Ava.
   if (preset.provider === 'gemini' && preset.geminiVoiceName) {
-    const geminiAudio = await synthesizeGeminiHumanVoice({
-      text: rawText,
-      voiceName: preset.geminiVoiceName,
-      rate: numericRate,
-      headers: request.headers,
-      userId: auth.user.id,
-      username: auth.user.username,
-      signal: request.signal,
+    const personalGeminiKey = (request.headers.get('x-gemini-key') || '').trim();
+    const voicePolicy = await evaluateAndConsumeAoedePolicy(auth.user, {
+      hasPersonalKey: personalGeminiKey.length >= 20,
     });
-    if (geminiAudio) {
-      tutorTtsCache.set(cacheKey, {
-        bytes: geminiAudio.bytes,
-        contentType: geminiAudio.contentType,
-        provider: 'gemini-tts',
+    voicePolicyHeader = voicePolicy.voicePolicyHeader;
+
+    if (voicePolicy.allowAoede) {
+      const geminiAudio = await synthesizeGeminiHumanVoice({
+        text: rawText,
+        voiceName: preset.geminiVoiceName,
+        rate: numericRate,
+        headers: request.headers,
+        userId: auth.user.id,
+        username: auth.user.username,
+        signal: request.signal,
       });
-      return new NextResponse(Buffer.from(geminiAudio.bytes), {
-        status: 200,
-        headers: {
-          'Content-Type': geminiAudio.contentType,
-          'Cache-Control': 'private, max-age=3600',
-          'X-WordNest-TTS-Cache': 'MISS',
-          'X-WordNest-TTS-Provider': 'gemini-tts',
-          'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
-          ...baseVoiceHeaders,
-        },
-      });
+      if (geminiAudio) {
+        tutorTtsCache.set(cacheKey, {
+          bytes: geminiAudio.bytes,
+          contentType: geminiAudio.contentType,
+          provider: 'gemini-tts',
+        });
+        return new NextResponse(Buffer.from(geminiAudio.bytes), {
+          status: 200,
+          headers: {
+            'Content-Type': geminiAudio.contentType,
+            'Cache-Control': 'private, max-age=3600',
+            'X-WordNest-TTS-Cache': 'MISS',
+            'X-WordNest-TTS-Provider': 'gemini-tts',
+            'X-WordNest-Voice-Policy': voicePolicyHeader,
+            'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
+            ...baseVoiceHeaders,
+          },
+        });
+      }
     }
     fellBackFromGemini = true;
   }
@@ -406,6 +418,7 @@ export async function POST(request: NextRequest) {
       'Cache-Control': 'private, max-age=3600',
       'X-WordNest-TTS-Cache': 'MISS',
       'X-WordNest-TTS-Provider': 'edge-neural',
+      'X-WordNest-Voice-Policy': voicePolicyHeader,
       ...(fellBackFromGemini ? { 'X-WordNest-TTS-Fallback': 'aoede->edge' } : {}),
       'X-WordNest-TTS-Latency-Ms': String(Math.max(1, Date.now() - routeStartedAt)),
       ...baseVoiceHeaders,

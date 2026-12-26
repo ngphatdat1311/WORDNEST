@@ -35,6 +35,7 @@ import {
   type OfflineSyncVisualState,
 } from '@/lib/offline-sync-queue';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
 
 interface DeviceItem extends UserDeviceRecord {
   isCurrent?: boolean;
@@ -93,6 +94,7 @@ export function AccountProfileModal({
 
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [plan, setPlan] = useState<AccountPlanSummary | null>(null);
+  const [voiceQuota, setVoiceQuota] = useState<{ aoedeUsed: number; aoedeLimit: number } | null>(null);
   const [devices, setDevices] = useState<DeviceItem[]>([]);
   const [maxDevices, setMaxDevices] = useState(2);
 
@@ -124,6 +126,7 @@ export function AccountProfileModal({
           ok?: boolean;
           user?: PublicAuthUser;
           plan?: AccountPlanSummary;
+          voiceQuota?: { aoedeUsed: number; aoedeLimit: number };
           devices?: DeviceItem[];
           maxDevices?: number;
         };
@@ -131,6 +134,7 @@ export function AccountProfileModal({
       .then((data) => {
         if (!active || !data?.ok) return;
         if (data.plan) setPlan(data.plan);
+        if (data.voiceQuota) setVoiceQuota(data.voiceQuota);
         if (Array.isArray(data.devices)) setDevices(data.devices);
         if (typeof data.maxDevices === 'number') setMaxDevices(data.maxDevices);
       })
@@ -420,8 +424,16 @@ export function AccountProfileModal({
                   }}
                 />
               </div>
+              {voiceQuota && (plan?.tier === 'pro' || plan?.tier === 'club') && (
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Giọng Aoede cao cấp: đã dùng {Math.min(voiceQuota.aoedeUsed, voiceQuota.aoedeLimit)} / {voiceQuota.aoedeLimit} lượt (sau 200 lượt tự chuyển mượt sang giọng Hoài My không gián đoạn).
+                </p>
+              )}
             </div>
           </section>
+
+          {/* 1.5. 60-Second Personal Gemini Key Setup Wizard */}
+          <PersonalGeminiKeyWizard canUsePersonalKey={plan?.canUsePersonalKey ?? true} />
 
           {/* 2. Profile & Password */}
           <section

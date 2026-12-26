@@ -6,6 +6,28 @@
 
 ---
 
+## Đợt 24 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Bộ Bảo Vệ Quỹ API AI (200 Aoede → 400 Hoài My 0đ) & Hướng Dẫn Gắn Khóa Gemini Cá Nhân 60 Giây
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Bộ bảo vệ quỹ AI & tự động xoay chuyển giọng nói theo chu kỳ ngày/tháng ([`src/lib/ai-quota-guard.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/ai-quota-guard.server.ts)):**
+    - Đếm thật trực tiếp trên bảng `quota_counters` (theo múi giờ Việt Nam UTC+7): gói `Trải Nghiệm`/`Tự Học` giới hạn **3 lượt Cô My/ngày**, gói `Gia Sư Pro`/`CLB` giới hạn **600 lượt Cô My/tháng**.
+    - **Xoay chuyển giọng tự động trên [`/api/tutor-tts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/tutor-tts/route.ts):** Lượt **1 → 200** dùng giọng **Aoede** siêu tự nhiên; lượt **201 → 600** tự chuyển mượt sang giọng **Hoài My + Ava 0đ** (`X-WordNest-Voice-Policy: pro_hoaimy_eco`, 0 lỗi đỏ) giúp biên lợi nhuận luôn dương.
+    - Khi hết lượt hệ thống trên [`/api/exam-tutor`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/exam-tutor/route.ts), gợi ý lịch sự học viên gắn khóa Gemini cá nhân hoặc nâng cấp — khi gắn khóa cá nhân (`x-gemini-key`), **không trừ quỹ hệ thống**.
+    - Nối số liệu thực tế từ `quota_counters` vào [`/api/auth/profile`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/profile/route.ts) để hiển thị chính xác lượt Cô My & lượt giọng Aoede còn lại trong Hồ sơ cá nhân.
+  - [x] **Hướng dẫn gắn khóa Gemini cá nhân 60 giây + Nút kiểm tra đèn Xanh/Đỏ thật ([`src/components/PersonalGeminiKeyWizard.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/PersonalGeminiKeyWizard.tsx) & [`src/app/api/ai/verify-key/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/ai/verify-key/route.ts)):**
+    - Hỗ trợ cả 2 chuẩn khóa thật của Google (`AIza...` và `AQ....`), gọi thử trực tiếp tới `gemini-3.5-flash-lite` để trả phản hồi **Đèn Xanh** (kèm tốc độ `ms` & tự lưu an toàn trên máy) hoặc **Đèn Đỏ** giải thích rõ lý do bằng tiếng Việt.
+    - Tích hợp gọn gàng 3 bước trực quan ngay trong [`AccountProfileModal.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/AccountProfileModal.tsx) kèm nút mở thẳng Google AI Studio và nút gỡ khóa 1 chạm.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/ai-quota-guard.server.ts`, `src/app/api/ai/verify-key/route.ts`, `src/app/api/exam-tutor/route.ts`, `src/app/api/tutor-tts/route.ts`, `src/app/api/auth/profile/route.ts`, `src/components/PersonalGeminiKeyWizard.tsx`, `src/components/AccountProfileModal.tsx`, `tests/phase24-ai-quota-voice-and-key-wizard.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **243/243 PASS** (kiểm chứng mốc 3 lượt Free/ngày, mốc 200→201 Pro tự chuyển giọng Aoede→Hoài My 0đ, mốc 600→601 Pro mời gắn khóa cá nhân, và cơ chế bỏ qua giới hạn khi dùng khóa cá nhân).
+  - **Test Live API & Playwright Desktop (`1440×900`) & Mobile (`390×844`):**
+    - Phát hiện và sửa ngay trong test live định dạng khóa Google mới `AQ....` (53 ký tự) bên cạnh `AIza...`.
+    - Kiểm chứng thực tế nút **Kiểm tra khóa ngay**: dán khóa giả báo **Đèn Đỏ** (`200ms`), dán khóa thật báo **Đèn Xanh** (`gemini-3.5-flash-lite`), soi trực tiếp 3 ảnh chụp màn hình Desktop (Đỏ + Xanh) & Mobile → **0 tràn ngang, 0 lỗi console, 0 lỗi trang**.
+- **Ghi chú bàn giao cho Đợt 25 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 24 rồi chuyển sang **Đợt 25**: Cổng thanh toán **VietQR tự động PayOS** (chữ ký HMAC-SHA256 chống giả mạo, tự mở gói sau 5 giây, chống cộng dồn trùng đơn, đối soát đơn treo), **Mã giảm giá** (`%` / tiền mặt), **Mã kích hoạt CLB** và gửi **Email biên lai tiếng Việt qua Resend**!
+
+---
+
 ## Đợt 23 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Động Cơ Phân Quyền 4 Gói · Chống Share 2 Thiết Bị · Chống Spam API
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Động cơ phân quyền 4 gói thương mại đồng bộ cả Máy chủ lẫn Giao diện ([`src/lib/plan-entitlements.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/plan-entitlements.ts)):**

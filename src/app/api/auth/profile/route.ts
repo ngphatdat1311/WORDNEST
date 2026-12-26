@@ -10,6 +10,7 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
 } from '@/lib/auth-db.server';
+import { getUserLiveTutorQuotaSummary } from '@/lib/ai-quota-guard.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -24,11 +25,14 @@ export async function GET(req: NextRequest) {
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
     const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
     const ua = req.headers.get('user-agent') || '';
-    const touched = await dbTouchUserDevice({
-      userId: auth.user.id,
-      deviceId,
-      userAgent: ua,
-    });
+    const [touched, liveQuota] = await Promise.all([
+      dbTouchUserDevice({
+        userId: auth.user.id,
+        deviceId,
+        userAgent: ua,
+      }),
+      getUserLiveTutorQuotaSummary(auth.user),
+    ]);
 
     const devices = touched.devices.map((d) => ({
       ...d,
@@ -39,7 +43,11 @@ export async function GET(req: NextRequest) {
       {
         ok: true,
         user: auth.user,
-        plan: buildAccountPlanSummary(auth.user),
+        plan: buildAccountPlanSummary(auth.user, liveQuota.used),
+        voiceQuota: {
+          aoedeUsed: liveQuota.aoedeUsed,
+          aoedeLimit: liveQuota.aoedeLimit,
+        },
         devices,
         currentDeviceId: deviceId,
         maxDevices: MAX_ACTIVE_DEVICES_PER_USER,

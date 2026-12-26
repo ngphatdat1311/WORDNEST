@@ -39,6 +39,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { checkAndConsumeTutorQuota } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import type {
@@ -709,6 +710,26 @@ export async function POST(request: NextRequest) {
   const ct = (request.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('application/json')) {
     return NextResponse.json({ error: 'Content-Type must be application/json' }, { status: 415 });
+  }
+
+  const personalGeminiKey = (request.headers.get('x-gemini-key') || '').trim();
+  const quotaCheck = await checkAndConsumeTutorQuota(auth.user, {
+    hasPersonalKey: personalGeminiKey.length >= 20,
+  });
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: quotaCheck.reasonVi || 'Bạn đã dùng hết lượt hỏi Cô My trong chu kỳ này.',
+        quotaExceeded: true,
+        tier: quotaCheck.tier,
+        used: quotaCheck.used,
+        limit: quotaCheck.limit,
+        period: quotaCheck.period,
+        canUsePersonalKey: quotaCheck.canUsePersonalKey,
+        upgradeUrl: '/bang-gia',
+      },
+      { status: 429 }
+    );
   }
 
   const bodyRead = await readRequestTextWithByteLimit(request, 850 * 1024);
