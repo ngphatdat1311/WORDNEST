@@ -6,6 +6,30 @@
 
 ---
 
+## Đợt 17 / 30 (Hoàn Tất Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Ngân Hàng 300 Câu "Đi Chợ Tự Lắp Đề" Chống Trùng Lặp & Chế Độ "Luyện Lại Đúng Câu Hay Sai"
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Mở rộng Ngân hàng "Đi chợ Tự lắp đề" từ 48 → tròn 300 câu TOEIC chất lượng cao (0đ API)** qua 3 gói dữ liệu phân tách sạch sẽ:
+    - [`src/lib/bank-expansion/bank-food-tech.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/bank-expansion/bank-food-tech.ts) (+42 câu Ăn uống & +42 câu Xây dựng/Kỹ thuật)
+    - [`src/lib/bank-expansion/bank-office-travel.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/bank-expansion/bank-office-travel.ts) (+42 câu Văn phòng/HR & +42 câu Du lịch/Khách sạn)
+    - [`src/lib/bank-expansion/bank-finance-health.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/bank-expansion/bank-finance-health.ts) (+42 câu Tài chính/Mua sắm & +42 câu Y tế/Dịch vụ)
+    - **Ma trận cân đối hoàn hảo:** đúng **50 câu × 6 chủ đề**, **60 câu × 5 dạng ngữ pháp**, trải đều **4 mức độ khó (`450–550`, `600–700`, `750–850`, `850–990`)**, bổ sung đủ **3 dạng bài** (`Part 5`: 239 câu, `Part 6 Đoạn văn ngắn`: 42 câu, `Mini-Listening Phản xạ`: 19 câu), cân bằng đáp án `A:79 / B:80 / C:78 / D:63`, **0 câu trùng lặp, 0 markdown `**` thô, 0 lệch chữ đáp án** trong giải thích.
+  - [x] **Thuật toán lắp đề thông minh chống trùng lặp ([`src/lib/custom-bank-history.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/custom-bank-history.ts) & [`src/lib/custom-question-bank.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/custom-question-bank.ts)):**
+    - Tự động lưu lịch sử các câu đã làm (`localStorage`) và đẩy ưu tiên theo 3 tầng: **Câu từng làm sai → Câu mới tinh chưa từng làm → Câu cũ** (kiểm chứng thực tế: lắp 5 lượt × 10 câu liên tiếp cùng 1 chủ đề `Ăn uống` thu được đủ **50/50 câu khác nhau hoàn toàn, 0 câu lặp lại**).
+    - Nâng cấp [`CustomExamBuilderPanel.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/CustomExamBuilderPanel.tsx): hiển thị tiến độ `Ngân hàng 300 câu · Đã luyện X/300` kèm nút `Làm mới lịch sử`, thêm bộ lọc **Dạng bài (`Part 5 / Part 6 / Mini-Listening`)**, thêm mức **`850–990`** và báo rõ số `câu mới tinh` ngay trên thanh tóm tắt.
+  - [x] **Chế độ 1 chạm "Luyện lại đúng câu hay sai của tôi" (`assembleMistakeDrillPaper`):**
+    - Gắn mã câu ngân hàng (`__bankId`) vào từng câu Đi chợ để truy vết chính xác 100% câu từng làm sai, đồng thời tự động ánh xạ kỹ năng yếu từ các bài thi 200 câu để gom đủ 1 đề ôn tập cá nhân hóa (`ÔN LỖI SAI · CÁ NHÂN HÓA`).
+    - Gắn nút bấm 1 chạm ở cả **Đi chợ Tự lắp đề** (`Luyện lại lỗi sai ngay`) và tab **Sổ lỗi & Lịch sử** (`Luyện lại toàn bộ lỗi sai` tại [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx)).
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/custom-bank-history.ts`, `src/lib/bank-expansion/types.ts`, `src/lib/bank-expansion/bank-food-tech.ts`, `src/lib/bank-expansion/bank-office-travel.ts`, `src/lib/bank-expansion/bank-finance-health.ts`, `src/lib/custom-question-bank.ts`, `src/components/exam/CustomExamBuilderPanel.tsx`, `src/components/ExamView.tsx`, `tests/custom-exam-builder.test.ts`, `tests/phase17-bank-300-and-mistake-drill.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **226/226 PASS** (đã kiểm chứng đủ ma trận 300 câu, 5 lượt liên tiếp không trùng câu, lọc Part 6 & Mini-Listening, ưu tiên lỗi sai & xuất LaTeX chuẩn).
+  - Test Live Playwright Desktop (`1440×900`) & Mobile (`390×844`): xác nhận thẻ `Ngân hàng 300 câu · Đã luyện 0/300` nhảy lên `Đã luyện 15/300` sau khi vào làm 1 bộ, bấm 1 chạm `Luyện lại lỗi sai ngay` mở thẳng phòng thi `Ôn Tập Lỗi Sai Cá Nhân · 15 câu` hiện ngay khung Giải nhanh + Công thức ngữ pháp; soi 3 ảnh chụp màn hình: **0 lỗi console, 0 lỗi trang, 0 tràn ngang**.
+- **Ghi chú bàn giao cho Đợt 18 / 30 (Mở đầu Chương 4):**
+  - **HOÀN TẤT 100% CHƯƠNG 3 (Đợt 11–17)!** Tổng kho TOEIC độc quyền hiện có **5 Bộ Full 1.000 câu + 300 câu Ngân hàng Đi chợ = 1.300 câu hỏi chuẩn hóa 100% có lời giải tĩnh 0đ API**.
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 17 rồi chuyển sang **Đợt 18 (Chương 4)**: Báo cáo điểm yếu **7 Part TOEIC** trực quan + Biểu đồ dự báo điểm thi 990 + **Thẻ Chứng Nhận Kết Quả Đẹp (`ShareableResultCard`)** tải ảnh khoe Facebook/TikTok 1 chạm!
+
+---
+
 ## Đợt 16 / 30 (Chương 3 — Lộ Trình WordNest v3.0) — 26/12/2026 — Chốt Chiến Lược TOEIC-First (Ẩn IELTS Đợt 1) & Hoàn Thiện Bộ Đề Độc Quyền Thứ 5: `WordNest TOEIC 600–700 · Bộ 2` (Full 200 Câu · Đạt Mốc 1.000 Câu TOEIC Độc Quyền)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Tối ưu phạm vi TOEIC-First theo chỉ đạo của Chủ dự án (26/12/2026):**

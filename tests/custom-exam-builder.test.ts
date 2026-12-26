@@ -11,8 +11,8 @@ import { resolveExamWarmupBundle } from '../src/lib/exam-warmup-data.ts';
 import { generateLatexFromExamPaper, parseLatexExamDocument } from '../src/lib/latex-exam.ts';
 
 describe('Custom Exam Bank & Đi Chợ Builder', () => {
-  it('has 48 valid pre-authored questions covering all 6 topics and 5 grammar patterns', () => {
-    assert.equal(CUSTOM_QUESTION_BANK.length, 48);
+  it('has 300+ valid pre-authored questions covering all 6 topics and 5 grammar patterns', () => {
+    assert.ok(CUSTOM_QUESTION_BANK.length >= 300, `Expected >= 300 questions, got ${CUSTOM_QUESTION_BANK.length}`);
 
     const seenIds = new Set<string>();
     const topicSet = new Set<string>();

@@ -7,20 +7,33 @@ import {
   Check,
   GraduationCap,
   Layers,
+  RotateCcw,
   Shuffle,
   ShoppingBasket,
+  Sparkles,
   Timer,
 } from 'lucide-react';
 import {
+  clearSeenBankHistory,
+  loadSeenBankHistory,
+  recordSeenBankQuestionIds,
+  type SeenBankHistory,
+} from '@/lib/custom-bank-history';
+import {
   assembleCustomExamPaper,
+  assembleMistakeDrillPaper,
   CUSTOM_QUESTION_BANK,
+  CUSTOM_QUESTION_FORMATS,
   GRAMMAR_PATTERNS,
   previewCustomExam,
+  resolveMistakeBankMatches,
   VOCAB_TOPICS,
+  type CustomQuestionFormat,
   type GrammarPatternId,
   type VocabTopicId,
 } from '@/lib/custom-question-bank';
-import type { ExamPaper } from '@/types/exam';
+import { useWordNestStore } from '@/store/useWordNestStore';
+import type { AiExamTargetLevel, ExamPaper } from '@/types/exam';
 
 interface CustomExamBuilderPanelProps {
   onStartExam: (exam: ExamPaper, mode: 'tutor' | 'mock') => void;
@@ -33,6 +46,9 @@ export function CustomExamBuilderPanel({
   onStartExam,
   onOpenWarmup,
 }: CustomExamBuilderPanelProps) {
+  const examMistakes = useWordNestStore((s) => s.examMistakes);
+  const showToast = useWordNestStore((s) => s.showToast);
+
   const [builderMode, setBuilderMode] = useState<'market' | 'random'>('market');
   const [selectedTopics, setSelectedTopics] = useState<VocabTopicId[]>([
     'dining_food',
@@ -42,9 +58,13 @@ export function CustomExamBuilderPanel({
     'tenses',
     'word_form',
   ]);
-  const [levelFilter, setLevelFilter] = useState<'all' | '450-550' | '600-700' | '750-850'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | AiExamTargetLevel>('all');
+  const [formatFilter, setFormatFilter] = useState<'all' | CustomQuestionFormat>('all');
   const [questionCount, setQuestionCount] = useState<number>(15);
   const [seed, setSeed] = useState<number>(20270130);
+  const [seenHistory, setSeenHistory] = useState<SeenBankHistory>(() => loadSeenBankHistory());
+
+  const mistakeMatches = useMemo(() => resolveMistakeBankMatches(examMistakes), [examMistakes]);
 
   const topicCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -62,6 +82,15 @@ export function CustomExamBuilderPanel({
     return map;
   }, []);
 
+  const formatCounts = useMemo(() => {
+    const map: Record<string, number> = { all: CUSTOM_QUESTION_BANK.length };
+    for (const q of CUSTOM_QUESTION_BANK) {
+      const f = q.format || 'part5';
+      map[f] = (map[f] || 0) + 1;
+    }
+    return map;
+  }, []);
+
   const preview = useMemo(
     () =>
       previewCustomExam({
@@ -69,10 +98,23 @@ export function CustomExamBuilderPanel({
         topics: selectedTopics,
         grammars: selectedGrammars,
         levelFilter,
+        formatFilter,
         questionCount,
         seed,
+        excludeIds: seenHistory.recentIds,
+        priorityIds: mistakeMatches.directBankIds,
       }),
-    [builderMode, selectedTopics, selectedGrammars, levelFilter, questionCount, seed]
+    [
+      builderMode,
+      selectedTopics,
+      selectedGrammars,
+      levelFilter,
+      formatFilter,
+      questionCount,
+      seed,
+      seenHistory.recentIds,
+      mistakeMatches.directBankIds,
+    ]
   );
 
   const toggleTopic = (id: VocabTopicId) => {
@@ -93,9 +135,37 @@ export function CustomExamBuilderPanel({
       topics: selectedTopics,
       grammars: selectedGrammars,
       levelFilter,
+      formatFilter,
       questionCount,
       seed,
+      excludeIds: seenHistory.recentIds,
+      priorityIds: mistakeMatches.directBankIds,
     });
+
+  const handleLaunchBuiltExam = (mode: 'tutor' | 'mock') => {
+    const paper = buildPaper();
+    const usedIds = preview.selectedQuestions.map((q) => q.id);
+    const updated = recordSeenBankQuestionIds(usedIds);
+    setSeenHistory(updated);
+    setSeed((s) => s + 137);
+    onStartExam(paper, mode);
+  };
+
+  const handleLaunchMistakeDrill = () => {
+    const drillPaper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20, seed });
+    if (!drillPaper) {
+      showToast('Bạn chưa có lỗi sai nào trong Sổ lỗi. Làm thử 1 đề trước nhé!', 'default');
+      return;
+    }
+    onStartExam(drillPaper, 'tutor');
+  };
+
+  const handleResetSeenHistory = () => {
+    const cleared = clearSeenBankHistory();
+    setSeenHistory(cleared);
+    setSeed((s) => s + 97);
+    showToast('Đã làm mới danh sách câu đã luyện — toàn bộ 300 câu sẵn sàng trở lại!', 'default');
+  };
 
   return (
     <div className="space-y-4" data-testid="custom-exam-builder">
@@ -115,12 +185,63 @@ export function CustomExamBuilderPanel({
               <strong>Trộn ngẫu nhiên</strong> như đề thi thật — hệ thống tự sắp xếp bộ đề phù hợp kèm bảng ôn từ vựng trước khi thi!
             </p>
           </div>
-          <span
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <span
+              data-testid="bank-size-badge"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              Ngân hàng {CUSTOM_QUESTION_BANK.length} câu · Đã luyện {seenHistory.recentIds.length}/{CUSTOM_QUESTION_BANK.length}
+            </span>
+            {seenHistory.recentIds.length > 0 && (
+              <button
+                type="button"
+                data-testid="btn-reset-seen-bank"
+                onClick={handleResetSeenHistory}
+                className="text-[11px] font-semibold px-2 py-1 rounded-lg border inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
+                style={{ borderColor: 'var(--border)', color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
+                title="Đặt lại danh sách câu đã làm để trộn lại từ đầu"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Làm mới lịch sử
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* One-Click Mistake Drill Strip (Đợt 17) */}
+        <div
+          data-testid="builder-mistake-drill-card"
+          className="rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          style={{
+            backgroundColor: examMistakes.length > 0 ? 'rgba(217, 119, 6, 0.08)' : 'var(--bg)',
+            borderColor: examMistakes.length > 0 ? 'rgba(217, 119, 6, 0.35)' : 'var(--border)',
+          }}
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              {examMistakes.length > 0
+                ? `Luyện lại đúng câu hay sai của tôi (${examMistakes.length} lỗi đã ghi nhận)`
+                : 'Chế độ Luyện lại lỗi sai thông minh'}
+            </div>
+            <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
+              {examMistakes.length > 0
+                ? 'Tự động gom các câu bạn từng làm sai và câu củng cố đúng dạng ngữ pháp còn yếu thành 1 bài tập ngắn kèm giải thích chi tiết.'
+                : 'Sau khi bạn nộp bài, mọi câu sai sẽ tự gom vào đây để bấm 1 chạm tạo đề củng cố ngay lập tức.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="btn-builder-mistake-drill"
+            disabled={examMistakes.length === 0}
+            onClick={handleLaunchMistakeDrill}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--accent)' }}
           >
-            Ngân hàng {CUSTOM_QUESTION_BANK.length} câu có giải thích &amp; bẫy
-          </span>
+            <RotateCcw className="w-3.5 h-3.5" />
+            {examMistakes.length > 0 ? 'Luyện lại lỗi sai ngay' : 'Chưa có lỗi sai'}
+          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -365,6 +486,32 @@ export function CustomExamBuilderPanel({
             })}
           </div>
 
+          {/* Format Filter (Part 5 / Part 6 / Mini-Listening) */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-semibold mr-1" style={{ color: 'var(--text2)' }}>
+              Dạng bài:
+            </span>
+            {CUSTOM_QUESTION_FORMATS.map((fmt) => {
+              const active = formatFilter === fmt.id;
+              return (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  data-testid={`format-chip-${fmt.id}`}
+                  onClick={() => setFormatFilter(fmt.id)}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  {fmt.shortLabel} ({formatCounts[fmt.id] || 0})
+                </button>
+              );
+            })}
+          </div>
+
           {/* Difficulty Filter */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-semibold mr-1" style={{ color: 'var(--text2)' }}>
@@ -376,6 +523,7 @@ export function CustomExamBuilderPanel({
                 { id: '450-550', label: '450–550' },
                 { id: '600-700', label: '600–700' },
                 { id: '750-850', label: '750–850' },
+                { id: '850-990', label: '850–990' },
               ] as const
             ).map((lv) => {
               const active = levelFilter === lv.id;
@@ -417,12 +565,12 @@ export function CustomExamBuilderPanel({
           <div className="space-y-1">
             <div className="text-xs font-bold flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--text)' }}>
               <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              Bộ đề sẵn sàng: {preview.totalSelected} câu · {preview.vocabCount} từ vựng lõi ·{' '}
-              {preview.structureCount} dạng cấu trúc &amp; bẫy
+              Bộ đề sẵn sàng: {preview.totalSelected} câu ({preview.unseenCount} câu mới tinh) ·{' '}
+              {preview.vocabCount} từ vựng lõi · {preview.structureCount} dạng cấu trúc &amp; bẫy
             </div>
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
               {builderMode === 'random'
-                ? 'Đã trộn ngẫu nhiên cân bằng từ kho đề chuẩn WordNest (100% có đáp án & giải thích chi tiết tiếng Việt).'
+                ? 'Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho 300 câu chuẩn WordNest.'
                 : `Khớp đúng tiêu chí: ${preview.exactMatchCount} câu` +
                   (preview.partialMatchCount > 0
                     ? ` · Ghép mở rộng liên quan: ${preview.partialMatchCount} câu để đủ ${preview.totalSelected} câu.`
@@ -448,7 +596,7 @@ export function CustomExamBuilderPanel({
             <button
               type="button"
               data-testid="btn-builder-start-mock"
-              onClick={() => onStartExam(buildPaper(), 'mock')}
+              onClick={() => handleLaunchBuiltExam('mock')}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
               style={{
                 backgroundColor: 'var(--card)',
@@ -462,7 +610,7 @@ export function CustomExamBuilderPanel({
             <button
               type="button"
               data-testid="btn-builder-start-tutor"
-              onClick={() => onStartExam(buildPaper(), 'tutor')}
+              onClick={() => handleLaunchBuiltExam('tutor')}
               className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
               style={{ backgroundColor: 'var(--accent)' }}
             >

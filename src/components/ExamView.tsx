@@ -26,6 +26,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
+import { assembleMistakeDrillPaper } from '@/lib/custom-question-bank';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
@@ -692,11 +693,26 @@ export function ExamView() {
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" style={{ color: 'var(--wood)' }} />
                 Sổ tay lỗi sai ({examMistakes.length})
               </h2>
+              {examMistakes.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="btn-history-mistake-drill"
+                  onClick={() => {
+                    const paper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20 });
+                    if (paper) setActiveSession({ exam: paper, mode: 'tutor' });
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-[11.5px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  Luyện lại toàn bộ lỗi sai
+                </button>
+              )}
             </div>
 
             {examMistakes.length === 0 ? (

@@ -1,25 +1,33 @@
 import type {
   AiExamTargetLevel,
+  ExamMistakeRecord,
   ExamPaper,
   ExamPreStructure,
   ExamQuestion,
   ExamVocabItem,
 } from '../types/exam.ts';
+import { BANK_FINANCE_AND_HEALTH_EXPANSION } from './bank-expansion/bank-finance-health.ts';
+import { BANK_FOOD_AND_TECH_EXPANSION } from './bank-expansion/bank-food-tech.ts';
+import { BANK_OFFICE_AND_TRAVEL_EXPANSION } from './bank-expansion/bank-office-travel.ts';
+import type {
+  CustomQuestionFormat,
+  GrammarPatternId,
+  TaggedBankQuestion,
+  VocabTopicId,
+} from './bank-expansion/types.ts';
 
-export type VocabTopicId =
-  | 'dining_food'
-  | 'construction_tech'
-  | 'office_hr'
-  | 'travel_hotel'
-  | 'finance_shopping'
-  | 'health_service';
+export type { CustomQuestionFormat, GrammarPatternId, TaggedBankQuestion, VocabTopicId };
 
-export type GrammarPatternId =
-  | 'tenses'
-  | 'word_form'
-  | 'prepositions_conj'
-  | 'relative_clauses'
-  | 'conditionals_passive';
+export const CUSTOM_QUESTION_FORMATS: ReadonlyArray<{
+  id: 'all' | CustomQuestionFormat;
+  label: string;
+  shortLabel: string;
+}> = [
+  { id: 'all', label: 'Tất cả dạng bài', shortLabel: 'Tất cả dạng' },
+  { id: 'part5', label: 'Part 5 · Câu lẻ', shortLabel: 'Part 5' },
+  { id: 'part6_cloze', label: 'Part 6 · Đoạn văn ngắn', shortLabel: 'Part 6' },
+  { id: 'mini_listening', label: 'Mini-Listening · Phản xạ', shortLabel: 'Mini-Listening' },
+] as const;
 
 export interface VocabTopicMeta {
   id: VocabTopicId;
@@ -35,22 +43,6 @@ export interface GrammarPatternMeta {
   shortLabel: string;
   formula: string;
   trapSummaryVi: string;
-}
-
-export interface TaggedBankQuestion {
-  id: string;
-  topic: VocabTopicId;
-  grammar: GrammarPatternId;
-  level: Extract<AiExamTargetLevel, '450-550' | '600-700' | '750-850'>;
-  prompt: string;
-  options: Array<{ id: 'A' | 'B' | 'C' | 'D'; label: 'A' | 'B' | 'C' | 'D'; text: string }>;
-  correctAnswer: 'A' | 'B' | 'C' | 'D';
-  trapNoteVi: string;
-  explanationVi: string;
-  socraticHintVi: string;
-  theoryTitle: string;
-  theoryFormula: string;
-  vocabItems: ExamVocabItem[];
 }
 
 export const VOCAB_TOPICS: readonly VocabTopicMeta[] = [
@@ -159,10 +151,10 @@ function opts(
 }
 
 /**
- * 48 ETS-authentic pre-authored tagged TOEIC Reading questions (0đ token!).
- * 8 questions per vocabulary topic × 6 topics, covering all 5 grammar patterns and real exam traps.
+ * 48 core handcrafted TOEIC questions (8 per topic × 6 topics).
+ * Combined with the 252 Phase 17 expansion items below to form a 300-question static bank (0đ token!).
  */
-export const CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
+const CORE_CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. DINING & FOOD (Ăn uống & Nấu ăn) — 8 questions
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1442,18 +1434,41 @@ export const CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
   },
 ];
 
+/**
+ * Full 300-question static TOEIC question bank (0đ token!):
+ * 50 questions × 6 vocabulary topics · 60 questions × 5 grammar patterns ·
+ * 4 TOEIC levels (450–550, 600–700, 750–850, 850–990) · Part 5, Part 6 Short Cloze & Mini-Listening.
+ */
+export const CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
+  ...CORE_CUSTOM_QUESTION_BANK.map((q) => ({ ...q, format: q.format ?? ('part5' as const) })),
+  ...BANK_FOOD_AND_TECH_EXPANSION,
+  ...BANK_OFFICE_AND_TRAVEL_EXPANSION,
+  ...BANK_FINANCE_AND_HEALTH_EXPANSION,
+];
+
+const BANK_BY_ID: ReadonlyMap<string, TaggedBankQuestion> = new Map(
+  CUSTOM_QUESTION_BANK.map((q) => [q.id, q])
+);
+
 export interface CustomExamBuilderConfig {
   mode: 'market' | 'random';
   topics: VocabTopicId[];
   grammars: GrammarPatternId[];
-  levelFilter: 'all' | '450-550' | '600-700' | '750-850';
+  levelFilter: 'all' | AiExamTargetLevel;
+  formatFilter?: 'all' | CustomQuestionFormat;
   questionCount: number;
   seed?: number;
+  /** Recently practiced bank IDs pushed behind unseen questions so consecutive runs don't repeat. */
+  excludeIds?: string[];
+  /** Previously missed bank IDs prioritized first for reinforcement. */
+  priorityIds?: string[];
 }
 
 export interface CustomExamPreview {
   exactMatchCount: number;
   partialMatchCount: number;
+  unseenCount: number;
+  mistakePriorityCount: number;
   totalSelected: number;
   vocabCount: number;
   structureCount: number;
@@ -1476,7 +1491,37 @@ function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
 }
 
 /**
- * Selects and orders matching questions from the pre-authored static bank (0đ token!).
+ * Orders a candidate bucket so previously missed questions come first,
+ * then 100% unseen fresh questions, and only finally recently seen questions.
+ */
+function orderBucketWithFreshness(
+  bucket: readonly TaggedBankQuestion[],
+  seed: number,
+  prioritySet: ReadonlySet<string>,
+  excludeSet: ReadonlySet<string>
+): TaggedBankQuestion[] {
+  const missed: TaggedBankQuestion[] = [];
+  const fresh: TaggedBankQuestion[] = [];
+  const seen: TaggedBankQuestion[] = [];
+  for (const q of bucket) {
+    if (prioritySet.has(q.id)) {
+      missed.push(q);
+    } else if (!excludeSet.has(q.id)) {
+      fresh.push(q);
+    } else {
+      seen.push(q);
+    }
+  }
+  return [
+    ...deterministicShuffle(missed, seed + 3),
+    ...deterministicShuffle(fresh, seed),
+    ...deterministicShuffle(seen, seed + 53),
+  ];
+}
+
+/**
+ * Selects and orders matching questions from the 300-question static bank (0đ token!).
+ * - Smart anti-repeat: always pulls missed/unseen questions before ever touching seen IDs.
  * - In 'random' mode: shuffles balanced questions across all topics & grammars like a real exam.
  * - In 'market' ("Đi chợ") mode: prioritizes exact Topic+Grammar matches first, then partial matches,
  *   then clean backfill if user requested more questions than the intersection size.
@@ -1484,21 +1529,31 @@ function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
 export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPreview {
   const seed = config.seed ?? 20270130;
   const count = Math.max(5, Math.min(config.questionCount || 15, CUSTOM_QUESTION_BANK.length));
+  const excludeSet = new Set(config.excludeIds || []);
+  const prioritySet = new Set(config.priorityIds || []);
+  const fmtFilter = config.formatFilter || 'all';
+
+  const formatPool =
+    fmtFilter === 'all'
+      ? CUSTOM_QUESTION_BANK
+      : CUSTOM_QUESTION_BANK.filter((q) => (q.format || 'part5') === fmtFilter);
+
+  const baseFormatPool = formatPool.length >= count ? formatPool : CUSTOM_QUESTION_BANK;
 
   const levelPool =
     config.levelFilter === 'all'
-      ? CUSTOM_QUESTION_BANK
-      : CUSTOM_QUESTION_BANK.filter((q) => q.level === config.levelFilter);
+      ? baseFormatPool
+      : baseFormatPool.filter((q) => q.level === config.levelFilter);
 
-  const effectivePool = levelPool.length >= count ? levelPool : CUSTOM_QUESTION_BANK;
+  const effectivePool = levelPool.length >= count ? levelPool : baseFormatPool;
 
   let chosen: TaggedBankQuestion[] = [];
   let exactMatchCount = 0;
   let partialMatchCount = 0;
 
   if (config.mode === 'random' || (config.topics.length === 0 && config.grammars.length === 0)) {
-    const shuffled = deterministicShuffle(effectivePool, seed);
-    chosen = shuffled.slice(0, count);
+    const ordered = orderBucketWithFreshness(effectivePool, seed, prioritySet, excludeSet);
+    chosen = ordered.slice(0, count);
     exactMatchCount = chosen.length;
   } else {
     const topicSet = new Set(config.topics);
@@ -1522,9 +1577,9 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       }
     }
 
-    const sExact = deterministicShuffle(exact, seed);
-    const sPartial = deterministicShuffle(partial, seed + 17);
-    const sRest = deterministicShuffle(rest, seed + 31);
+    const sExact = orderBucketWithFreshness(exact, seed, prioritySet, excludeSet);
+    const sPartial = orderBucketWithFreshness(partial, seed + 17, prioritySet, excludeSet);
+    const sRest = orderBucketWithFreshness(rest, seed + 31, prioritySet, excludeSet);
 
     for (const q of sExact) {
       if (chosen.length >= count) break;
@@ -1540,6 +1595,13 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       if (chosen.length >= count) break;
       chosen.push(q);
     }
+  }
+
+  let unseenCount = 0;
+  let mistakePriorityCount = 0;
+  for (const q of chosen) {
+    if (prioritySet.has(q.id)) mistakePriorityCount++;
+    if (!excludeSet.has(q.id)) unseenCount++;
   }
 
   // Deduplicate vocabulary highlights tied to selected questions
@@ -1571,6 +1633,8 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
   return {
     exactMatchCount,
     partialMatchCount,
+    unseenCount,
+    mistakePriorityCount,
     totalSelected: chosen.length,
     vocabCount: vocabHighlights.length,
     structureCount: preExamStructures.length,
@@ -1580,9 +1644,198 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
   };
 }
 
+function buildPartLabelForBankQuestion(q: TaggedBankQuestion): string {
+  const topicLabel = VOCAB_TOPIC_MAP[q.topic].shortLabel;
+  if (q.format === 'part6_cloze') return `Part 6 · Đoạn ngắn · ${topicLabel}`;
+  if (q.format === 'mini_listening') return `Mini-Listening · ${topicLabel}`;
+  return `Part 5 · ${topicLabel}`;
+}
+
+export function extractBankQuestionId(questionId: string): string | null {
+  if (!questionId) return null;
+  if (BANK_BY_ID.has(questionId)) return questionId;
+  const sep = questionId.indexOf('__');
+  if (sep >= 0) {
+    const candidate = questionId.slice(sep + 2);
+    if (BANK_BY_ID.has(candidate)) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Maps a learner's Mistake Notebook records to concrete bank IDs (direct matches first)
+ * plus weak topic/grammar tags from full TOEIC exams.
+ */
+export function resolveMistakeBankMatches(mistakes: readonly ExamMistakeRecord[]): {
+  directBankIds: string[];
+  weakTopics: VocabTopicId[];
+  weakGrammars: GrammarPatternId[];
+} {
+  const directSet = new Set<string>();
+  const topicSet = new Set<VocabTopicId>();
+  const grammarSet = new Set<GrammarPatternId>();
+  const promptIndex = new Map(
+    CUSTOM_QUESTION_BANK.map((q) => [q.prompt.trim().toLowerCase(), q.id])
+  );
+
+  for (const m of mistakes) {
+    const byId = extractBankQuestionId(m.questionId);
+    if (byId) {
+      directSet.add(byId);
+    } else if (m.prompt) {
+      const byPrompt = promptIndex.get(m.prompt.trim().toLowerCase());
+      if (byPrompt) directSet.add(byPrompt);
+    }
+
+    for (const rawTag of m.skillTags || []) {
+      const tag = String(rawTag || '').toLowerCase();
+      if (tag in VOCAB_TOPIC_MAP) topicSet.add(tag as VocabTopicId);
+      if (tag in GRAMMAR_PATTERN_MAP) grammarSet.add(tag as GrammarPatternId);
+      // Map full-exam TOEIC skill tags to reinforcement grammars
+      if (tag.includes('word_form') || tag.includes('part5') || tag.includes('vocab')) {
+        grammarSet.add('word_form');
+      }
+      if (tag.includes('tense') || tag.includes('verb')) grammarSet.add('tenses');
+      if (tag.includes('prep') || tag.includes('conj') || tag.includes('part6')) {
+        grammarSet.add('prepositions_conj');
+      }
+      if (tag.includes('relative') || tag.includes('clause')) grammarSet.add('relative_clauses');
+      if (tag.includes('passive') || tag.includes('cond')) grammarSet.add('conditionals_passive');
+    }
+  }
+
+  return {
+    directBankIds: Array.from(directSet),
+    weakTopics: Array.from(topicSet),
+    weakGrammars: Array.from(grammarSet),
+  };
+}
+
+/**
+ * Builds a personalized 1-click "Luyện lại đúng câu hay sai của tôi" drill paper
+ * directly from the learner's Mistake Notebook (`examMistakes`).
+ * - Includes all directly matched bank mistakes first.
+ * - Supplements with targeted reinforcement questions matching the learner's weak skills
+ *   so even mistakes logged from 200-Q full TOEIC tests produce an actionable drill!
+ */
+export function assembleMistakeDrillPaper(
+  mistakes: readonly ExamMistakeRecord[],
+  options?: { maxQuestions?: number; seed?: number }
+): ExamPaper | null {
+  if (!mistakes || mistakes.length === 0) return null;
+
+  const maxQ = Math.max(5, Math.min(options?.maxQuestions ?? 20, 30));
+  const seed = options?.seed ?? 20270217;
+  const { directBankIds, weakTopics, weakGrammars } = resolveMistakeBankMatches(mistakes);
+
+  const chosen: TaggedBankQuestion[] = [];
+  const chosenIds = new Set<string>();
+
+  for (const id of directBankIds) {
+    if (chosen.length >= maxQ) break;
+    const item = BANK_BY_ID.get(id);
+    if (item && !chosenIds.has(item.id)) {
+      chosen.push(item);
+      chosenIds.add(item.id);
+    }
+  }
+
+  // Target at least min(maxQ, max(mistakes.length, 10)) questions by pulling targeted weak-skill reinforcement
+  const targetCount = Math.min(maxQ, Math.max(chosen.length, Math.min(mistakes.length, 15), 10));
+  if (chosen.length < targetCount) {
+    const supplement = previewCustomExam({
+      mode: weakTopics.length > 0 || weakGrammars.length > 0 ? 'market' : 'random',
+      topics: weakTopics,
+      grammars: weakGrammars,
+      levelFilter: 'all',
+      questionCount: targetCount - chosen.length,
+      seed,
+      excludeIds: Array.from(chosenIds),
+    });
+    for (const q of supplement.selectedQuestions) {
+      if (chosen.length >= targetCount) break;
+      if (!chosenIds.has(q.id)) {
+        chosen.push(q);
+        chosenIds.add(q.id);
+      }
+    }
+  }
+
+  const nowId = `wn-mistake-drill-${Date.now().toString(36)}`;
+  const vocabMap = new Map<string, ExamVocabItem>();
+  for (const q of chosen) {
+    for (const v of q.vocabItems) {
+      const k = v.word.trim().toLowerCase();
+      if (!vocabMap.has(k)) vocabMap.set(k, v);
+    }
+  }
+  const grammarIds = Array.from(new Set(chosen.map((q) => q.grammar)));
+  const preExamStructures: ExamPreStructure[] = grammarIds.map((gid) => {
+    const meta = GRAMMAR_PATTERN_MAP[gid];
+    const sampleQ = chosen.find((q) => q.grammar === gid);
+    return {
+      id: `struct-${gid}`,
+      title: meta.label,
+      pattern: meta.formula,
+      trapVi: meta.trapSummaryVi,
+      example: sampleQ ? `${sampleQ.theoryTitle}: ${sampleQ.theoryFormula}` : meta.formula,
+    };
+  });
+
+  const questions: ExamQuestion[] = chosen.map((q, idx) => ({
+    id: `${nowId}__${q.id}`,
+    number: idx + 1,
+    partLabel: buildPartLabelForBankQuestion(q),
+    type: 'mcq',
+    prompt: q.prompt,
+    options: q.options,
+    correctAnswer: q.correctAnswer,
+    hasAnswerKey: true,
+    skillTags: [q.grammar, q.topic],
+    topicTag: VOCAB_TOPIC_MAP[q.topic].shortLabel,
+    grammarTag: GRAMMAR_PATTERN_MAP[q.grammar].shortLabel,
+    vocabTags: q.vocabItems.map((v) => v.word),
+    trapNoteVi: q.trapNoteVi,
+    socraticHintVi: q.socraticHintVi,
+    explanationVi: q.explanationVi,
+    theoryTitle: q.theoryTitle,
+    theoryFormula: q.theoryFormula,
+    partTipVi: q.trapNoteVi,
+  }));
+
+  const directLabel =
+    directBankIds.length > 0
+      ? `${Math.min(directBankIds.length, chosen.length)} câu từng làm sai + ${Math.max(0, chosen.length - directBankIds.length)} câu củng cố cùng dạng`
+      : `${chosen.length} câu củng cố đúng các dạng hay sai trong Sổ lỗi (${mistakes.length} lỗi)`;
+
+  return {
+    id: nowId,
+    track: 'toeic_lr',
+    skill: 'reading',
+    sourceGroup: 'WordNest',
+    examOrigin: 'ai_generated',
+    targetLevel: '600-700',
+    isLibraryDriveExam: false,
+    isCustomPdf: false,
+    title: `Ôn Tập Lỗi Sai Cá Nhân · ${chosen.length} câu`,
+    subtitle: directLabel,
+    badge: 'ÔN LỖI SAI · CÁ NHÂN HÓA',
+    durationMin: Math.max(8, Math.round(chosen.length * 0.85)),
+    levelLabel: 'Cá nhân hóa theo Sổ lỗi',
+    description: directLabel,
+    passages: [],
+    questions,
+    vocabHighlights: Array.from(vocabMap.values()),
+    topicTags: Array.from(new Set(chosen.map((q) => VOCAB_TOPIC_MAP[q.topic].shortLabel))),
+    grammarTags: grammarIds.map((gid) => GRAMMAR_PATTERN_MAP[gid].shortLabel),
+    preExamStructures,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 /**
  * Assembles a complete, ready-to-launch ExamPaper (with valid answers, Tier-1 explanations,
- * trap warnings, and Pre-Exam Warm-up vocab + structures) from the static tagged bank (0đ token!).
+ * trap warnings, and Pre-Exam Warm-up vocab + structures) from the 300-question static bank (0đ token!).
  */
 export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPaper {
   const preview = previewCustomExam(config);
@@ -1609,9 +1862,9 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
       : `Chủ đề: ${topicLabels.join(', ')} · Cấu trúc: ${grammarLabels.join(', ')}`;
 
   const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) => ({
-    id: `${nowId}_q${idx + 1}`,
+    id: `${nowId}__${q.id}`,
     number: idx + 1,
-    partLabel: `Part 5 · ${VOCAB_TOPIC_MAP[q.topic].shortLabel}`,
+    partLabel: buildPartLabelForBankQuestion(q),
     type: 'mcq',
     prompt: q.prompt,
     options: q.options,
@@ -1646,7 +1899,7 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
     durationMin,
     levelLabel:
       config.levelFilter === 'all'
-        ? 'Trộn nhiều mức (450–850)'
+        ? 'Trộn nhiều mức (450–990)'
         : `Level ${config.levelFilter}`,
     description: subtitle,
     passages: [],
