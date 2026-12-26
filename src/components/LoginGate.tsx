@@ -21,6 +21,7 @@ import {
   Sun,
   User,
 } from 'lucide-react';
+import { COPYRIGHT_YEAR, SUPPORT_EMAIL } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 
 interface LegacyDataSummary {
@@ -1372,8 +1373,8 @@ export function LoginGate({
               style={{ color: 'var(--text3)' }}
             >
               Cần hỗ trợ nhanh? Liên hệ{' '}
-              <a href="mailto:support@wordnest.vn" className="underline" style={{ color: 'var(--text2)' }}>
-                support@wordnest.vn
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline" style={{ color: 'var(--text2)' }}>
+                {SUPPORT_EMAIL}
               </a>
               .
             </p>
@@ -1400,7 +1401,7 @@ export function LoginGate({
       </motion.div>
 
       <div className="w-full max-w-5xl mx-auto text-center text-[11px]" style={{ color: 'var(--text3)' }}>
-        © 2027 WordNest · Lưu tiến độ tự động theo tài khoản
+        © {COPYRIGHT_YEAR} WordNest · Lưu tiến độ tự động theo tài khoản
       </div>
     </div>
   );

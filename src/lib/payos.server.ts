@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
+import { SUPPORT_EMAIL } from './app-config.ts';
 import {
   dbFindUserById,
   type PlanTier,
@@ -518,7 +519,7 @@ export async function createVietQrCheckout(params: {
   if (process.env.NODE_ENV === 'production') {
     return {
       ok: false,
-      error: 'Cổng thanh toán PayOS đang được cấu hình. Vui lòng liên hệ support@wordnest.vn.',
+      error: `Cổng thanh toán PayOS đang được cấu hình. Vui lòng liên hệ ${SUPPORT_EMAIL}.`,
     };
   }
 

@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import type {
   AvatarEmotion,
   AvatarPlacement,

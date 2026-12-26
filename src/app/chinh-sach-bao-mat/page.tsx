@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 
 export const metadata: Metadata = {
   title: 'Chính sách bảo mật — WordNest',
@@ -38,7 +39,7 @@ const SECTIONS = [
     items: [
       'Xuất sao lưu: Bạn có thể tải toàn bộ tiến độ học của mình về file JSON bất cứ lúc nào.',
       'Quản lý thiết bị: Bạn có thể xem và chủ động đăng xuất thiết bị còn lại ngay trong mục Hồ sơ & Cài đặt.',
-      'Xóa tài khoản vĩnh viễn: Gửi yêu cầu từ email đã đăng ký tới support@wordnest.vn — WordNest sẽ xóa sạch toàn bộ dữ liệu cá nhân của bạn trong vòng tối đa 48 giờ làm việc.',
+      `Xóa tài khoản vĩnh viễn: Gửi yêu cầu từ email đã đăng ký tới ${SUPPORT_EMAIL} — WordNest sẽ xóa sạch toàn bộ dữ liệu cá nhân của bạn trong vòng tối đa 48 giờ làm việc.`,
     ],
   },
 ];
@@ -92,7 +93,7 @@ export default function PrivacyPolicyPage() {
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
             <Lock className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>support@wordnest.vn</strong>.</span>
+            <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/dieu-khoan" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>

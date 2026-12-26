@@ -6,42 +6,20 @@ import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech'
 import { evaluateShadowing } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import type {
+  WordNestSpeechRecognitionCtor,
+  WordNestSpeechRecognitionInstance,
+} from '@/types/window';
 
-interface SpeechRecognitionEventLike {
-  results: {
-    length: number;
-    [index: number]: {
-      isFinal: boolean;
-      0: { transcript: string };
-    };
-  };
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort?: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+type SpeechRecognitionLike = WordNestSpeechRecognitionInstance;
+type SpeechRecognitionCtor = WordNestSpeechRecognitionCtor;
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
   // Electron Chromium lacks Google Speech API keys and throws 'network' errors,
   // so skip Web Speech API in Desktop mode and rely cleanly on Record & Compare.
-  const w = window as unknown as {
-    wordnestDesktop?: { isDesktop?: boolean };
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  if (w.wordnestDesktop?.isDesktop) return null;
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+  if (window.wordnestDesktop?.isDesktop) return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
 function isMediaRecorderSupported(): boolean {
@@ -181,9 +159,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
   const startLiveMeter = (stream: MediaStream) => {
     let ctx: AudioContext | null = null;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       ctx = new AudioCtx();
       meterAudioCtxRef.current = ctx;

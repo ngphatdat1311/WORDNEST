@@ -11,9 +11,7 @@ function getAudioCtx(): AudioContext | null {
     cachedAudioCtx = null;
   }
   if (!cachedAudioCtx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) cachedAudioCtx = new AudioCtx();
   }
   if (cachedAudioCtx && cachedAudioCtx.state === 'suspended') {

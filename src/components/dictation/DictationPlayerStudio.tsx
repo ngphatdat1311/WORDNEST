@@ -67,36 +67,8 @@ import { ShadowingPanel } from '../ShadowingPanel';
 import { WordLookupPopover } from '../WordLookupPopover';
 import { InlineTeacherCoachButton } from '../exam/InlineTeacherCoachButton';
 
-// Minimal YouTube IFrame API types
-interface YTPlayer {
-  seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
-  playVideo: () => void;
-  pauseVideo: () => void;
-  getCurrentTime: () => number;
-  getPlayerState: () => number;
-  setPlaybackRate: (rate: number) => void;
-  destroy: () => void;
-}
-
-declare global {
-  interface Window {
-    YT?: {
-      Player: new (
-        el: HTMLElement | string,
-        opts: {
-          videoId: string;
-          playerVars?: Record<string, number | string>;
-          events?: {
-            onReady?: (e: { target: YTPlayer }) => void;
-            onStateChange?: (e: { data: number }) => void;
-          };
-        }
-      ) => YTPlayer;
-      PlayerState?: { PLAYING: number; PAUSED: number; ENDED: number };
-    };
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
+// Minimal YouTube IFrame API types (Window.YT augmented globally in src/types/window.d.ts)
+type YTPlayer = import('@/types/window').WordNestYouTubePlayer;
 
 let ytApiPromise: Promise<void> | null = null;
 function loadYouTubeApi(): Promise<void> {

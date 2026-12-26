@@ -17,6 +17,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import { formatVnd } from '@/lib/format';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 export type CheckoutSkuOption = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
@@ -71,10 +72,6 @@ interface CheckoutOrderView {
     accountNumber: string;
     accountName: string;
   };
-}
-
-function formatVnd(n: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(n)))}đ`;
 }
 
 export function BillingCheckoutModal({

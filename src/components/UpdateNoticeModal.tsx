@@ -12,63 +12,23 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { GITHUB_RELEASES_LATEST_URL } from '@/lib/app-config';
+import { formatBytesMb } from '@/lib/format';
 import { parseReleaseNotes } from '@/lib/release-notes';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import type {
+  WordNestDesktopUpdaterBridge,
+  WordNestUpdaterProgress,
+  WordNestUpdaterState,
+} from '@/types/window';
 
-export interface UpdaterProgress {
-  percent: number;
-  transferredBytes: number;
-  totalBytes: number;
-  bytesPerSecond: number;
-}
+export type UpdaterProgress = WordNestUpdaterProgress;
+export type UpdaterState = WordNestUpdaterState;
 
-export interface UpdaterState {
-  status:
-    | 'idle'
-    | 'checking'
-    | 'available'
-    | 'downloading'
-    | 'installing'
-    | 'downloaded'
-    | 'up-to-date'
-    | 'error';
-  currentVersion: string;
-  latestVersion?: string;
-  releaseName?: string;
-  releaseDate?: string;
-  releaseNotes?: string;
-  releaseUrl?: string;
-  downloadUrl?: string;
-  supportsInAppInstall: boolean;
-  installStrategy?: 'electron-updater-silent' | 'linux-deb-pkexec' | 'darwin-zip-swap' | 'external';
-  installHint?: string;
-  progress?: UpdaterProgress;
-  error?: string;
-  manual?: boolean;
-}
-
-interface DesktopUpdaterBridge {
-  getVersion?: () => Promise<string>;
-  getState?: () => Promise<UpdaterState | null>;
-  checkForUpdates?: () => Promise<UpdaterState | null>;
-  downloadAndInstall?: () => Promise<{ ok: boolean; error?: string }>;
-  installNow?: () => Promise<{ ok: boolean }>;
-  openDownload?: () => Promise<{ ok: boolean; url?: string; error?: string }>;
-  onStatus?: (cb: (state: UpdaterState) => void) => () => void;
-}
-
-function getDesktopUpdater(): DesktopUpdaterBridge | null {
+function getDesktopUpdater(): WordNestDesktopUpdaterBridge | null {
   if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    wordnestDesktop?: { updater?: DesktopUpdaterBridge };
-  };
-  return w.wordnestDesktop?.updater || null;
-}
-
-function formatBytesMb(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return window.wordnestDesktop?.updater || null;
 }
 
 function formatReleaseDateVi(iso?: string): string {
@@ -260,10 +220,10 @@ export function useAppUpdater(hydrated: boolean) {
     }
 
     // Web/PWA fallback: validate HTTPS before opening external release URL
-    const candidate = state.downloadUrl || state.releaseUrl || 'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest';
+    const candidate = state.downloadUrl || state.releaseUrl || GITHUB_RELEASES_LATEST_URL;
     const safeUrl = /^https:\/\//i.test(candidate)
       ? candidate
-      : 'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest';
+      : GITHUB_RELEASES_LATEST_URL;
     window.open(safeUrl, '_blank', 'noopener,noreferrer');
   }, [state, showToast]);
 

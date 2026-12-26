@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { COPYRIGHT_YEAR, SITE_DOMAIN, SUPPORT_EMAIL } from '@/lib/app-config';
 
 export function WordNestEmblem({ size = 34 }: { size?: number }) {
   const gradId = `wnMark-${useId().replace(/:/g, '')}`;
@@ -227,8 +228,8 @@ export function MarketingFooter() {
             Hỗ trợ &amp; Liên hệ
           </div>
           <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
-            <li>Email hỗ trợ: support@wordnest.vn</li>
-            <li>Hợp tác CLB &amp; Lớp học: wordnest.vn</li>
+            <li>Email hỗ trợ: {SUPPORT_EMAIL}</li>
+            <li>Hợp tác CLB &amp; Lớp học: {SITE_DOMAIN}</li>
             <li>Chạy mượt trên Máy tính &amp; Điện thoại</li>
           </ul>
         </div>
@@ -238,7 +239,7 @@ export function MarketingFooter() {
         className="border-t py-5 text-center text-xs"
         style={{ borderColor: 'var(--forest-dark-border)', color: '#B4A796' }}
       >
-        © 2027 WordNest · Tự học tiếng Anh vững chắc mỗi ngày.
+        © {COPYRIGHT_YEAR} WordNest · Tự học tiếng Anh vững chắc mỗi ngày.
       </div>
     </footer>
   );

@@ -11,6 +11,10 @@ import {
   shouldRouteToProModel,
   waitTransientGeminiBackoff,
 } from '@/lib/ai-models';
+import {
+  DEFAULT_ANTIGRAVITY_BRIDGE_URL,
+  DEFAULT_LOCAL_OLLAMA_BASE_URL,
+} from '@/lib/app-config';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
 import {
@@ -20,10 +24,10 @@ import {
 import {
   buildOfflineTeachingActions,
   extractQueriedEnglishTerm,
-  getExamById,
   isCustomExamPaper,
-  TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
+import { getExamById } from '@/lib/exam-sample-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import {
   buildLearnerDatabaseBriefing,
@@ -67,8 +71,6 @@ export const maxDuration = 45;
 const examTutorStatusLimiter = new SlidingWindowRateLimiter(60, 60_000);
 const examTutorAskLimiter = new SlidingWindowRateLimiter(45, 60_000);
 let agyCircuitOpenUntilMs = 0;
-
-const DEFAULT_ANTIGRAVITY_BRIDGE_URL = 'http://127.0.0.1:41938';
 
 async function quickTranslateEnToViFree(
   text: string,
@@ -795,7 +797,7 @@ export async function GET(request: NextRequest) {
   // Security (S4): Never probe arbitrary user-supplied loopback ports on GET (prevents local port-scanning oracle).
   // Only check the fixed local bridge and standard Ollama default endpoint.
   const agyBase = DEFAULT_ANTIGRAVITY_BRIDGE_URL;
-  const openAiBase = 'http://127.0.0.1:11434/v1';
+  const openAiBase = DEFAULT_LOCAL_OLLAMA_BASE_URL;
 
   const [agyPing, localOpenAiPing] = await Promise.all([
     pingEndpoint(`${agyBase}/health`, 1500),
@@ -1069,7 +1071,7 @@ export async function POST(request: NextRequest) {
   // Security (T7-12): Block arbitrary loopback SSRF via body.localEndpoint on Web Production.
   // Allow custom loopback endpoints only in non-production or when WORDNEST_ALLOW_LOCAL_LLM=1;
   // on Desktop production allow only the fixed default Ollama endpoint http://127.0.0.1:11434/v1.
-  const DEFAULT_LOCAL_OPENAI_BASE = 'http://127.0.0.1:11434/v1';
+  const DEFAULT_LOCAL_OPENAI_BASE = DEFAULT_LOCAL_OLLAMA_BASE_URL;
   const isDesktopRuntime =
     process.env.WORDNEST_ELECTRON_APP === '1' || Boolean((process.env.WORDNEST_DATA_DIR || '').trim());
   const allowCustomLocalLlm =

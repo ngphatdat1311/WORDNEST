@@ -31,7 +31,7 @@ import type {
   ExamMistakeRecord,
   TeacherSettings,
 } from '@/types/exam';
-import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
+import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import { clearStaticExamExplanationsCache } from '@/lib/exam-static-explanations';
 import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
 import {

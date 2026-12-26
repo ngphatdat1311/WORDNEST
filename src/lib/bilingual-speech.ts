@@ -520,9 +520,7 @@ export class BilingualVoicePlayer {
 
   private ensureAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return null;
     if (!this.audioCtx || this.audioCtx.state === 'closed') {
       this.audioCtx = new Ctor();

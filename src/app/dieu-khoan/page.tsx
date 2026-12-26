@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { FileText, Scale } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 
 export const metadata: Metadata = {
   title: 'Điều khoản sử dụng — WordNest',
@@ -16,7 +17,7 @@ const SECTIONS = [
     items: [
       'WordNest cung cấp nền tảng tự học tiếng Anh trực tuyến (từ vựng FSRS v5, Kho Đề Thực Chiến TOEIC, Ngân hàng Tự lắp đề, Luyện nghe chép và Gia sư AI Cô My).',
       'Mỗi tài khoản WordNest được cấp riêng cho 01 học viên cá nhân. Để đảm bảo trải nghiệm ổn định và chống chia sẻ tài khoản đại trà, mỗi tài khoản được đăng nhập đồng thời tối đa trên 02 thiết bị (ví dụ: 01 máy tính + 01 điện thoại). Khi đăng nhập máy thứ 3, thiết bị cũ nhất sẽ tự động đăng xuất.',
-      'Bạn có trách nhiệm bảo mật mật khẩu của mình và thông báo ngay cho support@wordnest.vn nếu phát hiện truy cập trái phép.',
+      `Bạn có trách nhiệm bảo mật mật khẩu của mình và thông báo ngay cho ${SUPPORT_EMAIL} nếu phát hiện truy cập trái phép.`,
     ],
   },
   {
@@ -38,7 +39,7 @@ const SECTIONS = [
     title: '4. Cập nhật dịch vụ & Giải quyết khiếu nại',
     items: [
       'WordNest liên tục bổ sung bộ đề mới và nâng cấp giao diện mà không làm mất tiến độ đã học của bạn. Mọi thay đổi quan trọng về điều khoản sẽ được thông báo trước ít nhất 07 ngày qua email hoặc trên giao diện ứng dụng.',
-      'Mọi khiếu nại hoặc góp ý về câu hỏi, tính năng hay thanh toán đều được tiếp nhận trực tiếp qua email support@wordnest.vn và phản hồi trong vòng 24 giờ.',
+      `Mọi khiếu nại hoặc góp ý về câu hỏi, tính năng hay thanh toán đều được tiếp nhận trực tiếp qua email ${SUPPORT_EMAIL} và phản hồi trong vòng 24 giờ.`,
     ],
   },
 ];
@@ -92,7 +93,7 @@ export default function TermsPage() {
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
             <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span>Cần giải đáp thêm? Liên hệ <strong>support@wordnest.vn</strong>.</span>
+            <span>Cần giải đáp thêm? Liên hệ <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/chinh-sach-bao-mat" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>

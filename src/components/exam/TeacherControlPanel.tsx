@@ -14,7 +14,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import {
   DEFAULT_TUTOR_VOICE_ID,
   TUTOR_VOICE_PRESETS,

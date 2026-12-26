@@ -23,6 +23,7 @@ import {
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import type { CouponRecord } from '@/lib/commercial-db.server';
+import { formatVnd } from '@/lib/format';
 
 interface AdminUserOption {
   id: string;
@@ -53,10 +54,6 @@ const TIER_LABELS_VI: Record<string, string> = {
   pro: 'Gia Sư Pro',
   club: 'Lớp / CLB',
 };
-
-function formatVnd(n: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(n || 0))}đ`;
-}
 
 function formatShortTime(iso: string | null): string {
   if (!iso) return '—';

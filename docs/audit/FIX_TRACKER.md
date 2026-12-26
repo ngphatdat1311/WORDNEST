@@ -9,13 +9,13 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (10 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (11 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
-| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
+| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `1 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
@@ -135,7 +135,7 @@
 ## NHÓM 3 (ĐỢT 11–15): "GỠ RỐI NÙI" — TÁCH CÁC SIÊU GOD FILES & DỌN KIẾN TRÚC
 
 ### Đợt Fix 11/30 — Dọn Dead Code (~2.700 L), Chuẩn Hóa Config & Tách Dữ Liệu Tĩnh Khổng Lồ Khỏi Client
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `320/320` tests PASS, `build:commercial` & `verify:commercial` PASS, `.next/static/chunks/` giảm 4.0M → 3.7M)*
 - **Mã lỗi đóng:** `T1-05`, `T1-07`, `T1-08`, `T1-09`, `T1-10`
 - **File dự kiến sửa:** Xóa `ProtectedVaultCard.tsx`, `exam-resource-library.ts`, `api/admin/commercial-health`; tạo `src/lib/teacher-defaults.ts`, `src/lib/ai-exam-levels.ts`, `src/lib/app-config.ts`, `src/lib/format.ts`, `src/types/window.d.ts`; cập nhật `package.json`, `useWordNestStore.ts`, `ExamView.tsx`, `AdminAiPromptPanel.tsx`
 - **Nội dung chính:**

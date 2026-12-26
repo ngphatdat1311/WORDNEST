@@ -270,7 +270,7 @@ function scheduleRotatedSessionCleanup(delayMs: number): void {
 function readPersistedRotatedSession(key: string): AuthSessionResult | null {
   if (typeof window === 'undefined') return null;
   // In Electron Desktop there is only a single renderer window; avoid touching web storage
-  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return null;
+  if (window.wordnestDesktop) return null;
   clearLegacyLocalStorageRotatedToken();
   try {
     const raw = window.sessionStorage?.getItem(ROTATED_TOKEN_STORAGE_KEY);
@@ -295,7 +295,7 @@ function readPersistedRotatedSession(key: string): AuthSessionResult | null {
 
 function writePersistedRotatedSession(key: string, result: AuthSessionResult, expiresAt: number): void {
   if (typeof window === 'undefined') return;
-  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return;
+  if (window.wordnestDesktop) return;
   clearLegacyLocalStorageRotatedToken();
   try {
     window.sessionStorage?.setItem(

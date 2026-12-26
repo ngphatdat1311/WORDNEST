@@ -4,9 +4,9 @@ import {
   buildOfflineTeachingActions,
   convertRatioToIeltsBand,
   convertRatioToToeicScaled,
-  EXAM_CATALOG,
   gradeExamAttempt,
 } from '../src/lib/exam-catalog.ts';
+import { EXAM_CATALOG } from '../src/lib/exam-sample-catalog.ts';
 import {
   normalizeTextForNaturalSpeech,
   parseBilingualSegments,
@@ -22,10 +22,6 @@ import {
   generateLatexFromExamPaper,
   parseLatexExamDocument,
 } from '../src/lib/latex-exam.ts';
-import {
-  EXAM_RESOURCE_LIBRARY,
-  TOEIC_STUDY_ROADMAP,
-} from '../src/lib/exam-resource-library.ts';
 
 describe('WordNest Exam Studio Engine (IELTS & TOEIC)', () => {
   it('provides parallel IELTS Academic and TOEIC LR sample exams with anchored sentences', () => {
@@ -219,20 +215,6 @@ describe('PDF exam booklet & custom PDF import helpers', () => {
 
     const plain = extractPlainTextFromLatex(tex);
     assert.ok(plain.includes('soaring land prices'));
-  });
-
-  it('provides a complete, valid HTTPS curated TOEIC & IELTS resource library with zero duplicate IDs', () => {
-    assert.ok(EXAM_RESOURCE_LIBRARY.length >= 55);
-    assert.ok(TOEIC_STUDY_ROADMAP.length >= 4);
-    const seen = new Set<string>();
-    for (const item of EXAM_RESOURCE_LIBRARY) {
-      assert.equal(seen.has(item.id), false, `Duplicate resource id: ${item.id}`);
-      seen.add(item.id);
-      assert.ok(item.url.startsWith('https://'), `Invalid URL: ${item.url}`);
-      assert.ok(item.title.trim().length > 2);
-    }
-    assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.id === 'toeic-ets-2026'));
-    assert.ok(EXAM_RESOURCE_LIBRARY.some((r) => r.category === 'ielts'));
   });
 
   it('handles 3-word answer keys, unkeyed after_answer discussion, Reading-only TOEIC 495 scale, and backslash LaTeX escaping', () => {

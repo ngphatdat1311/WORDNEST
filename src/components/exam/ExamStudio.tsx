@@ -64,8 +64,8 @@ import {
   gradeExamAttempt,
   isCustomExamPaper,
   SKILL_TAG_LABELS_VI,
-  TEACHER_PERSONAS,
 } from '@/lib/exam-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import {
   extractQuestionWindowFromLatex,
   generateLatexFromExamPaper,
@@ -2609,45 +2609,11 @@ export function ExamStudio({
     }
 
     const isElectronDesktop =
-      typeof window !== 'undefined' &&
-      Boolean((window as unknown as { wordnestDesktop?: { isDesktop?: boolean } }).wordnestDesktop?.isDesktop);
+      typeof window !== 'undefined' && Boolean(window.wordnestDesktop?.isDesktop);
 
     const SpeechRec =
       typeof window !== 'undefined' && !isElectronDesktop
-        ? (window as unknown as {
-            SpeechRecognition?: new () => {
-              lang: string;
-              interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
-              onerror: ((e?: { error?: string }) => void) | null;
-              onend: (() => void) | null;
-              start: () => void;
-              stop: () => void;
-              abort?: () => void;
-            };
-            webkitSpeechRecognition?: new () => {
-              lang: string;
-              interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
-              onerror: ((e?: { error?: string }) => void) | null;
-              onend: (() => void) | null;
-              start: () => void;
-              stop: () => void;
-              abort?: () => void;
-            };
-          }).SpeechRecognition ||
-          (window as unknown as {
-            webkitSpeechRecognition?: new () => {
-              lang: string;
-              interimResults: boolean;
-              onresult: ((e: { results: ArrayLike<{ isFinal?: boolean; [idx: number]: { transcript: string } }> }) => void) | null;
-              onerror: ((e?: { error?: string }) => void) | null;
-              onend: (() => void) | null;
-              start: () => void;
-              stop: () => void;
-              abort?: () => void;
-            };
-          }).webkitSpeechRecognition
+        ? window.SpeechRecognition || window.webkitSpeechRecognition
         : undefined;
 
     // On Electron Desktop (where Chromium lacks Google Speech API keys) or browsers without Web Speech,

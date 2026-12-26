@@ -10,7 +10,7 @@ import {
   isTransientGeminiStatus,
   waitTransientGeminiBackoff,
 } from '@/lib/ai-models';
-import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import { SPEAKING_PROMPTS } from '@/lib/sw-speaking-prompts';
 import { WRITING_PROMPTS } from '@/lib/sw-writing-prompts';
 import {

@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  GITHUB_RAW_MAIN_URL,
+  GITHUB_RELEASES_LATEST_DOWNLOAD_URL,
+} from '@/lib/app-config';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import {
   compareCatalogVersions,
@@ -21,8 +25,8 @@ export const maxDuration = 30;
 
 const REMOTE_MANIFEST_URLS = [
   `${OTA_RELEASE_BASE_URL}/exams-manifest.json`,
-  'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest/download/exams-manifest.json',
-  'https://raw.githubusercontent.com/ngphatdat1311/WORDNEST/main/public/exams-manifest.json',
+  `${GITHUB_RELEASES_LATEST_DOWNLOAD_URL}/exams-manifest.json`,
+  `${GITHUB_RAW_MAIN_URL}/public/exams-manifest.json`,
 ];
 
 interface CachedRemoteCheck {

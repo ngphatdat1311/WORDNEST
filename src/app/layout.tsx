@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora } from 'next/font/google';
 import { ObservabilityProvider } from '@/components/ObservabilityProvider';
+import { MARKETING_ORIGIN } from '@/lib/app-config';
 import packageJson from '../../package.json';
 import './globals.css';
 
@@ -18,7 +19,7 @@ const lora = Lora({
   display: 'swap',
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://wordnest.vn';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || MARKETING_ORIGIN;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

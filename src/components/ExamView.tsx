@@ -27,13 +27,11 @@ import {
   Timer,
   Trash2,
 } from 'lucide-react';
+import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-exam-levels';
 import {
-  AI_EXAM_LEVELS,
-  AI_EXAM_LEVEL_MAP,
   AI_GENERATED_EXAM_SPECS,
   buildAiGeneratedExams,
 } from '@/lib/ai-generated-exams';
-import { assembleMistakeDrillPaper } from '@/lib/custom-question-bank';
 import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
@@ -157,6 +155,7 @@ export function ExamView() {
     });
   };
   const [showAllMistakes, setShowAllMistakes] = useState(false);
+  const [loadingMistakeDrill, setLoadingMistakeDrill] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [customExams, setCustomExams] = useState<ExamPaper[]>([]);
   const [activeSession, setActiveSession] = useState<{
@@ -742,14 +741,26 @@ export function ExamView() {
                 <button
                   type="button"
                   data-testid="btn-history-mistake-drill"
-                  onClick={() => {
-                    const paper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20 });
-                    if (paper) handleStartExam(paper, 'tutor');
+                  disabled={loadingMistakeDrill}
+                  onClick={async () => {
+                    if (loadingMistakeDrill) return;
+                    setLoadingMistakeDrill(true);
+                    try {
+                      const { assembleMistakeDrillPaper } = await import('@/lib/custom-question-bank');
+                      const paper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20 });
+                      if (paper) handleStartExam(paper, 'tutor');
+                    } finally {
+                      setLoadingMistakeDrill(false);
+                    }
                   }}
-                  className="px-3 py-1.5 rounded-xl text-[11.5px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                  className="px-3 py-1.5 rounded-xl text-[11.5px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
-                  <Play className="w-3 h-3 fill-current" />
+                  {loadingMistakeDrill ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Play className="w-3 h-3 fill-current" />
+                  )}
                   Luyện lại toàn bộ lỗi sai
                 </button>
               )}

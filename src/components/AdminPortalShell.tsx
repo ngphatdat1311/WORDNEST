@@ -43,7 +43,9 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { DEFAULT_D1_WORKER_PLACEHOLDER } from '@/lib/app-config';
 import type { AuditLogEntry, PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import { formatBytes } from '@/lib/format';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -158,12 +160,6 @@ const SECTION_META: Record<AdminSection, { title: string; subtitle: string }> = 
     subtitle: 'Bảo mật 2 lớp Admin, thông số kỹ thuật máy chủ và lịch sử thao tác quản trị',
   },
 };
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return 'Chưa có';
@@ -3083,7 +3079,7 @@ npx wrangler deploy`;
                             required
                             value={d1UrlInput}
                             onChange={(e) => setD1UrlInput(e.target.value)}
-                            placeholder="https://wordnest-d1-api.<subdomain>.workers.dev"
+                            placeholder={DEFAULT_D1_WORKER_PLACEHOLDER}
                             className="w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none"
                             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                           />

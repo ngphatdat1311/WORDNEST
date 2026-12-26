@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AiExamTargetLevel, ExamPaper, ExamQuestion, ExamSkill, ExamTrack } from '../types/exam.ts';
-import { AI_EXAM_LEVEL_MAP, type AiGeneratedExamSpec } from './ai-generated-exams.ts';
+import { AI_EXAM_LEVEL_MAP } from './ai-exam-levels.ts';
+import type { AiGeneratedExamSpec } from './ai-generated-exams.ts';
+import {
+  GITHUB_RELEASES_DOWNLOAD_PREFIX,
+  GITHUB_RELEASES_LATEST_DOWNLOAD_URL,
+  OTA_EXAM_CATALOG_BASE_URL,
+} from './app-config.ts';
 import { compareCatalogVersions, LOCAL_EXAM_CATALOG_MANIFEST } from './exam-catalog-version.ts';
 
 export interface OtaExamPackManifest {
@@ -15,11 +21,10 @@ export interface OtaExamPackManifest {
   assets?: string[];
 }
 
-export const OTA_RELEASE_BASE_URL =
-  'https://github.com/ngphatdat1311/WORDNEST-releases/releases/download/exam-catalog-latest';
+export const OTA_RELEASE_BASE_URL = OTA_EXAM_CATALOG_BASE_URL;
 
 export const ALLOWED_OTA_REMOTE_PREFIXES = [
-  'https://github.com/ngphatdat1311/WORDNEST-releases/releases/download/',
+  GITHUB_RELEASES_DOWNLOAD_PREFIX,
   'https://objects.githubusercontent.com/',
   'https://release-assets.githubusercontent.com/',
 ];
@@ -309,7 +314,7 @@ export async function syncOtaExamPackFromRemote(
 }> {
   const catalogUrls = [
     `${OTA_RELEASE_BASE_URL}/ota-catalog.json`,
-    'https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest/download/ota-catalog.json',
+    `${GITHUB_RELEASES_LATEST_DOWNLOAD_URL}/ota-catalog.json`,
   ];
 
   let pack: OtaExamPackManifest | null = null;

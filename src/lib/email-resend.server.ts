@@ -1,3 +1,9 @@
+import {
+  APP_ORIGIN,
+  COPYRIGHT_YEAR,
+  DEFAULT_EMAIL_FROM,
+  SUPPORT_EMAIL,
+} from './app-config.ts';
 import type { OtpPurpose } from './commercial-db.server.ts';
 
 export interface SendOtpEmailResult {
@@ -70,7 +76,7 @@ export function buildWordNestOtpEmailHtml(params: {
     </tr>
     <tr>
       <td style="padding:16px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
-        © 2027 WordNest · Hỗ trợ: support@wordnest.vn
+        © ${COPYRIGHT_YEAR} WordNest · Hỗ trợ: ${SUPPORT_EMAIL}
       </td>
     </tr>
   </table>
@@ -90,7 +96,7 @@ export async function sendWordNestOtpEmail(params: {
 }): Promise<SendOtpEmailResult> {
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   const fromEmail =
-    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
   const { subject, html, text } = buildWordNestOtpEmailHtml(params);
 
   if (!apiKey) {
@@ -232,13 +238,13 @@ export function buildWordNestReceiptEmailHtml(params: {
           <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safeFormattedExpiry}</td></tr>
         </table>
         <div style="margin-top:22px;text-align:center;">
-          <a href="https://app.wordnest.vn" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
+          <a href="${APP_ORIGIN}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
         </div>
       </td>
     </tr>
     <tr>
       <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
-        © 2027 WordNest · Cần hỗ trợ hóa đơn: support@wordnest.vn
+        © ${COPYRIGHT_YEAR} WordNest · Cần hỗ trợ hóa đơn: ${SUPPORT_EMAIL}
       </td>
     </tr>
   </table>
@@ -265,7 +271,7 @@ export async function sendWordNestReceiptEmail(params: {
   }
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   const fromEmail =
-    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
   const { subject, html, text } = buildWordNestReceiptEmailHtml(params);
 
   if (!apiKey) {

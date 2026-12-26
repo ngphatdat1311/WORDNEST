@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
   MarketingMotionProvider,
   Reveal,
@@ -338,7 +339,7 @@ export default function HuongDanPage() {
                     Xem bảng giá CLB
                   </Link>
                   <a
-                    href="mailto:support@wordnest.vn"
+                    href={`mailto:${SUPPORT_EMAIL}`}
                     className="group px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
                     style={{ backgroundColor: 'var(--accent)' }}
                   >

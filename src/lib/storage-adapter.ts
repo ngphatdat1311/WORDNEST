@@ -1,15 +1,5 @@
 import type { StateStorage } from 'zustand/middleware';
-
-interface WordNestDesktopBridge {
-  isDesktop?: boolean;
-  platform?: string;
-  storage?: {
-    getItemSync: (key: string) => string | null;
-    setItemSync?: (key: string, value: string) => boolean;
-    setItem: (key: string, value: string) => Promise<boolean>;
-    removeItem: (key: string) => Promise<boolean>;
-  };
-}
+import type { WordNestDesktopStorageBridge } from '../types/window.d.ts';
 
 const pendingDesktopWrites = new Map<string, string>();
 const desktopWriteChain = new Map<string, Promise<void>>();
@@ -362,10 +352,9 @@ function mirrorThemeToLocalStorage(rawJson: string): void {
   }
 }
 
-function getDesktopStorage(): WordNestDesktopBridge['storage'] | undefined {
+function getDesktopStorage(): WordNestDesktopStorageBridge | undefined {
   if (typeof window === 'undefined') return undefined;
-  const w = window as unknown as { wordnestDesktop?: WordNestDesktopBridge };
-  return w.wordnestDesktop?.storage;
+  return window.wordnestDesktop?.storage;
 }
 
 /**

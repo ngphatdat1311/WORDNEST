@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CheckCircle2, RefreshCcw, ShieldCheck } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 
 export const metadata: Metadata = {
   title: 'Chính sách thanh toán & hoàn tiền — WordNest',
@@ -23,7 +24,7 @@ const SECTIONS = [
     title: '2. Xử lý khi chuyển khoản nhầm nội dung hoặc chậm nhận gói',
     items: [
       'Hệ thống tự động đối soát đơn hàng treo mỗi 5 phút để tự cứu các giao dịch bị ngân hàng đẩy thông báo trễ.',
-      'Trường hợp bạn vô tình sửa sai nội dung chuyển khoản hoặc sau 15 phút tài khoản chưa tự mở gói: hãy gửi ảnh chụp biên lai giao dịch kèm email đăng nhập về support@wordnest.vn. Quản trị viên sẽ kiểm tra sao kê và bật gói thủ công cho bạn trong tối đa 12 giờ làm việc.',
+      `Trường hợp bạn vô tình sửa sai nội dung chuyển khoản hoặc sau 15 phút tài khoản chưa tự mở gói: hãy gửi ảnh chụp biên lai giao dịch kèm email đăng nhập về ${SUPPORT_EMAIL}. Quản trị viên sẽ kiểm tra sao kê và bật gói thủ công cho bạn trong tối đa 12 giờ làm việc.`,
     ],
   },
   {
@@ -37,7 +38,7 @@ const SECTIONS = [
   {
     title: '4. Quy trình nhận lại tiền (3 bước nhanh gọn)',
     items: [
-      'Bước 1: Gửi email tới support@wordnest.vn với tiêu đề "Yêu cầu hoàn tiền — [Mã đơn hàng]" từ đúng email tài khoản WordNest.',
+      `Bước 1: Gửi email tới ${SUPPORT_EMAIL} với tiêu đề "Yêu cầu hoàn tiền — [Mã đơn hàng]" từ đúng email tài khoản WordNest.`,
       'Bước 2: Ghi rõ lý do và thông tin số tài khoản ngân hàng chính chủ (Tên ngân hàng · Số tài khoản · Họ tên chủ tài khoản).',
       'Bước 3: WordNest xác nhận trong vòng 24 giờ và chuyển hoàn 100% về tài khoản ngân hàng của bạn trong vòng 02–03 ngày làm việc (không thu thêm phí ẩn).',
     ],
@@ -114,7 +115,7 @@ export default function RefundPolicyPage() {
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
             <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--green)' }} />
-            <span>Hỗ trợ đơn hàng &amp; hoàn tiền: <strong>support@wordnest.vn</strong></span>
+            <span>Hỗ trợ đơn hàng &amp; hoàn tiền: <strong>{SUPPORT_EMAIL}</strong></span>
           </div>
           <Link
             href="/bang-gia"

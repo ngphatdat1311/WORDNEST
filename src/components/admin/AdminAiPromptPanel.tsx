@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Copy, FileText, Headphones, Sparkles, Wand2 } from 'lucide-react';
-import { AI_EXAM_LEVELS } from '@/lib/ai-generated-exams';
+import { AI_EXAM_LEVELS } from '@/lib/ai-exam-levels';
 import type { AiExamTargetLevel } from '@/types/exam';
 
 type PromptScope = 'full' | 'listening' | 'reading';

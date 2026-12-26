@@ -47,9 +47,7 @@ export function installMobileAudioUnlock(): () => void {
     if (mobileAudioUnlocked) return;
     mobileAudioUnlocked = true;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
         if (ctx.state === 'suspended') {

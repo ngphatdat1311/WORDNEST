@@ -176,11 +176,6 @@ interface CapturedWordItem {
   ts?: number;
 }
 
-interface DesktopExtensionBridge {
-  drainPending?: () => Promise<CapturedWordItem[]>;
-  onCapture?: (cb: (item: CapturedWordItem) => void) => () => void;
-}
-
 function subscribeHydration(cb: () => void) {
   return useWordNestStore.persist.onFinishHydration(cb);
 }
@@ -718,8 +713,7 @@ export function AppShell() {
     );
 
     // 2. Electron Desktop IPC bridge
-    const desktopExt = (window as unknown as { wordnestDesktop?: { extension?: DesktopExtensionBridge } })
-      .wordnestDesktop?.extension;
+    const desktopExt = window.wordnestDesktop?.extension;
     let unsubDesktop: (() => void) | undefined;
     if (desktopExt) {
       desktopExt.drainPending?.().then((items) => {
@@ -871,7 +865,7 @@ export function AppShell() {
   // Register PWA Offline Service Worker (Web/PWA only — never inside Electron Desktop, M-5!)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
-    const isDesktop = Boolean((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop);
+    const isDesktop = Boolean(window.wordnestDesktop);
     if ('serviceWorker' in navigator && !isDesktop) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }

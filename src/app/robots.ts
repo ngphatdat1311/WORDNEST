@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
+import { MARKETING_ORIGIN } from '../lib/app-config.ts';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://wordnest.vn').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || MARKETING_ORIGIN).replace(/\/$/, '');
 
 export default function robots(): MetadataRoute.Robots {
   return {

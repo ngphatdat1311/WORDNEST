@@ -42,9 +42,7 @@ function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   loadAudioPrefs();
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
     if (!audioCtx) audioCtx = new Ctx();
     if (audioCtx.state === 'suspended') {
