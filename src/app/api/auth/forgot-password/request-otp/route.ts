@@ -1,0 +1,95 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { dbFindUserByEmail, normalizeEmail } from '@/lib/auth-db.server';
+import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
+import {
+  getClientIp,
+  PRIVATE_NO_STORE_HEADERS,
+  verifySameOriginRequest,
+} from '@/lib/auth-session.server';
+import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
+import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-resend.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: NextRequest) {
+  const csrfErr = verifySameOriginRequest(req);
+  if (csrfErr) return csrfErr;
+
+  try {
+    const raw = await readRequestTextWithByteLimit(req, 8 * 1024);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: 'Yêu cầu không hợp lệ.' },
+        { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const body = JSON.parse(raw.text) as { email?: string };
+    const email = normalizeEmail(body?.email || '');
+    if (!isValidEmailAddress(email)) {
+      return NextResponse.json(
+        { error: 'Vui lòng nhập đúng địa chỉ email đã đăng ký.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const ip = getClientIp(req);
+    const ipRate = checkAndRecordOtpSendRate(`reset:ip:${ip}`);
+    const emailRate = checkAndRecordOtpSendRate(`reset:email:${email}`);
+    if (!ipRate.allowed || !emailRate.allowed) {
+      const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
+      return NextResponse.json(
+        { error: `Bạn vừa yêu cầu mã đặt lại quá nhiều lần. Vui lòng thử lại sau ${wait} giây.` },
+        { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(wait) } }
+      );
+    }
+
+    const user = await dbFindUserByEmail(email);
+    // Avoid user enumeration in production: return uniform OK message even if email does not exist
+    if (!user || user.disabled) {
+      return NextResponse.json(
+        {
+          ok: true,
+          email,
+          expiresInMinutes: 10,
+          message: 'Nếu email này đã đăng ký WordNest, mã đặt lại 6 số đã được gửi tới hộp thư của bạn.',
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const code = generateSixDigitOtp();
+    await commercialCreateOtp({ email, purpose: 'reset_password', code, ttlMinutes: 10 });
+    const sent = await sendWordNestOtpEmail({
+      to: email,
+      code,
+      purpose: 'reset_password',
+      displayName: user.displayName,
+    });
+
+    if (!sent.delivered) {
+      return NextResponse.json(
+        { error: sent.error || 'Chưa thể gửi email đặt lại mật khẩu lúc này.' },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        email,
+        expiresInMinutes: 10,
+        provider: sent.provider,
+        ...(sent.devOtpPreview ? { devOtpPreview: sent.devOtpPreview } : {}),
+        message: 'Đã gửi mã đặt lại mật khẩu 6 số tới hộp thư của bạn.',
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    console.error('[POST /api/auth/forgot-password/request-otp]', err);
+    return NextResponse.json(
+      { error: 'Lỗi hệ thống khi gửi mã đặt lại mật khẩu.' },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+}

@@ -6,6 +6,29 @@
 
 ---
 
+## Đợt 22 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Tự Đăng Ký Email OTP 6 Số (Resend) · Đăng Nhập Google 1 Chạm · Quên Mật Khẩu
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Mở khóa màn hình đăng nhập 3 tab gọn đẹp ([`src/components/LoginGate.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/LoginGate.tsx)):**
+    - Gỡ khóa *Invite-only*, mở đầy đủ 3 tab: **Đăng nhập** (hỗ trợ cả Email lẫn Tên đăng nhập) · **Tạo tài khoản miễn phí** · **Quên mật khẩu** (vẫn giữ nguyên trọn vẹn xác thực 2FA cho tài khoản Admin).
+    - Gắn nút **Tiếp tục / Đăng ký nhanh bằng Google (1 chạm)** trên cả tab Đăng nhập & Tạo tài khoản.
+  - [x] **Tích hợp gửi Email OTP 6 số mang thương hiệu WordNest qua Resend ([`src/lib/email-resend.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/email-resend.server.ts)):**
+    - Thiết kế mẫu email HTML tiếng Việt tông giấy kem–gỗ ấm chuẩn WordNest (hiệu lực 10 phút, chống lộ mã), giới hạn chống spam tối đa 5 lượt gửi/10 phút theo IP & Email.
+    - Hỗ trợ chế độ xem mã OTP trực tiếp trên màn hình khi chạy local chưa gắn khóa `RESEND_API_KEY` để Chủ dự án test trọn quy trình ngay tại máy tính.
+  - [x] **Hoàn thiện 7 cổng API xác thực thương mại ([`src/lib/auth-self-signup.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/auth-self-signup.server.ts)):**
+    - Tự đăng ký: [`/api/auth/register/request-otp`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/register/request-otp/route.ts) & [`/api/auth/register/verify`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/register/verify/route.ts) (tự tạo `username` duy nhất, xác minh email, tặng gói `Trải Nghiệm`, đăng nhập thẳng vào bàn học).
+    - Quên mật khẩu: [`/api/auth/forgot-password/request-otp`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/forgot-password/request-otp/route.ts) & [`/api/auth/forgot-password/reset`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/forgot-password/reset/route.ts) (tự đổi `passwordVersion` khiến mọi phiên trên thiết bị cũ lập tức đăng xuất).
+    - Google OAuth 2.0 1 chạm: [`/api/auth/google/start`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/google/start/route.ts), [`/api/auth/google/callback`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/google/callback/route.ts) (chống CSRF bằng `state` cookie, tự nối tài khoản trùng email hoặc tạo học viên mới) và [`/api/auth/providers`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/providers/route.ts).
+    - Nâng cấp [`/api/auth/login`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/login/route.ts) cho phép đăng nhập bằng cả Email lẫn tên đăng nhập.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/email-resend.server.ts`, `src/lib/auth-self-signup.server.ts`, `src/app/api/auth/providers/route.ts`, `src/app/api/auth/register/request-otp/route.ts`, `src/app/api/auth/register/verify/route.ts`, `src/app/api/auth/forgot-password/request-otp/route.ts`, `src/app/api/auth/forgot-password/reset/route.ts`, `src/app/api/auth/google/start/route.ts`, `src/app/api/auth/google/callback/route.ts`, `src/app/api/auth/login/route.ts`, `src/components/LoginGate.tsx`, `tests/phase22-self-signup-otp-google-reset.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **239/239 PASS** (kiểm chứng mẫu email Resend, chống spam OTP, tự đăng ký chống trùng email, Quên mật khẩu hủy phiên cũ tức thì, và Google OAuth liên kết/tạo mới).
+  - **Test Live E2E trên trình duyệt thật (Playwright Desktop `1440×900` & Mobile `390×844`):** Chạy trọn luồng đăng xuất → tab Tạo tài khoản gửi mã OTP → nhập tên & mật khẩu đăng nhập thẳng vào bàn học → đăng xuất → tab Quên mật khẩu đặt lại mật khẩu mới → đăng nhập lại bằng Email + mật khẩu mới thành công 100%, soi 3 ảnh chụp màn hình và tối ưu gọn chữ tab trên màn hình 390px → **0 tràn ngang, 0 lỗi console, 0 lỗi trang**.
+- **Ghi chú bàn giao cho Đợt 23 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 22 rồi chuyển sang **Đợt 23**: Động cơ phân quyền 4 gói (`Trải Nghiệm`, `Tự Học`, `Gia Sư Pro`, `Lớp Học / CLB`) đồng bộ cả Máy chủ lẫn Giao diện (khóa tinh tế từ câu 16 trên lời giải mẫu cho gói Trải Nghiệm, giới hạn 100 từ / 5 bài nghe), bật cưỡng chế **giới hạn tối đa 2 thiết bị đăng nhập đồng thời** (máy thứ 3 tự thoát máy thứ 1), và lớp chống spam API!
+
+---
+
 ## Đợt 21 / 30 (Mở Màn Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Nâng Cấp Cơ Sở Dữ Liệu Cloudflare D1 (8 Bảng Thương Mại) & Cách Ly Đa Tài Khoản
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Mở rộng lược đồ Cloudflare D1 đủ 8 bảng thương mại + nâng cấp bảng `users` không mất dữ liệu cũ ([`cloudflare/d1-worker/schema.sql`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/schema.sql) & [`cloudflare/d1-worker/migrations/0002_commercial_v3.sql`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/cloudflare/d1-worker/migrations/0002_commercial_v3.sql)):**

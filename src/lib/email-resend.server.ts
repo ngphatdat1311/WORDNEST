@@ -1,0 +1,162 @@
+import type { OtpPurpose } from './commercial-db.server.ts';
+
+export interface SendOtpEmailResult {
+  delivered: boolean;
+  provider: 'resend' | 'local_dev_preview';
+  messageId?: string;
+  devOtpPreview?: string;
+  error?: string;
+}
+
+export function buildWordNestOtpEmailHtml(params: {
+  code: string;
+  purpose: OtpPurpose;
+  displayName?: string;
+}): { subject: string; html: string; text: string } {
+  const isReset = params.purpose === 'reset_password';
+  const greeting = params.displayName ? `Chào ${params.displayName},` : 'Chào bạn,';
+  const subject = isReset
+    ? `[WordNest] Mã đặt lại mật khẩu của bạn: ${params.code}`
+    : `[WordNest] Mã xác thực tạo tài khoản của bạn: ${params.code}`;
+
+  const headline = isReset ? 'Đặt lại mật khẩu WordNest' : 'Chào mừng bạn đến với WordNest';
+  const intro = isReset
+    ? 'Bạn vừa yêu cầu đặt lại mật khẩu đăng nhập tài khoản WordNest. Nhập mã 6 số dưới đây để tiếp tục:'
+    : 'Chỉ còn 1 bước nhỏ để mở bàn học TOEIC & Từ vựng của riêng bạn. Nhập mã 6 số dưới đây để hoàn tất đăng ký:';
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2C221B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#FFFDF9;border:1px solid #E5DAC8;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:24px 28px;background:#8B6F47;color:#FFFDF9;">
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">WordNest</div>
+        <div style="font-size:12px;opacity:0.88;margin-top:3px;">Không gian tự học TOEIC &amp; Từ vựng thực chiến</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;">
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#2C221B;">${headline}</h1>
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#4E4034;">${greeting}</p>
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4E4034;">${intro}</p>
+        <div style="margin:0 auto 20px;padding:18px 20px;background:#F5F0E6;border:1px dashed #C7B293;border-radius:14px;text-align:center;">
+          <div style="font-size:32px;font-weight:800;letter-spacing:0.28em;color:#6E5538;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${params.code}</div>
+          <div style="margin-top:8px;font-size:12px;color:#7B6B5A;">Mã có hiệu lực trong vòng <strong>10 phút</strong></div>
+        </div>
+        <p style="margin:0;font-size:12px;line-height:1.6;color:#7B6B5A;">
+          Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này — tài khoản của bạn vẫn hoàn toàn an toàn. Không chia sẻ mã 6 số này cho bất kỳ ai.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
+        © 2027 WordNest · Hỗ trợ: support@wordnest.vn
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = `${greeting}\n\n${intro}\n\nMã xác thực WordNest của bạn là: ${params.code}\nMã có hiệu lực trong 10 phút.\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`;
+
+  return { subject, html, text };
+}
+
+export async function sendWordNestOtpEmail(params: {
+  to: string;
+  code: string;
+  purpose: OtpPurpose;
+  displayName?: string;
+}): Promise<SendOtpEmailResult> {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail =
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+  const { subject, html, text } = buildWordNestOtpEmailHtml(params);
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(
+        `[WordNest Local Dev OTP] to=${params.to} purpose=${params.purpose} code=${params.code}`
+      );
+      return {
+        delivered: true,
+        provider: 'local_dev_preview',
+        devOtpPreview: params.code,
+      };
+    }
+    return {
+      delivered: false,
+      provider: 'resend',
+      error: 'Hệ thống gửi email (Resend) chưa được cấu hình. Vui lòng liên hệ hỗ trợ WordNest.',
+    };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [params.to],
+        subject,
+        html,
+        text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok) {
+      return {
+        delivered: false,
+        provider: 'resend',
+        error: data.message || `Không thể gửi email xác thực (HTTP ${res.status}).`,
+      };
+    }
+    return {
+      delivered: true,
+      provider: 'resend',
+      messageId: data.id,
+    };
+  } catch {
+    return {
+      delivered: false,
+      provider: 'resend',
+      error: 'Kết nối tới máy chủ gửi email bị gián đoạn. Vui lòng thử lại sau vài giây.',
+    };
+  }
+}
+
+// Lightweight in-memory OTP rate limiter (max 5 sends / 10 min per email or IP)
+const otpRateBuckets = new Map<string, { count: number; resetAt: number }>();
+const OTP_WINDOW_MS = 10 * 60 * 1000;
+const MAX_OTP_PER_WINDOW = 5;
+
+export function checkAndRecordOtpSendRate(key: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const entry = otpRateBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    otpRateBuckets.set(key, { count: 1, resetAt: now + OTP_WINDOW_MS });
+    if (otpRateBuckets.size > 3000) {
+      for (const [k, v] of otpRateBuckets) {
+        if (v.resetAt <= now) otpRateBuckets.delete(k);
+      }
+    }
+    return { allowed: true };
+  }
+  if (entry.count >= MAX_OTP_PER_WINDOW) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  entry.count += 1;
+  return { allowed: true };
+}
+
+export function resetOtpRateBucketsForTests(): void {
+  otpRateBuckets.clear();
+}

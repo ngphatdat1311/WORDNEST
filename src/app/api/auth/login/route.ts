@@ -10,6 +10,7 @@ import {
   cloudGatewayLogin,
   createSessionToken,
   createTwoFactorChallengeToken,
+  dbFindUserByEmail,
   dbFindUserByUsername,
   dbMarkUserLogin,
   dbTouchUserDevice,
@@ -107,7 +108,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await dbFindUserByUsername(username);
+    const user = username.includes('@')
+      ? (await dbFindUserByEmail(username)) || (await dbFindUserByUsername(username))
+      : await dbFindUserByUsername(username);
     if (!user || !verifyPassword(password, user.passwordHash)) {
       recordLoginFailure(rateKey);
       recordIpLoginFailure(clientIp);
