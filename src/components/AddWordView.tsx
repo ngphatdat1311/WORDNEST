@@ -579,14 +579,47 @@ export function AddWordView() {
 
       {/* Bulk Add Card (Compatible with WordNest v1 syntax) */}
       <div className="bg-warm-card rounded-3xl p-5 sm:p-6 space-y-3.5">
-        <div className="flex items-center gap-2">
-          <Plus className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-          <h2 className="font-serif-display font-semibold text-base">
-            Thêm nhanh nhiều từ (mỗi dòng 1 từ)
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Plus className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+            <h2 className="font-serif-display font-semibold text-base">
+              Thêm nhanh nhiều từ · Nhập CSV / TSV (Anki, Quizlet)
+            </h2>
+          </div>
+          <label
+            data-testid="btn-upload-csv-vocab"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85 transition-opacity"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border2)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Tải file .csv / .tsv</span>
+            <input
+              type="file"
+              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const txt = typeof reader.result === 'string' ? reader.result : '';
+                  if (txt.trim()) {
+                    setBulkText((prev) => (prev.trim() ? `${prev.trim()}\n${txt.trim()}` : txt.trim()));
+                    showToast(`Đã nạp nội dung từ "${file.name}" — bấm Thêm hàng loạt để lưu!`, 'success');
+                  }
+                };
+                reader.readAsText(file, 'utf-8');
+                e.target.value = '';
+              }}
+            />
+          </label>
         </div>
         <p className="text-xs" style={{ color: 'var(--text3)' }}>
-          Hỗ trợ định dạng <code className="px-1 py-0.5 rounded bg-black/5">từ | phiên âm | nghĩa | ví dụ | loại từ</code> hoặc đơn giản <code className="px-1 py-0.5 rounded bg-black/5">từ | nghĩa</code>.
+          Hỗ trợ dấu gạch đứng <code className="px-1 py-0.5 rounded bg-black/5">từ | nghĩa</code>, file xuất từ <strong>Anki / Quizlet (dấu Tab)</strong>, hoặc bảng <strong>CSV (dấu phẩy)</strong>.
         </p>
         <textarea
           rows={5}

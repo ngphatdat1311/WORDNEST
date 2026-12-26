@@ -142,6 +142,30 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             />
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                data-testid="tutor-key-mode-pill"
+                className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                style={
+                  geminiApiKey?.trim()
+                    ? {
+                        backgroundColor: 'var(--green-soft)',
+                        borderColor: 'var(--green-border)',
+                        color: 'var(--green-text)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text3)',
+                      }
+                }
+                title={
+                  geminiApiKey?.trim()
+                    ? 'Đang dùng khóa Gemini cá nhân (BYOK) — không trừ lượt gói'
+                    : 'Đang dùng lượt Cô My của gói hiện tại'
+                }
+              >
+                {geminiApiKey?.trim() ? '🔑 BYOK' : 'Gói sẵn'}
+              </span>
               {onToggleMobilePane && visibleOnMobile && (
                 <button
                   type="button"

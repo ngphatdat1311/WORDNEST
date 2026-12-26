@@ -448,15 +448,31 @@ export function TeacherControlPanel({
                   Tự ngắt nhịp nhẹ khi chuyển Việt ↔ Anh. Giảng nói đồng thời khi bảng ghi hiện ra — không đọc lại bảng chat.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings.voiceEnabled)}
-                  onChange={(e) => onChange({ voiceEnabled: e.target.checked })}
-                  className="w-4 h-4 accent-[var(--accent)] cursor-pointer"
-                />
-                Tự phát khi giảng
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.voiceEnabled)}
+                    onChange={(e) => onChange({ voiceEnabled: e.target.checked })}
+                    className="w-4 h-4 accent-[var(--accent)] cursor-pointer"
+                  />
+                  Tự phát khi giảng
+                </label>
+                <label
+                  className="inline-flex items-center gap-1.5 text-[11px] font-medium cursor-pointer"
+                  style={{ color: 'var(--text2)' }}
+                  title="Giúp giữ lượt giọng Aoede: chỉ tự phát tiếng ở đề Nghe (LC), còn đề Đọc (RC) chỉ phát khi bạn bấm nút loa"
+                >
+                  <input
+                    type="checkbox"
+                    data-testid="toggle-aoede-save-mode"
+                    checked={Boolean(settings.aoedeSaveMode)}
+                    onChange={(e) => onChange({ aoedeSaveMode: e.target.checked })}
+                    className="w-3.5 h-3.5 accent-[var(--accent)] cursor-pointer"
+                  />
+                  Tiết kiệm Aoede (chỉ tự đọc đề Nghe)
+                </label>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 text-xs">

@@ -160,6 +160,10 @@ export interface DictationTypingAreaProps {
   fullEval: PerWordEvalResult;
   activeFullIdx: number | null;
   imeGuardEnabled: boolean;
+  /** Explicit Vietnamese IME recovery mode: Telex, VNI, or Off (UX-404) */
+  imeMode: 'telex' | 'vni' | 'off';
+  /** Toggle automatic focus advance on word match (UX-404) */
+  autoJumpWord: boolean;
   struggledWords: string[];
   blankInputs: Record<number, string>;
   tappedChipIds: string[];
@@ -180,6 +184,9 @@ export interface DictationTypingAreaProps {
   currentVi: string;
   onChangeMode: (mode: DictationMode) => void;
   onToggleImeGuard: () => void;
+  onChangeImeMode: (mode: 'telex' | 'vni' | 'off') => void;
+  onToggleAutoJumpWord: () => void;
+  onReplayAudioSlow: () => void;
   onSetActiveFullIdx: (updater: number | null | ((cur: number | null) => number | null)) => void;
   onFullWordChange: (
     idx: number,

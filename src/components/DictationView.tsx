@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
+import { TOEIC_AUDIO_DICTATION_LESSONS } from '@/lib/toeic-audio-dictation-lessons';
 import {
   DICTATION_CATEGORY_LABELS,
   DICTATION_DURATION_OPTIONS,
@@ -117,9 +118,10 @@ export function DictationView() {
   );
   const [curatedLoadFailedId, setCuratedLoadFailedId] = useState<string | null>(null);
   const [curatedRetryTick, setCuratedRetryTick] = useState(0);
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
   const allLessons = useMemo(
-    () => [...customLessons, ...CURATED_LESSONS_META],
+    () => [...customLessons, ...TOEIC_AUDIO_DICTATION_LESSONS, ...CURATED_LESSONS_META],
     [customLessons]
   );
 
@@ -901,7 +903,7 @@ export function DictationView() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {filteredLessons.map((lesson) => {
             const prog = dictationProgress[lesson.id];
             const doneCount = prog?.completedSegmentIds.length || 0;
@@ -910,6 +912,7 @@ export function DictationView() {
             const lvl = DICTATION_LEVEL_BADGES[lesson.level] || DICTATION_LEVEL_BADGES.medium;
             const isAudio = lesson.sourceType === 'audio';
             const isRecommended = recommendedIdSet.has(lesson.id);
+            const thumbBroken = Boolean(failedThumbs[lesson.id]) || !lesson.thumbnail;
 
             return (
               <article
@@ -943,21 +946,23 @@ export function DictationView() {
                   type="button"
                   data-testid="lesson-card"
                   onClick={() => openDictationLesson(lesson.id)}
-                  className="w-full text-left cursor-pointer flex flex-col flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-2xl"
+                  className="w-full text-left cursor-pointer flex flex-row sm:flex-col flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-2xl"
                 >
-                <div className="relative aspect-video w-full overflow-hidden bg-black/10">
-                  {isAudio ? (
+                <div className="relative w-28 min-h-[96px] sm:w-full sm:aspect-video shrink-0 overflow-hidden bg-black/10">
+                  {isAudio || thumbBroken ? (
                     <div
-                      className="w-full h-full flex flex-col items-center justify-center gap-2"
+                      data-testid="dictation-fallback-thumb"
+                      className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-2 text-center"
                       style={{
-                        background:
-                          'linear-gradient(135deg, var(--accent) 0%, #5B452B 100%)',
+                        background: isAudio
+                          ? 'linear-gradient(135deg, #2B5947 0%, #173A2E 100%)'
+                          : 'linear-gradient(135deg, var(--accent) 0%, #5B452B 100%)',
                         color: '#FFFDF8',
                       }}
                     >
-                      <FileAudio className="w-12 h-12 opacity-90" />
-                      <span className="text-xs font-medium opacity-85">
-                        {SHOW_IELTS_TRACK ? 'Audio IELTS / MP3' : 'Audio MP3 luyện nghe'}
+                      <FileAudio className="w-7 h-7 sm:w-11 sm:h-11 opacity-90" />
+                      <span className="text-[10px] sm:text-xs font-semibold opacity-90 leading-tight">
+                        {isAudio ? 'Audio TOEIC Offline' : 'Video Nghe Chép'}
                       </span>
                     </div>
                   ) : (
@@ -968,15 +973,20 @@ export function DictationView() {
                         alt={lesson.title}
                         loading="lazy"
                         decoding="async"
+                        onError={() =>
+                          setFailedThumbs((prev) =>
+                            prev[lesson.id] ? prev : { ...prev, [lesson.id]: true }
+                          )
+                        }
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     </>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
-                  {/* Study Fit Badge (Top-Left) */}
+                  {/* Study Fit Badge (Top-Left, Desktop) */}
                   {isRecommended && (
-                    <div className="absolute top-2.5 left-2.5">
+                    <div className="hidden sm:block absolute top-2.5 left-2.5">
                       <span className="inline-flex items-center gap-1 bg-black/75 backdrop-blur-md text-amber-200 px-2 py-0.5 rounded-md text-[11px] font-semibold shadow-sm">
                         <Sparkles className="w-3 h-3" />
                         Phù hợp lộ trình
@@ -984,54 +994,55 @@ export function DictationView() {
                     </div>
                   )}
 
-                  {/* Badges (Top-Right, offset left when custom delete button is present) */}
+                  {/* Accent Badge (Top-Right) */}
                   {lesson.accent && (
                     <div
-                      className={`absolute top-2.5 flex items-center gap-1.5 ${
-                        lesson.isCustom ? 'right-10' : 'right-2.5'
+                      className={`absolute top-1.5 sm:top-2.5 flex items-center gap-1.5 ${
+                        lesson.isCustom ? 'right-8 sm:right-10' : 'right-1.5 sm:right-2.5'
                       }`}
                     >
-                      <span className="bg-black/70 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
+                      <span className="bg-black/70 backdrop-blur-md text-white text-[9.5px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                         {lesson.accent}
                       </span>
                     </div>
                   )}
 
                   {/* Bottom Stats */}
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
-                    <span className="inline-flex items-center gap-1.5 bg-black/65 backdrop-blur-sm px-2 py-0.5 rounded-md font-medium text-[11px]">
-                      <Clock className="w-3 h-3" />
-                      {formatTime(lesson.durationSec)} · {totalSegs} câu Full
+                  <div className="absolute bottom-1.5 sm:bottom-2.5 left-1.5 sm:left-3 right-1.5 sm:right-3 flex items-center justify-between text-white text-xs">
+                    <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-1.5 sm:px-2 py-0.5 rounded-md font-medium text-[10px] sm:text-[11px]">
+                      <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                      {formatTime(lesson.durationSec)}
+                      <span className="hidden sm:inline"> · {totalSegs} câu</span>
                     </span>
-                    <span className="w-8 h-8 rounded-full bg-white/95 text-[#2E2720] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                    <span className="hidden sm:flex w-8 h-8 rounded-full bg-white/95 text-[#2E2720] items-center justify-center shadow-md group-hover:scale-110 transition-transform">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </span>
                   </div>
                 </div>
 
-                <div className="p-4 flex-1 flex flex-col">
-                  <div className="flex items-center gap-2 mb-1.5">
+                <div className="p-2.5 sm:p-4 flex-1 flex flex-col min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
                     <span
-                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      className="text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0"
                       style={{ backgroundColor: lvl.bg, color: lvl.color }}
                     >
                       {lvl.label}
                     </span>
-                    <span className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+                    <span className="text-[11px] sm:text-xs truncate" style={{ color: 'var(--text3)' }}>
                       {lesson.channel}
                     </span>
                   </div>
-                  <h3 className="font-serif-display font-semibold text-base leading-snug line-clamp-2 mb-1.5">
+                  <h3 className="font-serif-display font-semibold text-[13.5px] sm:text-base leading-snug line-clamp-2 mb-1 sm:mb-1.5">
                     {lesson.title}
                   </h3>
                   {lesson.description && (
-                    <p className="text-xs line-clamp-2 mb-3" style={{ color: 'var(--text3)' }}>
+                    <p className="hidden sm:block text-xs line-clamp-2 mb-3" style={{ color: 'var(--text3)' }}>
                       {lesson.description}
                     </p>
                   )}
 
-                  <div className="mt-auto pt-2 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
+                  <div className="mt-auto pt-1 sm:pt-2 flex flex-col gap-1">
+                    <div className="flex items-center justify-between text-[10.5px] sm:text-[11px]" style={{ color: 'var(--text3)' }}>
                       <span>Tiến độ</span>
                       <span className="font-semibold tabular-nums">
                         {doneCount}/{totalSegs} câu ({pct}%)

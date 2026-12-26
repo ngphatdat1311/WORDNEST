@@ -77,7 +77,19 @@ export function DictationPlayerStudio({
   // Per-sentence interactive states (independent per-word slots for Full Dictation!)
   const [fullWords, setFullWords] = useState<string[]>([]);
   const [activeFullIdx, setActiveFullIdx] = useState<number | null>(null);
-  const [imeGuardEnabled, setImeGuardEnabled] = useState(true);
+  const [imeMode, setImeMode] = useState<'telex' | 'vni' | 'off'>(() => {
+    if (typeof window === 'undefined') return 'telex';
+    try {
+      const saved = window.localStorage.getItem('wn_dictation_ime_mode_v1');
+      if (saved === 'vni' || saved === 'off' || saved === 'telex') return saved;
+    } catch {
+      // ignore
+    }
+    return 'telex';
+  });
+  const imeGuardEnabled = imeMode !== 'off';
+  const [autoJumpWord, setAutoJumpWord] = useState(true);
+  const lastAutoJumpAtRef = useRef<number>(0);
   const [struggledWords, setStruggledWords] = useState<string[]>([]);
   const [blankInputs, setBlankInputs] = useState<Record<number, string>>({});
   const [tappedChipIds, setTappedChipIds] = useState<string[]>([]);
@@ -523,9 +535,14 @@ export function DictationPlayerStudio({
   ) => {
     if (!currentSeg || completedNow) return;
     const prevVal = fullWords[idx] || '';
-    const imeRes = imeGuardEnabled
-      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey })
-      : { value: rawVal, cursorOffsetDelta: 0 };
+    // UX-404: Swallow a single accidental trailing Spacebar immediately after an auto-jump onto a fresh empty slot
+    if (!prevVal && /^\s+$/.test(rawVal) && Date.now() - lastAutoJumpAtRef.current < 450) {
+      return;
+    }
+    const imeRes =
+      imeMode !== 'off'
+        ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey, imeMode })
+        : { value: rawVal, cursorOffsetDelta: 0 };
     const cleaned = imeRes.value;
 
     const nextWords = Array.from({ length: tokens.length }, (_, i) => fullWords[i] || '');
@@ -574,10 +591,11 @@ export function DictationPlayerStudio({
     const evaluated = evaluatePerWordDictation(tokens, nextWords, idx);
     if (evaluated.isComplete) {
       handleSentenceSuccess();
-    } else if (!focusHandled && evaluated.slots[idx]?.status === 'correct') {
+    } else if (!focusHandled && autoJumpWord && evaluated.slots[idx]?.status === 'correct') {
       const nextEditable =
         findNextEditableFullSlot(idx, nextWords) ?? findNextEditableFullSlot(-1, nextWords);
       if (nextEditable !== null) {
+        lastAutoJumpAtRef.current = Date.now();
         focusFullSlot(nextEditable, nextWords[nextEditable] ? 'end' : 'start');
         focusHandled = true;
       }
@@ -613,9 +631,10 @@ export function DictationPlayerStudio({
   ) => {
     if (!currentSeg || blankIndices.length === 0 || completedNow) return;
     const prevVal = blankInputs[idx] || '';
-    const imeRes = imeGuardEnabled
-      ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey })
-      : { value: rawVal, cursorOffsetDelta: 0 };
+    const imeRes =
+      imeMode !== 'off'
+        ? recoverEnglishFromVietnameseIme(prevVal, rawVal, selectionStart, { lastKey, imeMode })
+        : { value: rawVal, cursorOffsetDelta: 0 };
     const recovered = imeRes.value;
     const nextVal = recovered.replace(/\s+/g, '');
     const nextMap = { ...blankInputs, [idx]: nextVal };
@@ -992,6 +1011,8 @@ export function DictationPlayerStudio({
             fullEval={fullEval}
             activeFullIdx={activeFullIdx}
             imeGuardEnabled={imeGuardEnabled}
+            imeMode={imeMode}
+            autoJumpWord={autoJumpWord}
             struggledWords={struggledWords}
             blankInputs={blankInputs}
             tappedChipIds={tappedChipIds}
@@ -1011,7 +1032,29 @@ export function DictationPlayerStudio({
             currentViEntry={vietsub.currentViEntry}
             currentVi={vietsub.currentVi}
             onChangeMode={setMode}
-            onToggleImeGuard={() => setImeGuardEnabled((v) => !v)}
+            onToggleImeGuard={() => {
+              const next = imeMode === 'off' ? 'telex' : 'off';
+              setImeMode(next);
+              try {
+                window.localStorage.setItem('wn_dictation_ime_mode_v1', next);
+              } catch {
+                // ignore
+              }
+            }}
+            onChangeImeMode={(next) => {
+              setImeMode(next);
+              try {
+                window.localStorage.setItem('wn_dictation_ime_mode_v1', next);
+              } catch {
+                // ignore
+              }
+            }}
+            onToggleAutoJumpWord={() => setAutoJumpWord((v) => !v)}
+            onReplayAudioSlow={() => {
+              clearAutoAdvanceTimer();
+              player.setPlaybackRate(0.75);
+              player.playSegment();
+            }}
             onSetActiveFullIdx={setActiveFullIdx}
             onFullWordChange={handleFullWordChange}
             onBlankInputChange={handleBlankInputChange}

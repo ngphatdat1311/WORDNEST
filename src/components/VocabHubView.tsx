@@ -230,20 +230,60 @@ export function VocabHubView() {
             </p>
           </div>
 
-          <button
-            type="button"
-            data-testid="vocab-hub-add-btn"
-            onClick={() => selectSection('add')}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0"
-            style={{
-              backgroundColor: currentSection === 'add' ? 'var(--accent)' : 'var(--card)',
-              borderColor: currentSection === 'add' ? 'var(--accent)' : 'var(--border2)',
-              color: currentSection === 'add' ? '#fff' : 'var(--text)',
-            }}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm từ mới</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {words.length > 0 && (
+              <button
+                type="button"
+                data-testid="btn-vocab-quick-8"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.setItem('wn_flashcard_quick_8', '1');
+                  } catch {
+                    // ignore
+                  }
+                  selectSection('review');
+                  window.dispatchEvent(new CustomEvent('wordnest:flashcard-quick-8'));
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Ôn nhanh 2 phút (8 thẻ)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="btn-vocab-arcade-shortcut"
+              onClick={() => selectPracticeMode('game')}
+              className="px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90"
+              style={{
+                backgroundColor: activeTab === 'game' ? 'var(--accent)' : 'var(--card)',
+                borderColor: activeTab === 'game' ? 'var(--accent)' : 'var(--border2)',
+                color: activeTab === 'game' ? '#fff' : 'var(--text)',
+              }}
+            >
+              <Gamepad2 className="w-3.5 h-3.5" />
+              <span>Đấu Trường 6 Game</span>
+            </button>
+            <button
+              type="button"
+              data-testid="vocab-hub-add-btn"
+              onClick={() => selectSection('add')}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0"
+              style={{
+                backgroundColor: currentSection === 'add' ? 'var(--accent)' : 'var(--card)',
+                borderColor: currentSection === 'add' ? 'var(--accent)' : 'var(--border2)',
+                color: currentSection === 'add' ? '#fff' : 'var(--text)',
+              }}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm từ mới</span>
+            </button>
+          </div>
         </div>
 
         {/* Clean 4-Tab Underline Strip (Matches ExamView visual rhythm, fits 100% on 390px mobile) */}

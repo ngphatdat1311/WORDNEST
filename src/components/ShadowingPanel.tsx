@@ -36,6 +36,8 @@ interface ShadowingPanelProps {
   targetText: string;
   segmentDurationMs?: number;
   onReplayAudio: () => void;
+  /** Play real segment audio slowed to 0.8x instead of robotic Web Speech TTS (UX-404) */
+  onReplayAudioSlow?: () => void;
 }
 
 interface ShadowingAiCoachFeedback {
@@ -45,7 +47,12 @@ interface ShadowingAiCoachFeedback {
   fixPoints?: string[];
 }
 
-export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }: ShadowingPanelProps) {
+export function ShadowingPanel({
+  targetText,
+  segmentDurationMs,
+  onReplayAudio,
+  onReplayAudioSlow,
+}: ShadowingPanelProps) {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
 
@@ -620,9 +627,14 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
 
           <button
             type="button"
+            data-testid="shadowing-slow-audio-btn"
             onClick={() => {
               cancelCompareAndPlayback();
-              speakEnglish(targetText, 0.78);
+              if (onReplayAudioSlow) {
+                onReplayAudioSlow();
+              } else {
+                speakEnglish(targetText, 0.78);
+              }
             }}
             className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center cursor-pointer"
             style={{
@@ -630,9 +642,9 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
               borderColor: 'var(--border)',
               color: 'var(--text2)',
             }}
-            title="Đọc chậm 0.78x để nghe rõ nối âm"
+            title="Phát chậm 0.8x bằng giọng gốc để nghe rõ nối âm"
           >
-            Đọc chậm 0.8x
+            Nghe chậm 0.8x
           </button>
 
           <button
@@ -657,6 +669,21 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
           </button>
         </div>
       </div>
+
+      {/* Clear explanation on Desktop Electron / browsers without Web Speech scoring (UX-404) */}
+      {!canSpeechScore && canRecord && !activeRecordedUrl && (
+        <div
+          data-testid="shadowing-electron-notice"
+          className="rounded-xl px-3 py-2 border text-[11px] leading-snug"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            color: 'var(--text3)',
+          }}
+        >
+          Chế độ thu âm chuẩn trên ứng dụng máy tính: bấm <strong>Ghi âm nói theo</strong> → <strong>Dừng</strong> để nghe so sánh trực tiếp hoặc gửi <strong>Cô My chấm phát âm</strong>.
+        </div>
+      )}
 
       {/* Live Audio Level Equalizer while Recording */}
       {recording && (

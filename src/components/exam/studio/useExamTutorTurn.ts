@@ -313,7 +313,15 @@ export function useExamTutorTurn({
             activeAudioContext: listeningStateRef.current || undefined,
             learnerDbSnapshot,
             studentWorkspace,
-            learnerProfile,
+            learnerProfile: {
+              ...(learnerProfile || {}),
+              sessionMistakePattern: storeSnap.examMistakes
+                .slice(0, 3)
+                .map((m) =>
+                  `${m.skillTags?.[0] || 'TOEIC'}: ${m.explanationVi || ''}`.slice(0, 80)
+                )
+                .filter((s) => s.length > 8),
+            },
             customExamContext:
               exam.isCustomPdf || !exam.isLibraryDriveExam
                 ? {
@@ -399,6 +407,11 @@ export function useExamTutorTurn({
             }
           };
 
+          const shouldAutoSpeak = Boolean(
+            teacherSettings.voiceEnabled &&
+              (!teacherSettings.aoedeSaveMode || exam.skill === 'listening')
+          );
+
           const processNdLine = (line: string) => {
             const trimmed = line.trim();
             if (!trimmed) return;
@@ -413,7 +426,7 @@ export function useExamTutorTurn({
             if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
               if (
                 params.recordInChat &&
-                teacherSettings.voiceEnabled &&
+                shouldAutoSpeak &&
                 !params.trigger.startsWith('proactive')
               ) {
                 setThinking(false);
@@ -622,7 +635,7 @@ export function useExamTutorTurn({
               });
             }
             if (
-              teacherSettings.voiceEnabled &&
+              shouldAutoSpeak &&
               voiceScript &&
               streamedVoiceClauses === 0 &&
               !params.trigger.startsWith('proactive')
@@ -645,7 +658,19 @@ export function useExamTutorTurn({
 
         if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok || !data || !Array.isArray(data.actions)) {
-          showToast(data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.', 'error');
+          if (res.status === 429) {
+            const msg429 =
+              data?.error ||
+              'Hệ thống hoặc khóa Gemini cá nhân đang chạm giới hạn tốc độ (429). Bạn đợi 15–30 giây rồi bấm thử lại nhé.';
+            setFallbackNotice({
+              reason: 'gemini-rate-limited-429',
+              message: msg429,
+              tone: 'warning',
+            });
+            showToast(msg429, 'error');
+          } else {
+            showToast(data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.', 'error');
+          }
           setAvatarEmotion('idle');
           return;
         }
@@ -738,6 +763,7 @@ export function useExamTutorTurn({
       teacherSettings.localEndpoint,
       teacherSettings.localModel,
       teacherSettings.voiceEnabled,
+      teacherSettings.aoedeSaveMode,
       teacherSettings.tutorVoiceId,
       learnerProfile,
       activePdfPage,

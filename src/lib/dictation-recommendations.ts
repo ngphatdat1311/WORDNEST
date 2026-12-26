@@ -14,6 +14,7 @@ export type DictationSortOption = 'recommended' | 'duration_asc' | 'duration_des
 
 export const DICTATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   all: 'Tất cả chủ đề',
+  business: 'TOEIC Công sở (Audio)',
   ted: 'TED Talks & Tư duy',
   ielts: 'Diễn thuyết & Học thuật',
   daily: 'Giao tiếp Đời thực',

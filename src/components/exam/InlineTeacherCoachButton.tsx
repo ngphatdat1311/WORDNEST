@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { GraduationCap, Loader2, Send, X } from 'lucide-react';
+import { GraduationCap, Loader2, Send, Volume2, X } from 'lucide-react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 type InlineCoachProps =
@@ -31,6 +32,13 @@ interface CoachData {
 }
 
 export function InlineTeacherCoachButton(props: InlineCoachProps) {
+  const contextKey =
+    props.mode === 'dictation_coach' ? props.targetSentence : props.word;
+  // UX-402: Keyed inner component guarantees 100% atomic state reset when Flashcard/Dictation sentence changes
+  return <InlineTeacherCoachInner key={`${props.mode}:${contextKey}`} {...props} />;
+}
+
+function InlineTeacherCoachInner(props: InlineCoachProps) {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
 
   const [open, setOpen] = useState(false);
@@ -38,18 +46,74 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
   const [data, setData] = useState<CoachData | null>(null);
   const [error, setError] = useState('');
   const [sentenceDraft, setSentenceDraft] = useState('');
+  const [speaking, setSpeaking] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const mountedRef = useRef(true);
 
-  const contextKey =
-    props.mode === 'dictation_coach' ? props.targetSentence : props.word;
+  const stopCoachVoice = () => {
+    try {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // ignore
+    }
+    setSpeaking(false);
+  };
+
+  const handleSpeakCoach = async () => {
+    if (!data?.mentorReplyVi) return;
+    if (speaking) {
+      stopCoachVoice();
+      return;
+    }
+    const cleanText = stripSpeechMarkup(data.mentorReplyVi).slice(0, 320);
+    setSpeaking(true);
+    try {
+      const res = await fetch('/api/tutor-tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText, voiceId: 'hoaimy_vi', rate: 1.02 }),
+      });
+      if (res.ok && mountedRef.current) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          if (mountedRef.current) setSpeaking(false);
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (mountedRef.current) setSpeaking(false);
+        };
+        await audio.play();
+        return;
+      }
+    } catch {
+      // fall back to browser speech
+    }
+    if (mountedRef.current) {
+      speakEnglish(cleanText);
+      setSpeaking(false);
+    }
+  };
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
+      try {
+        audioRef.current?.pause();
+      } catch {
+        // ignore
+      }
     };
   }, []);
 
@@ -113,7 +177,6 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
 
   return (
     <div
-      key={contextKey}
       className="w-full"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
@@ -146,10 +209,29 @@ export function InlineTeacherCoachButton(props: InlineCoachProps) {
               Cô My · Gia sư 1-1
             </span>
             <div className="flex items-center gap-1">
+              {data && !loading && (
+                <button
+                  type="button"
+                  data-testid="inline-coach-speak-btn"
+                  onClick={() => void handleSpeakCoach()}
+                  aria-label="Nghe Cô My đọc mẹo"
+                  title="Nghe Cô My đọc mẹo"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10.5px] font-semibold cursor-pointer hover:opacity-85"
+                  style={{
+                    backgroundColor: speaking ? 'var(--accent)' : 'var(--card)',
+                    borderColor: speaking ? 'var(--accent)' : 'var(--border)',
+                    color: speaking ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  <Volume2 className="w-3 h-3" />
+                  {speaking ? 'Dừng' : 'Nghe'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   abortRef.current?.abort();
+                  stopCoachVoice();
                   setOpen(false);
                 }}
                 aria-label="Đóng thẻ Cô My"

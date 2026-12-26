@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import {
   CheckCircle2,
-  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -13,8 +12,20 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
+import { ByokVisualSteps } from '@/components/ByokVisualSteps';
 import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
+
+/**
+ * Extracts a clean Google AI Studio API key (`AIza...` or `AQ....`) even if the user
+ * accidentally copied surrounding labels, quotes, or whitespace (UX-401).
+ */
+export function extractGeminiApiKey(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  const match = trimmed.match(/\b(AIza[0-9A-Za-z_-]{20,60}|AQ\.[0-9A-Za-z._-]{20,120})\b/);
+  if (match?.[1]) return match[1];
+  return trimmed.replace(/^["'`\s]+|["'`\s]+$/g, '');
+}
 
 interface PersonalGeminiKeyWizardProps {
   canUsePersonalKey?: boolean;
@@ -49,7 +60,8 @@ export function PersonalGeminiKeyWizard({
       });
       return;
     }
-    const clean = draftKey.trim();
+    const clean = extractGeminiApiKey(draftKey);
+    if (clean !== draftKey) setDraftKey(clean);
     if (!clean) {
       setStatus({
         tone: 'red',
@@ -149,68 +161,8 @@ export function PersonalGeminiKeyWizard({
         )}
       </div>
 
-      {/* 3-Step Visual 60-Second Guide */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div
-          className="rounded-xl border p-3 space-y-1.5"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-        >
-          <div className="flex items-center justify-between">
-            <span
-              className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-            >
-              Bước 1 · 15 giây
-            </span>
-          </div>
-          <p className="text-xs font-semibold">Mở Google AI Studio</p>
-          <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
-            Đăng nhập bằng Gmail thường của bạn (miễn phí 100%, không cần thẻ ngân hàng).
-          </p>
-          <a
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline pt-0.5"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            Mở trang lấy khóa
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        </div>
-
-        <div
-          className="rounded-xl border p-3 space-y-1.5"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-        >
-          <span
-            className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-          >
-            Bước 2 · 20 giây
-          </span>
-          <p className="text-xs font-semibold">Bấm &ldquo;Create API Key&rdquo;</p>
-          <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
-            Chọn dự án mặc định rồi bấm <strong>Copy</strong> đoạn mã bắt đầu bằng <code>AIza...</code> (hoặc <code>AQ....</code>).
-          </p>
-        </div>
-
-        <div
-          className="rounded-xl border p-3 space-y-1.5"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-        >
-          <span
-            className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-          >
-            Bước 3 · 10 giây
-          </span>
-          <p className="text-xs font-semibold">Dán &amp; Bấm kiểm tra</p>
-          <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
-            Dán vào ô bên dưới rồi bấm <strong>Kiểm tra khóa ngay</strong> — đèn xanh sáng là dùng ngay!
-          </p>
-        </div>
-      </div>
+      {/* 3-Step Visual 60-Second Guide with Red Arrows & Set-up-billing warning (UX-401) */}
+      <ByokVisualSteps compact />
 
       {/* Input + Green/Red Test Button */}
       <div className="space-y-2.5">
@@ -236,7 +188,7 @@ export function PersonalGeminiKeyWizard({
               value={draftKey}
               disabled={!effectiveCanUsePersonalKey}
               onChange={(e) => {
-                setDraftKey(e.target.value);
+                setDraftKey(extractGeminiApiKey(e.target.value));
                 setStatus(null);
               }}
               placeholder={

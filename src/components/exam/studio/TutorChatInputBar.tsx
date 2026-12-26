@@ -284,10 +284,13 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             }
             const spoken = (data?.transcript || '').trim();
             onSttThinkingChange(false);
+            onEmotionChange('idle');
             if (spoken) {
-              onSendMessage(spoken);
+              // UX-402: Put voice transcript into editable input so learner can review/fix before sending
+              setChatInput((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+              setTimeout(() => chatInputRef.current?.focus(), 30);
+              onShowToast('Đã ghi nhận giọng nói vào ô chat — kiểm tra lại rồi bấm Gửi nhé!', 'default');
             } else {
-              onEmotionChange('idle');
               onShowToast('Chưa nghe rõ giọng nói — bạn nói gần mic hơn một chút nhé!', 'default');
             }
           } catch (err) {
@@ -383,8 +386,11 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         if (finalText.trim()) {
           speechRecRef.current = null;
           setListeningMic(false);
-          setChatInput('');
-          onSendMessage(finalText.trim());
+          onEmotionChange('idle');
+          // UX-402: Fill input box for review instead of auto-sending garbled speech
+          setChatInput(finalText.trim());
+          setTimeout(() => chatInputRef.current?.focus(), 30);
+          onShowToast('Đã chép giọng nói vào ô nhập — chỉnh lại từ tiếng Anh (nếu cần) rồi bấm Gửi!', 'default');
         }
       };
       rec.onerror = (ev) => {
@@ -420,7 +426,6 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
     geminiApiKey,
     clearMicTimer,
     stopAllMicTracks,
-    onSendMessage,
     onEmotionChange,
     onSttThinkingChange,
     onShowToast,
@@ -467,11 +472,26 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <span className="font-semibold">
             Đang thu âm · {micRecordSec}s / {MAX_CHAT_MIC_RECORD_SEC}s
           </span>
-          <span>
-            {MAX_CHAT_MIC_RECORD_SEC - micRecordSec <= CHAT_MIC_WARN_REMAINING_SEC
-              ? `Sắp tự dừng (còn ${Math.max(0, MAX_CHAT_MIC_RECORD_SEC - micRecordSec)}s)`
-              : 'Bấm Micro để dừng'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span>
+              {MAX_CHAT_MIC_RECORD_SEC - micRecordSec <= CHAT_MIC_WARN_REMAINING_SEC
+                ? `Sắp tự dừng (còn ${Math.max(0, MAX_CHAT_MIC_RECORD_SEC - micRecordSec)}s)`
+                : 'Bấm Micro để dừng'}
+            </span>
+            <button
+              type="button"
+              data-testid="btn-cancel-mic-recording"
+              onClick={() => {
+                abortActiveMicSession();
+                onEmotionChange('idle');
+                onShowToast('Đã hủy thu âm.', 'default');
+              }}
+              className="px-2 py-0.5 rounded-md border font-semibold cursor-pointer hover:opacity-80"
+              style={{ borderColor: 'rgba(220,38,38,0.35)', backgroundColor: 'var(--card)', color: '#DC2626' }}
+            >
+              Hủy
+            </button>
+          </div>
         </div>
       )}
 

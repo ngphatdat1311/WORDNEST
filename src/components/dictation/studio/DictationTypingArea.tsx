@@ -39,7 +39,8 @@ export function DictationTypingArea({
   fullWords,
   fullEval,
   activeFullIdx,
-  imeGuardEnabled,
+  imeMode,
+  autoJumpWord,
   struggledWords,
   blankInputs,
   tappedChipIds,
@@ -59,7 +60,9 @@ export function DictationTypingArea({
   currentViEntry,
   currentVi,
   onChangeMode,
-  onToggleImeGuard,
+  onChangeImeMode,
+  onToggleAutoJumpWord,
+  onReplayAudioSlow,
   onSetActiveFullIdx,
   onFullWordChange,
   onBlankInputChange,
@@ -395,19 +398,53 @@ export function DictationTypingArea({
                 </kbd>{' '}
                 nghe lại
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div
+                  data-testid="dictation-ime-mode-group"
+                  role="group"
+                  aria-label="Kiểu gõ tiếng Việt"
+                  className="inline-flex items-center rounded-md border p-0.5 text-[10.5px] font-semibold"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                  title="Chọn Telex hoặc VNI để gõ tiếng Anh không bị nhảy dấu kể cả khi đang bật Unikey"
+                >
+                  {(
+                    [
+                      { id: 'telex' as const, label: 'Telex' },
+                      { id: 'vni' as const, label: 'VNI' },
+                      { id: 'off' as const, label: 'Tắt IME' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = imeMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`dictation-ime-${opt.id}`}
+                        onClick={() => onChangeImeMode(opt.id)}
+                        className="px-1.5 py-0.5 rounded cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--accent)' : 'transparent',
+                          color: active ? '#fff' : 'var(--text3)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button
                   type="button"
-                  onClick={onToggleImeGuard}
-                  className="px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors"
+                  data-testid="dictation-auto-jump-toggle"
+                  onClick={onToggleAutoJumpWord}
+                  className="px-2 py-0.5 rounded-md border text-[10.5px] font-medium cursor-pointer transition-colors"
                   style={{
-                    backgroundColor: imeGuardEnabled ? 'var(--accent-soft)' : 'var(--bg2)',
-                    borderColor: imeGuardEnabled ? 'var(--accent)' : 'var(--border)',
-                    color: imeGuardEnabled ? 'var(--accent)' : 'var(--text3)',
+                    backgroundColor: autoJumpWord ? 'var(--accent-soft)' : 'var(--bg2)',
+                    borderColor: autoJumpWord ? 'var(--accent)' : 'var(--border)',
+                    color: autoJumpWord ? 'var(--accent-text)' : 'var(--text3)',
                   }}
-                  title="Tự động chuyển gõ tiếng Anh kể cả khi Unikey/Telex đang bật tiếng Việt"
+                  title="Bật để tự chuyển sang ô tiếp theo khi gõ đúng từ; Tắt để tự bấm phím Space chuyển ô"
                 >
-                  {imeGuardEnabled ? 'EN Auto · Bỏ qua Unikey ✓' : 'EN Auto: Tắt'}
+                  {autoJumpWord ? 'Tự nhảy ô ✓' : 'Space chuyển ô'}
                 </button>
                 {fullEval.totalCount > 0 && (
                   <span
@@ -685,6 +722,7 @@ export function DictationTypingArea({
               Math.round(((currentSeg.end - currentSeg.start) / Math.max(0.5, playbackRate)) * 1000)
             )}
             onReplayAudio={onPlaySegment}
+            onReplayAudioSlow={onReplayAudioSlow}
           />
         )}
 

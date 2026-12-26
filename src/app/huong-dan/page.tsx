@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
+import { ByokVisualSteps } from '@/components/ByokVisualSteps';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
@@ -90,7 +91,7 @@ const GEMINI_STEPS = [
     num: '3',
     title: 'Dán & kiểm tra đèn xanh trong 60 giây',
     detail:
-      'Mở ứng dụng WordNest → bấm vào biểu tượng tài khoản (góc trên thanh điều hướng hoặc góc dưới thanh bên trái) để mở "Hồ sơ & Cài đặt" → mở mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra & Lưu khóa" thấy báo đèn xanh là xong!',
+      'Mở ứng dụng WordNest → bấm vào biểu tượng tài khoản để mở "Hồ sơ & Cài đặt" (hoặc tab Tiến độ) → mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra khóa ngay" thấy báo đèn xanh là xong!',
   },
 ];
 
@@ -298,7 +299,11 @@ export default function HuongDanPage() {
                   </a>
                 </div>
 
-                <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="mt-6">
+                  <ByokVisualSteps />
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                   {GEMINI_STEPS.map((s) => (
                     <div
                       key={s.num}

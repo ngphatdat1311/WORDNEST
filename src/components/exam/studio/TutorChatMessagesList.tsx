@@ -1,8 +1,34 @@
 'use client';
 
-import React from 'react';
-import { AlertTriangle, Loader2, RefreshCw, Square, Volume2 } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  Check,
+  Loader2,
+  RefreshCw,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
+  Volume2,
+} from 'lucide-react';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type { TutorChatMessage } from '@/types/exam';
+
+function extractSaveableEnglishTerms(text: string): string[] {
+  const matches = text.matchAll(/`([A-Za-z][A-Za-z\s'-]{1,28}[A-Za-z])`/g);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const m of matches) {
+    const term = m[1].trim();
+    const low = term.toLowerCase();
+    if (seen.has(low) || term.split(/\s+/).length > 4) continue;
+    seen.add(low);
+    out.push(term);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
 
 function renderInlineChatFormatting(line: string): React.ReactNode {
   const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\([A-D]\))/g);
@@ -251,6 +277,34 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
   onStopVoice,
   onRetryInterrupted,
 }: TutorChatMessagesListProps) {
+  const addWord = useWordNestStore((s) => s.addWord);
+  const existingWords = useWordNestStore((s) => s.words);
+  const showToast = useWordNestStore((s) => s.showToast);
+  const [ratedByMsgId, setRatedByMsgId] = useState<Record<string, 'up' | 'down'>>({});
+  const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
+
+  const handleQuickSaveTerm = (term: string) => {
+    const low = term.toLowerCase();
+    const already = existingWords.some((w) => w.word.toLowerCase() === low);
+    if (already) {
+      setSavedTerms((p) => ({ ...p, [low]: true }));
+      showToast(`"${term}" đã có sẵn trong Sổ từ của bạn.`, 'default');
+      return;
+    }
+    const res = addWord({
+      word: term,
+      meaning: 'Từ rút ra cùng Cô My (bấm tra chi tiết trong Sổ từ)',
+      type: 'other',
+      level: 'medium',
+    });
+    if (res.ok) {
+      setSavedTerms((p) => ({ ...p, [low]: true }));
+      showToast(`Đã lưu "${term}" vào Sổ từ FSRS v5!`, 'success');
+    } else if (res.error) {
+      showToast(res.error, 'error');
+    }
+  };
+
   return (
     <>
       {messages.map((msg) => {
@@ -314,6 +368,43 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                   ) : null}
                 </div>
               ) : null}
+              {/* Quick 1-click Save Vocab chips from Cô My's highlighted English terms (UX-402) */}
+              {msg.role === 'teacher' &&
+                (() => {
+                  const terms = extractSaveableEnglishTerms(msg.text || '');
+                  if (terms.length === 0) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {terms.map((term) => {
+                        const low = term.toLowerCase();
+                        const isSaved =
+                          Boolean(savedTerms[low]) ||
+                          existingWords.some((w) => w.word.toLowerCase() === low);
+                        return (
+                          <button
+                            key={low}
+                            type="button"
+                            data-testid="tutor-quick-save-vocab"
+                            onClick={() => handleQuickSaveTerm(term)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity"
+                            style={{
+                              backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
+                              borderColor: isSaved ? 'var(--green-border)' : 'var(--border)',
+                              color: isSaved ? 'var(--green-text)' : 'var(--accent-text)',
+                            }}
+                          >
+                            {isSaved ? (
+                              <Check className="w-2.5 h-2.5" />
+                            ) : (
+                              <BookmarkPlus className="w-2.5 h-2.5" />
+                            )}
+                            <span>{isSaved ? `Đã lưu: ${term}` : `+ Lưu "${term}"`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               {msg.role === 'teacher' &&
               (msg.spokenText ||
                 voicePlayingMsgId === msg.id ||
@@ -359,13 +450,51 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                   ) : (
                     <span />
                   )}
-                  {msg.latencyMs ? (
-                    <span className="text-[10px] tabular-nums" style={{ color: 'var(--text3)' }}>
-                      {msg.latencyMs < 1000
-                        ? `${msg.latencyMs}ms`
-                        : `${(msg.latencyMs / 1000).toFixed(1)}s`}
-                    </span>
-                  ) : null}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="tutor-rate-up"
+                      onClick={() => {
+                        setRatedByMsgId((p) => ({ ...p, [msg.id]: 'up' }));
+                        showToast('Cảm ơn bạn đã đánh giá! Cô My sẽ giữ phong cách giải này.', 'success');
+                      }}
+                      aria-label="Lời giải dễ hiểu"
+                      title="Lời giải dễ hiểu"
+                      className="p-1 rounded-md border cursor-pointer hover:opacity-85"
+                      style={{
+                        borderColor: ratedByMsgId[msg.id] === 'up' ? 'var(--green)' : 'var(--border)',
+                        backgroundColor: ratedByMsgId[msg.id] === 'up' ? 'var(--green-soft)' : 'transparent',
+                        color: ratedByMsgId[msg.id] === 'up' ? 'var(--green-text)' : 'var(--text3)',
+                      }}
+                    >
+                      <ThumbsUp className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="tutor-rate-down"
+                      onClick={() => {
+                        setRatedByMsgId((p) => ({ ...p, [msg.id]: 'down' }));
+                        showToast('Đã ghi nhận góp ý — bạn có thể hỏi tiếp để Cô My giải kỹ hơn nhé!', 'default');
+                      }}
+                      aria-label="Chưa rõ lắm"
+                      title="Chưa rõ lắm"
+                      className="p-1 rounded-md border cursor-pointer hover:opacity-85"
+                      style={{
+                        borderColor: ratedByMsgId[msg.id] === 'down' ? 'var(--red)' : 'var(--border)',
+                        backgroundColor: ratedByMsgId[msg.id] === 'down' ? 'var(--red-soft)' : 'transparent',
+                        color: ratedByMsgId[msg.id] === 'down' ? 'var(--red-text)' : 'var(--text3)',
+                      }}
+                    >
+                      <ThumbsDown className="w-3 h-3" />
+                    </button>
+                    {msg.latencyMs ? (
+                      <span className="text-[10px] tabular-nums ml-0.5" style={{ color: 'var(--text3)' }}>
+                        {msg.latencyMs < 1000
+                          ? `${msg.latencyMs}ms`
+                          : `${(msg.latencyMs / 1000).toFixed(1)}s`}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>

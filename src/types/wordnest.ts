@@ -133,10 +133,10 @@ export interface DictationLesson {
   youtubeId: string;
   sourceType?: 'youtube' | 'audio';
   audioUrl?: string; // blob URL for uploaded local MP3/audio files
-  accent?: 'US' | 'UK';
+  accent?: 'US' | 'UK' | 'AU' | 'CA';
   title: string;
   channel: string;
-  category: 'shorts' | 'ted' | 'ielts' | 'daily' | 'music' | 'science' | 'custom';
+  category: 'business' | 'shorts' | 'ted' | 'ielts' | 'daily' | 'music' | 'science' | 'custom';
   level: WordLevel;
   durationSec: number;
   thumbnail: string;

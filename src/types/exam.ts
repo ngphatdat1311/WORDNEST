@@ -201,6 +201,8 @@ export interface TeacherSettings {
   voicePresetV2136?: boolean;
   vieneuVoice?: string;
   voiceEnabled: boolean;
+  /** Save Aoede TTS quota by auto-speaking only on Listening exams; Reading replies require 1-click speaker (UX-401) */
+  aoedeSaveMode?: boolean;
   voiceRate: number; // 0.85..1.25
   autoAnnotate: boolean;
   avatarPlacement: AvatarPlacement;

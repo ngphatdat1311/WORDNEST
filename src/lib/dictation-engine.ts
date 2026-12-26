@@ -454,6 +454,30 @@ export function maskWordInExample(example: string, targetWord: string): string {
  * Parse WordNest v1 pipe-separated bulk lines:
  * "word | phonetic | meaning | example | type" OR legacy "word | meaning | example"
  */
+function splitCsvRow(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
 export function parseBulkLine(line: string): {
   word: string;
   phonetic: string;
@@ -461,8 +485,29 @@ export function parseBulkLine(line: string): {
   example: string;
   type: WordType;
 } | null {
-  const parts = line.split('|').map((s) => s.trim());
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('#')) return null;
+
+  // Auto-detect delimiter: WordNest pipe `|` -> Anki/Quizlet Tab `\t` -> CSV `,` (UX-403)
+  let parts: string[];
+  if (trimmed.includes('|')) {
+    parts = trimmed.split('|').map((s) => s.trim());
+  } else if (trimmed.includes('\t')) {
+    parts = trimmed.split('\t').map((s) => s.trim());
+  } else if (trimmed.includes(',')) {
+    parts = splitCsvRow(trimmed);
+  } else {
+    return null;
+  }
+
   if (parts.length < 2 || !parts[0]) return null;
+  // Skip common CSV/TSV header rows (e.g. "word,meaning" or "Term\tDefinition")
+  if (
+    /^(word|term|front|từ|tu vung)$/i.test(parts[0]) &&
+    /^(meaning|definition|back|nghĩa|nghia|phonetic|ipa)$/i.test(parts[1] || '')
+  ) {
+    return null;
+  }
 
   const word = parts[0];
   let phonetic = '';

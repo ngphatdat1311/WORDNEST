@@ -10,6 +10,7 @@ import {
   ChevronRight,
   RotateCcw,
   Shuffle,
+  Undo2,
   Volume2,
 } from 'lucide-react';
 import { maskWordInExample } from '@/lib/dictation-engine';
@@ -40,28 +41,91 @@ const TYPE_VI: Record<string, string> = {
   other: 'Khác',
 };
 
+const FLASHCARD_SESSION_STORAGE_KEY = 'wn_flashcard_session_v1';
+const MAX_UNDO_STACK = 5;
+
+interface FlashcardUndoSnapshot {
+  wordSnapshot: WordItem;
+  sessionIds: string[];
+  index: number;
+  reviewedCount: number;
+  relearnCount: number;
+  sessionDone: boolean;
+}
+
+function loadSavedFlashcardSession(): {
+  modeFilter?: FlashcardModeFilter;
+  folderFilter?: string;
+  sessionIds?: string[];
+  index?: number;
+  reviewedCount?: number;
+  relearnCount?: number;
+} | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(FLASHCARD_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!Array.isArray(parsed.sessionIds) || parsed.sessionIds.length === 0) return null;
+    return {
+      modeFilter:
+        parsed.modeFilter === 'srs' ||
+        parsed.modeFilter === 'all' ||
+        parsed.modeFilter === 'new' ||
+        parsed.modeFilter === 'review'
+          ? parsed.modeFilter
+          : undefined,
+      folderFilter: typeof parsed.folderFilter === 'string' ? parsed.folderFilter : 'all',
+      sessionIds: parsed.sessionIds.filter((x): x is string => typeof x === 'string'),
+      index: typeof parsed.index === 'number' && parsed.index >= 0 ? parsed.index : 0,
+      reviewedCount: typeof parsed.reviewedCount === 'number' ? parsed.reviewedCount : 0,
+      relearnCount: typeof parsed.relearnCount === 'number' ? parsed.relearnCount : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function FlashcardView() {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const markWordSeen = useWordNestStore((s) => s.markWordSeen);
   const reviewWordSrs = useWordNestStore((s) => s.reviewWordSrs);
+  const updateWord = useWordNestStore((s) => s.updateWord);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const initialModeFilter: FlashcardModeFilter = words.some((w) => !w.suspended && isSrsDue(w))
-    ? 'srs'
-    : 'all';
+  const restoredSession = useMemo(() => loadSavedFlashcardSession(), []);
+  const initialModeFilter: FlashcardModeFilter =
+    restoredSession?.modeFilter ||
+    (words.some((w) => !w.suspended && isSrsDue(w)) ? 'srs' : 'all');
   const [modeFilter, setModeFilter] = useState<FlashcardModeFilter>(initialModeFilter);
   const [studyDir, setStudyDir] = useState<'en-vi' | 'vi-en' | 'audio'>('en-vi');
-  const [folderFilter, setFolderFilter] = useState('all');
+  const [folderFilter, setFolderFilter] = useState(restoredSession?.folderFilter || 'all');
   const [shuffleSeed, setShuffleSeed] = useState(0);
-  const [sessionIds, setSessionIds] = useState<string[]>(() =>
-    buildFlashcardSessionIds(words, initialModeFilter, 'all', 0)
-  );
-  const [relearnCount, setRelearnCount] = useState(0);
-  const [reviewedCount, setReviewedCount] = useState(0);
+  const [sessionIds, setSessionIds] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        if (window.sessionStorage.getItem('wn_flashcard_quick_8') === '1') {
+          window.sessionStorage.removeItem('wn_flashcard_quick_8');
+          const dueOrAll = buildFlashcardSessionIds(words, initialModeFilter, 'all', 0);
+          return (dueOrAll.length > 0 ? dueOrAll : buildFlashcardSessionIds(words, 'all', 'all', 0)).slice(0, 8);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (restoredSession?.sessionIds && restoredSession.sessionIds.length > 0) {
+      return restoredSession.sessionIds;
+    }
+    return buildFlashcardSessionIds(words, initialModeFilter, 'all', 0);
+  });
+  const [relearnCount, setRelearnCount] = useState(restoredSession?.relearnCount || 0);
+  const [reviewedCount, setReviewedCount] = useState(restoredSession?.reviewedCount || 0);
   const [sessionDone, setSessionDone] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(restoredSession?.index || 0);
   const [flipped, setFlipped] = useState(false);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [undoStack, setUndoStack] = useState<FlashcardUndoSnapshot[]>([]);
   const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevWordsCountRef = useRef(words.length);
@@ -145,10 +209,85 @@ export function FlashcardView() {
     }
   }, [currentId, currentWord, safeIndex, studyDir]);
 
+  // Persist active Flashcard session across tab switches (UX-403)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (sessionDone || sessionIds.length === 0) {
+        window.sessionStorage.removeItem(FLASHCARD_SESSION_STORAGE_KEY);
+      } else {
+        window.sessionStorage.setItem(
+          FLASHCARD_SESSION_STORAGE_KEY,
+          JSON.stringify({
+            modeFilter,
+            folderFilter,
+            sessionIds,
+            index,
+            reviewedCount,
+            relearnCount,
+          })
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, [modeFilter, folderFilter, sessionIds, index, reviewedCount, relearnCount, sessionDone]);
+
+  // Listen for "Ôn nhanh 2 phút (8 thẻ)" trigger from VocabHubView (UX-403)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onQuick8 = () => {
+      try {
+        window.sessionStorage.removeItem('wn_flashcard_quick_8');
+      } catch {
+        // ignore
+      }
+      cancelPendingAdvance();
+      const ids = buildFlashcardSessionIds(words, 'srs', 'all', shuffleSeed);
+      const picked = (ids.length > 0 ? ids : buildFlashcardSessionIds(words, 'all', 'all', shuffleSeed)).slice(0, 8);
+      setSessionIds(picked);
+      setIndex(0);
+      setFlipped(false);
+      setRelearnCount(0);
+      setReviewedCount(0);
+      setSessionDone(false);
+      setUndoStack([]);
+      showToast(`Đã bắt đầu phiên Ôn nhanh 2 phút (${picked.length} thẻ)!`, 'success');
+    };
+    window.addEventListener('wordnest:flashcard-quick-8', onQuick8);
+    return () => window.removeEventListener('wordnest:flashcard-quick-8', onQuick8);
+  }, [words, shuffleSeed, cancelPendingAdvance, showToast]);
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0) return;
+    cancelPendingAdvance();
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    updateWord(last.wordSnapshot.id, last.wordSnapshot);
+    setSessionIds(last.sessionIds);
+    setIndex(last.index);
+    setReviewedCount(last.reviewedCount);
+    setRelearnCount(last.relearnCount);
+    setSessionDone(last.sessionDone);
+    setFlipped(true);
+    showToast(`Đã hoàn tác đánh giá thẻ "${last.wordSnapshot.word}" (Ctrl+Z).`, 'default');
+  }, [undoStack, cancelPendingAdvance, updateWord, showToast]);
+
   const handleRate = useCallback(
     (rating: SrsRating) => {
       if (!current || !currentEntry || isAdvancingRef.current) return;
       isAdvancingRef.current = true;
+      // Push up to 5-step Undo snapshot before mutating FSRS state (UX-403)
+      const snapshot: FlashcardUndoSnapshot = {
+        wordSnapshot: { ...current },
+        sessionIds: [...sessionIds],
+        index: safeIndex,
+        reviewedCount,
+        relearnCount,
+        sessionDone,
+      };
+      setUndoStack((prev) => [...prev.slice(-(MAX_UNDO_STACK - 1)), snapshot]);
+
       // Only increment `seen` when the learner actually rates recall (never on passive card browse)
       markWordSeen(current.id);
       reviewWordSrs(current.id, rating);
@@ -182,10 +321,11 @@ export function FlashcardView() {
         showToast('Tuyệt vời! Bạn đã ôn hết bộ thẻ này!', 'success');
       }
     },
-    [current, currentEntry, markWordSeen, reviewWordSrs, safeIndex, deck.length, showToast]
+    [current, currentEntry, markWordSeen, reviewWordSrs, sessionIds, safeIndex, reviewedCount, relearnCount, sessionDone, deck.length, showToast]
   );
 
   const handleSwipeEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    setDragOffsetX(0);
     if (dragResetTimeoutRef.current) clearTimeout(dragResetTimeoutRef.current);
     dragResetTimeoutRef.current = setTimeout(() => {
       dragResetTimeoutRef.current = null;
@@ -199,9 +339,25 @@ export function FlashcardView() {
     }
   };
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (including Ctrl+Z / Cmd+Z 5-step Undo — UX-403)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        if (document.querySelector('[role="dialog"]')) return;
+        const target = e.target as HTMLElement | null;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          Boolean(target?.isContentEditable)
+        ) {
+          return;
+        }
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('[role="dialog"]')) return;
       const target = e.target as HTMLElement | null;
@@ -237,7 +393,17 @@ export function FlashcardView() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [safeIndex, deck.length, current, flipped, sessionDone, handleRate, cancelPendingAdvance]);
+  }, [
+    safeIndex,
+    deck.length,
+    current,
+    flipped,
+    sessionDone,
+    handleRate,
+    cancelPendingAdvance,
+    undoStack.length,
+    handleUndo,
+  ]);
 
   const srsLabel = useMemo(() => {
     if (!current) return '';
@@ -358,6 +524,23 @@ export function FlashcardView() {
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
+          {undoStack.length > 0 && (
+            <button
+              type="button"
+              data-testid="flashcard-undo-btn"
+              onClick={handleUndo}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent-text)',
+              }}
+              title="Hoàn tác đánh giá vừa rồi (Ctrl+Z)"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>Hoàn tác ({undoStack.length})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -481,8 +664,11 @@ export function FlashcardView() {
           onDragStart={() => {
             didDragRef.current = true;
           }}
+          onDrag={(_, info) => {
+            if (flipped) setDragOffsetX(info.offset.x);
+          }}
           onDragEnd={handleSwipeEnd}
-          className="perspective-1200 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-3xl"
+          className="relative perspective-1200 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-3xl"
           onClick={() => {
             if (didDragRef.current) return;
             setFlipped((f) => !f);
@@ -495,6 +681,30 @@ export function FlashcardView() {
             }
           }}
         >
+          {/* Tilted Swipe Direction Stamp Overlay (QUÊN / TỐT — UX-403) */}
+          {flipped && Math.abs(dragOffsetX) > 25 && (
+            <div
+              data-testid="flashcard-swipe-stamp"
+              className={`pointer-events-none absolute top-6 z-20 px-4 py-1.5 rounded-xl border-2 text-sm font-black tracking-wider uppercase shadow-md ${
+                dragOffsetX > 0 ? 'left-6 -rotate-12' : 'right-6 rotate-12'
+              }`}
+              style={
+                dragOffsetX > 0
+                  ? {
+                      borderColor: '#16A34A',
+                      backgroundColor: 'rgba(22,163,74,0.14)',
+                      color: '#15803D',
+                    }
+                  : {
+                      borderColor: '#DC2626',
+                      backgroundColor: 'rgba(220,38,38,0.14)',
+                      color: '#B91C1C',
+                    }
+              }
+            >
+              {dragOffsetX > 0 ? 'TỐT ✓' : 'QUÊN ↺'}
+            </div>
+          )}
           <motion.div
             animate={{ rotateY: flipped ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
