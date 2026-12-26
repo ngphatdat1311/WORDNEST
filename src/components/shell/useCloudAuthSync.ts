@@ -354,12 +354,16 @@ export function useCloudAuthSync({
     };
   }, [hydrated, authState.user?.id, authState.user?.role, adminWorkspaceMode, runAuthProgressSync]);
 
-  // Prevent non-admin users from landing on /?tab=admin
+  // Prevent non-admin users or admins in Learner mode from landing on /?tab=admin (T3-04)
   useEffect(() => {
-    if (activeTab === 'admin' && authState.user && authState.user.role !== 'admin') {
+    const canUseAdminTab =
+      Boolean(authState.user) &&
+      authState.user?.role === 'admin' &&
+      adminWorkspaceMode === 'admin';
+    if (activeTab === 'admin' && authState.user && !canUseAdminTab) {
       setActiveTab('home');
     }
-  }, [activeTab, authState.user, setActiveTab]);
+  }, [activeTab, authState.user, adminWorkspaceMode, setActiveTab]);
 
   // Background debounced Conflict-Free Two-Way Auto Cloud Sync (Supabase BYOK)
   useEffect(() => {

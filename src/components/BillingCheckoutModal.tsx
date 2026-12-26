@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatVnd } from '@/lib/format';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 export type CheckoutSkuOption = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
@@ -102,6 +103,34 @@ export function BillingCheckoutModal({
   const [clubCode, setClubCode] = useState('');
   const [redeemingClub, setRedeemingClub] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  // T3-06: Sync initialTab/initialSku and reset all transient checkout state whenever reopened
+  const [prevModalSyncKey, setPrevModalSyncKey] = useState<string>(
+    `${open}|${initialTab}|${initialSku}`
+  );
+  const currentModalSyncKey = `${open}|${initialTab}|${initialSku}`;
+  if (currentModalSyncKey !== prevModalSyncKey) {
+    setPrevModalSyncKey(currentModalSyncKey);
+    if (open) {
+      setTab(initialTab);
+      setSelectedSku(initialSku);
+      setActiveOrder(null);
+      setError(null);
+      setAuthRequired(false);
+      setPaidSuccess(null);
+      setLoading(false);
+      setRedeemingClub(false);
+      setCopiedField(null);
+      setCouponCode('');
+      setClubCode('');
+    }
+  }
+
+  useDialogA11y(open, dialogRef);
+  // T3-05: Capture-phase LIFO Escape closes ONLY BillingCheckoutModal without closing AccountProfileModal parent
+  useModalEscape(open, onClose);
+
   // Poll order status every 3s while QR is open
   useEffect(() => {
     if (!open || !activeOrder || paidSuccess) return;
@@ -134,15 +163,6 @@ export function BillingCheckoutModal({
       window.clearInterval(timer);
     };
   }, [open, activeOrder, paidSuccess, onActivated, showToast]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -310,6 +330,7 @@ export function BillingCheckoutModal({
       data-testid="billing-checkout-modal"
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',

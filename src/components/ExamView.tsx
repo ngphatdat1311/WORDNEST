@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -42,6 +42,12 @@ import {
   deleteCustomPdfExam,
   listCustomPdfExams,
 } from '@/lib/pdf-exam-storage';
+import {
+  parseSpaUrlState,
+  syncBrowserUrl,
+  type ExamShelfMode,
+  type ExamUrlMode,
+} from '@/lib/spa-url-state';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   AiExamTargetLevel,
@@ -50,23 +56,15 @@ import type {
   ExamTrack,
   TutorConnectionStatus,
 } from '@/types/exam';
-
-function StudioLoadingFallback() {
-  return (
-    <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
-      <span className="text-xs font-medium">Đang mở phòng học...</span>
-    </div>
-  );
-}
+import { ExamWorkspaceSkeleton } from './LoadingSkeleton';
 
 const ExamStudio = dynamic(
   () => import('./exam/ExamStudio').then((m) => ({ default: m.ExamStudio })),
-  { ssr: false, loading: () => <StudioLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="studio" label="Đang mở phòng thi..." /> }
 );
 const SpeakingWritingStudio = dynamic(
   () => import('./exam/SpeakingWritingStudio').then((m) => ({ default: m.SpeakingWritingStudio })),
-  { ssr: false, loading: () => <StudioLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="studio" label="Đang mở phòng luyện Nói & Viết..." /> }
 );
 const AntigravityConnectionModal = dynamic(
   () => import('./exam/AntigravityConnectionModal').then((m) => ({ default: m.AntigravityConnectionModal })),
@@ -78,15 +76,15 @@ const TeacherControlPanel = dynamic(
 );
 const ExamRoadmapMindMap = dynamic(
   () => import('./exam/ExamRoadmapMindMap').then((m) => ({ default: m.ExamRoadmapMindMap })),
-  { ssr: false, loading: () => <StudioLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải bản đồ lộ trình..." /> }
 );
 const RoadmapStepperCard = dynamic(
   () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
-  { ssr: false, loading: () => <StudioLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải tiến độ lộ trình..." /> }
 );
 const CustomExamBuilderPanel = dynamic(
   () => import('./exam/CustomExamBuilderPanel').then((m) => ({ default: m.CustomExamBuilderPanel })),
-  { ssr: false, loading: () => <StudioLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải ngân hàng Đi chợ Tự lắp đề..." /> }
 );
 const ExamWarmupModal = dynamic(
   () => import('./exam/ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
@@ -112,7 +110,7 @@ export function ExamView() {
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
 
-  const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'history' | 'roadmap'>(() => {
+  const [shelfMode, setShelfMode] = useState<ExamShelfMode>(() => {
     if (typeof window !== 'undefined') {
       try {
         const pending = window.sessionStorage.getItem('wn_exam_initial_shelf');
@@ -122,14 +120,28 @@ export function ExamView() {
       } catch {
         // ignore
       }
+      const parsed = parseSpaUrlState(window.location.search);
+      if (parsed.tab === 'exam') {
+        return parsed.examShelf;
+      }
     }
     return 'library';
   });
   const [onlySaved, setOnlySaved] = useState(false);
 
+  const pendingUrlPaperRef = useRef<{ paperId: string; mode: ExamUrlMode } | null>(null);
+  const mockSessionActiveRef = useRef(false);
+  const [leaveRequestTick, setLeaveRequestTick] = useState(0);
+
   useEffect(() => {
     try {
-      window.sessionStorage.removeItem('wn_exam_initial_shelf');
+      const pending = window.sessionStorage.getItem('wn_exam_initial_shelf');
+      if (pending) {
+        window.sessionStorage.removeItem('wn_exam_initial_shelf');
+        if (pending === 'builder' || pending === 'history' || pending === 'roadmap' || pending === 'library') {
+          syncBrowserUrl({ tab: 'exam', examShelf: pending }, { replace: true });
+        }
+      }
     } catch {
       // ignore
     }
@@ -162,7 +174,36 @@ export function ExamView() {
     exam: ExamPaper;
     mode: 'tutor' | 'mock';
     questionId?: string;
-  } | null>(null);
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const parsed = parseSpaUrlState(window.location.search);
+    if (parsed.tab !== 'exam' || !parsed.examPaperId) return null;
+    const builtIn = EXCLUSIVE_WORDNEST_EXAMS.find((e) => e.id === parsed.examPaperId);
+    if (builtIn) {
+      const tier = useWordNestStore.getState().activePlanTier;
+      const access = canAccessExam(tier, builtIn.id, { isCustomExam: isCustomExamPaper(builtIn) });
+      if (access.allowed) {
+        return { exam: builtIn, mode: parsed.examMode };
+      }
+      return null;
+    }
+    return null;
+  });
+
+  // Capture non-built-in paper ID from initial URL (e.g. OTA or custom PDF) for async restore
+  useEffect(() => {
+    if (typeof window === 'undefined' || activeSession) return;
+    const parsed = parseSpaUrlState(window.location.search);
+    if (parsed.tab !== 'exam' || !parsed.examPaperId) return;
+    const builtIn = EXCLUSIVE_WORDNEST_EXAMS.find((e) => e.id === parsed.examPaperId);
+    if (builtIn) {
+      // Built-in existed but was locked for current plan — clean invalid paper param
+      syncBrowserUrl({ tab: 'exam', examPaperId: null }, { replace: true });
+      return;
+    }
+    pendingUrlPaperRef.current = { paperId: parsed.examPaperId, mode: parsed.examMode };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [activeSwSkill, setActiveSwSkill] = useState<'speaking' | 'writing' | null>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
@@ -182,6 +223,11 @@ export function ExamView() {
   const [savedDrafts, setSavedDrafts] = useState<ExamDraftRecord[]>(() => listExamDrafts());
   const showToast = useWordNestStore((s) => s.showToast);
 
+  const handleSelectShelfMode = useCallback((next: ExamShelfMode) => {
+    setShelfMode(next);
+    syncBrowserUrl({ tab: 'exam', examShelf: next, examPaperId: null });
+  }, []);
+
   // Centralized exam access gate so no tab (Library, Roadmap, Drafts, History, Warmup) can bypass Free paywall.
   const handleStartExam = useCallback(
     (paper: ExamPaper, mode: 'tutor' | 'mock', questionId?: string) => {
@@ -196,17 +242,52 @@ export function ExamView() {
         );
         return;
       }
+      pendingUrlPaperRef.current = null;
       setActiveSession({ exam: paper, mode, questionId });
+      syncBrowserUrl({
+        tab: 'exam',
+        examShelf: shelfMode,
+        examPaperId: paper.id,
+        examMode: mode,
+      });
     },
-    [activePlanTier, showToast]
+    [activePlanTier, shelfMode, showToast]
   );
+
+  const handleExitExamStudio = useCallback(() => {
+    mockSessionActiveRef.current = false;
+    pendingUrlPaperRef.current = null;
+    setActiveSession(null);
+    setSavedDrafts(listExamDrafts());
+    syncBrowserUrl({
+      tab: 'exam',
+      examShelf: shelfMode,
+      examPaperId: null,
+    });
+  }, [shelfMode]);
+
+  const handleMockSessionActiveChange = useCallback((active: boolean) => {
+    mockSessionActiveRef.current = active;
+  }, []);
 
   // Load saved custom PDF / scanned PDF exams from IndexedDB
   useEffect(() => {
     let active = true;
     listCustomPdfExams()
       .then((items) => {
-        if (active) setCustomExams(items);
+        if (!active) return;
+        setCustomExams(items);
+        const pending = pendingUrlPaperRef.current;
+        if (pending) {
+          const found = items.find((e) => e.id === pending.paperId);
+          if (found) {
+            pendingUrlPaperRef.current = null;
+            const tier = useWordNestStore.getState().activePlanTier;
+            if (canAccessExam(tier, found.id, { isCustomExam: isCustomExamPaper(found) }).allowed) {
+              setActiveSession({ exam: found, mode: pending.mode });
+            }
+          }
+        }
       })
       .catch(() => {});
     return () => {
@@ -242,6 +323,17 @@ export function ExamView() {
       .then((data) => {
         if (data && Array.isArray(data.otaExams)) {
           setOtaExams(data.otaExams);
+          const pending = pendingUrlPaperRef.current;
+          if (pending) {
+            const found = (data.otaExams as ExamPaper[]).find((e) => e.id === pending.paperId);
+            if (found) {
+              pendingUrlPaperRef.current = null;
+              const tier = useWordNestStore.getState().activePlanTier;
+              if (canAccessExam(tier, found.id, { isCustomExam: isCustomExamPaper(found) }).allowed) {
+                setActiveSession({ exam: found, mode: pending.mode });
+              }
+            }
+          }
         }
         if (SHOW_EXTERNAL_COPYRIGHTED_EXAMS && data && Array.isArray(data.exams)) {
           setExternalCatalogExams(data.exams);
@@ -456,16 +548,76 @@ export function ExamView() {
     }
   };
 
+  const allExamsRef = useRef<ExamPaper[]>(allExams);
+  const activeSessionRef = useRef(activeSession);
+  const shelfModeRef = useRef(shelfMode);
+  const activePlanTierRef = useRef(activePlanTier);
+
+  useEffect(() => {
+    allExamsRef.current = allExams;
+    activeSessionRef.current = activeSession;
+    shelfModeRef.current = shelfMode;
+    activePlanTierRef.current = activePlanTier;
+  }, [allExams, activeSession, shelfMode, activePlanTier]);
+
+  // Listen to browser Back/Forward (`popstate`) to sync shelfMode & ExamStudio cleanly (T3-04 & T3-03)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const parsed = parseSpaUrlState(window.location.search);
+      const currentSession = activeSessionRef.current;
+
+      if (currentSession) {
+        const stayingInSamePaper =
+          parsed.tab === 'exam' && parsed.examPaperId === currentSession.exam.id;
+        if (!stayingInSamePaper) {
+          if (mockSessionActiveRef.current) {
+            // Respect mock exam confirmation before leaving on browser Back
+            if (parsed.tab !== 'exam') {
+              useWordNestStore.setState({ activeTab: 'exam' });
+            }
+            syncBrowserUrl({
+              tab: 'exam',
+              examShelf: shelfModeRef.current,
+              examPaperId: currentSession.exam.id,
+              examMode: 'mock',
+            });
+            setLeaveRequestTick((v) => v + 1);
+            return;
+          }
+          setActiveSession(null);
+          setSavedDrafts(listExamDrafts());
+        }
+      }
+
+      if (parsed.tab !== 'exam') return;
+
+      setShelfMode(parsed.examShelf);
+      if (parsed.examPaperId && !currentSession) {
+        const found = allExamsRef.current.find((e) => e.id === parsed.examPaperId);
+        if (
+          found &&
+          canAccessExam(activePlanTierRef.current, found.id, {
+            isCustomExam: isCustomExamPaper(found),
+          }).allowed
+        ) {
+          setActiveSession({ exam: found, mode: parsed.examMode });
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   if (activeSession) {
     return (
       <ExamStudio
         exam={activeSession.exam}
         initialMode={activeSession.mode}
         initialQuestionId={activeSession.questionId}
-        onBack={() => {
-          setActiveSession(null);
-          setSavedDrafts(listExamDrafts());
-        }}
+        onBack={handleExitExamStudio}
+        onMockSessionActiveChange={handleMockSessionActiveChange}
+        externalLeaveRequestTick={leaveRequestTick}
       />
     );
   }
@@ -676,7 +828,7 @@ export function ExamView() {
               role="tab"
               aria-selected={active}
               data-testid={tab.testId}
-              onClick={() => setShelfMode(tab.id)}
+              onClick={() => handleSelectShelfMode(tab.id)}
               className="relative px-3.5 py-2.5 text-xs sm:text-[13.5px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors -mb-px border-b-2"
               style={{
                 borderColor: active ? 'var(--accent)' : 'transparent',
@@ -865,7 +1017,7 @@ export function ExamView() {
                     if (firstExam) {
                       handleStartExam(firstExam, 'tutor');
                     } else {
-                      setShelfMode('builder');
+                      handleSelectShelfMode('builder');
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
@@ -1127,7 +1279,7 @@ export function ExamView() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShelfMode('builder')}
+                  onClick={() => handleSelectShelfMode('builder')}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >

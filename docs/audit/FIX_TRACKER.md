@@ -255,7 +255,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + chạy Playwright chụp lại Desktop & Mobile xác nhận 0 hở modal, contrast >= 4.5:1, tap targets đạt chuẩn.
 
 ### Đợt Fix 24/30 — Nâng Cấp Điều Hướng SPA (Deep-Link / Back / F5), Confirm Dialogs & Modal UX
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `428/428` tests PASS — `spa-url-state.ts` đồng bộ `shelf`/`paper`/`mode`/`section=decks` & chặn `/?tab=admin`, `ConfirmDialog.tsx` cho Nộp bài/Thoát mock+`beforeunload`/Admin duyệt-hạ gói/Xóa thư mục, `AccountProfileModal` bỏ fallback `PRO` + LIFO Escape stack, `BillingCheckoutModal` reset state khi mở lại, `LoadingSkeleton.tsx`)*
 - **Mã lỗi đóng:** `T3-03`, `T3-04`, `T3-05`, `T3-06`, `T3-08`, `T3-10`
 - **File dự kiến sửa:** `src/components/AppShell.tsx`, `src/components/ExamView.tsx`, `src/components/VocabHubView.tsx`, `src/components/exam/ExamStudio.tsx`, `src/components/AccountProfileModal.tsx`, `src/components/BillingCheckoutModal.tsx`, `src/components/admin/AdminCommercialCockpit.tsx`, `src/components/WordlistView.tsx`
 - **Nội dung chính:**

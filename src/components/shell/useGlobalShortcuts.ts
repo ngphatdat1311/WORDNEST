@@ -5,22 +5,13 @@ import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
+import {
+  buildSpaUrl,
+  parseSpaUrlState,
+  syncBrowserUrl,
+} from '@/lib/spa-url-state';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { DictationLesson, NavTab } from '@/types/wordnest';
-
-const VALID_TABS: NavTab[] = [
-  'home',
-  'dictation',
-  'exam',
-  'flashcard',
-  'quiz',
-  'spelling',
-  'game',
-  'wordlist',
-  'add',
-  'progress',
-  'admin',
-];
 
 const prefetchedTabs = new Set<NavTab>();
 
@@ -53,6 +44,7 @@ interface UseGlobalShortcutsParams {
   theme: 'light' | 'dark';
   activeTab: NavTab;
   activeDictationLessonId: string | null;
+  allowAdminTab: boolean;
   setPaletteOpen: React.Dispatch<React.SetStateAction<boolean>>;
   onOpenOnboardingEvent: (startAtTest: boolean) => void;
   onStartTourEvent: (tourId: GuidedTourId) => void;
@@ -66,6 +58,7 @@ export function useGlobalShortcuts({
   theme,
   activeTab,
   activeDictationLessonId,
+  allowAdminTab,
   setPaletteOpen,
   onOpenOnboardingEvent,
   onStartTourEvent,
@@ -115,46 +108,57 @@ export function useGlobalShortcuts({
     };
   }, [onOpenOnboardingEvent, onStartTourEvent]);
 
-  // Sync activeTab & activeDictationLessonId with Browser History API
+  // Sync activeTab & activeDictationLessonId with Browser History API (preserving sub-route params & blocking ?tab=admin in Learner mode, T3-04)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
-
-    const buildUrl = (tab: NavTab, lessonId: string | null) => {
-      const qs = new URLSearchParams();
-      if (tab !== 'home') qs.set('tab', tab);
-      if (tab === 'dictation' && lessonId) qs.set('lesson', lessonId);
-      const qStr = qs.toString();
-      return qStr ? `${window.location.pathname}?${qStr}` : window.location.pathname;
-    };
 
     if (!historyInitRef.current) {
       historyInitRef.current = true;
       const params = new URLSearchParams(window.location.search);
       if (!params.get('yt')) {
-        const urlTab = params.get('tab') as NavTab | null;
-        const urlLesson = params.get('lesson');
-        if (urlTab && VALID_TABS.includes(urlTab)) {
-          const targetLesson = urlTab === 'dictation' ? urlLesson : null;
-          if (urlTab !== activeTab || targetLesson !== activeDictationLessonId) {
+        const hasExplicitTab = params.has('tab');
+        if (hasExplicitTab) {
+          const parsed = parseSpaUrlState(params, { allowAdmin: allowAdminTab });
+          const targetTab = parsed.tab;
+          const targetLesson = parsed.lessonId;
+          if (targetTab !== activeTab || targetLesson !== activeDictationLessonId) {
             isPoppingHistoryRef.current = true;
             useWordNestStore.setState({
-              activeTab: urlTab,
+              activeTab: targetTab,
               activeDictationLessonId: targetLesson,
             });
           }
-          window.history.replaceState(
-            { tab: urlTab, lessonId: targetLesson },
-            '',
-            buildUrl(urlTab, targetLesson)
+          syncBrowserUrl(
+            { tab: targetTab, lessonId: targetLesson, allowAdmin: allowAdminTab },
+            { replace: true, state: { tab: targetTab, lessonId: targetLesson } }
           );
           return;
         }
-        window.history.replaceState(
-          { tab: activeTab, lessonId: activeDictationLessonId },
-          '',
-          buildUrl(activeTab, activeDictationLessonId)
+        const safeTab: NavTab = activeTab === 'admin' && !allowAdminTab ? 'home' : activeTab;
+        const safeLesson = safeTab === 'dictation' ? activeDictationLessonId : null;
+        if (safeTab !== activeTab || safeLesson !== activeDictationLessonId) {
+          isPoppingHistoryRef.current = true;
+          useWordNestStore.setState({
+            activeTab: safeTab,
+            activeDictationLessonId: safeLesson,
+          });
+        }
+        syncBrowserUrl(
+          { tab: safeTab, lessonId: safeLesson, allowAdmin: allowAdminTab },
+          { replace: true, state: { tab: safeTab, lessonId: safeLesson } }
         );
       }
+      return;
+    }
+
+    // Block /?tab=admin blank screen whenever Learner mode is active
+    if (activeTab === 'admin' && !allowAdminTab) {
+      isPoppingHistoryRef.current = true;
+      useWordNestStore.setState({ activeTab: 'home', activeDictationLessonId: null });
+      syncBrowserUrl(
+        { tab: 'home', lessonId: null, allowAdmin: false },
+        { replace: true, state: { tab: 'home', lessonId: null } }
+      );
       return;
     }
 
@@ -163,54 +167,52 @@ export function useGlobalShortcuts({
       return;
     }
 
-    const nextUrl = buildUrl(activeTab, activeDictationLessonId);
+    const nextLesson = activeTab === 'dictation' ? activeDictationLessonId : null;
+    const nextUrl = buildSpaUrl(window.location.pathname, window.location.search, {
+      tab: activeTab,
+      lessonId: nextLesson,
+      allowAdmin: allowAdminTab,
+    });
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     const currentState = window.history.state as { tab?: NavTab; lessonId?: string | null } | null;
     if (
       nextUrl === currentUrl &&
       currentState?.tab === activeTab &&
-      (currentState?.lessonId ?? null) === (activeDictationLessonId ?? null)
+      (currentState?.lessonId ?? null) === (nextLesson ?? null)
     ) {
       return;
     }
-    if (nextUrl === currentUrl) {
-      window.history.replaceState(
-        { tab: activeTab, lessonId: activeDictationLessonId },
-        '',
-        nextUrl
-      );
-      return;
-    }
-    window.history.pushState({ tab: activeTab, lessonId: activeDictationLessonId }, '', nextUrl);
-  }, [hydrated, activeTab, activeDictationLessonId]);
+    syncBrowserUrl(
+      { tab: activeTab, lessonId: nextLesson, allowAdmin: allowAdminTab },
+      {
+        replace: nextUrl === currentUrl,
+        state: { tab: activeTab, lessonId: nextLesson },
+      }
+    );
+  }, [hydrated, activeTab, activeDictationLessonId, allowAdminTab]);
 
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
-    const onPopState = (e: PopStateEvent) => {
-      const state = e.state as { tab?: NavTab; lessonId?: string | null } | null;
-      let nextTab: NavTab;
-      let nextLesson: string | null;
-      if (state?.tab && VALID_TABS.includes(state.tab)) {
-        nextTab = state.tab;
-        nextLesson = state.tab === 'dictation' ? (state.lessonId ?? null) : null;
-      } else {
-        const params = new URLSearchParams(window.location.search);
-        const rawTab = params.get('tab') as NavTab | null;
-        nextTab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'home';
-        nextLesson = nextTab === 'dictation' ? params.get('lesson') : null;
+    const onPopState = () => {
+      const parsed = parseSpaUrlState(window.location.search, { allowAdmin: allowAdminTab });
+      if (parsed.wasAdminBlocked) {
+        syncBrowserUrl(
+          { tab: 'home', lessonId: null, allowAdmin: false },
+          { replace: true, state: { tab: 'home', lessonId: null } }
+        );
       }
       const cur = useWordNestStore.getState();
-      if (cur.activeTab !== nextTab || cur.activeDictationLessonId !== nextLesson) {
+      if (cur.activeTab !== parsed.tab || cur.activeDictationLessonId !== parsed.lessonId) {
         isPoppingHistoryRef.current = true;
         useWordNestStore.setState({
-          activeTab: nextTab,
-          activeDictationLessonId: nextLesson,
+          activeTab: parsed.tab,
+          activeDictationLessonId: parsed.lessonId,
         });
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [hydrated]);
+  }, [hydrated, allowAdminTab]);
 
   // Apply theme attribute
   useEffect(() => {

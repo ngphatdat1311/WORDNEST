@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Cloud,
@@ -35,6 +36,8 @@ import {
   type OfflineSyncMeta,
   type OfflineSyncVisualState,
 } from '@/lib/offline-sync-queue';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
@@ -95,6 +98,8 @@ export function AccountProfileModal({
   const showToast = useWordNestStore((s) => s.showToast);
 
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const [profileReloadTick, setProfileReloadTick] = useState(0);
   const [plan, setPlan] = useState<AccountPlanSummary | null>(null);
   const [voiceQuota, setVoiceQuota] = useState<{ aoedeUsed: number; aoedeLimit: number } | null>(null);
   const [devices, setDevices] = useState<DeviceItem[]>([]);
@@ -118,6 +123,21 @@ export function AccountProfileModal({
   const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setLoadingProfile(true);
+      setProfileError(false);
+      setDisplayName(user.displayName);
+    }
+  }
+
+  useDialogA11y(open, dialogRef);
+  // T3-05: Only close AccountProfileModal on Escape when BillingCheckoutModal child is NOT open
+  useModalEscape(open && !checkoutOpen, onClose);
+
   useEffect(() => {
     if (!open) return;
     let active = true;
@@ -135,28 +155,29 @@ export function AccountProfileModal({
         };
       })
       .then((data) => {
-        if (!active || !data?.ok) return;
+        if (!active) return;
+        if (!data?.ok) {
+          setProfileError(true);
+          return;
+        }
+        setProfileError(false);
         if (data.plan) setPlan(data.plan);
         if (data.voiceQuota) setVoiceQuota(data.voiceQuota);
         if (Array.isArray(data.devices)) setDevices(data.devices);
         if (typeof data.maxDevices === 'number') setMaxDevices(data.maxDevices);
       })
       .catch(() => {
-        // Offline fallback: show local user info gracefully
+        // Offline / network failure: never spoof Pro quota, mark error cleanly
+        if (active) setProfileError(true);
       })
       .finally(() => {
         if (active) setLoadingProfile(false);
       });
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       active = false;
-      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, profileReloadTick]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -283,10 +304,26 @@ export function AccountProfileModal({
     }
   };
 
-  const remainingQuota = plan ? Math.max(0, plan.tutorQuotaLimit - plan.tutorQuotaUsed) : 600;
-  const quotaPct = plan && plan.tutorQuotaLimit > 0
-    ? Math.min(100, Math.round((remainingQuota / plan.tutorQuotaLimit) * 100))
-    : 100;
+  // T3-05: Never hardcode fallback to Gia Sư Pro / 600/600 when entitlements are loading or offline
+  const fallbackTier = resolveEffectivePlanTier(user);
+  const fallbackEntitlement = getPlanEntitlements(fallbackTier);
+  const resolvedTier = plan?.tier || fallbackEntitlement.tier;
+  const resolvedLabel = plan?.label || fallbackEntitlement.label;
+  const resolvedBadge = plan?.badgeText || fallbackEntitlement.badgeText;
+  const resolvedExpiresAt = plan?.expiresAt || user.planExpiresAt || null;
+  const resolvedCanUsePersonalKey = plan
+    ? plan.canUsePersonalKey
+    : fallbackEntitlement.canUsePersonalGeminiKey;
+  const remainingQuota = plan ? Math.max(0, plan.tutorQuotaLimit - plan.tutorQuotaUsed) : null;
+  const quotaPct =
+    plan && plan.tutorQuotaLimit > 0 && remainingQuota !== null
+      ? Math.min(100, Math.round((remainingQuota / plan.tutorQuotaLimit) * 100))
+      : 0;
+  const handleRetryLoadProfile = () => {
+    setLoadingProfile(true);
+    setProfileError(false);
+    setProfileReloadTick((v) => v + 1);
+  };
 
   return createPortal(
     <>
@@ -299,6 +336,7 @@ export function AccountProfileModal({
         data-testid="account-profile-modal"
       >
       <div
+        ref={dialogRef}
         className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
@@ -360,95 +398,194 @@ export function AccountProfileModal({
               borderColor: 'var(--border)',
             }}
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                >
-                  <Crown className="w-4.5 h-4.5" />
-                </div>
-                <div>
+            {loadingProfile && !plan ? (
+              <div data-testid="profile-plan-skeleton" className="space-y-3 animate-pulse">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                    <div
+                      className="w-9 h-9 rounded-xl shrink-0"
+                      style={{ backgroundColor: 'var(--bg2)' }}
+                    />
+                    <div className="space-y-2 flex-1">
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-36 rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                        <div className="h-4 w-12 rounded-full" style={{ backgroundColor: 'var(--bg2)' }} />
+                      </div>
+                      <div className="h-3 w-56 max-w-full rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold">
-                      {plan?.label || (user.role === 'admin' ? 'Quản trị WordNest' : 'Gia Sư Pro (Bản nội bộ)')}
-                    </span>
-                    <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                    <div className="h-8 w-28 rounded-xl" style={{ backgroundColor: 'var(--bg2)' }} />
+                    <div className="h-8 w-24 rounded-xl" style={{ backgroundColor: 'var(--bg2)' }} />
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl p-3 border space-y-2"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="h-3.5 w-44 rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                    <div className="h-3.5 w-24 rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                  </div>
+                  <div className="h-2 w-full rounded-full" style={{ backgroundColor: 'var(--bg2)' }} />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      <Crown className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold" data-testid="profile-plan-label">
+                          {resolvedLabel}
+                        </span>
+                        <span
+                          data-testid="profile-plan-badge"
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              resolvedTier === 'free' ? 'var(--bg2)' : 'var(--green-soft)',
+                            color:
+                              resolvedTier === 'free' ? 'var(--text2)' : 'var(--green-text)',
+                          }}
+                        >
+                          {resolvedBadge}
+                        </span>
+                      </div>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                        {resolvedExpiresAt
+                          ? `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`
+                          : resolvedTier === 'free'
+                            ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ FSRS'
+                            : 'Đang mở khóa đầy đủ 5 Bộ Đề TOEIC Thực Chiến & 2.000+ từ vựng'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="profile-open-checkout-btn"
+                      onClick={() => setCheckoutOpen(true)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition-opacity hover:opacity-90 cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      Nâng cấp / Mã CLB
+                    </button>
+                    <Link
+                      href="/bang-gia"
+                      onClick={onClose}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
                       style={{
-                        backgroundColor: 'var(--green-soft)',
-                        color: 'var(--green-text)',
+                        backgroundColor: 'var(--bg2)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--accent-text)',
                       }}
                     >
-                      {plan?.badgeText || (user.role === 'admin' ? 'ADMIN' : 'PRO')}
-                    </span>
+                      Xem bảng giá →
+                    </Link>
                   </div>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                    {plan?.expiresAt
-                      ? `Hạn sử dụng: ${new Date(plan.expiresAt).toLocaleDateString('vi-VN')}`
-                      : 'Đang mở khóa đầy đủ 5 Bộ Đề TOEIC Thực Chiến & 2.000+ từ vựng'}
-                  </p>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="profile-open-checkout-btn"
-                  onClick={() => setCheckoutOpen(true)}
-                  className="text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition-opacity hover:opacity-90 cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  Nâng cấp / Mã CLB
-                </button>
-                <Link
-                  href="/bang-gia"
-                  onClick={onClose}
-                  className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
-                  style={{
-                    backgroundColor: 'var(--bg2)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--accent-text)',
-                  }}
-                >
-                  Xem bảng giá →
-                </Link>
-              </div>
-            </div>
 
-            <div
-              className="rounded-xl p-3 border space-y-1.5"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text2)' }}>
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                  Lượt hỏi Gia sư 1-1 Cô My còn lại
-                </span>
-                <span className="font-bold tabular-nums shrink-0" style={{ color: 'var(--accent-text)' }}>
-                  {user.role === 'admin'
-                    ? 'Không giới hạn'
-                    : `${remainingQuota} / ${plan?.tutorQuotaLimit ?? 600} lượt/${plan?.tutorQuotaPeriod ?? 'tháng'}`}
-                </span>
-              </div>
-              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
                 <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${user.role === 'admin' ? 100 : quotaPct}%`,
-                    backgroundColor: 'var(--green)',
-                  }}
-                />
-              </div>
-              {voiceQuota && (plan?.tier === 'pro' || plan?.tier === 'club') && (
-                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Giọng Aoede cao cấp: đã dùng {Math.min(voiceQuota.aoedeUsed, voiceQuota.aoedeLimit)} / {voiceQuota.aoedeLimit} lượt (sau 200 lượt tự chuyển mượt sang giọng Hoài My không gián đoạn).
-                </p>
-              )}
-            </div>
+                  className="rounded-xl p-3 border space-y-1.5"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  {user.role === 'admin' ? (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text2)' }}>
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                          Lượt hỏi Gia sư 1-1 Cô My còn lại
+                        </span>
+                        <span className="font-bold tabular-nums shrink-0" style={{ color: 'var(--accent-text)' }}>
+                          Không giới hạn
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{ width: '100%', backgroundColor: 'var(--green)' }}
+                        />
+                      </div>
+                    </>
+                  ) : plan && remainingQuota !== null ? (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text2)' }}>
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                          Lượt hỏi Gia sư 1-1 Cô My còn lại
+                        </span>
+                        <span
+                          data-testid="profile-quota-value"
+                          className="font-bold tabular-nums shrink-0"
+                          style={{ color: 'var(--accent-text)' }}
+                        >
+                          {remainingQuota} / {plan.tutorQuotaLimit} lượt/{plan.tutorQuotaPeriod}
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${quotaPct}%`,
+                            backgroundColor: 'var(--green)',
+                          }}
+                        />
+                      </div>
+                      {voiceQuota && (plan.tier === 'pro' || plan.tier === 'club') && (
+                        <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                          Giọng Aoede cao cấp: đã dùng {Math.min(voiceQuota.aoedeUsed, voiceQuota.aoedeLimit)} / {voiceQuota.aoedeLimit} lượt (sau 200 lượt tự chuyển mượt sang giọng Hoài My không gián đoạn).
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <div
+                      data-testid="profile-quota-error"
+                      className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-start gap-2 min-w-0">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--gold)' }} />
+                        <div className="space-y-0.5">
+                          <div className="font-semibold" style={{ color: 'var(--text)' }}>
+                            {profileError || !isOnline
+                              ? 'Không thể tải hạn mức AI lúc này'
+                              : 'Chưa có dữ liệu hạn mức AI'}
+                          </div>
+                          <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            Hạn mức mặc định gói {fallbackEntitlement.shortLabel}:{' '}
+                            {fallbackEntitlement.tutorQuotaLimit} lượt/{fallbackEntitlement.tutorQuotaPeriod}.
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="profile-quota-retry-btn"
+                        onClick={handleRetryLoadProfile}
+                        className="px-3 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 shrink-0"
+                        style={{
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--border2)',
+                          color: 'var(--accent-text)',
+                        }}
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Thử lại
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </section>
 
           {/* 1.5. 60-Second Personal Gemini Key Setup Wizard */}
-          <PersonalGeminiKeyWizard canUsePersonalKey={plan?.canUsePersonalKey ?? true} />
+          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} />
 
           {/* 2. Profile & Password */}
           <section
@@ -633,9 +770,17 @@ export function AccountProfileModal({
             </p>
 
             {loadingProfile ? (
-              <div className="py-4 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Đang tải danh sách thiết bị...
+              <div className="space-y-2 animate-pulse" aria-label="Đang tải danh sách thiết bị">
+                <div
+                  className="rounded-xl border px-3.5 py-3 flex items-center gap-3"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="w-8 h-8 rounded-xl shrink-0" style={{ backgroundColor: 'var(--bg2)' }} />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-3.5 w-36 rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                    <div className="h-3 w-24 rounded-lg" style={{ backgroundColor: 'var(--bg2)' }} />
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="space-y-2" data-testid="profile-devices-list">

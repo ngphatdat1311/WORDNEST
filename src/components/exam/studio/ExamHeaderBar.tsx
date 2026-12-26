@@ -77,12 +77,8 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <button
             type="button"
-            onClick={() => {
-              if (document.fullscreenElement) {
-                document.exitFullscreen().catch(() => {});
-              }
-              onBack();
-            }}
+            data-testid="exam-back-btn"
+            onClick={onBack}
             className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-9 sm:h-9 sm:min-w-0 sm:min-h-0 rounded-xl border inline-flex items-center justify-center hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
             aria-label="Quay lại danh sách đề"
@@ -237,6 +233,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
           {mode !== 'review' ? (
             <button
               type="button"
+              data-testid="exam-submit-btn"
               onClick={onSubmitExam}
               className="min-h-[40px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: 'var(--accent)' }}

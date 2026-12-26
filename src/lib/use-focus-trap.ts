@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -14,6 +14,69 @@ const FOCUSABLE_SELECTOR = [
 let scrollLockCount = 0;
 let savedBodyOverflow = '';
 const activeDialogStack: HTMLElement[] = [];
+
+interface EscapeStackEntry {
+  id: symbol;
+  onEscape: () => void;
+}
+
+const escapeStack: EscapeStackEntry[] = [];
+let escapeListenerAttached = false;
+
+function handleGlobalEscapeKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || escapeStack.length === 0) return;
+  const top = escapeStack[escapeStack.length - 1];
+  if (!top) return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+  top.onEscape();
+}
+
+function ensureEscapeListener(): void {
+  if (escapeListenerAttached || typeof window === 'undefined') return;
+  window.addEventListener('keydown', handleGlobalEscapeKey, true);
+  escapeListenerAttached = true;
+}
+
+function releaseEscapeListenerIfEmpty(): void {
+  if (!escapeListenerAttached || escapeStack.length > 0 || typeof window === 'undefined') return;
+  window.removeEventListener('keydown', handleGlobalEscapeKey, true);
+  escapeListenerAttached = false;
+}
+
+/**
+ * Registers an Escape handler on a LIFO modal stack (capture-phase window listener).
+ * Only the topmost modal closes on Escape, calling stopImmediatePropagation() so parent modals stay open.
+ */
+export function registerModalEscapeHandler(onEscape: () => void): () => void {
+  const id = Symbol('modal-escape');
+  escapeStack.push({ id, onEscape });
+  ensureEscapeListener();
+  return () => {
+    const idx = escapeStack.findIndex((entry) => entry.id === id);
+    if (idx !== -1) {
+      escapeStack.splice(idx, 1);
+    }
+    releaseEscapeListenerIfEmpty();
+  };
+}
+
+/**
+ * Hook wrapper for nested modal Escape stacking.
+ * Keeps stack order stable across re-renders while always invoking the latest `onEscape`.
+ */
+export function useModalEscape(active: boolean, onEscape: () => void): void {
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => {
+    onEscapeRef.current = onEscape;
+  }, [onEscape]);
+
+  useEffect(() => {
+    if (!active) return;
+    return registerModalEscapeHandler(() => onEscapeRef.current());
+  }, [active]);
+}
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const nodes = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));

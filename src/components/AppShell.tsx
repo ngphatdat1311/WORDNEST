@@ -9,7 +9,6 @@ import {
   GraduationCap,
   Headphones,
   Home,
-  Loader2,
   RotateCcw,
   X,
 } from 'lucide-react';
@@ -20,6 +19,12 @@ import type { NavTab } from '@/types/wordnest';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { HomeView } from './HomeView';
+import {
+  AdminCockpitSkeleton,
+  ExamWorkspaceSkeleton,
+  PageViewSkeleton,
+  VocabHubSkeleton,
+} from './LoadingSkeleton';
 import { LoginGate } from './LoginGate';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { SplashIntro } from './SplashIntro';
@@ -37,38 +42,26 @@ import { useCloudAuthSync } from './shell/useCloudAuthSync';
 import { useDesktopExtensionInbox } from './shell/useDesktopExtensionInbox';
 import { useGlobalShortcuts } from './shell/useGlobalShortcuts';
 
-function TabLoadingFallback() {
-  return (
-    <div
-      className="py-16 flex flex-col items-center justify-center gap-2.5"
-      style={{ color: 'var(--text3)' }}
-    >
-      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
-      <span className="text-xs font-medium">Đang tải...</span>
-    </div>
-  );
-}
-
-// Code-split secondary views so initial load only ships AppShell + HomeView
+// Code-split secondary views so initial load only ships AppShell + HomeView (T3-10 Skeletons)
 const DictationView = dynamic(
   () => import('./DictationView').then((m) => ({ default: m.DictationView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải phòng nghe chép..." /> }
 );
 const ExamView = dynamic(
   () => import('./ExamView').then((m) => ({ default: m.ExamView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="catalog" /> }
 );
 const VocabHubView = dynamic(
   () => import('./VocabHubView').then((m) => ({ default: m.VocabHubView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
+  { ssr: false, loading: () => <VocabHubSkeleton /> }
 );
 const ProgressView = dynamic(
   () => import('./ProgressView').then((m) => ({ default: m.ProgressView })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải tiến độ học..." /> }
 );
 const AdminPortalShell = dynamic(
   () => import('./AdminPortalShell').then((m) => ({ default: m.AdminPortalShell })),
-  { ssr: false, loading: () => <TabLoadingFallback /> }
+  { ssr: false, loading: () => <AdminCockpitSkeleton /> }
 );
 const OnboardingWizard = dynamic(
   () => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
@@ -192,12 +185,17 @@ export function AppShell() {
     setOnboardingForcedOpen(true);
   }, []);
 
+  const allowAdminTab = Boolean(
+    authState.user?.role === 'admin' && adminWorkspaceMode === 'admin'
+  );
+
   // ═══ GLOBAL SHORTCUTS, HISTORY API, DEEP-LINK & PWA ═══
   useGlobalShortcuts({
     hydrated,
     theme,
     activeTab,
     activeDictationLessonId,
+    allowAdminTab,
     setPaletteOpen,
     onOpenOnboardingEvent: handleOpenOnboardingEvent,
     onStartTourEvent: setActiveTourId,
@@ -430,8 +428,9 @@ export function AppShell() {
             />
 
             {/* Per-tab ErrorBoundary resets automatically when switching between any tab or vocab sub-tab (T3-07) */}
+            {/* Never render a blank page if Learner mode momentarily receives activeTab === 'admin' (T3-04) */}
             <ErrorBoundary key={activeTab} onGoHome={() => setActiveTab('home')}>
-              {activeTab === 'home' && <HomeView />}
+              {(activeTab === 'home' || activeTab === 'admin') && <HomeView />}
               {isVocabTab && <VocabHubView />}
               {activeTab === 'dictation' && <DictationView />}
               {activeTab === 'exam' && <ExamView />}

@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2, RefreshCw, UserCheck } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { formatVnd } from '@/lib/format';
+import { ConfirmDialog } from '../../ConfirmDialog';
 import {
   formatShortTime,
   TIER_LABELS_VI,
@@ -37,6 +38,15 @@ export function CommercialRevenueTab({
   const [grantTier, setGrantTier] = useState<PlanTier>('pro');
   const [grantDays, setGrantDays] = useState<number>(30);
   const [grantClubName, setGrantClubName] = useState('');
+  const [pendingApproveOrder, setPendingApproveOrder] = useState<
+    AdminCommercialDashboard['orders'][number] | null
+  >(null);
+  const [pendingManualGrant, setPendingManualGrant] = useState<{
+    user: AdminUserOption;
+    planTier: PlanTier;
+    durationDays: number;
+    clubName: string;
+  } | null>(null);
 
   const effectiveGrantUserId = grantUserId || learnerUsers[0]?.id || '';
 
@@ -45,7 +55,7 @@ export function CommercialRevenueTab({
     return orders.filter((o) => o.status === orderFilter);
   }, [orders, orderFilter]);
 
-  const handleManualApproveOrder = async (orderCode: string) => {
+  const executeApproveOrder = async (orderCode: string) => {
     setBusyAction(`approve:${orderCode}`);
     try {
       const res = await fetch('/api/admin/commercial/orders/manual-activate', {
@@ -63,6 +73,7 @@ export function CommercialRevenueTab({
         return;
       }
       onNotify(data.message || `Đã duyệt đơn #${orderCode}!`, 'ok');
+      setPendingApproveOrder(null);
       await onReloadDashboard();
       onRefreshOverview?.();
     } finally {
@@ -70,22 +81,41 @@ export function CommercialRevenueTab({
     }
   };
 
-  const handleManualGrant = async (e: React.FormEvent) => {
+  const handleRequestManualGrant = (e: React.FormEvent) => {
     e.preventDefault();
     if (!effectiveGrantUserId) {
       onNotify('Chưa có tài khoản học viên nào để bật gói.', 'err');
       return;
     }
+    const targetUser = learnerUsers.find((u) => u.id === effectiveGrantUserId);
+    if (!targetUser) {
+      onNotify('Không tìm thấy tài khoản học viên đã chọn.', 'err');
+      return;
+    }
+    setPendingManualGrant({
+      user: targetUser,
+      planTier: grantTier,
+      durationDays: grantDays,
+      clubName: grantClubName.trim(),
+    });
+  };
+
+  const executeManualGrant = async (payload: {
+    user: AdminUserOption;
+    planTier: PlanTier;
+    durationDays: number;
+    clubName: string;
+  }) => {
     setBusyAction('manual_grant');
     try {
       const res = await fetch('/api/admin/commercial/orders/manual-activate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: effectiveGrantUserId,
-          planTier: grantTier,
-          durationDays: grantDays,
-          clubName: grantTier === 'club' ? grantClubName.trim() : undefined,
+          userId: payload.user.id,
+          planTier: payload.planTier,
+          durationDays: payload.durationDays,
+          clubName: payload.planTier === 'club' ? payload.clubName : undefined,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -98,6 +128,7 @@ export function CommercialRevenueTab({
         return;
       }
       onNotify(data.message || 'Đã bật/gia hạn gói học thành công!', 'ok');
+      setPendingManualGrant(null);
       await onReloadDashboard();
       onRefreshOverview?.();
     } finally {
@@ -234,7 +265,7 @@ export function CommercialRevenueTab({
                         <button
                           type="button"
                           disabled={busyAction === `approve:${ord.orderCode}`}
-                          onClick={() => void handleManualApproveOrder(ord.orderCode)}
+                          onClick={() => setPendingApproveOrder(ord)}
                           className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
                           style={{ backgroundColor: 'var(--green)' }}
                         >
@@ -256,7 +287,7 @@ export function CommercialRevenueTab({
 
       {/* 1-Click Manual Grant / Extend Plan */}
       <form
-        onSubmit={handleManualGrant}
+        onSubmit={handleRequestManualGrant}
         data-testid="admin-manual-grant-form"
         className="rounded-2xl border p-4 sm:p-5 space-y-3.5 h-fit"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -345,6 +376,116 @@ export function CommercialRevenueTab({
           Cập nhật gói ngay
         </button>
       </form>
+
+      {/* T3-08: Confirm Manual Payment Order Approval */}
+      <ConfirmDialog
+        open={Boolean(pendingApproveOrder)}
+        variant="warning"
+        title="Xác nhận duyệt mở gói đơn thanh toán?"
+        description="Hành động này sẽ đánh dấu đơn hàng đã thanh toán và kích hoạt quyền lợi gói học ngay lập tức cho học viên."
+        details={
+          pendingApproveOrder ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span>Mã đơn hàng:</span>
+                <strong className="font-mono">#{pendingApproveOrder.orderCode}</strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Tài khoản học viên:</span>
+                <strong>
+                  {pendingApproveOrder.displayName} (@{pendingApproveOrder.username})
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Gói SKU kích hoạt:</span>
+                <strong>
+                  {TIER_LABELS_VI[pendingApproveOrder.planTier] || pendingApproveOrder.planTier} (
+                  {pendingApproveOrder.durationDays} ngày)
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Số tiền xác nhận:</span>
+                <strong className="tabular-nums" style={{ color: 'var(--green-text)' }}>
+                  {formatVnd(pendingApproveOrder.finalAmountVnd)}
+                </strong>
+              </div>
+            </>
+          ) : null
+        }
+        confirmLabel="Xác nhận duyệt mở gói"
+        cancelLabel="Hủy"
+        loading={Boolean(
+          pendingApproveOrder && busyAction === `approve:${pendingApproveOrder.orderCode}`
+        )}
+        testId="admin-approve-order-confirm-dialog"
+        onCancel={() => setPendingApproveOrder(null)}
+        onConfirm={() => {
+          if (pendingApproveOrder) {
+            void executeApproveOrder(pendingApproveOrder.orderCode);
+          }
+        }}
+      />
+
+      {/* T3-08: Confirm Manual Plan Grant / Downgrade to Free */}
+      <ConfirmDialog
+        open={Boolean(pendingManualGrant)}
+        variant={pendingManualGrant?.planTier === 'free' ? 'danger' : 'warning'}
+        title={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Xác nhận hạ gói về Trải Nghiệm?'
+            : 'Xác nhận đổi gói thủ công cho học viên?'
+        }
+        description={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Tài khoản này sẽ bị thu hồi quyền lợi gói trả phí ngay lập tức và chuyển về gói Trải Nghiệm miễn phí.'
+            : 'Vui lòng kiểm tra kỹ tài khoản và gói mục tiêu trước khi áp dụng thay đổi.'
+        }
+        details={
+          pendingManualGrant ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span>Tài khoản học viên:</span>
+                <strong>
+                  {pendingManualGrant.user.displayName} (@{pendingManualGrant.user.username})
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Gói hiện tại → Gói mới:</span>
+                <strong>
+                  {TIER_LABELS_VI[pendingManualGrant.user.planTier || 'free']} →{' '}
+                  {TIER_LABELS_VI[pendingManualGrant.planTier] || pendingManualGrant.planTier}
+                </strong>
+              </div>
+              {pendingManualGrant.planTier !== 'free' && (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Thời hạn áp dụng:</span>
+                  <strong>{pendingManualGrant.durationDays} ngày</strong>
+                </div>
+              )}
+              {pendingManualGrant.planTier === 'club' && pendingManualGrant.clubName && (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Tên Lớp / CLB:</span>
+                  <strong>{pendingManualGrant.clubName}</strong>
+                </div>
+              )}
+            </>
+          ) : null
+        }
+        confirmLabel={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Xác nhận hạ về Trải Nghiệm'
+            : 'Xác nhận cập nhật gói'
+        }
+        cancelLabel="Hủy"
+        loading={busyAction === 'manual_grant'}
+        testId="admin-manual-grant-confirm-dialog"
+        onCancel={() => setPendingManualGrant(null)}
+        onConfirm={() => {
+          if (pendingManualGrant) {
+            void executeManualGrant(pendingManualGrant);
+          }
+        }}
+      />
     </div>
   );
 }

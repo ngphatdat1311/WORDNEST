@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Coins,
-  Loader2,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatVnd } from '@/lib/format';
+import { AdminCockpitSkeleton } from '../LoadingSkeleton';
 import {
   escapeCsvCell,
   type AdminCommercialCockpitProps,
@@ -22,30 +22,21 @@ import {
 export const CSV_FORMULA_PREFIX_REGEX = /^[=+\-@]/;
 export { escapeCsvCell };
 
-function SubTabLoading() {
-  return (
-    <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
-      <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent-text)' }} />
-      Đang tải dữ liệu...
-    </div>
-  );
-}
-
 const CommercialRevenueTab = dynamic(
   () => import('./commercial/CommercialRevenueTab').then((m) => ({ default: m.CommercialRevenueTab })),
-  { ssr: false, loading: () => <SubTabLoading /> }
+  { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải bảng đơn hàng..." /> }
 );
 const CommercialCouponsTab = dynamic(
   () => import('./commercial/CommercialCouponsTab').then((m) => ({ default: m.CommercialCouponsTab })),
-  { ssr: false, loading: () => <SubTabLoading /> }
+  { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải mã giảm giá & CLB..." /> }
 );
 const CommercialFeedbackTab = dynamic(
   () => import('./commercial/CommercialFeedbackTab').then((m) => ({ default: m.CommercialFeedbackTab })),
-  { ssr: false, loading: () => <SubTabLoading /> }
+  { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải báo lỗi câu hỏi..." /> }
 );
 const CommercialWaitlistTab = dynamic(
   () => import('./commercial/CommercialWaitlistTab').then((m) => ({ default: m.CommercialWaitlistTab })),
-  { ssr: false, loading: () => <SubTabLoading /> }
+  { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải danh sách chờ..." /> }
 );
 
 export function AdminCommercialCockpit({
@@ -111,12 +102,7 @@ export function AdminCommercialCockpit({
   );
 
   if (loading && !dashboard) {
-    return (
-      <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
-        <span className="text-xs font-medium">Đang tải bảng điều khiển doanh thu...</span>
-      </div>
-    );
+    return <AdminCockpitSkeleton label="Đang tải bảng điều khiển doanh thu..." />;
   }
 
   const rev = dashboard?.revenue;

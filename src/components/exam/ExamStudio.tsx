@@ -30,6 +30,7 @@ import type {
   TutorChatMessage,
   TutorConnectionStatus,
 } from '@/types/exam';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { WordLookupPopover } from '../WordLookupPopover';
 import { AntigravityConnectionModal } from './AntigravityConnectionModal';
 import { ExamWarmupModal } from './ExamWarmupModal';
@@ -69,6 +70,8 @@ interface ExamStudioProps {
   initialMode: 'tutor' | 'mock';
   initialQuestionId?: string;
   onBack: () => void;
+  onMockSessionActiveChange?: (active: boolean) => void;
+  externalLeaveRequestTick?: number;
 }
 
 export function ExamStudio({
@@ -76,6 +79,8 @@ export function ExamStudio({
   initialMode,
   initialQuestionId,
   onBack,
+  onMockSessionActiveChange,
+  externalLeaveRequestTick = 0,
 }: ExamStudioProps) {
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [staticKeyEntry, setStaticKeyEntry] = useState<{
@@ -320,7 +325,18 @@ export function ExamStudio({
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showWarmupModal, setShowWarmupModal] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+  const [leaveMockConfirmOpen, setLeaveMockConfirmOpen] = useState(false);
+  const [prevLeaveRequestTick, setPrevLeaveRequestTick] = useState(externalLeaveRequestTick);
   const [connStatus, setConnStatus] = useState<TutorConnectionStatus | null>(null);
+
+  const hasActiveMockSession = mode === 'mock' && !attemptResult;
+  if (externalLeaveRequestTick !== prevLeaveRequestTick) {
+    setPrevLeaveRequestTick(externalLeaveRequestTick);
+    if (hasActiveMockSession) {
+      setLeaveMockConfirmOpen(true);
+    }
+  }
 
   const chatMessagesRef = useRef<TutorChatMessage[]>(chatMessages);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -666,15 +682,58 @@ export function ExamStudio({
     handleSubmitExamRef.current = handleSubmitExam;
   }, [handleSubmitExam]);
 
+  // Guard accidental tab close / F5 while an unsubmitted Mock Exam is active (T3-03)
+  useEffect(() => {
+    onMockSessionActiveChange?.(hasActiveMockSession);
+    if (!hasActiveMockSession || typeof window === 'undefined') {
+      return () => {
+        onMockSessionActiveChange?.(false);
+      };
+    }
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      onMockSessionActiveChange?.(false);
+    };
+  }, [hasActiveMockSession, onMockSessionActiveChange]);
+
   const handleAutoSubmitOnTimeUp = useCallback(() => {
     if (!submittedRef.current) {
+      setSubmitConfirmOpen(false);
+      setLeaveMockConfirmOpen(false);
       handleSubmitExamRef.current(true);
     }
   }, []);
 
   const handleManualSubmitExam = useCallback(() => {
+    if (submittedRef.current) return;
+    setSubmitConfirmOpen(true);
+  }, []);
+
+  const handleConfirmSubmitExam = useCallback(() => {
+    setSubmitConfirmOpen(false);
     handleSubmitExam(false);
   }, [handleSubmitExam]);
+
+  const exitExamStudioNow = useCallback(() => {
+    setLeaveMockConfirmOpen(false);
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    onBack();
+  }, [onBack]);
+
+  const handleRequestBack = useCallback(() => {
+    if (mode === 'mock' && !submittedRef.current) {
+      setLeaveMockConfirmOpen(true);
+      return;
+    }
+    exitExamStudioNow();
+  }, [mode, exitExamStudioNow]);
 
   // Proactive Companion Trigger #1: Entering a new Part
   useEffect(() => {
@@ -1152,7 +1211,7 @@ export function ExamStudio({
         timerSeedSec={timerSeedSec}
         expandedWorkspace={expandedWorkspace}
         isFullscreen={isFullscreen}
-        onBack={onBack}
+        onBack={handleRequestBack}
         onSetPaperMode={setPaperMode}
         onAutoSubmitOnTimeUp={handleAutoSubmitOnTimeUp}
         onTimerTickSec={handleTimerTickSec}
@@ -1424,6 +1483,36 @@ export function ExamStudio({
           Chế độ Thi Thử chuẩn
         </div>
       )}
+
+      {/* T3-03: In-app Submit Confirmation Dialog */}
+      <ConfirmDialog
+        open={submitConfirmOpen && mode !== 'review'}
+        variant={exam.questions.length - answeredCount > 0 ? 'warning' : 'primary'}
+        title="Xác nhận nộp bài thi?"
+        description={
+          exam.questions.length - answeredCount > 0
+            ? `Bạn đã trả lời ${answeredCount}/${exam.questions.length} câu (còn ${exam.questions.length - answeredCount} câu trống). Bạn chắc chắn muốn nộp bài?`
+            : `Bạn đã trả lời đủ ${answeredCount}/${exam.questions.length} câu. Bạn chắc chắn muốn nộp bài để chấm điểm ngay?`
+        }
+        cancelLabel="Tiếp tục làm bài"
+        confirmLabel="Xác nhận nộp bài"
+        testId="exam-submit-confirm-dialog"
+        onCancel={() => setSubmitConfirmOpen(false)}
+        onConfirm={handleConfirmSubmitExam}
+      />
+
+      {/* T3-03: In-app Leave Mock Exam Confirmation Dialog */}
+      <ConfirmDialog
+        open={leaveMockConfirmOpen && hasActiveMockSession}
+        variant="warning"
+        title="Thoát phòng thi thử?"
+        description={`Bạn đang làm bài thi thử (${answeredCount}/${exam.questions.length} câu đã chọn) và chưa nộp bài. Bài làm đã được tự động lưu nháp tạm, nhưng đồng hồ đếm ngược sẽ dừng khi bạn rời phòng. Bạn chắc chắn muốn thoát?`}
+        cancelLabel="Tiếp tục làm bài"
+        confirmLabel="Thoát phòng thi"
+        testId="exam-leave-mock-confirm-dialog"
+        onCancel={() => setLeaveMockConfirmOpen(false)}
+        onConfirm={exitExamStudioNow}
+      />
     </div>
   );
 }

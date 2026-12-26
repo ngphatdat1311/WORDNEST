@@ -14,7 +14,6 @@ import {
   Layers,
   List,
   ListPlus,
-  Loader2,
   Network,
   Pencil,
   Plus,
@@ -34,18 +33,15 @@ import {
   EditWordModal,
   WORD_TYPE_VI as TYPE_VI,
 } from './wordlist/WordlistModals';
+import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyVocabState } from './EmptyVocabState';
+import { VocabHubSkeleton } from './LoadingSkeleton';
 
 const VocabMindMap = dynamic(
   () => import('./wordlist/VocabMindMap').then((m) => ({ default: m.VocabMindMap })),
   {
     ssr: false,
-    loading: () => (
-      <div className="py-16 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--text3)' }}>
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
-        <span className="text-xs font-medium">Đang dựng sơ đồ tư duy...</span>
-      </div>
-    ),
+    loading: () => <VocabHubSkeleton compact label="Đang dựng sơ đồ tư duy..." />,
   }
 );
 
@@ -89,6 +85,7 @@ export function WordlistView() {
     [words, folderPickerWordId]
   );
   const [renamingFolder, setRenamingFolder] = useState<FolderItem | null>(null);
+  const [deletingFolder, setDeletingFolder] = useState<FolderItem | null>(null);
   const [renameInput, setRenameInput] = useState('');
   const [bulkFolderTarget, setBulkFolderTarget] = useState<FolderItem | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
@@ -341,10 +338,8 @@ export function WordlistView() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    deleteFolderSoft(activeFolder.id);
-                    setSelectedFolderId(null);
-                  }}
+                  data-testid="wordlist-delete-active-folder-btn"
+                  onClick={() => setDeletingFolder(activeFolder)}
                   className="px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                   style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
                 >
@@ -1064,9 +1059,8 @@ export function WordlistView() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteFolderSoft(f.id);
-                        }}
+                        data-testid={`wordlist-delete-folder-${f.id}`}
+                        onClick={() => setDeletingFolder(f)}
                         className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--red-text)' }}
                         title="Xóa thư mục"
@@ -1310,6 +1304,35 @@ export function WordlistView() {
           </div>
         </div>
       )}
+      {/* T3-08: Confirm Folder Deletion Dialog */}
+      <ConfirmDialog
+        open={Boolean(deletingFolder)}
+        variant="danger"
+        title={deletingFolder ? `Xóa thư mục "${deletingFolder.name}"?` : 'Xóa thư mục?'}
+        description={
+          deletingFolder
+            ? (() => {
+                const count = folderCounts.get(deletingFolder.id) || 0;
+                return count > 0
+                  ? `Thư mục "${deletingFolder.name}" đang chứa ${count} từ vựng. Các từ vựng vẫn được giữ nguyên trong Sổ từ của bạn (chỉ gỡ khỏi thư mục này) và bạn có thể khôi phục thư mục từ Thùng rác.`
+                  : `Thư mục "${deletingFolder.name}" hiện chưa có từ vựng nào và sẽ được chuyển vào Thùng rác.`;
+              })()
+            : ''
+        }
+        confirmLabel="Xóa thư mục"
+        cancelLabel="Giữ lại"
+        testId="wordlist-delete-folder-confirm-dialog"
+        onCancel={() => setDeletingFolder(null)}
+        onConfirm={() => {
+          if (deletingFolder) {
+            deleteFolderSoft(deletingFolder.id);
+            if (selectedFolderId === deletingFolder.id) {
+              setSelectedFolderId(null);
+            }
+            setDeletingFolder(null);
+          }
+        }}
+      />
     </div>
   );
 }
