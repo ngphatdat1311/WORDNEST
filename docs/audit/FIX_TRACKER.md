@@ -9,13 +9,13 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (11 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (12 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
-| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `1 / 5` |
+| **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `2 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
@@ -144,7 +144,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm tra kích thước `.next/static/chunks/` giảm rõ rệt.
 
 ### Đợt Fix 12/30 — Tái Cấu Trúc `useWordNestStore.ts` (1.833 L) Theo Slice Pattern & Tách Secret Khỏi Blob
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `325/325` tests PASS — `useWordNestStore.ts` rút từ 2.221L xuống 313L với 6 slices + `secret-storage.ts`)*
 - **Mã lỗi đóng:** `T1-03` (Store), `T1-04`, `T9-09` (phần `AppShell` selector)
 - **File dự kiến sửa:** `src/store/useWordNestStore.ts` → tách thành `src/store/slices/{vocabSlice,examSlice,dictationSlice,roadmapSlice,settingsSlice,uiSlice}.ts` + tách secret `geminiApiKey`/tokens khỏi blob học tập; sửa selector `srsDueCount` ở `AppShell.tsx`
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm chứng tương thích ngược 100% key `wordnest-v2-storage` cũ.

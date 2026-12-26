@@ -1,0 +1,406 @@
+import { deleteLocalAudioBlob } from '@/lib/storage-adapter';
+import { mergeWordNestBackups } from '@/lib/sync-merge';
+import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
+import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
+import type {
+  ExamAttemptSummary,
+  ExamMistakeRecord,
+  TeacherSettings,
+} from '@/types/exam';
+import type {
+  AirCombatStats,
+  DailyStudyMinutes,
+  DeletedTombstone,
+  DictationLesson,
+  DictationLessonProgress,
+  FolderItem,
+  PlacementProfile,
+  QuizStats,
+  RoadmapProgressState,
+  StreakData,
+  StudyGoalTrack,
+  SwGradingHistoryItem,
+  TrashEntry,
+  WordItem,
+  WordNestBackupV1,
+} from '@/types/wordnest';
+import { syncCloudSyncSecretsFromPatch } from '../secret-storage';
+import {
+  finiteOrUndefined,
+  normalizeImportedWord,
+  pruneExpiredTombstones,
+  pruneExpiredTrash,
+  sanitizeDailyMinutes,
+  sanitizeDictationProgress,
+  sanitizePlacementProfile,
+  sanitizeRoadmapProgress,
+  sanitizeSeenTours,
+  sanitizeStreakData,
+  sanitizeStudyGoalTrack,
+  sanitizeSwGradingHistory,
+  type SettingsSlice,
+  type WordNestSliceCreator,
+} from './types';
+
+export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, get) => ({
+  settingsUpdatedAt: undefined,
+  cloudSync: {
+    enabled: false,
+    autoSync: false,
+    supabaseUrl: '',
+    supabaseAnonKey: '',
+    syncCode: '',
+    lastSyncedAt: null,
+  },
+
+  resetLearningProgress: () => {
+    const nowIso = new Date().toISOString();
+    set((s) => ({
+      words: s.words.map((w) => ({
+        ...w,
+        mastery: 0,
+        known: 0,
+        seen: 0,
+        srsDue: undefined,
+        srsInterval: undefined,
+        srsEase: undefined,
+        srsReps: undefined,
+        srsLapses: undefined,
+        srsStability: undefined,
+        srsDifficulty: undefined,
+        srsLastReview: undefined,
+        updatedAt: nowIso,
+      })),
+      streak: { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
+      quizStats: { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
+      airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
+      dictationProgress: {},
+      examHistory: [],
+      examMistakes: [],
+    }));
+    get().showToast('Đã đặt lại toàn bộ tiến độ học tập', 'success');
+  },
+
+  exportBackup: () => {
+    const s = get();
+    // Never include cloudSync / geminiApiKey / OAuth tokens in exported backups
+    return {
+      version: '2.8.2',
+      exportedAt: new Date().toISOString(),
+      words: s.words,
+      folders: s.folders,
+      trash: pruneExpiredTrash(s.trash),
+      deletedItems: pruneExpiredTombstones(s.deletedItems),
+      streak: s.streak,
+      quizStats: s.quizStats,
+      airCombatStats: s.airCombatStats,
+      dailyGoal: s.dailyGoal,
+      studyGoalTrack: s.studyGoalTrack,
+      dailyMinutes: s.dailyMinutes,
+      placementProfile: s.placementProfile,
+      roadmapProgress: s.roadmapProgress,
+      customLessons: s.customLessons.map((l) =>
+        l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+      ),
+      dictationProgress: s.dictationProgress,
+      examHistory: s.examHistory,
+      swGradingHistory: s.swGradingHistory,
+      examMistakes: s.examMistakes,
+      savedExamIds: s.savedExamIds,
+      teacherSettings: s.teacherSettings,
+      seenTours: s.seenTours,
+      starterChecklistDismissed: s.starterChecklistDismissed,
+      ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
+    };
+  },
+
+  importBackup: (raw, mode) => {
+    let rawWords: Partial<WordItem>[] = [];
+    let incomingFolders: FolderItem[] | undefined;
+    let incomingTrash: TrashEntry[] | undefined;
+    let incomingDeleted: DeletedTombstone[] | undefined;
+    let incomingStreak: StreakData | undefined;
+    let incomingQuizStats: QuizStats | undefined;
+    let incomingAirCombatStats: AirCombatStats | undefined;
+    let incomingDailyGoal: number | undefined;
+    let incomingStudyGoalTrack: StudyGoalTrack | undefined;
+    let incomingDailyMinutes: DailyStudyMinutes | undefined;
+    let hasIncomingPlacementProfile = false;
+    let incomingPlacementProfile: PlacementProfile | null | undefined;
+    let incomingRoadmapProgress: RoadmapProgressState | undefined;
+    let incomingCustomLessons: DictationLesson[] | undefined;
+    let incomingDictationProgress: Record<string, DictationLessonProgress> | undefined;
+    let incomingExamHistory: ExamAttemptSummary[] | undefined;
+    let incomingSwGradingHistory: SwGradingHistoryItem[] | undefined;
+    let incomingExamMistakes: ExamMistakeRecord[] | undefined;
+    let incomingSavedExamIds: string[] | undefined;
+    let incomingTeacherSettings: Partial<TeacherSettings> | undefined;
+    let incomingSeenTours: Record<string, boolean> | undefined;
+    let incomingStarterChecklistDismissed: boolean | undefined;
+    let incomingSettingsUpdatedAt: string | undefined;
+
+    if (Array.isArray(raw)) {
+      rawWords = raw;
+    } else if (raw && typeof raw === 'object') {
+      const obj = raw as WordNestBackupV1;
+      if (Array.isArray(obj.words)) rawWords = obj.words;
+      if (Array.isArray(obj.folders)) {
+        incomingFolders = obj.folders.filter(
+          (f): f is FolderItem =>
+            Boolean(f) &&
+            typeof f.id === 'string' &&
+            typeof f.name === 'string' &&
+            f.name.trim().length > 0
+        );
+      }
+      if (Array.isArray(obj.trash)) incomingTrash = pruneExpiredTrash(obj.trash);
+      if (Array.isArray(obj.deletedItems)) {
+        incomingDeleted = pruneExpiredTombstones(obj.deletedItems);
+      }
+      if (obj.streak && typeof obj.streak === 'object' && !Array.isArray(obj.streak)) {
+        incomingStreak = sanitizeStreakData(obj.streak);
+      }
+      if (obj.quizStats && typeof obj.quizStats === 'object') {
+        incomingQuizStats = {
+          totalGames: finiteOrUndefined(obj.quizStats.totalGames, 0) ?? 0,
+          totalQuestions: finiteOrUndefined(obj.quizStats.totalQuestions, 0) ?? 0,
+          totalCorrect: finiteOrUndefined(obj.quizStats.totalCorrect, 0) ?? 0,
+          bestScore: finiteOrUndefined(obj.quizStats.bestScore, 0, 100) ?? 0,
+        };
+      }
+      if (obj.airCombatStats && typeof obj.airCombatStats === 'object') {
+        incomingAirCombatStats = {
+          gamesPlayed: finiteOrUndefined(obj.airCombatStats.gamesPlayed, 0) ?? 0,
+          bestScore: finiteOrUndefined(obj.airCombatStats.bestScore, 0) ?? 0,
+          bestWave: finiteOrUndefined(obj.airCombatStats.bestWave, 0) ?? 0,
+          bestWpm: finiteOrUndefined(obj.airCombatStats.bestWpm, 0) ?? 0,
+          totalDestroyed: finiteOrUndefined(obj.airCombatStats.totalDestroyed, 0) ?? 0,
+        };
+      }
+      if (typeof obj.dailyGoal === 'number' && Number.isFinite(obj.dailyGoal)) {
+        incomingDailyGoal = Math.max(5, Math.min(100, Math.round(obj.dailyGoal)));
+      }
+      incomingStudyGoalTrack = sanitizeStudyGoalTrack(obj.studyGoalTrack);
+      incomingDailyMinutes = sanitizeDailyMinutes(obj.dailyMinutes);
+      if ('placementProfile' in obj) {
+        const sanitizedPlacement = sanitizePlacementProfile(obj.placementProfile);
+        if (sanitizedPlacement !== undefined) {
+          hasIncomingPlacementProfile = true;
+          incomingPlacementProfile = sanitizedPlacement;
+        }
+      }
+      incomingRoadmapProgress = sanitizeRoadmapProgress(obj.roadmapProgress);
+      if (Array.isArray(obj.customLessons)) {
+        incomingCustomLessons = obj.customLessons
+          .filter(
+            (l): l is DictationLesson =>
+              Boolean(l) &&
+              typeof l.id === 'string' &&
+              typeof l.title === 'string' &&
+              Array.isArray(l.segments)
+          )
+          .map((l) => (l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l));
+      }
+      if (
+        obj.dictationProgress &&
+        typeof obj.dictationProgress === 'object' &&
+        !Array.isArray(obj.dictationProgress)
+      ) {
+        incomingDictationProgress = sanitizeDictationProgress(obj.dictationProgress);
+      }
+      if (Array.isArray(obj.examHistory)) {
+        incomingExamHistory = obj.examHistory
+          .filter(
+            (h): h is ExamAttemptSummary =>
+              Boolean(h) &&
+              typeof h === 'object' &&
+              typeof h.id === 'string' &&
+              typeof h.examId === 'string'
+          )
+          .slice(0, 60);
+      }
+      incomingSwGradingHistory = sanitizeSwGradingHistory(obj.swGradingHistory);
+      if (Array.isArray(obj.examMistakes)) {
+        incomingExamMistakes = obj.examMistakes
+          .filter(
+            (m): m is ExamMistakeRecord =>
+              Boolean(m) &&
+              typeof m === 'object' &&
+              typeof m.examId === 'string' &&
+              typeof m.questionId === 'string'
+          )
+          .slice(0, 120);
+      }
+      if (Array.isArray(obj.savedExamIds)) {
+        incomingSavedExamIds = Array.from(
+          new Set(
+            obj.savedExamIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          )
+        );
+      }
+      if (obj.teacherSettings && typeof obj.teacherSettings === 'object') {
+        incomingTeacherSettings = obj.teacherSettings;
+      }
+      incomingSeenTours = sanitizeSeenTours(obj.seenTours);
+      if (typeof obj.starterChecklistDismissed === 'boolean') {
+        incomingStarterChecklistDismissed = obj.starterChecklistDismissed;
+      }
+      if (typeof obj.settingsUpdatedAt === 'string' && obj.settingsUpdatedAt.trim()) {
+        incomingSettingsUpdatedAt = obj.settingsUpdatedAt;
+      }
+    }
+
+    const normalized = rawWords
+      .map(normalizeImportedWord)
+      .filter((x): x is WordItem => Boolean(x));
+    const invalidCount = rawWords.length - normalized.length;
+
+    if (mode === 'replace') {
+      const seenNorm = new Set<string>();
+      const dedupedWords: WordItem[] = [];
+      for (const w of normalized) {
+        const key = w.word.trim().toLowerCase();
+        if (seenNorm.has(key)) continue;
+        seenNorm.add(key);
+        dedupedWords.push(w);
+      }
+
+      if (incomingCustomLessons !== undefined) {
+        const incomingIds = new Set(incomingCustomLessons.map((l) => l.id));
+        for (const oldLesson of get().customLessons) {
+          if (oldLesson.sourceType === 'audio' && !incomingIds.has(oldLesson.id)) {
+            if (oldLesson.audioUrl?.startsWith('blob:')) {
+              try {
+                URL.revokeObjectURL(oldLesson.audioUrl);
+              } catch {
+                // Ignore
+              }
+            }
+            void deleteLocalAudioBlob(oldLesson.id);
+          }
+        }
+      }
+
+      set((s) => ({
+        words: dedupedWords,
+        folders: incomingFolders ?? s.folders,
+        trash: incomingTrash ?? s.trash,
+        deletedItems: incomingDeleted ?? s.deletedItems,
+        streak: incomingStreak ?? s.streak,
+        quizStats: incomingQuizStats ?? s.quizStats,
+        airCombatStats: incomingAirCombatStats ?? s.airCombatStats,
+        dailyGoal: incomingDailyGoal ?? s.dailyGoal,
+        studyGoalTrack: incomingStudyGoalTrack ?? s.studyGoalTrack,
+        dailyMinutes: incomingDailyMinutes ?? s.dailyMinutes,
+        placementProfile: hasIncomingPlacementProfile
+          ? (incomingPlacementProfile ?? null)
+          : s.placementProfile,
+        roadmapProgress: incomingRoadmapProgress ?? s.roadmapProgress,
+        customLessons: incomingCustomLessons ?? s.customLessons,
+        dictationProgress: incomingDictationProgress ?? s.dictationProgress,
+        examHistory: incomingExamHistory ?? s.examHistory,
+        swGradingHistory: incomingSwGradingHistory ?? s.swGradingHistory,
+        examMistakes: incomingExamMistakes ?? s.examMistakes,
+        savedExamIds: incomingSavedExamIds ?? s.savedExamIds,
+        seenTours: incomingSeenTours ?? s.seenTours,
+        starterChecklistDismissed:
+          incomingStarterChecklistDismissed ?? s.starterChecklistDismissed,
+        settingsUpdatedAt: incomingSettingsUpdatedAt ?? s.settingsUpdatedAt,
+        teacherSettings: incomingTeacherSettings
+          ? {
+              ...DEFAULT_TEACHER_SETTINGS,
+              ...migrateTeacherSettingsVoice(s.teacherSettings),
+              ...migrateTeacherSettingsVoice(incomingTeacherSettings),
+            }
+          : migrateTeacherSettingsVoice(s.teacherSettings),
+      }));
+      return { imported: dedupedWords.length, skipped: rawWords.length - dedupedWords.length };
+    }
+
+    // Conflict-free merge using mergeWordNestBackups so streak, quiz, dictation, folders & audio lessons merge cleanly
+    const currentBackup = get().exportBackup();
+    const existingSet = new Set(currentBackup.words.map((w) => (w.word || '').trim().toLowerCase()));
+
+    const merged = mergeWordNestBackups(currentBackup, {
+      words: normalized,
+      folders: incomingFolders,
+      trash: incomingTrash,
+      deletedItems: incomingDeleted,
+      streak: incomingStreak,
+      quizStats: incomingQuizStats,
+      airCombatStats: incomingAirCombatStats,
+      dailyGoal: incomingDailyGoal,
+      studyGoalTrack: incomingStudyGoalTrack,
+      dailyMinutes: incomingDailyMinutes,
+      ...(hasIncomingPlacementProfile
+        ? { placementProfile: incomingPlacementProfile ?? null }
+        : {}),
+      roadmapProgress: incomingRoadmapProgress,
+      customLessons: incomingCustomLessons,
+      dictationProgress: incomingDictationProgress,
+      examHistory: incomingExamHistory,
+      swGradingHistory: incomingSwGradingHistory,
+      examMistakes: incomingExamMistakes,
+      savedExamIds: incomingSavedExamIds,
+      teacherSettings: incomingTeacherSettings,
+      seenTours: incomingSeenTours,
+      starterChecklistDismissed: incomingStarterChecklistDismissed,
+      settingsUpdatedAt: incomingSettingsUpdatedAt,
+    });
+
+    const mergedWords = merged.words
+      .map(normalizeImportedWord)
+      .filter((x): x is WordItem => Boolean(x));
+    const netImported = mergedWords.filter(
+      (w) => !existingSet.has((w.word || '').trim().toLowerCase())
+    ).length;
+    const skippedCount = Math.max(0, rawWords.length - netImported);
+
+    set((s) => ({
+      words: mergedWords,
+      folders: merged.folders ?? s.folders,
+      trash: merged.trash ?? s.trash,
+      deletedItems: merged.deletedItems ?? s.deletedItems,
+      streak: merged.streak ? sanitizeStreakData(merged.streak, s.streak) : s.streak,
+      quizStats: merged.quizStats ?? s.quizStats,
+      airCombatStats: merged.airCombatStats ?? s.airCombatStats,
+      dailyGoal: merged.dailyGoal ?? incomingDailyGoal ?? s.dailyGoal,
+      studyGoalTrack: merged.studyGoalTrack ?? s.studyGoalTrack,
+      dailyMinutes: merged.dailyMinutes ?? s.dailyMinutes,
+      placementProfile:
+        merged.placementProfile !== undefined ? merged.placementProfile : s.placementProfile,
+      roadmapProgress: merged.roadmapProgress ?? s.roadmapProgress,
+      customLessons: merged.customLessons
+        ? merged.customLessons.map((l) =>
+            l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+          )
+        : s.customLessons,
+      dictationProgress: merged.dictationProgress
+        ? sanitizeDictationProgress(merged.dictationProgress)
+        : s.dictationProgress,
+      examHistory: merged.examHistory ?? s.examHistory,
+      swGradingHistory: merged.swGradingHistory ?? s.swGradingHistory,
+      examMistakes: merged.examMistakes ?? s.examMistakes,
+      savedExamIds: merged.savedExamIds ?? s.savedExamIds,
+      seenTours: merged.seenTours ?? s.seenTours,
+      starterChecklistDismissed:
+        merged.starterChecklistDismissed ?? s.starterChecklistDismissed,
+      settingsUpdatedAt: merged.settingsUpdatedAt ?? s.settingsUpdatedAt,
+      teacherSettings: merged.teacherSettings
+        ? {
+            ...DEFAULT_TEACHER_SETTINGS,
+            ...migrateTeacherSettingsVoice(s.teacherSettings),
+            ...migrateTeacherSettingsVoice(merged.teacherSettings),
+          }
+        : migrateTeacherSettingsVoice(s.teacherSettings),
+    }));
+
+    void invalidCount;
+    return { imported: netImported, skipped: skippedCount };
+  },
+
+  updateCloudSync: (patch) => {
+    syncCloudSyncSecretsFromPatch(patch);
+    set((s) => ({ cloudSync: { ...s.cloudSync, ...patch } }));
+  },
+});

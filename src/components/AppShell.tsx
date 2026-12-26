@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { MotionConfig } from 'framer-motion';
@@ -45,7 +45,7 @@ import {
 import { resolveEffectivePlanTier, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
-import { useWordNestStore } from '@/store/useWordNestStore';
+import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, NavTab } from '@/types/wordnest';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -176,18 +176,6 @@ interface CapturedWordItem {
   ts?: number;
 }
 
-function subscribeHydration(cb: () => void) {
-  return useWordNestStore.persist.onFinishHydration(cb);
-}
-
-function useStoreHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeHydration,
-    () => useWordNestStore.persist.hasHydrated(),
-    () => false
-  );
-}
-
 const VOCAB_TABS: NavTab[] = ['flashcard', 'wordlist', 'quiz', 'spelling', 'game', 'add'];
 const VALID_TABS: NavTab[] = [
   'home',
@@ -209,20 +197,26 @@ export function AppShell() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const theme = useWordNestStore((s) => s.theme);
   const toggleTheme = useWordNestStore((s) => s.toggleTheme);
-  const effectiveStreak = useWordNestStore((s) => getEffectiveStreakCount(s.streak));
-  const srsDueCount = useWordNestStore((s) => {
+  const streak = useWordNestStore((s) => s.streak);
+  const words = useWordNestStore((s) => s.words);
+  const foldersCount = useWordNestStore((s) => s.folders.length);
+  const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+
+  const effectiveStreak = useMemo(() => getEffectiveStreakCount(streak), [streak]);
+  const srsDueCount = useMemo(() => {
     let count = 0;
-    for (const w of s.words) {
+    for (const w of words) {
       if (!w.suspended && isSrsDue(w)) count++;
     }
     return count;
-  });
-  const hasStarterActivity = useWordNestStore(
-    (s) =>
-      s.streak.count > 0 ||
-      s.folders.length > 0 ||
-      Object.keys(s.dictationProgress).length > 0
-  );
+  }, [words]);
+  const hasStarterActivity = useMemo(() => {
+    if (streak.count > 0 || foldersCount > 0) return true;
+    for (const key in dictationProgress) {
+      if (Object.prototype.hasOwnProperty.call(dictationProgress, key)) return true;
+    }
+    return false;
+  }, [streak.count, foldersCount, dictationProgress]);
   const toast = useWordNestStore((s) => s.toast);
   const clearToast = useWordNestStore((s) => s.clearToast);
   const addCustomLesson = useWordNestStore((s) => s.addCustomLesson);
