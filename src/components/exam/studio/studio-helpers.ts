@@ -470,3 +470,80 @@ export function buildQuestionAudioMap(
 
   return clean;
 }
+
+export interface TutorFallbackNotice {
+  reason: string;
+  message: string;
+  tone: 'warning' | 'info';
+}
+
+/**
+ * Formats a clear learner-facing banner whenever Cô My falls back to Offline Coach
+ * or encounters a BYOK/AI connectivity issue (T5-07), so fallback is never silent.
+ */
+export function formatTutorFallbackNotice(
+  provider?: string,
+  fallbackReason?: string
+): TutorFallbackNotice | null {
+  const cleanProvider = String(provider || '').trim().toLowerCase();
+  const cleanReason = String(fallbackReason || '').trim();
+
+  if (cleanProvider.startsWith('byok-auth-error') || cleanReason.startsWith('byok-auth-')) {
+    return {
+      reason: cleanReason || 'byok-auth-error',
+      message:
+        'Khóa Gemini API cá nhân không hợp lệ hoặc đã bị thu hồi — hãy kiểm tra trong Hồ sơ & Cài đặt (hoặc xóa khóa để dùng AI chung).',
+      tone: 'warning',
+    };
+  }
+
+  const isOfflineFallback = cleanProvider === 'offline-coach' || Boolean(cleanReason);
+  if (!isOfflineFallback) return null;
+
+  if (cleanReason === 'no-provider-configured') {
+    return {
+      reason: cleanReason,
+      message:
+        'Cô My đang chạy ở chế độ Trợ giảng Offline (chưa kết nối Gemini AI). Bạn vẫn nhận được gợi ý dẫn chứng & bẫy chuẩn.',
+      tone: 'info',
+    };
+  }
+  if (cleanReason.includes('429')) {
+    return {
+      reason: cleanReason,
+      message:
+        'Hệ thống AI đang quá tải tạm thời — Cô My đã chuyển sang Trợ giảng Offline để bạn không bị gián đoạn. Thử hỏi lại sau vài giây nhé.',
+      tone: 'warning',
+    };
+  }
+  if (cleanReason.startsWith('gemini-auth-')) {
+    return {
+      reason: cleanReason,
+      message:
+        'Kết nối AI đám mây đang tạm bảo trì — Cô My đang hỗ trợ bạn bằng chế độ Trợ giảng Offline.',
+      tone: 'warning',
+    };
+  }
+  if (
+    cleanReason.includes('timeout') ||
+    cleanReason.includes('network') ||
+    cleanReason.includes('error') ||
+    cleanReason.includes('failed') ||
+    cleanReason.includes('http-5')
+  ) {
+    return {
+      reason: cleanReason || 'offline-coach',
+      message:
+        'Kết nối tới máy chủ AI tạm gián đoạn — Cô My đang tạm hỗ trợ bằng Trợ giảng Offline.',
+      tone: 'warning',
+    };
+  }
+
+  return {
+    reason: cleanReason || 'offline-coach',
+    message:
+      'Cô My đang tạm chuyển sang chế độ Trợ giảng Offline do kết nối AI chưa sẵn sàng.',
+    tone: 'info',
+  };
+}
+

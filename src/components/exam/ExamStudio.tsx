@@ -496,7 +496,13 @@ export function ExamStudio({
   );
 
   // Tutor 1-on-1 NDJSON streaming & offline instant coach hook
-  const { requestTeacherTurn, abortTutorTurn } = useExamTutorTurn({
+  const {
+    requestTeacherTurn,
+    abortTutorTurn,
+    retryLastTutorTurn,
+    fallbackNotice,
+    dismissFallbackNotice,
+  } = useExamTutorTurn({
     exam,
     geminiApiKey,
     teacherSettings,
@@ -704,15 +710,27 @@ export function ExamStudio({
   const handleGapDraftChange = useCallback(
     (idx: number, q: ExamQuestion, val: string) => {
       if (mode === 'review') return;
+      if (idx !== qIndexRef.current) {
+        abortTutorTurn();
+        stopTutorVoice();
+        setThinking(false);
+        setAvatarEmotion('idle');
+      }
       setQIndex(idx);
       setAnswers((prev) => ({ ...prev, [q.id]: val }));
     },
-    [mode]
+    [mode, abortTutorTurn, stopTutorVoice]
   );
 
   const handleSelectAnswer = useCallback(
     (idx: number, q: ExamQuestion, val: string) => {
       if (mode === 'review') return;
+      if (idx !== qIndexRef.current) {
+        abortTutorTurn();
+        stopTutorVoice();
+        setThinking(false);
+        setAvatarEmotion('idle');
+      }
       setQIndex(idx);
       setAnswers((prev) => ({ ...prev, [q.id]: val }));
       const changes = (answerChangeCountRef.current[q.id] || 0) + 1;
@@ -751,6 +769,8 @@ export function ExamStudio({
       exam.id,
       exam.isCustomPdf,
       teacherSettings.companionLevel,
+      abortTutorTurn,
+      stopTutorVoice,
       pushStudentAction,
       requestTeacherTurn,
     ]
@@ -816,6 +836,11 @@ export function ExamStudio({
     (idx: number) => {
       const q = exam.questions[idx];
       if (!q) return;
+      // T5-07: Immediately cancel in-flight NDJSON tutor stream & stop previous question voice on question switch
+      abortTutorTurn();
+      stopTutorVoice();
+      setThinking(false);
+      setAvatarEmotion('idle');
       setQIndex(idx);
       setTheoryCard(null);
       setAnnotations([]);
@@ -832,7 +857,7 @@ export function ExamStudio({
       // QuickExplanationCard already displays 0đ static explanations immediately, and Cô My is
       // invoked only when the learner explicitly asks.
     },
-    [exam.questions, paperMode, mode, setAnnotations]
+    [exam.questions, paperMode, mode, abortTutorTurn, stopTutorVoice, setAnnotations]
   );
 
   // Decoupled from composer input state (T9-04): receives text directly from TutorChatInputBar
@@ -1304,6 +1329,7 @@ export function ExamStudio({
           voicePlayingMsgId={voicePlayingMsgId}
           voiceLoadingMsgId={voiceLoadingMsgId}
           activeReplyChips={activeReplyChips}
+          fallbackNotice={fallbackNotice}
           geminiApiKey={geminiApiKey}
           chatEndRef={chatEndRef}
           onToggleVoiceEnabled={handleToggleVoiceEnabled}
@@ -1312,6 +1338,8 @@ export function ExamStudio({
           onAskDeepCoMy={handleAskDeepCoMy}
           onPlayVoiceMessage={handlePlayVoiceMessage}
           onStopVoice={stopTutorVoice}
+          onRetryInterrupted={retryLastTutorTurn}
+          onDismissFallbackNotice={dismissFallbackNotice}
           onDismissTheoryCard={handleDismissTheoryCard}
           onSendMessage={handleSendStudentChat}
           onStopThinking={handleStopThinking}

@@ -274,6 +274,9 @@ export interface TutorChatMessage {
   spokenText?: string;
   replyChips?: string[];
   provider?: string;
+  fallbackReason?: string;
+  interrupted?: boolean;
+  interruptedMessage?: string;
   latencyMs?: number;
   proactive?: boolean;
   createdAt: string;

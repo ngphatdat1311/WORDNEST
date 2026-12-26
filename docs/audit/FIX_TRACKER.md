@@ -9,14 +9,14 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (17 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (18 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
-| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `2 / 5` |
+| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `3 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
 
@@ -192,7 +192,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + test HTTP Range `206` / `416` / `HEAD` trên `/api/exam-pack-asset`.
 
 ### Đợt Fix 18/30 — Ổn Định NDJSON Stream Cô My, Speaking/Writing 1-1 (Auto-Save, Mic Leak, Multipart Guard & Voice Thật)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `371/371` tests PASS — NDJSON `interrupted` + UTF-8 flush + question-switch abort, S/W auto-save theo `promptId`, mic cleanup + cap thời lượng + chunked multipart `413` OOM guard, giọng Cô My `/api/tutor-tts` thật & `TeacherControlPanel` `AbortController` + revoke Blob URL)*
 - **Mã lỗi đóng:** `T5-07`, `T5-09`, `T5-10`, `T5-11`, `T5-14`, `T9-07` (phần `TeacherControlPanel`)
 - **File dự kiến sửa:** `src/app/api/exam-tutor/route.ts`, `src/app/api/tutor-companion/route.ts`, `src/app/api/tutor-stt/route.ts`, `src/components/exam/ExamStudio.tsx`, `src/components/exam/SpeakingWritingStudio.tsx`, `src/components/exam/TeacherControlPanel.tsx`
 - **Nội dung chính:**

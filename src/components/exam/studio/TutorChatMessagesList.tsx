@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Loader2, Square, Volume2 } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Square, Volume2 } from 'lucide-react';
 import type { TutorChatMessage } from '@/types/exam';
 
 function renderInlineChatFormatting(line: string): React.ReactNode {
@@ -236,16 +236,20 @@ interface TutorChatMessagesListProps {
   messages: TutorChatMessage[];
   voicePlayingMsgId: string | null;
   voiceLoadingMsgId: string | null;
+  thinking?: boolean;
   onPlayVoice: (msgId: string, script: string) => void;
   onStopVoice: () => void;
+  onRetryInterrupted?: () => void;
 }
 
 export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
   messages,
   voicePlayingMsgId,
   voiceLoadingMsgId,
+  thinking,
   onPlayVoice,
   onStopVoice,
+  onRetryInterrupted,
 }: TutorChatMessagesListProps) {
   return (
     <>
@@ -274,6 +278,42 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
               }
             >
               <div className="break-words">{renderRichChatText(msg.text)}</div>
+              {msg.role === 'teacher' && msg.interrupted ? (
+                <div
+                  data-testid="tutor-stream-interrupted-banner"
+                  className="mt-2.5 rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+                  style={{
+                    backgroundColor: 'var(--amber-soft)',
+                    borderColor: 'var(--gold)',
+                    color: 'var(--amber-text)',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {msg.interruptedMessage ||
+                        'Kết nối tới Cô My bị gián đoạn giữa chừng.'}
+                    </span>
+                  </span>
+                  {onRetryInterrupted ? (
+                    <button
+                      type="button"
+                      data-testid="tutor-stream-retry-btn"
+                      disabled={thinking}
+                      onClick={onRetryInterrupted}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--gold)',
+                        color: 'var(--amber-text)',
+                      }}
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Thử lại
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {msg.role === 'teacher' &&
               (msg.spokenText ||
                 voicePlayingMsgId === msg.id ||

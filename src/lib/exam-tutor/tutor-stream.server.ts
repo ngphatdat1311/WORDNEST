@@ -124,6 +124,7 @@ export function createGeminiTutorStreamResponse(params: {
       };
 
       let succeeded = false;
+      let hasStreamedAnyChunk = false;
       let localFallbackReason = 'gemini-stream-failed';
       let byokAuthStatus: number | null = null;
       let currentKey = initialKey;
@@ -250,9 +251,11 @@ export function createGeminiTutorStreamResponse(params: {
                 const ev = parser.push(piece);
                 for (const d of ev.deltas) {
                   emittedAnyDelta = true;
+                  hasStreamedAnyChunk = true;
                   sendEvent({ type: 'delta', text: d });
                 }
                 for (const c of ev.clauses) {
+                  hasStreamedAnyChunk = true;
                   sendEvent({ type: 'clause', text: c });
                 }
               } catch {
@@ -326,15 +329,28 @@ export function createGeminiTutorStreamResponse(params: {
             }
             break;
           } catch {
-            localFallbackReason = 'gemini-stream-error';
-            if (emittedAnyDelta) break streamModelLoop;
+            localFallbackReason = hasStreamedAnyChunk
+              ? 'gemini-stream-interrupted'
+              : 'gemini-stream-error';
+            if (hasStreamedAnyChunk) break streamModelLoop;
             break;
           }
         }
       }
 
-      if (!succeeded && !requestSignal.aborted) {
-        if (byokAuthStatus) {
+      if (!succeeded && !requestSignal.aborted && !streamAbort.signal.aborted) {
+        if (hasStreamedAnyChunk) {
+          // T5-07: Never stitch Offline Coach text onto an already-started Gemini stream.
+          // Emit a structured interruption event so the client preserves partial text & offers Retry.
+          sendEvent({
+            type: 'error',
+            interrupted: true,
+            message:
+              'Kết nối tới Cô My bị gián đoạn giữa chừng. Nội dung phía trên có thể chưa đủ ý — bạn bấm "Thử lại" nhé.',
+            reason: localFallbackReason,
+            latencyMs: Math.max(1, Date.now() - startedAt),
+          });
+        } else if (byokAuthStatus) {
           const byokMsg = formatByokAuthErrorMessage(byokAuthStatus);
           sendEvent({ type: 'delta', text: byokMsg });
           sendEvent({

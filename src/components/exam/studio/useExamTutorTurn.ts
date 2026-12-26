@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { buildOfflineTeachingActions } from '@/lib/exam-catalog';
 import { extractQuestionWindowFromLatex } from '@/lib/latex-exam';
@@ -16,7 +16,12 @@ import type {
   TutorChatMessage,
 } from '@/types/exam';
 import type { PdfExamViewerHandle, PdfExtractedInfo } from '../PdfExamViewer';
-import { DEFAULT_STARTER_CHIPS, formatClock } from './studio-helpers';
+import {
+  DEFAULT_STARTER_CHIPS,
+  formatClock,
+  formatTutorFallbackNotice,
+  type TutorFallbackNotice,
+} from './studio-helpers';
 import type { ListeningPlaybackState, PreloadedTranscriptSegment } from './useExamPaperResources';
 
 export interface RequestTeacherTurnParams {
@@ -88,7 +93,9 @@ export function useExamTutorTurn({
   showToast,
 }: UseExamTutorTurnParams) {
   const tutorAbortRef = useRef<AbortController | null>(null);
+  const lastTurnParamsRef = useRef<RequestTeacherTurnParams | null>(null);
   const mountedRef = useRef(true);
+  const [fallbackNotice, setFallbackNotice] = useState<TutorFallbackNotice | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -98,6 +105,10 @@ export function useExamTutorTurn({
     };
   }, []);
 
+  const dismissFallbackNotice = useCallback(() => {
+    setFallbackNotice(null);
+  }, []);
+
   const abortTutorTurn = useCallback(() => {
     tutorAbortRef.current?.abort();
     tutorAbortRef.current = null;
@@ -105,6 +116,7 @@ export function useExamTutorTurn({
 
   const requestTeacherTurn = useCallback(
     async (params: RequestTeacherTurnParams) => {
+      lastTurnParamsRef.current = params;
       const useInstant =
         teacherSettings.backendMode === 'offline' ||
         (!exam.isCustomPdf &&
@@ -112,6 +124,14 @@ export function useExamTutorTurn({
           (params.trigger === 'proactive_enter' || params.trigger === 'proactive_stuck'));
 
       if (useInstant) {
+        if (teacherSettings.backendMode === 'offline') {
+          setFallbackNotice({
+            reason: 'manual-offline-mode',
+            message:
+              'Bạn đang bật chế độ Trợ giảng Offline trong Cài đặt Cô My — mở Cài đặt để chuyển về Tự động (Gemini AI) bất cứ lúc nào.',
+            tone: 'info',
+          });
+        }
         const instant = buildOfflineTeachingActions({
           question: params.question,
           pedagogy: teacherSettings.pedagogy,
@@ -155,6 +175,9 @@ export function useExamTutorTurn({
 
       setThinking(true);
       setAvatarEmotion('thinking');
+
+      let activeStreamMsgId: string | null = null;
+      let activeStreamedText = '';
 
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -326,18 +349,23 @@ export function useExamTutorTurn({
           let streamMsgId: string | null = null;
           let streamedText = '';
           let streamedVoiceClauses = 0;
+          let streamInterrupted = false;
+          let interruptedMessage = '';
+          let interruptedReason: string | undefined;
           let finalData: {
             actions?: TeachingAction[];
             summaryText?: string;
             voiceScript?: string;
             replyChips?: string[];
             provider?: string;
+            fallbackReason?: string;
             latencyMs?: number;
           } | null = null;
 
           const ensureStreamMsgId = () => {
             if (!streamMsgId) {
               streamMsgId = `t_${Date.now()}`;
+              activeStreamMsgId = streamMsgId;
               const createdId = streamMsgId;
               appendTeacherMessage({
                 id: createdId,
@@ -410,6 +438,7 @@ export function useExamTutorTurn({
                 flushRestGeminiVoiceIfReady();
               }
               streamedText += ev.text;
+              activeStreamedText = streamedText;
               setThinking(false);
               setAvatarEmotion('explaining');
               if (params.recordInChat) {
@@ -418,6 +447,52 @@ export function useExamTutorTurn({
                 setChatMessages((prev) =>
                   prev.map((m) => (m.id === targetId ? { ...m, text: snapshot } : m))
                 );
+              }
+            } else if (ev.type === 'error') {
+              streamInterrupted = ev.interrupted !== false;
+              interruptedMessage =
+                typeof ev.message === 'string' && ev.message.trim()
+                  ? ev.message.trim()
+                  : 'Kết nối tới Cô My bị gián đoạn giữa chừng. Bạn bấm "Thử lại" nhé.';
+              interruptedReason =
+                typeof ev.reason === 'string' && ev.reason.trim()
+                  ? ev.reason.trim()
+                  : 'gemini-stream-interrupted';
+              setThinking(false);
+              setAvatarEmotion('idle');
+              if (params.recordInChat) {
+                if (streamMsgId) {
+                  const targetId = streamMsgId;
+                  const preservedText = stripSpeechMarkup(streamedText) || '';
+                  setChatMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === targetId
+                        ? {
+                            ...m,
+                            text: preservedText || m.text,
+                            interrupted: true,
+                            interruptedMessage,
+                            fallbackReason: interruptedReason,
+                          }
+                        : m
+                    )
+                  );
+                } else {
+                  const errMsgId = `t_${Date.now()}`;
+                  streamMsgId = errMsgId;
+                  activeStreamMsgId = errMsgId;
+                  appendTeacherMessage({
+                    id: errMsgId,
+                    role: 'teacher',
+                    text: interruptedMessage,
+                    questionId: params.question.id,
+                    interrupted: true,
+                    interruptedMessage,
+                    fallbackReason: interruptedReason,
+                    replyChips: DEFAULT_STARTER_CHIPS,
+                    createdAt: new Date().toISOString(),
+                  });
+                }
               }
             } else if (ev.type === 'done') {
               if (isTwoChunkGeminiVoice) {
@@ -429,6 +504,8 @@ export function useExamTutorTurn({
                 voiceScript: typeof ev.voiceScript === 'string' ? ev.voiceScript : '',
                 replyChips: Array.isArray(ev.replyChips) ? (ev.replyChips as string[]) : [],
                 provider: typeof ev.provider === 'string' ? ev.provider : undefined,
+                fallbackReason:
+                  typeof ev.fallbackReason === 'string' ? ev.fallbackReason : undefined,
                 latencyMs: typeof ev.latencyMs === 'number' ? ev.latencyMs : undefined,
               };
             }
@@ -442,9 +519,24 @@ export function useExamTutorTurn({
             ndBuf = lines.pop() || '';
             for (const line of lines) processNdLine(line);
           }
-          if (ndBuf.trim()) processNdLine(ndBuf);
+          // T5-07: Flush remaining multi-byte UTF-8 decoder buffer and trailing NDJSON line
+          ndBuf += decoder.decode();
+          if (ndBuf.trim()) {
+            for (const tailLine of ndBuf.split(/\r?\n/)) {
+              processNdLine(tailLine);
+            }
+          }
 
           if (!mountedRef.current || controller.signal.aborted) return;
+
+          if (streamInterrupted) {
+            showToast(
+              interruptedMessage || 'Kết nối tới Cô My bị gián đoạn giữa chừng.',
+              'error'
+            );
+            setAvatarEmotion('idle');
+            return;
+          }
 
           const donePayload = finalData as {
             actions?: TeachingAction[];
@@ -452,8 +544,20 @@ export function useExamTutorTurn({
             voiceScript?: string;
             replyChips?: string[];
             provider?: string;
+            fallbackReason?: string;
             latencyMs?: number;
           } | null;
+
+          const notice = formatTutorFallbackNotice(
+            donePayload?.provider,
+            donePayload?.fallbackReason
+          );
+          if (notice) {
+            setFallbackNotice(notice);
+          } else if (donePayload?.provider) {
+            setFallbackNotice(null);
+          }
+
           const finalActions = donePayload?.actions || [];
           if (finalActions.length > 0) {
             applyTeachingActions(finalActions, {
@@ -497,6 +601,7 @@ export function useExamTutorTurn({
                         spokenText: voiceScript || undefined,
                         replyChips: finalChips,
                         provider: donePayload?.provider,
+                        fallbackReason: donePayload?.fallbackReason,
                         latencyMs: donePayload?.latencyMs,
                       }
                     : m
@@ -510,6 +615,7 @@ export function useExamTutorTurn({
                 spokenText: voiceScript || undefined,
                 replyChips: finalChips,
                 provider: donePayload?.provider,
+                fallbackReason: donePayload?.fallbackReason,
                 latencyMs: donePayload?.latencyMs,
                 proactive: params.trigger.startsWith('proactive'),
                 createdAt: new Date().toISOString(),
@@ -532,6 +638,7 @@ export function useExamTutorTurn({
           summaryText?: string;
           replyChips?: string[];
           provider?: string;
+          fallbackReason?: string;
           latencyMs?: number;
           error?: string;
         } | null;
@@ -541,6 +648,13 @@ export function useExamTutorTurn({
           showToast(data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.', 'error');
           setAvatarEmotion('idle');
           return;
+        }
+
+        const jsonNotice = formatTutorFallbackNotice(data.provider, data.fallbackReason);
+        if (jsonNotice) {
+          setFallbackNotice(jsonNotice);
+        } else if (data.provider) {
+          setFallbackNotice(null);
         }
 
         if (data.actions.length === 0) {
@@ -569,6 +683,7 @@ export function useExamTutorTurn({
                 ? data.replyChips
                 : DEFAULT_STARTER_CHIPS,
             provider: data.provider,
+            fallbackReason: data.fallbackReason,
             latencyMs: data.latencyMs,
             proactive: params.trigger.startsWith('proactive'),
             createdAt: new Date().toISOString(),
@@ -577,6 +692,25 @@ export function useExamTutorTurn({
       } catch (err) {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
           return;
+        }
+        if (mountedRef.current && activeStreamMsgId && activeStreamedText) {
+          const targetId = activeStreamMsgId;
+          const preserved = stripSpeechMarkup(activeStreamedText);
+          setChatMessages((prev) =>
+            prev.map((m) =>
+              m.id === targetId
+                ? {
+                    ...m,
+                    text: preserved || m.text,
+                    interrupted: true,
+                    interruptedMessage:
+                      'Kết nối tới Cô My bị ngắt giữa chừng. Bạn bấm "Thử lại" nhé.',
+                    fallbackReason: 'client-stream-interrupted',
+                  }
+                : m
+            )
+          );
+          showToast('Kết nối tới Cô My bị ngắt giữa chừng. Bạn bấm "Thử lại" nhé.', 'error');
         }
         setAvatarEmotion('idle');
       } finally {
@@ -628,8 +762,17 @@ export function useExamTutorTurn({
     ]
   );
 
+  const retryLastTutorTurn = useCallback(() => {
+    const last = lastTurnParamsRef.current;
+    if (!last) return;
+    void requestTeacherTurn(last);
+  }, [requestTeacherTurn]);
+
   return {
     requestTeacherTurn,
     abortTutorTurn,
+    retryLastTutorTurn,
+    fallbackNotice,
+    dismissFallbackNotice,
   };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Flag, GraduationCap, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { Flag, GraduationCap, Info, Loader2, Volume2, VolumeX, X } from 'lucide-react';
 import type { EffectivePlanTier } from '@/lib/plan-entitlements';
 import type {
   ActiveTheoryCard,
@@ -12,7 +12,7 @@ import type {
 } from '@/types/exam';
 import { EducatorPortraitCard } from './EducatorPortraitCard';
 import { QuickExplanationCard, TutorTheoryCard } from './QuickExplanationCard';
-import { formatQuestionNavLabel } from './studio-helpers';
+import { formatQuestionNavLabel, type TutorFallbackNotice } from './studio-helpers';
 import { TutorChatInputBar } from './TutorChatInputBar';
 import { TutorChatMessagesList } from './TutorChatMessagesList';
 
@@ -39,6 +39,7 @@ interface TutorDrawerPanelProps {
   voicePlayingMsgId: string | null;
   voiceLoadingMsgId: string | null;
   activeReplyChips: string[];
+  fallbackNotice?: TutorFallbackNotice | null;
   geminiApiKey?: string;
   chatEndRef: React.RefObject<HTMLDivElement | null>;
   onToggleVoiceEnabled: () => void;
@@ -47,6 +48,8 @@ interface TutorDrawerPanelProps {
   onAskDeepCoMy: (question: ExamQuestion, userChoice: string) => void;
   onPlayVoiceMessage: (msgId: string, script: string) => void;
   onStopVoice: () => void;
+  onRetryInterrupted?: () => void;
+  onDismissFallbackNotice?: () => void;
   onDismissTheoryCard: () => void;
   onSendMessage: (text: string) => void;
   onStopThinking: () => void;
@@ -78,6 +81,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   voicePlayingMsgId,
   voiceLoadingMsgId,
   activeReplyChips,
+  fallbackNotice,
   geminiApiKey,
   chatEndRef,
   onToggleVoiceEnabled,
@@ -86,6 +90,8 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onAskDeepCoMy,
   onPlayVoiceMessage,
   onStopVoice,
+  onRetryInterrupted,
+  onDismissFallbackNotice,
   onDismissTheoryCard,
   onSendMessage,
   onStopThinking,
@@ -232,6 +238,40 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
         ) : (
           <>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5">
+              {fallbackNotice && (
+                <div
+                  data-testid="tutor-fallback-banner"
+                  className="rounded-xl border px-3 py-2 flex items-start justify-between gap-2 text-[11.5px] leading-snug"
+                  style={{
+                    backgroundColor:
+                      fallbackNotice.tone === 'warning'
+                        ? 'var(--amber-soft)'
+                        : 'var(--accent-soft)',
+                    borderColor:
+                      fallbackNotice.tone === 'warning' ? 'var(--gold)' : 'var(--accent)',
+                    color:
+                      fallbackNotice.tone === 'warning'
+                        ? 'var(--amber-text)'
+                        : 'var(--accent-text)',
+                  }}
+                >
+                  <div className="flex items-start gap-1.5 min-w-0">
+                    <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span>{fallbackNotice.message}</span>
+                  </div>
+                  {onDismissFallbackNotice ? (
+                    <button
+                      type="button"
+                      onClick={onDismissFallbackNotice}
+                      aria-label="Đóng thông báo chế độ trợ giảng"
+                      className="p-0.5 rounded hover:opacity-75 cursor-pointer shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              )}
+
               {/* Tier 1 — Instant Static Vietnamese Explanation (0đ API) */}
               <QuickExplanationCard
                 examId={examId}
@@ -250,8 +290,10 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 messages={chatMessages}
                 voicePlayingMsgId={voicePlayingMsgId}
                 voiceLoadingMsgId={voiceLoadingMsgId}
+                thinking={thinking}
                 onPlayVoice={onPlayVoiceMessage}
                 onStopVoice={onStopVoice}
+                onRetryInterrupted={onRetryInterrupted}
               />
 
               {/* Theory Formula Card right inside Chat */}

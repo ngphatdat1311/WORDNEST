@@ -26,6 +26,10 @@ import {
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  MAX_TUTOR_COMPANION_MULTIPART_BYTES,
+  parseMultipartFormDataWithByteLimit,
+} from '@/lib/multipart-limit.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 25;
@@ -411,8 +415,23 @@ export async function POST(request: NextRequest) {
   let audioInline: { mimeType: string; data: string } | null = null;
 
   if (ct.includes('multipart/form-data')) {
+    const parsedForm = await parseMultipartFormDataWithByteLimit(
+      request,
+      MAX_TUTOR_COMPANION_MULTIPART_BYTES
+    );
+    if (!parsedForm.ok) {
+      return NextResponse.json(
+        {
+          error:
+            parsedForm.status === 413
+              ? 'Dữ liệu ghi âm quá lớn (vượt quá giới hạn cho phép).'
+              : 'Không đọc được dữ liệu tải lên.',
+        },
+        { status: parsedForm.status }
+      );
+    }
     try {
-      const form = await request.formData();
+      const form = parsedForm.formData;
       const rawMode = String(form.get('mode') || '').trim() as CompanionMode;
       mode = rawMode;
       const metaRaw = String(form.get('meta') || '{}');

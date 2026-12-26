@@ -19,6 +19,10 @@ import {
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
+import {
+  MAX_TUTOR_STT_MULTIPART_BYTES,
+  parseMultipartFormDataWithByteLimit,
+} from '@/lib/multipart-limit.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 20;
@@ -55,18 +59,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Guard against unbounded multipart DoS before parsing formData() (S3)
-  const declaredLen = Number(request.headers.get('content-length') || '0');
-  if (Number.isFinite(declaredLen) && declaredLen > MAX_AUDIO_BYTES + 256 * 1024) {
-    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
+  // Guard against unbounded chunked multipart DoS before parsing formData() (T5-10)
+  const parsedForm = await parseMultipartFormDataWithByteLimit(
+    request,
+    MAX_TUTOR_STT_MULTIPART_BYTES
+  );
+  if (!parsedForm.ok) {
+    return NextResponse.json(
+      {
+        error:
+          parsedForm.status === 413
+            ? 'Đoạn ghi âm quá dài (tối đa 6MB).'
+            : 'Dữ liệu âm thanh không hợp lệ.',
+      },
+      { status: parsedForm.status }
+    );
   }
-
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return NextResponse.json({ error: 'Dữ liệu âm thanh không hợp lệ.' }, { status: 400 });
-  }
+  const form = parsedForm.formData;
 
   const file = form.get('audio');
   if (!(file instanceof File) || file.size === 0) {

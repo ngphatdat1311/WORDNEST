@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Square } from 'lucide-react';
 import type { AvatarEmotion, ExamMode } from '@/types/exam';
 
+export const MAX_CHAT_MIC_RECORD_SEC = 60;
+const CHAT_MIC_WARN_REMAINING_SEC = 10;
+
 interface TutorChatInputBarProps {
   mode: ExamMode;
   questionNumber: number;
@@ -38,38 +41,97 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
 }: TutorChatInputBarProps) {
   const [chatInput, setChatInput] = useState('');
   const [listeningMic, setListeningMic] = useState(false);
+  const [micRecordSec, setMicRecordSec] = useState(0);
 
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const sttAbortRef = useRef<AbortController | null>(null);
   const speechRecRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const micTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isStartingMicRef = useRef(false);
+  const micSessionTokenRef = useRef(0);
+  const discardNextMicRef = useRef(false);
   const mountedRef = useRef(true);
+
+  const clearMicTimer = useCallback(() => {
+    if (micTimerRef.current) {
+      clearInterval(micTimerRef.current);
+      micTimerRef.current = null;
+    }
+  }, []);
+
+  const stopAllMicTracks = useCallback(
+    (extraStream?: MediaStream | null) => {
+      clearMicTimer();
+      const streams = new Set<MediaStream>();
+      if (extraStream) streams.add(extraStream);
+      if (mediaStreamRef.current) streams.add(mediaStreamRef.current);
+      streams.forEach((stream) => {
+        try {
+          stream.getTracks().forEach((track) => {
+            try {
+              track.stop();
+            } catch {
+              // Ignore track stop errors
+            }
+          });
+        } catch {
+          // Ignore stream errors
+        }
+      });
+      mediaStreamRef.current = null;
+    },
+    [clearMicTimer]
+  );
+
+  const abortActiveMicSession = useCallback(() => {
+    micSessionTokenRef.current += 1;
+    isStartingMicRef.current = false;
+    discardNextMicRef.current = true;
+    clearMicTimer();
+    try {
+      speechRecRef.current?.abort?.();
+      speechRecRef.current?.stop();
+    } catch {
+      // Ignore
+    }
+    speechRecRef.current = null;
+    try {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      // Ignore
+    }
+    mediaRecorderRef.current = null;
+    stopAllMicTracks();
+    if (mountedRef.current) {
+      setListeningMic(false);
+      setMicRecordSec(0);
+    }
+  }, [clearMicTimer, stopAllMicTracks]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       sttAbortRef.current?.abort();
-      try {
-        speechRecRef.current?.abort?.();
-        speechRecRef.current?.stop();
-      } catch {
-        // Ignore
-      }
-      speechRecRef.current = null;
-      try {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-          mediaRecorderRef.current.stop();
-        }
-      } catch {
-        // Ignore
-      }
-      mediaRecorderRef.current = null;
-      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
-      mediaStreamRef.current = null;
+      abortActiveMicSession();
     };
-  }, []);
+  }, [abortActiveMicSession]);
+
+  // Cancel stale chat mic recording if learner switches to a different question
+  const prevQuestionNumRef = useRef(questionNumber);
+  useEffect(() => {
+    if (prevQuestionNumRef.current !== questionNumber) {
+      prevQuestionNumRef.current = questionNumber;
+      if (listeningMic || isStartingMicRef.current) {
+        abortActiveMicSession();
+        onEmotionChange('idle');
+      }
+    }
+  }, [questionNumber, listeningMic, abortActiveMicSession, onEmotionChange]);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -87,6 +149,8 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
 
     // Toggle OFF cleanly if already listening (either Web Speech OR MediaRecorder STT)
     if (listeningMic) {
+      clearMicTimer();
+      discardNextMicRef.current = false;
       if (speechRecRef.current) {
         try {
           speechRecRef.current.stop();
@@ -95,6 +159,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         }
         speechRecRef.current = null;
         setListeningMic(false);
+        setMicRecordSec(0);
         onEmotionChange('idle');
         return;
       }
@@ -102,13 +167,21 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         try {
           mediaRecorderRef.current.stop();
         } catch {
+          mediaRecorderRef.current = null;
+          stopAllMicTracks();
           setListeningMic(false);
+          setMicRecordSec(0);
+          onEmotionChange('idle');
         }
         return;
       }
+      stopAllMicTracks();
       setListeningMic(false);
+      setMicRecordSec(0);
       return;
     }
+
+    if (isStartingMicRef.current) return;
 
     const isElectronDesktop =
       typeof window !== 'undefined' && Boolean(window.wordnestDesktop?.isDesktop);
@@ -129,13 +202,17 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         onShowToast('Thiết bị hiện tại chưa hỗ trợ Micro — bạn gõ chat với Cô My nhé!', 'default');
         return;
       }
+      isStartingMicRef.current = true;
+      const sessionToken = ++micSessionTokenRef.current;
+      discardNextMicRef.current = false;
+      let acquiredStream: MediaStream | null = null;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (!mountedRef.current) {
-          stream.getTracks().forEach((t) => t.stop());
+        acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!mountedRef.current || micSessionTokenRef.current !== sessionToken) {
+          stopAllMicTracks(acquiredStream);
           return;
         }
-        mediaStreamRef.current = stream;
+        mediaStreamRef.current = acquiredStream;
         const chunks: BlobPart[] = [];
         const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
           ? 'audio/webm;codecs=opus'
@@ -143,20 +220,33 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             ? 'audio/webm'
             : '';
         const recorder = preferredMime
-          ? new MediaRecorder(stream, { mimeType: preferredMime })
-          : new MediaRecorder(stream);
+          ? new MediaRecorder(acquiredStream, { mimeType: preferredMime })
+          : new MediaRecorder(acquiredStream);
         mediaRecorderRef.current = recorder;
 
         recorder.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) chunks.push(ev.data);
         };
 
-        recorder.onstop = async () => {
-          stream.getTracks().forEach((t) => t.stop());
-          mediaStreamRef.current = null;
-          mediaRecorderRef.current = null;
+        recorder.onerror = () => {
+          stopAllMicTracks(acquiredStream);
+          if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
           if (!mountedRef.current) return;
           setListeningMic(false);
+          setMicRecordSec(0);
+          onEmotionChange('idle');
+          onShowToast('Lỗi thu âm Micro — đã tự động tắt Micro an toàn.', 'error');
+        };
+
+        recorder.onstop = async () => {
+          stopAllMicTracks(acquiredStream);
+          if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+          if (!mountedRef.current || discardNextMicRef.current) {
+            discardNextMicRef.current = false;
+            return;
+          }
+          setListeningMic(false);
+          setMicRecordSec(0);
           const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
           if (blob.size < 400) {
             onEmotionChange('idle');
@@ -217,17 +307,55 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           }
         };
 
+        setMicRecordSec(0);
         setListeningMic(true);
         onEmotionChange('listening');
         onShowToast(
-          'Đang thu âm câu hỏi song ngữ Việt–Anh — bấm lại nút Micro để gửi cho Cô My!',
+          `Đang thu âm câu hỏi song ngữ Việt–Anh (tối đa ${MAX_CHAT_MIC_RECORD_SEC}s) — bấm lại nút Micro để gửi cho Cô My!`,
           'default'
         );
+        clearMicTimer();
+        micTimerRef.current = setInterval(() => {
+          setMicRecordSec((prev) => {
+            const next = prev + 1;
+            if (next === MAX_CHAT_MIC_RECORD_SEC - CHAT_MIC_WARN_REMAINING_SEC) {
+              onShowToast(
+                `Còn ${CHAT_MIC_WARN_REMAINING_SEC} giây trước khi tự dừng Micro (tối đa ${MAX_CHAT_MIC_RECORD_SEC}s).`,
+                'default'
+              );
+            }
+            if (next >= MAX_CHAT_MIC_RECORD_SEC) {
+              clearMicTimer();
+              try {
+                if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+                  mediaRecorderRef.current.stop();
+                } else {
+                  stopAllMicTracks(acquiredStream);
+                  if (mountedRef.current) setListeningMic(false);
+                }
+              } catch {
+                stopAllMicTracks(acquiredStream);
+                if (mountedRef.current) setListeningMic(false);
+              }
+              return MAX_CHAT_MIC_RECORD_SEC;
+            }
+            return next;
+          });
+        }, 1000);
         recorder.start();
       } catch {
-        setListeningMic(false);
-        onEmotionChange('idle');
-        onShowToast('Không mở được Micro (hãy kiểm tra quyền truy cập Micro của máy).', 'error');
+        stopAllMicTracks(acquiredStream);
+        mediaRecorderRef.current = null;
+        if (mountedRef.current) {
+          setListeningMic(false);
+          setMicRecordSec(0);
+          onEmotionChange('idle');
+          onShowToast('Không mở được Micro (hãy kiểm tra quyền truy cập Micro của máy).', 'error');
+        }
+      } finally {
+        if (micSessionTokenRef.current === sessionToken) {
+          isStartingMicRef.current = false;
+        }
       }
       return;
     }
@@ -286,7 +414,17 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
       setListeningMic(false);
       onEmotionChange('idle');
     }
-  }, [mode, listeningMic, geminiApiKey, onSendMessage, onEmotionChange, onSttThinkingChange, onShowToast]);
+  }, [
+    mode,
+    listeningMic,
+    geminiApiKey,
+    clearMicTimer,
+    stopAllMicTracks,
+    onSendMessage,
+    onEmotionChange,
+    onSttThinkingChange,
+    onShowToast,
+  ]);
 
   return (
     <div
@@ -313,6 +451,30 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         ))}
       </div>
 
+      {listeningMic && (
+        <div
+          data-testid="tutor-mic-timer-banner"
+          className="flex items-center justify-between text-[11px] px-2.5 py-1 rounded-lg border tabular-nums"
+          style={{
+            borderColor:
+              MAX_CHAT_MIC_RECORD_SEC - micRecordSec <= CHAT_MIC_WARN_REMAINING_SEC
+                ? '#DC2626'
+                : 'var(--border)',
+            backgroundColor: 'rgba(220,38,38,0.08)',
+            color: '#DC2626',
+          }}
+        >
+          <span className="font-semibold">
+            Đang thu âm · {micRecordSec}s / {MAX_CHAT_MIC_RECORD_SEC}s
+          </span>
+          <span>
+            {MAX_CHAT_MIC_RECORD_SEC - micRecordSec <= CHAT_MIC_WARN_REMAINING_SEC
+              ? `Sắp tự dừng (còn ${Math.max(0, MAX_CHAT_MIC_RECORD_SEC - micRecordSec)}s)`
+              : 'Bấm Micro để dừng'}
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
         <button
           type="button"
@@ -323,7 +485,11 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
             color: listeningMic ? '#DC2626' : accentColor,
           }}
-          title="Nhập câu hỏi bằng Micro"
+          title={
+            listeningMic
+              ? `Đang thu âm (${micRecordSec}s/${MAX_CHAT_MIC_RECORD_SEC}s) — bấm để dừng`
+              : 'Nhập câu hỏi bằng Micro'
+          }
           aria-label="Nhập câu hỏi bằng Micro"
         >
           {listeningMic ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
