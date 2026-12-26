@@ -34,7 +34,7 @@ export function AdminAiPromptPanel({
       : '';
 
     if (scope === 'full') {
-      return `Bạn hãy đóng vai Chuyên gia khảo thí ETS TOEIC & Biên tập viên đề thi chuẩn quốc tế.
+      return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
 Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 BỘ ĐỀ TOEIC AI MỚI hoàn chỉnh gồm:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - Số thứ tự bộ đề: Bộ ${safeTestNum} (ID đề: ${lcId} và ${rcId})${topicLine}
@@ -51,7 +51,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
     }
 
     if (scope === 'listening') {
-      return `Bạn hãy đóng vai Chuyên gia khảo thí ETS TOEIC & Biên tập viên đề thi chuẩn quốc tế.
+      return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
 Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC LISTENING (100 câu · 45 phút) do AI tạo:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${lcId} (Bộ ${safeTestNum})${topicLine}
@@ -67,7 +67,7 @@ Thực hiện đúng Quy trình 5 Đợt:
 Bắt đầu ngay Đợt 1 nhé!`;
     }
 
-    return `Bạn hãy đóng vai Chuyên gia khảo thí ETS TOEIC & Biên tập viên đề thi chuẩn quốc tế.
+    return `Bạn hãy đóng vai Chuyên gia khảo thí TOEIC & Biên tập viên đề thi chuẩn quốc tế.
 Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC READING (100 câu · 75 phút) do AI tạo:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${rcId} (Bộ ${safeTestNum})${topicLine}

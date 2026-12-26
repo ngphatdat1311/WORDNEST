@@ -10,6 +10,7 @@ import {
 } from '@/lib/ai-models';
 import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
+import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import {
   buildOfflineTeachingActions,
   extractQueriedEnglishTerm,
@@ -763,7 +764,23 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  let exam = getExamById(examId) || getDriveExamById(examId) || getOtaExamById(examId);
+  const allowExternalExams = isExternalCopyrightedExamsEnabled();
+  const driveCandidate = getDriveExamById(examId);
+  if (!allowExternalExams && driveCandidate && driveCandidate.examOrigin !== 'ai_generated') {
+    return NextResponse.json(
+      { error: 'Đề thi này không thuộc kho đề độc quyền WordNest.' },
+      { status: 404 }
+    );
+  }
+  const otaCandidate = getOtaExamById(examId);
+  const allowedOtaExam =
+    otaCandidate && (allowExternalExams || otaCandidate.examOrigin === 'ai_generated')
+      ? otaCandidate
+      : undefined;
+  let exam =
+    (allowExternalExams ? getExamById(examId) : undefined) ||
+    driveCandidate ||
+    allowedOtaExam;
   let question = exam?.questions.find((q) => q.id === questionId);
   let isCustomPdf = false;
 
@@ -1035,8 +1052,13 @@ export async function POST(request: NextRequest) {
   }
 
   // Skip downloading/uploading MP3 audio whenever static OR D1-cached transcript already exists (saves ~85% tokens!)
+  // Also strictly block fetching Google Drive third-party audio when external copyrighted exams are disabled.
+  const canLoadExternalAudio =
+    allowExternalExams ||
+    (exam.examOrigin === 'ai_generated' &&
+      !(exam.audioUrl && exam.audioUrl.includes('/api/drive-media')));
   const [audioClip, learnerDbBriefing] = await Promise.all([
-    hasReadyTranscript
+    hasReadyTranscript || !canLoadExternalAudio
       ? Promise.resolve(null)
       : loadExamAudioClipForGemini({
           exam,

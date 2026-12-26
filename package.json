@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:electron": "next build && node scripts/prepare-electron.mjs",
+    "build:electron": "node -e \"const{execFileSync}=require('node:child_process');const env={...process.env,WORDNEST_ELECTRON_BUILD:'1',COMMERCIAL_BUILD:'true',NEXT_PUBLIC_COMMERCIAL_BUILD:'true'};execFileSync(process.execPath,[require.resolve('next/dist/bin/next'),'build'],{stdio:'inherit',env});execFileSync(process.execPath,['scripts/prepare-electron.mjs'],{stdio:'inherit',env});\"",
     "start": "electron .",
     "start:web": "next start",
     "lint": "eslint .",
@@ -23,7 +23,7 @@
     "publish:exams": "node --experimental-strip-types scripts/publish-exam-pack.mjs --upload",
     "verify:commercial": "node --experimental-strip-types scripts/verify-commercial-clean.mjs",
     "upload:r2": "node --experimental-strip-types scripts/upload-media-to-r2.mjs",
-    "build:commercial": "COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true next build && node --experimental-strip-types scripts/verify-commercial-clean.mjs --scrub-dir .next/standalone/public"
+    "build:commercial": "COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true next build && node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

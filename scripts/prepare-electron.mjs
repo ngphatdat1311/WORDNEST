@@ -1,6 +1,9 @@
-import fs from 'fs';
-import path from 'path';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = process.cwd();
 const standaloneDir = path.join(root, '.next', 'standalone');
 const staticSrc = path.join(root, '.next', 'static');
@@ -52,4 +55,53 @@ for (const unusedPkg of ['@img', 'sharp', '@napi-rs']) {
   }
 }
 
-console.log('Prepared .next/standalone with static assets and public/ for Electron.');
+// By default, ALWAYS scrub third-party copyrighted publisher assets from `.next/standalone/public`,
+// rewrite `exams-manifest.json` to exclusive WordNest exams only, and audit client JS chunks.
+const includeExternalExams = process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS === '1';
+if (!includeExternalExams) {
+  const chunksDir = path.join(staticDst, 'chunks');
+  let verifiedDirect = false;
+  try {
+    const mod = await import('./verify-commercial-clean.mjs');
+    const { removedCount } = mod.scrubThirdPartyAssetsInDir(publicDst);
+    const manifest = mod.writeCommercialManifestInDir(publicDst);
+    const remaining = mod.findThirdPartyAssetsInDir(publicDst);
+    const chunkAudit = mod.auditClientChunksDir(chunksDir);
+    if (remaining.length > 0) {
+      console.error(
+        `[prepare-electron] Commercial scrub failed: ${remaining.length} third-party files remain (${remaining.slice(0, 5).join(', ')}).`
+      );
+      process.exit(1);
+    }
+    if (chunkAudit.errors.length > 0) {
+      console.error('[prepare-electron] Client chunk commercial audit failed:');
+      for (const err of chunkAudit.errors) console.error(' -', err);
+      process.exit(1);
+    }
+    console.log(
+      `[prepare-electron] Commercial scrub complete: removed ${removedCount} third-party assets, manifest totalExams=${manifest.totalExams}, audited ${chunkAudit.scannedFiles} client chunks (0 leaks).`
+    );
+    verifiedDirect = true;
+  } catch (err) {
+    // Fallback for Node 22.12–22.17 where strip-types requires the CLI flag
+    if (err && typeof err === 'object' && 'code' in err && err.code === 'ERR_UNKNOWN_FILE_EXTENSION') {
+      const verifyScript = path.join(__dirname, 'verify-commercial-clean.mjs');
+      execFileSync(
+        process.execPath,
+        ['--experimental-strip-types', verifyScript, '--check-chunks', chunksDir, '--scrub-dir', publicDst],
+        { stdio: 'inherit' }
+      );
+      verifiedDirect = true;
+    } else {
+      throw err;
+    }
+  }
+  if (!verifiedDirect) {
+    console.error('[prepare-electron] Commercial verification did not complete.');
+    process.exit(1);
+  }
+} else {
+  console.warn('[prepare-electron] WORDNEST_INCLUDE_EXTERNAL_EXAMS=1 set — skipping commercial asset scrub.');
+}
+
+console.log('Prepared .next/standalone with static assets and commercial-clean public/ for Electron.');

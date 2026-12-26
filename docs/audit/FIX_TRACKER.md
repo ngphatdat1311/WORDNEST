@@ -9,11 +9,11 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (3 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (4 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `3 / 5` |
+| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `4 / 5` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
@@ -58,7 +58,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + test CSV sanitizer, `POST /api/exam-updates` 401/403, `POST /api/question-reports` rate-limit.
 
 ### Đợt Fix 4/30 — Cắt Đứt 100% Rò Rỉ Bản Quyền (Client JS Bundle, `public/`, Electron, Proxy & CI)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `285/285` tests PASS, `build:commercial` PASS, `0` leaks trên 64 client chunks, `255` third-party assets scrubbed)*
 - **Mã lỗi đóng:** `T1-02`, `T4-03`, `T4-04`, `T7-07`, `T8-03`, `T10-02`
 - **File dự kiến sửa:** `src/components/ExamView.tsx`, `src/lib/ai-generated-exams.ts`, `src/lib/exam-answer-keys.ts`, `src/app/api/drive-media/route.ts`, `src/app/api/exam-pack-asset/route.ts`, `src/app/api/exam-updates/route.ts`, `src/app/api/exam-tutor/route.ts`, `package.json`, `scripts/prepare-electron.mjs`, `scripts/after-pack.cjs`, `scripts/verify-commercial-clean.mjs`, `.github/workflows/ci.yml`, `.github/workflows/build.yml`
 - **Nội dung chính:**

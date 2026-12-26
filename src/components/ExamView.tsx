@@ -27,9 +27,13 @@ import {
   Timer,
   Trash2,
 } from 'lucide-react';
-import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
+import {
+  AI_EXAM_LEVELS,
+  AI_EXAM_LEVEL_MAP,
+  AI_GENERATED_EXAM_SPECS,
+  buildAiGeneratedExams,
+} from '@/lib/ai-generated-exams';
 import { assembleMistakeDrillPaper } from '@/lib/custom-question-bank';
-import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
@@ -96,6 +100,8 @@ const ExamWarmupModal = dynamic(
  * by default to guarantee 100% clean copyright compliance.
  */
 const SHOW_EXTERNAL_COPYRIGHTED_EXAMS = isExternalCopyrightedExamsEnabled();
+const EXCLUSIVE_WORDNEST_EXAMS: ExamPaper[] =
+  AI_GENERATED_EXAM_SPECS.length > 0 ? buildAiGeneratedExams() : [];
 
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
@@ -173,6 +179,7 @@ export function ExamView() {
   const [checkingExamUpdates, setCheckingExamUpdates] = useState(false);
   const [syncingExamOta, setSyncingExamOta] = useState(false);
   const [otaExams, setOtaExams] = useState<ExamPaper[]>([]);
+  const [externalCatalogExams, setExternalCatalogExams] = useState<ExamPaper[]>([]);
   const [savedDrafts, setSavedDrafts] = useState<ExamDraftRecord[]>(() => listExamDrafts());
   const showToast = useWordNestStore((s) => s.showToast);
 
@@ -218,6 +225,9 @@ export function ExamView() {
         if (data && Array.isArray(data.otaExams)) {
           setOtaExams(data.otaExams);
         }
+        if (SHOW_EXTERNAL_COPYRIGHTED_EXAMS && data && Array.isArray(data.exams)) {
+          setExternalCatalogExams(data.exams);
+        }
       })
       .catch(() => {});
 
@@ -240,6 +250,9 @@ export function ExamView() {
       if (catRes.ok) {
         const catData = await catRes.json();
         if (Array.isArray(catData.otaExams)) setOtaExams(catData.otaExams);
+        if (SHOW_EXTERNAL_COPYRIGHTED_EXAMS && Array.isArray(catData.exams)) {
+          setExternalCatalogExams(catData.exams);
+        }
       }
     } catch {
       // non-fatal
@@ -301,9 +314,13 @@ export function ExamView() {
   };
 
   const allExams = useMemo(() => {
+    const baseLibrary =
+      SHOW_EXTERNAL_COPYRIGHTED_EXAMS && externalCatalogExams.length > 0
+        ? externalCatalogExams
+        : EXCLUSIVE_WORDNEST_EXAMS;
     const otaById = new Map(otaExams.map((e) => [e.id, e]));
-    const mergedLibrary = DRIVE_LIBRARY_EXAMS.map((e) => otaById.get(e.id) || e);
-    const libraryIds = new Set(DRIVE_LIBRARY_EXAMS.map((e) => e.id));
+    const mergedLibrary = baseLibrary.map((e) => otaById.get(e.id) || e);
+    const libraryIds = new Set(baseLibrary.map((e) => e.id));
     for (const e of otaExams) {
       if (!libraryIds.has(e.id)) mergedLibrary.push(e);
     }
@@ -311,7 +328,7 @@ export function ExamView() {
       ? mergedLibrary
       : mergedLibrary.filter((e) => e.examOrigin === 'ai_generated');
     return [...visibleLibrary, ...customExams];
-  }, [otaExams, customExams]);
+  }, [externalCatalogExams, otaExams, customExams]);
 
   const officialBookCount = useMemo(
     () => allExams.filter((e) => (e.examOrigin || 'official_book') === 'official_book').length,

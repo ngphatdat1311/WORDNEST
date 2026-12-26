@@ -481,8 +481,8 @@ export const PdfExamViewer = React.memo(
               data: bytes,
               useSystemFonts: true,
             });
-          } else if (pdfUrl && pdfUrl.startsWith('/api/drive-media')) {
-            // Stream large library PDFs (e.g. 100-350MB ETS/YBM books) via HTTP Range requests!
+          } else if (pdfUrl && pdfUrl.startsWith('/api/')) {
+            // Stream large library/OTA PDFs via HTTP Range requests!
             loadingTask = pdfjs.getDocument({
               url: pdfUrl,
               rangeChunkSize: 262144,

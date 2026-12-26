@@ -12,6 +12,7 @@ import {
   syncOtaExamPackFromRemote,
 } from '@/lib/exam-ota-store.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 import packageJson from '../../../../package.json';
 
@@ -35,6 +36,18 @@ const FORCE_REFRESH_COOLDOWN_MS = 60_000;
 const examUpdateLimiter = new SlidingWindowRateLimiter(30, 60_000);
 let lastRemoteFetchAt = 0;
 let inFlightOtaSync: Promise<Awaited<ReturnType<typeof syncOtaExamPackFromRemote>>> | null = null;
+
+const THIRD_PARTY_HIGHLIGHT_RE =
+  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b/i;
+
+function getEffectiveLibraryExams() {
+  const allowExternal = isExternalCopyrightedExamsEnabled();
+  const base = allowExternal
+    ? DRIVE_LIBRARY_EXAMS
+    : DRIVE_LIBRARY_EXAMS.filter((e) => e.examOrigin === 'ai_generated');
+  const merged = mergeWithOtaExams(base);
+  return allowExternal ? merged : merged.filter((e) => e.examOrigin === 'ai_generated');
+}
 
 function sanitizeManifest(raw: unknown): ExamCatalogManifest | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -105,14 +118,25 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const allowExternal = isExternalCopyrightedExamsEnabled();
   const effectiveLocalVersion = getEffectiveLocalCatalogVersion();
-  const effectiveLocalTotal = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS).length;
+  const effectiveLocalTotal = getEffectiveLibraryExams().length;
   const effectiveLatest = remoteManifest || LOCAL_EXAM_CATALOG_MANIFEST;
   const hasExamUpdate =
     compareCatalogVersions(
       effectiveLatest.catalogVersion,
       effectiveLocalVersion
     ) > 0;
+  const effectiveHighlights = allowExternal
+    ? effectiveLatest.highlights
+    : effectiveLatest.highlights.filter((h) => !THIRD_PARTY_HIGHLIGHT_RE.test(h));
+  const latestTotalExams = allowExternal
+    ? Math.max(effectiveLocalTotal, effectiveLatest.totalExams)
+    : hasExamUpdate &&
+        effectiveLatest.totalExams > effectiveLocalTotal &&
+        effectiveLatest.totalExams < DRIVE_LIBRARY_EXAMS.length
+      ? effectiveLatest.totalExams
+      : effectiveLocalTotal;
 
   return NextResponse.json(
     {
@@ -121,9 +145,9 @@ export async function GET(req: NextRequest) {
       hasExamUpdate,
       canOtaSync: true,
       localTotalExams: effectiveLocalTotal,
-      latestTotalExams: Math.max(effectiveLocalTotal, effectiveLatest.totalExams),
+      latestTotalExams,
       updatedAt: effectiveLatest.updatedAt,
-      highlights: effectiveLatest.highlights,
+      highlights: effectiveHighlights,
       source: remoteManifest ? 'remote' : 'local',
       checkedAt: new Date(now).toISOString(),
     },
@@ -160,7 +184,7 @@ export async function POST(req: NextRequest) {
   }
   const result = await inFlightOtaSync;
   cachedRemote = null;
-  const effectiveTotal = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS).length;
+  const effectiveTotal = getEffectiveLibraryExams().length;
 
   return NextResponse.json(
     {

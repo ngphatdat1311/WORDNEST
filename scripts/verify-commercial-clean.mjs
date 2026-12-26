@@ -4,11 +4,12 @@
  *
  * Guarantees that any public Web/OTA/Desktop commercial build (`COMMERCIAL_BUILD=true`)
  * contains 0% third-party copyrighted publisher content (ETS, Hackers, YBM, Sinagong, Cambridge)
- * and 0 Google Drive external proxy links.
+ * and 0 Google Drive external proxy links — across exam specs, client JS chunks, and staged public/.
  *
  * Usage:
  *   node --experimental-strip-types scripts/verify-commercial-clean.mjs
- *   node --experimental-strip-types scripts/verify-commercial-clean.mjs --scrub-dir .next/standalone/public
+ *   node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks
+ *   node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,28 @@ const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
 const FORBIDDEN_PUBLISHERS_RE =
-  /\b(ets\s*20\d{2}|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b/i;
+  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b/i;
+
+export const CLIENT_CHUNK_FORBIDDEN_PATTERNS = [
+  { label: 'ETS TOEIC', re: /ETS\s+TOEIC/i },
+  { label: 'Hackers 1000', re: /Hackers\s+1000/i },
+  { label: 'Sinagong', re: /\bSinagong\b/i },
+  { label: '/api/drive-media', re: /\/api\/drive-media/i },
+  { label: 'toeic-ets-*', re: /\btoeic-ets-[a-z0-9-]+/i },
+  { label: 'toeic-hackers-*', re: /\btoeic-hackers-[a-z0-9-]+/i },
+  { label: 'toeic-sinagong-*', re: /\btoeic-sinagong-[a-z0-9-]+/i },
+  { label: 'toeic-ybm-*', re: /\btoeic-ybm-[a-z0-9-]+/i },
+];
+
+const MANAGED_EXAM_PUBLIC_DIRS = [
+  'exams-latex',
+  'exam-covers',
+  'exam-images',
+  'exam-audio',
+  'exams-transcripts',
+  'exam-explanations',
+  'exams',
+];
 
 export function collectCommercialAllowedRelativePaths() {
   const allowed = new Set();
@@ -67,20 +89,63 @@ export function auditCommercialSpecs() {
   return errors;
 }
 
+function listJsFilesRecursive(dir) {
+  const results = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listJsFilesRecursive(full));
+    } else if (entry.isFile() && /\.(?:m?js|cjs)$/i.test(entry.name)) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+export function auditClientChunksDir(chunksDir) {
+  const resolved = path.resolve(chunksDir);
+  if (!fs.existsSync(resolved)) {
+    return {
+      scannedFiles: 0,
+      errors: [`Client chunks directory not found: ${resolved}`],
+    };
+  }
+  const files = listJsFilesRecursive(resolved);
+  const errors = [];
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(resolved, file);
+    for (const { label, re } of CLIENT_CHUNK_FORBIDDEN_PATTERNS) {
+      if (re.test(content)) {
+        errors.push(`Forbidden third-party reference "${label}" leaked into client chunk: ${rel}`);
+      }
+    }
+  }
+  return { scannedFiles: files.length, errors };
+}
+
+export function findThirdPartyAssetsInDir(targetPublicDir) {
+  const allowed = collectCommercialAllowedRelativePaths();
+  const leaked = [];
+  for (const sub of MANAGED_EXAM_PUBLIC_DIRS) {
+    const fullSub = path.join(targetPublicDir, sub);
+    if (!fs.existsSync(fullSub)) continue;
+    for (const entry of fs.readdirSync(fullSub)) {
+      const rel = `${sub}/${entry}`;
+      if (!allowed.has(rel)) {
+        leaked.push(rel);
+      }
+    }
+  }
+  return leaked;
+}
+
 export function scrubThirdPartyAssetsInDir(targetPublicDir) {
   const allowed = collectCommercialAllowedRelativePaths();
-  const managedDirs = [
-    'exams-latex',
-    'exam-covers',
-    'exam-images',
-    'exam-audio',
-    'exams-transcripts',
-    'exam-explanations',
-    'exams',
-  ];
   let removedCount = 0;
 
-  for (const sub of managedDirs) {
+  for (const sub of MANAGED_EXAM_PUBLIC_DIRS) {
     const fullSub = path.join(targetPublicDir, sub);
     if (!fs.existsSync(fullSub)) continue;
     for (const entry of fs.readdirSync(fullSub)) {
@@ -95,11 +160,61 @@ export function scrubThirdPartyAssetsInDir(targetPublicDir) {
   return { removedCount, keptAllowedCount: allowed.size };
 }
 
+export function writeCommercialManifestInDir(targetPublicDir) {
+  const allowed = collectCommercialAllowedRelativePaths();
+  const targetManifestPath = path.join(targetPublicDir, 'exams-manifest.json');
+  const sourceManifestPath = fs.existsSync(targetManifestPath)
+    ? targetManifestPath
+    : path.join(PUBLIC_DIR, 'exams-manifest.json');
+
+  let baseManifest = {
+    catalogVersion: '2026.12.26-4',
+    updatedAt: new Date().toISOString().slice(0, 10),
+    highlights: [],
+  };
+  if (fs.existsSync(sourceManifestPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(sourceManifestPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        baseManifest = { ...baseManifest, ...parsed };
+      }
+    } catch {
+      // fall back to default structure
+    }
+  }
+
+  const cleanHighlights = Array.isArray(baseManifest.highlights)
+    ? baseManifest.highlights.filter(
+        (h) => typeof h === 'string' && !FORBIDDEN_PUBLISHERS_RE.test(h)
+      )
+    : [];
+
+  const commercialManifest = {
+    catalogVersion: String(baseManifest.catalogVersion || '2026.12.26-4'),
+    updatedAt: String(baseManifest.updatedAt || new Date().toISOString().slice(0, 10)),
+    totalExams: AI_GENERATED_EXAM_SPECS.length,
+    totalMediaFiles: allowed.size,
+    highlights: cleanHighlights,
+  };
+
+  fs.mkdirSync(targetPublicDir, { recursive: true });
+  fs.writeFileSync(targetManifestPath, `${JSON.stringify(commercialManifest, null, 2)}\n`, 'utf8');
+  return commercialManifest;
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const errors = auditCommercialSpecs();
   const allowed = collectCommercialAllowedRelativePaths();
   console.log(`WordNest Commercial Audit: ${AI_GENERATED_EXAM_SPECS.length} exclusive exams, ${allowed.size} whitelisted assets.`);
+
+  const chunksIdx = process.argv.indexOf('--check-chunks');
+  if (chunksIdx >= 0 && process.argv[chunksIdx + 1]) {
+    const chunksDir = path.resolve(process.argv[chunksIdx + 1]);
+    const chunkAudit = auditClientChunksDir(chunksDir);
+    console.log(`Scanned ${chunkAudit.scannedFiles} client JS chunks in ${chunksDir}.`);
+    errors.push(...chunkAudit.errors);
+  }
 
   const scrubIdx = process.argv.indexOf('--scrub-dir');
   if (scrubIdx >= 0 && process.argv[scrubIdx + 1]) {
@@ -108,8 +223,25 @@ if (isMain) {
       console.error('Refusing to scrub source public/ directly — pass a staged build output dir (e.g. .next/standalone/public).');
       process.exit(1);
     }
-    const { removedCount } = scrubThirdPartyAssetsInDir(targetDir);
-    console.log(`Scrubbed ${removedCount} non-commercial third-party assets from ${targetDir}.`);
+    if (!fs.existsSync(targetDir)) {
+      const parentDir = path.dirname(targetDir);
+      if (fs.existsSync(parentDir) && fs.existsSync(PUBLIC_DIR)) {
+        fs.cpSync(PUBLIC_DIR, targetDir, { recursive: true, force: true });
+      }
+    }
+    if (fs.existsSync(targetDir)) {
+      const { removedCount } = scrubThirdPartyAssetsInDir(targetDir);
+      const manifest = writeCommercialManifestInDir(targetDir);
+      const remaining = findThirdPartyAssetsInDir(targetDir);
+      if (remaining.length > 0) {
+        errors.push(`Found ${remaining.length} leftover third-party assets in ${targetDir}: ${remaining.slice(0, 5).join(', ')}`);
+      }
+      console.log(
+        `Scrubbed ${removedCount} non-commercial third-party assets from ${targetDir} (manifest totalExams=${manifest.totalExams}, media=${manifest.totalMediaFiles}).`
+      );
+    } else {
+      console.log(`Skipped scrubbing ${targetDir} (staged directory does not exist).`);
+    }
   }
 
   if (errors.length > 0) {
@@ -117,5 +249,5 @@ if (isMain) {
     for (const e of errors) console.error(' -', e);
     process.exit(1);
   }
-  console.log('COMMERCIAL CLEANLINESS: 100% PASS (0 third-party copyrighted books, 0 Drive proxy links).');
+  console.log('COMMERCIAL CLEANLINESS: 100% PASS (0 third-party copyrighted books, 0 Drive proxy links, 0 client chunk leaks).');
 }

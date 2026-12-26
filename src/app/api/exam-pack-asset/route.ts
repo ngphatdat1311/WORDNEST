@@ -1,14 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
+import { getExclusiveWordNestAssetSet } from '@/lib/ai-generated-exams';
 import {
   getRemoteReleaseAssetUrl,
   resolveOtaLocalFilePath,
   sanitizeOtaRelPath,
 } from '@/lib/exam-ota-store.server';
+import {
+  isExternalCopyrightedExamsEnabled,
+  isWordNestExclusiveAssetPath,
+} from '@/lib/feature-flags';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
+
+const EXCLUSIVE_WORDNEST_ASSETS = getExclusiveWordNestAssetSet();
 
 function getMimeType(relPath: string): string {
   const ext = path.extname(relPath).toLowerCase();
@@ -90,6 +97,14 @@ export async function GET(req: NextRequest) {
   const safeRel = sanitizeOtaRelPath(rawPath);
   if (!safeRel) {
     return NextResponse.json({ error: 'Invalid asset path' }, { status: 400 });
+  }
+
+  if (
+    !isExternalCopyrightedExamsEnabled() &&
+    !EXCLUSIVE_WORDNEST_ASSETS.has(safeRel) &&
+    !isWordNestExclusiveAssetPath(safeRel)
+  ) {
+    return NextResponse.json({ error: 'Asset not found' }, { status: 404 });
   }
 
   // 1. Prefer locally synced OTA file
