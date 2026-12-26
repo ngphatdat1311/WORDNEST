@@ -12,6 +12,7 @@ import type {
 } from '@/types/exam';
 import { EducatorPortraitCard } from './EducatorPortraitCard';
 import { QuickExplanationCard, TutorTheoryCard } from './QuickExplanationCard';
+import { formatQuestionNavLabel } from './studio-helpers';
 import { TutorChatInputBar } from './TutorChatInputBar';
 import { TutorChatMessagesList } from './TutorChatMessagesList';
 
@@ -166,9 +167,10 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
               >
                 {questions.map((q, idx) => {
                   const ans = (answers[q.id] || '').trim();
+                  const lastQNum = questions[questions.length - 1]?.number;
                   return (
                     <option key={q.id} value={idx}>
-                      Câu {q.number} / {questions.length}
+                      {formatQuestionNavLabel(q.number, idx, questions.length, lastQNum)}
                       {ans ? ` · ${ans}` : ''}
                     </option>
                   );

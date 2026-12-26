@@ -29,7 +29,9 @@ export function isQuestionAnswerCorrect(q: ExamQuestion, userAnswer: string): bo
   const cleanUser = normalizeExamAnswer(userAnswer);
   if (!cleanUser) return false;
   if (q.type === 'gap_fill') {
-    const valid = q.acceptedAnswers?.length ? q.acceptedAnswers : [q.correctAnswer];
+    const valid = q.acceptedAnswers?.length
+      ? [q.correctAnswer, ...q.acceptedAnswers]
+      : [q.correctAnswer];
     return valid.some((ans) => normalizeExamAnswer(ans) === cleanUser);
   }
   return normalizeExamAnswer(q.correctAnswer) === cleanUser;

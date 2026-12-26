@@ -102,6 +102,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
         continue;
       }
       existingSet.add(key);
+      const targetFolderId = folderId || item.folderId;
       toAdd.push({
         id: genId('w'),
         word: cleanWord,
@@ -110,11 +111,11 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
         example: (item.example || '').trim(),
         type: item.type,
         category: 'Nhập nhanh',
-        level: 'medium',
+        level: item.level || 'medium',
         mastery: 0,
         known: 0,
         seen: 0,
-        folderIds: folderId ? [folderId] : [],
+        folderIds: targetFolderId ? [targetFolderId] : [],
         addedAt: localDateKey(),
         updatedAt: nowIso,
       });

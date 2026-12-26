@@ -6,6 +6,7 @@ import type { StudentPdfHighlight } from '@/types/exam';
 import { clamp01 } from './pdf-text-extraction';
 import {
   HIGHLIGHT_FILL,
+  STUDENT_BRUSH_COLORS,
   type IndexedTextToken,
   type NormalizedRect,
   type PendingSelection,
@@ -328,7 +329,7 @@ export const PdfPageOverlayLayer = React.memo(function PdfPageOverlayLayer({
                 : `${(pageSelection.rects[0].y + pageSelection.rects[0].h) * pageCssH + 8}px`,
           }}
         >
-          {(['gold', 'green', 'red'] as StudentBrushColor[]).map((c) => (
+          {STUDENT_BRUSH_COLORS.map((c) => (
             <button
               key={c}
               type="button"
@@ -346,7 +347,15 @@ export const PdfPageOverlayLayer = React.memo(function PdfPageOverlayLayer({
                 backgroundColor: HIGHLIGHT_FILL[c].dot,
                 borderColor: HIGHLIGHT_FILL[c].border,
               }}
-              title={`Tô sáng màu ${c === 'gold' ? 'vàng' : c === 'green' ? 'xanh' : 'đỏ'}`}
+              title={`Tô sáng màu ${
+                c === 'gold'
+                  ? 'vàng'
+                  : c === 'green'
+                    ? 'xanh lá'
+                    : c === 'blue'
+                      ? 'xanh dương'
+                      : 'hồng'
+              }`}
             />
           ))}
 
@@ -409,7 +418,7 @@ export const PdfPageOverlayLayer = React.memo(function PdfPageOverlayLayer({
         >
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1">
-              {(['gold', 'green', 'red'] as StudentBrushColor[]).map((c) => (
+              {STUDENT_BRUSH_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"

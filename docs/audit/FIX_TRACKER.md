@@ -9,14 +9,14 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (15 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (16 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `5 / 5 (DONE)` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
-| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
+| **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `1 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
 | **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
 
@@ -172,7 +172,7 @@
 ## NHÓM 4 (ĐỢT 16–20): GIA CỐ LÕI HỌC TẬP — PHÒNG THI, CÔ MY, DICTATION, FSRS & GAME
 
 ### Đợt Fix 16/30 — Gia Cố Exam Engine: Đồng Hồ Chuẩn `Date.now()`, LaTeX `\multicolumn`, Auto-Save Đầy Đủ & UX Phòng Thi
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `354/354` tests PASS — đóng P0 cuối cùng `T4-02` [26/26 P0 CLOSED], 0 `\multicolumn` thô trên 4 đề LC, auto-save annotations/highlights/struckOpts, hiển thị đủ 4 chặng MindMap)*
 - **Mã lỗi đóng:** `T4-02`, `T4-06`, `T4-09` (phần `gap_fill` & `bulkAddWords`), `T4-10`, `T4-12`, `T4-13`, `T4-14`, `T4-15`
 - **File dự kiến sửa:** `ExamStudio` (timer/draft hooks), `src/lib/exam-draft-storage.ts`, `src/lib/latex-exam.ts`, `src/components/exam/WordPaperEditor.tsx`, `src/components/exam/PdfExamViewer.tsx`, `src/components/exam/ExamWarmupModal.tsx`, `src/components/exam/ExamRoadmapMindMap.tsx`, `src/lib/ai-generated-exams.ts`
 - **Nội dung chính:**

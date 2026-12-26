@@ -31,7 +31,7 @@ export const AI_EXAM_LEVELS: readonly AiExamLevelMeta[] = [
     label: 'Level 750–850 (Khá–Giỏi)',
     shortLabel: '750–850 · Khá–Giỏi',
     cefr: 'B2',
-    description: 'Chuẩn độ khó ETS mới nhất, paraphrase đa tầng, câu hỏi hàm ý (implied meaning) & biểu đồ kết hợp.',
+    description: 'Chuẩn độ khó đề thi thực chiến nâng cao, paraphrase đa tầng, câu hỏi hàm ý (implied meaning) & biểu đồ kết hợp.',
     speechRateHint: '+3%',
   },
   {

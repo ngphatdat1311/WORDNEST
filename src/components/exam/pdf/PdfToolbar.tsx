@@ -23,6 +23,7 @@ import {
 import type { StudentPdfHighlight } from '@/types/exam';
 import {
   HIGHLIGHT_FILL,
+  STUDENT_BRUSH_COLORS,
   ZOOM_PRESETS,
   type StudentBrushColor,
   type TeacherResolvedSummaryItem,
@@ -283,7 +284,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
 
         {effectiveTool === 'highlight' && (
           <div className="flex items-center gap-1 pl-0.5">
-            {(['gold', 'green', 'red'] as StudentBrushColor[]).map((c) => (
+            {STUDENT_BRUSH_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"

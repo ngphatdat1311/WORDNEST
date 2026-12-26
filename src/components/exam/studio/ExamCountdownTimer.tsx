@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { formatClock } from './studio-helpers';
+import { computeRemainingSecondsFromDeadline, formatClock } from './studio-helpers';
 
 export interface ExamCountdownTimerProps {
   durationSec: number;
@@ -12,8 +12,12 @@ export interface ExamCountdownTimerProps {
 }
 
 /**
- * Isolated 1s countdown badge (H1): prevents the 1s setInterval tick from re-rendering
- * the entire 100-question ExamStudio & WordPaperEditor tree every second!
+ * Isolated wall-clock countdown badge (H1 + T4-02):
+ * - Anchors against `deadlineAt = Date.now() + remainingSec * 1000` so background tab throttling
+ *   or OS sleep never causes clock drift.
+ * - Syncs immediately on `visibilitychange` & window `focus`.
+ * - Fires `onTimeUp` strictly once when `mode === 'mock'` reaches 0.
+ * - Only triggers local React re-render when the integer second changes.
  */
 export const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
   durationSec,
@@ -21,35 +25,78 @@ export const ExamCountdownTimer = React.memo(function ExamCountdownTimer({
   onTimeUp,
   onTickSec,
 }: ExamCountdownTimerProps) {
-  const [remainingSec, setRemainingSec] = useState(durationSec);
+  const initialSec = Math.max(0, Math.floor(durationSec));
+  const [remainingSec, setRemainingSec] = useState(initialSec);
+  const remainingSecRef = useRef(initialSec);
+  const deadlineAtRef = useRef<number | null>(null);
+  const timeUpFiredRef = useRef(false);
   const onTimeUpRef = useRef(onTimeUp);
   const onTickSecRef = useRef(onTickSec);
+
   useEffect(() => {
     onTimeUpRef.current = onTimeUp;
     onTickSecRef.current = onTickSec;
   }, [onTimeUp, onTickSec]);
 
   useEffect(() => {
-    onTickSecRef.current?.(remainingSec);
-  }, [remainingSec]);
+    onTickSecRef.current?.(remainingSecRef.current);
+  }, []);
 
   useEffect(() => {
-    if (mode === 'review') return;
-    const timer = setInterval(() => {
-      setRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [mode]);
-
-  useEffect(() => {
-    if (mode === 'mock' && remainingSec === 0) {
-      onTimeUpRef.current();
+    if (mode === 'review') {
+      deadlineAtRef.current = null;
+      return;
     }
-  }, [mode, remainingSec]);
+
+    const startRem = remainingSecRef.current;
+    const deadlineAt = Date.now() + startRem * 1000;
+    deadlineAtRef.current = deadlineAt;
+
+    const syncFromClock = () => {
+      if (deadlineAtRef.current === null) return;
+      const next = computeRemainingSecondsFromDeadline(deadlineAtRef.current, Date.now());
+      if (next !== remainingSecRef.current) {
+        remainingSecRef.current = next;
+        setRemainingSec(next);
+        onTickSecRef.current?.(next);
+      }
+      if (next === 0 && mode === 'mock' && !timeUpFiredRef.current) {
+        timeUpFiredRef.current = true;
+        onTimeUpRef.current();
+      }
+    };
+
+    const timer = window.setInterval(syncFromClock, 500);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncFromClock();
+      }
+    };
+    const handleFocus = () => {
+      syncFromClock();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    syncFromClock();
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      if (deadlineAtRef.current !== null) {
+        const frozen = computeRemainingSecondsFromDeadline(deadlineAtRef.current, Date.now());
+        remainingSecRef.current = frozen;
+        onTickSecRef.current?.(frozen);
+        deadlineAtRef.current = null;
+      }
+    };
+  }, [mode]);
 
   const isLowTime = mode !== 'review' && remainingSec <= 180;
   return (
     <div
+      data-testid="exam-countdown-timer"
       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums"
       style={{
         borderColor: isLowTime ? 'rgba(220,38,38,0.45)' : 'var(--border)',

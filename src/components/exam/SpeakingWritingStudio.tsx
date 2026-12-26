@@ -303,8 +303,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         example: item.example,
         type: item.type,
         level: item.level,
-        folderId: folder?.id,
-      }))
+      })),
+      folder?.id
     );
     showToast(
       res.added > 0

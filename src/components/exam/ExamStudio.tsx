@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { BookOpen, GraduationCap, MessageCircle, Sparkles } from 'lucide-react';
-import { installMobileAudioUnlock } from '@/lib/audio-coordinator';
+import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
   isCustomExamPaper,
@@ -55,6 +55,7 @@ import {
   DEFAULT_STARTER_CHIPS,
   extractTeachingStateUpdate,
   formatClock,
+  sanitizeQuestionsForMockMode,
 } from './studio/studio-helpers';
 import { TutorDrawerPanel } from './studio/TutorDrawerPanel';
 import { useExamAnnotations } from './studio/useExamAnnotations';
@@ -76,6 +77,7 @@ export function ExamStudio({
   initialQuestionId,
   onBack,
 }: ExamStudioProps) {
+  const [mode, setMode] = useState<ExamMode>(initialMode);
   const [staticKeyEntry, setStaticKeyEntry] = useState<{
     examId: string;
     map: Record<string, string>;
@@ -88,8 +90,9 @@ export function ExamStudio({
     [activePlanTier, rawExam.id, isCustomExam]
   );
 
+  // Never fetch external answer key JSON prematurely during authentic Mock Test mode (T4-13)
   useEffect(() => {
-    if (!examAccess.allowed || !rawExam.answerKeyJsonUrl) return;
+    if (!examAccess.allowed || !rawExam.answerKeyJsonUrl || mode === 'mock') return;
     let cancelled = false;
     const controller = new AbortController();
     fetch(rawExam.answerKeyJsonUrl, { signal: controller.signal })
@@ -107,7 +110,7 @@ export function ExamStudio({
       cancelled = true;
       controller.abort();
     };
-  }, [examAccess.allowed, rawExam.id, rawExam.answerKeyJsonUrl]);
+  }, [examAccess.allowed, rawExam.id, rawExam.answerKeyJsonUrl, mode]);
 
   const staticKeyMap = staticKeyEntry?.examId === rawExam.id ? staticKeyEntry.map : null;
 
@@ -115,7 +118,8 @@ export function ExamStudio({
   const [staticExplRevision, setStaticExplRevision] = useState(0);
 
   const exam = useMemo<ExamPaper>(() => {
-    const staticBank = STATIC_EXAM_EXPLANATIONS[rawExam.id];
+    // Never inject cached static explanations into exam state while taking a Mock Exam (T4-13)
+    const staticBank = mode === 'mock' ? undefined : STATIC_EXAM_EXPLANATIONS[rawExam.id];
     if (!staticKeyMap && !staticBank) return rawExam;
     return {
       ...rawExam,
@@ -142,7 +146,13 @@ export function ExamStudio({
     };
     // staticExplRevision triggers re-hydration once lazy JSON finishes loading
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawExam, staticKeyMap, staticExplRevision]);
+  }, [rawExam, staticKeyMap, staticExplRevision, mode]);
+
+  // Sanitized questions rendered in UI components during `mode === 'mock'` so neither keys nor explanations sit in UI props (T4-13)
+  const displayQuestions = useMemo(
+    () => (mode === 'mock' ? sanitizeQuestionsForMockMode(exam.questions) : exam.questions),
+    [exam.questions, mode]
+  );
 
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
@@ -199,14 +209,13 @@ export function ExamStudio({
     audioSeekRequest,
     playingQuestionNumber,
     handlePlayQuestionAudio,
+    stopQuestionAudio,
     handleAudioPlayStateChange,
     handleAudioTimeUpdate,
     handleRequestAiTypesetSync,
     handleUpdateLatexSourceSync,
     handleSwitchToPdf,
-  } = useExamPaperResources({ exam, showToast });
-
-  const [mode, setMode] = useState<ExamMode>(initialMode);
+  } = useExamPaperResources({ exam, mode, showToast });
 
   // Fetch server-gated Tier-1 static explanations ONLY in `tutor` or `review` mode (never during `mock` test or locked exams)
   useEffect(() => {
@@ -279,7 +288,6 @@ export function ExamStudio({
   const [activePdfPage, setActivePdfPage] = useState<number>(1);
   const [lookupCtx, setLookupCtx] = useState<{ word: string; sentence: string } | null>(null);
 
-  const startedAtRef = useRef<number>(0);
   const submittedRef = useRef(false);
   const [attemptResult, setAttemptResult] = useState<{
     summary: ExamAttemptSummary;
@@ -352,6 +360,7 @@ export function ExamStudio({
     flagged,
     setFlagged,
     userStruckOpts,
+    setUserStruckOpts,
     pdfTeacherMarks,
     setPdfTeacherMarks,
     clearPdfTeacherMarks,
@@ -385,6 +394,7 @@ export function ExamStudio({
     handleResumeDraft,
     handleDiscardDraft,
     clearDraftOnSubmit,
+    getElapsedExamSec,
   } = useExamDraft({
     examId: exam.id,
     examTitle: exam.title,
@@ -394,9 +404,15 @@ export function ExamStudio({
     mode,
     answers,
     flagged,
+    userStruckOpts,
+    wordAnnotations,
+    studentHighlights,
     qIndex,
     setAnswers,
     setFlagged,
+    setUserStruckOpts,
+    setWordAnnotations,
+    setStudentHighlights,
     setQIndex,
     showToast,
   });
@@ -427,9 +443,9 @@ export function ExamStudio({
 
   useEffect(() => {
     mountedRef.current = true;
-    startedAtRef.current = Date.now();
     return () => {
       mountedRef.current = false;
+      stopAllAudioChannels();
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -563,7 +579,13 @@ export function ExamStudio({
       if (submittedRef.current) return;
       submittedRef.current = true;
 
-      const elapsedSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
+      // Immediately silence Listening audio, Cô My TTS, and any in-flight AI stream (T4-14)
+      stopAllAudioChannels();
+      stopQuestionAudio();
+      stopTutorVoice();
+      abortTutorTurn();
+
+      const elapsedSec = getElapsedExamSec();
       const freeExplLimit = getPlanEntitlements(activePlanTier).staticExplanationFreeLimit;
       const maxExplanations =
         isCustomExam || !Number.isFinite(freeExplLimit) ? null : freeExplLimit;
@@ -614,6 +636,10 @@ export function ExamStudio({
       initialMode,
       activePlanTier,
       isCustomExam,
+      stopQuestionAudio,
+      stopTutorVoice,
+      abortTutorTurn,
+      getElapsedExamSec,
       recordExamAttempt,
       clearDraftOnSubmit,
       appendTeacherMessage,
@@ -799,18 +825,11 @@ export function ExamStudio({
           mode === 'review' ? q.evidencePage || q.questionPage : q.questionPage
         );
       }
-
-      if (mode === 'review' && !exam.isCustomPdf) {
-        void requestTeacherTurn({
-          trigger: 'review',
-          question: q,
-          userAnswer: answersRef.current[q.id],
-          replaceAnnotations: true,
-          recordInChat: true,
-        });
-      }
+      // Note (T4-14): Never auto-call `/api/exam-tutor` on bare question click in review mode;
+      // QuickExplanationCard already displays 0đ static explanations immediately, and Cô My is
+      // invoked only when the learner explicitly asks.
     },
-    [exam.questions, exam.isCustomPdf, paperMode, mode, requestTeacherTurn, setAnnotations]
+    [exam.questions, paperMode, mode, setAnnotations]
   );
 
   // Decoupled from composer input state (T9-04): receives text directly from TutorChatInputBar
@@ -881,7 +900,7 @@ export function ExamStudio({
 
   const interactiveExamControls = useMemo<InteractiveExamControls>(
     () => ({
-      questions: exam.questions,
+      questions: displayQuestions,
       answers,
       mode,
       activeQIndex: qIndex,
@@ -893,9 +912,9 @@ export function ExamStudio({
       isListening: exam.skill === 'listening',
       audioUrl: exam.audioUrl,
       audioTracks: exam.audioTracks,
-      transcriptPdfUrl: exam.transcriptPdfUrl,
-      answerKeyPdfUrl: exam.answerKeyPdfUrl,
-      questionAudioMap,
+      transcriptPdfUrl: mode === 'mock' ? undefined : exam.transcriptPdfUrl,
+      answerKeyPdfUrl: mode === 'mock' ? undefined : exam.answerKeyPdfUrl,
+      questionAudioMap: mode === 'mock' ? undefined : questionAudioMap,
       audioSeekRequest,
       playingQuestionNumber,
       onPlayQuestionAudio: handlePlayQuestionAudio,
@@ -909,7 +928,7 @@ export function ExamStudio({
       onAskTeacherQuestion: handleAskTeacherQuestion,
     }),
     [
-      exam.questions,
+      displayQuestions,
       exam.skill,
       exam.audioUrl,
       exam.audioTracks,
@@ -949,9 +968,8 @@ export function ExamStudio({
         example: v.example,
         type: v.type,
         level: v.level,
-        folderId: folder?.id,
-        notes: `Từ vựng trích từ đề: ${exam.title}`,
-      }))
+      })),
+      folder?.id
     );
     setVocabImported(true);
     showToast(
@@ -962,7 +980,6 @@ export function ExamStudio({
     vocabImported,
     exam.vocabHighlights,
     exam.track,
-    exam.title,
     createFolder,
     bulkAddWords,
     showToast,
@@ -1264,8 +1281,8 @@ export function ExamStudio({
         <TutorDrawerPanel
           visibleOnMobile={mobilePane === 'sheet'}
           examId={exam.id}
-          questions={exam.questions}
-          currentQuestion={currentQuestion}
+          questions={displayQuestions}
+          currentQuestion={displayQuestions[qIndex] || displayQuestions[0]}
           currentQuestionOrder={currentQuestionOrder}
           qIndex={qIndex}
           answers={answers}

@@ -91,10 +91,11 @@ export function useExamAnnotations({
       const mergedHighlights: StudentActivitySnapshot['highlights'] = [
         ...wordAnnotationsRef.current.slice(-8).map((a) => ({
           page: pageNum,
-          color: (a.color === 'green' || a.color === 'red' ? a.color : 'gold') as
+          color: (a.color === 'green' || a.color === 'red' || a.color === 'blue' ? a.color : 'gold') as
             | 'gold'
             | 'green'
-            | 'red',
+            | 'red'
+            | 'blue',
           text: `[${a.kind}] ${a.text}`,
           note: a.note,
         })),
@@ -231,6 +232,7 @@ export function useExamAnnotations({
     flagged,
     setFlagged,
     userStruckOpts,
+    setUserStruckOpts,
     pdfTeacherMarks,
     setPdfTeacherMarks,
     clearPdfTeacherMarks,

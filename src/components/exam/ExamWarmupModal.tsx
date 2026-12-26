@@ -97,9 +97,8 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
         example: item.example,
         type: item.type,
         level: item.level,
-        folderId: folder?.id,
-        notes: `Ôn nhanh từ đề: ${exam.title}`,
-      }))
+      })),
+      folder?.id
     );
     const nextMap: Record<string, boolean> = {};
     for (const item of bundle.vocabHighlights) {

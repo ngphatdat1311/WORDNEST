@@ -82,6 +82,8 @@ export interface VocabSlice {
       meaning: string;
       example: string;
       type: WordType;
+      level?: WordLevel;
+      folderId?: string;
     }>,
     folderId?: string
   ) => { added: number; skipped: number };

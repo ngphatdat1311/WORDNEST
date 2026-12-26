@@ -69,7 +69,8 @@ export interface PageMeta {
 }
 
 export type ToolMode = 'select' | 'highlight' | 'pan';
-export type StudentBrushColor = 'gold' | 'green' | 'red';
+export type StudentBrushColor = 'gold' | 'green' | 'red' | 'blue';
+export const STUDENT_BRUSH_COLORS: readonly StudentBrushColor[] = ['gold', 'green', 'red', 'blue'];
 
 export interface PendingSelection {
   page: number;

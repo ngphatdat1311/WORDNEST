@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateLatexFromExamPaper } from '@/lib/latex-exam';
 import { updateCustomPdfLatex } from '@/lib/pdf-exam-storage';
-import type { ExamPaper } from '@/types/exam';
+import type { ExamMode, ExamPaper } from '@/types/exam';
 import { buildQuestionAudioMap, type TimedTranscriptSegment } from './studio-helpers';
 
 const LATEX_CACHE_VERSION = 'v2113';
@@ -27,10 +27,11 @@ export interface ListeningPlaybackState {
 
 interface UseExamPaperResourcesParams {
   exam: ExamPaper;
+  mode: ExamMode;
   showToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
-export function useExamPaperResources({ exam, showToast }: UseExamPaperResourcesParams) {
+export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperResourcesParams) {
   const initialLatex = useMemo(() => {
     if (exam.latexSource && exam.latexSource.trim().length > 20) return exam.latexSource;
     if (typeof window !== 'undefined') {
@@ -139,6 +140,10 @@ export function useExamPaperResources({ exam, showToast }: UseExamPaperResources
   useEffect(() => {
     preloadedTranscriptRef.current = '';
     preloadedSegmentsRef.current = [];
+    // Never fetch Listening transcript text/segments prematurely while in authentic Mock Test mode (T4-13)
+    if (mode === 'mock') {
+      return;
+    }
     const controller = new AbortController();
     if (exam.transcriptTextUrl) {
       fetch(exam.transcriptTextUrl, { signal: controller.signal })
@@ -162,7 +167,7 @@ export function useExamPaperResources({ exam, showToast }: UseExamPaperResources
         .catch(() => {});
     }
     return () => controller.abort();
-  }, [exam.transcriptTextUrl, exam.transcriptSegmentsUrl]);
+  }, [exam.transcriptTextUrl, exam.transcriptSegmentsUrl, mode]);
 
   const questionAudioMap = useMemo(
     () => buildQuestionAudioMap(timedSegments, exam, audioDurationHintSec),
@@ -196,6 +201,18 @@ export function useExamPaperResources({ exam, showToast }: UseExamPaperResources
       });
       setPlayingQuestionNumber(questionNumber);
     }
+  }, []);
+
+  const stopQuestionAudio = useCallback(() => {
+    seekSeqRef.current += 1;
+    setAudioSeekRequest({
+      seq: seekSeqRef.current,
+      startSec: 0,
+      questionNumber: 0,
+      autoPlay: false,
+    });
+    isAudioPlayingRef.current = false;
+    setPlayingQuestionNumber(null);
   }, []);
 
   const handleAudioPlayStateChange = useCallback((playing: boolean) => {
@@ -287,6 +304,7 @@ export function useExamPaperResources({ exam, showToast }: UseExamPaperResources
     audioSeekRequest,
     playingQuestionNumber,
     handlePlayQuestionAudio,
+    stopQuestionAudio,
     handleAudioPlayStateChange,
     handleAudioTimeUpdate,
     handleRequestAiTypesetSync,

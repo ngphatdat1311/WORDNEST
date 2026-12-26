@@ -16,6 +16,9 @@ import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { canAccessExam, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import type { PositionedXMindNode, XMindNodeInput } from '@/lib/xmind-layout';
 import type { ExamAttemptSummary, ExamPaper } from '@/types/exam';
+import { classifyBookTier } from './studio/studio-helpers';
+
+export { classifyBookTier };
 
 interface BookGroupCard {
   key: string;
@@ -42,43 +45,6 @@ interface RoadmapTier {
   color: string;
   advice: string;
   books: BookGroupCard[];
-}
-
-function classifyBookTier(book: BookGroupCard): string {
-  const sample = book.tests[0];
-  const id = (sample?.id || '').toLowerCase();
-  const title = `${book.groupName || ''} ${sample?.title || ''}`.toLowerCase();
-
-  if (sample?.track === 'ielts_academic') {
-    if (id.includes('foundation')) return 'ielts-1';
-    if (id.includes('65-75') || id.includes('mindset-3')) return 'ielts-3';
-    return 'ielts-2';
-  }
-
-  if (sample?.targetLevel === '450-550' || id.includes('450') || id.includes('550') || id.includes('2019') || id.includes('2020')) return 'toeic-1';
-  if (
-    sample?.targetLevel === '600-700' ||
-    id.includes('600') ||
-    id.includes('650') ||
-    id.includes('2021') ||
-    id.includes('2022') ||
-    id.includes('vol1') ||
-    id.includes('vol2')
-  ) {
-    return 'toeic-2';
-  }
-  if (sample?.targetLevel === '750-850' || id.includes('750') || id.includes('2024') || id.includes('850') || id.includes('1000-2')) return 'toeic-3';
-  if (
-    sample?.targetLevel === '850-990' ||
-    id.includes('900') ||
-    id.includes('2026') ||
-    id.includes('950') ||
-    id.includes('vol3') ||
-    title.includes('950')
-  ) {
-    return 'toeic-4';
-  }
-  return 'toeic-1';
 }
 
 export function ExamRoadmapMindMap({

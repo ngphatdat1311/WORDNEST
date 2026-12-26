@@ -3,11 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   clearExamDraft,
+  isEphemeralDraftExamId,
   loadExamDraft,
   saveExamDraft,
   type ExamDraftRecord,
 } from '@/lib/exam-draft-storage';
-import type { ExamMode, ExamQuestion } from '@/types/exam';
+import type {
+  ExamMode,
+  ExamQuestion,
+  StudentPdfHighlight,
+  WordPaperAnnotation,
+} from '@/types/exam';
+import { computeExamDurationSec } from './studio-helpers';
 
 interface UseExamDraftParams {
   examId: string;
@@ -18,9 +25,15 @@ interface UseExamDraftParams {
   mode: ExamMode;
   answers: Record<string, string>;
   flagged: Record<string, boolean>;
+  userStruckOpts: Record<string, boolean>;
+  wordAnnotations: WordPaperAnnotation[];
+  studentHighlights: StudentPdfHighlight[];
   qIndex: number;
   setAnswers: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   setFlagged: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  setUserStruckOpts: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  setWordAnnotations: React.Dispatch<React.SetStateAction<WordPaperAnnotation[]>>;
+  setStudentHighlights: React.Dispatch<React.SetStateAction<StudentPdfHighlight[]>>;
   setQIndex: React.Dispatch<React.SetStateAction<number>>;
   showToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
@@ -34,39 +47,156 @@ export function useExamDraft({
   mode,
   answers,
   flagged,
+  userStruckOpts,
+  wordAnnotations,
+  studentHighlights,
   qIndex,
   setAnswers,
   setFlagged,
+  setUserStruckOpts,
+  setWordAnnotations,
+  setStudentHighlights,
   setQIndex,
   showToast,
 }: UseExamDraftParams) {
+  const totalExamSec = Math.max(60, durationMin * 60);
   const [pendingDraft, setPendingDraft] = useState<ExamDraftRecord | null>(() =>
     loadExamDraft(examId)
   );
-  const [timerSeedSec, setTimerSeedSec] = useState<number>(durationMin * 60);
+  const [timerSeedSec, setTimerSeedSec] = useState<number>(totalExamSec);
   const [timerResetKey, setTimerResetKey] = useState<number>(0);
-  const liveRemainingSecRef = useRef<number>(durationMin * 60);
+  const liveRemainingSecRef = useRef<number>(totalExamSec);
+  const priorElapsedSecRef = useRef<number>(0);
+  const sessionStartedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    sessionStartedAtRef.current = Date.now();
+  }, []);
+
+  const latestRef = useRef({
+    examId,
+    examTitle,
+    initialMode,
+    mode,
+    pendingDraft,
+    answers,
+    flagged,
+    userStruckOpts,
+    wordAnnotations,
+    studentHighlights,
+    qIndex,
+    totalQuestions: questions.length,
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      examId,
+      examTitle,
+      initialMode,
+      mode,
+      pendingDraft,
+      answers,
+      flagged,
+      userStruckOpts,
+      wordAnnotations,
+      studentHighlights,
+      qIndex,
+      totalQuestions: questions.length,
+    };
+  }, [
+    examId,
+    examTitle,
+    initialMode,
+    mode,
+    pendingDraft,
+    answers,
+    flagged,
+    userStruckOpts,
+    wordAnnotations,
+    studentHighlights,
+    qIndex,
+    questions.length,
+  ]);
+
+  const flushDraftNow = useCallback(() => {
+    const cur = latestRef.current;
+    if (cur.mode === 'review' || cur.pendingDraft || isEphemeralDraftExamId(cur.examId)) {
+      return;
+    }
+    const answeredCount = Object.values(cur.answers).filter(
+      (v) => String(v || '').trim().length > 0
+    ).length;
+    const hasExtraMarks =
+      cur.wordAnnotations.length > 0 ||
+      cur.studentHighlights.length > 0 ||
+      Object.values(cur.userStruckOpts).some(Boolean) ||
+      Object.values(cur.flagged).some(Boolean);
+    if (answeredCount === 0 && !hasExtraMarks) return;
+
+    saveExamDraft({
+      examId: cur.examId,
+      examTitle: cur.examTitle,
+      mode: cur.initialMode,
+      answers: cur.answers,
+      flagged: cur.flagged,
+      userStruckOpts: cur.userStruckOpts,
+      wordAnnotations: cur.wordAnnotations,
+      studentHighlights: cur.studentHighlights,
+      qIndex: cur.qIndex,
+      remainingSec: liveRemainingSecRef.current,
+      totalQuestions: cur.totalQuestions,
+    });
+  }, []);
 
   const handleTimerTickSec = useCallback((sec: number) => {
     liveRemainingSecRef.current = sec;
   }, []);
 
-  // Auto-save draft on every answer / flag / question change while taking the exam
+  // Auto-save draft on every answer / flag / strike / annotation / highlight / question change
   useEffect(() => {
-    if (mode === 'review' || pendingDraft) return;
-    const count = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length;
-    if (count === 0) return;
-    saveExamDraft({
-      examId,
-      examTitle,
-      mode: initialMode,
-      answers,
-      flagged,
-      qIndex,
-      remainingSec: liveRemainingSecRef.current,
-      totalQuestions: questions.length,
-    });
-  }, [answers, flagged, qIndex, mode, pendingDraft, examId, examTitle, questions.length, initialMode]);
+    flushDraftNow();
+  }, [
+    answers,
+    flagged,
+    userStruckOpts,
+    wordAnnotations,
+    studentHighlights,
+    qIndex,
+    mode,
+    pendingDraft,
+    examId,
+    examTitle,
+    questions.length,
+    initialMode,
+    flushDraftNow,
+  ]);
+
+  // Periodic timeLeftSec persistence + synchronous flush on pagehide / hidden tab (T4-10)
+  useEffect(() => {
+    if (mode === 'review' || pendingDraft || isEphemeralDraftExamId(examId)) return;
+
+    const periodicTimer = window.setInterval(() => {
+      flushDraftNow();
+    }, 15_000);
+
+    const handlePageHide = () => {
+      flushDraftNow();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushDraftNow();
+      }
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(periodicTimer);
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [mode, pendingDraft, examId, flushDraftNow]);
 
   const handleResumeDraft = useCallback(() => {
     if (!pendingDraft) return;
@@ -76,8 +206,17 @@ export function useExamDraft({
     );
     setAnswers(pendingDraft.answers || {});
     setFlagged(pendingDraft.flagged || {});
+    setUserStruckOpts(pendingDraft.userStruckOpts || {});
+    setWordAnnotations(pendingDraft.wordAnnotations || []);
+    setStudentHighlights(pendingDraft.studentHighlights || []);
     setQIndex(restoredQIdx);
-    const nextRem = Math.max(30, pendingDraft.remainingSec || durationMin * 60);
+
+    const nextRem = Math.max(
+      1,
+      Math.min(totalExamSec, pendingDraft.remainingSec || totalExamSec)
+    );
+    priorElapsedSecRef.current = Math.max(0, totalExamSec - nextRem);
+    sessionStartedAtRef.current = Date.now();
     liveRemainingSecRef.current = nextRem;
     setTimerSeedSec(nextRem);
     setTimerResetKey((k) => k + 1);
@@ -86,24 +225,61 @@ export function useExamDraft({
       `Đã khôi phục ${pendingDraft.answeredCount}/${questions.length} câu làm dở (Câu ${questions[restoredQIdx]?.number || restoredQIdx + 1}).`,
       'success'
     );
-  }, [pendingDraft, questions, durationMin, setAnswers, setFlagged, setQIndex, showToast]);
+  }, [
+    pendingDraft,
+    questions,
+    totalExamSec,
+    setAnswers,
+    setFlagged,
+    setUserStruckOpts,
+    setWordAnnotations,
+    setStudentHighlights,
+    setQIndex,
+    showToast,
+  ]);
 
   const handleDiscardDraft = useCallback(() => {
     clearExamDraft(examId);
     setPendingDraft(null);
     setAnswers({});
     setFlagged({});
+    setUserStruckOpts({});
+    setWordAnnotations([]);
+    setStudentHighlights([]);
     setQIndex(0);
-    liveRemainingSecRef.current = durationMin * 60;
-    setTimerSeedSec(durationMin * 60);
+    priorElapsedSecRef.current = 0;
+    sessionStartedAtRef.current = Date.now();
+    liveRemainingSecRef.current = totalExamSec;
+    setTimerSeedSec(totalExamSec);
     setTimerResetKey((k) => k + 1);
     showToast('Đã xóa nháp cũ — bắt đầu làm lại từ đầu!', 'default');
-  }, [examId, durationMin, setAnswers, setFlagged, setQIndex, showToast]);
+  }, [
+    examId,
+    totalExamSec,
+    setAnswers,
+    setFlagged,
+    setUserStruckOpts,
+    setWordAnnotations,
+    setStudentHighlights,
+    setQIndex,
+    showToast,
+  ]);
 
   const clearDraftOnSubmit = useCallback(() => {
     clearExamDraft(examId);
     setPendingDraft(null);
   }, [examId]);
+
+  const getElapsedExamSec = useCallback(() => {
+    const sessionElapsedSec =
+      sessionStartedAtRef.current > 0
+        ? Math.round((Date.now() - sessionStartedAtRef.current) / 1000)
+        : 1;
+    return computeExamDurationSec({
+      priorElapsedSec: priorElapsedSecRef.current,
+      sessionElapsedSec,
+    });
+  }, []);
 
   return {
     pendingDraft,
@@ -113,5 +289,6 @@ export function useExamDraft({
     handleResumeDraft,
     handleDiscardDraft,
     clearDraftOnSubmit,
+    getElapsedExamSec,
   };
 }

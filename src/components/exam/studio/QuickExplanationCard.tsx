@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Lightbulb, Lock, Sparkles, X } from 'lucide-react';
+import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
 import { getStaticQuestionExplanation } from '@/lib/exam-static-explanations';
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import type { ActiveTheoryCard, ExamMode, ExamQuestion } from '@/types/exam';
@@ -41,8 +42,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   });
   const staticExpl = explGate.allowed ? getStaticQuestionExplanation(examId, question) : null;
   const hasKey = question.hasAnswerKey !== false && Boolean((question.correctAnswer || '').trim());
-  const isCorrectChoice =
-    hasKey && trimmedChoice.toUpperCase() === question.correctAnswer.trim().toUpperCase();
+  const isCorrectChoice = hasKey && isQuestionAnswerCorrect(question, trimmedChoice);
   const canRevealAnswerBadge = hasKey && (explGate.allowed || mode === 'review');
 
   return (

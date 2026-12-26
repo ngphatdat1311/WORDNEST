@@ -61,7 +61,8 @@ export function sanitizeStudentWorkspace(raw: unknown): StudentActivitySnapshot 
       const h = item as Record<string, unknown>;
       const page =
         typeof h.page === 'number' && Number.isFinite(h.page) ? Math.max(1, Math.round(h.page)) : 1;
-      const color = h.color === 'green' || h.color === 'red' ? h.color : 'gold';
+      const color =
+        h.color === 'green' || h.color === 'red' || h.color === 'blue' ? h.color : 'gold';
       const text = typeof h.text === 'string' ? h.text.trim().slice(0, 180) : undefined;
       const note = typeof h.note === 'string' ? h.note.trim().slice(0, 180) : undefined;
       if (text || note) {
