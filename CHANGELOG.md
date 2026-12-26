@@ -7,8 +7,29 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 ## [Unreleased]
 
-_(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho
-bản release tiếp theo.)_
+_(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
+
+## [3.0.0] - 2026-12-26
+
+Phiên bản thương mại **WordNest v3.0.0 (TOEIC-First Launch Edition)** — hoàn tất trọn vẹn **30 đợt nâng cấp** qua 6 chương:
+
+- **Chương 1 — Trải nghiệm người mới rõ ràng trong 5 giây (Đợt 1–5):**
+  - Thanh điều hướng tinh gọn 5 mục (`Hôm nay · Từ vựng · Luyện đề · Nghe video · Tiến độ`), làm sạch dữ liệu mẫu, **Bài kiểm tra đầu vào 3 phút**, hướng dẫn chỉ tay tại chỗ (Spotlight Tour), **5 Lộ trình học theo tuần**, 3 nhiệm vụ nhỏ mỗi ngày và **Khiên bảo vệ chuỗi học (Streak Freeze)**.
+- **Chương 2 — Nội dung từ vựng & kỹ năng nền tảng (Đợt 6–10):**
+  - Nạp sẵn **2.000+ từ vựng độc nhất** chia thành 40 bộ theo trình độ & chủ đề (ôn FSRS v5 + 6 trò chơi từ vựng), nâng cấp toàn diện phòng **Nghe chép video & Shadowing tối ưu cho iPhone/Android**.
+- **Chương 3 — Kho Đề Thực Chiến TOEIC Độc Quyền 100% Sạch Bản Quyền (Đợt 11–17):**
+  - Biên soạn trọn bộ **5 Bộ Đề Thực Chiến TOEIC = 1.000 câu hỏi** (`450–550 Bộ 1`, `600–700 Bộ 1 & Bộ 2`, `750–850 Bộ 1`, `850–990 Bộ 1`) kèm **1.000 lời giải tĩnh tiếng Việt (0đ API)**, **30 ảnh Part 1**, **5 file Audio MP3 4 giọng Mỹ·Anh·Úc·Canada**, **295 đoạn Transcript mốc từng giây** và **Ôn nhanh từ vựng/bẫy trước khi thi**.
+  - Mở rộng **Ngân hàng "Đi chợ Tự lắp đề" lên 300+ câu** chống trùng lặp + nút 1 chạm **"Luyện lại toàn bộ câu hay sai của tôi"**.
+  - Khóa cờ `SHOW_IELTS_TRACK = false` để bản ra mắt tập trung 100% vào TOEIC gọn gàng (sẵn sàng mở lại IELTS ở Wave 2).
+- **Chương 4 — Phân tích 7 Part, Tối ưu Cô My & Độ bền ngoại tuyến (Đợt 18–20):**
+  - Báo cáo điểm yếu 7 Part TOEIC, Biểu đồ dự báo điểm 990, **Thẻ Chứng Nhận Khoe Điểm HD** (khổ vuông & Story), tối ưu TTFT Cô My + chuyển giọng mượt `Aoede → Hoài My`, đồng bộ bền bỉ khi rớt mạng (Offline-First) và **Hồ sơ & Cài đặt cá nhân**.
+- **Chương 5 — Thương mại hóa 100% Tự động 24/7 (Đợt 21–26):**
+  - Nâng cấp Cloudflare D1 đủ 8 bảng thương mại, mở tự đăng ký **Email OTP (Resend)** + **Đăng nhập Google 1 chạm** + **Quên mật khẩu**.
+  - Động cơ **4 gói (`Trải Nghiệm / Tự Học / Gia Sư Pro / Lớp Học CLB`)**, chống share tối đa 2 thiết bị, chống spam API, bộ bảo vệ quỹ AI (tự xoay giọng 200→600 lượt) + **Trình gắn khóa Gemini cá nhân 60 giây**.
+  - Tích hợp **Cổng thanh toán VietQR tự động PayOS** (xác thực chữ ký HMAC-SHA256, chống cộng dồn trùng đơn, đối soát đơn treo 5 phút, gửi biên lai email) và **Bảng Điều Khiển Doanh Thu & Bán Hàng** trong Cổng Admin (KPI doanh thu/lãi ròng, bật gói tay, tạo mã giảm giá & xuất lô 100 mã CLB ra CSV, báo lỗi câu hỏi, danh sách chờ Waitlist).
+- **Chương 6 — Kiểm định mù 3 lớp, Pháp lý, Bản quyền sạch & Go-Live (Đợt 27–30):**
+  - Hoàn tất **Kiểm định mù 3 lớp** toàn bộ 1.000 câu đề (khớp 970/970 = 100%, soi mắt 30/30 ảnh Part 1), nâng cấp 3 trang bán hàng + Form Waitlist + 3 trang pháp lý (`/chinh-sach-bao-mat`, `/dieu-khoan`, `/chinh-sach-hoan-tien`) + SEO & OpenGraph tiếng Việt có dấu.
+  - Bật khóa bản dựng sạch bản quyền **`COMMERCIAL_BUILD=true`**, lớp tách Audio/Ảnh lên **Cloudflare R2 (`media.wordnest.vn`)**, siết chặt bảo mật CSP/PWA, giám sát Sentry/PostHog, và bàn giao **Sổ Tay Ra Mắt & Vận Hành cho Chủ Dự Án**.
 
 ## [2.14.3] - 2026-12-25
 

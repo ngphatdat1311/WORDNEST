@@ -6,6 +6,26 @@
 
 ---
 
+## Đợt 30 / 30 (HOÀN TẤT 100% LỘ TRÌNH 30 ĐỢT — PHÁT HÀNH `WordNest v3.0.0`) — 26/12/2026 — Build Thương Mại Sạch Bản Quyền · Stress Test 20 Người Dùng Đồng Thời · Sổ Tay Ra Mắt 1 Trang A4
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Chốt phiên bản phát hành chính thức `WordNest v3.0.0`:**
+    - Nâng [`package.json`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/package.json) lên `3.0.0` và cập nhật toàn bộ lịch sử 30 đợt (6 chương) vào [`CHANGELOG.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/CHANGELOG.md).
+  - [x] **Bàn giao Mẫu Biến Môi Trường Thương Mại & Sổ Tay Ra Mắt 1 Trang A4 cho Chủ Dự Án:**
+    - Tạo [`docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md) ghi chú rõ ràng từng dòng bằng tiếng Việt để dán 1 lần sang Vercel/VPS (không để sót bất kỳ file `.env*` nào trong Git).
+    - Tạo [`docs/launch-playbook/FOUNDER_LAUNCH_HANDBOOK.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/docs/launch-playbook/FOUNDER_LAUNCH_HANDBOOK.md): hướng dẫn từng nút bấm cho **6 bước Go-Live** (`wordnest.vn`, Cloudflare D1 + R2 `upload:r2`, Resend, Google OAuth, PayOS + bài test sống 2.000đ), **quy trình vận hành 5 phút mỗi sáng**, và **4 mẫu tin nhắn trả lời khách hàng thường gặp**.
+  - [x] **Build Thương Mại Sạch Thật (`npm run build:commercial`) & Kiểm Chứng Khả Năng Chịu Tải Thực Tế:**
+    - Biên dịch bản Production Standalone với `COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true` thành công trong `3,9s` (`61/61` trang tĩnh/động), tự động quét sạch **255 tệp bên ngoài** khỏi `.next/standalone/public`, giữ đúng **65 tệp độc quyền WordNest (0% sách bản quyền ngoài)**.
+    - Khởi chạy máy chủ Production Standalone thật trên cổng `3001` và chạy Stress Test **20 người dùng ảo đồng thời × 6 tuyến = 120 request** (gồm cả tua Audio Range 206): **0 lỗi (`0/120`)**, hoàn thành trong `270ms`, độ trễ **`p50 = 34ms`, `p95 = 88ms`, `max = 92ms`**.
+    - Xác minh trực tiếp trên bản Production: `/api/billing/sandbox-confirm` khóa cứng **`403`**; `/api/drive-media` chặn cứng **`404`**; `/api/exam-catalog` chỉ trả đúng `10` đề độc quyền (5 bộ); Playwright Desktop `1440×900` & Mobile `390×844` hiển thị `meta[name="wordnest-app"]="3.0.0"`, đăng nhập học viên thành công, **0px tràn ngang**, **0 lỗi console / page error**.
+- **Kết quả tự kiểm chứng cuối cùng:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npm run lint`: **0 lỗi, 0 cảnh báo**.
+  - `npm test`: **259 / 259 PASS** (đã thêm [`tests/phase30-launch-readiness.test.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/tests/phase30-launch-readiness.test.ts)).
+  - `npm run build:commercial`: **100% PASS** (`0` sách ngoài, `0` lỗi build).
+- **Trạng thái tổng thể:** **30 / 30 ĐỢT HOÀN TẤT 100% — `WordNest v3.0.0` SẴN SÀNG RA MẮT THƯƠNG MẠI!**
+
+---
+
 ## Đợt 29 / 30 (Chương 6 — Sạch Bản Quyền · Cloudflare R2 · Bảo Mật CSP · PWA · Giám Sát — WordNest v3.0) — 26/12/2026
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Khóa bản dựng thương mại sạch 100% bản quyền (`COMMERCIAL_BUILD=true`):**
