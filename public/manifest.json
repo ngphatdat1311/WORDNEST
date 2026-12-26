@@ -1,12 +1,39 @@
 {
-  "name": "WordNest — Luyện Đề Thực Chiến, Từ Vựng FSRS & Cô My",
+  "id": "/",
+  "name": "WordNest — Tự Học TOEIC Thực Chiến, Từ Vựng FSRS & Cô My",
   "short_name": "WordNest",
-  "description": "Nền tảng tự học tiếng Anh toàn diện: Đề Thực Chiến WordNest, ôn từ vựng thông minh FSRS v5, luyện nghe video và gia sư 1-1 Cô My.",
+  "lang": "vi",
+  "description": "Nền tảng tự học TOEIC toàn diện cho sinh viên & người đi làm: 2.000+ từ vựng FSRS v5, 5 Bộ Đề Thực Chiến độc quyền 1.000 câu và Gia sư 1-1 Cô My.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F5F0E6",
   "theme_color": "#F5F0E6",
   "orientation": "any",
+  "categories": ["education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Luyện Đề Thực Chiến TOEIC",
+      "short_name": "Luyện đề",
+      "description": "Mở ngay 5 bộ đề TOEIC độc quyền và Đi chợ Tự lắp đề",
+      "url": "/?tab=exam",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ôn Từ Vựng FSRS v5",
+      "short_name": "Từ vựng",
+      "description": "Ôn 15 phút mỗi ngày với 2.000+ từ vựng có sẵn",
+      "url": "/?tab=vocab",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Bảng Giá & Nâng Cấp",
+      "short_name": "Bảng giá",
+      "description": "Xem gói Tự Học, Gia Sư Pro và mã Lớp Học / CLB",
+      "url": "/bang-gia",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora } from 'next/font/google';
+import { ObservabilityProvider } from '@/components/ObservabilityProvider';
 import packageJson from '../../package.json';
 import './globals.css';
 
@@ -83,7 +84,10 @@ export default function RootLayout({
         <meta name="wordnest-app" content={packageJson.version} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased selection:bg-[#8B6F47]/20">{children}</body>
+      <body className="antialiased selection:bg-[#8B6F47]/20">
+        <ObservabilityProvider />
+        {children}
+      </body>
     </html>
   );
 }

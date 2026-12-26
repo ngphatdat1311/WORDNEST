@@ -6,6 +6,28 @@
 
 ---
 
+## Đợt 29 / 30 (Chương 6 — Sạch Bản Quyền · Cloudflare R2 · Bảo Mật CSP · PWA · Giám Sát — WordNest v3.0) — 26/12/2026
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Khóa bản dựng thương mại sạch 100% bản quyền (`COMMERCIAL_BUILD=true`):**
+    - Bổ sung `isCommercialBuild()` & `isExternalCopyrightedExamsEnabled()` trong [`src/lib/feature-flags.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/feature-flags.ts) — khi bật `COMMERCIAL_BUILD=true` tuyệt đối không thể làm lộ sách bản quyền bên ngoài ở cả giao diện [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx), API [`/api/exam-catalog`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/exam-catalog/route.ts) lẫn cổng [`/api/drive-media`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/drive-media/route.ts) (trả thẳng `404`).
+    - Tạo bộ kiểm toán & lọc sạch tệp ngoài cho bản đóng gói [`scripts/verify-commercial-clean.mjs`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/scripts/verify-commercial-clean.mjs) (`npm run verify:commercial` & `npm run build:commercial`): xác minh đúng **65 tệp độc quyền** (10 `.tex`, 10 lời giải, 5 ảnh bìa, 5 MP3, 5 Transcript, 30 ảnh Part 1) — **0% sách ngoài, 0 link Google Drive proxy**.
+  - [x] **Lớp tách Media lên Cloudflare R2 (`media.wordnest.vn`):**
+    - Tạo [`src/lib/media-url.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/media-url.ts) và gắn vào [`ai-generated-exams.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/ai-generated-exams.ts) + [`latex-exam.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/latex-exam.ts): khi gắn `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn`, toàn bộ Audio MP3, 30 ảnh Part 1 và 5 ảnh bìa tự trỏ thẳng về Cloudflare R2 (hỗ trợ tua nhanh Range 206, 0đ băng thông); khi chạy nội bộ / Desktop offline vẫn giữ đường dẫn cục bộ mượt mà.
+    - Tạo lệnh đẩy media lên R2 1 dòng [`scripts/upload-media-to-r2.mjs`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/scripts/upload-media-to-r2.mjs) (`npm run upload:r2` — gom đúng **40 tệp binary độc quyền = 72,41 MB**, nằm gọn trong hạn mức 10GB miễn phí của R2).
+  - [x] **Siết chặt Bảo mật CSP/Headers & Nâng cấp PWA ([`next.config.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/next.config.ts), [`public/manifest.json`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/public/manifest.json)):**
+    - Bổ sung danh sách trắng CSP chuẩn xác cho `media.wordnest.vn`, PayOS (`api-merchant.payos.vn`, `pay.payos.vn`, `img.vietqr.io`), avatar Google (`lh3.googleusercontent.com`), Sentry & PostHog; mở quyền `microphone=(self)` trong `Permissions-Policy` cho giọng nói Cô My/Shadowing; bật HSTS 1 năm & bộ nhớ đệm `immutable` 1 năm cho audio/ảnh tĩnh.
+    - Nâng cấp `manifest.json` thêm 3 lối tắt PWA (`Luyện đề TOEIC`, `Ôn từ vựng`, `Bảng giá`) để sinh viên thêm WordNest ra màn hình chính iPhone/Android như ứng dụng thật.
+  - [x] **Móc giám sát lỗi Sentry Free & đo lường PostHog Free siêu nhẹ ([`src/lib/observability.client.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/observability.client.ts), [`src/components/ObservabilityProvider.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ObservabilityProvider.tsx)):**
+    - Chỉ hoạt động khi gắn `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_POSTHOG_KEY` (0 request thừa ở bản local, tự xóa sạch khóa API/Bearer token trước khi gửi báo lỗi).
+- **Kết quả tự kiểm chứng:**
+  - `npm run verify:commercial`: **100% PASS** (`10 exclusive exams, 65 whitelisted assets, 0 third-party books`).
+  - `npm run upload:r2 -- --dry-run`: liệt kê chuẩn **40 tệp (`72,41 MB`)**.
+  - `npx tsc --noEmit`: **0 lỗi** · `npm run lint`: **0 lỗi, 0 cảnh báo** · `npm test`: **257 / 257 PASS** (đã thêm [`tests/phase29-commercial-r2-security.test.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/tests/phase29-commercial-r2-security.test.ts)).
+  - **Test Live với `COMMERCIAL_BUILD=true`:** `/api/drive-media` trả `404`; `/api/exam-catalog` trả đúng `totalExams=10`; CSP & `Permissions-Policy` đạt chuẩn; Range 206 Audio trả `206`; Desktop `1440×900` & Mobile `390×844` **0px tràn ngang**, **0 lỗi console / page error**.
+- **Bước kế tiếp (Đợt 30 / 30 — ĐỢT CUỐI CÙNG!):** Nâng phiên bản `WordNest v3.0.0`, chạy Build thương mại sạch thật (`npm run build:commercial`), Stress Test đa tài khoản đồng thời, kiểm thử hồi quy End-to-End toàn diện và bàn giao **Sổ Tay Ra Mắt & Vận Hành 1 Trang A4** (`FOUNDER_LAUNCH_HANDBOOK.md`) hướng dẫn từng nút bấm để Chủ dự án tự tin Go-Live lên `wordnest.vn` & `app.wordnest.vn`!
+
+---
+
 ## Đợt 28 / 30 (Chương 6 — Bán Hàng, Pháp Lý & SEO — WordNest v3.0) — 26/12/2026 — Trang Bán Hàng TOEIC-First · Form Waitlist · 3 Trang Pháp Lý · SEO & OpenGraph Tiếng Việt
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Nâng cấp bộ trang bán hàng 100% TOEIC-First gắn Form Danh sách chờ Early-Bird thật:**

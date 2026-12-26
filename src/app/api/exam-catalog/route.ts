@@ -5,12 +5,16 @@ import {
   getEffectiveLocalCatalogVersion,
   mergeWithOtaExams,
 } from '@/lib/exam-ota-store.server';
+import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
   const otaExams = buildInstalledOtaExamPapers();
-  const merged = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS);
+  const baseExams = isExternalCopyrightedExamsEnabled()
+    ? DRIVE_LIBRARY_EXAMS
+    : DRIVE_LIBRARY_EXAMS.filter((e) => e.examOrigin === 'ai_generated');
+  const merged = mergeWithOtaExams(baseExams);
   return NextResponse.json(
     {
       catalogVersion: getEffectiveLocalCatalogVersion(),

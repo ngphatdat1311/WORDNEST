@@ -1,5 +1,7 @@
 import type { ExamPaper } from '../types/exam.ts';
 
+import { resolveMediaUrl } from './media-url.ts';
+
 export type LatexInlineNode =
   | { kind: 'text'; value: string }
   | { kind: 'bold'; children: LatexInlineNode[] }
@@ -304,7 +306,11 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
               (safeSrc.startsWith('/') && !safeSrc.startsWith('//')) ||
               safeSrc.startsWith('https://')
             ) {
-              nodes.push({ kind: 'image', src: safeSrc, caption: caption || undefined });
+              nodes.push({
+                kind: 'image',
+                src: resolveMediaUrl(safeSrc) || safeSrc,
+                caption: caption || undefined,
+              });
             }
             i = endIdx;
             continue;
@@ -576,7 +582,7 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
         blocks.push({
           id: nextId('img'),
           kind: 'image',
-          src: safeSrc,
+          src: resolveMediaUrl(safeSrc) || safeSrc,
           caption: imgM[1] ? unescapeLatex(imgM[1].trim()) : undefined,
         });
       }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALLOWED_DRIVE_MEDIA } from '@/lib/drive-media-allowlist.server';
+import { isCommercialBuild } from '@/lib/feature-flags';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 
@@ -15,6 +16,13 @@ function buildDriveDownloadUrl(fileId: string): string {
 }
 
 async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
+  if (isCommercialBuild()) {
+    return NextResponse.json(
+      { error: 'Phiên bản thương mại WordNest chỉ phục vụ kho đề độc quyền sạch bản quyền.' },
+      { status: 404 }
+    );
+  }
+
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
 

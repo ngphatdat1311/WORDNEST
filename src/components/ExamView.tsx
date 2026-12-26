@@ -30,7 +30,7 @@ import {
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-generated-exams';
 import { assembleMistakeDrillPaper } from '@/lib/custom-question-bank';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
-import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
@@ -95,8 +95,7 @@ const ExamWarmupModal = dynamic(
  * Hide third-party copyrighted publisher books (ETS / Hackers / YBM / Sinagong / Cambridge)
  * by default to guarantee 100% clean copyright compliance.
  */
-const SHOW_EXTERNAL_COPYRIGHTED_EXAMS =
-  process.env.NEXT_PUBLIC_SHOW_EXTERNAL_EXAMS === 'true';
+const SHOW_EXTERNAL_COPYRIGHTED_EXAMS = isExternalCopyrightedExamsEnabled();
 
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);

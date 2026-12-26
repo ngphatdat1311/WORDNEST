@@ -6,6 +6,7 @@ import type {
   ExamTrack,
 } from '../types/exam.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
+import { resolveMediaUrl } from './media-url.ts';
 import {
   TOEIC_450_T1_LC_WARMUP,
   TOEIC_450_T1_RC_WARMUP,
@@ -320,9 +321,12 @@ export function buildAiGeneratedExams(
         spec.description +
         (hasOfficialKeys ? '' : ' (Đang chờ nạp đáp án chính thức)'),
       pdfUrl: spec.pdfUrl,
-      coverImageUrl: spec.coverImageUrl,
-      audioUrl: spec.audioUrl,
-      audioTracks: spec.audioTracks,
+      coverImageUrl: resolveMediaUrl(spec.coverImageUrl),
+      audioUrl: resolveMediaUrl(spec.audioUrl),
+      audioTracks: spec.audioTracks?.map((t) => ({
+        ...t,
+        url: resolveMediaUrl(t.url) || t.url,
+      })),
       latexUrl: spec.latexUrl,
       transcriptSegmentsUrl: spec.transcriptSegmentsUrl,
       passages: [],
