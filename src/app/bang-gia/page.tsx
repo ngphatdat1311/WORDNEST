@@ -5,13 +5,51 @@ import { ShieldCheck } from 'lucide-react';
 import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { PricingInteractive } from '@/components/marketing/PricingInteractive';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
+import {
+  BILLING_SKUS,
+  CLUB_MIN_MEMBERS,
+  CLUB_PRICE_PER_MEMBER_VND,
+} from '@/lib/billing-catalog';
+import { formatVnd } from '@/lib/format';
 import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
+import {
+  buildFaqPageJsonLd,
+  buildPricingOffersJsonLd,
+  serializeJsonLd,
+  type FaqJsonLdItem,
+} from '@/lib/seo-jsonld';
 
 export const metadata: Metadata = {
   title: 'Bảng giá các gói học TOEIC — WordNest',
   description:
     `So sánh minh bạch 4 gói học WordNest: ${PLAN_ENTITLEMENTS.free.shortLabel} ${PLAN_ENTITLEMENTS.free.priceText}, ${PLAN_ENTITLEMENTS.self_study.shortLabel} ${PLAN_ENTITLEMENTS.self_study.priceText}, ${PLAN_ENTITLEMENTS.pro.shortLabel} kèm Cô My 1-1 và gói Lớp Học / CLB sinh viên. Thanh toán VietQR kích hoạt sau 5 giây.`,
+  alternates: {
+    canonical: '/bang-gia',
+  },
 };
+
+const PRICING_FAQS: FaqJsonLdItem[] = [
+  {
+    question: 'Thanh toán VietQR qua PayOS kích hoạt gói học mất bao lâu?',
+    answer: `Ngay sau khi bạn quét mã VietQR và chuyển khoản đúng số tiền cùng nội dung đơn hàng, hệ thống tự động nâng cấp tài khoản sau 5–15 giây và gửi biên lai về email. Nếu chuyển khoản nhầm nội dung, hãy gửi ảnh biên lai về ${SUPPORT_EMAIL} để được hỗ trợ kích hoạt trong ngày.`,
+  },
+  {
+    question: 'Gói Tự Học và gói Gia Sư Pro khác nhau ở điểm nào?',
+    answer: `Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% 5 Bộ Đề Thực Chiến TOEIC, 200/200 lời giải tiếng Việt, không giới hạn Sổ từ FSRS và cho phép tự gắn khóa Gemini cá nhân. Gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) có sẵn toàn bộ quyền lợi Tự Học cộng thêm ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede tự nhiên) không cần tự cài khóa.`,
+  },
+  {
+    question: 'Chính sách hoàn tiền 7 ngày và giới hạn thiết bị hoạt động ra sao?',
+    answer: `WordNest cam kết hoàn tiền 100% trong 7 ngày đầu nếu gặp lỗi kỹ thuật nghiêm trọng chưa được khắc phục hoặc trải nghiệm không đúng mô tả trên bảng giá. Mọi gói học viên hỗ trợ đăng nhập đồng thời tối đa ${PLAN_ENTITLEMENTS.pro.maxActiveDevices} thiết bị (ví dụ máy tính và điện thoại) và không tự động gia hạn trừ tiền ngầm.`,
+  },
+  {
+    question: 'Câu lạc bộ hoặc lớp ôn thi đại học đăng ký gói nhóm như thế nào?',
+    answer: `Gói Lớp Học & CLB áp dụng từ ${CLUB_MIN_MEMBERS} thành viên với chi phí ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, cấp mã kích hoạt nhanh theo danh sách lớp và tặng tài khoản Gia Sư Pro cho từng thành viên. Ban Chủ Nhiệm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL}.`,
+  },
+];
+
+const PRICING_OFFERS_JSONLD = serializeJsonLd(buildPricingOffersJsonLd());
+const PRICING_FAQ_JSONLD = serializeJsonLd(buildFaqPageJsonLd(PRICING_FAQS));
 
 export default function PricingPage() {
   return (
@@ -20,6 +58,14 @@ export default function PricingPage() {
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
       data-testid="pricing-page"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: PRICING_OFFERS_JSONLD }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: PRICING_FAQ_JSONLD }}
+      />
       <MarketingHeader />
 
       <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 space-y-10">
@@ -58,6 +104,50 @@ export default function PricingPage() {
             Xem chính sách hoàn tiền →
           </Link>
         </div>
+
+        <section className="space-y-4" aria-labelledby="pricing-faq-heading">
+          <div className="space-y-1">
+            <p
+              className="text-xs font-semibold uppercase tracking-wider"
+              style={{ color: 'var(--wood)' }}
+            >
+              Giải đáp về gói học &amp; thanh toán
+            </p>
+            <h2
+              id="pricing-faq-heading"
+              className="font-serif-display text-2xl sm:text-3xl font-bold"
+            >
+              Câu hỏi thường gặp về bảng giá
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {PRICING_FAQS.map((item) => (
+              <details
+                key={item.question}
+                className="group rounded-2xl border p-4 sm:p-5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <summary className="cursor-pointer list-none min-h-[44px] flex items-center justify-between gap-3 text-sm sm:text-base font-semibold">
+                  <span>{item.question}</span>
+                  <span
+                    className="text-lg leading-none shrink-0 transition-transform group-open:rotate-45"
+                    style={{ color: 'var(--accent-text)' }}
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p
+                  className="mt-2.5 text-xs sm:text-sm leading-relaxed"
+                  style={{ color: 'var(--text2)' }}
+                >
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
 
         <EarlyBirdWaitlistCard source="bang_gia" />
       </main>

@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   title: 'Chính sách bảo mật — WordNest',
   description:
     'Cam kết bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP cho dữ liệu học tập, email đăng nhập và khóa Gemini cá nhân trên nền tảng tự học tiếng Anh WordNest.',
+  alternates: {
+    canonical: '/chinh-sach-bao-mat',
+  },
 };
 
 const SECTIONS = [

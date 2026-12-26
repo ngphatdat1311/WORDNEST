@@ -1,7 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora } from 'next/font/google';
 import { ObservabilityProvider } from '@/components/ObservabilityProvider';
-import { MARKETING_ORIGIN } from '@/lib/app-config';
+import { getPublicSiteOrigin } from '@/lib/app-config';
+import {
+  buildOrganizationJsonLd,
+  buildSoftwareApplicationJsonLd,
+  serializeJsonLd,
+} from '@/lib/seo-jsonld';
 import packageJson from '../../package.json';
 import './globals.css';
 
@@ -19,10 +24,15 @@ const lora = Lora({
   display: 'swap',
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || MARKETING_ORIGIN;
+const SITE_URL = getPublicSiteOrigin();
+const ORGANIZATION_JSONLD = serializeJsonLd(buildOrganizationJsonLd(SITE_URL));
+const SOFTWARE_APP_JSONLD = serializeJsonLd(buildSoftwareApplicationJsonLd(SITE_URL));
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: '/',
+  },
   title: {
     default: 'WordNest — Luyện Đề TOEIC Thực Chiến, 2.000+ Từ Vựng FSRS & Gia Sư 1-1 Cô My',
     template: '%s',
@@ -84,6 +94,14 @@ export default function RootLayout({
       <head>
         <meta name="wordnest-app" content={packageJson.version} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: ORGANIZATION_JSONLD }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: SOFTWARE_APP_JSONLD }}
+        />
       </head>
       <body className="antialiased selection:bg-[#8B6F47]/20">
         <ObservabilityProvider />

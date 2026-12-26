@@ -23,6 +23,9 @@ const MAX_DEVICES = FREE_PLAN.maxActiveDevices;
 export const metadata: Metadata = {
   title: 'Điều khoản sử dụng — WordNest',
   description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${MAX_DEVICES} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+  alternates: {
+    canonical: '/dieu-khoan',
+  },
 };
 
 const SECTIONS = [

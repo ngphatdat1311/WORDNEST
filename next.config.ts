@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   serverExternalPackages: ['node-edge-tts', 'ws'],
+  outputFileTracingIncludes: {
+    '/opengraph-image': ['./src/assets/fonts/**/*'],
+  },
   images: {
     unoptimized: isElectronBuild,
     formats: ['image/avif', 'image/webp'],

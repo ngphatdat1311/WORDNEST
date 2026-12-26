@@ -19,11 +19,15 @@ import {
   StaggerCard,
   StaggerGrid,
 } from '@/components/marketing/MarketingMotion';
+import { buildFaqPageJsonLd, serializeJsonLd } from '@/lib/seo-jsonld';
 
 export const metadata: Metadata = {
   title: 'WordNest — Tự học TOEIC thực chiến, 2.000+ từ vựng & Gia sư 1-1 Cô My',
   description:
     'Nền tảng tự học TOEIC gọn gàng cho sinh viên & người đi làm Việt Nam: 2.000+ từ vựng FSRS, 5 Bộ Đề Thực Chiến độc quyền (1.000 câu đã kiểm định 3 lớp), 300+ câu Tự lắp đề và gia sư Cô My 1-1.',
+  alternates: {
+    canonical: '/gioi-thieu',
+  },
 };
 
 const PILLARS = [
@@ -113,9 +117,17 @@ const FAQS = [
   },
 ];
 
+const LANDING_FAQ_JSONLD = serializeJsonLd(
+  buildFaqPageJsonLd(FAQS.map((item) => ({ question: item.q, answer: item.a })))
+);
+
 export default function LandingPage() {
   return (
     <MarketingMotionProvider>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: LANDING_FAQ_JSONLD }}
+      />
       <div
         className="min-h-dvh flex flex-col"
         style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}

@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: 'Chính sách thanh toán & hoàn tiền — WordNest',
   description:
     'Quy trình thanh toán VietQR tự động qua PayOS kích hoạt sau 5 giây, xử lý chuyển khoản nhầm nội dung và cam kết hoàn tiền minh bạch trong 7 ngày đầu.',
+  alternates: {
+    canonical: '/chinh-sach-hoan-tien',
+  },
 };
 
 const SECTIONS = [

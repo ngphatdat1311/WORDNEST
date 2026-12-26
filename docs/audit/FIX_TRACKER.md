@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (27 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (28 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -18,7 +18,7 @@
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
-| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `2 / 5` |
+| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `3 / 5` |
 
 ---
 
@@ -297,7 +297,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + kiểm tra SW install/fetch behavior.
 
 ### Đợt Fix 28/30 — Hoàn Thiện `not-found.tsx`, `global-error.tsx`, SEO JSON-LD, Canonical & OG Font Cục Bộ
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `457/457` tests PASS, `build:commercial` PASS 100% — `not-found.tsx` & `global-error.tsx` tiếng Việt thương hiệu WordNest; `alternates.canonical` đủ 7 layout/trang công khai; `seo-jsonld.ts` (`Organization`, `SoftwareApplication`, `Product`/`Offer` SSOT, `FAQPage`); `opengraph-image.tsx` dùng font `NotoSans` cục bộ 0 network fetch, tạo PNG `1200×630` offline)*
 - **Mã lỗi đóng:** `T2-01`, `T10-11`, `T10-12`, `T10-13`
 - **File dự kiến sửa:** Tạo `src/app/not-found.tsx`, `src/app/global-error.tsx`; cập nhật `src/app/layout.tsx`, `src/app/gioi-thieu/page.tsx`, `src/app/bang-gia/page.tsx`, `src/app/huong-dan/page.tsx`, 3 trang pháp lý, `src/app/opengraph-image.tsx` + bundle font subset tiếng Việt cục bộ
 - **Nội dung chính:**

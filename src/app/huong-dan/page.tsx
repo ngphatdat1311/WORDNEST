@@ -20,11 +20,15 @@ import {
   StaggerCard,
   StaggerGrid,
 } from '@/components/marketing/MarketingMotion';
+import { buildFaqPageJsonLd, serializeJsonLd, type FaqJsonLdItem } from '@/lib/seo-jsonld';
 
 export const metadata: Metadata = {
   title: 'Hướng dẫn sử dụng — WordNest',
   description:
     'Hướng dẫn bắt đầu học tiếng Anh trên WordNest trong 3 phút, cách học cùng Cô My và cách gắn khóa Gemini cá nhân miễn phí.',
+  alternates: {
+    canonical: '/huong-dan',
+  },
 };
 
 const QUICK_STEPS = [
@@ -90,9 +94,33 @@ const GEMINI_STEPS = [
   },
 ];
 
+const GUIDE_FAQS: FaqJsonLdItem[] = [
+  {
+    question: 'Làm thế nào để bắt đầu một buổi học TOEIC trên WordNest trong 3 phút?',
+    answer:
+      'Chỉ cần mở trình duyệt vào WordNest, chọn Đề Thực Chiến theo trình độ hoặc Tự lắp đề theo chủ đề đang yếu, xem lướt bảng Ôn nhanh từ vựng & bẫy trước khi làm bài, rồi nộp bài để xem lời giải tiếng Việt tức thì và lưu từ vào Sổ từ FSRS.',
+  },
+  {
+    question: 'Gói Gia Sư Pro có cần tự gắn khóa Gemini cá nhân không?',
+    answer:
+      'Không cần. Với gói Gia Sư Pro, Cô My đã được bật sẵn ngay trên tài khoản của bạn. Việc gắn khóa Google Gemini cá nhân chỉ là tùy chọn bổ sung dành cho gói Tự Học hoặc khi bạn muốn mở rộng thêm lượt hỏi ngoài hạn mức.',
+  },
+  {
+    question: 'Cách gắn hoặc xóa khóa Gemini cá nhân trên WordNest ở đâu?',
+    answer:
+      'Bạn mở ứng dụng WordNest, bấm vào biểu tượng tài khoản để mở "Hồ sơ & Cài đặt", chọn mục "Gắn khóa Gemini cá nhân" để dán khóa, kiểm tra đèn xanh hoặc xóa/đổi khóa bất cứ lúc nào. Khóa chỉ lưu cục bộ trên trình duyệt của bạn.',
+  },
+];
+
+const GUIDE_FAQ_JSONLD = serializeJsonLd(buildFaqPageJsonLd(GUIDE_FAQS));
+
 export default function HuongDanPage() {
   return (
     <MarketingMotionProvider>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: GUIDE_FAQ_JSONLD }}
+      />
       <div className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
         <MarketingHeader />
 
@@ -298,6 +326,53 @@ export default function HuongDanPage() {
                 </p>
               </div>
             </Reveal>
+          </section>
+
+          {/* ═══ QUICK GUIDE FAQ ═══ */}
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 space-y-4" aria-labelledby="guide-faq-heading">
+            <Reveal>
+              <div className="space-y-1">
+                <p
+                  className="text-xs font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: 'var(--wood)' }}
+                >
+                  Giải đáp nhanh
+                </p>
+                <h2
+                  id="guide-faq-heading"
+                  className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight"
+                >
+                  Câu hỏi thường gặp khi bắt đầu
+                </h2>
+              </div>
+            </Reveal>
+
+            <div className="space-y-3">
+              {GUIDE_FAQS.map((item) => (
+                <details
+                  key={item.question}
+                  className="group rounded-2xl border p-4 sm:p-5"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <summary className="cursor-pointer list-none min-h-[44px] flex items-center justify-between gap-3 text-sm sm:text-base font-semibold">
+                    <span>{item.question}</span>
+                    <span
+                      className="text-lg leading-none shrink-0 transition-transform group-open:rotate-45"
+                      style={{ color: 'var(--accent-text)' }}
+                      aria-hidden="true"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p
+                    className="mt-2.5 text-xs sm:text-sm leading-relaxed"
+                    style={{ color: 'var(--text2)' }}
+                  >
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
           </section>
 
           {/* ═══ 4. CLUB & CLASS SUPPORT (Balanced Eucalyptus Banner) ═══ */}
