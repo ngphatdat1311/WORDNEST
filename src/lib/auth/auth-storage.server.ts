@@ -87,17 +87,40 @@ export function extractSessionTokenFromCookieHeader(
   return undefined;
 }
 
-// Short-TTL cache for Cloudflare D1 user list to avoid full-table HTTP fetch on every authenticated request
+// Short-TTL cache for Cloudflare D1 user list & indexed single-user lookups
 export const D1_USERS_CACHE_TTL_MS = 15_000;
+const MAX_D1_USER_LOOKUP_CACHE = 500;
 let cachedD1Users: { users: AuthUserRecord[]; fetchedAt: number } | null = null;
+const d1UserLookupCache = new Map<string, { user: AuthUserRecord | null; fetchedAt: number }>();
+
 export function getCachedD1Users(): { users: AuthUserRecord[]; fetchedAt: number } | null {
   return cachedD1Users;
 }
 export function setCachedD1Users(users: AuthUserRecord[]): void {
   cachedD1Users = { users, fetchedAt: Date.now() };
 }
+export function getCachedD1UserLookup(
+  cacheKey: string
+): { hit: true; user: AuthUserRecord | null } | { hit: false } {
+  const entry = d1UserLookupCache.get(cacheKey);
+  if (!entry) return { hit: false };
+  if (Date.now() - entry.fetchedAt >= D1_USERS_CACHE_TTL_MS) {
+    d1UserLookupCache.delete(cacheKey);
+    return { hit: false };
+  }
+  return { hit: true, user: entry.user };
+}
+export function setCachedD1UserLookup(cacheKey: string, user: AuthUserRecord | null): void {
+  if (d1UserLookupCache.size >= MAX_D1_USER_LOOKUP_CACHE) {
+    const oldest = d1UserLookupCache.keys().next().value;
+    if (oldest !== undefined) d1UserLookupCache.delete(oldest);
+  }
+  d1UserLookupCache.delete(cacheKey);
+  d1UserLookupCache.set(cacheKey, { user, fetchedAt: Date.now() });
+}
 export function invalidateD1UsersCache(): void {
   cachedD1Users = null;
+  d1UserLookupCache.clear();
 }
 
 // Short-TTL cache for Cloud Gateway `/public/auth/me` verification (keyed by SHA-256 of session token)
@@ -511,9 +534,11 @@ export async function callD1Worker<T>(
           currentPayloadJson: payloadJson,
         });
       }
-      throw new Error(
+      const err = new Error(
         typeof body.error === 'string' ? body.error : `Cloudflare D1 Worker HTTP ${res.status}`
-      );
+      ) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
     }
     return body as T;
   } finally {
@@ -793,11 +818,40 @@ export async function cloudGatewaySaveProgress(
 }
 
 let d1SeededOnce = false;
+export function isD1SeededOnce(): boolean {
+  return d1SeededOnce;
+}
+export function markD1SeededOnce(): void {
+  d1SeededOnce = true;
+}
+
 export async function ensureD1Seeded(): Promise<void> {
   if (d1SeededOnce || !getD1Config()) return;
   try {
-    const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
-    if (Array.isArray(res.users) && res.users.length === 0) {
+    let isEmpty = false;
+    try {
+      // Lightweight indexed existence probe (T9-05: avoids full-table SELECT * FROM users on cold start)
+      const existsRes = await callD1Worker<{ ok?: boolean; exists?: boolean }>(
+        '/api/users/lookup?exists=1',
+        { method: 'GET' }
+      );
+      if (typeof existsRes.exists === 'boolean') {
+        isEmpty = !existsRes.exists;
+      } else {
+        const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users?fields=public', {
+          method: 'GET',
+        });
+        isEmpty = Array.isArray(res.users) && res.users.length === 0;
+      }
+    } catch (probeErr) {
+      const status = (probeErr as Error & { status?: number })?.status;
+      if (status !== 404) throw probeErr;
+      // Backwards-compatible fallback for older D1 Workers / test mocks without `/api/users/lookup`
+      const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
+      isEmpty = Array.isArray(res.users) && res.users.length === 0;
+    }
+
+    if (isEmpty) {
       const seedUsers = buildSeedUsers();
       for (const u of seedUsers) {
         await callD1Worker('/api/users', {

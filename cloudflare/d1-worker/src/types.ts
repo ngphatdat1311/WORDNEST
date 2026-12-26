@@ -1,0 +1,136 @@
+import type {
+  SharedPlanTier,
+  SharedSessionPayload,
+  SharedTwoFactorChallengePayload,
+} from '../../../src/lib/shared-auth-core.ts';
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
+}
+
+export interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+export interface Env {
+  DB: D1Database;
+  WORKER_SECRET: string;
+  SESSION_SECRET?: string;
+  SECRETS_ENC_KEY?: string;
+  GEMINI_API_KEY?: string;
+  APP_ORIGIN?: string;
+  APP_RECONCILE_URL?: string;
+  CRON_SECRET?: string;
+}
+
+export type PlanTier = SharedPlanTier;
+
+export interface UserRow {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'learner';
+  passwordHash: string;
+  disabled: boolean;
+  mustChangePassword: boolean;
+  totpEnabled: boolean;
+  totpSecret: string | null;
+  totpRecoveryHashes: string[];
+  email: string | null;
+  emailVerified: boolean;
+  googleSub: string | null;
+  planTier: PlanTier;
+  planExpiresAt: string | null;
+  clubName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface AiKeyRow {
+  id: string;
+  label: string;
+  apiKey: string;
+  enabled: boolean;
+  lastStatus: string;
+  lastLatencyMs: number | null;
+  lastError: string | null;
+  lastCheckedAt: string | null;
+  usageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeviceRow {
+  id: string;
+  userId: string;
+  deviceLabel: string;
+  browser: string;
+  os: string;
+  lastActiveAt: string;
+  createdAt: string;
+}
+
+export type SessionPayload = SharedSessionPayload;
+export type TwoFactorChallengePayload = SharedTwoFactorChallengePayload;
+
+export type BearerAuthResult =
+  | { ok: true; user: UserRow; payload: SessionPayload }
+  | { ok: false; status: number; error: string; deviceEvicted?: boolean };
+
+export type AdminAuthResult =
+  | { ok: true; mode: 'secret'; user?: undefined; payload?: undefined }
+  | { ok: true; mode: 'admin_bearer'; user: UserRow; payload: SessionPayload }
+  | { ok: false; status: number; error: string };
+
+export const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5 MB
+export const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+export const ORDER_POLL_WINDOW_MS = 60 * 1000;
+export const MAX_LOGIN_FAILURES = 12;
+export const MAX_USERNAME_LOGIN_FAILURES = 20;
+export const MAX_IP_LOGIN_FAILURES = 24;
+export const MAX_2FA_FAILURES = 6;
+export const MAX_OTP_VERIFY_PER_WINDOW = 20;
+export const MAX_ORDER_POLL_PER_WINDOW = 60;
+export const MAX_PUBLIC_WAITLIST_PER_WINDOW = 10;
+export const MAX_PUBLIC_FEEDBACK_PER_WINDOW = 15;
+export const MAX_PUBLIC_REDEEM_CLUB_PER_WINDOW = 10;
+export const MAX_RATE_KEYS = 5000;
+export const ALLOWED_QUOTA_METRICS = new Set(['tutor_turns', 'aoede_turns', 'sw_grades']);
+export const ALLOWED_FEEDBACK_REASONS = new Set([
+  'wrong_answer',
+  'typo_display',
+  'audio_image_mismatch',
+  'other',
+]);
+export const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB
+export const GEMINI_PROXY_RATE_WINDOW_MS = 60_000;
+export const GEMINI_PROXY_MAX_PER_MIN_LEARNER = 30;
+export const GEMINI_PROXY_MAX_PER_MIN_ADMIN = 120;
+export const GEMINI_TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
+export const ALLOWED_GEMINI_MODELS = new Set<string>([
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-flash-latest',
+  GEMINI_TTS_MODEL_NAME,
+]);
+export const WORKER_GEMINI_PROXY_LIMITS: Record<
+  PlanTier,
+  { textLimit: number; ttsLimit: number; period: 'day' | 'month' }
+> = {
+  free: { textLimit: 15, ttsLimit: 3, period: 'day' },
+  self_study: { textLimit: 80, ttsLimit: 3, period: 'day' },
+  pro: { textLimit: 1000, ttsLimit: 200, period: 'month' },
+  club: { textLimit: 1000, ttsLimit: 200, period: 'month' },
+};

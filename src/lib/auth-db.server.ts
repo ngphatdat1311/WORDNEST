@@ -23,14 +23,18 @@ import {
   decryptUserRecordSecrets,
   encryptSecretAtRest,
   ensureD1Seeded,
+  getCachedD1UserLookup,
   getCachedD1Users,
   getRequestBearerToken,
   getStorageMode,
   invalidateCloudMeCache,
   invalidateD1UsersCache,
   isCloudGatewayMode,
+  isD1SeededOnce,
+  markD1SeededOnce,
   readLocalDb,
   resolveSessionSigningSecret,
+  setCachedD1UserLookup,
   setCachedD1Users,
   setRequestBearerToken,
   withLocalDbLock,
@@ -209,29 +213,82 @@ export async function dbListUsers(forceRefresh = false): Promise<AuthUserRecord[
   return readLocalDb().users;
 }
 
+async function findD1UserIndexed(
+  kind: 'id' | 'username' | 'email' | 'googleSub',
+  value: string,
+  matchFromList: (u: AuthUserRecord) => boolean
+): Promise<AuthUserRecord | null> {
+  const cacheKey = `${kind}:${value}`;
+  const cachedSingle = getCachedD1UserLookup(cacheKey);
+  if (cachedSingle.hit) {
+    return cachedSingle.user;
+  }
+
+  const cachedList = getCachedD1Users();
+  if (cachedList && Date.now() - cachedList.fetchedAt < D1_USERS_CACHE_TTL_MS) {
+    const found = cachedList.users.find(matchFromList) || null;
+    setCachedD1UserLookup(cacheKey, found);
+    return found;
+  }
+
+  const query = `/api/users/lookup?${kind}=${encodeURIComponent(value)}`;
+  try {
+    let res = await callD1Worker<{ user: AuthUserRecord | null }>(query, { method: 'GET' });
+    if (!res.user && !isD1SeededOnce() && !isCloudGatewayMode()) {
+      await ensureD1Seeded();
+      res = await callD1Worker<{ user: AuthUserRecord | null }>(query, { method: 'GET' });
+    }
+    if (res.user) {
+      markD1SeededOnce();
+    }
+    const mapped = res.user ? decryptUserRecordSecrets(res.user) : null;
+    setCachedD1UserLookup(cacheKey, mapped);
+    return mapped;
+  } catch (err) {
+    const status = (err as Error & { status?: number })?.status;
+    if (status !== 404) {
+      throw err;
+    }
+    // Backwards-compatible fallback for legacy D1 Workers / test mocks without `/api/users/lookup`
+    const users = await dbListUsers();
+    return users.find(matchFromList) || null;
+  }
+}
+
 export async function dbFindUserByUsername(username: string): Promise<AuthUserRecord | null> {
   const norm = normalizeUsername(username);
-  const users = await dbListUsers();
-  return users.find((u) => u.username === norm) || null;
+  if (!norm) return null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    return findD1UserIndexed('username', norm, (u) => u.username === norm);
+  }
+  return readLocalDb().users.find((u) => u.username === norm) || null;
 }
 
 export async function dbFindUserById(id: string): Promise<AuthUserRecord | null> {
-  const users = await dbListUsers();
-  return users.find((u) => u.id === id) || null;
+  const clean = String(id || '').trim();
+  if (!clean) return null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    return findD1UserIndexed('id', clean, (u) => u.id === clean);
+  }
+  return readLocalDb().users.find((u) => u.id === clean) || null;
 }
 
 export async function dbFindUserByEmail(email: string): Promise<AuthUserRecord | null> {
   const norm = normalizeEmail(email);
   if (!norm) return null;
-  const users = await dbListUsers();
-  return users.find((u) => u.email && normalizeEmail(u.email) === norm) || null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    return findD1UserIndexed('email', norm, (u) => Boolean(u.email && normalizeEmail(u.email) === norm));
+  }
+  return readLocalDb().users.find((u) => u.email && normalizeEmail(u.email) === norm) || null;
 }
 
 export async function dbFindUserByGoogleSub(googleSub: string): Promise<AuthUserRecord | null> {
   const clean = String(googleSub || '').trim();
   if (!clean) return null;
-  const users = await dbListUsers();
-  return users.find((u) => u.googleSub === clean) || null;
+  if (getStorageMode() === 'cloudflare_d1') {
+    return findD1UserIndexed('googleSub', clean, (u) => u.googleSub === clean);
+  }
+  return readLocalDb().users.find((u) => u.googleSub === clean) || null;
 }
 
 export async function dbMarkUserLogin(
@@ -364,8 +421,7 @@ export async function dbUpdateUser(params: {
   planExpiresAt?: string | null;
   clubName?: string | null;
 }): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
-  const users = await dbListUsers();
-  const target = users.find((u) => u.id === params.userId);
+  const target = await dbFindUserById(params.userId);
   if (!target) {
     throw new Error('Không tìm thấy tài khoản.');
   }
@@ -377,6 +433,7 @@ export async function dbUpdateUser(params: {
     throw new Error('Không thể tự hạ quyền tài khoản Admin đang đăng nhập.');
   }
   if (target.role === 'admin' && (params.role === 'learner' || params.disabled === true)) {
+    const users = await dbListUsers(true);
     const activeAdmins = users.filter(
       (u) => u.role === 'admin' && !u.disabled && u.id !== target.id
     );
@@ -464,12 +521,23 @@ export async function dbUpdateUser(params: {
       detail,
       now
     );
-    const merged: AuthUserRecord & { _refreshedSessionToken?: string } = res.user || {
-      ...target,
-      ...patch,
+    const rawMerged: AuthUserRecord = res.user
+      ? decryptUserRecordSecrets(res.user)
+      : { ...target, ...patch };
+    const merged: AuthUserRecord & { _refreshedSessionToken?: string } = {
+      ...rawMerged,
+      ...(patch.passwordHash ? { passwordHash: patch.passwordHash } : {}),
     };
     if (res.refreshedSessionToken) {
       merged._refreshedSessionToken = res.refreshedSessionToken;
+    } else if (
+      !isCloudGatewayMode() &&
+      params.userId === params.actorId &&
+      typeof patch.passwordHash === 'string'
+    ) {
+      // Direct D1 mode (T8-09): mint refreshed session token with updated password version (`pv`)
+      // so self-password-change never immediately triggers a 401 session eviction.
+      merged._refreshedSessionToken = createSessionToken(merged, SESSION_REMEMBER_TTL_SEC);
     }
     return merged;
   }
@@ -487,7 +555,16 @@ export async function dbUpdateUser(params: {
       detail
     );
     writeLocalDb(db);
-    return db.users[idx];
+    const updatedLocal: AuthUserRecord & { _refreshedSessionToken?: string } = {
+      ...db.users[idx],
+    };
+    if (params.userId === params.actorId && typeof patch.passwordHash === 'string') {
+      updatedLocal._refreshedSessionToken = createSessionToken(
+        updatedLocal,
+        SESSION_REMEMBER_TTL_SEC
+      );
+    }
+    return updatedLocal;
   });
 }
 
@@ -499,12 +576,12 @@ export async function dbDeleteUser(params: {
   if (params.userId === params.actorId) {
     throw new Error('Không thể tự xóa tài khoản Admin đang đăng nhập.');
   }
-  const users = await dbListUsers();
-  const target = users.find((u) => u.id === params.userId);
+  const target = await dbFindUserById(params.userId);
   if (!target) {
     throw new Error('Không tìm thấy tài khoản để xóa.');
   }
   if (target.role === 'admin') {
+    const users = await dbListUsers(true);
     const remainingAdmins = users.filter(
       (u) => u.role === 'admin' && !u.disabled && u.id !== target.id
     );
@@ -531,6 +608,7 @@ export async function dbDeleteUser(params: {
     const db = readLocalDb();
     db.users = db.users.filter((u) => u.id !== target.id);
     delete db.progress[target.id];
+    if (db.devices) delete db.devices[target.id];
     appendLocalAudit(
       db,
       params.actor,
@@ -551,8 +629,8 @@ async function patchAdminTotp(params: {
   action: string;
   detail: (username: string) => string;
 }): Promise<AuthUserRecord> {
-  const users = await dbListUsers(true);
-  const target = users.find((u) => u.id === params.userId);
+  invalidateD1UsersCache();
+  const target = await dbFindUserById(params.userId);
   if (!target || target.role !== 'admin') {
     throw new Error(params.roleError);
   }

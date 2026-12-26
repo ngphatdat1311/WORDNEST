@@ -618,33 +618,149 @@ export async function commercialListUserOrders(userId: string): Promise<OrderRec
   return db.orders.filter((o) => o.userId === userId);
 }
 
-export async function commercialListAllOrders(): Promise<OrderRecord[]> {
+export interface OrderAggregateStats {
+  todayVnd: number;
+  last7dVnd: number;
+  last30dVnd: number;
+  allTimeVnd: number;
+  totalOrdersCount: number;
+  paidOrdersCount: number;
+  pendingOrdersCount: number;
+  cancelledOrdersCount: number;
+  expiredOrdersCount: number;
+  refundedOrdersCount: number;
+  byStatus: Record<string, { count: number; totalVnd: number }>;
+  byPlanTier: Record<string, { paidCount: number; revenueVnd: number }>;
+  dailyRevenue: Array<{ day: string; paidCount: number; revenueVnd: number }>;
+}
+
+function computeOrderAggregateStatsFromList(
+  orders: OrderRecord[],
+  nowMs: number = Date.now()
+): OrderAggregateStats {
+  const vnNow = new Date(nowMs + 7 * 60 * 60 * 1000);
+  const vnDayStartMs =
+    Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) -
+    7 * 60 * 60 * 1000;
+  const last7dMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const last30dMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  let todayVnd = 0;
+  let last7dVnd = 0;
+  let last30dVnd = 0;
+  let allTimeVnd = 0;
+  let paidOrdersCount = 0;
+  let pendingOrdersCount = 0;
+  let cancelledOrdersCount = 0;
+  let expiredOrdersCount = 0;
+  let refundedOrdersCount = 0;
+
+  const byStatus: Record<string, { count: number; totalVnd: number }> = {};
+  const byPlanTier: Record<string, { paidCount: number; revenueVnd: number }> = {};
+  const dailyMap = new Map<string, { day: string; paidCount: number; revenueVnd: number }>();
+
+  for (const o of orders) {
+    const st = byStatus[o.status] || { count: 0, totalVnd: 0 };
+    st.count += 1;
+    st.totalVnd += o.finalAmountVnd;
+    byStatus[o.status] = st;
+
+    if (o.status === 'paid') {
+      paidOrdersCount += 1;
+      allTimeVnd += o.finalAmountVnd;
+      const tierStat = byPlanTier[o.planTier] || { paidCount: 0, revenueVnd: 0 };
+      tierStat.paidCount += 1;
+      tierStat.revenueVnd += o.finalAmountVnd;
+      byPlanTier[o.planTier] = tierStat;
+
+      const paidIso = o.paidAt || o.updatedAt || o.createdAt;
+      const paidTs = Date.parse(paidIso);
+      if (Number.isFinite(paidTs)) {
+        if (paidTs >= vnDayStartMs) todayVnd += o.finalAmountVnd;
+        if (paidTs >= last7dMs) last7dVnd += o.finalAmountVnd;
+        if (paidTs >= last30dMs) {
+          last30dVnd += o.finalAmountVnd;
+          const day = paidIso.slice(0, 10);
+          const dayEntry = dailyMap.get(day) || { day, paidCount: 0, revenueVnd: 0 };
+          dayEntry.paidCount += 1;
+          dayEntry.revenueVnd += o.finalAmountVnd;
+          dailyMap.set(day, dayEntry);
+        }
+      }
+    } else if (o.status === 'pending') {
+      pendingOrdersCount += 1;
+    } else if (o.status === 'cancelled') {
+      cancelledOrdersCount += 1;
+    } else if (o.status === 'expired') {
+      expiredOrdersCount += 1;
+    } else if (o.status === 'refunded') {
+      refundedOrdersCount += 1;
+    }
+  }
+
+  return {
+    todayVnd,
+    last7dVnd,
+    last30dVnd,
+    allTimeVnd,
+    totalOrdersCount: orders.length,
+    paidOrdersCount,
+    pendingOrdersCount,
+    cancelledOrdersCount,
+    expiredOrdersCount,
+    refundedOrdersCount,
+    byStatus,
+    byPlanTier,
+    dailyRevenue: Array.from(dailyMap.values()).sort((a, b) => a.day.localeCompare(b.day)),
+  };
+}
+
+export async function commercialGetOrdersStats(
+  nowMs: number = Date.now()
+): Promise<OrderAggregateStats> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
-      '/api/commercial/orders'
-    );
-    return (res.orders || []).map((r) => ({
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    }));
+    try {
+      const res = await callD1WorkerJson<{ ok?: boolean; stats?: OrderAggregateStats }>(
+        `/api/commercial/orders/stats?nowMs=${encodeURIComponent(String(Math.floor(nowMs)))}`
+      );
+      if (res && res.stats) {
+        return res.stats;
+      }
+    } catch (err) {
+      const status = (err as Error & { status?: number })?.status;
+      if (status !== 404) throw err;
+    }
+    const fallbackOrders = await commercialListAllOrders();
+    return computeOrderAggregateStatsFromList(fallbackOrders, nowMs);
   }
   const db = readLocalCommercialDb();
-  return [...db.orders];
+  return computeOrderAggregateStatsFromList(db.orders, nowMs);
+}
+
+export async function commercialListAllOrders(opts?: {
+  limit?: number;
+  offset?: number;
+}): Promise<OrderRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const params = new URLSearchParams();
+    if (opts?.limit && Number.isFinite(opts.limit)) {
+      params.set('limit', String(Math.max(1, Math.min(1000, Math.floor(opts.limit)))));
+    }
+    if (opts?.offset && Number.isFinite(opts.offset)) {
+      params.set('offset', String(Math.max(0, Math.floor(opts.offset))));
+    }
+    const qs = params.toString();
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
+      `/api/commercial/orders${qs ? `?${qs}` : ''}`
+    );
+    return (res.orders || []).map(mapD1OrderRow);
+  }
+  const db = readLocalCommercialDb();
+  const start = Math.max(0, Math.floor(opts?.offset ?? 0));
+  if (opts?.limit && Number.isFinite(opts.limit)) {
+    return db.orders.slice(start, start + Math.max(1, Math.floor(opts.limit)));
+  }
+  return start > 0 ? db.orders.slice(start) : [...db.orders];
 }
 
 export async function commercialListCoupons(): Promise<CouponRecord[]> {
@@ -705,11 +821,14 @@ export async function commercialUpdateQuestionFeedback(params: {
   resolvedBy: string;
 }): Promise<boolean> {
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1WorkerJson('/api/commercial/question-feedback', {
-      method: 'PATCH',
-      body: JSON.stringify(params),
-    });
-    return true;
+    const res = await callD1WorkerJson<{ ok?: boolean; updated?: boolean }>(
+      '/api/commercial/question-feedback',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(params),
+      }
+    );
+    return typeof res.updated === 'boolean' ? res.updated : true;
   }
   return withCommercialLock(() => {
     const db = readLocalCommercialDb();
@@ -1135,11 +1254,18 @@ export async function commercialAddWaitlistEntry(params: {
         alreadyRegistered: Boolean(body.alreadyRegistered),
       };
     }
-    await callD1WorkerJson('/api/commercial/waitlist', {
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      id?: string;
+      alreadyRegistered?: boolean;
+    }>('/api/commercial/waitlist', {
       method: 'POST',
       body: JSON.stringify(entry),
     });
-    return { entry, alreadyRegistered: false };
+    return {
+      entry: { ...entry, id: res.id || entry.id },
+      alreadyRegistered: Boolean(res.alreadyRegistered),
+    };
   }
 
   return withCommercialLock(() => {

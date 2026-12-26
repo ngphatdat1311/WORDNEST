@@ -226,7 +226,7 @@
 ## NHÓM 5 (ĐỢT 21–25): ỔN ĐỊNH ĐA NỀN TẢNG & CHUẨN HÓA UI/UX MOBILE-FIRST
 
 ### Đợt Fix 21/30 — Tái Cấu Trúc & Tối Ưu Cloudflare D1 Worker + R2 Media Layer
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `405/405` tests PASS — `d1-worker/src/index.ts` 3.613→86L [9 modules], `/api/commercial/orders/stats` không giới hạn 300 đơn, `/api/users/lookup` & `/api/admin/export-snapshot` diệt O(N) & N+1, persist TOTP replay/rate-limit trên D1, server-side UUID `/public/ai/usage`, R2 CORS + `https:` strict `new URL()`)*
 - **Mã lỗi đóng:** `T1-03` (`d1-worker`), `T8-09`, `T8-11`, `T8-16` (phần Worker), `T9-05`
 - **File dự kiến sửa:** Tách `cloudflare/d1-worker/src/index.ts` (2.369 L) thành modules (`auth.ts`, `commercial.ts`, `admin.ts`, `ai.ts`, `schema.ts`); `cloudflare/d1-worker/schema.sql`, `src/lib/auth-db.server.ts`, `src/lib/admin-commercial.server.ts`, `scripts/upload-media-to-r2.mjs`, `src/lib/media-url.ts`
 - **Nội dung chính:**

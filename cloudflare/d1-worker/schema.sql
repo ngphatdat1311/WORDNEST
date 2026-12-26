@@ -1,4 +1,5 @@
 -- WordNest v3.0 Commercial Cloudflare D1 Database Schema (5GB Free, Never Pauses)
+-- Synchronized 100% with `cloudflare/d1-worker/src/schema.ts` (T8-09).
 -- Apply fresh DB via:
 --   npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
 -- Upgrade existing DB safely without data loss via:
@@ -29,7 +30,9 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE INDEX IF NOT EXISTS idx_users_lower_username ON users(LOWER(username));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users(LOWER(email)) WHERE email IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_users_plan_tier ON users(plan_tier);
 
@@ -85,6 +88,19 @@ CREATE TABLE IF NOT EXISTS ai_usage_logs (
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_user_id ON ai_usage_logs(user_id);
 
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS exam_ai_cache (
+  cache_key TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 -- ═════════════════════════════════════════════════════════════════════════════
 -- WORDNEST v3.0 COMMERCIAL TABLES (8 TABLES)
 -- ═════════════════════════════════════════════════════════════════════════════
@@ -102,9 +118,9 @@ CREATE TABLE IF NOT EXISTS email_otps (
 );
 CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC);
 
--- 2. Active devices per user (enforces max 2 concurrent devices)
+-- 2. Active devices per user (enforces max 2 concurrent devices; composite PK prevents cross-tenant overwrite)
 CREATE TABLE IF NOT EXISTS user_devices (
-  id TEXT PRIMARY KEY,
+  id TEXT NOT NULL,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   device_label TEXT NOT NULL,
   browser TEXT NOT NULL,
@@ -112,7 +128,8 @@ CREATE TABLE IF NOT EXISTS user_devices (
   session_version TEXT,
   last_active_at TEXT NOT NULL,
   revoked_at TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC);
 
@@ -153,6 +170,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_paid_at ON orders(status, paid_at);
 
 -- 5. Discount coupons & B2B/Club activation codes
 CREATE TABLE IF NOT EXISTS coupons (
@@ -210,3 +228,26 @@ CREATE TABLE IF NOT EXISTS waitlist (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC);
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- WORKER CROSS-ISOLATE SECURITY PERSISTENCE TABLES (T8-09)
+-- ═════════════════════════════════════════════════════════════════════════════
+
+-- 9. TOTP 2FA replay protection persisted across Cloudflare Worker isolates (with TTL)
+CREATE TABLE IF NOT EXISTS used_totp_codes (
+  user_id TEXT NOT NULL,
+  step INTEGER NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, step)
+);
+CREATE INDEX IF NOT EXISTS idx_used_totp_codes_expires ON used_totp_codes(expires_at);
+
+-- 10. Persistent rate-limit counters for auth / 2FA / OTP / order polling / club redeem
+CREATE TABLE IF NOT EXISTS rate_limit_counters (
+  rate_key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  reset_at INTEGER NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_reset_at ON rate_limit_counters(reset_at);

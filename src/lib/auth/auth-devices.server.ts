@@ -68,23 +68,11 @@ export async function dbTouchUserDevice(params: {
         maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
         createdAt: now,
       }),
-    }).catch(() => null);
-    if (res && Array.isArray(res.devices)) {
-      return { devices: res.devices, evictedDevice: res.evictedDevice };
+    });
+    if (!res || !Array.isArray(res.devices)) {
+      throw new Error('Phản hồi cập nhật thiết bị từ Cloudflare D1 không hợp lệ.');
     }
-    return {
-      devices: [
-        {
-          id: cleanId || 'dev_current',
-          userId: params.userId,
-          deviceLabel: info.deviceLabel,
-          browser: info.browser,
-          os: info.os,
-          lastActiveAt: now,
-          createdAt: now,
-        },
-      ],
-    };
+    return { devices: res.devices, evictedDevice: res.evictedDevice };
   }
 
   return withLocalDbLock(() => {
@@ -143,10 +131,13 @@ export async function dbRevokeUserDevice(params: {
       : `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`;
     const res = await callD1Worker<{ removed?: boolean; devices?: UserDeviceRecord[] }>(endpoint, {
       method: 'DELETE',
-    }).catch(() => ({ removed: false, devices: [] }));
+    });
+    if (!res || !Array.isArray(res.devices)) {
+      throw new Error('Phản hồi đăng xuất thiết bị từ Cloudflare D1 không hợp lệ.');
+    }
     return {
-      removed: typeof res.removed === 'boolean' ? res.removed : true,
-      devices: Array.isArray(res.devices) ? res.devices : [],
+      removed: Boolean(res.removed),
+      devices: res.devices,
     };
   }
 

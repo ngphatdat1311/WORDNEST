@@ -281,6 +281,92 @@ export async function dbGetAdminOverview(): Promise<{
 }
 
 export async function dbExportFullSnapshot(actor: string): Promise<Record<string, unknown>> {
+  const now = new Date().toISOString();
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      await ensureD1Seeded();
+      // Single-request D1 batch export (T9-05: eliminates N+1 HTTP/D1 queries & timeout risk)
+      const batchRes = await callD1Worker<{
+        ok?: boolean;
+        users?: PublicAuthUser[];
+        progress?: UserProgressRecord[];
+        devices?: Array<Record<string, unknown>>;
+        settings?: Record<string, unknown>;
+      }>('/api/admin/export-snapshot', { method: 'GET' });
+
+      if (Array.isArray(batchRes.users) && Array.isArray(batchRes.progress)) {
+        const progressByUserId = new Map<string, UserProgressRecord>();
+        for (const p of batchRes.progress) {
+          progressByUserId.set(p.userId, p);
+        }
+
+        let totalWords = 0;
+        let totalExams = 0;
+        let totalLessons = 0;
+        let totalBytes = 0;
+        const progressByUsername: Record<string, unknown> = {};
+
+        const enrichedUsers = batchRes.users.map((u) => {
+          const p = progressByUserId.get(u.id);
+          const stats = {
+            wordsCount: p?.wordsCount || 0,
+            examsCount: p?.examsCount || 0,
+            lessonsCount: p?.lessonsCount || 0,
+            streakCount: p?.streakCount || 0,
+            payloadBytes: p?.payloadBytes || 0,
+            syncedAt: p?.updatedAt || null,
+          };
+          totalWords += stats.wordsCount;
+          totalExams += stats.examsCount;
+          totalLessons += stats.lessonsCount;
+          totalBytes += stats.payloadBytes;
+          if (p?.payloadJson) {
+            try {
+              progressByUsername[u.username] = JSON.parse(p.payloadJson);
+            } catch {
+              progressByUsername[u.username] = null;
+            }
+          }
+          return { ...u, stats };
+        });
+
+        await postD1AuditLog(
+          actor,
+          'export_db',
+          'database',
+          `Xuất bản sao lưu toàn bộ DB (${enrichedUsers.length} tài khoản).`,
+          now
+        );
+
+        return {
+          schema: 'wordnest-admin-db-snapshot-v1',
+          exportedAt: now,
+          exportedBy: actor,
+          storageMode: 'cloudflare_d1' as StorageBackendMode,
+          totals: {
+            totalUsers: enrichedUsers.length,
+            activeUsers: enrichedUsers.filter((u) => !u.disabled).length,
+            totalWords,
+            totalExams,
+            totalLessons,
+            totalBytes,
+          },
+          users: enrichedUsers,
+          progressByUsername,
+          ...(Array.isArray(batchRes.devices) ? { devices: batchRes.devices } : {}),
+          ...(batchRes.settings ? { settings: batchRes.settings } : {}),
+        };
+      }
+    } catch (err) {
+      const status = (err as Error & { status?: number })?.status;
+      if (status !== 404) {
+        throw err;
+      }
+      // Backwards-compatible fallback for older D1 Workers without `/api/admin/export-snapshot`
+    }
+  }
+
   const overview = await dbGetAdminOverview();
   const progressByUsername: Record<string, unknown> = {};
   const BATCH_SIZE = 5;
@@ -301,7 +387,6 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
     });
   }
 
-  const now = new Date().toISOString();
   if (getStorageMode() === 'cloudflare_d1') {
     await postD1AuditLog(
       actor,
