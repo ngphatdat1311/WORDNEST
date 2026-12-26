@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getPlanEntitlements, resolveEffectivePlanTier } from './plan-entitlements.ts';
 
 export type UserRole = 'admin' | 'learner';
 export type StorageBackendMode = 'cloudflare_d1' | 'local_file';
@@ -371,6 +372,7 @@ function buildSeedUsers(): AuthUserRecord[] {
       passwordHash: hashPassword(defaultLearnerPass),
       disabled: false,
       mustChangePassword: false,
+      planTier: 'pro',
       createdAt: now,
       updatedAt: now,
       lastLoginAt: null,
@@ -383,6 +385,7 @@ function buildSeedUsers(): AuthUserRecord[] {
       passwordHash: hashPassword(defaultLearnerPass),
       disabled: false,
       mustChangePassword: false,
+      planTier: 'self_study',
       createdAt: now,
       updatedAt: now,
       lastLoginAt: null,
@@ -395,6 +398,7 @@ function buildSeedUsers(): AuthUserRecord[] {
       passwordHash: hashPassword(defaultLearnerPass),
       disabled: false,
       mustChangePassword: false,
+      planTier: 'free',
       createdAt: now,
       updatedAt: now,
       lastLoginAt: null,
@@ -808,6 +812,7 @@ export interface SessionPayload {
   role: UserRole;
   exp: number;
   pv?: string;
+  did?: string;
 }
 
 export interface TwoFactorChallengePayload {
@@ -925,15 +930,18 @@ export function verifyTwoFactorSetupToken(
 
 export function createSessionToken(
   user: AuthUserRecord | PublicAuthUser,
-  ttlSeconds: number = SESSION_REMEMBER_TTL_SEC
+  ttlSeconds: number = SESSION_REMEMBER_TTL_SEC,
+  deviceId?: string | null
 ): string {
   const pv = 'passwordHash' in user && user.passwordHash ? computePasswordVersion(user.passwordHash) : undefined;
+  const cleanDid = deviceId ? String(deviceId).trim().slice(0, 64) : undefined;
   const payload: SessionPayload = {
     uid: user.id,
     u: user.username,
     role: user.role,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
     ...(pv ? { pv } : {}),
+    ...(cleanDid ? { did: cleanDid } : {}),
   };
   const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
@@ -1815,29 +1823,28 @@ export function parseUserAgentDeviceInfo(userAgent: string): {
   };
 }
 
-export function buildAccountPlanSummary(user: PublicAuthUser): AccountPlanSummary {
-  if (user.role === 'admin') {
-    return {
-      tier: 'admin',
-      label: 'Quản trị WordNest',
-      badgeText: 'ADMIN',
-      expiresAt: null,
-      tutorQuotaUsed: 0,
-      tutorQuotaLimit: 9999,
-      tutorQuotaPeriod: 'tháng',
-      canUsePersonalKey: true,
-    };
-  }
+export function buildAccountPlanSummary(user: PublicAuthUser, tutorQuotaUsed = 0): AccountPlanSummary {
+  const effectiveTier = resolveEffectivePlanTier(user);
+  const spec = getPlanEntitlements(effectiveTier);
   return {
-    tier: 'pro',
-    label: 'Gia Sư Pro (Bản nội bộ)',
-    badgeText: 'PRO',
-    expiresAt: null,
-    tutorQuotaUsed: 0,
-    tutorQuotaLimit: 600,
-    tutorQuotaPeriod: 'tháng',
-    canUsePersonalKey: true,
+    tier: effectiveTier,
+    label: user.clubName && effectiveTier === 'club' ? `${spec.label} · ${user.clubName}` : spec.label,
+    badgeText: spec.badgeText,
+    expiresAt: user.planExpiresAt ?? null,
+    tutorQuotaUsed: Math.max(0, Math.round(tutorQuotaUsed)),
+    tutorQuotaLimit: spec.tutorQuotaLimit,
+    tutorQuotaPeriod: spec.tutorQuotaPeriod,
+    canUsePersonalKey: spec.canUsePersonalGeminiKey,
   };
+}
+
+export async function dbIsDeviceActive(userId: string, deviceId: string): Promise<boolean> {
+  const cleanId = String(deviceId || '').trim();
+  if (!cleanId) return true;
+  const devices = await dbListUserDevices(userId);
+  // If user has no recorded devices yet (legacy pre-Phase 20 sessions), allow gracefully
+  if (devices.length === 0) return true;
+  return devices.some((d) => d.id === cleanId);
 }
 
 export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {

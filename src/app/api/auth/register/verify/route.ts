@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       userAgent: req.headers.get('user-agent') || '',
     }).catch(() => {});
 
-    const token = createSessionToken(created, SESSION_REMEMBER_TTL_SEC);
+    const token = createSessionToken(created, SESSION_REMEMBER_TTL_SEC, deviceId);
     const res = NextResponse.json(
       {
         ok: true,

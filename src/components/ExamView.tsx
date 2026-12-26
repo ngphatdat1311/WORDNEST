@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,6 +16,7 @@ import {
   History,
   Library,
   Loader2,
+  Lock,
   Mic,
   PenTool,
   Play,
@@ -33,6 +35,7 @@ import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
+import { canAccessExam } from '@/lib/plan-entitlements';
 import {
   deleteCustomPdfExam,
   listCustomPdfExams,
@@ -104,6 +107,7 @@ export function ExamView() {
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
 
   const [shelfMode, setShelfMode] = useState<'library' | 'builder' | 'history' | 'roadmap'>(() => {
     if (typeof window !== 'undefined') {
@@ -1106,6 +1110,9 @@ export function ExamView() {
                 const levelText = paper.targetLevel
                   ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel
                   : 'Thực chiến';
+                const examAccess = canAccessExam(activePlanTier, paper.id, {
+                  isCustomExam: Boolean(paper.isCustomPdf),
+                });
 
                 return (
                   <article
@@ -1280,46 +1287,64 @@ export function ExamView() {
                       className="flex flex-col gap-2 md:w-56 md:shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l md:pl-5"
                       style={{ borderColor: 'var(--border)' }}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
-                        className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        <GraduationCap className="w-4 h-4 shrink-0" />
-                        <span>Học kèm Cô My</span>
-                      </button>
+                      {examAccess.allowed ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setActiveSession({ exam: paper, mode: 'tutor' })}
+                            className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            <GraduationCap className="w-4 h-4 shrink-0" />
+                            <span>Học kèm Cô My</span>
+                          </button>
 
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
-                          data-testid="btn-card-warmup"
-                          onClick={() => setWarmupExam(paper)}
-                          className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
-                          style={{
-                            backgroundColor: 'var(--bg)',
-                            borderColor: 'var(--border)',
-                            color: 'var(--text)',
-                          }}
-                          title="Ôn nhanh từ vựng & dạng câu trước khi vào làm bài"
-                        >
-                          <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                          <span>Ôn trước</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
-                          className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
-                          style={{
-                            backgroundColor: 'var(--bg)',
-                            borderColor: 'var(--border)',
-                            color: 'var(--text)',
-                          }}
-                        >
-                          <Timer className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text2)' }} />
-                          <span>Thi thử</span>
-                        </button>
-                      </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              data-testid="btn-card-warmup"
+                              onClick={() => setWarmupExam(paper)}
+                              className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                              style={{
+                                backgroundColor: 'var(--bg)',
+                                borderColor: 'var(--border)',
+                                color: 'var(--text)',
+                              }}
+                              title="Ôn nhanh từ vựng & dạng câu trước khi vào làm bài"
+                            >
+                              <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                              <span>Ôn trước</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveSession({ exam: paper, mode: 'mock' })}
+                              className="py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+                              style={{
+                                backgroundColor: 'var(--bg)',
+                                borderColor: 'var(--border)',
+                                color: 'var(--text)',
+                              }}
+                            >
+                              <Timer className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text2)' }} />
+                              <span>Thi thử</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="space-y-2" data-testid="exam-locked-cta">
+                          <Link
+                            href="/bang-gia"
+                            className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <span>Mở khóa từ gói Tự Học</span>
+                          </Link>
+                          <p className="text-[11px] leading-snug text-center" style={{ color: 'var(--text3)' }}>
+                            Chỉ 149k/năm mở đủ 5 Bộ Đề &amp; 200/200 lời giải
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );

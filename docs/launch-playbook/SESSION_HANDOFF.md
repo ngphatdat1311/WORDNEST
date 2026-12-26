@@ -6,6 +6,31 @@
 
 ---
 
+## Đợt 23 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Động Cơ Phân Quyền 4 Gói · Chống Share 2 Thiết Bị · Chống Spam API
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Động cơ phân quyền 4 gói thương mại đồng bộ cả Máy chủ lẫn Giao diện ([`src/lib/plan-entitlements.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/plan-entitlements.ts)):**
+    - **`Trải Nghiệm` (`free` · 0đ):** Mở miễn phí trọn bộ mẫu `WordNest TOEIC 450–550 · Bộ 1` (LC & RC), xem lời giải tĩnh **15 câu đầu** (từ câu 16 làm mờ tinh tế + thẻ mời nâng cấp), **3 lượt Cô My/ngày**, tối đa **100 từ FSRS** & **5 bài Nghe video**.
+    - **`Tự Học` (`self_study` · 149k/năm):** Mở **100% 5 Bộ Đề Thực Chiến** + **200/200 lời giải chi tiết** + không giới hạn FSRS/YouTube + hỗ trợ gắn khóa Gemini cá nhân.
+    - **`Gia Sư Pro` (`pro` · 59k/tháng) & `Lớp Học / CLB` (`club` · 39k/HV/tháng):** Toàn bộ quyền lợi Tự Học + **600 lượt Cô My/tháng** (200 Aoede + 400 Hoài My) + **15 lượt chấm Speaking/Writing/tháng** + chứng nhận gắn tên CLB.
+    - Tự động hạ về `Trải Nghiệm` nếu `planExpiresAt` đã hết hạn (`resolveEffectivePlanTier`), đồng bộ tự động từ `/api/auth/me` vào `activePlanTier` của [`useWordNestStore.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/store/useWordNestStore.ts).
+    - Nối giao diện mượt mà trên [`ExamView.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/ExamView.tsx) (nút `Mở khóa từ gói Tự Học` cho 4 bộ đề trả phí khi dùng gói Miễn phí) và [`ExamStudio.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/exam/ExamStudio.tsx) (khung làm mờ lịch sự từ câu 16+).
+  - [x] **Cưỡng chế giới hạn tối đa 2 thiết bị đăng nhập đồng thời ([`src/lib/auth-db.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/auth-db.server.ts), [`src/lib/auth-session.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/auth-session.server.ts) & [`src/app/api/auth/me/route.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/auth/me/route.ts)):**
+    - Gắn mã thiết bị (`did`) trực tiếp vào token phiên HMAC trên cả Đăng nhập, Đăng ký OTP và Google OAuth. Khi máy thứ 3 đăng nhập, máy thứ 1 tự động bị thu hồi phiên (`deviceEvicted: true`) và hiện thông báo tiếng Việt rõ ràng trên [`LoginGate.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/LoginGate.tsx).
+    - Cấu hình sẵn 3 tài khoản mẫu cục bộ đại diện đủ 3 gói (`hocvien1`: Pro, `hocvien2`: Tự Học, `hocvien3`: Trải Nghiệm) để Chủ dự án đối chiếu nhanh.
+  - [x] **Lớp chống spam API cửa sổ trượt ([`src/lib/api-rate-limit.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/api-rate-limit.server.ts)):**
+    - Gắn giới hạn tốc độ theo từng tài khoản (`userId`) song song với IP lên [`/api/exam-tutor`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/exam-tutor/route.ts) và [`/api/tutor-tts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/app/api/tutor-tts/route.ts), bảo vệ quỹ AI trước các đợt bấm liên tục hay đổi IP.
+- **Các file chính đã tạo / chỉnh sửa:**
+  - `src/lib/plan-entitlements.ts`, `src/lib/api-rate-limit.server.ts`, `src/lib/auth-db.server.ts`, `src/lib/auth-session.server.ts`, `src/app/api/auth/me/route.ts`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/register/verify/route.ts`, `src/app/api/auth/google/callback/route.ts`, `src/app/api/exam-tutor/route.ts`, `src/app/api/tutor-tts/route.ts`, `src/store/useWordNestStore.ts`, `src/components/AppShell.tsx`, `src/components/LoginGate.tsx`, `src/components/ExamView.tsx`, `src/components/exam/ExamStudio.tsx`, `tests/phase23-entitlements-devices-ratelimit.test.ts`
+- **Kết quả tự kiểm chứng (Self-Test):**
+  - `npx tsc --noEmit`: 0 lỗi · `npm run lint`: 0 lỗi, 0 cảnh báo · `npm test`: **242/242 PASS** (3 test mới kiểm chứng đủ 4 gói + tự hạ khi hết hạn, cưỡng chế 2 thiết bị và bộ chống spam API).
+  - **Test Live API & Playwright Desktop (`1440×900`) & Mobile (`390×844`):**
+    - Đăng nhập thử 3 thiết bị thật vào `hocvien2` → kiểm chứng trực tiếp máy thứ 1 nhận `authenticated: false, deviceEvicted: true` ngay lập tức, máy 2 & 3 giữ phiên bình thường.
+    - Đăng nhập `hocvien3` (`Trải Nghiệm`): thấy đúng 1 bộ đề mẫu mở + 4 bộ khóa tinh tế; vào đề mẫu thấy Câu 1–15 hiện rõ lời giải, nhảy sang Câu 16 hiện khung làm mờ & nút xem gói nâng cấp. Đăng nhập `hocvien1` (`Gia Sư Pro`): mở đủ 5/5 bộ đề (**0 lỗi console, 0 lỗi trang, 0 tràn ngang**).
+- **Ghi chú bàn giao cho Đợt 24 / 30:**
+  - Đợi Chủ dự án duyệt ĐẠT Đợt 23 rồi chuyển sang **Đợt 24**: Bộ bảo vệ quỹ API AI theo ngày/tháng trên `quota_counters` (lượt 1–200 Pro dùng giọng **Aoede**, lượt 201–600 Pro tự chuyển mượt giọng **Hoài My 0đ**, hết 600 lượt gợi ý cắm khóa Gemini cá nhân) + **Hướng dẫn gắn khóa Gemini cá nhân trong 60 giây** kèm nút **"Kiểm tra khóa ngay"** báo đèn xanh/đỏ trực quan!
+
+---
+
 ## Đợt 22 / 30 (Chương 5 — Lộ Trình WordNest v3.0) — 26/12/2026 — Tự Đăng Ký Email OTP 6 Số (Resend) · Đăng Nhập Google 1 Chạm · Quên Mật Khẩu
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Mở khóa màn hình đăng nhập 3 tab gọn đẹp ([`src/components/LoginGate.tsx`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/components/LoginGate.tsx)):**

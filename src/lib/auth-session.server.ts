@@ -3,6 +3,7 @@ import {
   cloudGatewayGetMe,
   computePasswordVersion,
   dbFindUserById,
+  dbIsDeviceActive,
   dbListUsers,
   getStorageMode,
   isCloudGatewayMode,
@@ -64,19 +65,22 @@ export function isLocalDevAutoLoginEnabled(): boolean {
   );
 }
 
-export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuthUser | null> {
+export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
+  user: PublicAuthUser | null;
+  deviceEvicted: boolean;
+}> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (isCloudGatewayMode()) {
     // Enter AsyncLocalStorage synchronously BEFORE the first `await` so caller continuations
     // (after `await requireAuthenticatedUser(req)`) reliably inherit the Bearer token.
     setRequestBearerToken(token);
-    if (!token) return null;
+    if (!token) return { user: null, deviceEvicted: false };
     const cloudUser = await cloudGatewayGetMe(token);
     if (!cloudUser || cloudUser.disabled) {
       setRequestBearerToken(undefined);
-      return null;
+      return { user: null, deviceEvicted: false };
     }
-    return cloudUser;
+    return { user: cloudUser, deviceEvicted: false };
   }
 
   const payload = verifySessionToken(token);
@@ -86,18 +90,31 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuth
     if (isLocalDevAutoLoginEnabled()) {
       const users = await dbListUsers();
       const learner = users.find((u) => u.role === 'learner' && !u.disabled);
-      if (learner) return toPublicUser(learner);
+      if (learner) return { user: toPublicUser(learner), deviceEvicted: false };
     }
-    return null;
+    return { user: null, deviceEvicted: false };
   }
   const record = await dbFindUserById(payload.uid);
-  if (!record || record.disabled) return null;
+  if (!record || record.disabled) return { user: null, deviceEvicted: false };
   // Revoke any old session immediately when the user's password has been changed/reset
   const expectedPv = computePasswordVersion(record.passwordHash);
   if (!payload.pv || payload.pv !== expectedPv) {
-    return null;
+    return { user: null, deviceEvicted: false };
   }
-  return toPublicUser(record);
+  // Enforce max 2 concurrent devices for learners: if device #1 was evicted by device #3
+  // or remotely logged out via AccountProfileModal, reject its session token immediately!
+  if (record.role !== 'admin' && payload.did) {
+    const active = await dbIsDeviceActive(record.id, payload.did);
+    if (!active) {
+      return { user: null, deviceEvicted: true };
+    }
+  }
+  return { user: toPublicUser(record), deviceEvicted: false };
+}
+
+export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuthUser | null> {
+  const res = await resolveAuthenticatedSession(req);
+  return res.user;
 }
 
 export async function requireAuthenticatedUser(

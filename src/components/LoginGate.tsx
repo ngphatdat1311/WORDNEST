@@ -33,6 +33,7 @@ interface LoginGateProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   legacyDataSummary?: LegacyDataSummary | null;
+  noticeBanner?: string | null;
   onLoginSuccess: (user: PublicAuthUser, storageMode: StorageBackendMode) => void;
 }
 
@@ -89,6 +90,7 @@ export function LoginGate({
   theme,
   onToggleTheme,
   legacyDataSummary,
+  noticeBanner,
   onLoginSuccess,
 }: LoginGateProps) {
   const gradId = `wnLoginLogo-${useId().replace(/:/g, '')}`;
@@ -127,7 +129,7 @@ export function LoginGate({
 
   // Shared status
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(() => readInitialAuthError());
+  const [error, setError] = useState<string | null>(() => noticeBanner || readInitialAuthError());
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Admin-only 2FA Authenticator challenge step

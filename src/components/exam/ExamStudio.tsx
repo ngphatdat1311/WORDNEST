@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import {
   AlertTriangle,
@@ -13,6 +14,7 @@ import {
   GraduationCap,
   Lightbulb,
   Loader2,
+  Lock,
   Maximize2,
   MessageCircle,
   Mic,
@@ -51,6 +53,7 @@ import {
 } from '@/lib/exam-static-explanations';
 import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
 import { getContextualQuickPrompts } from '@/lib/tutor-quick-prompts';
+import { canViewStaticExplanation } from '@/lib/plan-entitlements';
 import { isLeechWord } from '@/lib/srs';
 import {
   buildOfflineTeachingActions,
@@ -627,6 +630,7 @@ export function ExamStudio({
   const learnerLevel = useWordNestStore((s) => s.learnerLevel);
   const words = useWordNestStore((s) => s.words);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
 
   // Compact persistent Learner Profile fed to Cô My so he remembers student weaknesses & FSRS leeches
   const learnerProfile = useMemo(() => {
@@ -3555,6 +3559,55 @@ export function ExamStudio({
                         </div>
 
                         {staticExpl ? (
+                          (() => {
+                            const questionOrder = Math.max(
+                              1,
+                              exam.questions.findIndex((q) => q.id === currentQuestion.id) + 1
+                            );
+                            const explGate = canViewStaticExplanation(activePlanTier, questionOrder, {
+                              isCustomExam: Boolean(
+                                exam.isCustomPdf ||
+                                  exam.id.startsWith('custom-') ||
+                                  exam.id.startsWith('mistake-')
+                              ),
+                            });
+                            if (!explGate.allowed) {
+                              return (
+                                <div className="relative rounded-xl overflow-hidden" data-testid="free-explanation-gate">
+                                  <div
+                                    aria-hidden="true"
+                                    className="space-y-1.5 leading-relaxed blur-[4px] select-none pointer-events-none opacity-65 py-1"
+                                    style={{ color: 'var(--text)' }}
+                                  >
+                                    <p>{staticExpl.explanationVi}</p>
+                                    {staticExpl.trapNoteVi && <p>{staticExpl.trapNoteVi}</p>}
+                                  </div>
+                                  <div
+                                    className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center gap-2 rounded-xl border"
+                                    style={{
+                                      backgroundColor: 'color-mix(in srgb, var(--card) 88%, transparent)',
+                                      borderColor: 'var(--border2)',
+                                    }}
+                                  >
+                                    <div className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--accent-text)' }}>
+                                      <Lock className="w-3.5 h-3.5" />
+                                      Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1}
+                                    </div>
+                                    <p className="text-[11px] leading-snug max-w-[260px]" style={{ color: 'var(--text2)' }}>
+                                      Nâng cấp gói <strong>Tự Học (149k/năm)</strong> hoặc <strong>Gia Sư Pro</strong> để mở đủ 200/200 câu giải thích &amp; bẫy đề.
+                                    </p>
+                                    <Link
+                                      href="/bang-gia"
+                                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90"
+                                      style={{ backgroundColor: 'var(--accent)' }}
+                                    >
+                                      Xem gói nâng cấp →
+                                    </Link>
+                                  </div>
+                                </div>
+                              );
+                            }
+                            return (
                           <div className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text)' }}>
                             <p>{staticExpl.explanationVi}</p>
                             {(staticExpl.theoryTitle || staticExpl.theoryFormula) && (
@@ -3597,6 +3650,8 @@ export function ExamStudio({
                               </div>
                             )}
                           </div>
+                            );
+                          })()
                         ) : (
                           <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
                             {hasKey

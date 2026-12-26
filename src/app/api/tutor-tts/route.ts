@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   concatMp3ChunksWithPause,
@@ -246,10 +247,12 @@ export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
   const limit = tutorTtsLimiter.allow(ip);
-  if (!limit.allowed) {
+  const userLimit = checkApiRateLimit(API_RATE_LIMITS.aiTts, auth.user.id);
+  if (!limit.allowed || !userLimit.allowed) {
+    const retrySec = Math.max(limit.retryAfterSec || 0, userLimit.retryAfterSec || 0, 5);
     return NextResponse.json(
       { error: 'Bạn nghe giọng giảng quá nhanh, vui lòng thử lại sau vài giây.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+      { status: 429, headers: { 'Retry-After': String(retrySec) } }
     );
   }
 

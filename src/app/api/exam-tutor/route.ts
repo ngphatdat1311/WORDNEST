@@ -39,6 +39,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import type {
   AvatarEmotion,
@@ -696,10 +697,12 @@ export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
   const rl = examTutorAskLimiter.allow(ip);
-  if (!rl.allowed) {
+  const userRl = checkApiRateLimit(API_RATE_LIMITS.aiTutor, auth.user.id);
+  if (!rl.allowed || !userRl.allowed) {
+    const retrySec = Math.max(rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
     return NextResponse.json(
       { error: 'Bạn thao tác hơi nhanh, vui lòng chờ vài giây.' },
-      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      { status: 429, headers: { 'Retry-After': String(retrySec) } }
     );
   }
 

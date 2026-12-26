@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
 
     const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
-    const token = createSessionToken(user, tokenTtl);
+    const token = createSessionToken(user, tokenTtl, deviceId);
     const res = NextResponse.json(
       {
         ok: true,

@@ -33,6 +33,7 @@ import type {
 } from '@/types/exam';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/exam-catalog';
 import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
+import type { EffectivePlanTier } from '@/lib/plan-entitlements';
 import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
 import { computeSrsNext, computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
@@ -92,6 +93,7 @@ interface WordNestState {
   savedExamIds: string[];
   teacherSettings: TeacherSettings;
   cloudSync: CloudSyncConfig;
+  activePlanTier: EffectivePlanTier;
   toast: ToastState | null;
 
   // Navigation & Theme
@@ -99,6 +101,7 @@ interface WordNestState {
   openDictationLesson: (lessonId: string | null) => void;
   toggleTheme: () => void;
   setTheme: (theme: 'light' | 'dark') => void;
+  setActivePlanTier: (tier: EffectivePlanTier) => void;
   showToast: (message: string, tone?: 'default' | 'success' | 'error', undoAction?: () => void) => void;
   clearToast: () => void;
 
@@ -318,6 +321,7 @@ export const useWordNestStore = create<WordNestState>()(
         syncCode: '',
         lastSyncedAt: null,
       },
+      activePlanTier: 'free',
       toast: null,
 
       setActiveTab: (tab) => set({ activeTab: tab }),
@@ -329,6 +333,7 @@ export const useWordNestStore = create<WordNestState>()(
         set({ theme: next });
       },
       setTheme: (theme) => set({ theme }),
+      setActivePlanTier: (tier) => set({ activePlanTier: tier }),
 
       showToast: (message, tone = 'default', undoAction) => {
         if (toastTimer) clearTimeout(toastTimer);

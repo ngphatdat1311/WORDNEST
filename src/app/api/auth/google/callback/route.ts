@@ -106,7 +106,7 @@ export async function GET(req: NextRequest) {
       userAgent: req.headers.get('user-agent') || '',
     }).catch(() => {});
 
-    const sessionToken = createSessionToken(user, SESSION_REMEMBER_TTL_SEC);
+    const sessionToken = createSessionToken(user, SESSION_REMEMBER_TTL_SEC, deviceId);
     const res = NextResponse.redirect(new URL('/?google_auth=ok', resolveBaseOrigin(req)), {
       headers: PRIVATE_NO_STORE_HEADERS,
     });

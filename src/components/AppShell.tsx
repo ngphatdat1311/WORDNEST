@@ -42,6 +42,7 @@ import {
   type OfflineSyncMeta,
   type OfflineSyncVisualState,
 } from '@/lib/offline-sync-queue';
+import { resolveEffectivePlanTier, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { mergeWordNestBackups } from '@/lib/sync-merge';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -301,7 +302,8 @@ export function AppShell() {
     checking: boolean;
     user: PublicAuthUser | null;
     storageMode: StorageBackendMode;
-  }>({ checking: true, user: null, storageMode: 'local_file' });
+    deviceEvicted?: boolean;
+  }>({ checking: true, user: null, storageMode: 'local_file', deviceEvicted: false });
   // Admin lands in Admin Portal by default, and can switch into full Learner Workspace anytime
   const [adminWorkspaceMode, setAdminWorkspaceMode] = useState<'admin' | 'learner'>('admin');
   const authSyncedUserIdRef = useRef<string | null>(null);
@@ -388,6 +390,8 @@ export function AppShell() {
         const data = (await res.json()) as {
           authenticated?: boolean;
           user?: PublicAuthUser | null;
+          effectivePlanTier?: EffectivePlanTier;
+          deviceEvicted?: boolean;
           storageMode?: StorageBackendMode;
           devAutoLogin?: boolean;
         };
@@ -397,10 +401,16 @@ export function AppShell() {
           setSplashOpen(false);
           setOnboardingDismissed(true);
         }
+        useWordNestStore
+          .getState()
+          .setActivePlanTier(
+            data.effectivePlanTier || resolveEffectivePlanTier(authedUser)
+          );
         setAuthState({
           checking: false,
           user: authedUser,
           storageMode: data.storageMode || 'local_file',
+          deviceEvicted: Boolean(data.deviceEvicted),
         });
         if (authedUser) {
           void hydrateUserProgressFromDb(authedUser);
@@ -571,7 +581,8 @@ export function AppShell() {
   const handleLoginSuccess = React.useCallback(
     (user: PublicAuthUser, storageMode: StorageBackendMode) => {
       setAdminWorkspaceMode('admin');
-      setAuthState({ checking: false, user, storageMode });
+      useWordNestStore.getState().setActivePlanTier(resolveEffectivePlanTier(user));
+      setAuthState({ checking: false, user, storageMode, deviceEvicted: false });
       void hydrateUserProgressFromDb(user);
       showToast(`Chào mừng ${user.displayName} quay lại WordNest!`, 'success');
     },
@@ -1197,6 +1208,11 @@ export function AppShell() {
           theme={theme}
           onToggleTheme={toggleTheme}
           legacyDataSummary={legacySummary}
+          noticeBanner={
+            authState.deviceEvicted
+              ? 'Tài khoản của bạn vừa đăng nhập trên thiết bị thứ 3 (giới hạn tối đa 2 thiết bị cùng lúc). Thiết bị này đã tự động đăng xuất để bảo vệ tiến độ học.'
+              : null
+          }
           onLoginSuccess={handleLoginSuccess}
         />
       </MotionConfig>
