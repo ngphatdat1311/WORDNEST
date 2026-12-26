@@ -196,9 +196,9 @@
     },
     "125": {
       "answer": "A",
-      "explanationVi": "Cấu trúc rút gọn đối lập hai nhóm khách hàng (\"frequent flyers praising... while occasional travelers lamenting...\") → dùng liên từ tương phản \"while\".",
-      "evidenceQuote": "frequent business flyers praising ... ___ occasional travelers lamenting",
-      "trapNoteVi": "Loại \"despite / because of\" (giới từ) và \"moreover\" (trạng từ nối không dùng nối trực tiếp không có dấu chấm phẩy).",
+      "explanationVi": "Nối hai mệnh đề đối lập giữa hai nhóm khách hàng (\"khách bay thường xuyên khen ngợi... trong khi khách bay thỉnh thoảng than phiền...\") → dùng liên từ tương phản \"while\".",
+      "evidenceQuote": "frequent business flyers have praised faster upgrades, ___ occasional travelers have lamented higher redemption thresholds",
+      "trapNoteVi": "Loại \"despite / because of\" (chỉ đi với cụm danh từ, không đi với mệnh đề hoàn chỉnh) và \"moreover\" (trạng từ nối phải đứng sau dấu chấm hoặc dấu chấm phẩy).",
       "theoryTitle": "Liên từ đối chiếu While",
       "theoryFormula": "Group A + V-ing + while + Group B + V-ing"
     },

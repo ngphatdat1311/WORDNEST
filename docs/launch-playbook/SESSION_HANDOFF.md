@@ -6,6 +6,32 @@
 
 ---
 
+## Đợt 27 / 30 (Chương 6 — Kiểm Định Chất Lượng 3 Lớp — WordNest v3.0) — 26/12/2026 — Kiểm Định Mù 3 Lớp Toàn Bộ 1.000 Câu Đề Thực Chiến TOEIC & 300 Câu Đi Chợ
+- **Nhiệm vụ đã hoàn thành:**
+  - [x] **Lớp 1A — Giải Đề Mù Độc Lập (5 phiên AI tách biệt hoàn toàn không nhìn đáp án):**
+    - Tách 10 gói đề trắng hoàn toàn sạch đáp án/giải thích (`.tex` + Transcript LC) và giao 5 phiên AI độc lập giải trắng toàn bộ **970 câu văn bản/nghe (Q7–Q200 × 5 bộ đề)**.
+    - **Kết quả khớp đáp án gốc:** **970 / 970 câu (100,00%)** — **0 câu lệch đáp án gốc**.
+    - Phát hiện và sửa triệt để 6 điểm tinh chỉnh học thuật & định dạng:
+      1. **Sửa lỗi ngữ pháp C1 (Cờ Đỏ)** ở `toeic-ai-850-t1-rc.tex` **Câu 125** (sửa phân từ thiếu động từ chia thì thành 2 mệnh đề song song chuẩn xác với liên từ `while`) và đồng bộ lời giải tĩnh [`public/exam-explanations/toeic-ai-850-t1-rc.json`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/public/exam-explanations/toeic-ai-850-t1-rc.json).
+      2. **Siết chặt phương án nhiễu (Cờ Vàng)** ở `toeic-ai-750-t1-rc.tex` **Câu 141** (thay nhiễu gần nghĩa `(C) free` thành `(C) hollow` để `(D) clear of housekeeping carts` là đáp án duy nhất tuyệt đối).
+      3. **Làm rõ biểu phí hải cảng** ở `toeic-ai-850-t1-rc.tex` **Câu 183 (Document 1)** (`business-day demurrage charges (Monday--Friday)`).
+      4. **Chuẩn hóa thoát ký tự LaTeX** ở `toeic-ai-750-t1-lc.tex` Q67 (`\$25`) và `toeic-ai-750-t1-rc.tex` Q157 (`\$750`), Q181–Q183 (`Oak \& Loom`).
+      5. **Chuẩn hóa gạch nối** `in \blank[146]-September` ở `toeic-ai-600-t1-rc.tex` Q146.
+      6. **Chuẩn hóa nhãn 2 người nói** `[speaker1]` / `[speaker2]` trên 11 đoạn hội thoại Part 3 trong [`public/exams-transcripts/toeic-ai-450-t1-lc.json`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/public/exams-transcripts/toeic-ai-450-t1-lc.json).
+  - [x] **Lớp 1B — Soi Mắt Trực Tiếp Toàn Bộ 30 Ảnh Part 1:**
+    - Soi chi tiết toàn bộ 30 ảnh thật đối chiếu với 4 câu thoại `(A)–(D)`: 29/30 khớp 100%, phát hiện **1 Cờ Đỏ** ở [`public/exam-images/toeic-ai-600-t2-lc-q6.jpg`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/public/exam-images/toeic-ai-600-t2-lc-q6.jpg) (đầu bếp trên ảnh gốc không đeo tạp dề dù đáp án `(D)` nói *"wearing an apron while cooking at a griddle"*).
+    - **Đã tạo mới & thay thế ảnh Q6 sắc nét (`960×540`)** đúng 1 đầu bếp nam đeo tạp dề tối màu nấu trên chảo phẳng, không dính chi tiết nhiễu — **30/30 ảnh Part 1 nay khớp 100%**.
+  - [x] **Lớp 1C — Kiểm Tra Tự Động Toàn Kho & Khóa Chặt CI:**
+    - Lập báo cáo kiểm định chính thức [`docs/launch-playbook/PHASE27_BLIND_QA_REPORT.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/docs/launch-playbook/PHASE27_BLIND_QA_REPORT.md) và khóa vĩnh viễn vào bộ test tự động [`tests/phase27-exam-qa-1000.test.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/tests/phase27-exam-qa-1000.test.ts) (kiểm tra 1.000 câu đề full, 1.000 lời giải tĩnh, 30 ảnh Part 1, 5 MP3, 295 đoạn Transcript, 300 câu Đi chợ, 0 markdown thô, 0 gắn chữ AI lên tên đề).
+- **Kết quả tự kiểm chứng:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npm run lint`: **0 lỗi, 0 cảnh báo**.
+  - `npm test`: **250 / 250 PASS**.
+  - **Test Live Playwright:** Toàn bộ asset cập nhật trả HTTP `200`, mở live `WordNest TOEIC 600–700 · Bộ 2 (LC)` thấy ảnh Q6 mới hiển thị rõ nét (`960×540`), Desktop `1440×900` & Mobile `390×844` **0px tràn ngang**, **0 lỗi console / page error**.
+- **Bước kế tiếp (Đợt 28 / 30):** Hoàn thiện bộ trang bán hàng chuẩn chuyển đổi TOEIC-First (`/gioi-thieu`, `/bang-gia`, `/huong-dan`) gắn Form Waitlist thật & nút mua PayOS + xây đủ 3 trang pháp lý (`/chinh-sach-bao-mat`, `/dieu-khoan`, `/chinh-sach-hoan-tien`) + SEO (`sitemap.xml`, `robots.txt`, ảnh xem trước OpenGraph động).
+
+---
+
 ## Đợt 26 / 30 (Chương 5 — Hoàn tất Chương 5 Thương Mại Hóa — WordNest v3.0) — 26/12/2026 — Cổng Quản Trị Doanh Thu Toàn Diện (Admin Commercial Cockpit)
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Bộ động cơ thống kê doanh thu & quản trị bán hàng ([`src/lib/admin-commercial.server.ts`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/src/lib/admin-commercial.server.ts)):**
