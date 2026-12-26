@@ -5,13 +5,16 @@ import {
   callD1WorkerJson,
   dbListUserDevices,
   dbUpdateUser,
+  getCloudGatewayUrl,
   getLocalAuthDbPath,
   getStorageMode,
   invalidateCloudMeCache,
   invalidateD1UsersCache,
+  isCloudGatewayMode,
   normalizeEmail,
   normalizePlanTier,
   type PlanTier,
+  type PublicAuthUser,
   type StorageBackendMode,
 } from './auth-db.server.ts';
 
@@ -460,9 +463,10 @@ export async function commercialGetOrderByCode(orderCode: string): Promise<Order
   const code = String(orderCode || '').trim();
   if (!code) return null;
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ order: Record<string, unknown> | null }>(
-      `/api/commercial/orders/${encodeURIComponent(code)}`
-    );
+    const endpoint = isCloudGatewayMode()
+      ? `/public/billing/orders/${encodeURIComponent(code)}`
+      : `/api/commercial/orders/${encodeURIComponent(code)}`;
+    const res = await callD1WorkerJson<{ order: Record<string, unknown> | null }>(endpoint);
     const r = res.order;
     if (!r) return null;
     return mapD1OrderRow(r);
@@ -604,28 +608,11 @@ export async function commercialTransitionOrderToPaidAtomic(params: {
 
 export async function commercialListUserOrders(userId: string): Promise<OrderRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
-      `/api/commercial/orders?userId=${encodeURIComponent(userId)}`
-    );
-    return (res.orders || []).map((r) => ({
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    }));
+    const endpoint = isCloudGatewayMode()
+      ? '/public/billing/orders'
+      : `/api/commercial/orders?userId=${encodeURIComponent(userId)}`;
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(endpoint);
+    return (res.orders || []).map(mapD1OrderRow);
   }
   const db = readLocalCommercialDb();
   return db.orders.filter((o) => o.userId === userId);
@@ -844,6 +831,44 @@ export async function commercialRedeemCoupon(code: string): Promise<{
   });
 }
 
+export async function commercialRedeemClubCodeCloudGateway(code: string): Promise<{
+  ok: boolean;
+  planTier?: Exclude<PlanTier, 'free'>;
+  clubName?: string | null;
+  expiresAt?: string;
+  user?: PublicAuthUser;
+  error?: string;
+}> {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };
+  try {
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      planTier?: Exclude<PlanTier, 'free'>;
+      clubName?: string | null;
+      expiresAt?: string;
+      user?: PublicAuthUser;
+      error?: string;
+    }>('/public/billing/redeem-club', {
+      method: 'POST',
+      body: JSON.stringify({ code: cleanCode }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error || 'Không thể kích hoạt mã CLB lúc này.' };
+    }
+    invalidateCloudMeCache();
+    return {
+      ok: true,
+      planTier: res.planTier,
+      clubName: res.clubName ?? null,
+      expiresAt: res.expiresAt,
+      user: res.user,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Không thể kích hoạt mã CLB.' };
+  }
+}
+
 // ─── 5. QUOTA COUNTERS ───────────────────────────────────────────────────────
 
 function quotaKey(userId: string, periodKey: string, metric: QuotaMetric): string {
@@ -856,9 +881,10 @@ export async function commercialGetQuotaCount(params: {
   metric: QuotaMetric;
 }): Promise<number> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ usedCount?: number }>(
-      `/api/commercial/quota?userId=${encodeURIComponent(params.userId)}&periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`
-    );
+    const endpoint = isCloudGatewayMode()
+      ? `/public/commercial/quota?periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`
+      : `/api/commercial/quota?userId=${encodeURIComponent(params.userId)}&periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`;
+    const res = await callD1WorkerJson<{ usedCount?: number }>(endpoint);
     return Number(res.usedCount || 0);
   }
   const db = readLocalCommercialDb();
@@ -874,9 +900,13 @@ export async function commercialIncrementQuota(params: {
 }): Promise<number> {
   const delta = Math.max(1, Math.round(params.delta ?? 1));
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ usedCount?: number }>('/api/commercial/quota', {
+    const endpoint = isCloudGatewayMode() ? '/public/commercial/quota' : '/api/commercial/quota';
+    const body = isCloudGatewayMode()
+      ? { periodKey: params.periodKey, metric: params.metric, delta }
+      : { ...params, delta };
+    const res = await callD1WorkerJson<{ usedCount?: number }>(endpoint, {
       method: 'POST',
-      body: JSON.stringify({ ...params, delta }),
+      body: JSON.stringify(body),
     });
     return Number(res.usedCount || delta);
   }
@@ -913,19 +943,25 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
   const maxLimit = Math.max(0, Math.floor(params.maxLimit));
 
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(
-      '/api/commercial/quota',
-      {
-        method: 'POST',
-        body: JSON.stringify({
+    const endpoint = isCloudGatewayMode() ? '/public/commercial/quota' : '/api/commercial/quota';
+    const body = isCloudGatewayMode()
+      ? {
+          periodKey: params.periodKey,
+          metric: params.metric,
+          delta,
+          maxLimit,
+        }
+      : {
           userId: params.userId,
           periodKey: params.periodKey,
           metric: params.metric,
           delta,
           maxLimit,
-        }),
-      }
-    );
+        };
+    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
     return {
       consumed: Boolean(res.consumed),
       usedCount: Number(res.usedCount ?? 0),
@@ -981,6 +1017,32 @@ export async function commercialCreateQuestionFeedback(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
+    if (isCloudGatewayMode()) {
+      const res = await callD1WorkerJson<{
+        ok?: boolean;
+        id?: string;
+        userId?: string;
+        username?: string;
+      }>('/public/feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: record.id,
+          examId: record.examId,
+          examTitle: record.examTitle,
+          questionId: record.questionId,
+          questionNumber: record.questionNumber,
+          reason: record.reason,
+          note: record.note,
+          createdAt: record.createdAt,
+        }),
+      });
+      return {
+        ...record,
+        id: res.id || record.id,
+        userId: res.userId ?? record.userId,
+        username: res.username || record.username,
+      };
+    }
     await callD1WorkerJson('/api/commercial/question-feedback', {
       method: 'POST',
       body: JSON.stringify(record),
@@ -1047,6 +1109,32 @@ export async function commercialAddWaitlistEntry(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
+    if (isCloudGatewayMode()) {
+      const cloudUrl = getCloudGatewayUrl();
+      if (!cloudUrl) {
+        throw new Error('Chưa cấu hình máy chủ WordNest Cloud.');
+      }
+      const res = await fetch(`${cloudUrl}/public/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+        signal: AbortSignal.timeout(12_000),
+        cache: 'no-store',
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        id?: string;
+        alreadyRegistered?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(typeof body.error === 'string' ? body.error : `Cloud waitlist HTTP ${res.status}`);
+      }
+      return {
+        entry: { ...entry, id: body.id || entry.id },
+        alreadyRegistered: Boolean(body.alreadyRegistered),
+      };
+    }
     await callD1WorkerJson('/api/commercial/waitlist', {
       method: 'POST',
       body: JSON.stringify(entry),

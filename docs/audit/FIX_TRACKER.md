@@ -9,12 +9,12 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (7 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (8 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
 | **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `5 / 5 (DONE)` |
-| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `2 / 5` |
+| **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `3 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `0 / 5` |
@@ -102,7 +102,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + test 1 user Free không tắt được Aoede server & không gọi chùa được S/W hoặc `/public/ai/gemini`.
 
 ### Đợt Fix 8/30 — Sửa Crash 100% Desktop Cloud Gateway (Zero-Secret Mode)
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `299/299` tests PASS — gồm integration test SQLite thật ở Zero-Secret Cloud Gateway Mode)*
 - **Mã lỗi đóng:** `T5-02`, `T8-02`
 - **File dự kiến sửa:** `cloudflare/d1-worker/src/index.ts`, `src/lib/commercial-db.server.ts`, `src/lib/auth-db.server.ts`
 - **Nội dung chính:**

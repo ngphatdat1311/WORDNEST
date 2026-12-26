@@ -174,7 +174,7 @@ export function invalidateD1UsersCache(): void {
 // Short-TTL cache for Cloud Gateway `/public/auth/me` verification (keyed by SHA-256 of session token)
 const CLOUD_ME_CACHE_TTL_MS = 15_000;
 const MAX_CLOUD_ME_CACHE_ENTRIES = 500;
-const cloudMeCache = new Map<string, { user: PublicAuthUser; fetchedAt: number }>();
+const cloudMeCache = new Map<string, { user: PublicAuthUser; deviceId?: string; fetchedAt: number }>();
 function hashTokenKey(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -705,6 +705,8 @@ export async function cloudGatewayLogin(params: {
   username: string;
   password: string;
   rememberMe: boolean;
+  deviceId?: string;
+  userAgent?: string;
 }): Promise<
   | {
       ok: true;
@@ -719,6 +721,7 @@ export async function cloudGatewayLogin(params: {
       requiresTwoFactor?: false;
       user: PublicAuthUser;
       sessionToken: string;
+      deviceId?: string;
       rememberMe: boolean;
       storageMode: StorageBackendMode;
     }
@@ -769,6 +772,9 @@ export async function cloudGatewayLogin(params: {
     ok: true,
     user: body.user as PublicAuthUser,
     sessionToken: body.sessionToken,
+    ...(typeof body.deviceId === 'string' && body.deviceId.trim()
+      ? { deviceId: body.deviceId.trim() }
+      : {}),
     rememberMe: body.rememberMe !== false,
     storageMode: 'cloudflare_d1',
   };
@@ -827,13 +833,17 @@ export async function cloudGatewayVerify2fa(params: {
   };
 }
 
-export async function cloudGatewayGetMe(token: string): Promise<PublicAuthUser | null> {
+export async function cloudGatewayGetMeDetailed(token: string): Promise<{
+  user: PublicAuthUser | null;
+  deviceEvicted: boolean;
+  deviceId?: string;
+}> {
   const cloudUrl = getCloudGatewayUrl();
-  if (!cloudUrl || !token) return null;
+  if (!cloudUrl || !token) return { user: null, deviceEvicted: false };
   const cacheKey = hashTokenKey(token);
   const cached = cloudMeCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < CLOUD_ME_CACHE_TTL_MS) {
-    return cached.user;
+    return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
   }
   try {
     const res = await fetch(`${cloudUrl}/public/auth/me`, {
@@ -844,23 +854,39 @@ export async function cloudGatewayGetMe(token: string): Promise<PublicAuthUser |
     });
     if (!res.ok) {
       cloudMeCache.delete(cacheKey);
-      return null;
+      const errBody = (await res.json().catch(() => ({}))) as { deviceEvicted?: boolean };
+      return {
+        user: null,
+        deviceEvicted: res.status === 401 && Boolean(errBody.deviceEvicted),
+      };
     }
-    const body = (await res.json().catch(() => ({}))) as { user?: PublicAuthUser };
-    if (!body.user || typeof body.user.id !== 'string') return null;
+    const body = (await res.json().catch(() => ({}))) as {
+      user?: PublicAuthUser;
+      deviceId?: string | null;
+    };
+    if (!body.user || typeof body.user.id !== 'string') {
+      return { user: null, deviceEvicted: false };
+    }
+    const deviceId =
+      typeof body.deviceId === 'string' && body.deviceId.trim() ? body.deviceId.trim() : undefined;
     if (cloudMeCache.size >= MAX_CLOUD_ME_CACHE_ENTRIES) {
       const oldest = cloudMeCache.keys().next().value;
       if (oldest !== undefined) cloudMeCache.delete(oldest);
     }
-    cloudMeCache.set(cacheKey, { user: body.user, fetchedAt: Date.now() });
-    return body.user;
+    cloudMeCache.set(cacheKey, { user: body.user, deviceId, fetchedAt: Date.now() });
+    return { user: body.user, deviceEvicted: false, deviceId };
   } catch {
     // If temporarily offline but recently verified (< 5 min), avoid kicking user out abruptly
     if (cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
-      return cached.user;
+      return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
     }
-    return null;
+    return { user: null, deviceEvicted: false };
   }
+}
+
+export async function cloudGatewayGetMe(token: string): Promise<PublicAuthUser | null> {
+  const detailed = await cloudGatewayGetMeDetailed(token);
+  return detailed.user;
 }
 
 export async function cloudGatewayGetProgress(bearerToken?: string): Promise<UserProgressRecord | null> {
@@ -2055,10 +2081,10 @@ export async function dbIsDeviceActive(userId: string, deviceId: string): Promis
 
 export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1Worker<{ devices: UserDeviceRecord[] }>(
-      `/api/commercial/devices/${encodeURIComponent(userId)}`,
-      { method: 'GET' }
-    );
+    const endpoint = isCloudGatewayMode()
+      ? '/public/devices'
+      : `/api/commercial/devices/${encodeURIComponent(userId)}`;
+    const res = await callD1Worker<{ devices: UserDeviceRecord[] }>(endpoint, { method: 'GET' });
     if (!res || !Array.isArray(res.devices)) {
       throw new Error('Phản hồi danh sách thiết bị từ Cloudflare D1 không hợp lệ.');
     }
@@ -2079,10 +2105,13 @@ export async function dbTouchUserDevice(params: {
   const now = new Date().toISOString();
 
   if (getStorageMode() === 'cloudflare_d1') {
+    const endpoint = isCloudGatewayMode()
+      ? '/public/devices'
+      : `/api/commercial/devices/${encodeURIComponent(params.userId)}`;
     const res = await callD1Worker<{
       devices?: UserDeviceRecord[];
       evictedDevice?: UserDeviceRecord;
-    }>(`/api/commercial/devices/${encodeURIComponent(params.userId)}`, {
+    }>(endpoint, {
       method: 'PUT',
       body: JSON.stringify({
         id: cleanId || `dev_${crypto.randomBytes(6).toString('hex')}`,
@@ -2160,11 +2189,16 @@ export async function dbRevokeUserDevice(params: {
   }
 
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1Worker<{ devices?: UserDeviceRecord[] }>(
-      `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`,
-      { method: 'DELETE' }
-    ).catch(() => ({ devices: [] }));
-    return { removed: true, devices: Array.isArray(res.devices) ? res.devices : [] };
+    const endpoint = isCloudGatewayMode()
+      ? `/public/devices?deviceId=${encodeURIComponent(targetId)}`
+      : `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`;
+    const res = await callD1Worker<{ removed?: boolean; devices?: UserDeviceRecord[] }>(endpoint, {
+      method: 'DELETE',
+    }).catch(() => ({ removed: false, devices: [] }));
+    return {
+      removed: typeof res.removed === 'boolean' ? res.removed : true,
+      devices: Array.isArray(res.devices) ? res.devices : [],
+    };
   }
 
   return withLocalDbLock(() => {
@@ -2199,11 +2233,6 @@ export async function dbSelfUpdateAccount(params: {
   passwordChanged: boolean;
   refreshedSessionToken?: string;
 }> {
-  const target = await dbFindUserById(params.userId);
-  if (!target || target.disabled) {
-    throw new Error('Không tìm thấy tài khoản đang hoạt động.');
-  }
-
   const trimmedName = typeof params.displayName === 'string' ? params.displayName.trim() : undefined;
   if (trimmedName !== undefined && (trimmedName.length < 2 || trimmedName.length > 60)) {
     throw new Error('Tên hiển thị cần dài từ 2 đến 60 ký tự.');
@@ -2211,14 +2240,48 @@ export async function dbSelfUpdateAccount(params: {
 
   const wantsPasswordChange = typeof params.newPassword === 'string' && params.newPassword.length > 0;
   if (wantsPasswordChange) {
-    if (!params.currentPassword || !verifyPassword(params.currentPassword, target.passwordHash)) {
-      throw new Error('Mật khẩu hiện tại chưa chính xác.');
-    }
     if (!isValidPassword(params.newPassword!)) {
       throw new Error('Mật khẩu mới cần dài từ 6 đến 128 ký tự.');
     }
     if (params.newPassword === params.currentPassword) {
       throw new Error('Mật khẩu mới cần khác với mật khẩu hiện tại.');
+    }
+  }
+
+  if (isCloudGatewayMode()) {
+    const res = await callD1Worker<{
+      ok?: boolean;
+      user: PublicAuthUser;
+      passwordChanged?: boolean;
+      refreshedSessionToken?: string;
+    }>('/public/account/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        ...(trimmedName !== undefined ? { displayName: trimmedName } : {}),
+        ...(wantsPasswordChange
+          ? { currentPassword: params.currentPassword || '', newPassword: params.newPassword }
+          : {}),
+      }),
+    });
+    invalidateCloudMeCache();
+    if (res.refreshedSessionToken && getRequestBearerToken()) {
+      setRequestBearerToken(res.refreshedSessionToken);
+    }
+    return {
+      user: res.user,
+      passwordChanged: Boolean(res.passwordChanged),
+      refreshedSessionToken: res.refreshedSessionToken,
+    };
+  }
+
+  const target = await dbFindUserById(params.userId);
+  if (!target || target.disabled) {
+    throw new Error('Không tìm thấy tài khoản đang hoạt động.');
+  }
+
+  if (wantsPasswordChange) {
+    if (!params.currentPassword || !verifyPassword(params.currentPassword, target.passwordHash)) {
+      throw new Error('Mật khẩu hiện tại chưa chính xác.');
     }
   }
 
@@ -2236,7 +2299,7 @@ export async function dbSelfUpdateAccount(params: {
 
   const cleanDeviceId = typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
   let refreshedSessionToken = updated._refreshedSessionToken;
-  if (wantsPasswordChange && !isCloudGatewayMode()) {
+  if (wantsPasswordChange) {
     // Always embed current deviceId so changing password never drops the `did` device-cap claim
     refreshedSessionToken = createSessionToken(updated, SESSION_REMEMBER_TTL_SEC, cleanDeviceId);
   }

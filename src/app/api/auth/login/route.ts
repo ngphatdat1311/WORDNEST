@@ -69,7 +69,15 @@ export async function POST(req: NextRequest) {
 
     // Zero-Secret Cloud Gateway mode (packaged Desktop App): authenticate directly against Cloudflare Worker
     if (isCloudGatewayMode()) {
-      const cloudRes = await cloudGatewayLogin({ username, password, rememberMe });
+      const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
+      const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+      const cloudRes = await cloudGatewayLogin({
+        username,
+        password,
+        rememberMe,
+        deviceId,
+        userAgent: req.headers.get('user-agent') || '',
+      });
       if (cloudRes.requiresTwoFactor) {
         return NextResponse.json(cloudRes, { headers: PRIVATE_NO_STORE_HEADERS });
       }
@@ -89,6 +97,16 @@ export async function POST(req: NextRequest) {
         path: '/',
         ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
       });
+      const resolvedDeviceId = cloudRes.deviceId || deviceId;
+      if (!existingDeviceId || existingDeviceId !== resolvedDeviceId) {
+        res.cookies.set(DEVICE_COOKIE_NAME, resolvedDeviceId, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: shouldUseSecureCookie(req),
+          path: '/',
+          maxAge: SESSION_REMEMBER_TTL_SEC,
+        });
+      }
       return res;
     }
 

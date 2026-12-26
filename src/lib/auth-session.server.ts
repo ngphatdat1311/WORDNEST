@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  cloudGatewayGetMe,
+  cloudGatewayGetMeDetailed,
   computePasswordVersion,
   dbFindUserById,
   dbIsDeviceActive,
@@ -138,12 +138,16 @@ export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
     // (after `await requireAuthenticatedUser(req)`) reliably inherit the Bearer token.
     setRequestBearerToken(token);
     if (!token) return { user: null, deviceEvicted: false };
-    const cloudUser = await cloudGatewayGetMe(token);
-    if (!cloudUser || cloudUser.disabled) {
+    const cloudSession = await cloudGatewayGetMeDetailed(token);
+    if (!cloudSession.user || cloudSession.user.disabled) {
       setRequestBearerToken(undefined);
-      return { user: null, deviceEvicted: false };
+      return { user: null, deviceEvicted: cloudSession.deviceEvicted };
     }
-    return { user: cloudUser, deviceEvicted: false };
+    return {
+      user: cloudSession.user,
+      deviceEvicted: false,
+      deviceId: cloudSession.deviceId,
+    };
   }
 
   const payload = verifySessionToken(token);
