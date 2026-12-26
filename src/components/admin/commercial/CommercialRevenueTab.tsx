@@ -1,0 +1,491 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Loader2, RefreshCw, UserCheck } from 'lucide-react';
+import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
+import type { PlanTier } from '@/lib/auth-db.server';
+import { formatVnd } from '@/lib/format';
+import { ConfirmDialog } from '../../ConfirmDialog';
+import {
+  formatShortTime,
+  TIER_LABELS_VI,
+  type AdminUserOption,
+} from './commercial-shared';
+
+interface CommercialRevenueTabProps {
+  orders: AdminCommercialDashboard['orders'];
+  users: AdminUserOption[];
+  busyAction: string | null;
+  setBusyAction: (action: string | null) => void;
+  onNotify: (msg: string, tone?: 'ok' | 'err') => void;
+  onReloadDashboard: () => Promise<void>;
+  onRefreshOverview?: () => void;
+}
+
+export function CommercialRevenueTab({
+  orders,
+  users,
+  busyAction,
+  setBusyAction,
+  onNotify,
+  onReloadDashboard,
+  onRefreshOverview,
+}: CommercialRevenueTabProps) {
+  const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'pending'>('all');
+
+  const learnerUsers = useMemo(() => users.filter((u) => u.role !== 'admin'), [users]);
+  const [grantUserId, setGrantUserId] = useState<string>(() => learnerUsers[0]?.id || '');
+  const [grantTier, setGrantTier] = useState<PlanTier>('pro');
+  const [grantDays, setGrantDays] = useState<number>(30);
+  const [grantClubName, setGrantClubName] = useState('');
+  const [pendingApproveOrder, setPendingApproveOrder] = useState<
+    AdminCommercialDashboard['orders'][number] | null
+  >(null);
+  const [pendingManualGrant, setPendingManualGrant] = useState<{
+    user: AdminUserOption;
+    planTier: PlanTier;
+    durationDays: number;
+    clubName: string;
+  } | null>(null);
+
+  const effectiveGrantUserId = grantUserId || learnerUsers[0]?.id || '';
+
+  const filteredOrders = useMemo(() => {
+    if (orderFilter === 'all') return orders;
+    return orders.filter((o) => o.status === orderFilter);
+  }, [orders, orderFilter]);
+
+  const executeApproveOrder = async (orderCode: string) => {
+    setBusyAction(`approve:${orderCode}`);
+    try {
+      const res = await fetch('/api/admin/commercial/orders/manual-activate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderCode }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Chưa thể duyệt đơn này.', 'err');
+        return;
+      }
+      onNotify(data.message || `Đã duyệt đơn #${orderCode}!`, 'ok');
+      setPendingApproveOrder(null);
+      await onReloadDashboard();
+      onRefreshOverview?.();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRequestManualGrant = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveGrantUserId) {
+      onNotify('Chưa có tài khoản học viên nào để bật gói.', 'err');
+      return;
+    }
+    const targetUser = learnerUsers.find((u) => u.id === effectiveGrantUserId);
+    if (!targetUser) {
+      onNotify('Không tìm thấy tài khoản học viên đã chọn.', 'err');
+      return;
+    }
+    setPendingManualGrant({
+      user: targetUser,
+      planTier: grantTier,
+      durationDays: grantDays,
+      clubName: grantClubName.trim(),
+    });
+  };
+
+  const executeManualGrant = async (payload: {
+    user: AdminUserOption;
+    planTier: PlanTier;
+    durationDays: number;
+    clubName: string;
+  }) => {
+    setBusyAction('manual_grant');
+    try {
+      const res = await fetch('/api/admin/commercial/orders/manual-activate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: payload.user.id,
+          planTier: payload.planTier,
+          durationDays: payload.durationDays,
+          clubName: payload.planTier === 'club' ? payload.clubName : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể bật gói tay.', 'err');
+        return;
+      }
+      onNotify(data.message || 'Đã bật/gia hạn gói học thành công!', 'ok');
+      setPendingManualGrant(null);
+      await onReloadDashboard();
+      onRefreshOverview?.();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleReconcilePending = async () => {
+    setBusyAction('reconcile');
+    try {
+      const res = await fetch('/api/billing/reconcile', { method: 'POST' });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        checked?: number;
+        rescued?: number;
+        expired?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Lỗi đối soát đơn treo.', 'err');
+        return;
+      }
+      onNotify(
+        `Đã đối soát ${data.checked || 0} đơn chờ: cứu thành công ${data.rescued || 0} đơn, hủy hết hạn ${data.expired || 0} đơn.`,
+        'ok'
+      );
+      await onReloadDashboard();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      {/* Orders Table */}
+      <div
+        className="xl:col-span-2 rounded-2xl border p-4 sm:p-5 space-y-4"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold">Lịch sử đơn thanh toán PayOS</h3>
+            <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
+              Tự động ghi nhận mọi đơn VietQR — hỗ trợ duyệt tay nếu khách chuyển nhầm nội dung.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(['all', 'paid', 'pending'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setOrderFilter(f)}
+                className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: orderFilter === f ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: orderFilter === f ? 'var(--accent)' : 'var(--border)',
+                  color: orderFilter === f ? 'var(--accent-text)' : 'var(--text3)',
+                }}
+              >
+                {f === 'all' ? 'Tất cả' : f === 'paid' ? 'Đã trả' : 'Đang chờ'}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={busyAction === 'reconcile'}
+              onClick={() => void handleReconcilePending()}
+              className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <RefreshCw
+                className={`w-3 h-3 ${busyAction === 'reconcile' ? 'animate-spin' : ''}`}
+              />
+              Đối soát đơn treo
+            </button>
+          </div>
+        </div>
+
+        {filteredOrders.length === 0 ? (
+          <div className="py-10 text-center text-xs" style={{ color: 'var(--text3)' }}>
+            Chưa có đơn hàng nào ở bộ lọc này.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                  <th className="py-2 pr-3 font-semibold">Mã đơn</th>
+                  <th className="py-2 pr-3 font-semibold">Học viên</th>
+                  <th className="py-2 pr-3 font-semibold">Gói</th>
+                  <th className="py-2 pr-3 font-semibold">Số tiền</th>
+                  <th className="py-2 pr-3 font-semibold">Trạng thái</th>
+                  <th className="py-2 font-semibold text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                {filteredOrders.slice(0, 40).map((ord) => (
+                  <tr key={ord.id}>
+                    <td className="py-2.5 pr-3 font-mono font-semibold">#{ord.orderCode}</td>
+                    <td className="py-2.5 pr-3">
+                      <div className="font-semibold">{ord.displayName}</div>
+                      <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                        @{ord.username} · {formatShortTime(ord.createdAt)}
+                      </div>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      {TIER_LABELS_VI[ord.planTier] || ord.planTier} ({ord.durationDays} ngày)
+                    </td>
+                    <td className="py-2.5 pr-3 font-bold tabular-nums">
+                      {formatVnd(ord.finalAmountVnd)}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <span
+                        className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                        style={{
+                          backgroundColor:
+                            ord.status === 'paid' ? 'var(--green-soft)' : 'var(--accent-soft)',
+                          color:
+                            ord.status === 'paid' ? 'var(--green-text)' : 'var(--accent-text)',
+                        }}
+                      >
+                        {ord.status === 'paid'
+                          ? 'Đã thanh toán'
+                          : ord.status === 'pending'
+                            ? 'Chờ CK'
+                            : ord.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right">
+                      {ord.status === 'pending' ? (
+                        <button
+                          type="button"
+                          disabled={busyAction === `approve:${ord.orderCode}`}
+                          onClick={() => setPendingApproveOrder(ord)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                          style={{ backgroundColor: 'var(--green)' }}
+                        >
+                          Duyệt mở gói
+                        </button>
+                      ) : (
+                        <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                          {formatShortTime(ord.paidAt)}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* 1-Click Manual Grant / Extend Plan */}
+      <form
+        onSubmit={handleRequestManualGrant}
+        data-testid="admin-manual-grant-form"
+        className="rounded-2xl border p-4 sm:p-5 space-y-3.5 h-fit"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <UserCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+          Bật / Gia hạn gói tay 1 chạm
+        </div>
+        <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+          Dùng khi học viên chuyển khoản trực tiếp hoặc cần tặng thêm ngày dùng.
+        </p>
+
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+            Chọn tài khoản học viên
+          </label>
+          <select
+            value={effectiveGrantUserId}
+            onChange={(e) => setGrantUserId(e.target.value)}
+            className="w-full h-10 px-3 rounded-xl border text-xs outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+          >
+            {learnerUsers.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.displayName} (@{u.username}) — {TIER_LABELS_VI[u.planTier || 'free']}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+              Gói cần bật
+            </label>
+            <select
+              value={grantTier}
+              onChange={(e) => setGrantTier(e.target.value as PlanTier)}
+              className="w-full h-10 px-3 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+            >
+              <option value="pro">Gia Sư Pro</option>
+              <option value="self_study">Tự Học</option>
+              <option value="club">Lớp Học / CLB</option>
+              <option value="free">Hạ về Trải Nghiệm</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+              Số ngày
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={grantDays}
+              onChange={(e) => setGrantDays(Number(e.target.value) || 30)}
+              className="w-full h-10 px-3 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+            />
+          </div>
+        </div>
+
+        {grantTier === 'club' && (
+          <input
+            type="text"
+            value={grantClubName}
+            onChange={(e) => setGrantClubName(e.target.value)}
+            placeholder="Tên CLB (VD: CLB Tiếng Anh Bách Khoa)"
+            className="w-full h-10 px-3 rounded-xl border text-xs outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+          />
+        )}
+
+        <button
+          type="submit"
+          disabled={busyAction === 'manual_grant'}
+          className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          {busyAction === 'manual_grant' ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          )}
+          Cập nhật gói ngay
+        </button>
+      </form>
+
+      {/* T3-08: Confirm Manual Payment Order Approval */}
+      <ConfirmDialog
+        open={Boolean(pendingApproveOrder)}
+        variant="warning"
+        title="Xác nhận duyệt mở gói đơn thanh toán?"
+        description="Hành động này sẽ đánh dấu đơn hàng đã thanh toán và kích hoạt quyền lợi gói học ngay lập tức cho học viên."
+        details={
+          pendingApproveOrder ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span>Mã đơn hàng:</span>
+                <strong className="font-mono">#{pendingApproveOrder.orderCode}</strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Tài khoản học viên:</span>
+                <strong>
+                  {pendingApproveOrder.displayName} (@{pendingApproveOrder.username})
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Gói SKU kích hoạt:</span>
+                <strong>
+                  {TIER_LABELS_VI[pendingApproveOrder.planTier] || pendingApproveOrder.planTier} (
+                  {pendingApproveOrder.durationDays} ngày)
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Số tiền xác nhận:</span>
+                <strong className="tabular-nums" style={{ color: 'var(--green-text)' }}>
+                  {formatVnd(pendingApproveOrder.finalAmountVnd)}
+                </strong>
+              </div>
+            </>
+          ) : null
+        }
+        confirmLabel="Xác nhận duyệt mở gói"
+        cancelLabel="Hủy"
+        loading={Boolean(
+          pendingApproveOrder && busyAction === `approve:${pendingApproveOrder.orderCode}`
+        )}
+        testId="admin-approve-order-confirm-dialog"
+        onCancel={() => setPendingApproveOrder(null)}
+        onConfirm={() => {
+          if (pendingApproveOrder) {
+            void executeApproveOrder(pendingApproveOrder.orderCode);
+          }
+        }}
+      />
+
+      {/* T3-08: Confirm Manual Plan Grant / Downgrade to Free */}
+      <ConfirmDialog
+        open={Boolean(pendingManualGrant)}
+        variant={pendingManualGrant?.planTier === 'free' ? 'danger' : 'warning'}
+        title={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Xác nhận hạ gói về Trải Nghiệm?'
+            : 'Xác nhận đổi gói thủ công cho học viên?'
+        }
+        description={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Tài khoản này sẽ bị thu hồi quyền lợi gói trả phí ngay lập tức và chuyển về gói Trải Nghiệm miễn phí.'
+            : 'Vui lòng kiểm tra kỹ tài khoản và gói mục tiêu trước khi áp dụng thay đổi.'
+        }
+        details={
+          pendingManualGrant ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span>Tài khoản học viên:</span>
+                <strong>
+                  {pendingManualGrant.user.displayName} (@{pendingManualGrant.user.username})
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span>Gói hiện tại → Gói mới:</span>
+                <strong>
+                  {TIER_LABELS_VI[pendingManualGrant.user.planTier || 'free']} →{' '}
+                  {TIER_LABELS_VI[pendingManualGrant.planTier] || pendingManualGrant.planTier}
+                </strong>
+              </div>
+              {pendingManualGrant.planTier !== 'free' && (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Thời hạn áp dụng:</span>
+                  <strong>{pendingManualGrant.durationDays} ngày</strong>
+                </div>
+              )}
+              {pendingManualGrant.planTier === 'club' && pendingManualGrant.clubName && (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Tên Lớp / CLB:</span>
+                  <strong>{pendingManualGrant.clubName}</strong>
+                </div>
+              )}
+            </>
+          ) : null
+        }
+        confirmLabel={
+          pendingManualGrant?.planTier === 'free'
+            ? 'Xác nhận hạ về Trải Nghiệm'
+            : 'Xác nhận cập nhật gói'
+        }
+        cancelLabel="Hủy"
+        loading={busyAction === 'manual_grant'}
+        testId="admin-manual-grant-confirm-dialog"
+        onCancel={() => setPendingManualGrant(null)}
+        onConfirm={() => {
+          if (pendingManualGrant) {
+            void executeManualGrant(pendingManualGrant);
+          }
+        }}
+      />
+    </div>
+  );
+}

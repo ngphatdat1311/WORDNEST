@@ -1,5 +1,9 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
+import {
+  createAsyncJsonFileStore,
+  withPerFileLock,
+} from './async-json-store.server.ts';
 import {
   buildD1AuthHeaders,
   dbGetUserProgress,
@@ -49,18 +53,21 @@ const dbTranscriptMemo = new TtlLruCache<string>(240, 6 * 60 * 60 * 1000);
 const MAX_INLINE_AUDIO_BYTES = 1_800_000;
 const RANGE_SLICE_BYTES = 800_000;
 
+type LocalTranscriptCacheMap = Record<string, { text: string; updatedAt: string }>;
+const localTranscriptJsonStore = createAsyncJsonFileStore<LocalTranscriptCacheMap>(8);
+
 function getLocalTranscriptCachePath(): string {
   const baseDir =
     (process.env.WORDNEST_DATA_DIR || '').trim() || path.join(process.cwd(), 'data');
   return path.join(baseDir, 'wordnest-transcript-cache.json');
 }
 
-function readLocalTranscriptCache(): Record<string, { text: string; updatedAt: string }> {
+async function readLocalTranscriptCache(): Promise<LocalTranscriptCacheMap> {
   try {
     const p = getLocalTranscriptCachePath();
-    if (fs.existsSync(/*turbopackIgnore: true*/ p)) {
-      const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ p, 'utf8'));
-      if (parsed && typeof parsed === 'object') return parsed;
+    const res = await localTranscriptJsonStore.read(p);
+    if (res.exists && res.value && typeof res.value === 'object') {
+      return res.value;
     }
   } catch {
     // ignore corrupt cache
@@ -68,13 +75,28 @@ function readLocalTranscriptCache(): Record<string, { text: string; updatedAt: s
   return {};
 }
 
-function writeLocalTranscriptCache(map: Record<string, { text: string; updatedAt: string }>): void {
+async function upsertLocalTranscriptCache(
+  cacheKey: string,
+  text: string
+): Promise<void> {
   try {
     const p = getLocalTranscriptCachePath();
-    fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(p, JSON.stringify(map), { encoding: 'utf8', mode: 0o600 });
+    await withPerFileLock(p, async () => {
+      const map = await readLocalTranscriptCache();
+      map[cacheKey] = { text, updatedAt: new Date().toISOString() };
+      await localTranscriptJsonStore.writeAtomic(p, map);
+    });
   } catch {
     // non-fatal
+  }
+}
+
+async function fileExistsAsync(targetPath: string): Promise<boolean> {
+  try {
+    await fs.access(/*turbopackIgnore: true*/ targetPath);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -91,8 +113,8 @@ export async function loadCachedDbTranscript(
   const memHit = dbTranscriptMemo.get(cacheKey);
   if (memHit) return memHit;
 
-  // 1. Check local file cache first (0ms)
-  const localMap = readLocalTranscriptCache();
+  // 1. Check local file cache first (non-blocking mtime-cached read)
+  const localMap = await readLocalTranscriptCache();
   if (localMap[cacheKey]?.text) {
     dbTranscriptMemo.set(cacheKey, localMap[cacheKey].text);
     return localMap[cacheKey].text;
@@ -127,8 +149,7 @@ export async function loadCachedDbTranscript(
     const text = typeof data.value?.text === 'string' ? data.value.text.trim() : '';
     if (text.length >= 30) {
       dbTranscriptMemo.set(cacheKey, text);
-      localMap[cacheKey] = { text, updatedAt: new Date().toISOString() };
-      writeLocalTranscriptCache(localMap);
+      await upsertLocalTranscriptCache(cacheKey, text);
       return text;
     }
   } catch {
@@ -161,9 +182,7 @@ export async function saveCachedDbTranscript(params: {
   const cacheKey = `transcript:${examId}:q${questionNumber}`;
   dbTranscriptMemo.set(cacheKey, extracted);
 
-  const localMap = readLocalTranscriptCache();
-  localMap[cacheKey] = { text: extracted, updatedAt: new Date().toISOString() };
-  writeLocalTranscriptCache(localMap);
+  await upsertLocalTranscriptCache(cacheKey, extracted);
 
   try {
     let endpointUrl: string | null = null;
@@ -198,11 +217,11 @@ export async function saveCachedDbTranscript(params: {
   }
 }
 
-function resolvePublicFileSafe(publicRelUrl: string | undefined): string | null {
+async function resolvePublicFileSafe(publicRelUrl: string | undefined): Promise<string | null> {
   if (!publicRelUrl || typeof publicRelUrl !== 'string') return null;
   // 1. Check locally synced OTA exam-packs storage first (supports /api/exam-pack-asset?path=... or /exams-...)
   const otaPath = resolveOtaLocalFilePath(publicRelUrl);
-  if (otaPath && fs.existsSync(/*turbopackIgnore: true*/ otaPath)) {
+  if (otaPath && (await fileExistsAsync(otaPath))) {
     return otaPath;
   }
   // 2. Fallback to bundled public/ directory
@@ -211,7 +230,7 @@ function resolvePublicFileSafe(publicRelUrl: string | undefined): string | null 
   const publicRoot = path.resolve(process.cwd(), 'public');
   const fullPath = path.resolve(publicRoot, cleanRel);
   if (!fullPath.startsWith(publicRoot + path.sep)) return null;
-  if (!fs.existsSync(/*turbopackIgnore: true*/ fullPath)) return null;
+  if (!(await fileExistsAsync(fullPath))) return null;
   return fullPath;
 }
 
@@ -276,17 +295,17 @@ export function extractReferencedQuestionNumbers(message: string | undefined, ac
  * Loads the static LaTeX exam paper directly from `public/exams-latex/` and slices
  * the exact target question(s) + surrounding passage/group + official Answer Keys.
  */
-export function loadExamLatexContext(
+export async function loadExamLatexContext(
   exam: ExamPaper,
   targetQuestionNumbers: number[]
-): { examTextExcerpt: string; questionImagePaths: string[] } {
-  const rawTexPath = resolvePublicFileSafe(exam.latexUrl);
+): Promise<{ examTextExcerpt: string; questionImagePaths: string[] }> {
+  const rawTexPath = await resolvePublicFileSafe(exam.latexUrl);
   if (!rawTexPath) return { examTextExcerpt: '', questionImagePaths: [] };
 
   let rawTex = latexTextCache.get(`raw:${rawTexPath}`);
   if (!rawTex) {
     try {
-      rawTex = fs.readFileSync(/*turbopackIgnore: true*/ rawTexPath, 'utf8');
+      rawTex = await fs.readFile(/*turbopackIgnore: true*/ rawTexPath, 'utf8');
       latexTextCache.set(`raw:${rawTexPath}`, rawTex);
     } catch {
       return { examTextExcerpt: '', questionImagePaths: [] };
@@ -309,7 +328,7 @@ export function loadExamLatexContext(
       imagePaths.push(imgMatch[1].trim());
     } else if (exam.skill === 'listening' && qNum >= 1 && qNum <= 6) {
       const candidate = `/exam-images/${exam.id}-q${qNum}.jpg`;
-      if (resolvePublicFileSafe(candidate)) imagePaths.push(candidate);
+      if (await resolvePublicFileSafe(candidate)) imagePaths.push(candidate);
     }
   }
 
@@ -361,19 +380,21 @@ function formatClockSec(sec: number | undefined): string {
  * matching the requested question number(s) or active playback timestamp (`currentSec`).
  * Eliminates 8-9s MP3 download + ~15k audio-token upload latency when an exact transcript is already on disk!
  */
-export function loadExamTranscriptContext(
+export async function loadExamTranscriptContext(
   exam: ExamPaper,
   targetQuestionNumbers: number[],
   activeAudioContext?: { currentSec?: number; durationSec?: number }
-): { transcriptExcerpt: string; matchedSegmentCount: number } {
+): Promise<{ transcriptExcerpt: string; matchedSegmentCount: number }> {
   const relUrl = exam.transcriptSegmentsUrl;
-  const fullPath = resolvePublicFileSafe(relUrl);
+  const fullPath = await resolvePublicFileSafe(relUrl);
   if (!fullPath) return { transcriptExcerpt: '', matchedSegmentCount: 0 };
 
   let parsed = transcriptJsonCache.get(fullPath);
   if (!parsed) {
     try {
-      const raw = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ fullPath, 'utf8')) as TimedTranscriptFile;
+      const raw = JSON.parse(
+        await fs.readFile(/*turbopackIgnore: true*/ fullPath, 'utf8')
+      ) as TimedTranscriptFile;
       if (raw && Array.isArray(raw.segments)) {
         parsed = raw;
         transcriptJsonCache.set(fullPath, parsed);
@@ -447,13 +468,13 @@ export function loadExamTranscriptContext(
 /**
  * Reads a Part 1 / diagram exam image from `public/` as base64 for Gemini Vision.
  */
-export function loadLocalExamImageBase64(
+export async function loadLocalExamImageBase64(
   relPath: string | undefined
-): { mimeType: string; data: string } | null {
-  const full = resolvePublicFileSafe(relPath);
+): Promise<{ mimeType: string; data: string } | null> {
+  const full = await resolvePublicFileSafe(relPath);
   if (!full) return null;
   try {
-    const buf = fs.readFileSync(/*turbopackIgnore: true*/ full);
+    const buf = await fs.readFile(/*turbopackIgnore: true*/ full);
     if (buf.length === 0 || buf.length > 2_500_000) return null;
     const ext = path.extname(full).toLowerCase();
     const mimeType =

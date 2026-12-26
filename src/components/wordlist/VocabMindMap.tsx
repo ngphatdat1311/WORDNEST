@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { BookOpen, Eye, EyeOff, Layers, Volume2 } from 'lucide-react';
 import { XMindCanvas } from '@/components/mindmap/XMindCanvas';
 import {
+  XMIND_AUTO_COLLAPSE_THRESHOLD,
   XMIND_BRANCH_COLORS,
   type PositionedXMindNode,
   type XMindNodeInput,
@@ -162,6 +163,18 @@ export function VocabMindMap({
     };
   }, [words, folders, activeFolder, groupBy, hideMeanings, rootTitle]);
 
+  const handleSelectNode = useCallback(
+    (node: PositionedXMindNode | null) => {
+      setSelectedNodeId(node?.id || null);
+      const wordId = typeof node?.meta?.wordId === 'string' ? node.meta.wordId : null;
+      if (wordId) {
+        const w = wordsById.get(wordId);
+        if (w) speakEnglish(w.word, 0.92);
+      }
+    },
+    [wordsById]
+  );
+
   if (words.length === 0) {
     return (
       <div
@@ -177,20 +190,12 @@ export function VocabMindMap({
     );
   }
 
-  const handleSelectNode = (node: PositionedXMindNode | null) => {
-    setSelectedNodeId(node?.id || null);
-    const wordId = typeof node?.meta?.wordId === 'string' ? node.meta.wordId : null;
-    if (wordId) {
-      const w = wordsById.get(wordId);
-      if (w) speakEnglish(w.word, 0.92);
-    }
-  };
-
   return (
     <XMindCanvas
       testId="vocab-mindmap"
       root={rootNode}
       defaultLayout="balanced"
+      autoCollapseThreshold={XMIND_AUTO_COLLAPSE_THRESHOLD}
       exportFilename={`wordnest-xmind-${activeFolder ? activeFolder.name.toLowerCase().replace(/\s+/g, '-') : 'vocab'}`}
       selectedNodeId={selectedNodeId}
       onSelectNode={handleSelectNode}

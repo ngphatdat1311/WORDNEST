@@ -106,21 +106,31 @@ jobs:
         run: |
           node -e "const v=require('./package.json').version; const t=process.env.GITHUB_REF_NAME; if ('v'+v !== t) { console.error('Version mismatch', t, v); process.exit(1); }"
 
-      # Chặn sớm nếu typecheck/lint/test fail — đỡ tốn phút CI cho việc build multi-OS
+      # Chặn sớm nếu typecheck/lint/test/commercial fail — đỡ tốn phút CI cho việc build multi-OS
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
+      - run: npm run verify:commercial
       - run: npm run build:electron
+        env:
+          COMMERCIAL_BUILD: 'true'
+          NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
+      - run: node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks
 
       # Chạy Playwright E2E trên Ubuntu cho cả lượt release tag (vì ci.yml bỏ qua tags v*)
       - name: Chạy Playwright E2E Verification
         if: matrix.os == 'ubuntu-latest'
         run: npm run test:e2e
+        env:
+          COMMERCIAL_BUILD: 'true'
+          NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
 
       # --publish never: build ra dist/, sau đó bước dưới đính trực tiếp lên Release đã tạo sẵn
       - run: npx electron-builder --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          COMMERCIAL_BUILD: 'true'
+          NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
 
       # Đính thẳng bộ cài của hệ điều hành hiện tại lên GitHub Release (0 MB Actions Artifact Storage!)
       - name: Đính bộ cài trực tiếp lên GitHub Release

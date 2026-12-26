@@ -18,6 +18,9 @@ export interface StreamParserEvents {
   clauses: string[];
 }
 
+const FALLBACK_PROSE_MIN_CHARS = 80;
+const STRUCTURAL_OPEN_TAGS = ['<reply>', '<voice>', '<actions>', '<chips>'] as const;
+
 export class SpeechFirstStreamParser {
   private fullBuffer = '';
   private voiceEmittedLen = 0;
@@ -27,6 +30,8 @@ export class SpeechFirstStreamParser {
   private replyEmittedLen = 0;
   private replyClosed = false;
   private usedFallbackMode = false;
+  private fallbackEmittedText = '';
+  private pendingFallbackOverlapTrim = false;
 
   public push(chunk: string): StreamParserEvents {
     const deltas: string[] = [];
@@ -65,21 +70,33 @@ export class SpeechFirstStreamParser {
     if (!this.replyClosed) {
       const rOpen = this.fullBuffer.indexOf('<reply>');
       if (rOpen === -1) {
-        // Fallback ONLY if model ignored tags completely and started plain prose (not starting with '<' or '{')
+        // Fallback ONLY if model ignored tags completely and streamed enough plain prose
+        // without any structural tag prefix (<reply, <voice, <actions, <chips).
         const trimmed = this.fullBuffer.trimStart();
+        const trimmedLower = trimmed.toLowerCase();
+        const hasStructuralTag =
+          trimmedLower.includes('<reply') ||
+          trimmedLower.includes('<voice') ||
+          trimmedLower.includes('<actions') ||
+          trimmedLower.includes('<chips');
         if (
-          this.fullBuffer.indexOf('<voice>') === -1 &&
-          trimmed.length >= 16 &&
+          !hasStructuralTag &&
+          (this.usedFallbackMode || trimmed.length >= FALLBACK_PROSE_MIN_CHARS) &&
           !trimmed.startsWith('<') &&
           !trimmed.startsWith('{') &&
           !trimmed.startsWith('```')
         ) {
-          const nextSlice = this.fullBuffer.slice(this.replyEmittedLen);
-          if (nextSlice) {
+          const hold = this.computePartialTagHold(this.fullBuffer, STRUCTURAL_OPEN_TAGS);
+          const safeEnd = Math.max(this.replyEmittedLen, this.fullBuffer.length - hold);
+          if (safeEnd > this.replyEmittedLen) {
+            const nextSlice = this.fullBuffer.slice(this.replyEmittedLen, safeEnd);
             this.usedFallbackMode = true;
-            this.replyEmittedLen = this.fullBuffer.length;
+            this.replyEmittedLen = safeEnd;
             const cleanDelta = nextSlice.replace(/<\/?en>/gi, '');
-            if (cleanDelta) deltas.push(cleanDelta);
+            if (cleanDelta) {
+              this.fallbackEmittedText += cleanDelta;
+              deltas.push(cleanDelta);
+            }
           }
         }
         return { deltas, clauses };
@@ -88,6 +105,7 @@ export class SpeechFirstStreamParser {
       if (this.usedFallbackMode) {
         this.usedFallbackMode = false;
         this.replyEmittedLen = 0;
+        this.pendingFallbackOverlapTrim = this.fallbackEmittedText.trim().length > 0;
       }
 
       const rStart = rOpen + '<reply>'.length;
@@ -99,6 +117,29 @@ export class SpeechFirstStreamParser {
       } else {
         const hold = this.computePartialCloseHold(this.fullBuffer, '</reply>');
         rSafeEnd = Math.max(rStart, this.fullBuffer.length - hold);
+      }
+
+      if (this.pendingFallbackOverlapTrim) {
+        const availRaw = this.fullBuffer.slice(rStart, rSafeEnd);
+        const availClean = availRaw.replace(/<\/?en>/gi, '');
+        const availTrim = availClean.trimStart();
+        const emittedTrimmed = this.fallbackEmittedText.trim();
+
+        if (
+          !this.replyClosed &&
+          availTrim.length < emittedTrimmed.length &&
+          emittedTrimmed.startsWith(availTrim)
+        ) {
+          // Wait for more bytes to confirm whether <reply> duplicates the fallback opening
+          return { deltas, clauses };
+        }
+
+        this.pendingFallbackOverlapTrim = false;
+        if (availTrim.startsWith(emittedTrimmed)) {
+          this.replyEmittedLen = this.findRawIndexAfterCleanPrefix(availRaw, emittedTrimmed.length);
+        } else if (this.replyClosed && availTrim.length > 0 && emittedTrimmed.startsWith(availTrim)) {
+          this.replyEmittedLen = rSafeEnd - rStart;
+        }
       }
 
       const alreadyAbs = rStart + this.replyEmittedLen;
@@ -170,6 +211,38 @@ export class SpeechFirstStreamParser {
       }
     }
     return 0;
+  }
+
+  private computePartialTagHold(buf: string, tags: readonly string[]): number {
+    const lowerBuf = buf.toLowerCase();
+    let maxHold = 0;
+    for (const tag of tags) {
+      const h = this.computePartialCloseHold(lowerBuf, tag);
+      if (h > maxHold) maxHold = h;
+    }
+    return maxHold;
+  }
+
+  private findRawIndexAfterCleanPrefix(raw: string, cleanCharsToSkip: number): number {
+    let i = 0;
+    // Skip leading whitespace before matching trimmed prefix
+    while (i < raw.length && /\s/.test(raw[i])) {
+      i++;
+    }
+    let skipped = 0;
+    while (i < raw.length && skipped < cleanCharsToSkip) {
+      if (raw.slice(i, i + 4).toLowerCase() === '<en>') {
+        i += 4;
+        continue;
+      }
+      if (raw.slice(i, i + 5).toLowerCase() === '</en>') {
+        i += 5;
+        continue;
+      }
+      i++;
+      skipped++;
+    }
+    return i;
   }
 
   private appendVoiceClauses(delta: string, clauses: string[], isFinal: boolean): void {

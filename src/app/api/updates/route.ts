@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  GITHUB_OWNER,
+  WORDNEST_RELEASES_REPO,
+  WORDNEST_SOURCE_REPO,
+} from '@/lib/app-config';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
 import { extractChangelogSection } from '@/lib/release-notes';
 import packageJson from '../../../../package.json';
 
-const GITHUB_OWNER = 'ngphatdat1311';
-const GITHUB_REPO = (process.env.WORDNEST_RELEASES_REPO || 'WORDNEST-releases').trim();
-const GITHUB_FALLBACK_REPO = 'WORDNEST';
+const GITHUB_REPO = (process.env.WORDNEST_RELEASES_REPO || WORDNEST_RELEASES_REPO).trim();
+const GITHUB_FALLBACK_REPO = WORDNEST_SOURCE_REPO;
 
 interface UpdateApiPayload {
   currentVersion: string;

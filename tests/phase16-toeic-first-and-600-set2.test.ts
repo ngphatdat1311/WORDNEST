@@ -115,7 +115,7 @@ test('Phase 16 — Full 200/200 Static Vietnamese Explanations (0 raw **, 30/30 
     ['toeic-ai-600-t2-rc', 101],
   ] as const) {
     const raw = JSON.parse(
-      fs.readFileSync(path.join(ROOT, `public/exam-explanations/${id}.json`), 'utf8')
+      fs.readFileSync(path.join(ROOT, `src/server-data/exam-explanations/${id}.json`), 'utf8')
     );
     assert.equal(raw.examId, id);
     assert.equal(raw.count, 100);

@@ -5,6 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import {
+  COPYRIGHT_YEAR,
+  OPERATOR_ADDRESS,
+  OPERATOR_HOTLINE,
+  OPERATOR_LEGAL_NAME,
+  SITE_DOMAIN,
+  SUPPORT_EMAIL,
+} from '@/lib/app-config';
 
 export function WordNestEmblem({ size = 34 }: { size?: number }) {
   const gradId = `wnMark-${useId().replace(/:/g, '')}`;
@@ -103,7 +111,7 @@ export function MarketingHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="group px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
+            className="group px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <span>Vào học ngay</span>
@@ -114,7 +122,7 @@ export function MarketingHeader() {
 
       {/* Mobile sub-nav strip */}
       <div
-        className="md:hidden border-t px-4 py-1.5 flex items-center justify-center gap-2"
+        className="md:hidden border-t px-3 py-1 flex items-center justify-center gap-1.5"
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
         {NAV_LINKS.map((item) => {
@@ -123,7 +131,7 @@ export function MarketingHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className={`px-3 py-1 rounded-lg text-xs transition-colors ${
+              className={`px-3.5 min-h-[40px] inline-flex items-center justify-center rounded-xl text-xs transition-colors ${
                 active ? 'font-semibold' : 'font-medium'
               }`}
               style={{
@@ -224,21 +232,33 @@ export function MarketingFooter() {
 
         <div className="md:col-span-3 space-y-2.5 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#DFC39B' }}>
-            Hỗ trợ &amp; Liên hệ
+            Chủ thể vận hành &amp; Liên hệ
           </div>
           <ul className="space-y-2 text-xs sm:text-sm" style={{ color: '#EDE6DA' }}>
-            <li>Email hỗ trợ: support@wordnest.vn</li>
-            <li>Hợp tác CLB &amp; Lớp học: wordnest.vn</li>
-            <li>Chạy mượt trên Máy tính &amp; Điện thoại</li>
+            <li>
+              <strong className="text-white">Đơn vị vận hành:</strong> {OPERATOR_LEGAL_NAME}
+            </li>
+            <li>Địa chỉ: {OPERATOR_ADDRESS}</li>
+            <li>
+              Email hỗ trợ:{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline hover:text-white">
+                {SUPPORT_EMAIL}
+              </a>
+            </li>
+            <li>Kênh tiếp nhận: {OPERATOR_HOTLINE}</li>
+            <li>Hợp tác CLB &amp; Lớp học: {SITE_DOMAIN}</li>
           </ul>
         </div>
       </div>
 
       <div
-        className="border-t py-5 text-center text-xs"
+        className="border-t py-5 px-4 text-center text-xs space-y-1"
         style={{ borderColor: 'var(--forest-dark-border)', color: '#B4A796' }}
       >
-        © 2027 WordNest · Tự học tiếng Anh vững chắc mỗi ngày.
+        <div>© {COPYRIGHT_YEAR} WordNest · Tự học tiếng Anh vững chắc mỗi ngày.</div>
+        <div className="text-[11px]" style={{ color: '#9E9180' }}>
+          {OPERATOR_LEGAL_NAME} · {OPERATOR_ADDRESS}
+        </div>
       </div>
     </footer>
   );

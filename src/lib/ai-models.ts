@@ -14,10 +14,10 @@ export const GEMINI_FAST_MODELS = [
 ] as const;
 
 export const GEMINI_DEEP_MODELS = [
-  'gemini-3.5-flash-lite',
-  'gemini-flash-lite-latest',
   'gemini-3.5-flash',
   'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
 ] as const;
 
 export const GEMINI_MULTIMODAL_MODELS = [
@@ -108,4 +108,54 @@ export function buildGeminiThinkingConfig(
 
 export function isNonRetryableGeminiStatus(status: number): boolean {
   return status === 401 || status === 403;
+}
+
+/**
+ * Distinguishes non-retryable HTTP 400 invalid-payload / invalid-key errors
+ * from model-specific incompatibilities (e.g. model not found or unsupported thinkingConfig)
+ * so routes do not wastefully retry 4 fallback models on an invalid request payload.
+ */
+export function isNonRetryableGeminiBadRequest(
+  status: number,
+  errorBodyOrMessage?: string
+): boolean {
+  if (status !== 400) return false;
+  const msg = String(errorBodyOrMessage || '').toLowerCase();
+  if (
+    /not found|not supported for|thinking|unsupported model|model .* is not|unknown model|does not support/i.test(
+      msg
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isTransientGeminiStatus(status: number): boolean {
+  return status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+/**
+ * Short jittered backoff (default 250–450ms) for transient 503/500 Gemini upstream errors.
+ * Respects AbortSignal so cancelled requests or tight deadlines return immediately.
+ */
+export async function waitTransientGeminiBackoff(
+  signal?: AbortSignal,
+  minMs = 250,
+  maxMs = 450
+): Promise<void> {
+  if (signal?.aborted) return;
+  const span = Math.max(0, maxMs - minMs);
+  const delayMs = minMs + Math.floor(Math.random() * (span + 1));
+  await new Promise<void>((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, delayMs);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }

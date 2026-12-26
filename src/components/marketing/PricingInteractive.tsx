@@ -8,6 +8,12 @@ import {
   BillingCheckoutModal,
   type CheckoutSkuOption,
 } from '@/components/BillingCheckoutModal';
+import {
+  getPricingComparisonRows,
+  getPricingPlanCards,
+  PRO_QUARTER_SAVINGS_PCT,
+} from '@/lib/billing-catalog';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -23,86 +29,8 @@ export function PricingInteractive() {
     setCheckoutOpen(true);
   };
 
-  const proPrice = proCycle === 'monthly' ? '59.000đ' : '149.000đ';
-  const proUnit = proCycle === 'monthly' ? '/ tháng' : '/ 3 tháng (chỉ ~49.600đ/th)';
-
-  const plans = [
-    {
-      id: 'free',
-      name: 'Trải Nghiệm',
-      badge: 'Miễn phí trọn đời',
-      price: '0đ',
-      unit: 'không cần thẻ',
-      desc: 'Làm quen kho đề chuẩn và cách học từ vựng gắn với bài thi.',
-      cta: 'Bắt đầu miễn phí',
-      href: '/',
-      featured: false,
-      features: [
-        '2 bộ Đề Thực Chiến mẫu (chấm điểm tự động)',
-        'Xem giải thích chi tiết tiếng Việt 15 câu đầu mỗi đề',
-        'Ôn nhanh từ vựng trước khi thi & Sổ từ tối đa 100 từ',
-        '20 lượt hỏi Cô My trải nghiệm ban đầu',
-        'Sử dụng trên 1 thiết bị',
-      ],
-    },
-    {
-      id: 'self_study',
-      name: 'Tự Học',
-      badge: 'Tiết kiệm cả năm',
-      price: '149.000đ',
-      unit: '/ năm (~12.400đ/th)',
-      desc: 'Dành cho bạn tự ôn TOEIC nghiêm túc, muốn mở trọn vẹn kho đề và lời giải.',
-      cta: 'Thanh toán VietQR ngay',
-      href: '/',
-      checkoutAction: () => openCheckout('self_study_year', 'vietqr'),
-      featured: false,
-      features: [
-        'Mở 100% 5 Bộ Đề Thực Chiến TOEIC (450 → 990)',
-        'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu',
-        'Không giới hạn Đi chợ tự lắp đề (300 câu) & 2.000+ từ vựng',
-        'Không giới hạn Nghe chép video & Trò chơi từ vựng',
-        'Đồng bộ tối đa 2 thiết bị · Tùy chọn gắn khóa Gemini riêng',
-      ],
-    },
-    {
-      id: 'pro',
-      name: 'Gia Sư Pro',
-      badge: 'Phổ biến nhất',
-      price: proPrice,
-      unit: proUnit,
-      desc: 'Có Cô My đồng hành 1-1 bằng giọng nói tự nhiên & phân tích điểm yếu 7 Part.',
-      cta: 'Mua Gia Sư Pro (VietQR)',
-      href: '/',
-      checkoutAction: () =>
-        openCheckout(proCycle === 'monthly' ? 'pro_month' : 'pro_quarter', 'vietqr'),
-      featured: true,
-      features: [
-        'Toàn bộ quyền lợi của gói Tự Học',
-        'Bấm học ngay — không cần cài đặt thêm bất kỳ khóa nào',
-        '600 lượt hỏi Cô My 1-1/tháng (200 giọng Aoede + 400 Hoài My)',
-        'Báo cáo điểm yếu 7 Part TOEIC & Dự báo điểm 990',
-        'Thẻ Chứng Nhận thành tích HD · Đồng bộ 2 thiết bị',
-      ],
-    },
-    {
-      id: 'b2b',
-      name: 'Lớp Học & CLB',
-      badge: 'Từ 20 thành viên',
-      price: '39.000đ',
-      unit: '/ học viên / tháng',
-      desc: 'Giải pháp tiết kiệm cho CLB Tiếng Anh Đại học và lớp ôn thi.',
-      cta: 'Nhập mã kích hoạt CLB',
-      href: '/huong-dan',
-      checkoutAction: () => openCheckout('pro_month', 'club'),
-      featured: false,
-      features: [
-        'Tài khoản Gia Sư Pro đầy đủ cho từng thành viên',
-        'Miễn phí tài khoản cho Ban Chủ Nhiệm & Giáo viên',
-        'Cấp mã kích hoạt nhanh theo danh sách lớp',
-        'Hỗ trợ tổ chức buổi thi thử đầu vào trực tuyến',
-      ],
-    },
-  ];
+  const plans = getPricingPlanCards(proCycle, SHOW_IELTS_TRACK);
+  const comparisonRows = getPricingComparisonRows(SHOW_IELTS_TRACK);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -118,7 +46,10 @@ export function PricingInteractive() {
             {(
               [
                 { id: 'monthly' as const, label: 'Gia Sư Pro · 1 tháng' },
-                { id: 'quarterly' as const, label: 'Gia Sư Pro · 3 tháng (Tiết kiệm 16%)' },
+                {
+                  id: 'quarterly' as const,
+                  label: `Gia Sư Pro · 3 tháng (Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}%)`,
+                },
               ]
             ).map((opt) => {
               const active = proCycle === opt.id;
@@ -127,7 +58,7 @@ export function PricingInteractive() {
                   key={opt.id}
                   type="button"
                   onClick={() => setProCycle(opt.id)}
-                  className="relative px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                  className="relative px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                   style={{ color: active ? '#FFFFFF' : 'var(--text2)' }}
                 >
                   {active && (
@@ -236,12 +167,12 @@ export function PricingInteractive() {
                   </ul>
                 </div>
 
-                {'checkoutAction' in plan && plan.checkoutAction ? (
+                {plan.checkoutSku ? (
                   <button
                     type="button"
                     data-testid={`pricing-cta-${plan.id}`}
-                    onClick={plan.checkoutAction}
-                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
+                    onClick={() => openCheckout(plan.checkoutSku!, plan.checkoutTab ?? 'vietqr')}
+                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
                     style={{
                       backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
                       borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
@@ -259,7 +190,7 @@ export function PricingInteractive() {
                   <Link
                     href={plan.href}
                     data-testid={`pricing-cta-${plan.id}`}
-                    className="group w-full py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
+                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
                     style={{
                       backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
                       borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
@@ -314,22 +245,14 @@ export function PricingInteractive() {
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {[
-                  ['Kho Đề Thực Chiến WordNest', '2 bộ mẫu', 'Toàn bộ', 'Toàn bộ', 'Toàn bộ'],
-                  ['Lời giải chi tiết tiếng Việt', '15 câu đầu/đề', '100% câu hỏi', '100% câu hỏi', '100% câu hỏi'],
-                  ['Đi chợ tự lắp đề & Ôn từ trước khi thi', 'Cơ bản', 'Không giới hạn', 'Không giới hạn', 'Không giới hạn'],
-                  ['Sổ từ vựng & Nghe chép video', '100 từ', 'Không giới hạn', 'Không giới hạn', 'Không giới hạn'],
-                  ['Hỏi Cô My 1-1 bằng giọng nói', '20 lượt thử', 'Dùng khóa cá nhân', '600 lượt / tháng', '600 lượt / tháng'],
-                  ['Chấm điểm IELTS Nói & Viết', '1 lượt thử', '—', '15 lượt / tháng', '15 lượt / tháng'],
-                  ['Số thiết bị đồng bộ cùng lúc', '1 máy', '2 máy', '2 máy', '2 máy'],
-                ].map((row) => (
-                  <tr key={row[0]} style={{ borderColor: 'var(--border)' }}>
-                    <td className="py-3.5 px-5 font-medium">{row[0]}</td>
+                {comparisonRows.map((row) => (
+                  <tr key={row.feature} style={{ borderColor: 'var(--border)' }}>
+                    <td className="py-3.5 px-5 font-medium">{row.feature}</td>
                     <td className="py-3.5 px-4 text-center" style={{ color: 'var(--text2)' }}>
-                      {row[1]}
+                      {row.free}
                     </td>
                     <td className="py-3.5 px-4 text-center" style={{ color: 'var(--text2)' }}>
-                      {row[2]}
+                      {row.selfStudy}
                     </td>
                     <td
                       className="py-3.5 px-4 text-center font-semibold"
@@ -338,10 +261,10 @@ export function PricingInteractive() {
                         color: 'var(--accent-text)',
                       }}
                     >
-                      {row[3]}
+                      {row.pro}
                     </td>
                     <td className="py-3.5 px-4 text-center" style={{ color: 'var(--text2)' }}>
-                      {row[4]}
+                      {row.club}
                     </td>
                   </tr>
                 ))}

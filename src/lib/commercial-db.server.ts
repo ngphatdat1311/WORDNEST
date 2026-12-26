@@ -1,15 +1,24 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import {
+  createAsyncJsonFileStore,
+  withPerFileLock,
+  type AsyncJsonCacheStats,
+} from './async-json-store.server.ts';
 import {
   callD1WorkerJson,
   dbListUserDevices,
   dbUpdateUser,
+  getCloudGatewayUrl,
   getLocalAuthDbPath,
   getStorageMode,
+  invalidateCloudMeCache,
+  invalidateD1UsersCache,
+  isCloudGatewayMode,
   normalizeEmail,
   normalizePlanTier,
   type PlanTier,
+  type PublicAuthUser,
   type StorageBackendMode,
 } from './auth-db.server.ts';
 
@@ -136,19 +145,18 @@ export const COMMERCIAL_TABLE_NAMES = [
   'waitlist',
 ] as const;
 
-let localCommercialLock: Promise<void> = Promise.resolve();
 async function withCommercialLock<T>(fn: () => T | Promise<T>): Promise<T> {
-  const prev = localCommercialLock;
-  let release!: () => void;
-  localCommercialLock = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await prev;
-  try {
-    return await fn();
-  } finally {
-    release();
-  }
+  return withPerFileLock(getLocalCommercialPath(), fn);
+}
+
+const localCommercialJsonStore = createAsyncJsonFileStore<Partial<LocalCommercialStore>>(16);
+
+export function invalidateLocalCommercialDbCache(filePath?: string): void {
+  localCommercialJsonStore.invalidate(filePath);
+}
+
+export function getLocalCommercialDbCacheStats(): AsyncJsonCacheStats {
+  return localCommercialJsonStore.getStats();
 }
 
 function getLocalCommercialPath(): string {
@@ -156,13 +164,12 @@ function getLocalCommercialPath(): string {
   return path.join(path.dirname(authPath), 'wordnest-commercial-db.json');
 }
 
-function readLocalCommercialDb(): LocalCommercialStore {
+async function readLocalCommercialDb(): Promise<LocalCommercialStore> {
   const filePath = getLocalCommercialPath();
-  if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
-    try {
-      const parsed = JSON.parse(
-        fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8')
-      ) as Partial<LocalCommercialStore>;
+  try {
+    const res = await localCommercialJsonStore.read(filePath);
+    if (res.exists) {
+      const parsed = res.value;
       return {
         version: parsed.version || 1,
         emailOtps: Array.isArray(parsed.emailOtps) ? parsed.emailOtps : [],
@@ -174,9 +181,9 @@ function readLocalCommercialDb(): LocalCommercialStore {
         questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
         waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : [],
       };
-    } catch {
-      // Fall through to clean store
     }
+  } catch {
+    // Fall through to clean store
   }
   return {
     version: 1,
@@ -190,12 +197,9 @@ function readLocalCommercialDb(): LocalCommercialStore {
   };
 }
 
-function writeLocalCommercialDb(store: LocalCommercialStore): void {
+async function writeLocalCommercialDb(store: LocalCommercialStore): Promise<void> {
   const filePath = getLocalCommercialPath();
-  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, filePath);
+  await localCommercialJsonStore.writeAtomic(filePath, store, { pretty: true });
 }
 
 export function hashOtpCode(email: string, purpose: OtpPurpose, code: string): string {
@@ -242,11 +246,11 @@ export async function commercialCreateOtp(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.emailOtps.unshift(record);
     if (db.emailOtps.length > 500) db.emailOtps = db.emailOtps.slice(0, 500);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -272,8 +276,8 @@ export async function commercialVerifyOtp(params: {
     });
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const latest = db.emailOtps.find(
       (o) => o.email === email && o.purpose === params.purpose && !o.consumedAt
     );
@@ -282,12 +286,12 @@ export async function commercialVerifyOtp(params: {
     if (latest.expiresAt < nowIso) return { ok: false, reason: 'expired' as const };
     if (latest.attempts >= maxAttempts) return { ok: false, reason: 'too_many_attempts' as const };
 
+    latest.attempts += 1;
     const a = Buffer.from(latest.codeHash, 'utf8');
     const b = Buffer.from(codeHash, 'utf8');
     const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!matched) {
-      latest.attempts += 1;
-      writeLocalCommercialDb(db);
+      await writeLocalCommercialDb(db);
       return {
         ok: false,
         reason: 'invalid_code' as const,
@@ -296,7 +300,7 @@ export async function commercialVerifyOtp(params: {
     }
 
     latest.consumedAt = nowIso;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { ok: true };
   });
 }
@@ -332,13 +336,15 @@ export async function commercialGrantSubscription(params: {
       method: 'POST',
       body: JSON.stringify(record),
     });
+    invalidateD1UsersCache();
+    invalidateCloudMeCache();
     return record;
   }
 
-  await withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  await withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.subscriptions.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
   });
   await dbUpdateUser({
     userId: params.userId,
@@ -369,7 +375,7 @@ export async function commercialListUserSubscriptions(userId: string): Promise<S
       updatedAt: String(r.updated_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.subscriptions.filter((s) => s.userId === userId);
 }
 
@@ -419,47 +425,52 @@ export async function commercialCreateOrder(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     if (db.orders.some((o) => o.orderCode === record.orderCode)) {
       throw new Error(`Mã đơn hàng "${record.orderCode}" đã tồn tại.`);
     }
     db.orders.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
+}
+
+function mapD1OrderRow(r: Record<string, unknown>): OrderRecord {
+  return {
+    id: String(r.id),
+    orderCode: String(r.order_code),
+    userId: String(r.user_id),
+    planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
+    durationDays: Number(r.duration_days) || 30,
+    amountVnd: Number(r.amount_vnd) || 0,
+    discountVnd: Number(r.discount_vnd) || 0,
+    finalAmountVnd: Number(r.final_amount_vnd) || 0,
+    couponCode: r.coupon_code ? String(r.coupon_code) : null,
+    status: (r.status as OrderStatus) || 'pending',
+    paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
+    providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
+    checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
+    qrCode: r.qr_code ? String(r.qr_code) : null,
+    paidAt: r.paid_at ? String(r.paid_at) : null,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
 }
 
 export async function commercialGetOrderByCode(orderCode: string): Promise<OrderRecord | null> {
   const code = String(orderCode || '').trim();
   if (!code) return null;
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ order: Record<string, unknown> | null }>(
-      `/api/commercial/orders/${encodeURIComponent(code)}`
-    );
+    const endpoint = isCloudGatewayMode()
+      ? `/public/billing/orders/${encodeURIComponent(code)}`
+      : `/api/commercial/orders/${encodeURIComponent(code)}`;
+    const res = await callD1WorkerJson<{ order: Record<string, unknown> | null }>(endpoint);
     const r = res.order;
     if (!r) return null;
-    return {
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    };
+    return mapD1OrderRow(r);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.orders.find((o) => o.orderCode === code) || null;
 }
 
@@ -468,92 +479,287 @@ export async function commercialUpdateOrderStatus(params: {
   status: OrderStatus;
   providerTxId?: string | null;
   paidAt?: string | null;
+  onlyIfStatus?: OrderStatus;
 }): Promise<OrderRecord | null> {
   const code = String(params.orderCode || '').trim();
   const now = new Date().toISOString();
 
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1WorkerJson(`/api/commercial/orders/${encodeURIComponent(code)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status: params.status,
-        providerTxId: params.providerTxId,
-        paidAt: params.paidAt ?? (params.status === 'paid' ? now : undefined),
-      }),
-    });
+    const res = await callD1WorkerJson<{ ok?: boolean; transitioned?: boolean; order?: Record<string, unknown> | null }>(
+      `/api/commercial/orders/${encodeURIComponent(code)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: params.status,
+          providerTxId: params.providerTxId,
+          paidAt: params.paidAt ?? (params.status === 'paid' ? now : undefined),
+          onlyIfStatus: params.onlyIfStatus,
+        }),
+      }
+    );
+    if (res.order) return mapD1OrderRow(res.order);
     return commercialGetOrderByCode(code);
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const order = db.orders.find((o) => o.orderCode === code);
     if (!order) return null;
+    if (params.onlyIfStatus && order.status !== params.onlyIfStatus) {
+      return { ...order };
+    }
     order.status = params.status;
     if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
     if (params.paidAt !== undefined) order.paidAt = params.paidAt;
     else if (params.status === 'paid' && !order.paidAt) order.paidAt = now;
     order.updatedAt = now;
-    writeLocalCommercialDb(db);
-    return order;
+    await writeLocalCommercialDb(db);
+    return { ...order };
+  });
+}
+
+/**
+ * Atomic single-winner transition `pending -> paid` for an order.
+ * Guarantees AT MOST ONE concurrent caller observes `transitioned: true` across
+ * both `local_file` (serialized write lock) and `cloudflare_d1` (`WHERE status = 'pending'` + `meta.changes === 1`).
+ */
+export async function commercialTransitionOrderToPaidAtomic(params: {
+  orderCode: string;
+  providerTxId?: string | null;
+  paidAt?: string | null;
+  paidAmountVnd?: number;
+  skipAmountCheck?: boolean;
+}): Promise<{
+  transitioned: boolean;
+  order: OrderRecord | null;
+  reason?: 'not_found' | 'already_paid' | 'invalid_status' | 'insufficient_amount';
+}> {
+  const code = String(params.orderCode || '').trim();
+  if (!code) {
+    return { transitioned: false, order: null, reason: 'not_found' };
+  }
+  const now = new Date().toISOString();
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1WorkerJson<{
+        ok?: boolean;
+        transitioned?: boolean;
+        order?: Record<string, unknown> | null;
+      }>(`/api/commercial/orders/${encodeURIComponent(code)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'paid',
+          onlyIfStatus: 'pending',
+          providerTxId: params.providerTxId,
+          paidAt: params.paidAt ?? now,
+        }),
+      });
+      const mapped = res.order ? mapD1OrderRow(res.order) : await commercialGetOrderByCode(code);
+      if (res.transitioned === true && mapped) {
+        return { transitioned: true, order: mapped };
+      }
+      if (!mapped) {
+        return { transitioned: false, order: null, reason: 'not_found' };
+      }
+      if (mapped.status === 'paid') {
+        return { transitioned: false, order: mapped, reason: 'already_paid' };
+      }
+      return { transitioned: false, order: mapped, reason: 'invalid_status' };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/not found|404/i.test(msg)) {
+        return { transitioned: false, order: null, reason: 'not_found' };
+      }
+      throw err;
+    }
+  }
+
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    const order = db.orders.find((o) => o.orderCode === code);
+    if (!order) {
+      return { transitioned: false, order: null, reason: 'not_found' as const };
+    }
+    if (order.status === 'paid') {
+      return { transitioned: false, order: { ...order }, reason: 'already_paid' as const };
+    }
+    if (order.status !== 'pending') {
+      return { transitioned: false, order: { ...order }, reason: 'invalid_status' as const };
+    }
+    if (!params.skipAmountCheck && params.paidAmountVnd !== undefined) {
+      if (
+        typeof params.paidAmountVnd !== 'number' ||
+        !Number.isFinite(params.paidAmountVnd) ||
+        params.paidAmountVnd < order.finalAmountVnd
+      ) {
+        return { transitioned: false, order: { ...order }, reason: 'insufficient_amount' as const };
+      }
+    }
+    order.status = 'paid';
+    if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
+    order.paidAt = params.paidAt ?? now;
+    order.updatedAt = now;
+    await writeLocalCommercialDb(db);
+    return { transitioned: true, order: { ...order } };
   });
 }
 
 export async function commercialListUserOrders(userId: string): Promise<OrderRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
-      `/api/commercial/orders?userId=${encodeURIComponent(userId)}`
-    );
-    return (res.orders || []).map((r) => ({
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    }));
+    const endpoint = isCloudGatewayMode()
+      ? '/public/billing/orders'
+      : `/api/commercial/orders?userId=${encodeURIComponent(userId)}`;
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(endpoint);
+    return (res.orders || []).map(mapD1OrderRow);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.orders.filter((o) => o.userId === userId);
 }
 
-export async function commercialListAllOrders(): Promise<OrderRecord[]> {
-  if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
-      '/api/commercial/orders'
-    );
-    return (res.orders || []).map((r) => ({
-      id: String(r.id),
-      orderCode: String(r.order_code),
-      userId: String(r.user_id),
-      planTier: (r.plan_tier as Exclude<PlanTier, 'free'>) || 'pro',
-      durationDays: Number(r.duration_days) || 30,
-      amountVnd: Number(r.amount_vnd) || 0,
-      discountVnd: Number(r.discount_vnd) || 0,
-      finalAmountVnd: Number(r.final_amount_vnd) || 0,
-      couponCode: r.coupon_code ? String(r.coupon_code) : null,
-      status: (r.status as OrderStatus) || 'pending',
-      paymentProvider: (r.payment_provider as OrderProvider) || 'payos',
-      providerTxId: r.provider_tx_id ? String(r.provider_tx_id) : null,
-      checkoutUrl: r.checkout_url ? String(r.checkout_url) : null,
-      qrCode: r.qr_code ? String(r.qr_code) : null,
-      paidAt: r.paid_at ? String(r.paid_at) : null,
-      createdAt: String(r.created_at),
-      updatedAt: String(r.updated_at),
-    }));
+export interface OrderAggregateStats {
+  todayVnd: number;
+  last7dVnd: number;
+  last30dVnd: number;
+  allTimeVnd: number;
+  totalOrdersCount: number;
+  paidOrdersCount: number;
+  pendingOrdersCount: number;
+  cancelledOrdersCount: number;
+  expiredOrdersCount: number;
+  refundedOrdersCount: number;
+  byStatus: Record<string, { count: number; totalVnd: number }>;
+  byPlanTier: Record<string, { paidCount: number; revenueVnd: number }>;
+  dailyRevenue: Array<{ day: string; paidCount: number; revenueVnd: number }>;
+}
+
+function computeOrderAggregateStatsFromList(
+  orders: OrderRecord[],
+  nowMs: number = Date.now()
+): OrderAggregateStats {
+  const vnNow = new Date(nowMs + 7 * 60 * 60 * 1000);
+  const vnDayStartMs =
+    Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) -
+    7 * 60 * 60 * 1000;
+  const last7dMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const last30dMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  let todayVnd = 0;
+  let last7dVnd = 0;
+  let last30dVnd = 0;
+  let allTimeVnd = 0;
+  let paidOrdersCount = 0;
+  let pendingOrdersCount = 0;
+  let cancelledOrdersCount = 0;
+  let expiredOrdersCount = 0;
+  let refundedOrdersCount = 0;
+
+  const byStatus: Record<string, { count: number; totalVnd: number }> = {};
+  const byPlanTier: Record<string, { paidCount: number; revenueVnd: number }> = {};
+  const dailyMap = new Map<string, { day: string; paidCount: number; revenueVnd: number }>();
+
+  for (const o of orders) {
+    const st = byStatus[o.status] || { count: 0, totalVnd: 0 };
+    st.count += 1;
+    st.totalVnd += o.finalAmountVnd;
+    byStatus[o.status] = st;
+
+    if (o.status === 'paid') {
+      paidOrdersCount += 1;
+      allTimeVnd += o.finalAmountVnd;
+      const tierStat = byPlanTier[o.planTier] || { paidCount: 0, revenueVnd: 0 };
+      tierStat.paidCount += 1;
+      tierStat.revenueVnd += o.finalAmountVnd;
+      byPlanTier[o.planTier] = tierStat;
+
+      const paidIso = o.paidAt || o.updatedAt || o.createdAt;
+      const paidTs = Date.parse(paidIso);
+      if (Number.isFinite(paidTs)) {
+        if (paidTs >= vnDayStartMs) todayVnd += o.finalAmountVnd;
+        if (paidTs >= last7dMs) last7dVnd += o.finalAmountVnd;
+        if (paidTs >= last30dMs) {
+          last30dVnd += o.finalAmountVnd;
+          const day = paidIso.slice(0, 10);
+          const dayEntry = dailyMap.get(day) || { day, paidCount: 0, revenueVnd: 0 };
+          dayEntry.paidCount += 1;
+          dayEntry.revenueVnd += o.finalAmountVnd;
+          dailyMap.set(day, dayEntry);
+        }
+      }
+    } else if (o.status === 'pending') {
+      pendingOrdersCount += 1;
+    } else if (o.status === 'cancelled') {
+      cancelledOrdersCount += 1;
+    } else if (o.status === 'expired') {
+      expiredOrdersCount += 1;
+    } else if (o.status === 'refunded') {
+      refundedOrdersCount += 1;
+    }
   }
-  const db = readLocalCommercialDb();
-  return [...db.orders];
+
+  return {
+    todayVnd,
+    last7dVnd,
+    last30dVnd,
+    allTimeVnd,
+    totalOrdersCount: orders.length,
+    paidOrdersCount,
+    pendingOrdersCount,
+    cancelledOrdersCount,
+    expiredOrdersCount,
+    refundedOrdersCount,
+    byStatus,
+    byPlanTier,
+    dailyRevenue: Array.from(dailyMap.values()).sort((a, b) => a.day.localeCompare(b.day)),
+  };
+}
+
+export async function commercialGetOrdersStats(
+  nowMs: number = Date.now()
+): Promise<OrderAggregateStats> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1WorkerJson<{ ok?: boolean; stats?: OrderAggregateStats }>(
+        `/api/commercial/orders/stats?nowMs=${encodeURIComponent(String(Math.floor(nowMs)))}`
+      );
+      if (res && res.stats) {
+        return res.stats;
+      }
+    } catch (err) {
+      const status = (err as Error & { status?: number })?.status;
+      if (status !== 404) throw err;
+    }
+    const fallbackOrders = await commercialListAllOrders();
+    return computeOrderAggregateStatsFromList(fallbackOrders, nowMs);
+  }
+  const db = await readLocalCommercialDb();
+  return computeOrderAggregateStatsFromList(db.orders, nowMs);
+}
+
+export async function commercialListAllOrders(opts?: {
+  limit?: number;
+  offset?: number;
+}): Promise<OrderRecord[]> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const params = new URLSearchParams();
+    if (opts?.limit && Number.isFinite(opts.limit)) {
+      params.set('limit', String(Math.max(1, Math.min(1000, Math.floor(opts.limit)))));
+    }
+    if (opts?.offset && Number.isFinite(opts.offset)) {
+      params.set('offset', String(Math.max(0, Math.floor(opts.offset))));
+    }
+    const qs = params.toString();
+    const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(
+      `/api/commercial/orders${qs ? `?${qs}` : ''}`
+    );
+    return (res.orders || []).map(mapD1OrderRow);
+  }
+  const db = await readLocalCommercialDb();
+  const start = Math.max(0, Math.floor(opts?.offset ?? 0));
+  if (opts?.limit && Number.isFinite(opts.limit)) {
+    return db.orders.slice(start, start + Math.max(1, Math.floor(opts.limit)));
+  }
+  return start > 0 ? db.orders.slice(start) : [...db.orders];
 }
 
 export async function commercialListCoupons(): Promise<CouponRecord[]> {
@@ -576,7 +782,7 @@ export async function commercialListCoupons(): Promise<CouponRecord[]> {
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return [...db.coupons];
 }
 
@@ -604,7 +810,7 @@ export async function commercialFindCoupon(code: string): Promise<CouponRecord |
       createdAt: String(r.created_at),
     };
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.coupons.find((c) => c.code === clean) || null;
 }
 
@@ -614,20 +820,23 @@ export async function commercialUpdateQuestionFeedback(params: {
   resolvedBy: string;
 }): Promise<boolean> {
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1WorkerJson('/api/commercial/question-feedback', {
-      method: 'PATCH',
-      body: JSON.stringify(params),
-    });
-    return true;
+    const res = await callD1WorkerJson<{ ok?: boolean; updated?: boolean }>(
+      '/api/commercial/question-feedback',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(params),
+      }
+    );
+    return typeof res.updated === 'boolean' ? res.updated : true;
   }
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const item = db.questionFeedback.find((f) => f.id === params.id);
     if (!item) return false;
     item.status = params.status;
     item.resolvedBy = params.resolvedBy;
     item.resolvedAt = new Date().toISOString();
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return true;
   });
 }
@@ -672,12 +881,12 @@ export async function commercialCreateCoupon(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const idx = db.coupons.findIndex((c) => c.code === code);
     if (idx >= 0) db.coupons[idx] = record;
     else db.coupons.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -692,11 +901,14 @@ export async function commercialRedeemCoupon(code: string): Promise<{
 
   if (getStorageMode() === 'cloudflare_d1') {
     try {
-      const res = await callD1WorkerJson<{ ok: boolean; coupon?: Record<string, unknown> }>(
-        `/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`,
-        { method: 'POST' }
-      );
-      if (!res.ok || !res.coupon) return { ok: false, error: 'Không thể áp dụng mã ưu đãi.' };
+      const res = await callD1WorkerJson<{
+        ok: boolean;
+        coupon?: Record<string, unknown>;
+        error?: string;
+      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, { method: 'POST' });
+      if (!res.ok || !res.coupon) {
+        return { ok: false, error: res.error || 'Không thể áp dụng mã ưu đãi.' };
+      }
       const r = res.coupon;
       return {
         ok: true,
@@ -720,8 +932,8 @@ export async function commercialRedeemCoupon(code: string): Promise<{
     }
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const coupon = db.coupons.find((c) => c.code === cleanCode);
     if (!coupon) return { ok: false, error: 'Mã ưu đãi không tồn tại.' };
     if (!coupon.active) return { ok: false, error: 'Mã ưu đãi đã tạm ngưng.' };
@@ -732,9 +944,47 @@ export async function commercialRedeemCoupon(code: string): Promise<{
       return { ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' };
     }
     coupon.usedCount += 1;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { ok: true, coupon: { ...coupon } };
   });
+}
+
+export async function commercialRedeemClubCodeCloudGateway(code: string): Promise<{
+  ok: boolean;
+  planTier?: Exclude<PlanTier, 'free'>;
+  clubName?: string | null;
+  expiresAt?: string;
+  user?: PublicAuthUser;
+  error?: string;
+}> {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };
+  try {
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      planTier?: Exclude<PlanTier, 'free'>;
+      clubName?: string | null;
+      expiresAt?: string;
+      user?: PublicAuthUser;
+      error?: string;
+    }>('/public/billing/redeem-club', {
+      method: 'POST',
+      body: JSON.stringify({ code: cleanCode }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error || 'Không thể kích hoạt mã CLB lúc này.' };
+    }
+    invalidateCloudMeCache();
+    return {
+      ok: true,
+      planTier: res.planTier,
+      clubName: res.clubName ?? null,
+      expiresAt: res.expiresAt,
+      user: res.user,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Không thể kích hoạt mã CLB.' };
+  }
 }
 
 // ─── 5. QUOTA COUNTERS ───────────────────────────────────────────────────────
@@ -749,12 +999,13 @@ export async function commercialGetQuotaCount(params: {
   metric: QuotaMetric;
 }): Promise<number> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ usedCount?: number }>(
-      `/api/commercial/quota?userId=${encodeURIComponent(params.userId)}&periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`
-    );
+    const endpoint = isCloudGatewayMode()
+      ? `/public/commercial/quota?periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`
+      : `/api/commercial/quota?userId=${encodeURIComponent(params.userId)}&periodKey=${encodeURIComponent(params.periodKey)}&metric=${encodeURIComponent(params.metric)}`;
+    const res = await callD1WorkerJson<{ usedCount?: number }>(endpoint);
     return Number(res.usedCount || 0);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   const entry = db.quotaCounters[quotaKey(params.userId, params.periodKey, params.metric)];
   return entry ? entry.usedCount : 0;
 }
@@ -767,15 +1018,19 @@ export async function commercialIncrementQuota(params: {
 }): Promise<number> {
   const delta = Math.max(1, Math.round(params.delta ?? 1));
   if (getStorageMode() === 'cloudflare_d1') {
-    const res = await callD1WorkerJson<{ usedCount?: number }>('/api/commercial/quota', {
+    const endpoint = isCloudGatewayMode() ? '/public/commercial/quota' : '/api/commercial/quota';
+    const body = isCloudGatewayMode()
+      ? { periodKey: params.periodKey, metric: params.metric, delta }
+      : { ...params, delta };
+    const res = await callD1WorkerJson<{ usedCount?: number }>(endpoint, {
       method: 'POST',
-      body: JSON.stringify({ ...params, delta }),
+      body: JSON.stringify(body),
     });
     return Number(res.usedCount || delta);
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const key = quotaKey(params.userId, params.periodKey, params.metric);
     const prev = db.quotaCounters[key]?.usedCount || 0;
     const next = prev + delta;
@@ -786,8 +1041,68 @@ export async function commercialIncrementQuota(params: {
       usedCount: next,
       updatedAt: new Date().toISOString(),
     };
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return next;
+  });
+}
+
+/**
+ * Atomically increments a quota counter ONLY IF `usedCount + delta <= maxLimit`.
+ * Prevents TOCTOU race conditions when concurrent requests hit the final remaining turn.
+ */
+export async function commercialConsumeQuotaIfBelowLimit(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  maxLimit: number;
+  delta?: number;
+}): Promise<{ consumed: boolean; usedCount: number }> {
+  const delta = Math.max(1, Math.round(params.delta ?? 1));
+  const maxLimit = Math.max(0, Math.floor(params.maxLimit));
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const endpoint = isCloudGatewayMode() ? '/public/commercial/quota' : '/api/commercial/quota';
+    const body = isCloudGatewayMode()
+      ? {
+          periodKey: params.periodKey,
+          metric: params.metric,
+          delta,
+          maxLimit,
+        }
+      : {
+          userId: params.userId,
+          periodKey: params.periodKey,
+          metric: params.metric,
+          delta,
+          maxLimit,
+        };
+    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return {
+      consumed: Boolean(res.consumed),
+      usedCount: Number(res.usedCount ?? 0),
+    };
+  }
+
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    const key = quotaKey(params.userId, params.periodKey, params.metric);
+    const prev = db.quotaCounters[key]?.usedCount || 0;
+    if (prev + delta > maxLimit) {
+      return { consumed: false, usedCount: prev };
+    }
+    const next = prev + delta;
+    db.quotaCounters[key] = {
+      userId: params.userId,
+      periodKey: params.periodKey,
+      metric: params.metric,
+      usedCount: next,
+      updatedAt: new Date().toISOString(),
+    };
+    await writeLocalCommercialDb(db);
+    return { consumed: true, usedCount: next };
   });
 }
 
@@ -820,6 +1135,32 @@ export async function commercialCreateQuestionFeedback(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
+    if (isCloudGatewayMode()) {
+      const res = await callD1WorkerJson<{
+        ok?: boolean;
+        id?: string;
+        userId?: string;
+        username?: string;
+      }>('/public/feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: record.id,
+          examId: record.examId,
+          examTitle: record.examTitle,
+          questionId: record.questionId,
+          questionNumber: record.questionNumber,
+          reason: record.reason,
+          note: record.note,
+          createdAt: record.createdAt,
+        }),
+      });
+      return {
+        ...record,
+        id: res.id || record.id,
+        userId: res.userId ?? record.userId,
+        username: res.username || record.username,
+      };
+    }
     await callD1WorkerJson('/api/commercial/question-feedback', {
       method: 'POST',
       body: JSON.stringify(record),
@@ -827,10 +1168,10 @@ export async function commercialCreateQuestionFeedback(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.questionFeedback.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -859,7 +1200,7 @@ export async function commercialListQuestionFeedback(
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return status ? db.questionFeedback.filter((f) => f.status === status) : db.questionFeedback;
 }
 
@@ -886,24 +1227,57 @@ export async function commercialAddWaitlistEntry(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1WorkerJson('/api/commercial/waitlist', {
+    if (isCloudGatewayMode()) {
+      const cloudUrl = getCloudGatewayUrl();
+      if (!cloudUrl) {
+        throw new Error('Chưa cấu hình máy chủ WordNest Cloud.');
+      }
+      const res = await fetch(`${cloudUrl}/public/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+        signal: AbortSignal.timeout(12_000),
+        cache: 'no-store',
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        id?: string;
+        alreadyRegistered?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(typeof body.error === 'string' ? body.error : `Cloud waitlist HTTP ${res.status}`);
+      }
+      return {
+        entry: { ...entry, id: body.id || entry.id },
+        alreadyRegistered: Boolean(body.alreadyRegistered),
+      };
+    }
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      id?: string;
+      alreadyRegistered?: boolean;
+    }>('/api/commercial/waitlist', {
       method: 'POST',
       body: JSON.stringify(entry),
     });
-    return { entry, alreadyRegistered: false };
+    return {
+      entry: { ...entry, id: res.id || entry.id },
+      alreadyRegistered: Boolean(res.alreadyRegistered),
+    };
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const existing = db.waitlist.find((w) => w.email === email);
     if (existing) {
       if (entry.fullName) existing.fullName = entry.fullName;
       existing.targetTrack = entry.targetTrack;
-      writeLocalCommercialDb(db);
+      await writeLocalCommercialDb(db);
       return { entry: { ...existing }, alreadyRegistered: true };
     }
     db.waitlist.unshift(entry);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { entry, alreadyRegistered: false };
   });
 }
@@ -920,7 +1294,7 @@ export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.waitlist;
 }
 
@@ -944,7 +1318,7 @@ export async function commercialGetSchemaSummary(sampleUserId?: string): Promise
     };
   }
 
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   const sampleDevices = sampleUserId ? await dbListUserDevices(sampleUserId) : [];
   return {
     storageMode: mode,

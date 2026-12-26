@@ -8,47 +8,40 @@ import {
   Brain,
   Gamepad2,
   Layers,
-  Loader2,
   PenLine,
   Plus,
 } from 'lucide-react';
+import { parseSpaUrlState, syncBrowserUrl } from '@/lib/spa-url-state';
 import { isSrsDue } from '@/lib/srs';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
+import { ErrorBoundary } from './ErrorBoundary';
+import { VocabHubSkeleton } from './LoadingSkeleton';
 import { VocabDeckLibrary } from './VocabDeckLibrary';
-
-function SubViewLoading() {
-  return (
-    <div className="py-16 flex flex-col items-center justify-center gap-2.5" style={{ color: 'var(--text3)' }}>
-      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent-text)' }} />
-      <span className="text-xs font-medium">Đang mở...</span>
-    </div>
-  );
-}
 
 const FlashcardView = dynamic(
   () => import('./FlashcardView').then((m) => ({ default: m.FlashcardView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải thẻ ôn FSRS..." /> }
 );
 const WordlistView = dynamic(
   () => import('./WordlistView').then((m) => ({ default: m.WordlistView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải sổ từ vựng..." /> }
 );
 const QuizView = dynamic(
   () => import('./QuizView').then((m) => ({ default: m.QuizView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải trắc nghiệm từ vựng..." /> }
 );
 const SpellingView = dynamic(
   () => import('./SpellingView').then((m) => ({ default: m.SpellingView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải luyện chính tả..." /> }
 );
 const VocabArcadeView = dynamic(
   () => import('./VocabArcadeView').then((m) => ({ default: m.VocabArcadeView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải trò chơi từ vựng..." /> }
 );
 const AddWordView = dynamic(
   () => import('./AddWordView').then((m) => ({ default: m.AddWordView })),
-  { ssr: false, loading: () => <SubViewLoading /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải khung thêm từ..." /> }
 );
 
 export const VOCAB_HUB_TABS: readonly NavTab[] = [
@@ -81,6 +74,10 @@ export function VocabHubView() {
       } catch {
         // ignore storage restrictions
       }
+      const parsed = parseSpaUrlState(window.location.search);
+      if (parsed.vocabSection === 'decks') {
+        return true;
+      }
     }
     return false;
   });
@@ -88,10 +85,29 @@ export function VocabHubView() {
 
   React.useEffect(() => {
     try {
-      window.sessionStorage.removeItem('wn_vocab_initial_section');
+      const pending = window.sessionStorage.getItem('wn_vocab_initial_section');
+      if (pending) {
+        window.sessionStorage.removeItem('wn_vocab_initial_section');
+        if (pending === 'decks') {
+          const curTab = useWordNestStore.getState().activeTab;
+          const targetTab = isVocabHubTab(curTab) ? curTab : 'flashcard';
+          syncBrowserUrl({ tab: targetTab, vocabSection: 'decks' }, { replace: true });
+        }
+      }
     } catch {
       // ignore
     }
+  }, []);
+
+  // Sync decksOpen on Browser Back/Forward (`popstate`, T3-04)
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const parsed = parseSpaUrlState(window.location.search);
+      setDecksOpen(parsed.vocabSection === 'decks');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Allow external triggers (e.g. EmptyVocabState / Daily Missions) to jump directly into the Deck Library
@@ -99,9 +115,12 @@ export function VocabHubView() {
     if (typeof window === 'undefined') return;
     const onOpenDecks = () => {
       setDecksOpen(true);
-      if (!isVocabHubTab(useWordNestStore.getState().activeTab)) {
-        setActiveTab('flashcard');
+      const curTab = useWordNestStore.getState().activeTab;
+      const targetTab: NavTab = isVocabHubTab(curTab) ? curTab : 'flashcard';
+      if (curTab !== targetTab) {
+        setActiveTab(targetTab);
       }
+      syncBrowserUrl({ tab: targetTab, vocabSection: 'decks' });
     };
     window.addEventListener('wordnest:open-vocab-decks', onOpenDecks);
     return () => window.removeEventListener('wordnest:open-vocab-decks', onOpenDecks);
@@ -131,19 +150,33 @@ export function VocabHubView() {
   const selectSection = (sec: VocabSection) => {
     if (sec === 'decks') {
       setDecksOpen(true);
+      syncBrowserUrl({ tab: activeTab, vocabSection: 'decks' });
       return;
     }
     setDecksOpen(false);
-    if (sec === 'review') setActiveTab('flashcard');
-    else if (sec === 'wordlist') setActiveTab('wordlist');
-    else if (sec === 'add') setActiveTab('add');
-    else if (sec === 'practice') setActiveTab(effectivePracticeMode);
+    const targetTab: NavTab =
+      sec === 'review'
+        ? 'flashcard'
+        : sec === 'wordlist'
+          ? 'wordlist'
+          : sec === 'add'
+            ? 'add'
+            : effectivePracticeMode;
+    if (targetTab === activeTab) {
+      syncBrowserUrl({ tab: targetTab, vocabSection: null });
+    } else {
+      setActiveTab(targetTab);
+    }
   };
 
   const selectPracticeMode = (mode: PracticeSubMode) => {
     setDecksOpen(false);
     setLastPracticeMode(mode);
-    setActiveTab(mode);
+    if (mode === activeTab) {
+      syncBrowserUrl({ tab: mode, vocabSection: null });
+    } else {
+      setActiveTab(mode);
+    }
   };
 
   const hubTabs: Array<{
@@ -299,21 +332,29 @@ export function VocabHubView() {
         </div>
       )}
 
-      {/* ═══ ACTIVE SUB-VIEW CONTENT ═══ */}
+      {/* ═══ ACTIVE SUB-VIEW CONTENT (Per-sub-tab ErrorBoundary auto-resets on tab switch) ═══ */}
       <div>
-        {currentSection === 'review' && <FlashcardView />}
-        {currentSection === 'decks' && (
-          <VocabDeckLibrary onStartReview={() => selectSection('review')} />
-        )}
-        {currentSection === 'wordlist' && <WordlistView />}
-        {currentSection === 'practice' && (
-          <>
-            {effectivePracticeMode === 'quiz' && <QuizView />}
-            {effectivePracticeMode === 'spelling' && <SpellingView />}
-            {effectivePracticeMode === 'game' && <VocabArcadeView />}
-          </>
-        )}
-        {currentSection === 'add' && <AddWordView />}
+        <ErrorBoundary
+          key={currentSection === 'decks' ? 'vocab-decks' : `vocab-${activeTab}`}
+          onGoHome={() => {
+            setDecksOpen(false);
+            setActiveTab('home');
+          }}
+        >
+          {currentSection === 'review' && <FlashcardView />}
+          {currentSection === 'decks' && (
+            <VocabDeckLibrary onStartReview={() => selectSection('review')} />
+          )}
+          {currentSection === 'wordlist' && <WordlistView />}
+          {currentSection === 'practice' && (
+            <>
+              {effectivePracticeMode === 'quiz' && <QuizView />}
+              {effectivePracticeMode === 'spelling' && <SpellingView />}
+              {effectivePracticeMode === 'game' && <VocabArcadeView />}
+            </>
+          )}
+          {currentSection === 'add' && <AddWordView />}
+        </ErrorBoundary>
       </div>
     </div>
   );

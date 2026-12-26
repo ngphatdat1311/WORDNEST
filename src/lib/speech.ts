@@ -1,5 +1,7 @@
 'use client';
 
+import { claimAudioChannel, releaseAudioChannel } from './audio-coordinator.ts';
+
 let cachedAudioCtx: AudioContext | null = null;
 let activeAudioEl: HTMLAudioElement | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
@@ -11,9 +13,7 @@ function getAudioCtx(): AudioContext | null {
     cachedAudioCtx = null;
   }
   if (!cachedAudioCtx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) cachedAudioCtx = new AudioCtx();
   }
   if (cachedAudioCtx && cachedAudioCtx.state === 'suspended') {
@@ -45,6 +45,27 @@ function stopActiveAudio(): void {
   activeUtterance = null;
 }
 
+export function stopSpeaking(): void {
+  speakSeq += 1;
+  stopActiveAudio();
+  releaseAudioChannel('tts');
+}
+
+function claimTtsChannel(seq: number): void {
+  claimAudioChannel('tts', () => {
+    if (seq === speakSeq) {
+      speakSeq += 1;
+      stopActiveAudio();
+    }
+  });
+}
+
+function releaseTtsIfCurrent(seq: number): void {
+  if (seq === speakSeq) {
+    releaseAudioChannel('tts');
+  }
+}
+
 function clampRate(rate: number): number {
   const safe = Number.isFinite(rate) ? rate : 0.95;
   return Math.max(0.5, Math.min(1.5, safe));
@@ -61,7 +82,14 @@ function playHtmlAudioSync(
   const triggerFailure = () => {
     if (failed || seq !== speakSeq) return;
     failed = true;
-    onFailure?.();
+    if (activeAudioEl) {
+      activeAudioEl = null;
+    }
+    if (onFailure) {
+      onFailure();
+    } else {
+      releaseTtsIfCurrent(seq);
+    }
   };
 
   try {
@@ -74,6 +102,7 @@ function playHtmlAudioSync(
     audio.onerror = () => triggerFailure();
     audio.onended = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
+      releaseTtsIfCurrent(seq);
     };
 
     // Called synchronously inside the user gesture so Safari/iOS/Chrome/Electron all allow playback immediately
@@ -85,7 +114,11 @@ function playHtmlAudioSync(
             ? String((err as { name?: unknown }).name)
             : '';
         // AbortError means playback was superseded by a newer speak call; don't trigger fallback
-        if (errName === 'AbortError' || errName === 'NotAllowedError') return;
+        if (errName === 'AbortError' || errName === 'NotAllowedError') {
+          if (activeAudioEl === audio) activeAudioEl = null;
+          releaseTtsIfCurrent(seq);
+          return;
+        }
         triggerFailure();
       });
     }
@@ -95,7 +128,10 @@ function playHtmlAudioSync(
 }
 
 function speakWithWebSpeechFallback(text: string, rate: number, seq: number): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    releaseTtsIfCurrent(seq);
+    return;
+  }
   if (seq !== speakSeq) return;
 
   const runSpeak = () => {
@@ -121,9 +157,11 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
       activeUtterance = utter;
       utter.onend = () => {
         if (activeUtterance === utter) activeUtterance = null;
+        releaseTtsIfCurrent(seq);
       };
       utter.onerror = () => {
         if (activeUtterance === utter) activeUtterance = null;
+        releaseTtsIfCurrent(seq);
       };
 
       const isSafariWebKit =
@@ -141,12 +179,13 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
           try {
             synth.speak(utter);
           } catch {
-            // Ignore
+            releaseTtsIfCurrent(seq);
           }
         }, 40);
       }
     } catch {
       // Ignore speech synthesis errors on restricted environments
+      releaseTtsIfCurrent(seq);
     }
   };
 
@@ -168,6 +207,7 @@ function speakWithWebSpeechFallback(text: string, rate: number, seq: number): vo
     }
   } catch {
     // Ignore
+    releaseTtsIfCurrent(seq);
   }
 }
 
@@ -183,6 +223,7 @@ export function speakEnglish(text: string, rate = 0.95): void {
 
   const seq = ++speakSeq;
   stopActiveAudio();
+  claimTtsChannel(seq);
 
   const ttsUrl = `/api/tts?text=${encodeURIComponent(clean)}&lang=en-US`;
   playHtmlAudioSync(ttsUrl, rate, seq, () => {
@@ -200,6 +241,7 @@ export function playAudioUrlOrSpeak(text: string, audioUrl?: string, rate = 0.95
   if (clean) {
     const seq = ++speakSeq;
     stopActiveAudio();
+    claimTtsChannel(seq);
     const ttsUrl = `/api/tts?text=${encodeURIComponent(clean)}&lang=en-US`;
     playHtmlAudioSync(ttsUrl, rate, seq, () => {
       if (audioUrl) {
@@ -216,6 +258,7 @@ export function playAudioUrlOrSpeak(text: string, audioUrl?: string, rate = 0.95
   if (audioUrl) {
     const seq = ++speakSeq;
     stopActiveAudio();
+    claimTtsChannel(seq);
     playHtmlAudioSync(audioUrl, rate, seq);
   }
 }

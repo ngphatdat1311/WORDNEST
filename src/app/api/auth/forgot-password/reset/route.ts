@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { normalizeEmail } from '@/lib/auth-db.server';
 import { completePasswordResetByEmail } from '@/lib/auth-self-signup.server';
-import { PRIVATE_NO_STORE_HEADERS, verifySameOriginRequest } from '@/lib/auth-session.server';
+import {
+  getClientIp,
+  PRIVATE_NO_STORE_HEADERS,
+  verifySameOriginRequest,
+} from '@/lib/auth-session.server';
 import { commercialVerifyOtp } from '@/lib/commercial-db.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
+
+const RESET_VERIFY_IP_LIMIT = {
+  bucket: 'auth_reset_verify_ip',
+  maxRequests: 15,
+  windowMs: 10 * 60_000,
+} as const;
+const RESET_VERIFY_EMAIL_LIMIT = {
+  bucket: 'auth_reset_verify_email',
+  maxRequests: 8,
+  windowMs: 10 * 60_000,
+} as const;
 
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
@@ -19,12 +35,37 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as {
+    let body: {
       email?: string;
       code?: string;
       newPassword?: string;
     };
+    try {
+      body = JSON.parse(raw.text) as {
+        email?: string;
+        code?: string;
+        newPassword?: string;
+      };
+    } catch {
+      return NextResponse.json(
+        { error: 'Yêu cầu đặt lại mật khẩu không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const email = normalizeEmail(body?.email || '');
+    const clientIp = getClientIp(req);
+    const ipRate = checkApiRateLimit(RESET_VERIFY_IP_LIMIT, clientIp);
+    const emailRate = email
+      ? checkApiRateLimit(RESET_VERIFY_EMAIL_LIMIT, email)
+      : { allowed: true, remaining: RESET_VERIFY_EMAIL_LIMIT.maxRequests, retryAfterSec: 0 };
+    if (!ipRate.allowed || !emailRate.allowed) {
+      const wait = Math.max(ipRate.retryAfterSec, emailRate.retryAfterSec);
+      return NextResponse.json(
+        { error: `Bạn thử xác thực đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau ${wait} giây.` },
+        { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(wait) } }
+      );
+    }
+
     const code = String(body?.code || '').replace(/\s+/g, '');
     if (!/^\d{6}$/.test(code)) {
       return NextResponse.json(

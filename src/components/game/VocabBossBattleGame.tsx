@@ -164,7 +164,7 @@ export function VocabBossBattleGame({
     b.turnTimer = turnTimer;
   }, [bossIdx, bossHp, heroHp, rage, turnTimer]);
 
-  // 60fps 2D Animated Side-Scrolling RPG Battlefield Loop
+  // 60fps 2D Animated Side-Scrolling RPG Battlefield Loop (pauses rAF on tab hide)
   useEffect(() => {
     if (phase !== 'playing') return;
     const canvas = canvasRef.current;
@@ -174,9 +174,14 @@ export function VocabBossBattleGame({
 
     let rafId = 0;
     let lastTs = performance.now();
+    let paused = typeof document !== 'undefined' && document.hidden;
 
     const drawLoop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       const t = now / 1000;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -397,11 +402,34 @@ export function VocabBossBattleGame({
       stepAndDrawParticles(ctx, b.particles, b.popups, dt);
 
       ctx.restore();
-      rafId = requestAnimationFrame(drawLoop);
+      if (!paused) {
+        rafId = requestAnimationFrame(drawLoop);
+      }
     };
 
-    rafId = requestAnimationFrame(drawLoop);
-    return () => cancelAnimationFrame(rafId);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (paused) {
+        paused = false;
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(drawLoop);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!paused) {
+      rafId = requestAnimationFrame(drawLoop);
+    }
+    return () => {
+      paused = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [phase]);
 
   const currentBoss = BOSS_ROSTER[bossIdx] || BOSS_ROSTER[0];
@@ -507,10 +535,16 @@ export function VocabBossBattleGame({
     [currentBoss, heroHp, generateTurn, onGameComplete]
   );
 
-  // Turn countdown timer (side-effects kept strictly outside React state updaters)
+  // Turn countdown timer (auto-pauses when tab is hidden via visibilitychange!)
   useEffect(() => {
     if (phase !== 'playing' || lockedOptionId !== null) return;
+    let isTabHidden = typeof document !== 'undefined' && document.hidden;
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     const t = setInterval(() => {
+      if (isTabHidden || (typeof document !== 'undefined' && document.hidden)) return;
       const next = Math.max(0, turnTimerRef.current - 1);
       turnTimerRef.current = next;
       setTurnTimer(next);
@@ -520,7 +554,10 @@ export function VocabBossBattleGame({
         triggerHeroDamage(`Hết giờ! ${currentBoss.name} tung cầu lửa phản công!`);
       }
     }, 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [phase, lockedOptionId, triggerHeroDamage, currentBoss.name]);
 
   const dealDamageToBoss = useCallback(
@@ -793,7 +830,7 @@ export function VocabBossBattleGame({
           >
             <canvas
               ref={canvasRef}
-              className="w-full h-[210px] sm:h-[265px] block"
+              className="w-full aspect-[880/275] block"
             />
           </div>
 

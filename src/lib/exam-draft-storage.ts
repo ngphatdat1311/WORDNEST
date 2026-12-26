@@ -1,3 +1,5 @@
+import type { StudentPdfHighlight, WordPaperAnnotation } from '../types/exam.ts';
+
 export interface ExamDraftRecord {
   examId: string;
   examTitle: string;
@@ -9,10 +11,55 @@ export interface ExamDraftRecord {
   answeredCount: number;
   totalQuestions: number;
   updatedAt: string;
+  /** Optional persisted study marks (backward-compatible with older drafts) */
+  wordAnnotations?: WordPaperAnnotation[];
+  studentHighlights?: StudentPdfHighlight[];
+  userStruckOpts?: Record<string, boolean>;
 }
 
 const STORAGE_KEY = 'wordnest_exam_drafts_v1';
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+/**
+ * Ephemeral dynamically assembled papers (`wn-custom-*` / `wn-mistake-drill-*`)
+ * do not exist in the persistent exam catalog after refresh, so we never save dead drafts for them.
+ */
+export function isEphemeralDraftExamId(examId: string): boolean {
+  const id = String(examId || '').trim();
+  return (
+    id.startsWith('wn-custom-') ||
+    id.startsWith('wn-mistake-') ||
+    id.startsWith('custom-') ||
+    id.startsWith('mistake-')
+  );
+}
+
+function hasMeaningfulDraftContent(rec: {
+  answeredCount: number;
+  flagged?: Record<string, boolean>;
+  wordAnnotations?: WordPaperAnnotation[];
+  studentHighlights?: StudentPdfHighlight[];
+  userStruckOpts?: Record<string, boolean>;
+}): boolean {
+  if (rec.answeredCount > 0) return true;
+  if (Array.isArray(rec.wordAnnotations) && rec.wordAnnotations.length > 0) return true;
+  if (Array.isArray(rec.studentHighlights) && rec.studentHighlights.length > 0) return true;
+  if (rec.userStruckOpts && Object.values(rec.userStruckOpts).some(Boolean)) return true;
+  if (rec.flagged && Object.values(rec.flagged).some(Boolean)) return true;
+  return false;
+}
+
+function normalizeLoadedDraft(rec: ExamDraftRecord): ExamDraftRecord {
+  return {
+    ...rec,
+    answers: rec.answers && typeof rec.answers === 'object' ? rec.answers : {},
+    flagged: rec.flagged && typeof rec.flagged === 'object' ? rec.flagged : {},
+    wordAnnotations: Array.isArray(rec.wordAnnotations) ? rec.wordAnnotations : [],
+    studentHighlights: Array.isArray(rec.studentHighlights) ? rec.studentHighlights : [],
+    userStruckOpts:
+      rec.userStruckOpts && typeof rec.userStruckOpts === 'object' ? rec.userStruckOpts : {},
+  };
+}
 
 interface StorageLike {
   getItem: (key: string) => string | null;
@@ -41,9 +88,10 @@ function readAllDrafts(storage?: StorageLike): Record<string, ExamDraftRecord> {
     const cleaned: Record<string, ExamDraftRecord> = {};
     for (const [id, rec] of Object.entries(parsed)) {
       if (!rec || typeof rec !== 'object' || !rec.examId) continue;
+      if (isEphemeralDraftExamId(rec.examId)) continue;
       const ts = Date.parse(rec.updatedAt || '');
       if (Number.isFinite(ts) && now - ts > DRAFT_TTL_MS) continue;
-      cleaned[id] = rec;
+      cleaned[id] = normalizeLoadedDraft(rec);
     }
     return cleaned;
   } catch {
@@ -68,9 +116,15 @@ export function saveExamDraft(
   const answeredCount = Object.values(draft.answers).filter((v) => String(v || '').trim().length > 0).length;
   const record: ExamDraftRecord = {
     ...draft,
+    wordAnnotations: Array.isArray(draft.wordAnnotations) ? draft.wordAnnotations : [],
+    studentHighlights: Array.isArray(draft.studentHighlights) ? draft.studentHighlights : [],
+    userStruckOpts: draft.userStruckOpts && typeof draft.userStruckOpts === 'object' ? draft.userStruckOpts : {},
     answeredCount,
     updatedAt: new Date().toISOString(),
   };
+  if (isEphemeralDraftExamId(draft.examId)) {
+    return record;
+  }
   const all = readAllDrafts(storage);
   all[draft.examId] = record;
   writeAllDrafts(all, storage);
@@ -78,9 +132,10 @@ export function saveExamDraft(
 }
 
 export function loadExamDraft(examId: string, storage?: StorageLike): ExamDraftRecord | null {
+  if (isEphemeralDraftExamId(examId)) return null;
   const all = readAllDrafts(storage);
   const rec = all[examId];
-  if (!rec || rec.answeredCount <= 0) return null;
+  if (!rec || !hasMeaningfulDraftContent(rec)) return null;
   return rec;
 }
 
@@ -93,6 +148,6 @@ export function clearExamDraft(examId: string, storage?: StorageLike): void {
 
 export function listExamDrafts(storage?: StorageLike): ExamDraftRecord[] {
   return Object.values(readAllDrafts(storage))
-    .filter((d) => d.answeredCount > 0)
+    .filter((d) => !isEphemeralDraftExamId(d.examId) && hasMeaningfulDraftContent(d))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }

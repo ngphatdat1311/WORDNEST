@@ -426,12 +426,28 @@ set -eu
 SRC_DEB="$1"
 ALGO="$2"
 EXPECTED_HEX="$3"
+if [ -z "$ALGO" ] || [ -z "$EXPECTED_HEX" ]; then
+  echo "Missing integrity digest inside privileged installer" >&2
+  exit 91
+fi
+if [ "$ALGO" != "sha256" ] && [ "$ALGO" != "sha512" ]; then
+  echo "Unsupported digest algorithm inside privileged installer" >&2
+  exit 91
+fi
+if [ -L "$SRC_DEB" ] || [ ! -f "$SRC_DEB" ]; then
+  echo "Refusing symlink or non-regular .deb package" >&2
+  exit 90
+fi
 ROOT_TMP="$(mktemp -d /tmp/wordnest-root-deb-XXXXXX)"
 cleanup() { rm -rf "$ROOT_TMP"; }
 trap cleanup EXIT
 chmod 755 "$ROOT_TMP"
 SAFE_DEB="$ROOT_TMP/wordnest-verified.deb"
-cp -f -- "$SRC_DEB" "$SAFE_DEB"
+cp -fP -- "$SRC_DEB" "$SAFE_DEB"
+if [ -L "$SAFE_DEB" ] || [ ! -f "$SAFE_DEB" ]; then
+  echo "Copied .deb is not a regular file" >&2
+  exit 90
+fi
 chown root:root "$SAFE_DEB"
 chmod 644 "$SAFE_DEB"
 if [ "$ALGO" = "sha512" ]; then
@@ -497,28 +513,21 @@ async function installLinuxDebPackage(
   }
 
   const hexSpec = toHexDigestSpec(expectedSpec);
+  if (!hexSpec) {
+    throw new Error(
+      'Thiếu mã kiểm tra toàn vẹn SHA-256/SHA-512 hợp lệ (expectedSpec). Từ chối cài đặt gói .deb.'
+    );
+  }
   const runEnv = { ...process.env, LC_ALL: 'C' };
-  const pkexecArgs = hexSpec
-    ? [
-        '/bin/sh',
-        '-c',
-        LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
-        'wordnest-deb-install',
-        debPath,
-        hexSpec.algo,
-        hexSpec.hex,
-      ]
-    : [
-        'apt-get',
-        'install',
-        '-y',
-        '-o',
-        'Dpkg::Options::=--force-confdef',
-        '-o',
-        'Dpkg::Options::=--force-confold',
-        '--',
-        debPath,
-      ];
+  const pkexecArgs = [
+    '/bin/sh',
+    '-c',
+    LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
+    'wordnest-deb-install',
+    debPath,
+    hexSpec.algo,
+    hexSpec.hex,
+  ];
 
   const runPkexec = async (argsToRun) => {
     if (noNewPrivs) {
@@ -563,19 +572,18 @@ async function installLinuxDebPackage(
     return { ok: false, cancelled: true };
   }
 
+  if (res.code === 90) {
+    return {
+      ok: false,
+      error: 'Từ chối cài đặt gói .deb không hợp lệ hoặc là symlink.',
+    };
+  }
+
   if (res.code === 91) {
     return {
       ok: false,
       error: 'Kiểm tra toàn vẹn SHA-256 trong bước cài đặt thất bại. Vui lòng thử lại.',
     };
-  }
-
-  // Fallback to `dpkg -i` only if apt-get itself wasn't found in non-script mode
-  if (!hexSpec && res.code !== 0 && /apt-get.*not found/i.test(res.stderr)) {
-    res = await runPkexec(['dpkg', '-i', '--', debPath]);
-    if (res.code === 126) {
-      return { ok: false, cancelled: true };
-    }
   }
 
   if (res.code !== 0) {
@@ -664,23 +672,37 @@ ZIP_PATH="$1"
 TARGET_APP="$2"
 ALGO="$3"
 EXPECTED_HEX="$4"
+if [ -z "$ALGO" ] || [ -z "$EXPECTED_HEX" ]; then
+  echo "Missing integrity digest inside privileged macOS installer" >&2
+  exit 91
+fi
+if [ "$ALGO" != "sha256" ] && [ "$ALGO" != "sha512" ]; then
+  echo "Unsupported digest algorithm inside privileged macOS installer" >&2
+  exit 91
+fi
+if [ -L "$ZIP_PATH" ] || [ ! -f "$ZIP_PATH" ]; then
+  echo "Refusing symlink or non-regular zip archive" >&2
+  exit 90
+fi
 ROOT_STAGE="$(mktemp -d /tmp/wordnest-mac-root-XXXXXX)"
 cleanup() { rm -rf "$ROOT_STAGE"; }
 trap cleanup EXIT
 chmod 700 "$ROOT_STAGE"
 SAFE_ZIP="$ROOT_STAGE/update.zip"
-cp -f -- "$ZIP_PATH" "$SAFE_ZIP"
+cp -fP -- "$ZIP_PATH" "$SAFE_ZIP"
+if [ -L "$SAFE_ZIP" ] || [ ! -f "$SAFE_ZIP" ]; then
+  echo "Copied zip archive is not a regular file" >&2
+  exit 90
+fi
 chmod 600 "$SAFE_ZIP"
-if [ -n "$EXPECTED_HEX" ]; then
-  if [ "$ALGO" = "sha512" ]; then
-    ACTUAL_HEX="$(/usr/bin/shasum -a 512 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
-  else
-    ACTUAL_HEX="$(/usr/bin/shasum -a 256 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
-  fi
-  if [ "$ACTUAL_HEX" != "$EXPECTED_HEX" ]; then
-    echo "Checksum verification failed inside privileged macOS installer" >&2
-    exit 91
-  fi
+if [ "$ALGO" = "sha512" ]; then
+  ACTUAL_HEX="$(/usr/bin/shasum -a 512 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
+else
+  ACTUAL_HEX="$(/usr/bin/shasum -a 256 -- "$SAFE_ZIP" | awk '{print tolower($1)}')"
+fi
+if [ "$ACTUAL_HEX" != "$EXPECTED_HEX" ]; then
+  echo "Checksum verification failed inside privileged macOS installer" >&2
+  exit 91
 fi
 EXTRACT_DIR="$ROOT_STAGE/extracted"
 mkdir -p "$EXTRACT_DIR"
@@ -725,6 +747,12 @@ async function installMacZipUpdate({
   execFileRunner = execFileAsync,
   spawnImpl = spawn,
 }) {
+  const hexSpec = toHexDigestSpec(expectedSpec);
+  if (!hexSpec) {
+    throw new Error(
+      'Thiếu mã kiểm tra toàn vẹn SHA-256/SHA-512 hợp lệ (expectedSpec). Từ chối cài đặt gói cập nhật macOS.'
+    );
+  }
   if (!targetAppPath || !targetAppPath.endsWith('.app')) {
     return { ok: false, error: 'Không xác định được thư mục WordNest.app để cập nhật.' };
   }
@@ -790,7 +818,6 @@ async function installMacZipUpdate({
     await onBeforeExit();
   }
 
-  const hexSpec = toHexDigestSpec(expectedSpec);
   const appleScript = [
     'on run argv',
     '  set shScript to item 1 of argv',
@@ -810,14 +837,20 @@ async function installMacZipUpdate({
     MAC_PRIVILEGED_ZIP_SWAP_SCRIPT,
     zipPath,
     targetAppPath,
-    hexSpec ? hexSpec.algo : '',
-    hexSpec ? hexSpec.hex : '',
+    hexSpec.algo,
+    hexSpec.hex,
   ]);
   safeUnlink(zipPath);
 
   if (osaRes.code !== 0) {
     if (/User canceled|-128/i.test(osaRes.stderr)) {
       return { ok: false, cancelled: true };
+    }
+    if (osaRes.code === 90) {
+      return {
+        ok: false,
+        error: 'Từ chối cài đặt gói cập nhật macOS không hợp lệ hoặc là symlink.',
+      };
     }
     if (osaRes.code === 91) {
       return {
@@ -894,7 +927,9 @@ function resolveEmbeddedNodeExecPath({
 }
 
 module.exports = {
+  LINUX_ROOT_VERIFIED_DEB_INSTALL_SCRIPT,
   MAC_ATOMIC_SWAP_SCRIPT,
+  MAC_PRIVILEGED_ZIP_SWAP_SCRIPT,
   createPrivateUpdateSessionDir,
   detectInstallStrategy,
   downloadFileWithProgress,

@@ -3,45 +3,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Mic, Play, Repeat, Sparkles, Square, Volume2 } from 'lucide-react';
 import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { evaluateShadowing } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import type {
+  WordNestSpeechRecognitionCtor,
+  WordNestSpeechRecognitionInstance,
+} from '@/types/window';
 
-interface SpeechRecognitionEventLike {
-  results: {
-    length: number;
-    [index: number]: {
-      isFinal: boolean;
-      0: { transcript: string };
-    };
-  };
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort?: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+type SpeechRecognitionLike = WordNestSpeechRecognitionInstance;
+type SpeechRecognitionCtor = WordNestSpeechRecognitionCtor;
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
   // Electron Chromium lacks Google Speech API keys and throws 'network' errors,
   // so skip Web Speech API in Desktop mode and rely cleanly on Record & Compare.
-  const w = window as unknown as {
-    wordnestDesktop?: { isDesktop?: boolean };
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  if (w.wordnestDesktop?.isDesktop) return null;
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+  if (window.wordnestDesktop?.isDesktop) return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
 function isMediaRecorderSupported(): boolean {
@@ -94,6 +73,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
   const analyserRafRef = useRef<number | null>(null);
   const meterAudioCtxRef = useRef<AudioContext | null>(null);
   const compareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordedUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const startingRef = useRef(false);
@@ -124,6 +104,21 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
     if (mountedRef.current) setMicLevel(0);
   }, []);
 
+  const releaseMediaStream = useCallback((stream?: MediaStream | null) => {
+    const target = stream ?? mediaStreamRef.current;
+    if (!target) return;
+    target.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch {
+        // ignore
+      }
+    });
+    if (mediaStreamRef.current === target) {
+      mediaStreamRef.current = null;
+    }
+  }, []);
+
   const stopRecordingHardware = useCallback(
     (abortSpeech = false) => {
       sessionTokenRef.current += 1;
@@ -143,24 +138,37 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
         speechRecRef.current = null;
       }
 
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        try {
-          mediaRecorderRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
+      const activeRecorder = mediaRecorderRef.current;
       mediaRecorderRef.current = null;
 
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
-        mediaStreamRef.current = null;
+      if (activeRecorder && activeRecorder.state !== 'inactive') {
+        const streamToRelease = mediaStreamRef.current;
+        if (stopFallbackTimerRef.current) {
+          clearTimeout(stopFallbackTimerRef.current);
+        }
+        // Let MediaRecorder flush its final audio chunks before stopping mic tracks inside recorder.onstop
+        // (stopping tracks early truncates audio / creates empty blobs on Safari/WebKit/iOS).
+        stopFallbackTimerRef.current = setTimeout(() => {
+          stopFallbackTimerRef.current = null;
+          releaseMediaStream(streamToRelease);
+        }, 2000);
+        try {
+          activeRecorder.stop();
+        } catch {
+          if (stopFallbackTimerRef.current) {
+            clearTimeout(stopFallbackTimerRef.current);
+            stopFallbackTimerRef.current = null;
+          }
+          releaseMediaStream(streamToRelease);
+        }
+      } else {
+        releaseMediaStream();
       }
 
       cleanupMeter();
       if (mountedRef.current) setRecording(false);
     },
-    [cleanupMeter]
+    [cleanupMeter, releaseMediaStream]
   );
 
   useEffect(() => {
@@ -181,9 +189,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
   const startLiveMeter = (stream: MediaStream) => {
     let ctx: AudioContext | null = null;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       ctx = new AudioCtx();
       meterAudioCtxRef.current = ctx;
@@ -274,6 +280,15 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
         };
 
         recorder.onstop = () => {
+          if (stopFallbackTimerRef.current) {
+            clearTimeout(stopFallbackTimerRef.current);
+            stopFallbackTimerRef.current = null;
+          }
+          if (mediaRecorderRef.current === recorder) {
+            mediaRecorderRef.current = null;
+          }
+          // Stop microphone tracks only after MediaRecorder finishes flushing audio data
+          releaseMediaStream(stream);
           if (!mountedRef.current || recIdRef.current !== myRecId) return;
           const blob = new Blob(localChunks, { type: recorder.mimeType || 'audio/webm' });
           if (blob.size > 0) {
@@ -288,6 +303,22 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
             setRecordedDurationSec(
               Math.max(0.5, Number(((Date.now() - myStartedAt) / 1000).toFixed(1)))
             );
+          }
+        };
+
+        recorder.onerror = () => {
+          if (stopFallbackTimerRef.current) {
+            clearTimeout(stopFallbackTimerRef.current);
+            stopFallbackTimerRef.current = null;
+          }
+          if (mediaRecorderRef.current === recorder) {
+            mediaRecorderRef.current = null;
+          }
+          releaseMediaStream(stream);
+          cleanupMeter();
+          if (mountedRef.current) {
+            setRecording(false);
+            setErrorMsg('Không thể hoàn tất ghi âm trên thiết bị. Vui lòng thử lại.');
           }
         };
 
@@ -427,6 +458,9 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
     setErrorMsg('');
     voicePlayerRef.current?.stop();
 
+    const timeoutAbort = createTimeoutAbortSignal(24_000);
+    const combinedAbort = combineAbortSignals([controller.signal, timeoutAbort.signal]);
+
     try {
       const headers: Record<string, string> = {};
       const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -442,7 +476,7 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
         method: 'POST',
         headers,
         body: form,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(24_000)]),
+        signal: combinedAbort.signal,
       });
       const data = (await res.json().catch(() => null)) as (ShadowingAiCoachFeedback & { error?: string }) | null;
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -456,6 +490,8 @@ export function ShadowingPanel({ targetText, segmentDurationMs, onReplayAudio }:
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) setErrorMsg('Lỗi kết nối khi gửi audio cho Cô My.');
     } finally {
+      timeoutAbort.cleanup();
+      combinedAbort.cleanup();
       if (mountedRef.current && aiAbortRef.current === controller) {
         aiAbortRef.current = null;
         setAiCoaching(false);

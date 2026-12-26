@@ -5,17 +5,18 @@ import test from 'node:test';
 
 const ROOT = process.cwd();
 
-test('Phase 30 Launch Readiness: package.json is v3.0.0 with commercial scripts and CHANGELOG updated', () => {
+test('Phase 30 Launch Readiness: package.json is v3.1.0 with commercial scripts and CHANGELOG updated', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
     version: string;
     scripts: Record<string, string>;
   };
-  assert.equal(pkg.version, '3.0.0');
+  assert.equal(pkg.version, '3.1.0');
   assert.ok(pkg.scripts['verify:commercial']);
   assert.ok(pkg.scripts['upload:r2']);
   assert.ok(pkg.scripts['build:commercial']);
 
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  assert.ok(changelog.includes('## [3.1.0]'));
   assert.ok(changelog.includes('## [3.0.0]'));
 });
 
@@ -29,14 +30,20 @@ test('Phase 30 Launch Readiness: ENV_PRODUCTION_TEMPLATE.md and Founder Launch H
     'NEXT_PUBLIC_COMMERCIAL_BUILD=true',
     'NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn',
     'WORDNEST_D1_WORKER_URL',
+    'WORDNEST_SECRETS_ENC_KEY',
+    'TRUSTED_PROXY_HEADER',
+    'GEMINI_API_KEYS',
     'RESEND_API_KEY',
-    'GOOGLE_OAUTH_CLIENT_ID',
+    'WORDNEST_EMAIL_FROM',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
     'PAYOS_CLIENT_ID',
     'PAYOS_CHECKSUM_KEY',
+    'WORDNEST_ENABLE_2K_TEST_SKU=0',
     'NEXT_PUBLIC_SENTRY_DSN',
     'NEXT_PUBLIC_POSTHOG_KEY',
   ]) {
-    assert.ok(envEx.includes(key), `Missing ${key} in .env.production.example`);
+    assert.ok(envEx.includes(key), `Missing ${key} in ENV_PRODUCTION_TEMPLATE.md`);
   }
 
   const handbook = fs.readFileSync(

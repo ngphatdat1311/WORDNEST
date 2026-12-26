@@ -1,44 +1,63 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { FileText, Scale } from 'lucide-react';
+import { Building2, FileText, Scale } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import {
+  OPERATOR_ADDRESS,
+  OPERATOR_HOTLINE,
+  OPERATOR_LEGAL_NAME,
+  POLICY_EFFECTIVE_DATE,
+  SUPPORT_EMAIL,
+} from '@/lib/app-config';
+import { BILLING_SKUS, FREE_TOEIC_SAMPLE_SET_COUNT } from '@/lib/billing-catalog';
+import { formatVnd } from '@/lib/format';
+import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
+
+const FREE_PLAN = PLAN_ENTITLEMENTS.free;
+const SELF_STUDY_PLAN = PLAN_ENTITLEMENTS.self_study;
+const PRO_PLAN = PLAN_ENTITLEMENTS.pro;
+const PRO_HOAI_MY_QUOTA = Math.max(0, PRO_PLAN.tutorQuotaLimit - PRO_PLAN.aoedeQuotaLimit);
+const MAX_DEVICES = FREE_PLAN.maxActiveDevices;
 
 export const metadata: Metadata = {
   title: 'Điều khoản sử dụng — WordNest',
-  description:
-    'Quy định minh bạch về quyền sử dụng tài khoản, giới hạn 2 thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và sử dụng hợp lý trên WordNest.',
+  description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${MAX_DEVICES} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+  alternates: {
+    canonical: '/dieu-khoan',
+  },
 };
 
 const SECTIONS = [
   {
     title: '1. Phạm vi dịch vụ & Tài khoản cá nhân',
     items: [
-      'WordNest cung cấp nền tảng tự học tiếng Anh trực tuyến (từ vựng FSRS v5, Kho Đề Thực Chiến TOEIC, Ngân hàng Tự lắp đề, Luyện nghe chép và Gia sư AI Cô My).',
-      'Mỗi tài khoản WordNest được cấp riêng cho 01 học viên cá nhân. Để đảm bảo trải nghiệm ổn định và chống chia sẻ tài khoản đại trà, mỗi tài khoản được đăng nhập đồng thời tối đa trên 02 thiết bị (ví dụ: 01 máy tính + 01 điện thoại). Khi đăng nhập máy thứ 3, thiết bị cũ nhất sẽ tự động đăng xuất.',
-      'Bạn có trách nhiệm bảo mật mật khẩu của mình và thông báo ngay cho support@wordnest.vn nếu phát hiện truy cập trái phép.',
+      'WordNest cung cấp nền tảng tự học tiếng Anh trực tuyến (từ vựng FSRS v5, Kho Đề Thực Chiến TOEIC, Ngân hàng Tự lắp đề, Luyện nghe chép và Gia sư Cô My 1-1).',
+      `Mỗi tài khoản WordNest được cấp riêng cho 01 học viên cá nhân. Để đảm bảo trải nghiệm ổn định và chống chia sẻ tài khoản đại trà, mọi hạng gói học viên (Trải Nghiệm, Tự Học, Gia Sư Pro, Lớp Học / CLB) được đăng nhập đồng thời tối đa trên ${MAX_DEVICES} thiết bị (ví dụ: 01 máy tính + 01 điện thoại). Khi đăng nhập thiết bị thứ ${MAX_DEVICES + 1}, thiết bị cũ nhất sẽ tự động đăng xuất.`,
+      `Bạn có trách nhiệm bảo mật mật khẩu của mình và thông báo ngay cho ${SUPPORT_EMAIL} nếu phát hiện truy cập trái phép.`,
     ],
   },
   {
     title: '2. Bản quyền nội dung & Kho Đề Thực Chiến WordNest',
     items: [
       'Toàn bộ 5 Bộ Đề Thực Chiến TOEIC (1.000 câu hỏi, 1.000 lời giải tiếng Việt, 30 ảnh Part 1, 5 bộ Audio 4 giọng), 300+ câu Ngân hàng Đi chợ và 2.000+ thẻ từ vựng biên soạn sẵn là tài sản trí tuệ độc quyền của WordNest.',
+      `Gói Trải Nghiệm (${FREE_PLAN.priceText}) mở miễn phí ${FREE_TOEIC_SAMPLE_SET_COUNT} bộ đề mẫu TOEIC 450–550 · Bộ 1 (200 câu Nghe + Đọc) kèm giải thích chi tiết ${FREE_PLAN.staticExplanationFreeLimit} câu đầu mỗi đề, lưu tối đa ${FREE_PLAN.maxFsrsWords} từ vựng FSRS và ${FREE_PLAN.maxCustomLessons} bài Nghe chép riêng. Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% kho đề, 200/200 lời giải và không giới hạn sổ từ/bài nghe.`,
       'Học viên được toàn quyền sử dụng để học tập cá nhân trên hệ thống, nhưng không được sao chép hàng loạt, thu thập tự động (crawl/scrape), bán lại hoặc phát tán công khai bộ đề dưới mục đích thương mại khi chưa có văn bản đồng ý của WordNest.',
     ],
   },
   {
     title: '3. Hạn mức sử dụng hợp lý với Gia sư 1-1 Cô My',
     items: [
-      'Gói Trải Nghiệm miễn phí gồm 3 lượt hỏi Cô My mỗi ngày; gói Gia Sư Pro và Lớp Học / CLB gồm 600 lượt hỏi Cô My mỗi tháng (200 lượt đầu sử dụng giọng Aoede cao cấp, 400 lượt tiếp theo tự chuyển mượt sang giọng Hoài My rõ nét).',
-      'Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn có thể tiếp tục dùng trọn vẹn 100% kho đề, 1.000 lời giải tĩnh 0đ hoặc tự gắn khóa Google Gemini cá nhân để hỏi thêm không gián đoạn.',
+      `Gói Trải Nghiệm miễn phí và gói Tự Học gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede/${FREE_PLAN.tutorQuotaPeriod}); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) và Lớp Học / CLB gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${PRO_PLAN.tutorQuotaPeriod} (${PRO_PLAN.aoedeQuotaLimit} lượt đầu sử dụng giọng Aoede cao cấp, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo tự chuyển mượt sang giọng Hoài My rõ nét).`,
+      `Tính năng tự gắn khóa Google Gemini cá nhân (BYOK) mở khóa từ gói ${SELF_STUDY_PLAN.shortLabel} (${SELF_STUDY_PLAN.priceText}) trở lên; gói Trải Nghiệm miễn phí không bật BYOK. Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn tiếp tục dùng 100% kho đề, 1.000 lời giải tĩnh 0đ hoặc gắn khóa Gemini cá nhân để hỏi thêm không gián đoạn.`,
       'Nghiêm cấm mọi hành vi dùng công cụ tự động tấn công hoặc spam API nhằm làm ảnh hưởng tới học viên khác.',
     ],
   },
   {
-    title: '4. Cập nhật dịch vụ & Giải quyết khiếu nại',
+    title: '4. Cập nhật dịch vụ & Giải quyết khiếu nại (NĐ 52/2013/NĐ-CP)',
     items: [
       'WordNest liên tục bổ sung bộ đề mới và nâng cấp giao diện mà không làm mất tiến độ đã học của bạn. Mọi thay đổi quan trọng về điều khoản sẽ được thông báo trước ít nhất 07 ngày qua email hoặc trên giao diện ứng dụng.',
-      'Mọi khiếu nại hoặc góp ý về câu hỏi, tính năng hay thanh toán đều được tiếp nhận trực tiếp qua email support@wordnest.vn và phản hồi trong vòng 24 giờ.',
+      `Mọi khiếu nại hoặc góp ý về câu hỏi, tính năng hay thanh toán đều được tiếp nhận trực tiếp qua email ${SUPPORT_EMAIL} (hoặc kênh ${OPERATOR_HOTLINE}) và phản hồi trong vòng 24 giờ làm việc.`,
     ],
   },
 ];
@@ -59,7 +78,7 @@ export default function TermsPage() {
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             <Scale className="w-3.5 h-3.5" />
-            <span>Hiệu lực từ: 26/12/2026</span>
+            <span>Hiệu lực từ: {POLICY_EFFECTIVE_DATE}</span>
           </div>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight">
             Điều khoản sử dụng WordNest
@@ -86,13 +105,31 @@ export default function TermsPage() {
           ))}
         </div>
 
+        <section
+          className="rounded-2xl border p-5 sm:p-6 space-y-2.5 text-xs sm:text-sm"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          aria-label="Thông tin chủ thể vận hành"
+        >
+          <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
+            <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>Thông tin chủ thể vận hành (Nghị định 52/2013/NĐ-CP)</span>
+          </div>
+          <ul className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text2)' }}>
+            <li><strong>Đơn vị vận hành:</strong> {OPERATOR_LEGAL_NAME}</li>
+            <li><strong>Địa chỉ liên hệ:</strong> {OPERATOR_ADDRESS}</li>
+            <li><strong>Email hỗ trợ &amp; khiếu nại:</strong> {SUPPORT_EMAIL}</li>
+            <li><strong>Kênh tiếp nhận hỗ trợ:</strong> {OPERATOR_HOTLINE}</li>
+            <li><strong>Ngày áp dụng phiên bản hiện hành:</strong> {POLICY_EFFECTIVE_DATE}</li>
+          </ul>
+        </section>
+
         <div
           className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
             <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span>Cần giải đáp thêm? Liên hệ <strong>support@wordnest.vn</strong>.</span>
+            <span>Cần giải đáp thêm? Liên hệ <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/chinh-sach-bao-mat" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>

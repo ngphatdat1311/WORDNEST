@@ -122,11 +122,16 @@ export function WordScrambleGame({
 
     let rafId = 0;
     let lastTs = performance.now();
+    let paused = typeof document !== 'undefined' && document.hidden;
     const W = 880;
     const H = 195;
 
     const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       const t = now / 1000;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -152,11 +157,34 @@ export function WordScrambleGame({
       );
 
       stepAndDrawParticles(ctx, st.particles, st.popups, dt);
-      rafId = requestAnimationFrame(render);
+      if (!paused) {
+        rafId = requestAnimationFrame(render);
+      }
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (paused) {
+        paused = false;
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!paused) {
+      rafId = requestAnimationFrame(render);
+    }
+    return () => {
+      paused = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -454,7 +482,7 @@ export function WordScrambleGame({
       >
         <canvas
           ref={canvasRef}
-          className="w-full h-[155px] sm:h-[190px] block"
+          className="w-full aspect-[880/195] block"
         />
       </div>
 

@@ -39,8 +39,8 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   assert.deepEqual(errors, []);
 
   const allowed = collectCommercialAllowedRelativePaths();
-  // 10 .tex + 10 explanations + 5 covers + 5 mp3 + 5 transcripts + 30 Part 1 photos = 65 exclusive files
-  assert.equal(allowed.size, 65);
+  // 10 .tex + 5 covers + 5 mp3 + 5 transcripts + 30 Part 1 photos = 55 exclusive public files (10 explanations are server-only)
+  assert.equal(allowed.size, 55);
 
   const r2Files = listR2CommercialMediaFiles();
   // 5 MP3 + 30 Part 1 photos + 5 covers = 40 R2 binary media files
@@ -109,11 +109,13 @@ test('Phase 29: Security CSP, PWA manifest & observability DSN sanitization are 
   const dsn = parseSentryDsn('https://abc123key@o99999.ingest.sentry.io/4500123');
   assert.ok(dsn);
   assert.equal(dsn.publicKey, 'abc123key');
-  assert.ok(dsn.endpoint.includes('o99999.ingest.sentry.io/api/4500123/store/'));
+  assert.equal(dsn.projectId, '4500123');
+  assert.ok(dsn.envelopeEndpoint.includes('o99999.ingest.sentry.io/api/4500123/envelope/'));
+  assert.ok(!dsn.envelopeEndpoint.includes('/store/'));
 
   const safeMsg = sanitizeTelemetryMessage('Failed with key AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz and Bearer eyJhbGciOi.test');
   assert.ok(!safeMsg.includes('AIzaSy'));
   assert.ok(!safeMsg.includes('eyJhbGciOi'));
-  assert.ok(safeMsg.includes('[REDACTED_KEY]'));
-  assert.ok(safeMsg.includes('Bearer [REDACTED]'));
+  assert.ok(safeMsg.includes('[REDACTED_SECRET]'));
+  assert.ok(safeMsg.includes('Bearer [REDACTED_SECRET]'));
 });

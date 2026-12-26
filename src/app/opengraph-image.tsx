@@ -1,4 +1,13 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import { APP_NAME, SITE_DOMAIN } from '@/lib/app-config';
+import { BILLING_SKUS, formatVndShortK } from '@/lib/billing-catalog';
+import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
+
+export const runtime = 'nodejs';
+
+export const alt = `${APP_NAME} — Luyện Đề TOEIC Thực Chiến, 2.000+ Từ Vựng FSRS & Gia Sư 1-1 Cô My`;
 
 export const size = {
   width: 1200,
@@ -7,39 +16,52 @@ export const size = {
 
 export const contentType = 'image/png';
 
-async function loadVietnameseFont(weight: 500 | 700): Promise<ArrayBuffer | null> {
-  try {
-    const cssRes = await fetch(
-      `https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@${weight}&display=swap`,
-      {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WordNestOG/1.0)' },
-        signal: AbortSignal.timeout(2500),
-      }
-    );
-    if (!cssRes.ok) return null;
-    const css = await cssRes.text();
-    const match = css.match(/src:\s*url\((https:[^)]+\.(?:ttf|woff))\)/i);
-    if (!match?.[1]) return null;
-    const fontRes = await fetch(match[1], { signal: AbortSignal.timeout(2500) });
-    if (!fontRes.ok) return null;
-    return await fontRes.arrayBuffer();
-  } catch {
-    return null;
+interface LocalOgFonts {
+  regular: ArrayBuffer;
+  bold: ArrayBuffer;
+}
+
+let cachedFontsPromise: Promise<LocalOgFonts> | null = null;
+
+function toExactArrayBuffer(buf: Buffer): ArrayBuffer {
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+}
+
+async function readLocalFontFile(
+  fileName: 'NotoSans-Regular.ttf' | 'NotoSans-Bold.ttf'
+): Promise<ArrayBuffer> {
+  const buf = await readFile(path.join(process.cwd(), 'src', 'assets', 'fonts', fileName));
+  return toExactArrayBuffer(buf);
+}
+
+function loadLocalVietnameseFonts(): Promise<LocalOgFonts> {
+  if (!cachedFontsPromise) {
+    cachedFontsPromise = Promise.all([
+      readLocalFontFile('NotoSans-Regular.ttf'),
+      readLocalFontFile('NotoSans-Bold.ttf'),
+    ])
+      .then(([regular, bold]) => ({ regular, bold }))
+      .catch((err) => {
+        cachedFontsPromise = null;
+        throw err;
+      });
   }
+  return cachedFontsPromise;
 }
 
 export default async function OpenGraphImage() {
-  const [regularFont, boldFont] = await Promise.all([
-    loadVietnameseFont(500),
-    loadVietnameseFont(700),
-  ]);
+  const { regular, bold } = await loadLocalVietnameseFonts();
 
-  const fonts: Array<{ name: string; data: ArrayBuffer; weight: 500 | 700; style: 'normal' }> = [];
-  if (regularFont) fonts.push({ name: 'Be Vietnam Pro', data: regularFont, weight: 500, style: 'normal' });
-  if (boldFont) fonts.push({ name: 'Be Vietnam Pro', data: boldFont, weight: 700, style: 'normal' });
+  const selfStudyTier = PLAN_ENTITLEMENTS.self_study;
+  const selfStudyPriceLabel = `${formatVndShortK(BILLING_SKUS.self_study_year.amountVnd)}/năm`;
+  const proPriceLabel = `${formatVndShortK(BILLING_SKUS.pro_month.amountVnd)}/tháng`;
 
-  const hasViFont = fonts.length > 0;
-  const fontFamily = hasViFont ? 'Be Vietnam Pro, sans-serif' : 'sans-serif';
+  const proofItems = [
+    { big: '2.000+', sub: 'Từ vựng FSRS v5' },
+    { big: '1.000 câu', sub: '5 Bộ Đề Độc Quyền' },
+    { big: '300+ câu', sub: 'Đi chợ Tự lắp đề' },
+    { big: 'Cô My 1-1', sub: `${PLAN_ENTITLEMENTS.pro.shortLabel} từ ${proPriceLabel}` },
+  ];
 
   return new ImageResponse(
     (
@@ -53,7 +75,7 @@ export default async function OpenGraphImage() {
           padding: '56px 64px',
           backgroundColor: '#F5F0E6',
           color: '#2B2219',
-          fontFamily,
+          fontFamily: 'Noto Sans, sans-serif',
           position: 'relative',
         }}
       >
@@ -90,12 +112,10 @@ export default async function OpenGraphImage() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '32px', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                WordNest
+                {APP_NAME}
               </span>
-              <span style={{ fontSize: '18px', color: '#6E5B47' }}>
-                {hasViFont
-                  ? 'wordnest.vn · Tự học TOEIC thực chiến 450 – 990'
-                  : 'wordnest.vn · Tu hoc TOEIC thuc chien 450 - 990'}
+              <span style={{ fontSize: '18px', color: '#6E5B47', fontWeight: 400 }}>
+                {`${SITE_DOMAIN} · Tự học TOEIC thực chiến 450 – 990`}
               </span>
             </div>
           </div>
@@ -110,7 +130,7 @@ export default async function OpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            WordNest v3.0 · Web &amp; Mobile
+            {`${APP_NAME} v3.0 · Web & Mobile`}
           </div>
         </div>
 
@@ -125,40 +145,23 @@ export default async function OpenGraphImage() {
               color: '#231B13',
             }}
           >
-            {hasViFont
-              ? 'Học từ vựng đi thẳng vào phòng thi TOEIC cùng Gia sư 1-1 Cô My'
-              : 'Hoc tu vung di thang vao phong thi TOEIC cung Gia su 1-1 Co My'}
+            Học từ vựng đi thẳng vào phòng thi TOEIC cùng Gia sư 1-1 Cô My
           </div>
           <div
             style={{
               fontSize: '23px',
               lineHeight: 1.45,
               color: '#5C4D3D',
-              fontWeight: 500,
+              fontWeight: 400,
             }}
           >
-            {hasViFont
-              ? 'Lộ trình từng ngày · 1.000 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & Thanh toán VietQR từ 119k/năm.'
-              : 'Lo trinh tung ngay · 1.000 cau De Thuc Chien kiem dinh 3 lop · Loi giai tieng Viet & VietQR tu 119k/nam.'}
+            {`Lộ trình từng ngày · 1.000 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & VietQR gói ${selfStudyTier.shortLabel} từ ${selfStudyPriceLabel}.`}
           </div>
         </div>
 
         {/* 4 Concrete Proof Pills */}
         <div style={{ display: 'flex', gap: '18px' }}>
-          {(hasViFont
-            ? [
-                { big: '2.000+', sub: 'Từ vựng FSRS v5' },
-                { big: '1.000 câu', sub: '5 Bộ Đề Độc Quyền' },
-                { big: '300+ câu', sub: 'Đi chợ Tự lắp đề' },
-                { big: 'Cô My 1-1', sub: 'Giải thích & Giọng đọc' },
-              ]
-            : [
-                { big: '2.000+', sub: 'Tu vung FSRS v5' },
-                { big: '1.000 cau', sub: '5 Bo De Doc Quyen' },
-                { big: '300+ cau', sub: 'Di cho Tu lap de' },
-                { big: 'Co My 1-1', sub: 'Giai thich & Giong doc' },
-              ]
-          ).map((item) => (
+          {proofItems.map((item) => (
             <div
               key={item.big}
               style={{
@@ -172,7 +175,7 @@ export default async function OpenGraphImage() {
               }}
             >
               <span style={{ fontSize: '28px', fontWeight: 700, color: '#7D613D' }}>{item.big}</span>
-              <span style={{ fontSize: '16px', color: '#5A4C3E', marginTop: '4px', fontWeight: 500 }}>
+              <span style={{ fontSize: '16px', color: '#5A4C3E', marginTop: '4px', fontWeight: 400 }}>
                 {item.sub}
               </span>
             </div>
@@ -182,7 +185,10 @@ export default async function OpenGraphImage() {
     ),
     {
       ...size,
-      ...(fonts.length ? { fonts } : {}),
+      fonts: [
+        { name: 'Noto Sans', data: regular, weight: 400, style: 'normal' },
+        { name: 'Noto Sans', data: bold, weight: 700, style: 'normal' },
+      ],
     }
   );
 }

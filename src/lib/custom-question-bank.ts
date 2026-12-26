@@ -9,11 +9,12 @@ import type {
 import { BANK_FINANCE_AND_HEALTH_EXPANSION } from './bank-expansion/bank-finance-health.ts';
 import { BANK_FOOD_AND_TECH_EXPANSION } from './bank-expansion/bank-food-tech.ts';
 import { BANK_OFFICE_AND_TRAVEL_EXPANSION } from './bank-expansion/bank-office-travel.ts';
-import type {
-  CustomQuestionFormat,
-  GrammarPatternId,
-  TaggedBankQuestion,
-  VocabTopicId,
+import {
+  extractMiniListeningAudioScript,
+  type CustomQuestionFormat,
+  type GrammarPatternId,
+  type TaggedBankQuestion,
+  type VocabTopicId,
 } from './bank-expansion/types.ts';
 
 export type { CustomQuestionFormat, GrammarPatternId, TaggedBankQuestion, VocabTopicId };
@@ -1644,11 +1645,52 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
   };
 }
 
+const MINI_LISTENING_PART2_HIDDEN_PROMPT =
+  '[Mini-Listening · Part 2] Bấm nút "Nghe câu hỏi" bên dưới để nghe lời thoại và chọn phản hồi phù hợp nhất (A, B hoặc C).';
+
 function buildPartLabelForBankQuestion(q: TaggedBankQuestion): string {
   const topicLabel = VOCAB_TOPIC_MAP[q.topic].shortLabel;
   if (q.format === 'part6_cloze') return `Part 6 · Đoạn ngắn · ${topicLabel}`;
-  if (q.format === 'mini_listening') return `Mini-Listening · ${topicLabel}`;
+  if (q.format === 'mini_listening') return `Mini-Listening · Part 2 · ${topicLabel}`;
   return `Part 5 · ${topicLabel}`;
+}
+
+function buildExamQuestionFromBank(
+  q: TaggedBankQuestion,
+  paperId: string,
+  idx: number
+): ExamQuestion {
+  const isMiniListening = q.format === 'mini_listening';
+  const audioScript = isMiniListening
+    ? (q.audioScript?.trim() || extractMiniListeningAudioScript(q.prompt))
+    : q.audioScript?.trim() || undefined;
+  const options = isMiniListening ? q.options.slice(0, 3) : q.options;
+  const correctAnswer =
+    isMiniListening && !(['A', 'B', 'C'] as const).includes(q.correctAnswer as 'A' | 'B' | 'C')
+      ? 'A'
+      : q.correctAnswer;
+
+  return {
+    id: `${paperId}__${q.id}`,
+    number: idx + 1,
+    partLabel: buildPartLabelForBankQuestion(q),
+    type: 'mcq',
+    prompt: isMiniListening ? MINI_LISTENING_PART2_HIDDEN_PROMPT : q.prompt,
+    ...(audioScript ? { audioScript } : {}),
+    options,
+    correctAnswer,
+    hasAnswerKey: true,
+    skillTags: [q.grammar, q.topic],
+    topicTag: VOCAB_TOPIC_MAP[q.topic].shortLabel,
+    grammarTag: GRAMMAR_PATTERN_MAP[q.grammar].shortLabel,
+    vocabTags: q.vocabItems.map((v) => v.word),
+    trapNoteVi: q.trapNoteVi,
+    socraticHintVi: q.socraticHintVi,
+    explanationVi: q.explanationVi,
+    theoryTitle: q.theoryTitle,
+    theoryFormula: q.theoryFormula,
+    partTipVi: q.trapNoteVi,
+  };
 }
 
 export function extractBankQuestionId(questionId: string): string | null {
@@ -1782,26 +1824,9 @@ export function assembleMistakeDrillPaper(
     };
   });
 
-  const questions: ExamQuestion[] = chosen.map((q, idx) => ({
-    id: `${nowId}__${q.id}`,
-    number: idx + 1,
-    partLabel: buildPartLabelForBankQuestion(q),
-    type: 'mcq',
-    prompt: q.prompt,
-    options: q.options,
-    correctAnswer: q.correctAnswer,
-    hasAnswerKey: true,
-    skillTags: [q.grammar, q.topic],
-    topicTag: VOCAB_TOPIC_MAP[q.topic].shortLabel,
-    grammarTag: GRAMMAR_PATTERN_MAP[q.grammar].shortLabel,
-    vocabTags: q.vocabItems.map((v) => v.word),
-    trapNoteVi: q.trapNoteVi,
-    socraticHintVi: q.socraticHintVi,
-    explanationVi: q.explanationVi,
-    theoryTitle: q.theoryTitle,
-    theoryFormula: q.theoryFormula,
-    partTipVi: q.trapNoteVi,
-  }));
+  const questions: ExamQuestion[] = chosen.map((q, idx) =>
+    buildExamQuestionFromBank(q, nowId, idx)
+  );
 
   const directLabel =
     directBankIds.length > 0
@@ -1861,26 +1886,9 @@ export function assembleCustomExamPaper(config: CustomExamBuilderConfig): ExamPa
       ? `Trộn ngẫu nhiên như đề thi thật (${preview.totalSelected} câu · ${preview.vocabCount} từ vựng lõi)`
       : `Chủ đề: ${topicLabels.join(', ')} · Cấu trúc: ${grammarLabels.join(', ')}`;
 
-  const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) => ({
-    id: `${nowId}__${q.id}`,
-    number: idx + 1,
-    partLabel: buildPartLabelForBankQuestion(q),
-    type: 'mcq',
-    prompt: q.prompt,
-    options: q.options,
-    correctAnswer: q.correctAnswer,
-    hasAnswerKey: true,
-    skillTags: [q.grammar, q.topic],
-    topicTag: VOCAB_TOPIC_MAP[q.topic].shortLabel,
-    grammarTag: GRAMMAR_PATTERN_MAP[q.grammar].shortLabel,
-    vocabTags: q.vocabItems.map((v) => v.word),
-    trapNoteVi: q.trapNoteVi,
-    socraticHintVi: q.socraticHintVi,
-    explanationVi: q.explanationVi,
-    theoryTitle: q.theoryTitle,
-    theoryFormula: q.theoryFormula,
-    partTipVi: q.trapNoteVi,
-  }));
+  const questions: ExamQuestion[] = preview.selectedQuestions.map((q, idx) =>
+    buildExamQuestionFromBank(q, nowId, idx)
+  );
 
   const durationMin = Math.max(8, Math.round(preview.totalSelected * 0.8));
 

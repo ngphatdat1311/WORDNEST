@@ -1,33 +1,100 @@
 import type { SrsRating, StreakData, WordItem } from '../types/wordnest';
 
-export function localDateKey(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+const DEFAULT_SRS_TIMEZONE = 'Asia/Ho_Chi_Minh';
+const MAX_SRS_INTERVAL_DAYS = 36500;
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function formatUtcDateKey(dt: Date): string {
+  if (!(dt instanceof Date) || !Number.isFinite(dt.getTime())) {
+    const fallback = new Date(Date.now() + VN_OFFSET_MS);
+    const fy = fallback.getUTCFullYear();
+    const fm = String(fallback.getUTCMonth() + 1).padStart(2, '0');
+    const fd = String(fallback.getUTCDate()).padStart(2, '0');
+    return `${fy}-${fm}-${fd}`;
+  }
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${String(y).padStart(4, '0')}-${m}-${d}`;
+}
+
+function parseDateKeyParts(rawKey: unknown): { y: number; m: number; d: number } | null {
+  if (typeof rawKey !== 'string') return null;
+  const trimmed = rawKey.trim().slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (
+    !Number.isFinite(dt.getTime()) ||
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return { y, m, d };
+}
+
+function sanitizeDateKey(rawKey: unknown): string | null {
+  const parts = parseDateKeyParts(rawKey);
+  if (!parts) return null;
+  return `${String(parts.y).padStart(4, '0')}-${String(parts.m).padStart(2, '0')}-${String(parts.d).padStart(2, '0')}`;
+}
+
+function dateKeyToUtcMs(rawKey: unknown): number | null {
+  const parts = parseDateKeyParts(rawKey);
+  if (!parts) return null;
+  return Date.UTC(parts.y, parts.m - 1, parts.d);
+}
+
+export function localDateKey(date = new Date(), timeZone = DEFAULT_SRS_TIMEZONE): string {
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(safeDate);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) {
+      const normalized = `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      if (sanitizeDateKey(normalized)) return normalized;
+    }
+  } catch {
+    // Fall back to deterministic UTC+7 offset if Intl/timezone data is unavailable
+  }
+  return formatUtcDateKey(new Date(safeDate.getTime() + VN_OFFSET_MS));
 }
 
 export function addDaysToDateKey(dateKey: string, days: number): string {
-  const safeDays = Number.isFinite(days) ? Math.round(days) : 0;
-  const parts = String(dateKey || '').slice(0, 10).split('-').map(Number);
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
-    const fallback = new Date();
-    fallback.setDate(fallback.getDate() + safeDays);
-    return localDateKey(fallback);
+  const safeDays =
+    typeof days === 'number' && Number.isFinite(days)
+      ? Math.max(-MAX_SRS_INTERVAL_DAYS, Math.min(MAX_SRS_INTERVAL_DAYS, Math.round(days)))
+      : 0;
+  const parsed = parseDateKeyParts(dateKey) || parseDateKeyParts(localDateKey());
+  if (!parsed) {
+    return localDateKey();
   }
-  const [y, m, d] = parts;
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + safeDays);
-  return localDateKey(dt);
+  const dt = new Date(Date.UTC(parsed.y, parsed.m - 1, parsed.d));
+  dt.setUTCDate(dt.getUTCDate() + safeDays);
+  return formatUtcDateKey(dt);
 }
 
 export function daysUntilDue(srsDue?: string): number | null {
   if (!srsDue) return null;
-  const dueKey = String(srsDue).slice(0, 10);
-  const today = localDateKey();
-  const ms = Date.parse(`${dueKey}T00:00:00`) - Date.parse(`${today}T00:00:00`);
-  if (!Number.isFinite(ms)) return null;
-  return Math.round(ms / 86400000);
+  const dueMs = dateKeyToUtcMs(srsDue);
+  const todayMs = dateKeyToUtcMs(localDateKey());
+  if (dueMs === null || todayMs === null) return null;
+  return Math.round((dueMs - todayMs) / 86400000);
 }
 
 export function isSrsDue(w: WordItem): boolean {
@@ -53,9 +120,9 @@ const FSRS_W = [
 const FSRS_DECAY = -0.5;
 const FSRS_FACTOR = 19 / 81;
 const FSRS_TARGET_RETENTION = 0.9;
-const MAX_SRS_INTERVAL_DAYS = 36500;
 
 function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
   return Math.max(min, Math.min(max, value));
 }
 
@@ -67,11 +134,10 @@ function ratingToGrade(rating: SrsRating): 1 | 2 | 3 | 4 {
 }
 
 function daysBetweenDateKeys(fromKey: string, toKey: string): number {
-  const from = String(fromKey || '').slice(0, 10);
-  const to = String(toKey || '').slice(0, 10);
-  const ms = Date.parse(`${to}T00:00:00`) - Date.parse(`${from}T00:00:00`);
-  if (!Number.isFinite(ms)) return 0;
-  return Math.max(0, Math.round(ms / 86400000));
+  const fromMs = dateKeyToUtcMs(fromKey);
+  const toMs = dateKeyToUtcMs(toKey);
+  if (fromMs === null || toMs === null) return 0;
+  return Math.max(0, Math.round((toMs - fromMs) / 86400000));
 }
 
 /**
@@ -79,10 +145,13 @@ function daysBetweenDateKeys(fromKey: string, toKey: string): number {
  * given memory stability `stability` (in days). At elapsedDays === stability, R === 0.90.
  */
 export function computeRetrievability(elapsedDays: number, stability: number): number {
-  if (stability <= 0) return 0;
+  if (typeof stability !== 'number' || Number.isNaN(stability) || stability <= 0) return 0;
+  if (typeof elapsedDays !== 'number' || Number.isNaN(elapsedDays)) return 0;
   if (elapsedDays <= 0) return 1;
+  if (!Number.isFinite(elapsedDays)) return 0;
+  if (!Number.isFinite(stability)) return 1;
   const r = Math.pow(1 + (FSRS_FACTOR * elapsedDays) / stability, FSRS_DECAY);
-  return clamp(r, 0, 1);
+  return Number.isFinite(r) ? clamp(r, 0, 1) : 0;
 }
 
 /**
@@ -102,19 +171,60 @@ export function resolveFsrsState(word: WordItem): {
   ) {
     return {
       isNew: false,
-      stability: word.srsStability,
+      stability: clamp(word.srsStability, 0.1, MAX_SRS_INTERVAL_DAYS),
       difficulty: clamp(word.srsDifficulty, 1, 10),
     };
   }
 
-  const prevReps = Number.isFinite(word.srsReps) ? (word.srsReps as number) : 0;
-  const prevInterval = Number.isFinite(word.srsInterval) ? (word.srsInterval as number) : 0;
+  const prevReps =
+    typeof word.srsReps === 'number' && Number.isFinite(word.srsReps) ? Math.max(0, word.srsReps) : 0;
+  const prevInterval =
+    typeof word.srsInterval === 'number' && Number.isFinite(word.srsInterval)
+      ? Math.max(0, word.srsInterval)
+      : 0;
+  const prevLapses =
+    typeof word.srsLapses === 'number' && Number.isFinite(word.srsLapses)
+      ? Math.max(0, word.srsLapses)
+      : 0;
+  const hasValidEase = typeof word.srsEase === 'number' && Number.isFinite(word.srsEase);
+  const prevEase = hasValidEase ? clamp(word.srsEase as number, 1.3, 3.0) : 2.5;
+
   if (prevReps > 0 && prevInterval > 0) {
-    const prevEase = Number.isFinite(word.srsEase) ? (word.srsEase as number) : 2.5;
     return {
       isNew: false,
-      stability: Math.max(0.5, prevInterval),
+      stability: clamp(Math.max(0.5, prevInterval), 0.5, MAX_SRS_INTERVAL_DAYS),
       difficulty: clamp(5.5 - (prevEase - 2.5) * 3.2, 1, 10),
+    };
+  }
+
+  // Legacy SM-2 migration when reps === 0 (e.g. lapsed SM-2 card or partial legacy record):
+  // Preserve prior learning history instead of resetting the card to brand-new state.
+  const seenCount = typeof word.seen === 'number' && Number.isFinite(word.seen) ? Math.max(0, word.seen) : 0;
+  const knownCount = typeof word.known === 'number' && Number.isFinite(word.known) ? Math.max(0, word.known) : 0;
+  const masteryCount = typeof word.mastery === 'number' && Number.isFinite(word.mastery) ? Math.max(0, word.mastery) : 0;
+  const hasStudyActivity = seenCount > 0 || knownCount > 0 || masteryCount > 0;
+  const hasLastReview = Boolean(sanitizeDateKey(word.srsLastReview));
+  const hasCustomEase = hasValidEase && Math.abs(prevEase - 2.5) > 0.001;
+
+  if (
+    prevInterval > 0 ||
+    prevLapses > 0 ||
+    hasLastReview ||
+    (hasCustomEase && hasStudyActivity)
+  ) {
+    const baseStability =
+      prevInterval > 0
+        ? prevLapses > 0
+          ? Math.max(0.4, prevInterval / (1 + prevLapses * 0.25))
+          : Math.max(0.5, prevInterval)
+        : prevLapses > 0
+          ? Math.max(0.4, FSRS_W[0] * 1.2)
+          : clamp(0.5 + Math.min(knownCount, 5) * 0.6, 0.5, 4);
+    const lapseDifficultyBump = Math.min(3.5, prevLapses * 0.65);
+    return {
+      isNew: false,
+      stability: clamp(baseStability, 0.4, MAX_SRS_INTERVAL_DAYS),
+      difficulty: clamp(5.5 - (prevEase - 2.5) * 3.2 + lapseDifficultyBump, 1, 10),
     };
   }
 
@@ -128,21 +238,24 @@ export function getWordRetrievability(word: WordItem, todayKey = localDateKey())
   const { isNew, stability } = resolveFsrsState(word);
   if (isNew || stability <= 0) return null;
 
-  const cleanToday = String(todayKey || '').slice(0, 10);
+  const cleanToday = sanitizeDateKey(todayKey) || localDateKey();
   const safeInterval =
     typeof word.srsInterval === 'number' && Number.isFinite(word.srsInterval) && word.srsInterval > 0
       ? word.srsInterval
       : undefined;
 
   let elapsed = 0;
-  if (word.srsLastReview) {
+  if (word.srsLastReview && sanitizeDateKey(word.srsLastReview)) {
     elapsed = daysBetweenDateKeys(word.srsLastReview, cleanToday);
   } else if (word.srsDue && safeInterval) {
-    const dueKey = String(word.srsDue).slice(0, 10);
-    const dueDiff = daysBetweenDateKeys(cleanToday, dueKey);
-    const msDiff = Date.parse(`${dueKey}T00:00:00`) - Date.parse(`${cleanToday}T00:00:00`);
-    const signedDiff = Number.isFinite(msDiff) ? Math.round(msDiff / 86400000) : dueDiff;
-    elapsed = Math.max(0, safeInterval - signedDiff);
+    const dueMs = dateKeyToUtcMs(word.srsDue);
+    const todayMs = dateKeyToUtcMs(cleanToday);
+    if (dueMs !== null && todayMs !== null) {
+      const signedDiff = Math.round((dueMs - todayMs) / 86400000);
+      elapsed = Math.max(0, safeInterval - signedDiff);
+    } else {
+      elapsed = safeInterval;
+    }
   } else if (safeInterval) {
     elapsed = safeInterval;
   }
@@ -186,15 +299,17 @@ export function computeSrsNext(
   srsLastReview: string;
   masteryDelta: number;
 } {
-  const cleanToday = String(todayKey || '').slice(0, 10) || localDateKey();
+  const cleanToday = sanitizeDateKey(todayKey) || localDateKey();
   const grade = ratingToGrade(rating);
   const prevEase =
-    typeof word.srsEase === 'number' && Number.isFinite(word.srsEase) ? word.srsEase : 2.5;
+    typeof word.srsEase === 'number' && Number.isFinite(word.srsEase)
+      ? clamp(word.srsEase, 1.3, 3.0)
+      : 2.5;
   const prevReps =
     typeof word.srsReps === 'number' && Number.isFinite(word.srsReps) ? Math.max(0, word.srsReps) : 0;
   const safeInterval =
     typeof word.srsInterval === 'number' && Number.isFinite(word.srsInterval) && word.srsInterval > 0
-      ? word.srsInterval
+      ? Math.min(word.srsInterval, MAX_SRS_INTERVAL_DAYS)
       : undefined;
   const state = resolveFsrsState(word);
 
@@ -233,13 +348,13 @@ export function computeSrsNext(
     const prevD = state.difficulty;
 
     let elapsed = Math.max(1, Math.round(safeInterval ?? prevS));
-    if (word.srsLastReview) {
+    if (word.srsLastReview && sanitizeDateKey(word.srsLastReview)) {
       elapsed = daysBetweenDateKeys(word.srsLastReview, cleanToday);
     } else if (word.srsDue && safeInterval) {
-      const dueKey = String(word.srsDue).slice(0, 10);
-      const msDiff = Date.parse(`${dueKey}T00:00:00`) - Date.parse(`${cleanToday}T00:00:00`);
-      if (Number.isFinite(msDiff)) {
-        elapsed = Math.max(0, Math.round(safeInterval - msDiff / 86400000));
+      const dueMs = dateKeyToUtcMs(word.srsDue);
+      const todayMs = dateKeyToUtcMs(cleanToday);
+      if (dueMs !== null && todayMs !== null) {
+        elapsed = Math.max(0, Math.round(safeInterval - (dueMs - todayMs) / 86400000));
       }
     }
 
@@ -428,6 +543,21 @@ export function isLeechWord(word: WordItem): boolean {
   return (word.seen || 0) >= 6 && (word.mastery || 0) === 0;
 }
 
+function findLatestValidHistoryDate(
+  history: Record<string, number> | undefined,
+  maxDateKey: string
+): string | null {
+  if (!history || typeof history !== 'object') return null;
+  let latest: string | null = null;
+  for (const [rawKey, value] of Object.entries(history)) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+    const clean = sanitizeDateKey(rawKey);
+    if (!clean || clean > maxDateKey) continue;
+    if (!latest || clean > latest) latest = clean;
+  }
+  return latest;
+}
+
 /**
  * Returns the user's effective active streak count as of `todayKey`.
  * A streak remains alive if lastDate is today, yesterday, in the future (timezone west),
@@ -441,10 +571,15 @@ export function getEffectiveStreakCount(
     typeof streak?.count === 'number' && Number.isFinite(streak.count)
       ? Math.max(0, Math.round(streak.count))
       : 0;
-  if (count === 0 || !streak?.lastDate) return 0;
+  if (count === 0) return 0;
 
-  const cleanToday = String(todayKey || '').slice(0, 10) || localDateKey();
-  const lastKey = String(streak.lastDate).slice(0, 10);
+  const cleanToday = sanitizeDateKey(todayKey) || localDateKey();
+  const tomorrowKey = addDaysToDateKey(cleanToday, 1);
+  const directLastKey = sanitizeDateKey(streak?.lastDate);
+  const lastKey =
+    directLastKey || findLatestValidHistoryDate(streak?.history, tomorrowKey);
+  if (!lastKey) return 0;
+
   if (lastKey >= cleanToday) return count;
 
   const yesterdayKey = addDaysToDateKey(cleanToday, -1);
@@ -469,29 +604,34 @@ export function computeUpdatedStreak(
   prev: StreakData,
   todayKey = localDateKey()
 ): { next: StreakData; usedFreeze: boolean; earnedFreeze: boolean } {
-  const cleanToday = String(todayKey || '').slice(0, 10) || localDateKey();
+  const cleanToday = sanitizeDateKey(todayKey) || localDateKey();
+  const prevHistory = prev?.history && typeof prev.history === 'object' ? prev.history : {};
   const history = {
-    ...(prev.history || {}),
-    [cleanToday]: ((prev.history || {})[cleanToday] || 0) + 1,
+    ...prevHistory,
+    [cleanToday]: (Number.isFinite(prevHistory[cleanToday]) ? prevHistory[cleanToday] : 0) + 1,
   };
   let freezes =
-    typeof prev.freezes === 'number' && Number.isFinite(prev.freezes)
+    typeof prev?.freezes === 'number' && Number.isFinite(prev.freezes)
       ? Math.max(0, Math.min(3, Math.round(prev.freezes)))
       : 1;
-  const frozenDates = Array.isArray(prev.frozenDates) ? [...prev.frozenDates] : [];
+  const frozenDates = Array.isArray(prev?.frozenDates)
+    ? prev.frozenDates.filter((d) => Boolean(sanitizeDateKey(d)))
+    : [];
   let count =
-    typeof prev.count === 'number' && Number.isFinite(prev.count)
+    typeof prev?.count === 'number' && Number.isFinite(prev.count)
       ? Math.max(0, Math.round(prev.count))
       : 0;
   let usedFreeze = false;
   let earnedFreeze = false;
-  const rawLastKey = prev.lastDate ? String(prev.lastDate).slice(0, 10) : null;
-  const lastKey = rawLastKey && /^\d{4}-\d{2}-\d{2}$/.test(rawLastKey) ? rawLastKey : null;
+
+  const tomorrowKey = addDaysToDateKey(cleanToday, 1);
+  const directLastKey = sanitizeDateKey(prev?.lastDate);
+  const lastKey =
+    directLastKey || findLatestValidHistoryDate(prevHistory, tomorrowKey);
 
   if (lastKey === cleanToday || (lastKey && lastKey > cleanToday)) {
     // Same day OR small timezone skew (<= 1 day ahead): preserve streak cleanly.
     // Clamp far-future corrupt dates (> 1 day ahead) back to cleanToday so streak never freezes permanently.
-    const tomorrowKey = addDaysToDateKey(cleanToday, 1);
     const safeLastDate = lastKey > tomorrowKey ? cleanToday : lastKey > cleanToday ? lastKey : cleanToday;
     return {
       next: {

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   GraduationCap,
   Headphones,
   Loader2,
+  Lock,
   Pause,
   Play,
   RotateCcw,
@@ -23,7 +25,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
-import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
+import { resolveMediaUrl } from '@/lib/media-url';
+import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
+import {
+  claimAudioChannel,
+  isAbortPlaybackError,
+  isAutoplayBlockedError,
+  releaseAudioChannel,
+} from '@/lib/audio-coordinator';
 import { speakEnglish } from '@/lib/speech';
 import {
   computeUnifiedTimeline,
@@ -41,6 +50,8 @@ export interface InteractiveExamControls {
   userStruckOpts: Record<string, boolean>;
   flagged: Record<string, boolean>;
   annotations: PaperAnnotation[];
+  activePlanTier?: EffectivePlanTier;
+  isCustomExam?: boolean;
   isListening?: boolean;
   audioUrl?: string;
   audioTracks?: Array<{ id: string; title: string; url: string }>;
@@ -74,19 +85,132 @@ export interface InteractiveExamControls {
   onAskTeacherQuestion: (idx: number, q: ExamQuestion) => void;
 }
 
-/**
- * Compact interactive answer controls rendered DIRECTLY inside each question on the Word/LaTeX paper.
- * Tagged with data-wn-ui="true" so DOM text-highlight TreeWalkers skip these buttons cleanly.
- */
-export function InlineQuestionAnswerControls({
-  question,
-  qIndex,
-  controls,
-}: {
+interface InlineQuestionAnswerControlsProps {
   question: ExamQuestion;
   qIndex: number;
   controls: InteractiveExamControls;
-}) {
+}
+
+function areQuestionOptionsEqual(
+  a?: ExamQuestion['options'],
+  b?: ExamQuestion['options']
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].id !== b[i].id || a[i].label !== b[i].label || a[i].text !== b[i].text) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areQuestionAnnotationsEqual(
+  prevAnns: PaperAnnotation[],
+  nextAnns: PaperAnnotation[],
+  questionId: string
+): boolean {
+  if (prevAnns === nextAnns) return true;
+  const prefix = `q_${questionId}_opt_`;
+  const prevMatch = prevAnns.filter(
+    (a) => (a.kind === 'circle' || a.kind === 'strikethrough') && a.anchorId.startsWith(prefix)
+  );
+  const nextMatch = nextAnns.filter(
+    (a) => (a.kind === 'circle' || a.kind === 'strikethrough') && a.anchorId.startsWith(prefix)
+  );
+  if (prevMatch.length !== nextMatch.length) return false;
+  for (let i = 0; i < prevMatch.length; i++) {
+    if (prevMatch[i].kind !== nextMatch[i].kind || prevMatch[i].anchorId !== nextMatch[i].anchorId) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areInlineQuestionControlsEqual(
+  prev: InlineQuestionAnswerControlsProps,
+  next: InlineQuestionAnswerControlsProps
+): boolean {
+  if (prev.qIndex !== next.qIndex) return false;
+
+  const pq = prev.question;
+  const nq = next.question;
+  if (
+    pq.id !== nq.id ||
+    pq.number !== nq.number ||
+    pq.type !== nq.type ||
+    pq.correctAnswer !== nq.correctAnswer ||
+    pq.hasAnswerKey !== nq.hasAnswerKey ||
+    pq.audioScript !== nq.audioScript ||
+    pq.explanationVi !== nq.explanationVi ||
+    pq.theoryTitle !== nq.theoryTitle ||
+    pq.theoryFormula !== nq.theoryFormula ||
+    pq.trapNoteVi !== nq.trapNoteVi ||
+    pq.topicTag !== nq.topicTag ||
+    pq.grammarTag !== nq.grammarTag ||
+    !areQuestionOptionsEqual(pq.options, nq.options)
+  ) {
+    return false;
+  }
+
+  const pc = prev.controls;
+  const nc = next.controls;
+  if (pc === nc) return true;
+
+  if (
+    pc.mode !== nc.mode ||
+    pc.activePlanTier !== nc.activePlanTier ||
+    pc.isCustomExam !== nc.isCustomExam ||
+    pc.isListening !== nc.isListening ||
+    pc.audioUrl !== nc.audioUrl ||
+    pc.audioTracks !== nc.audioTracks ||
+    (pc.activeQIndex === prev.qIndex) !== (nc.activeQIndex === next.qIndex) ||
+    (pc.answers[pq.id] || '') !== (nc.answers[nq.id] || '') ||
+    Boolean(pc.flagged[pq.id]) !== Boolean(nc.flagged[nq.id]) ||
+    (pc.playingQuestionNumber === pq.number) !== (nc.playingQuestionNumber === nq.number) ||
+    pc.questionAudioMap?.[pq.number] !== nc.questionAudioMap?.[nq.number]
+  ) {
+    return false;
+  }
+
+  // Check struck options ONLY for this question
+  if (pc.userStruckOpts !== nc.userStruckOpts) {
+    const optIds = (nq.options || [{ id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'D' }]).map(
+      (o) => o.id
+    );
+    for (const optId of optIds) {
+      const k = `${nq.id}_${optId}`;
+      if (Boolean(pc.userStruckOpts[k]) !== Boolean(nc.userStruckOpts[k])) {
+        return false;
+      }
+    }
+  }
+
+  if (!areQuestionAnnotationsEqual(pc.annotations, nc.annotations, nq.id)) {
+    return false;
+  }
+
+  return (
+    pc.onSelectQuestion === nc.onSelectQuestion &&
+    pc.onSelectAnswer === nc.onSelectAnswer &&
+    pc.onGapDraftChange === nc.onGapDraftChange &&
+    pc.onToggleStrike === nc.onToggleStrike &&
+    pc.onToggleFlag === nc.onToggleFlag &&
+    pc.onAskTeacherQuestion === nc.onAskTeacherQuestion &&
+    pc.onPlayQuestionAudio === nc.onPlayQuestionAudio
+  );
+}
+
+/**
+ * Compact interactive answer controls rendered DIRECTLY inside each question on the Word/LaTeX paper.
+ * Tagged with data-wn-ui="true" so DOM text-highlight TreeWalkers skip these buttons cleanly.
+ * Wrapped in React.memo with per-question comparison (T9-04) so answering 1 question does not re-render 100-200 siblings.
+ */
+export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAnswerControls({
+  question,
+  qIndex,
+  controls,
+}: InlineQuestionAnswerControlsProps) {
   const {
     answers,
     mode,
@@ -110,11 +234,19 @@ export function InlineQuestionAnswerControls({
   const isCorrect =
     mode === 'review' && hasKey ? isQuestionAnswerCorrect(question, userVal) : null;
   const isFlagged = Boolean(flagged[question.id]);
+  const explGate = canViewStaticExplanation(controls.activePlanTier || 'free', qIndex + 1, {
+    isCustomExam: controls.isCustomExam,
+  });
   const hasStaticExplanation = Boolean(
     question.explanationVi?.trim() || question.theoryFormula?.trim() || question.trapNoteVi?.trim()
   );
+  const canToggleQuickExplain = hasStaticExplanation || !explGate.allowed;
   const explanationVisible =
-    hasStaticExplanation && (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
+    explGate.allowed &&
+    hasStaticExplanation &&
+    (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
+  const lockedExplanationVisible =
+    !explGate.allowed && (mode === 'review' || (mode === 'tutor' && showQuickExplanation));
 
   return (
     <div
@@ -145,16 +277,18 @@ export function InlineQuestionAnswerControls({
         {question.audioScript && (
           <button
             type="button"
+            data-testid={`btn-mini-listening-play-${question.number}`}
             onClick={(e) => {
               e.stopPropagation();
               speakEnglish(question.audioScript!, 0.95);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
             style={{ backgroundColor: '#2563EB' }}
-            title={`Nghe Audio Câu ${question.number}`}
+            aria-label={`Nghe câu hỏi ${question.number}`}
+            title={`Nghe câu hỏi ${question.number}`}
           >
             <Volume2 className="w-3.5 h-3.5" />
-            Nghe câu {question.number}
+            Nghe câu hỏi
           </button>
         )}
 
@@ -199,7 +333,7 @@ export function InlineQuestionAnswerControls({
                   e.stopPropagation();
                   onSelectAnswer(qIndex, question, optId);
                 }}
-                className="px-2.5 h-7 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-[0.97]"
+                className="px-3 min-h-[40px] sm:min-h-0 sm:h-8 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-[0.97]"
                 style={{
                   borderColor:
                     isRightOpt || aiCircled
@@ -272,8 +406,8 @@ export function InlineQuestionAnswerControls({
                     title="Bấm chọn đáp án · Chuột phải hoặc Shift+Click để gạch loại"
                     className={`${
                       hasFullText
-                        ? 'px-3 py-2 text-left flex items-center gap-2 text-[13px]'
-                        : 'min-w-[40px] h-8 px-3 text-[13px] justify-center inline-flex items-center'
+                        ? 'px-3 py-2 min-h-[44px] sm:min-h-[40px] text-left flex items-center gap-2 text-[13px]'
+                        : 'min-w-[44px] min-h-[40px] sm:min-w-[40px] sm:min-h-[36px] px-3 text-[13px] justify-center inline-flex items-center'
                     } rounded-lg font-medium border transition-all cursor-pointer active:scale-[0.98] ${
                       isStruck ? 'line-through opacity-40' : ''
                     }`}
@@ -341,7 +475,7 @@ export function InlineQuestionAnswerControls({
                   e.stopPropagation();
                   controls.onPlayQuestionAudio?.(question.number);
                 }}
-                className="w-7 h-7 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
                 style={{
                   borderColor: isThisPlaying ? 'var(--accent)' : '#E2E8F0',
                   backgroundColor: isThisPlaying ? 'var(--accent)' : '#FFFFFF',
@@ -377,7 +511,7 @@ export function InlineQuestionAnswerControls({
               e.stopPropagation();
               onToggleFlag(question);
             }}
-            className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-semibold hover:opacity-80 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-[32px] px-2 py-1 rounded-lg text-[10px] font-semibold hover:opacity-80 cursor-pointer"
             style={{
               color: isFlagged ? '#D97706' : '#6B7280',
               backgroundColor: isFlagged ? 'rgba(245,158,11,0.14)' : 'transparent',
@@ -387,7 +521,7 @@ export function InlineQuestionAnswerControls({
             <Flag className="w-3 h-3" />
           </button>
         )}
-        {mode === 'tutor' && hasStaticExplanation && (
+        {mode === 'tutor' && canToggleQuickExplain && (
           <button
             type="button"
             data-testid={`btn-quick-explain-${question.number}`}
@@ -395,15 +529,19 @@ export function InlineQuestionAnswerControls({
               e.stopPropagation();
               setShowQuickExplanation((v) => !v);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{
               borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
               backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
-              color: 'var(--accent)',
+              color: explGate.allowed ? 'var(--accent)' : '#6B7280',
             }}
-            title="Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)"
+            title={
+              explGate.allowed
+                ? 'Xem lời giải nhanh tiếng Việt & bẫy đề (không tốn lượt AI)'
+                : `Lời giải từ câu ${explGate.freePreviewLimit + 1} yêu cầu gói Tự Học trở lên`
+            }
           >
-            <BookOpen className="w-3 h-3" />
+            {explGate.allowed ? <BookOpen className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
             {showQuickExplanation ? 'Ẩn giải thích' : 'Giải thích'}
           </button>
         )}
@@ -414,7 +552,7 @@ export function InlineQuestionAnswerControls({
               e.stopPropagation();
               onAskTeacherQuestion(qIndex, question);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
             style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
             title={`Hỏi Cô My giải thích & gạch đề Câu ${question.number}`}
           >
@@ -423,6 +561,46 @@ export function InlineQuestionAnswerControls({
           </button>
         )}
       </div>
+
+      {/* Locked upgrade prompt for Free tier questions > 15 (NEVER renders real explanation text into DOM) */}
+      {lockedExplanationVisible && (
+        <div
+          data-testid={`static-explanation-locked-${question.number}`}
+          className="w-full mt-1.5 pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{ borderColor: '#E5E7EB', color: '#374151' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-neutral-700">
+            <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>
+              Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1} mở từ gói Tự Học (149k/năm).
+            </span>
+          </div>
+          <Link
+            href="/bang-gia"
+            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Xem gói nâng cấp →
+          </Link>
+        </div>
+      )}
+
+      {/* Revealed Mini-Listening spoken script once submitted (review) or explanation is opened */}
+      {question.audioScript && (mode === 'review' || explanationVisible) && (
+        <div
+          data-testid={`mini-listening-script-${question.number}`}
+          className="w-full mt-1.5 px-2.5 py-1.5 rounded-lg border text-[12px] leading-relaxed select-text"
+          style={{
+            borderColor: '#BFDBFE',
+            backgroundColor: '#EFF6FF',
+            color: '#1E3A8A',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <strong className="font-bold">Lời thoại câu hỏi:</strong> &ldquo;{question.audioScript}&rdquo;
+        </div>
+      )}
 
       {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (0đ token!) */}
       {explanationVisible && (
@@ -489,7 +667,7 @@ export function InlineQuestionAnswerControls({
       )}
     </div>
   );
-}
+}, areInlineQuestionControlsEqual);
 
 /**
  * Continuous Listening Audio Bar — streams full authentic MP3 tracks back-to-back without interrupting,
@@ -506,7 +684,7 @@ export function ListeningAudioBar({
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoPlayNextRef = useRef(false);
-  const pendingSeekLocalSecRef = useRef<number | null>(null);
+  const pendingSeekSecRef = useRef<number | null>(null);
   const [rate, setRate] = useState(1.0);
   const [muted, setMuted] = useState(false);
   const [testIdx, setTestIdx] = useState(0);
@@ -515,13 +693,19 @@ export function ListeningAudioBar({
   const [isBuffering, setIsBuffering] = useState(false);
   const [localCurrentSec, setLocalCurrentSec] = useState(0);
   const [knownDurations, setKnownDurations] = useState<Record<number, number>>({});
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [playbackNotice, setPlaybackNotice] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const unifiedTests = useMemo(() => {
     const rawTracks =
       controls.audioTracks && controls.audioTracks.length > 0
-        ? controls.audioTracks
+        ? controls.audioTracks.map((t) => ({
+            ...t,
+            url: resolveMediaUrl(t.url) || t.url,
+          }))
         : controls.audioUrl
-          ? [{ id: 'main', title: 'Full Audio', url: controls.audioUrl }]
+          ? [{ id: 'main', title: 'Full Audio', url: resolveMediaUrl(controls.audioUrl) || controls.audioUrl }]
           : [];
     return groupTracksIntoUnifiedTests(rawTracks, 'Full Audio');
   }, [controls.audioTracks, controls.audioUrl]);
@@ -533,6 +717,15 @@ export function ListeningAudioBar({
   const activeSegment = segments[safeSegIdx];
   const nextSegment = safeSegIdx + 1 < segments.length ? segments[safeSegIdx + 1] : null;
   const isMergedStream = segments.length > 1;
+  const effectiveSegmentSrc = activeSegment
+    ? retryNonce > 0
+      ? (() => {
+          const [baseUrl, hashPart] = activeSegment.url.split('#');
+          const sep = baseUrl.includes('?') ? '&' : '?';
+          return `${baseUrl}${sep}retry=${retryNonce}${hashPart !== undefined ? `#${hashPart}` : ''}`;
+        })()
+      : activeSegment.url
+    : '';
 
   const timeline = useMemo(
     () =>
@@ -547,26 +740,107 @@ export function ListeningAudioBar({
   const globalCurrentSec = (timeline.offsets[safeSegIdx] || 0) + localCurrentSec;
   const globalDurationSec = Math.max(timeline.totalSec, globalCurrentSec, 1);
 
+  const applyPendingSeekIfReady = useCallback((el: HTMLAudioElement) => {
+    if (pendingSeekSecRef.current === null || el.readyState < 1) return;
+    const desired = Math.max(0, pendingSeekSecRef.current);
+    const hasDuration = Number.isFinite(el.duration) && el.duration > 0;
+    const target = hasDuration ? Math.min(Math.max(0, el.duration - 0.1), desired) : desired;
+    pendingSeekSecRef.current = null;
+    try {
+      el.currentTime = target;
+      setLocalCurrentSec(target);
+    } catch {
+      pendingSeekSecRef.current = desired;
+    }
+  }, []);
+
+  const seekElementSafely = useCallback((el: HTMLAudioElement, targetSec: number) => {
+    const safeSec = Math.max(0, targetSec);
+    // On iOS Safari, setting currentTime before loadedmetadata (readyState < 1) fails or resets to 00:00
+    if (el.readyState < 1) {
+      pendingSeekSecRef.current = safeSec;
+      queueMicrotask(() => setLocalCurrentSec(safeSec));
+      if (el.networkState === 0) {
+        try {
+          el.load();
+        } catch {
+          // Ignore load error
+        }
+      }
+      return;
+    }
+    const hasDuration = Number.isFinite(el.duration) && el.duration > 0;
+    const clampedTarget = hasDuration ? Math.min(Math.max(0, el.duration - 0.1), safeSec) : safeSec;
+    pendingSeekSecRef.current = null;
+    try {
+      el.currentTime = clampedTarget;
+    } catch {
+      pendingSeekSecRef.current = safeSec;
+    }
+    queueMicrotask(() => setLocalCurrentSec(clampedTarget));
+  }, []);
+
+  const safePlayAudio = useCallback(
+    (el: HTMLAudioElement) => {
+      el.playbackRate = rate;
+      el.muted = muted;
+      claimAudioChannel('exam_audio', () => {
+        audioRef.current?.pause();
+      });
+      let playPromise: Promise<void> | undefined;
+      try {
+        playPromise = el.play();
+      } catch (err: unknown) {
+        if (!isAbortPlaybackError(err)) {
+          setIsPlaying(false);
+          releaseAudioChannel('exam_audio');
+          if (isAutoplayBlockedError(err)) {
+            setPlaybackNotice(
+              'Trình duyệt trên thiết bị cần bạn bấm trực tiếp nút Phát để mở âm thanh.'
+            );
+          }
+        }
+        return;
+      }
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            setAudioError(null);
+            setPlaybackNotice(null);
+          })
+          .catch((err: unknown) => {
+            if (isAbortPlaybackError(err)) return;
+            setIsPlaying(false);
+            releaseAudioChannel('exam_audio');
+            if (isAutoplayBlockedError(err)) {
+              setPlaybackNotice(
+                'Trình duyệt trên thiết bị cần bạn bấm trực tiếp nút Phát để mở âm thanh.'
+              );
+            }
+          });
+      }
+    },
+    [muted, rate]
+  );
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = rate;
       audioRef.current.muted = muted;
     }
-  }, [rate, muted, activeSegment?.url]);
+  }, [rate, muted, effectiveSegmentSrc]);
 
-  // Seamlessly auto-play next merged segment or apply pending cross-segment seek
+  // Seamlessly auto-play next merged segment or retry reload
   useEffect(() => {
     const el = audioRef.current;
-    if (!el || !activeSegment?.url) return;
+    if (!el || !effectiveSegmentSrc) return;
     el.playbackRate = rate;
     el.muted = muted;
     if (autoPlayNextRef.current) {
       autoPlayNextRef.current = false;
-      el.play().catch(() => {
-        setIsPlaying(false);
-      });
+      safePlayAudio(el);
     }
-  }, [activeSegment?.url, rate, muted]);
+  }, [effectiveSegmentSrc, rate, muted, safePlayAudio]);
 
   // Handle per-question speaker button seek & play requests
   const lastSeekSeqRef = useRef<number>(0);
@@ -582,10 +856,8 @@ export function ListeningAudioBar({
     }
     const clamped = Math.max(0, Math.min(globalDurationSec, req.startSec));
     if (!isMergedStream) {
-      el.currentTime = clamped;
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => setIsPlaying(false));
+      seekElementSafely(el, clamped);
+      safePlayAudio(el);
       return;
     }
     const { segIdx: nextSeg, localSec } = resolveGlobalSeek(
@@ -594,28 +866,36 @@ export function ListeningAudioBar({
       timeline.durations
     );
     if (nextSeg === safeSegIdx) {
-      el.currentTime = localSec;
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => setIsPlaying(false));
+      seekElementSafely(el, localSec);
+      safePlayAudio(el);
     } else {
-      pendingSeekLocalSecRef.current = localSec;
+      pendingSeekSecRef.current = localSec;
       autoPlayNextRef.current = true;
       queueMicrotask(() => {
         setLocalCurrentSec(localSec);
         setSegIdx(nextSeg);
       });
     }
-  }, [controls.audioSeekRequest, globalDurationSec, isMergedStream, muted, rate, safeSegIdx, timeline.durations, timeline.offsets]);
+  }, [
+    controls.audioSeekRequest,
+    globalDurationSec,
+    isMergedStream,
+    safePlayAudio,
+    safeSegIdx,
+    seekElementSafely,
+    timeline.durations,
+    timeline.offsets,
+  ]);
 
   useEffect(() => {
     controls.onAudioPlayStateChange?.(isPlaying);
   }, [isPlaying, controls]);
 
-  // Release decoded audio buffer cleanly on segment change & unmount
+  // Release decoded audio buffer & audio channel cleanly on segment change / retry / unmount
   useEffect(() => {
     const el = audioRef.current;
     return () => {
+      releaseAudioChannel('exam_audio');
       if (el) {
         try {
           el.pause();
@@ -626,14 +906,18 @@ export function ListeningAudioBar({
         }
       }
     };
-  }, [activeSegment?.url]);
+  }, [effectiveSegmentSrc]);
 
   if (!activeTest || !activeSegment) return null;
 
   const handleSwitchTest = (nextIdx: number) => {
     if (audioRef.current) audioRef.current.pause();
+    releaseAudioChannel('exam_audio');
     autoPlayNextRef.current = false;
-    pendingSeekLocalSecRef.current = null;
+    pendingSeekSecRef.current = null;
+    setAudioError(null);
+    setPlaybackNotice(null);
+    setRetryNonce(0);
     setTestIdx(nextIdx);
     setSegIdx(0);
     setIsPlaying(false);
@@ -642,15 +926,30 @@ export function ListeningAudioBar({
     setKnownDurations({});
   };
 
+  const handleRetryAudio = () => {
+    setAudioError(null);
+    setPlaybackNotice(null);
+    setIsBuffering(true);
+    if (localCurrentSec > 0) {
+      pendingSeekSecRef.current = localCurrentSec;
+    }
+    autoPlayNextRef.current = true;
+    setRetryNonce((n) => n + 1);
+  };
+
   const handleTogglePlay = () => {
+    if (audioError) {
+      handleRetryAudio();
+      return;
+    }
     const el = audioRef.current;
     if (!el) return;
     if (el.paused) {
-      el.playbackRate = rate;
-      el.muted = muted;
-      el.play().catch(() => {
-        setIsPlaying(false);
-      });
+      setPlaybackNotice(null);
+      if (pendingSeekSecRef.current !== null && el.readyState >= 1) {
+        applyPendingSeekIfReady(el);
+      }
+      safePlayAudio(el);
     } else {
       el.pause();
     }
@@ -660,8 +959,7 @@ export function ListeningAudioBar({
     const clamped = Math.max(0, Math.min(globalDurationSec, targetGlobalSec));
     if (!isMergedStream) {
       if (audioRef.current) {
-        audioRef.current.currentTime = clamped;
-        setLocalCurrentSec(clamped);
+        seekElementSafely(audioRef.current, clamped);
       }
       return;
     }
@@ -671,10 +969,9 @@ export function ListeningAudioBar({
       timeline.durations
     );
     if (nextSeg === safeSegIdx && audioRef.current) {
-      audioRef.current.currentTime = localSec;
-      setLocalCurrentSec(localSec);
+      seekElementSafely(audioRef.current, localSec);
     } else {
-      pendingSeekLocalSecRef.current = localSec;
+      pendingSeekSecRef.current = localSec;
       autoPlayNextRef.current = isPlaying;
       setLocalCurrentSec(localSec);
       setSegIdx(nextSeg);
@@ -687,7 +984,7 @@ export function ListeningAudioBar({
     <div
       data-listening-bar="true"
       data-unified-audio="true"
-      className="border-b px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0"
+      className="border-b px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1.5 shrink-0"
       style={{
         borderColor: 'var(--border)',
         backgroundColor: 'var(--blue-soft)',
@@ -696,15 +993,21 @@ export function ListeningAudioBar({
       {/* Hidden primary & gapless next-segment preloader audio elements */}
       <audio
         ref={audioRef}
-        key={activeSegment.url}
+        key={`${activeSegment.url}#${retryNonce}`}
         playsInline
         preload="metadata"
-        src={activeSegment.url}
+        src={effectiveSegmentSrc}
         onLoadStart={() => setIsBuffering(true)}
-        onCanPlay={() => setIsBuffering(false)}
+        onCanPlay={(e) => {
+          setIsBuffering(false);
+          setAudioError(null);
+          applyPendingSeekIfReady(e.currentTarget);
+        }}
         onWaiting={() => setIsBuffering(true)}
         onPlaying={() => {
           setIsBuffering(false);
+          setAudioError(null);
+          setPlaybackNotice(null);
           setIsPlaying(true);
           claimAudioChannel('exam_audio', () => {
             audioRef.current?.pause();
@@ -712,6 +1015,12 @@ export function ListeningAudioBar({
         }}
         onPause={() => {
           setIsPlaying(false);
+          releaseAudioChannel('exam_audio');
+        }}
+        onError={() => {
+          setIsBuffering(false);
+          setIsPlaying(false);
+          setAudioError('Không tải được file nghe. Kiểm tra kết nối mạng rồi bấm Thử lại nhé.');
           releaseAudioChannel('exam_audio');
         }}
         onLoadedMetadata={(e) => {
@@ -723,15 +1032,7 @@ export function ListeningAudioBar({
               prev[safeSegIdx] === el.duration ? prev : { ...prev, [safeSegIdx]: el.duration }
             );
           }
-          if (pendingSeekLocalSecRef.current !== null) {
-            const target = Math.min(
-              Math.max(0, (el.duration || 0) - 0.1),
-              pendingSeekLocalSecRef.current
-            );
-            pendingSeekLocalSecRef.current = null;
-            el.currentTime = target;
-            setLocalCurrentSec(target);
-          }
+          applyPendingSeekIfReady(el);
         }}
         onTimeUpdate={(e) => {
           const cur = e.currentTarget.currentTime || 0;
@@ -747,11 +1048,12 @@ export function ListeningAudioBar({
         onEnded={() => {
           if (safeSegIdx + 1 < segments.length) {
             autoPlayNextRef.current = true;
-            pendingSeekLocalSecRef.current = 0;
+            pendingSeekSecRef.current = 0;
             setLocalCurrentSec(0);
             setSegIdx((i) => i + 1);
           } else {
             setIsPlaying(false);
+            releaseAudioChannel('exam_audio');
           }
         }}
         className="hidden"
@@ -773,198 +1075,259 @@ export function ListeningAudioBar({
         />
       )}
 
-      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
-        <span
-          className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
-          style={{ color: 'var(--blue-text)' }}
-          title={
-            isMergedStream
-              ? `Audio tổng gộp liền mạch (${activeTest.label})`
-              : `Audio đề nghe (${activeTest.label})`
-          }
-        >
-          <Headphones className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">Audio</span>
-        </span>
-
-        {/* Only show Test selector when a book bundles multiple distinct full Tests (never per-question tracks!) */}
-        {unifiedTests.length > 1 && (
-          <select
-            value={safeTestIdx}
-            onChange={(e) => handleSwitchTest(Number(e.target.value))}
-            aria-label="Chọn bài nghe theo Test"
-            className="h-7 max-w-[118px] px-2 rounded-lg border text-[11px] font-semibold outline-none cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0 flex-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 flex-nowrap">
+          <span
+            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
+            style={{ color: 'var(--blue-text)' }}
+            title={
+              isMergedStream
+                ? `Audio tổng gộp liền mạch (${activeTest.label})`
+                : `Audio đề nghe (${activeTest.label})`
+            }
           >
-            {unifiedTests.map((t, i) => (
-              <option key={t.id} value={i}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        )}
+            <Headphones className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Audio</span>
+          </span>
 
-        {/* Unified Single-Timeline Controls */}
-        <div
-          className="flex items-center gap-1.5 flex-1 min-w-[210px] max-w-[440px] h-8 px-2 rounded-full border"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
+          {/* Only show Test selector when a book bundles multiple distinct full Tests (never per-question tracks!) */}
+          {unifiedTests.length > 1 && (
+            <select
+              value={safeTestIdx}
+              onChange={(e) => handleSwitchTest(Number(e.target.value))}
+              aria-label="Chọn bài nghe theo Test"
+              className="h-10 sm:h-8 max-w-[96px] sm:max-w-[118px] px-1.5 sm:px-2 rounded-lg border text-[11px] font-semibold outline-none cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            >
+              {unifiedTests.map((t, i) => (
+                <option key={t.id} value={i}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Primary Play/Pause tap target (>= 40x40 on Mobile, crisp 32x32 on Desktop) */}
           <button
             type="button"
             onClick={handleTogglePlay}
             data-testid="unified-audio-play"
             aria-label={isPlaying ? 'Tạm dừng Audio' : 'Phát Audio'}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer hover:opacity-90"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer hover:opacity-90 shadow-xs"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             {isBuffering && isPlaying ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
             ) : isPlaying ? (
-              <Pause className="w-3 h-3 fill-current" />
+              <Pause className="w-4 h-4 sm:w-3.5 sm:h-3.5 fill-current" />
             ) : (
-              <Play className="w-3 h-3 fill-current ml-0.5" />
+              <Play className="w-4 h-4 sm:w-3.5 sm:h-3.5 fill-current ml-0.5" />
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
-            aria-label="Lùi 10 giây"
-            title="Lùi 10 giây"
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
+          {/* Unified Single-Timeline Scrubber (compact on 390px so Speed + Script stay on the SAME row) */}
+          <div
+            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[440px] h-10 sm:h-8 px-2 rounded-full border"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <RotateCcw className="w-3 h-3" />
-          </button>
-
-          <span
-            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
-            style={{ color: 'var(--text2)' }}
-          >
-            {formatAudioClock(globalCurrentSec)}
-          </span>
-
-          <div className="relative flex-1 flex items-center">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, Math.round(globalDurationSec))}
-              value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
-              onChange={(e) => handleSeekGlobal(Number(e.target.value))}
-              aria-label="Thanh thời gian Audio đề thi"
-              className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
-              style={{
-                background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
-              }}
-            />
-          </div>
-
-          <span
-            className="text-[11px] font-mono tabular-nums shrink-0 select-none"
-            style={{ color: 'var(--text3)' }}
-            title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
-          >
-            {formatAudioClock(globalDurationSec)}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => handleSeekGlobal(globalCurrentSec + 10)}
-            aria-label="Tua tới 10 giây"
-            title="Tua tới 10 giây"
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
-          >
-            <RotateCw className="w-3 h-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
-            className="p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
-            style={{ color: 'var(--text2)' }}
-          >
-            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        <select
-          value={rate}
-          data-testid="exam-audio-speed-select"
-          onChange={(e) => setRate(Number(e.target.value))}
-          aria-label="Tốc độ phát Audio"
-          title="Tốc độ phát Audio"
-          className="h-7 px-1.5 rounded-lg border text-[11px] font-mono font-bold outline-none cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--card)',
-            borderColor: 'var(--border)',
-            color: 'var(--blue-text)',
-          }}
-        >
-          {[0.8, 1.0, 1.2].map((r) => (
-            <option key={r} value={r}>
-              {r.toFixed(1)}x
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {controls.mode !== 'mock' && (
-        <div className="flex items-center gap-1 shrink-0">
-          {!onToggleTranscript && controls.transcriptPdfUrl && (
-            <a
-              href={controls.transcriptPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--blue-text)',
-              }}
-              title="Mở file Transcript PDF"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Script
-            </a>
-          )}
-          {controls.answerKeyPdfUrl && (
-            <a
-              href={controls.answerKeyPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--green-text)',
-              }}
-              title="Mở file Đáp án PDF"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Đáp án
-            </a>
-          )}
-          {onToggleTranscript && (
             <button
               type="button"
-              onClick={onToggleTranscript}
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--blue-text)',
-              }}
+              onClick={() => handleSeekGlobal(globalCurrentSec - 10)}
+              aria-label="Lùi 10 giây"
+              title="Lùi 10 giây"
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
             >
-              {showTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              {showTranscript ? 'Ẩn' : 'Script'}
+              <RotateCcw className="w-3 h-3" />
             </button>
-          )}
+
+            <span
+              className="text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
+              style={{ color: 'var(--text2)' }}
+            >
+              {formatAudioClock(globalCurrentSec)}
+            </span>
+
+            <div className="relative flex-1 min-w-[42px] flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, Math.round(globalDurationSec))}
+                value={Math.min(Math.round(globalDurationSec), Math.round(globalCurrentSec))}
+                onChange={(e) => handleSeekGlobal(Number(e.target.value))}
+                aria-label="Thanh thời gian Audio đề thi"
+                className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[var(--accent)]"
+                style={{
+                  background: `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`,
+                }}
+              />
+            </div>
+
+            <span
+              className="text-[10.5px] sm:text-[11px] font-mono tabular-nums shrink-0 select-none"
+              style={{ color: 'var(--text3)' }}
+              title={isMergedStream ? 'Tổng thời lượng toàn bài nghe' : 'Thời lượng bài nghe'}
+            >
+              {formatAudioClock(globalDurationSec)}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleSeekGlobal(globalCurrentSec + 10)}
+              aria-label="Tua tới 10 giây"
+              title="Tua tới 10 giây"
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
+            >
+              <RotateCw className="w-3 h-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+              className="hidden sm:inline-flex p-1 rounded-full hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: 'var(--text2)' }}
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <select
+            value={rate}
+            data-testid="exam-audio-speed-select"
+            onChange={(e) => setRate(Number(e.target.value))}
+            aria-label="Tốc độ phát Audio"
+            title="Tốc độ phát Audio"
+            className="min-w-[44px] min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-1.5 rounded-lg border text-[11px] font-mono font-bold outline-none cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--blue-text)',
+            }}
+          >
+            {[0.8, 1.0, 1.2].map((r) => (
+              <option key={r} value={r}>
+                {r.toFixed(1)}x
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {controls.mode !== 'mock' && (
+          <div className="flex items-center gap-1 shrink-0">
+            {!onToggleTranscript && controls.transcriptPdfUrl && (
+              <a
+                href={controls.transcriptPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--blue-text)',
+                }}
+                title="Mở file Transcript PDF"
+              >
+                <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                <span>Script</span>
+              </a>
+            )}
+            {controls.answerKeyPdfUrl && (
+              <a
+                href={controls.answerKeyPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1 px-2 h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--green-text)',
+                }}
+                title="Mở file Đáp án PDF"
+              >
+                <ExternalLink className="w-3 h-3" />
+                Đáp án
+              </a>
+            )}
+            {onToggleTranscript && (
+              <button
+                type="button"
+                onClick={onToggleTranscript}
+                className="inline-flex items-center justify-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--blue-text)',
+                }}
+                aria-label={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}
+                title={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}
+              >
+                {showTranscript ? (
+                  <EyeOff className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                )}
+                <span>{showTranscript ? 'Ẩn' : 'Script'}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {audioError && (
+        <div
+          role="alert"
+          data-testid="listening-audio-error"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium"
+          style={{
+            borderColor: 'rgba(220, 38, 38, 0.35)',
+            backgroundColor: 'rgba(254, 226, 226, 0.9)',
+            color: '#991B1B',
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+            <span>{audioError}</span>
+          </span>
+          <button
+            type="button"
+            data-testid="listening-audio-retry"
+            onClick={handleRetryAudio}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-white shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: '#DC2626' }}
+          >
+            <RotateCw className="w-3 h-3" />
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {!audioError && playbackNotice && (
+        <div
+          role="status"
+          data-testid="listening-audio-notice"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
+          style={{
+            borderColor: 'rgba(37, 99, 235, 0.3)',
+            backgroundColor: 'rgba(239, 246, 255, 0.92)',
+            color: '#1E40AF',
+          }}
+        >
+          <span>{playbackNotice}</span>
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold text-white shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Play className="w-3 h-3 fill-current" />
+            Phát
+          </button>
         </div>
       )}
     </div>
@@ -1086,7 +1449,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
-                className="h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
@@ -1115,7 +1478,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
-                className="h-8 min-w-[40px] px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] min-w-[44px] sm:min-h-0 sm:min-w-[40px] sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',

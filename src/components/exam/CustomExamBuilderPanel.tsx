@@ -7,12 +7,14 @@ import {
   Check,
   GraduationCap,
   Layers,
+  Lock,
   RotateCcw,
   Shuffle,
   ShoppingBasket,
   Sparkles,
   Timer,
 } from 'lucide-react';
+import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import {
   clearSeenBankHistory,
   loadSeenBankHistory,
@@ -41,13 +43,18 @@ interface CustomExamBuilderPanelProps {
 }
 
 const QUESTION_COUNTS = [10, 15, 20, 30] as const;
+const FREE_CUSTOM_BUILDER_MAX_QUESTIONS = 15;
 
 export function CustomExamBuilderPanel({
   onStartExam,
   onOpenWarmup,
 }: CustomExamBuilderPanelProps) {
   const examMistakes = useWordNestStore((s) => s.examMistakes);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
   const showToast = useWordNestStore((s) => s.showToast);
+
+  const planSpec = getPlanEntitlements(activePlanTier);
+  const unlimitedBuilder = planSpec.unlimitedCustomBuilder;
 
   const [builderMode, setBuilderMode] = useState<'market' | 'random'>('market');
   const [selectedTopics, setSelectedTopics] = useState<VocabTopicId[]>([
@@ -63,6 +70,9 @@ export function CustomExamBuilderPanel({
   const [questionCount, setQuestionCount] = useState<number>(15);
   const [seed, setSeed] = useState<number>(20270130);
   const [seenHistory, setSeenHistory] = useState<SeenBankHistory>(() => loadSeenBankHistory());
+  const effectiveQuestionCount = unlimitedBuilder
+    ? questionCount
+    : Math.min(questionCount, FREE_CUSTOM_BUILDER_MAX_QUESTIONS);
 
   const mistakeMatches = useMemo(() => resolveMistakeBankMatches(examMistakes), [examMistakes]);
 
@@ -99,7 +109,7 @@ export function CustomExamBuilderPanel({
         grammars: selectedGrammars,
         levelFilter,
         formatFilter,
-        questionCount,
+        questionCount: effectiveQuestionCount,
         seed,
         excludeIds: seenHistory.recentIds,
         priorityIds: mistakeMatches.directBankIds,
@@ -110,7 +120,7 @@ export function CustomExamBuilderPanel({
       selectedGrammars,
       levelFilter,
       formatFilter,
-      questionCount,
+      effectiveQuestionCount,
       seed,
       seenHistory.recentIds,
       mistakeMatches.directBankIds,
@@ -136,7 +146,7 @@ export function CustomExamBuilderPanel({
       grammars: selectedGrammars,
       levelFilter,
       formatFilter,
-      questionCount,
+      questionCount: effectiveQuestionCount,
       seed,
       excludeIds: seenHistory.recentIds,
       priorityIds: mistakeMatches.directBankIds,
@@ -152,7 +162,10 @@ export function CustomExamBuilderPanel({
   };
 
   const handleLaunchMistakeDrill = () => {
-    const drillPaper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20, seed });
+    const drillPaper = assembleMistakeDrillPaper(examMistakes, {
+      maxQuestions: unlimitedBuilder ? 20 : FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
+      seed,
+    });
     if (!drillPaper) {
       showToast('Bạn chưa có lỗi sai nào trong Sổ lỗi. Làm thử 1 đề trước nhé!', 'default');
       return;
@@ -467,19 +480,37 @@ export function CustomExamBuilderPanel({
               Số câu:
             </span>
             {QUESTION_COUNTS.map((cnt) => {
-              const active = questionCount === cnt;
+              const lockedForFree = !unlimitedBuilder && cnt > FREE_CUSTOM_BUILDER_MAX_QUESTIONS;
+              const active = effectiveQuestionCount === cnt && !lockedForFree;
               return (
                 <button
                   key={cnt}
                   type="button"
-                  onClick={() => setQuestionCount(cnt)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer"
+                  data-testid={`builder-count-${cnt}`}
+                  onClick={() => {
+                    if (lockedForFree) {
+                      showToast(
+                        `Gói Trải Nghiệm tự lắp tối đa ${FREE_CUSTOM_BUILDER_MAX_QUESTIONS} câu/lần. Nâng cấp gói Tự Học (149k/năm) để mở bộ 20–30 câu không giới hạn!`,
+                        'error'
+                      );
+                      return;
+                    }
+                    setQuestionCount(cnt);
+                  }}
+                  title={
+                    lockedForFree
+                      ? 'Mở khóa bộ 20–30 câu từ gói Tự Học (149k/năm)'
+                      : `Lắp bộ đề ${cnt} câu`
+                  }
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer inline-flex items-center gap-1"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
                     borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    color: active ? '#fff' : 'var(--text2)',
+                    color: active ? '#fff' : lockedForFree ? 'var(--text3)' : 'var(--text2)',
+                    opacity: lockedForFree ? 0.72 : 1,
                   }}
                 >
+                  {lockedForFree && <Lock className="w-3 h-3 shrink-0" />}
                   {cnt} câu
                 </button>
               );

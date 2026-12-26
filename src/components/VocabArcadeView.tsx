@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   CheckCircle2,
   FolderOpen,
@@ -41,12 +42,33 @@ import {
 } from '@/lib/vocab-arcade';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { WordItem } from '@/types/wordnest';
-import { AirCombatView } from './AirCombatView';
-import { MatchRushGame } from './game/MatchRushGame';
-import { VocabBossBattleGame } from './game/VocabBossBattleGame';
-import { WordBombGame } from './game/WordBombGame';
-import { WordleVocabGame } from './game/WordleVocabGame';
-import { WordScrambleGame } from './game/WordScrambleGame';
+import { PageViewSkeleton } from './LoadingSkeleton';
+
+// Code-split all 6 arcade mini-games so only the selected game loads on demand (T9-02)
+const AirCombatView = dynamic(
+  () => import('./AirCombatView').then((m) => ({ default: m.AirCombatView })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Phi Thuyền Từ Vựng..." /> }
+);
+const MatchRushGame = dynamic(
+  () => import('./game/MatchRushGame').then((m) => ({ default: m.MatchRushGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Nối Bóng Siêu Tốc..." /> }
+);
+const VocabBossBattleGame = dynamic(
+  () => import('./game/VocabBossBattleGame').then((m) => ({ default: m.VocabBossBattleGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Đấu Trường Boss..." /> }
+);
+const WordBombGame = dynamic(
+  () => import('./game/WordBombGame').then((m) => ({ default: m.WordBombGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Gỡ Ngòi Nổ..." /> }
+);
+const WordleVocabGame = dynamic(
+  () => import('./game/WordleVocabGame').then((m) => ({ default: m.WordleVocabGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Wordle Từ Vựng..." /> }
+);
+const WordScrambleGame = dynamic(
+  () => import('./game/WordScrambleGame').then((m) => ({ default: m.WordScrambleGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Ghép Chữ Kho Báu..." /> }
+);
 
 interface GameCoverVisual {
   coverSrc: string;
@@ -492,7 +514,7 @@ export function VocabArcadeView() {
 
       {/* 3x2 Full-Bleed Studio Game Cover Poster Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {ARCADE_GAMES_META.map((game) => {
+        {ARCADE_GAMES_META.map((game, idx) => {
           const visual = GAME_COVER_VISUALS[game.id];
           const rec =
             game.id === 'air_combat'
@@ -533,7 +555,7 @@ export function VocabArcadeView() {
               <img
                 src={visual.coverSrc}
                 alt={game.title}
-                loading="eager"
+                loading={idx < 2 ? 'eager' : 'lazy'}
                 decoding="async"
                 className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
               />

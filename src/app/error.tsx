@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
+import { captureClientError } from '@/lib/observability.client';
 
 export default function GlobalError({
   error,
@@ -12,6 +13,14 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('[WordNest GlobalError]', error);
+    try {
+      captureClientError(error, {
+        boundary: 'route-error',
+        ...(error?.digest ? { digest: String(error.digest) } : {}),
+      });
+    } catch {
+      // Never allow observability reporting to cause a secondary crash
+    }
   }, [error]);
 
   return (

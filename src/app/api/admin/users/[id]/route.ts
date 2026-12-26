@@ -7,7 +7,11 @@ import {
   toPublicUser,
   UserRole,
 } from '@/lib/auth-db.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  requireAdminUser,
+  shouldUseSecureCookie,
+} from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -56,7 +60,7 @@ export async function PATCH(
       res.cookies.set(SESSION_COOKIE_NAME, updated._refreshedSessionToken, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        secure: shouldUseSecureCookie(req),
         path: '/',
         maxAge: SESSION_REMEMBER_TTL_SEC,
       });

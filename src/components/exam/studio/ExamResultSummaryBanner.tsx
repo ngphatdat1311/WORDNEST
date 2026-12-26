@@ -1,0 +1,210 @@
+'use client';
+
+import React from 'react';
+import { BookmarkPlus, RotateCcw, Save, Share2 } from 'lucide-react';
+import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
+import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
+import type { ExamDraftRecord } from '@/lib/exam-draft-storage';
+import type { ExamAttemptSummary, ExamQuestion } from '@/types/exam';
+import { formatClock } from './studio-helpers';
+
+interface ExamResultSummaryBannerProps {
+  badge?: string;
+  examTitle: string;
+  summary: ExamAttemptSummary;
+  vocabHighlightsCount: number;
+  vocabImported: boolean;
+  showShareResultModal: boolean;
+  onOpenShareModal: () => void;
+  onCloseShareModal: () => void;
+  onImportVocab: () => void;
+  onToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
+}
+
+export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBanner({
+  badge,
+  examTitle,
+  summary,
+  vocabHighlightsCount,
+  vocabImported,
+  showShareResultModal,
+  onOpenShareModal,
+  onCloseShareModal,
+  onImportVocab,
+  onToast,
+}: ExamResultSummaryBannerProps) {
+  return (
+    <>
+      <div
+        className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="font-serif-display text-lg font-bold" style={{ color: 'var(--accent-text)' }}>
+            {summary.scoreLabel}
+          </span>
+          <span className="text-xs" style={{ color: 'var(--text2)' }}>
+            {summary.unkeyed ? (
+              <>
+                Chưa có bộ đáp án tự chấm — mở PDF Đáp án hoặc hỏi Cô My đối chiếu ·{' '}
+                {formatClock(summary.durationSec)}
+              </>
+            ) : (
+              <>
+                Đúng <strong>{summary.correctCount}/{summary.totalCount}</strong> ·{' '}
+                {formatClock(summary.durationSec)}
+              </>
+            )}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(summary.skillBreakdown)
+              .slice(0, 4)
+              .map(([tag, stat]) => {
+                const ok = stat.correct === stat.total;
+                return (
+                  <span
+                    key={tag}
+                    className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                    style={{
+                      backgroundColor: ok ? 'rgba(22,163,74,0.1)' : 'rgba(220,38,38,0.08)',
+                      color: ok ? '#15803D' : '#B91C1C',
+                    }}
+                  >
+                    {SKILL_TAG_LABELS_VI[tag] || tag} {stat.correct}/{stat.total}
+                  </span>
+                );
+              })}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            data-testid="btn-studio-share-card"
+            onClick={onOpenShareModal}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Tải Thẻ Thành Tích
+          </button>
+          {vocabHighlightsCount > 0 && (
+            <button
+              type="button"
+              disabled={vocabImported}
+              onClick={onImportVocab}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
+              style={{
+                borderColor: vocabImported ? 'rgba(22,163,74,0.35)' : 'var(--accent)',
+                backgroundColor: vocabImported ? 'rgba(22,163,74,0.1)' : 'var(--accent-soft)',
+                color: vocabImported ? '#15803D' : 'var(--accent)',
+              }}
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" />
+              {vocabImported
+                ? `Đã lưu ${vocabHighlightsCount} từ vào Sổ từ`
+                : `Lưu ${vocabHighlightsCount} từ vào Sổ từ`}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ShareableResultCardModal
+        open={showShareResultModal}
+        data={{
+          badgeText: badge || 'WORDNEST TOEIC',
+          headline: 'KẾT QUẢ HOÀN THÀNH BÀI THI',
+          scoreBig: summary.scoreLabel.replace(/^TOEIC\s*(?:Listening|Reading)?\s*/i, ''),
+          scoreUnit: summary.unkeyed
+            ? `Hoàn thành ${summary.answeredCount}/${summary.totalCount} câu`
+            : `Đúng ${summary.correctCount}/${summary.totalCount} câu (${Math.round(
+                (summary.correctCount / Math.max(1, summary.totalCount)) * 100
+              )}%)`,
+          subtitle: examTitle,
+          metrics: [
+            {
+              label: 'Câu làm đúng',
+              value: `${summary.correctCount}/${summary.totalCount}`,
+            },
+            { label: 'Thời gian', value: formatClock(summary.durationSec) },
+            { label: 'Chế độ', value: summary.mode === 'mock' ? 'Thi thử' : 'Học kèm Cô My' },
+          ],
+          defaultLearnerName: 'Học viên WordNest',
+        }}
+        onClose={onCloseShareModal}
+        onToast={onToast}
+      />
+    </>
+  );
+});
+
+export const ExamDraftResumeModal = React.memo(function ExamDraftResumeModal({
+  pendingDraft,
+  questions,
+  onResume,
+  onDiscard,
+}: {
+  pendingDraft: ExamDraftRecord;
+  questions: ExamQuestion[];
+  onResume: () => void;
+  onDiscard: () => void;
+}) {
+  const safeIdx = Math.min(pendingDraft.qIndex, Math.max(0, questions.length - 1));
+  const resumeQNum = questions[safeIdx]?.number || pendingDraft.qIndex + 1;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+      style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Khôi phục bài làm dở"
+        data-testid="exam-draft-resume-modal"
+        className="w-full max-w-md rounded-3xl border shadow-2xl p-6 space-y-4"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="space-y-1.5">
+          <span
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          >
+            <Save className="w-3.5 h-3.5" />
+            Phát hiện bài làm dở tự động lưu
+          </span>
+          <h2 className="font-serif-display text-lg font-bold leading-snug">
+            Tiếp tục từ Câu {resumeQNum}?
+          </h2>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+            Bạn đã làm <strong>{pendingDraft.answeredCount}/{questions.length} câu</strong> (còn{' '}
+            <strong>{formatClock(pendingDraft.remainingSec)}</strong>). Toàn bộ đáp án đã chọn vẫn
+            được giữ nguyên.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+          <button
+            type="button"
+            data-testid="btn-resume-exam-draft"
+            onClick={onResume}
+            className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-92"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Tiếp tục làm bài ({pendingDraft.answeredCount} câu)
+          </button>
+          <button
+            type="button"
+            data-testid="btn-discard-exam-draft"
+            onClick={onDiscard}
+            className="py-2.5 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Làm lại từ đầu
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});

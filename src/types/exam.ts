@@ -91,7 +91,7 @@ export interface StudentPdfHighlight {
   rects: Array<{ x: number; y: number; w: number; h: number }>; // normalized 0..1 clamped inside page
   text?: string;
   note?: string;
-  color: 'gold' | 'green' | 'red';
+  color: 'gold' | 'green' | 'red' | 'blue';
   createdAt: string;
 }
 
@@ -99,7 +99,7 @@ export interface StudentActivitySnapshot {
   activePage: number;
   highlights: Array<{
     page: number;
-    color: 'gold' | 'green' | 'red';
+    color: 'gold' | 'green' | 'red' | 'blue';
     text?: string;
     note?: string;
   }>;
@@ -274,6 +274,9 @@ export interface TutorChatMessage {
   spokenText?: string;
   replyChips?: string[];
   provider?: string;
+  fallbackReason?: string;
+  interrupted?: boolean;
+  interruptedMessage?: string;
   latencyMs?: number;
   proactive?: boolean;
   createdAt: string;
@@ -286,6 +289,10 @@ export interface WordPaperAnnotation {
   text: string;
   note?: string;
   createdAt: string;
+  /** Optional flat-text offset & surrounding snippet so replay lands on the exact occurrence */
+  anchorOffset?: number;
+  contextBefore?: string;
+  contextAfter?: string;
 }
 
 export interface TutorConnectionStatus {

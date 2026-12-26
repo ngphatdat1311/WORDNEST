@@ -3,18 +3,22 @@
 WordNest Antigravity Local Tutor Bridge (Read-Only Safe Sidecar)
 ================================================================
 Connects WordNest Exam Studio directly to the local Google Antigravity SDK
-on 127.0.0.1:41938 with loopback Host/Origin/Token protection.
+on an ephemeral 127.0.0.1 port with fail-closed token, nonce & exact-origin protection.
 
 Usage:
-  python3 scripts/antigravity-tutor-bridge.py --port 41938
+  WORDNEST_BRIDGE_TOKEN=<hex> WORDNEST_BRIDGE_ALLOWED_ORIGIN=http://127.0.0.1:3210 \
+    python3 scripts/antigravity-tutor-bridge.py --port <ephemeral_port>
 """
 
 import argparse
 import asyncio
+import hashlib
 import hmac
 import json
 import os
+import signal
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 try:
@@ -24,6 +28,8 @@ except ImportError:
     LocalAgentConfig = None
 
 BRIDGE_TOKEN = os.environ.get("WORDNEST_BRIDGE_TOKEN", "").strip()
+BRIDGE_NONCE = os.environ.get("WORDNEST_BRIDGE_NONCE", "").strip()
+ALLOWED_ORIGIN = os.environ.get("WORDNEST_BRIDGE_ALLOWED_ORIGIN", "").strip().rstrip("/").lower()
 MAX_PAYLOAD_BYTES = 262_144  # 256 KB
 DEFAULT_REQUEST_TIMEOUT_SEC = 22.0
 
@@ -45,7 +51,7 @@ async def ask_antigravity(system_prompt: str, user_prompt: str) -> str:
 
 class SafeThreadingHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    allow_reuse_address = False
 
 
 class TutorBridgeHandler(BaseHTTPRequestHandler):
@@ -53,12 +59,24 @@ class TutorBridgeHandler(BaseHTTPRequestHandler):
         # Quiet stdout logging so Electron pipe never stalls
         return
 
+    def _get_allowed_cors_origin(self):
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
+        if not origin:
+            return None
+        if ALLOWED_ORIGIN and hmac.compare_digest(origin.lower(), ALLOWED_ORIGIN):
+            return origin
+        return None
+
     def _send_json(self, status: int, payload: dict):
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        cors_origin = self._get_allowed_cors_origin()
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(data)
 
@@ -68,21 +86,34 @@ class TutorBridgeHandler(BaseHTTPRequestHandler):
         return hostname in ("127.0.0.1", "localhost", "[::1]")
 
     def _is_origin_allowed(self) -> bool:
-        # Block cross-site browser CSRF requests; server-to-server calls omit Origin
-        origin = (self.headers.get("Origin") or "").strip().lower()
+        # Block cross-site browser CSRF requests; server-to-server calls omit Origin.
+        # When Origin is present, strictly require exact match with WORDNEST_BRIDGE_ALLOWED_ORIGIN.
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/").lower()
         if not origin:
             return True
-        return (
-            origin.startswith("http://127.0.0.1:")
-            or origin.startswith("http://localhost:")
-            or origin in ("http://127.0.0.1", "http://localhost")
-        )
+        if not ALLOWED_ORIGIN:
+            return False
+        return hmac.compare_digest(origin, ALLOWED_ORIGIN)
 
     def _is_authorized(self) -> bool:
+        # Fail-closed: never accept any request if BRIDGE_TOKEN is missing or empty.
         if not BRIDGE_TOKEN:
-            return True
+            return False
         provided = (self.headers.get("X-WordNest-Token") or "").strip()
         return bool(provided) and hmac.compare_digest(provided, BRIDGE_TOKEN)
+
+    def do_OPTIONS(self):
+        if not self._is_loopback_host() or not self._is_origin_allowed():
+            self._send_json(403, {"ok": False, "error": "Forbidden host or origin"})
+            return
+        self.send_response(204)
+        cors_origin = self._get_allowed_cors_origin()
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-WordNest-Token")
+        self.end_headers()
 
     def do_GET(self):
         if not self._is_loopback_host() or not self._is_origin_allowed():
@@ -90,15 +121,29 @@ class TutorBridgeHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/health":
-            self._send_json(
-                200,
-                {
-                    "ok": True,
-                    "service": "wordnest-antigravity-tutor-bridge",
-                    "sdkAvailable": Agent is not None,
-                    "tokenProtected": bool(BRIDGE_TOKEN),
-                },
-            )
+            challenge = (self.headers.get("X-WordNest-Challenge") or "").strip()
+            authorized = self._is_authorized()
+            if not authorized and not challenge:
+                self._send_json(401, {"ok": False, "error": "Unauthorized"})
+                return
+            if not BRIDGE_TOKEN:
+                self._send_json(503, {"ok": False, "error": "Bridge token not configured"})
+                return
+            payload = {
+                "ok": True,
+                "service": "wordnest-antigravity-tutor-bridge",
+                "sdkAvailable": Agent is not None,
+                "tokenProtected": True,
+            }
+            if challenge:
+                msg = f"{BRIDGE_NONCE}:{challenge}".encode("utf-8")
+                payload["proof"] = hmac.new(
+                    BRIDGE_TOKEN.encode("utf-8"), msg, hashlib.sha256
+                ).hexdigest()
+            self._send_json(200, payload)
+            return
+        if not self._is_authorized():
+            self._send_json(401, {"ok": False, "error": "Unauthorized"})
             return
         self._send_json(404, {"ok": False, "error": "Not found"})
 
@@ -154,9 +199,33 @@ class TutorBridgeHandler(BaseHTTPRequestHandler):
 
 
 def main():
+    if not BRIDGE_TOKEN:
+        print(
+            "[WordNest Tutor Bridge] ERROR: WORDNEST_BRIDGE_TOKEN is required (fail-closed).",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
+    default_port_raw = os.environ.get("PORT", "0").strip()
+    try:
+        default_port = int(default_port_raw) if default_port_raw else 0
+    except ValueError:
+        print(
+            "[WordNest Tutor Bridge] ERROR: Invalid PORT environment variable.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
     parser = argparse.ArgumentParser(description="WordNest Antigravity Local Tutor Bridge")
-    parser.add_argument("--port", type=int, default=41938)
+    parser.add_argument("--port", type=int, default=default_port)
     args = parser.parse_args()
+
+    if args.port < 0 or args.port > 65535:
+        print(
+            "[WordNest Tutor Bridge] ERROR: Port must be between 0 and 65535.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
 
     if Agent is None:
         print(
@@ -166,7 +235,17 @@ def main():
         sys.exit(1)
 
     server = SafeThreadingHTTPServer(("127.0.0.1", args.port), TutorBridgeHandler)
-    print(f"[WordNest Tutor Bridge] Listening on http://127.0.0.1:{args.port}", flush=True)
+    bound_port = server.server_address[1]
+
+    def _handle_sigterm(_signum, _frame):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    try:
+        signal.signal(signal.SIGTERM, _handle_sigterm)
+    except (ValueError, OSError):
+        pass
+
+    print(f"[WordNest Tutor Bridge] Listening on http://127.0.0.1:{bound_port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

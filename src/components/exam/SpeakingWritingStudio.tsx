@@ -26,7 +26,8 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react';
-import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech';
+import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
+import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import {
   SPEAKING_PART_FILTERS,
   SPEAKING_PROMPTS,
@@ -36,8 +37,13 @@ import {
   type SwBandVocabItem,
 } from '@/lib/speaking-writing-prompts';
 import { speakEnglish } from '@/lib/speech';
+import { clearSwDraft, loadSwDraft, saveSwDraft } from '@/lib/sw-draft-storage';
+import { DEFAULT_TUTOR_VOICE_ID } from '@/lib/tutor-voices';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { SwGradingHistoryItem } from '@/types/wordnest';
+
+export const MAX_SPEAKING_RECORD_SEC = 180;
+const SPEAKING_WARN_REMAINING_SEC = 15;
 
 interface SpeakingEvalResponse {
   provider: string;
@@ -100,33 +106,71 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const [wrTaskFilter, setWrTaskFilter] = useState<'all' | 'task1' | 'task2'>('all');
   const [historyFilter, setHistoryFilter] = useState<'all' | 'speaking' | 'writing'>('all');
 
-  // Speaking state
+  // Speaking state (lazy-hydrated per promptId from localStorage — T5-09)
   const [spId, setSpId] = useState<string>(SPEAKING_PROMPTS[0].id);
   const [customSpQuestion, setCustomSpQuestion] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
-  const [spDraftText, setSpDraftText] = useState('');
+  const [spDraftText, setSpDraftText] = useState<string>(
+    () => loadSwDraft('speaking', SPEAKING_PROMPTS[0].id)?.text ?? ''
+  );
+  const [spDraftRestored, setSpDraftRestored] = useState<boolean>(() =>
+    Boolean(loadSwDraft('speaking', SPEAKING_PROMPTS[0].id)?.text.trim())
+  );
   const [spLoading, setSpLoading] = useState(false);
   const [spResult, setSpResult] = useState<SpeakingEvalResponse | null>(null);
 
-  // Writing state
+  // Writing state (lazy-hydrated per promptId from localStorage — T5-09)
   const [wrId, setWrId] = useState<string>(WRITING_PROMPTS[0].id);
-  const [essay, setEssay] = useState('');
+  const [essay, setEssay] = useState<string>(
+    () => loadSwDraft('writing', WRITING_PROMPTS[0].id)?.text ?? ''
+  );
+  const [wrDraftRestored, setWrDraftRestored] = useState<boolean>(() =>
+    Boolean(loadSwDraft('writing', WRITING_PROMPTS[0].id)?.text.trim())
+  );
   const [wrLoading, setWrLoading] = useState(false);
   const [wrResult, setWrResult] = useState<WritingEvalResponse | null>(null);
 
   // Voice playback state
   const [speakingVoice, setSpeakingVoice] = useState(false);
   const [coachSpeaking, setCoachSpeaking] = useState(false);
+  const [coachVoiceLoading, setCoachVoiceLoading] = useState(false);
 
-  const voicePlayerRef = useRef<BilingualVoicePlayer | null>(null);
+  const coachAudioRef = useRef<HTMLAudioElement | null>(null);
+  const coachAudioUrlRef = useRef<string | null>(null);
+  const coachTtsAbortRef = useRef<AbortController | null>(null);
+  const coachVoiceSessionRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isStartingMicRef = useRef(false);
+  const micSessionTokenRef = useRef(0);
+  const discardNextRecordingRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+
+  // Latest draft refs for synchronous flush on prompt switch / pagehide / unmount (T5-09)
+  const spIdRef = useRef(spId);
+  const wrIdRef = useRef(wrId);
+  const spDraftTextRef = useRef(spDraftText);
+  const essayRef = useRef(essay);
+  const hydratedSpIdRef = useRef<string>(SPEAKING_PROMPTS[0].id);
+  const hydratedWrIdRef = useRef<string>(WRITING_PROMPTS[0].id);
+
+  useEffect(() => {
+    spIdRef.current = spId;
+  }, [spId]);
+  useEffect(() => {
+    wrIdRef.current = wrId;
+  }, [wrId]);
+  useEffect(() => {
+    spDraftTextRef.current = spDraftText;
+  }, [spDraftText]);
+  useEffect(() => {
+    essayRef.current = essay;
+  }, [essay]);
 
   const filteredSpPrompts = useMemo(
     () =>
@@ -178,28 +222,137 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     [swGradingHistory, historyFilter]
   );
 
+  const flushCurrentDraftsSync = () => {
+    if (hydratedWrIdRef.current === wrIdRef.current) {
+      saveSwDraft('writing', wrIdRef.current, essayRef.current);
+    }
+    if (hydratedSpIdRef.current === spIdRef.current) {
+      saveSwDraft('speaking', spIdRef.current, spDraftTextRef.current);
+    }
+  };
+
+  const stopAllMicTracks = (extraStream?: MediaStream | null) => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    const streams = new Set<MediaStream>();
+    if (extraStream) streams.add(extraStream);
+    if (mediaStreamRef.current) streams.add(mediaStreamRef.current);
+    streams.forEach((stream) => {
+      try {
+        stream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch {
+            // Ignore
+          }
+        });
+      } catch {
+        // Ignore
+      }
+    });
+    mediaStreamRef.current = null;
+  };
+
+  const cancelActiveRecording = (discard = true) => {
+    micSessionTokenRef.current += 1;
+    isStartingMicRef.current = false;
+    discardNextRecordingRef.current = discard;
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    try {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      // Ignore
+    }
+    mediaRecorderRef.current = null;
+    stopAllMicTracks();
+    if (mountedRef.current) {
+      setIsRecording(false);
+    }
+  };
+
+  const stopCoachTtsVoice = () => {
+    coachVoiceSessionRef.current += 1;
+    coachTtsAbortRef.current?.abort();
+    coachTtsAbortRef.current = null;
+    if (coachAudioRef.current) {
+      try {
+        coachAudioRef.current.onended = null;
+        coachAudioRef.current.onerror = null;
+        coachAudioRef.current.pause();
+      } catch {
+        // Ignore
+      }
+      coachAudioRef.current = null;
+    }
+    if (coachAudioUrlRef.current) {
+      try {
+        URL.revokeObjectURL(coachAudioUrlRef.current);
+      } catch {
+        // Ignore
+      }
+      coachAudioUrlRef.current = null;
+    }
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      // Ignore
+    }
+    releaseAudioChannel('tutor_voice');
+    if (mountedRef.current) {
+      setCoachVoiceLoading(false);
+      setCoachSpeaking(false);
+    }
+  };
+
+  // Flush current Speaking & Writing drafts synchronously on pagehide / hidden tab / unmount (T5-09)
+  useEffect(() => {
+    const handlePageHide = () => flushCurrentDraftsSync();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushCurrentDraftsSync();
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      flushCurrentDraftsSync();
+    };
+  }, []);
+
+  // Debounced auto-save for Writing essay per promptId (T5-09)
+  useEffect(() => {
+    if (hydratedWrIdRef.current !== wrId) return;
+    const timer = window.setTimeout(() => {
+      saveSwDraft('writing', wrId, essay);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [wrId, essay]);
+
+  // Debounced auto-save for Speaking draft notes per promptId (T5-09)
+  useEffect(() => {
+    if (hydratedSpIdRef.current !== spId) return;
+    const timer = window.setTimeout(() => {
+      saveSwDraft('speaking', spId, spDraftText);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [spId, spDraftText]);
+
   useEffect(() => {
     mountedRef.current = true;
-    voicePlayerRef.current = new BilingualVoicePlayer();
     return () => {
       mountedRef.current = false;
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore
-      }
-      voicePlayerRef.current?.stop();
       abortRef.current?.abort();
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-      try {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-          mediaRecorderRef.current.stop();
-        }
-      } catch {
-        // Ignore
-      }
-      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      stopCoachTtsVoice();
+      cancelActiveRecording(true);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -215,21 +368,16 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   }, [recordedUrl]);
 
   const stopVoice = () => {
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // Ignore
+    stopCoachTtsVoice();
+    if (mountedRef.current) {
+      setSpeakingVoice(false);
     }
-    voicePlayerRef.current?.stop();
-    setSpeakingVoice(false);
-    setCoachSpeaking(false);
   };
 
   const playEnglishPrompt = (englishText: string) => {
     const clean = stripSpeechMarkup(englishText).trim();
     if (!clean) return;
-    voicePlayerRef.current?.stop();
-    setCoachSpeaking(false);
+    stopCoachTtsVoice();
     setSpeakingVoice(true);
     try {
       speakEnglish(clean, 0.95);
@@ -242,39 +390,218 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     }
   };
 
-  const toggleCoachFeedbackVoice = (mentorReplyVi: string) => {
-    if (coachSpeaking) {
-      voicePlayerRef.current?.stop();
-      setCoachSpeaking(false);
+  const playWebSpeechFallback = (text: string, sessionId: number) => {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      !mountedRef.current ||
+      coachVoiceSessionRef.current !== sessionId
+    ) {
+      if (mountedRef.current && coachVoiceSessionRef.current === sessionId) {
+        setCoachVoiceLoading(false);
+        setCoachSpeaking(false);
+      }
       return;
     }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'vi-VN';
+      utter.rate = Math.max(0.85, Math.min(1.25, teacherSettings.voiceRate || 1.0));
+      claimAudioChannel('tutor_voice', () => {
+        if (coachVoiceSessionRef.current === sessionId) {
+          stopCoachTtsVoice();
+        }
+      });
+      setCoachVoiceLoading(false);
+      setCoachSpeaking(true);
+      const finish = () => {
+        if (coachVoiceSessionRef.current === sessionId) {
+          releaseAudioChannel('tutor_voice');
+          if (mountedRef.current) {
+            setCoachSpeaking(false);
+            setCoachVoiceLoading(false);
+          }
+        }
+      };
+      utter.onend = finish;
+      utter.onerror = finish;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      if (mountedRef.current && coachVoiceSessionRef.current === sessionId) {
+        setCoachVoiceLoading(false);
+        setCoachSpeaking(false);
+      }
+    }
+  };
+
+  // Real `/api/tutor-tts` voice feedback with BYOK, turnId, AbortController & Blob URL cleanup (T5-11)
+  const toggleCoachFeedbackVoice = async (mentorReplyVi: string, feedbackKey: string) => {
+    if (coachSpeaking || coachVoiceLoading) {
+      stopCoachTtsVoice();
+      return;
+    }
+    const cleanText = stripSpeechMarkup(mentorReplyVi).trim();
+    if (!cleanText) return;
+
     stopVoice();
-    void voicePlayerRef.current?.speak(mentorReplyVi, {
-      persona: 'mai',
-      voiceId: teacherSettings.voiceId || 'hoaimy_vi',
-      vieneuVoice: teacherSettings.tutorVoiceId || teacherSettings.vieneuVoice || 'gemini-aoede-co-my',
-      rate: teacherSettings.voiceRate,
-      onSpeakingChange: (s) => {
-        if (mountedRef.current) setCoachSpeaking(s);
-      },
-    });
+    const sessionId = ++coachVoiceSessionRef.current;
+    const controller = new AbortController();
+    coachTtsAbortRef.current = controller;
+    setCoachVoiceLoading(true);
+
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+      if (cleanKey) headers['x-gemini-key'] = cleanKey;
+
+      const res = await fetch('/api/tutor-tts', {
+        method: 'POST',
+        headers,
+        signal: controller.signal,
+        body: JSON.stringify({
+          text: cleanText,
+          voiceId: teacherSettings.tutorVoiceId || DEFAULT_TUTOR_VOICE_ID,
+          rate: teacherSettings.voiceRate || 1.0,
+          turnId: feedbackKey,
+        }),
+      });
+
+      if (!mountedRef.current || controller.signal.aborted || coachVoiceSessionRef.current !== sessionId) {
+        return;
+      }
+
+      if (!res.ok) {
+        playWebSpeechFallback(cleanText, sessionId);
+        return;
+      }
+
+      const blob = await res.blob();
+      if (!mountedRef.current || controller.signal.aborted || coachVoiceSessionRef.current !== sessionId) {
+        return;
+      }
+      if (!blob || blob.size < 64) {
+        playWebSpeechFallback(cleanText, sessionId);
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      if (!mountedRef.current || controller.signal.aborted || coachVoiceSessionRef.current !== sessionId) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      if (coachAudioUrlRef.current) {
+        URL.revokeObjectURL(coachAudioUrlRef.current);
+      }
+      coachAudioUrlRef.current = objectUrl;
+
+      const audio = new Audio(objectUrl);
+      audio.setAttribute('playsinline', 'true');
+      coachAudioRef.current = audio;
+
+      claimAudioChannel('tutor_voice', () => {
+        if (coachVoiceSessionRef.current === sessionId) {
+          stopCoachTtsVoice();
+        }
+      });
+
+      const cleanupAfterPlay = () => {
+        if (coachAudioUrlRef.current === objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          coachAudioUrlRef.current = null;
+        } else {
+          URL.revokeObjectURL(objectUrl);
+        }
+        if (coachAudioRef.current === audio) {
+          coachAudioRef.current = null;
+        }
+        if (coachVoiceSessionRef.current === sessionId) {
+          releaseAudioChannel('tutor_voice');
+          if (mountedRef.current) {
+            setCoachSpeaking(false);
+            setCoachVoiceLoading(false);
+          }
+        }
+      };
+
+      audio.onended = cleanupAfterPlay;
+      audio.onerror = cleanupAfterPlay;
+      setCoachVoiceLoading(false);
+      setCoachSpeaking(true);
+      await audio.play();
+    } catch (err) {
+      if (
+        controller.signal.aborted ||
+        coachVoiceSessionRef.current !== sessionId ||
+        (err instanceof DOMException && err.name === 'AbortError')
+      ) {
+        return;
+      }
+      playWebSpeechFallback(cleanText, sessionId);
+    } finally {
+      if (coachTtsAbortRef.current === controller) {
+        coachTtsAbortRef.current = null;
+      }
+    }
   };
 
   const handleSelectSpeakingPrompt = (nextId: string) => {
+    if (nextId === spId && !customSpQuestion) return;
     stopVoice();
+    cancelActiveRecording(true);
+    // Flush old prompt draft before loading next prompt draft (T5-09)
+    if (hydratedSpIdRef.current === spId) {
+      saveSwDraft('speaking', spId, spDraftTextRef.current);
+    }
+    const nextDraft = loadSwDraft('speaking', nextId);
+    const nextText = nextDraft?.text ?? '';
+    hydratedSpIdRef.current = nextId;
+    spIdRef.current = nextId;
+    spDraftTextRef.current = nextText;
     setSpId(nextId);
+    setSpDraftText(nextText);
+    setSpDraftRestored(Boolean(nextText.trim()));
     setCustomSpQuestion(null);
     setSpResult(null);
     setRecordedBlob(null);
     setRecordedUrl(null);
+    setRecordSec(0);
     setShowSample(false);
   };
 
   const handleSelectWritingPrompt = (nextId: string) => {
+    if (nextId === wrId) return;
     stopVoice();
+    // Flush old prompt essay draft before loading next prompt draft (T5-09)
+    if (hydratedWrIdRef.current === wrId) {
+      saveSwDraft('writing', wrId, essayRef.current);
+    }
+    const nextDraft = loadSwDraft('writing', nextId);
+    const nextText = nextDraft?.text ?? '';
+    hydratedWrIdRef.current = nextId;
+    wrIdRef.current = nextId;
+    essayRef.current = nextText;
     setWrId(nextId);
+    setEssay(nextText);
+    setWrDraftRestored(Boolean(nextText.trim()));
     setWrResult(null);
     setShowSample(false);
+  };
+
+  const handleClearWritingDraft = () => {
+    clearSwDraft('writing', wrId);
+    essayRef.current = '';
+    setEssay('');
+    setWrDraftRestored(false);
+    showToast('Đã xóa bản nháp bài viết của đề này.', 'default');
+  };
+
+  const handleClearSpeakingDraft = () => {
+    clearSwDraft('speaking', spId);
+    spDraftTextRef.current = '';
+    setSpDraftText('');
+    setSpDraftRestored(false);
+    showToast('Đã xóa ghi chú nháp của đề Speaking này.', 'default');
   };
 
   const handleSaveBandVocabItem = (item: SwBandVocabItem, folderTitle: string) => {
@@ -303,8 +630,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         example: item.example,
         type: item.type,
         level: item.level,
-        folderId: folder?.id,
-      }))
+      })),
+      folder?.id
     );
     showToast(
       res.added > 0
@@ -316,6 +643,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   const toggleSpeakingRecord = async () => {
     if (isRecording) {
+      discardNextRecordingRef.current = false;
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
@@ -323,12 +651,20 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       try {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
           mediaRecorderRef.current.stop();
+        } else {
+          mediaRecorderRef.current = null;
+          stopAllMicTracks();
+          setIsRecording(false);
         }
       } catch {
+        mediaRecorderRef.current = null;
+        stopAllMicTracks();
         setIsRecording(false);
       }
       return;
     }
+
+    if (isStartingMicRef.current) return;
 
     stopVoice();
     if (
@@ -340,13 +676,18 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       return;
     }
 
+    isStartingMicRef.current = true;
+    const sessionToken = ++micSessionTokenRef.current;
+    discardNextRecordingRef.current = false;
+    let acquiredStream: MediaStream | null = null;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mountedRef.current) {
-        stream.getTracks().forEach((t) => t.stop());
+      acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current || micSessionTokenRef.current !== sessionToken) {
+        stopAllMicTracks(acquiredStream);
         return;
       }
-      mediaStreamRef.current = stream;
+      mediaStreamRef.current = acquiredStream;
       const chunks: BlobPart[] = [];
       const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
@@ -354,22 +695,27 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           ? 'audio/webm'
           : '';
       const recorder = preferredMime
-        ? new MediaRecorder(stream, { mimeType: preferredMime })
-        : new MediaRecorder(stream);
+        ? new MediaRecorder(acquiredStream, { mimeType: preferredMime })
+        : new MediaRecorder(acquiredStream);
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) chunks.push(ev.data);
       };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        mediaStreamRef.current = null;
-        mediaRecorderRef.current = null;
-        if (recordTimerRef.current) {
-          clearInterval(recordTimerRef.current);
-          recordTimerRef.current = null;
-        }
+      recorder.onerror = () => {
+        stopAllMicTracks(acquiredStream);
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
         if (!mountedRef.current) return;
+        setIsRecording(false);
+        showToast('Lỗi thu âm Micro — đã tự động tắt Micro an toàn.', 'error');
+      };
+      recorder.onstop = () => {
+        stopAllMicTracks(acquiredStream);
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        if (!mountedRef.current || discardNextRecordingRef.current) {
+          discardNextRecordingRef.current = false;
+          return;
+        }
         setIsRecording(false);
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
         if (blob.size >= 400) {
@@ -383,11 +729,53 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       setRecordSec(0);
       setIsRecording(true);
       recordTimerRef.current = setInterval(() => {
-        setRecordSec((s) => s + 1);
+        setRecordSec((prev) => {
+          const next = prev + 1;
+          if (next === MAX_SPEAKING_RECORD_SEC - SPEAKING_WARN_REMAINING_SEC) {
+            showToast(
+              `Còn ${SPEAKING_WARN_REMAINING_SEC} giây trước khi tự dừng ghi âm (tối đa ${MAX_SPEAKING_RECORD_SEC}s).`,
+              'default'
+            );
+          }
+          if (next >= MAX_SPEAKING_RECORD_SEC) {
+            if (recordTimerRef.current) {
+              clearInterval(recordTimerRef.current);
+              recordTimerRef.current = null;
+            }
+            try {
+              if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+                mediaRecorderRef.current.stop();
+              } else {
+                stopAllMicTracks(acquiredStream);
+                if (mountedRef.current) setIsRecording(false);
+              }
+            } catch {
+              stopAllMicTracks(acquiredStream);
+              if (mountedRef.current) setIsRecording(false);
+            }
+            if (mountedRef.current) {
+              showToast(
+                `Đã đạt giới hạn tối đa ${MAX_SPEAKING_RECORD_SEC}s — bản thu âm đã sẵn sàng để Cô My chấm!`,
+                'default'
+              );
+            }
+            return MAX_SPEAKING_RECORD_SEC;
+          }
+          return next;
+        });
       }, 1000);
       recorder.start();
     } catch {
-      showToast('Không thể mở Micro (vui lòng cấp quyền Micro cho WordNest).', 'error');
+      stopAllMicTracks(acquiredStream);
+      mediaRecorderRef.current = null;
+      if (mountedRef.current) {
+        setIsRecording(false);
+        showToast('Không thể mở Micro (vui lòng cấp quyền Micro cho WordNest).', 'error');
+      }
+    } finally {
+      if (micSessionTokenRef.current === sessionToken) {
+        isStartingMicRef.current = false;
+      }
     }
   };
 
@@ -545,11 +933,17 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
   const handleOpenHistoryItem = (item: SwGradingHistoryItem) => {
     stopVoice();
+    cancelActiveRecording(true);
+    flushCurrentDraftsSync();
     if (item.skill === 'speaking') {
       setSpPartFilter('all');
+      hydratedSpIdRef.current = item.promptId;
+      spIdRef.current = item.promptId;
+      spDraftTextRef.current = item.userSubmission;
       setSpId(item.promptId);
       setCustomSpQuestion(null);
       setSpDraftText(item.userSubmission);
+      setSpDraftRestored(false);
       setSpResult({
         provider: 'history',
         transcript: item.userSubmission,
@@ -568,8 +962,12 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       setTab('speaking');
     } else {
       setWrTaskFilter('all');
+      hydratedWrIdRef.current = item.promptId;
+      wrIdRef.current = item.promptId;
+      essayRef.current = item.userSubmission;
       setWrId(item.promptId);
       setEssay(item.userSubmission);
+      setWrDraftRestored(false);
       setWrResult({
         provider: 'history',
         estimatedBand: item.estimatedBand,
@@ -792,6 +1190,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
           <button
             type="button"
             onClick={() => {
+              flushCurrentDraftsSync();
+              cancelActiveRecording(true);
               stopVoice();
               onBack();
             }}
@@ -820,6 +1220,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             type="button"
             data-testid="sw-tab-speaking"
             onClick={() => {
+              flushCurrentDraftsSync();
               stopVoice();
               setTab('speaking');
             }}
@@ -836,6 +1237,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             type="button"
             data-testid="sw-tab-writing"
             onClick={() => {
+              flushCurrentDraftsSync();
+              cancelActiveRecording(true);
               stopVoice();
               setTab('writing');
             }}
@@ -852,6 +1255,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
             type="button"
             data-testid="sw-tab-history"
             onClick={() => {
+              flushCurrentDraftsSync();
+              cancelActiveRecording(true);
               stopVoice();
               setTab('history');
             }}
@@ -1023,32 +1428,40 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               )}
 
               {/* Voice Recorder */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => void toggleSpeakingRecord()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer transition-transform active:scale-95"
-                  style={{ backgroundColor: isRecording ? '#DC2626' : 'var(--accent)' }}
-                >
-                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  {isRecording
-                    ? `Đang thu âm (${recordSec}s) · Bấm dừng`
-                    : recordedBlob
-                      ? 'Thu âm lại'
-                      : 'Bấm Micro trả lời'}
-                </button>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void toggleSpeakingRecord()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer transition-transform active:scale-95 tabular-nums"
+                    style={{ backgroundColor: isRecording ? '#DC2626' : 'var(--accent)' }}
+                  >
+                    {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    {isRecording
+                      ? `Đang thu âm (${recordSec}s / ${MAX_SPEAKING_RECORD_SEC}s) · Bấm dừng`
+                      : recordedBlob
+                        ? 'Thu âm lại'
+                        : 'Bấm Micro trả lời'}
+                  </button>
 
-                <button
-                  type="button"
-                  data-testid="sw-sp-grade-btn"
-                  disabled={spLoading || isRecording || (!recordedBlob && !spDraftText.trim())}
-                  onClick={() => void handleEvaluateSpeaking()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
-                  style={{ backgroundColor: '#1E5648' }}
-                >
-                  {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
-                  {spLoading ? 'Cô My đang chấm...' : 'Gửi Cô My chấm Band'}
-                </button>
+                  <button
+                    type="button"
+                    data-testid="sw-sp-grade-btn"
+                    disabled={spLoading || isRecording || (!recordedBlob && !spDraftText.trim())}
+                    onClick={() => void handleEvaluateSpeaking()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: '#1E5648' }}
+                  >
+                    {spLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GraduationCap className="w-3.5 h-3.5" />}
+                    {spLoading ? 'Cô My đang chấm...' : 'Gửi Cô My chấm Band'}
+                  </button>
+                </div>
+                {isRecording && MAX_SPEAKING_RECORD_SEC - recordSec <= SPEAKING_WARN_REMAINING_SEC && (
+                  <p className="text-[11px] font-semibold" style={{ color: '#DC2626' }}>
+                    Sắp đạt giới hạn ghi âm tối đa {MAX_SPEAKING_RECORD_SEC}s (còn{' '}
+                    {Math.max(0, MAX_SPEAKING_RECORD_SEC - recordSec)}s)...
+                  </p>
+                )}
               </div>
 
               {recordedUrl && (
@@ -1061,14 +1474,42 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               )}
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold block" style={{ color: 'var(--text3)' }}>
-                  Hoặc gõ câu trả lời tiếng Anh (nếu đang ở nơi không tiện nói to):
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-semibold block" style={{ color: 'var(--text3)' }}>
+                    Hoặc gõ câu trả lời tiếng Anh (nếu đang ở nơi không tiện nói to):
+                  </label>
+                  <div className="flex items-center gap-2 text-[10.5px]">
+                    {spDraftRestored && spDraftText.trim().length > 0 && (
+                      <span
+                        data-testid="sw-sp-draft-restored-badge"
+                        className="px-2 py-0.5 rounded-md font-semibold"
+                        style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                      >
+                        Đã khôi phục bản nháp
+                      </span>
+                    )}
+                    {spDraftText.trim().length > 0 && (
+                      <button
+                        type="button"
+                        data-testid="sw-sp-clear-draft-btn"
+                        onClick={handleClearSpeakingDraft}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border hover:opacity-80 cursor-pointer"
+                        style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                      >
+                        <Trash2 className="w-2.5 h-2.5" />
+                        Xóa nháp
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <textarea
                   rows={3}
                   data-testid="sw-sp-draft-input"
                   value={spDraftText}
-                  onChange={(e) => setSpDraftText(e.target.value)}
+                  onChange={(e) => {
+                    setSpDraftText(e.target.value);
+                    if (spDraftRestored) setSpDraftRestored(false);
+                  }}
                   placeholder="Gõ nháp ý tưởng hoặc câu trả lời tiếng Anh..."
                   className="w-full rounded-2xl border p-3 text-xs leading-relaxed outline-none resize-none"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -1104,12 +1545,28 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     </div>
                     <button
                       type="button"
-                      onClick={() => toggleCoachFeedbackVoice(spResult.mentorReplyVi)}
+                      data-testid="sw-sp-coach-voice-btn"
+                      onClick={() =>
+                        void toggleCoachFeedbackVoice(
+                          spResult.mentorReplyVi,
+                          `sw_sp_${currentSp.id}_${spResult.estimatedBand}`
+                        )
+                      }
                       className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--teal-text)' }}
                     >
-                      {coachSpeaking ? <Square className="w-3 h-3 fill-current text-red-600" /> : <Volume2 className="w-3.5 h-3.5" />}
-                      {coachSpeaking ? 'Dừng giọng Cô My' : 'Nghe Cô My nhận xét'}
+                      {coachVoiceLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : coachSpeaking ? (
+                        <Square className="w-3 h-3 fill-current text-red-600" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      {coachVoiceLoading
+                        ? 'Đang mở giọng Cô My...'
+                        : coachSpeaking
+                          ? 'Dừng giọng Cô My'
+                          : 'Nghe Cô My nhận xét'}
                     </button>
                   </div>
 
@@ -1205,6 +1662,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       <button
                         type="button"
                         onClick={() => {
+                          cancelActiveRecording(true);
                           setCustomSpQuestion(spResult.followUpQuestion);
                           setSpResult(null);
                           setRecordedBlob(null);
@@ -1358,8 +1816,31 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
               )}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                  <span>Bài viết tiếng Anh của bạn:</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--text3)' }}>
+                  <div className="flex items-center gap-2">
+                    <span>Bài viết tiếng Anh của bạn:</span>
+                    {wrDraftRestored && essay.trim().length > 0 && (
+                      <span
+                        data-testid="sw-wr-draft-restored-badge"
+                        className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
+                        style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                      >
+                        Đã khôi phục bản nháp
+                      </span>
+                    )}
+                    {essay.trim().length > 0 && (
+                      <button
+                        type="button"
+                        data-testid="sw-wr-clear-draft-btn"
+                        onClick={handleClearWritingDraft}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] hover:opacity-80 cursor-pointer"
+                        style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+                      >
+                        <Trash2 className="w-2.5 h-2.5" />
+                        Xóa nháp
+                      </button>
+                    )}
+                  </div>
                   <span
                     className="font-bold tabular-nums"
                     style={{
@@ -1373,7 +1854,10 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                   rows={9}
                   data-testid="sw-wr-essay-input"
                   value={essay}
-                  onChange={(e) => setEssay(e.target.value)}
+                  onChange={(e) => {
+                    setEssay(e.target.value);
+                    if (wrDraftRestored) setWrDraftRestored(false);
+                  }}
                   placeholder="Viết bài luận (hoặc 1 đoạn thân bài để Cô My sửa chi tiết từng câu)..."
                   className="w-full rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed outline-none"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -1421,12 +1905,28 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                     </div>
                     <button
                       type="button"
-                      onClick={() => toggleCoachFeedbackVoice(wrResult.mentorReplyVi)}
+                      data-testid="sw-wr-coach-voice-btn"
+                      onClick={() =>
+                        void toggleCoachFeedbackVoice(
+                          wrResult.mentorReplyVi,
+                          `sw_wr_${currentWr.id}_${wrResult.estimatedBand}`
+                        )
+                      }
                       className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--teal-text)' }}
                     >
-                      {coachSpeaking ? <Square className="w-3 h-3 fill-current text-red-600" /> : <Volume2 className="w-3.5 h-3.5" />}
-                      {coachSpeaking ? 'Dừng giọng Cô My' : 'Nghe Cô My nhận xét'}
+                      {coachVoiceLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : coachSpeaking ? (
+                        <Square className="w-3 h-3 fill-current text-red-600" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      {coachVoiceLoading
+                        ? 'Đang mở giọng Cô My...'
+                        : coachSpeaking
+                          ? 'Dừng giọng Cô My'
+                          : 'Nghe Cô My nhận xét'}
                     </button>
                   </div>
 

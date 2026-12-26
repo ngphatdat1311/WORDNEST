@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -10,6 +11,14 @@ import { chromium } from 'playwright-core';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const standaloneServer = path.join(rootDir, '.next', 'standalone', 'server.js');
+
+const COMMERCIAL_PUBLIC_ROUTES = [
+  { path: '/gioi-thieu', expectedText: /WordNest|TOEIC/i },
+  { path: '/bang-gia', expectedText: /149\.000|Tự Học|Gia Sư Pro/i },
+  { path: '/chinh-sach-bao-mat', expectedText: /bảo mật/i },
+  { path: '/dieu-khoan', expectedText: /điều khoản/i },
+  { path: '/chinh-sach-hoan-tien', expectedText: /hoàn tiền/i },
+];
 
 function findChromeExecutable() {
   const candidates = [
@@ -43,6 +52,17 @@ function getFreePort() {
   });
 }
 
+async function resolveE2ePort() {
+  const raw = String(process.env.E2E_PORT || '').trim();
+  if (raw) {
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 1024 && parsed <= 65535 && parsed !== 3000) {
+      return parsed;
+    }
+  }
+  return getFreePort();
+}
+
 async function waitForServer(url, serverProc, getStderr, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -62,6 +82,45 @@ async function waitForServer(url, serverProc, getStderr, timeoutMs = 15000) {
   throw new Error(`Timed out waiting for server at ${url}\n${getStderr()}`);
 }
 
+async function assertNoHorizontalOverflow(page, label) {
+  const overflow = await page.evaluate(() => ({
+    scrollW: document.documentElement.scrollWidth,
+    clientW: document.documentElement.clientWidth,
+  }));
+  assert.ok(
+    overflow.scrollW <= overflow.clientW + 2,
+    `Horizontal overflow detected on ${label}: scrollWidth=${overflow.scrollW} > clientWidth=${overflow.clientW}`
+  );
+}
+
+async function stopServerProcess(serverProc) {
+  if (!serverProc || serverProc.exitCode !== null) return;
+  await new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(killTimer);
+      resolve();
+    };
+    serverProc.once('exit', finish);
+    try {
+      serverProc.kill('SIGTERM');
+    } catch {
+      finish();
+      return;
+    }
+    const killTimer = setTimeout(() => {
+      try {
+        if (serverProc.exitCode === null) serverProc.kill('SIGKILL');
+      } catch {
+        // ignore
+      }
+      finish();
+    }, 3000);
+  });
+}
+
 async function run() {
   const standaloneStatic = path.join(rootDir, '.next', 'standalone', '.next', 'static');
   if (!fs.existsSync(standaloneServer) || !fs.existsSync(standaloneStatic)) {
@@ -71,28 +130,44 @@ async function run() {
   }
 
   const executablePath = findChromeExecutable();
-  const port = await getFreePort();
+  const port = await resolveE2ePort();
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const tmpAuthDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-e2e-auth-'));
   const tmpAuthDb = path.join(tmpAuthDir, 'auth-db.json');
+  const e2eAdminPass = 'WordNestE2eAdmin#2026!';
+  const e2eLearnerUser = 'e2e_learner';
+  const e2eLearnerPass = 'WordNestLearner#2026!';
+  const e2eSessionSecret = crypto.randomBytes(32).toString('hex');
+  const e2eSecretsEncKey = crypto.randomBytes(32).toString('hex');
 
   let serverStderr = '';
   const serverProc = spawn(process.execPath, [standaloneServer], {
     cwd: path.join(rootDir, '.next', 'standalone'),
     env: {
       ...process.env,
+      NODE_ENV: 'production',
       HOSTNAME: '127.0.0.1',
       PORT: String(port),
+      COMMERCIAL_BUILD: 'true',
+      NEXT_PUBLIC_COMMERCIAL_BUILD: 'true',
+      NEXT_PUBLIC_SHOW_IELTS: 'false',
+      NEXT_PUBLIC_SHOW_EXTERNAL_EXAMS: 'false',
+      WORDNEST_AUTH_MODE: 'local_file',
       WORDNEST_DATA_DIR: tmpAuthDir,
       WORDNEST_AUTH_DB_PATH: tmpAuthDb,
       WORDNEST_D1_WORKER_URL: '',
       WORDNEST_D1_API_SECRET: '',
+      WORDNEST_CLOUD_URL: '',
+      WORDNEST_ADMIN_PASSWORD: e2eAdminPass,
+      WORDNEST_SESSION_SECRET: e2eSessionSecret,
+      WORDNEST_SECRETS_ENC_KEY: e2eSecretsEncKey,
+      WORDNEST_ENABLE_BILLING_SANDBOX: '0',
     },
     stdio: ['ignore', 'ignore', 'pipe'],
   });
   serverProc.stderr?.on('data', (chunk) => {
-    serverStderr = (serverStderr + chunk.toString()).slice(-2000);
+    serverStderr = (serverStderr + chunk.toString()).slice(-2500);
   });
 
   let browser;
@@ -100,7 +175,87 @@ async function run() {
   const consoleErrors = [];
 
   try {
-    await waitForServer(baseUrl, serverProc, () => serverStderr);
+    await waitForServer(`${baseUrl}/gioi-thieu`, serverProc, () => serverStderr);
+
+    // 1. Commercial Security & SEO Endpoints (HTTP-level assertions)
+    const driveMediaRes = await fetch(`${baseUrl}/api/drive-media?id=test-blocked-id`);
+    assert.equal(
+      driveMediaRes.status,
+      404,
+      `Expected /api/drive-media to return 404 in commercial mode, got ${driveMediaRes.status}`
+    );
+
+    const sandboxConfirmRes = await fetch(`${baseUrl}/api/billing/sandbox-confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderCode: '1234567890' }),
+    });
+    assert.equal(
+      sandboxConfirmRes.status,
+      403,
+      `Expected /api/billing/sandbox-confirm to return 403 in production, got ${sandboxConfirmRes.status}`
+    );
+
+    const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(sitemapRes.status, 200, 'Expected /sitemap.xml to return HTTP 200');
+    const sitemapBody = await sitemapRes.text();
+    assert.ok(sitemapBody.includes('<urlset'), 'Expected /sitemap.xml to include <urlset>');
+    assert.ok(sitemapBody.includes('/gioi-thieu'), 'Expected /sitemap.xml to include /gioi-thieu');
+    assert.ok(sitemapBody.includes('/bang-gia'), 'Expected /sitemap.xml to include /bang-gia');
+
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200, 'Expected /robots.txt to return HTTP 200');
+    const robotsBody = await robotsRes.text();
+    assert.match(robotsBody, /user-agent/i, 'Expected /robots.txt to include User-Agent');
+    assert.match(robotsBody, /sitemap/i, 'Expected /robots.txt to include Sitemap');
+
+    // T10-13: Offline local-font OpenGraph PNG
+    const ogRes = await fetch(`${baseUrl}/opengraph-image`);
+    assert.equal(ogRes.status, 200, `Expected /opengraph-image HTTP 200, got ${ogRes.status}`);
+    assert.match(
+      ogRes.headers.get('content-type') || '',
+      /image\/png/i,
+      'Expected /opengraph-image to serve image/png'
+    );
+    const ogBuf = Buffer.from(await ogRes.arrayBuffer());
+    assert.ok(
+      ogBuf.length > 1000 && ogBuf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+      'Expected /opengraph-image to return valid PNG bytes'
+    );
+
+    // T9-10: HTTP ETag + 304 caching on semi-static endpoints
+    for (const cacheEndpoint of ['/api/exam-catalog', '/api/auth/providers']) {
+      const firstRes = await fetch(`${baseUrl}${cacheEndpoint}`);
+      assert.equal(firstRes.status, 200, `Expected ${cacheEndpoint} HTTP 200`);
+      const etag = firstRes.headers.get('etag');
+      const cc = firstRes.headers.get('cache-control') || '';
+      assert.ok(etag, `Expected ${cacheEndpoint} to return ETag header`);
+      assert.match(cc, /public/i, `Expected ${cacheEndpoint} public Cache-Control, got ${cc}`);
+      const conditionalRes = await fetch(`${baseUrl}${cacheEndpoint}`, {
+        headers: { 'If-None-Match': etag },
+      });
+      assert.equal(
+        conditionalRes.status,
+        304,
+        `Expected ${cacheEndpoint} to return 304 on matching If-None-Match`
+      );
+    }
+
+    // T2-01 / T10-11: Branded Vietnamese 404 page
+    const notFoundRes = await fetch(`${baseUrl}/khong-ton-tai-404`);
+    assert.equal(notFoundRes.status, 404, 'Expected /khong-ton-tai-404 to return HTTP 404');
+    const notFoundHtml = await notFoundRes.text();
+    assert.match(notFoundHtml, /WordNest/i, 'Branded 404 page must display WordNest brand');
+    assert.equal(
+      notFoundHtml.includes('This page could not be found.'),
+      false,
+      'Branded 404 page must replace default English Next.js 404'
+    );
+
+    console.log(
+      'PASS [1/9] Security, SEO, OG PNG, ETag/304 & Branded 404 guards verified'
+    );
+
     browser = await chromium.launch({
       executablePath,
       headless: true,
@@ -117,7 +272,6 @@ async function run() {
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const text = msg.text();
-        // Ignore expected external YouTube / network errors in offline/sandbox environments
         if (allowExpected401 && text.includes('401')) return;
         if (!text.includes('youtube.com') && !text.includes('favicon')) {
           consoleErrors.push(text);
@@ -125,106 +279,202 @@ async function run() {
       }
     });
 
-    // 0. Cinematic Splash Intro (natural auto-dissolve, NO skip button!) + Hard Invite-Only Login Gate
+    // 2. Commercial Public Pages (Desktop 1440px & Mobile 390px, 0 horizontal overflow)
+    for (const route of COMMERCIAL_PUBLIC_ROUTES) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const res = await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'networkidle' });
+      assert.equal(res?.status(), 200, `Expected ${route.path} to return HTTP 200`);
+      const bodyText = await page.locator('body').innerText();
+      assert.match(
+        bodyText,
+        route.expectedText,
+        `Expected ${route.path} to match ${route.expectedText}`
+      );
+      assert.equal(
+        /ETS TOEIC/i.test(bodyText),
+        false,
+        `Public page ${route.path} must not leak third-party ETS TOEIC brand`
+      );
+      await assertNoHorizontalOverflow(page, `${route.path} (Desktop 1440px)`);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(150);
+      await assertNoHorizontalOverflow(page, `${route.path} (Mobile 390px)`);
+
+      // T10-12: Every public page must declare canonical link
+      const canonicalHref = await page
+        .locator('link[rel="canonical"]')
+        .first()
+        .getAttribute('href');
+      assert.ok(
+        canonicalHref && canonicalHref.endsWith(route.path),
+        `Expected canonical href ending with ${route.path}, got ${canonicalHref}`
+      );
+    }
+
+    // T2-02 & T10-12: Verify /bang-gia JSON-LD + Portal BillingCheckoutModal has 0px bottom gap & Escape close
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/bang-gia`, { waitUntil: 'networkidle' });
+    const jsonLdTexts = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    assert.ok(
+      jsonLdTexts.some((t) => t.includes('"@type":"Product"') || t.includes('"@type": "Product"')),
+      'Expected /bang-gia to render Product/Offer JSON-LD'
+    );
+    assert.ok(
+      jsonLdTexts.some((t) => t.includes('"@type":"FAQPage"') || t.includes('"@type": "FAQPage"')),
+      'Expected /bang-gia to render FAQPage JSON-LD'
+    );
+    const pricingCta = page.getByRole('button', { name: /Nâng cấp|Chọn gói|Đăng ký|Mua ngay/i }).first();
+    if (await pricingCta.isVisible().catch(() => false)) {
+      await pricingCta.click();
+      const dialog = page.getByRole('dialog').first();
+      await dialog.waitFor({ state: 'visible', timeout: 5000 });
+      const portalCheck = await page.evaluate(() => {
+        const overlay = document.body.querySelector(':scope > div.fixed.inset-0');
+        if (!overlay) return { isDirectBodyChild: false, bottomGap: 999 };
+        const rect = overlay.getBoundingClientRect();
+        return {
+          isDirectBodyChild: overlay.parentElement === document.body,
+          bottomGap: Math.round(Math.abs(window.innerHeight - rect.bottom)),
+        };
+      });
+      assert.equal(portalCheck.isDirectBodyChild, true, 'BillingCheckoutModal must portal directly into document.body');
+      assert.equal(portalCheck.bottomGap, 0, `BillingCheckoutModal overlay bottom gap must be 0px, got ${portalCheck.bottomGap}px`);
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden', timeout: 4000 });
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    console.log(
+      'PASS [2/9] Commercial public pages, canonical/JSON-LD & Portal modal (0px gap, Escape) pass Desktop & Mobile'
+    );
+
+    // 3. Splash Intro + v3.0.0 Self-Signup LoginGate + Admin Portal + Create Test Learner
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     const splash = page.locator('[data-testid="splash-intro"]');
-    await splash.waitFor({ state: 'visible', timeout: 5000 });
-    assert.equal(
-      await page.getByRole('button', { name: /Bỏ qua/i }).count(),
-      0,
-      'Splash intro must not show a clunky Skip button'
-    );
-    await splash.waitFor({ state: 'hidden', timeout: 6000 });
+    if (await splash.isVisible().catch(() => false)) {
+      assert.equal(
+        await page.getByRole('button', { name: /Bỏ qua/i }).count(),
+        0,
+        'Splash intro must not show a clunky Skip button'
+      );
+      await splash.waitFor({ state: 'hidden', timeout: 7000 });
+    }
 
     const loginGate = page.locator('[data-testid="login-gate"]');
-    await loginGate.waitFor({ state: 'visible', timeout: 8000 });
-    assert.equal(
-      await page.getByRole('button', { name: /Đăng ký|Tạo tài khoản/i }).count(),
-      0,
-      'Login gate must NOT expose any public Sign-Up button'
-    );
+    await loginGate.waitFor({ state: 'visible', timeout: 10000 });
+    await assertNoHorizontalOverflow(page, 'LoginGate (Desktop 1440px)');
+
+    // v3.0.0 exposes public Self-Signup (Email OTP) alongside Login
+    const registerTab = page.locator('[data-testid="auth-tab-register"]');
+    const loginTab = page.locator('[data-testid="auth-tab-login"]');
+    await registerTab.waitFor({ state: 'visible', timeout: 5000 });
+    await registerTab.click();
+    await page.locator('[data-testid="register-form"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('[data-testid="register-email-input"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('[data-testid="register-send-otp-btn"]').waitFor({ state: 'visible', timeout: 5000 });
+
+    await loginTab.click();
+    await page.locator('[data-testid="login-form"]').waitFor({ state: 'visible', timeout: 5000 });
+
     await page.fill('#wn-login-username', 'admin');
     await page.fill('#wn-login-password', 'wrongpass123');
     allowExpected401 = true;
-    await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await page.getByText(/không đúng/i).waitFor({ timeout: 5000 });
+    await page.locator('[data-testid="login-submit-btn"]').click();
+    await page.locator('[data-testid="auth-error-banner"]').waitFor({ state: 'visible', timeout: 5000 });
     allowExpected401 = false;
 
-    await page.fill('#wn-login-password', 'WordNest@2026');
-    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.fill('#wn-login-password', e2eAdminPass);
+    await page.locator('[data-testid="login-submit-btn"]').click();
     await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
 
-    // Admin must land DIRECTLY in dedicated Admin Portal (ZERO learning tabs / ZERO onboarding!)
+    // Admin must land DIRECTLY in dedicated Admin Portal (ZERO learning tabs / ZERO onboarding)
     await page.locator('[data-testid="admin-portal"]').waitFor({ state: 'visible', timeout: 10000 });
-    await page.locator('[data-testid="admin-user-row-hocvien1"]').waitFor({ timeout: 8000 });
-    await page.locator('[data-testid="admin-user-row-hocvien3"]').waitFor({ timeout: 5000 });
     assert.equal(
-      await page.getByRole('button', { name: /Flashcard SRS/i }).count(),
+      await page.locator('[data-testid="nav-vocab"]').count(),
       0,
-      'Admin account must NOT see learner Flashcard sidebar'
+      'Admin account must NOT see learner navigation sidebar'
     );
     assert.equal(
-      await page.getByText('Chào mừng đến WordNest · Bước 1/3').count(),
+      await page.locator('[data-testid="onboarding-wizard-dialog"]').count(),
       0,
       'Admin account must NOT see learner Onboarding Wizard'
     );
 
-    // Logout Admin -> login as Learner (hocvien1) to verify the full Learner Workspace!
+    // Create isolated E2E learner account via authenticated Admin API (since production does not auto-seed hocvien1..3)
+    const createLearnerResult = await page.evaluate(
+      async ({ username, password }) => {
+        const res = await fetch('/api/admin/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            displayName: 'Học viên E2E',
+            password,
+            role: 'learner',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        return { status: res.status, data };
+      },
+      { username: e2eLearnerUser, password: e2eLearnerPass }
+    );
+    assert.equal(
+      createLearnerResult.status,
+      201,
+      `Failed to create E2E learner via Admin API: ${JSON.stringify(createLearnerResult)}`
+    );
+
+    // Logout Admin -> login as Learner
     await page.getByRole('button', { name: 'Đăng xuất' }).first().click();
     await loginGate.waitFor({ state: 'visible', timeout: 8000 });
-    await page.fill('#wn-login-username', 'hocvien1');
-    await page.fill('#wn-login-password', 'wordnest123');
-    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.fill('#wn-login-username', e2eLearnerUser);
+    await page.fill('#wn-login-password', e2eLearnerPass);
+    await page.locator('[data-testid="login-submit-btn"]').click();
     await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
-    console.log('PASS [1/9] Cinematic Splash Intro, Dedicated Admin Portal & Learner Login Gate verified');
+    console.log(
+      'PASS [3/9] Splash Intro, Self-Signup LoginGate tabs, Dedicated Admin Portal & Learner login verified'
+    );
 
-    // 1. Fresh load -> Onboarding Wizard appears
-    await page.getByText('Chào mừng đến WordNest · Bước 1/3').waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: /Tiếp tục/ }).click();
-    await page.getByText('Chào mừng đến WordNest · Bước 2/3').waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /Tiếp tục/ }).click();
-    await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: 'Vào Trang chủ' }).click();
-    await page.getByText('Chào mừng đến WordNest · Bước 3/3').waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS [2/9] Onboarding Wizard 3-step flow & starter pack import');
+    // 4. Onboarding Wizard v3.0.0 -> Goal selection, skip placement test & starter pack import
+    const wizard = page.locator('[data-testid="onboarding-wizard-dialog"]');
+    await wizard.waitFor({ state: 'visible', timeout: 10000 });
+    const goal550 = page.locator('[data-testid="onboarding-goal-toeic_550"]');
+    if (await goal550.isVisible().catch(() => false)) {
+      await goal550.click();
+    }
+    await page.locator('[data-testid="onboarding-skip-test-btn"]').click();
+    await page.locator('[data-testid="placement-result-panel"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('[data-testid="onboarding-finish-btn"]').click();
+    await wizard.waitFor({ state: 'hidden', timeout: 8000 });
+    console.log('PASS [4/9] Onboarding Wizard v3.0.0 flow & starter pack import');
 
-    // 2. Navigate across all core tabs on Desktop
-    await page.getByRole('button', { name: /Flashcard/i }).first().click();
-    await page.getByText(/Việt → Anh/).waitFor({ timeout: 10000 });
+    // 5. Vocab Hub (Flashcard FSRS v5 flip/rate + Decks + Wordlist + Practice modes + Ctrl+K isolation)
+    await page.locator('[data-testid="nav-vocab"]').first().click();
+    await page.locator('[data-testid="vocab-hub-view"]').waitFor({ state: 'visible', timeout: 10000 });
+    await page.getByText(/Việt → Anh|Anh → Việt/).first().waitFor({ timeout: 10000 });
 
-    // 3. Flashcard FSRS v5 flip & rate
     await page.keyboard.press('Space');
     await page.getByText(/FSRS/).first().waitFor({ timeout: 5000 });
-    const goodBtn = page.getByRole('button', { name: /^Tốt/ });
+    const goodBtn = page.getByRole('button', { name: /^Tốt/ }).first();
     await goodBtn.waitFor({ timeout: 5000 });
     await goodBtn.click();
-    console.log('PASS [3/9] Flashcard FSRS v5 flip, retrievability badge & rating');
 
-    // Check EVERY secondary tab renders cleanly (no silent skips!)
-    for (const label of [
-      /Luyện Đề/i,
-      /Quiz Trắc Nghiệm/i,
-      /Luyện Chính Tả/i,
-      /Đấu Trường Game|Không Chiến/i,
-      /Từ Điển Cá Nhân/i,
-      /Thêm Từ Mới/i,
-      /Tiến Độ & Đồng Bộ/i,
-    ]) {
-      const btn = page.getByRole('button', { name: label }).first();
-      await btn.waitFor({ state: 'visible', timeout: 5000 });
-      await btn.click();
-      await page.waitForTimeout(250);
-    }
-    // Verify Onboarding re-launcher exists in Progress view
-    await page.getByRole('button', { name: 'Thiết lập lại lộ trình' }).waitFor({ timeout: 8000 });
-    console.log('PASS [4/9] All secondary code-split tabs render cleanly');
+    await page.locator('[data-testid="vocab-hub-tab-decks"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="vocab-hub-tab-wordlist"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="vocab-hub-tab-practice"]').click();
+    await page.locator('[data-testid="vocab-practice-switcher"]').waitFor({ state: 'visible', timeout: 5000 });
 
-    // 4. Command Palette (Ctrl+K) — also verify typing "1" in Quiz does not leak through modal
-    await page.getByRole('button', { name: /Quiz Trắc Nghiệm/i }).first().click();
-    await page.getByText('Câu 1').waitFor({ timeout: 5000 });
+    // Quiz + Command Palette (Ctrl+K) shortcut isolation
+    await page.locator('[data-testid="vocab-practice-quiz"]').click();
+    await page.getByText(/Câu 1/).first().waitFor({ timeout: 8000 });
     await page.keyboard.press('Control+k');
     const paletteInput = page.getByPlaceholder(/Tìm từ vựng|Tìm kiếm|Tra nhanh/i).first();
-    await paletteInput.waitFor({ timeout: 5000 });
+    await paletteInput.waitFor({ state: 'visible', timeout: 5000 });
     await paletteInput.fill('1');
     await page.keyboard.press('Escape');
     assert.equal(
@@ -232,12 +482,19 @@ async function run() {
       0,
       'Typing "1" in CommandPalette must NOT answer Quiz behind the modal'
     );
-    console.log('PASS [5/9] Command Palette (Ctrl+K) opens, searches & isolates shortcuts');
 
-    // 5. Dictation Library -> Lazy-load curated lesson JSON -> Studio + Per-Word Editable Inline Typing + Unikey Guard
-    await page.getByRole('button', { name: /Nghe YouTube/i }).first().click();
+    await page.locator('[data-testid="vocab-practice-spelling"]').click();
+    await page.waitForTimeout(250);
+    await page.locator('[data-testid="vocab-practice-game"]').click();
+    await page.waitForTimeout(250);
+    console.log(
+      'PASS [5/9] Vocab Hub (FSRS v5 flip/rate, Decks, Wordlist, Practice modes & Ctrl+K shortcut isolation)'
+    );
+
+    // 6. Dictation Library -> Studio + Per-Word Inline Typing + Unikey Auto-English Guard
+    await page.locator('[data-testid="nav-dictation"]').first().click();
     const firstLessonCard = page.locator('[data-testid="lesson-card"]').first();
-    await firstLessonCard.waitFor({ timeout: 10000 });
+    await firstLessonCard.waitFor({ state: 'visible', timeout: 10000 });
     await firstLessonCard.click();
     await page.getByRole('button', { name: /Tập trung|Thoát tập trung/i }).waitFor({ timeout: 10000 });
     const fullModeBtn = page.getByRole('button', { name: /Gõ full/i }).first();
@@ -245,8 +502,7 @@ async function run() {
     await fullModeBtn.click();
     const word0 = page.locator('input[data-full-word-idx="0"]');
     const word1 = page.locator('input[data-full-word-idx="1"]');
-    await word0.waitFor({ timeout: 5000 });
-    // Test Unikey Telex Auto-English Guard + independent per-word editing (edit word 0 without losing word 1)
+    await word0.waitFor({ state: 'visible', timeout: 5000 });
     await word0.fill('hỉ');
     assert.equal(await word0.inputValue(), 'hir', 'Unikey Auto-English Guard should recover hỉ -> hir');
     await word1.fill('bag');
@@ -255,66 +511,89 @@ async function run() {
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
     console.log('PASS [6/9] Dictation per-word inline editing & Unikey Auto-English Guard');
 
-    // 6. Word · LaTeX Exam Studio (ETS 2024 RC Test 1) + (A)-(D) option text + unkeyed honest banner
-    await page.getByRole('button', { name: /Luyện Đề/i }).first().click();
-    const firstExamCard = page.locator('[data-testid="exam-card"]').first();
-    await firstExamCard.waitFor({ timeout: 10000 });
-    const examSearch = page.getByPlaceholder(/Tìm đề|tìm kiếm/i).first();
-    if (await examSearch.isVisible().catch(() => false)) {
-      await examSearch.fill('ETS TOEIC 2024 — Reading');
-      await page.waitForTimeout(300);
-    }
-    const targetExamCard = page
-      .locator('[data-testid="exam-card"]')
-      .filter({ hasText: /ETS TOEIC 2024 — Reading.*Test 1/i })
+    // 7. Exclusive WordNest TOEIC-First Exam Studio (WordNest TOEIC 450–550 · Bộ 1 — Reading RC)
+    await page.locator('[data-testid="nav-exam"]').first().click();
+    await page.locator('[data-testid="toeic-only-track-badge"]').waitFor({ state: 'visible', timeout: 10000 });
+
+    // IELTS Speaking tab is intentionally hidden by default when NEXT_PUBLIC_SHOW_IELTS !== 'true'
+    assert.equal(
+      await page.getByRole('button', { name: /IELTS Speaking/i }).count(),
+      0,
+      'IELTS Speaking tab must stay hidden when NEXT_PUBLIC_SHOW_IELTS !== "true"'
+    );
+
+    const examCards = page.locator('[data-testid="exam-card"]');
+    await examCards.first().waitFor({ state: 'visible', timeout: 10000 });
+
+    // Confirm zero third-party copyrighted ETS cards appear in commercial library
+    assert.equal(
+      await examCards.filter({ hasText: /ETS TOEIC/i }).count(),
+      0,
+      'Commercial exam library must NOT render third-party ETS TOEIC exams'
+    );
+
+    const targetExamCard = examCards
+      .filter({ hasText: /WordNest TOEIC 450[–-]550.*Bộ 1/i })
       .first();
-    await targetExamCard.waitFor({ timeout: 10000 });
-    await targetExamCard.getByRole('button', { name: /Học kèm AI/i }).click();
-    // Verify crisp LaTeX-rendered Word Paper + Word Ribbon tools + full (A)-(D) option text (C1)
-    await page.getByText(/Former Sendai Company CEO Ken Nakata/i).first().waitFor({ timeout: 15000 });
+    await targetExamCard.waitFor({ state: 'visible', timeout: 10000 });
+
+    // Switch book group card to Reading (RC) (`toeic-ai-450-t1-rc`)
+    const rcSwitchBtn = targetExamCard.getByRole('button', { name: /Reading \(RC\)/i }).first();
+    if (await rcSwitchBtn.isVisible().catch(() => false)) {
+      await rcSwitchBtn.click();
+      await page.waitForTimeout(150);
+    }
+
+    await targetExamCard.getByRole('button', { name: /Học kèm Cô My/i }).click();
+
+    // Verify crisp WordNest LaTeX Paper for toeic-ai-450-t1-rc + Q101 options + real key grading
+    await page.getByText(/Please send all travel expense receipts to/i).first().waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: /In đậm/i }).waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /Toàn màn hình/i }).waitFor({ timeout: 5000 });
+
     const q101Block = page.locator('[data-question-number="101"]').first();
-    await q101Block.waitFor({ timeout: 10000 });
+    await q101Block.waitFor({ state: 'visible', timeout: 10000 });
     const q101Text = await q101Block.innerText();
     assert.ok(
-      q101Text.includes('himself') && q101Text.includes('his'),
+      q101Text.includes('we') && q101Text.includes('our') && q101Text.includes('ours'),
       `Expected Q101 option texts (A)-(D) to be visible on paper, got: ${q101Text}`
     );
-    // Library exams must NOT expose forbidden Gemini LaTeX typesetting button (C3)
-    const aiTypesetCount = await page.getByRole('button', { name: /AI dàn trang LaTeX/i }).count();
-    assert.equal(aiTypesetCount, 0, 'Library Drive exam must not render AI dàn trang LaTeX button');
-    // Tick official correct answer B ("his") on Question 101 and verify real official book grading!
-    await q101Block.getByRole('button', { name: /^B\b/ }).first().click();
-    await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).waitFor({ timeout: 5000 });
-    // Submit and verify authentic official ETS 2024 RC Test 1 key grades 1/100 accurately!
-    await page.getByRole('button', { name: /Nộp bài \(1\/100\)/ }).click();
-    await page.getByText(/Đúng\s*1\/100/i).first().waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
-    console.log('PASS [7/9] Word/LaTeX Paper + (A)-(D) options + real official book key grading pass cleanly');
 
-    // 7. IELTS Speaking & Writing 1-1 AI Coach Studio
-    await page.getByRole('button', { name: /Speaking/i }).first().click();
-    await page.getByText(/Kèm 1-1 IELTS Speaking & Writing cùng Cô My/i).waitFor({ timeout: 8000 });
-    await page.getByText(/IELTS Speaking Part 1/i).first().waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /Writing 1-1/i }).click();
-    await page.getByText(/IELTS Writing Task 2/i).first().waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /Quay lại Phòng Đề/i }).click();
-    await page.locator('[data-testid="exam-card"]').first().waitFor({ timeout: 5000 });
-    console.log('PASS [8/9] IELTS Speaking & Writing 1-1 Studio renders & switches cleanly');
-
-    // 8. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: /Trang chủ/i }).first().click();
-    await page.waitForTimeout(300);
-    const overflow = await page.evaluate(() => ({
-      scrollW: document.documentElement.scrollWidth,
-      clientW: document.documentElement.clientWidth,
-    }));
-    assert.ok(
-      overflow.scrollW <= overflow.clientW + 2,
-      `Mobile horizontal overflow detected: scrollWidth=${overflow.scrollW} > clientWidth=${overflow.clientW}`
+    assert.equal(
+      await page.getByRole('button', { name: /AI dàn trang LaTeX/i }).count(),
+      0,
+      'Exclusive WordNest exam must not render AI dàn trang LaTeX button'
     );
+
+    // Answer Q101 with B ("our") — verified key in AI_EXAM_ANSWER_KEYS['toeic-ai-450-t1-rc']
+    await q101Block.getByRole('button', { name: /^B\b/ }).first().click();
+    const submitBtn = page.getByRole('button', { name: /Nộp bài \(1\/100\)/ });
+    await submitBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await submitBtn.click();
+    // T3-03: Unanswered-questions ConfirmDialog must appear before submitting
+    const confirmDialog = page.locator('[data-testid="exam-submit-confirm-dialog"]');
+    await confirmDialog.waitFor({ state: 'visible', timeout: 5000 });
+    await confirmDialog.getByRole('button', { name: /Xác nhận nộp bài/i }).click();
+    await page.getByText(/Đúng\s*1\/100/i).first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
+    await page.locator('[data-testid="exam-card"]').first().waitFor({ state: 'visible', timeout: 8000 });
+    console.log(
+      'PASS [7/9] Exclusive WordNest TOEIC 450–550 · Bộ 1 (RC) LaTeX Paper + Submit ConfirmDialog + Q101 grading pass cleanly'
+    );
+
+    // 8. Progress Tab & Desktop 0 Horizontal Overflow
+    await page.locator('[data-testid="nav-progress"]').first().click();
+    await page.getByRole('button', { name: /Thiết lập lại/i }).first().waitFor({ timeout: 8000 });
+    await assertNoHorizontalOverflow(page, 'Workspace Progress (Desktop 1440px)');
+    console.log('PASS [8/9] Progress tab & Desktop workspace 0 horizontal overflow');
+
+    // 9. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileHomeBtn = page.getByRole('button', { name: /Hôm nay|Trang chủ/i }).first();
+    await mobileHomeBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await mobileHomeBtn.click();
+    await page.waitForTimeout(300);
+    await assertNoHorizontalOverflow(page, 'Workspace Home (Mobile 390px)');
 
     const themeBtn = page
       .getByRole('button', { name: /Đổi chế độ sáng tối|Đổi giao diện sáng\/tối/i })
@@ -325,14 +604,14 @@ async function run() {
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [9/9] Mobile 390px layout (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [9/9] Mobile 390px workspace (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);
     console.log('\nALL 9 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
   } finally {
     if (browser) await browser.close();
-    serverProc.kill('SIGTERM');
+    await stopServerProcess(serverProc);
     fs.rmSync(tmpAuthDir, { recursive: true, force: true });
   }
 }

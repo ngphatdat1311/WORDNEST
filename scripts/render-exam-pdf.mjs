@@ -116,15 +116,25 @@ function renderBlocksHtml(blocks) {
         return `<div class="center-line">${renderInlinesHtml(b.inlines)}</div>`;
       }
       if (b.kind === 'table') {
-        const rowsHtml = b.rows
+        const tableRows =
+          b.tableRows ||
+          b.rows.map((row) => row.map((inlines) => ({ inlines, colSpan: 1, align: 'left' })));
+        const rowsHtml = tableRows
           .map(
             (row, rIdx) =>
               `<tr>${row
-                .map((cell) =>
-                  rIdx === 0
-                    ? `<th>${renderInlinesHtml(cell)}</th>`
-                    : `<td>${renderInlinesHtml(cell)}</td>`
-                )
+                .map((cell) => {
+                  const spanAttr = cell.colSpan && cell.colSpan > 1 ? ` colspan="${cell.colSpan}"` : '';
+                  const alignStyle =
+                    cell.align === 'center'
+                      ? ' style="text-align:center"'
+                      : cell.align === 'right'
+                        ? ' style="text-align:right"'
+                        : '';
+                  return rIdx === 0
+                    ? `<th${spanAttr}${alignStyle}>${renderInlinesHtml(cell.inlines)}</th>`
+                    : `<td${spanAttr}${alignStyle}>${renderInlinesHtml(cell.inlines)}</td>`;
+                })
                 .join('')}</tr>`
           )
           .join('');

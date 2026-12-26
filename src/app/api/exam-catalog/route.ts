@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import {
   buildInstalledOtaExamPapers,
@@ -6,16 +5,21 @@ import {
   mergeWithOtaExams,
 } from '@/lib/exam-ota-store.server';
 import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
+import { createCachedJsonResponse } from '@/lib/http-cache.server';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+const EXAM_CATALOG_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
+
+export async function GET(request: Request) {
   const otaExams = buildInstalledOtaExamPapers();
   const baseExams = isExternalCopyrightedExamsEnabled()
     ? DRIVE_LIBRARY_EXAMS
     : DRIVE_LIBRARY_EXAMS.filter((e) => e.examOrigin === 'ai_generated');
   const merged = mergeWithOtaExams(baseExams);
-  return NextResponse.json(
+
+  return createCachedJsonResponse(
+    request,
     {
       catalogVersion: getEffectiveLocalCatalogVersion(),
       otaCount: otaExams.length,
@@ -23,9 +27,7 @@ export async function GET() {
       otaExams,
     },
     {
-      headers: {
-        'Cache-Control': 'no-store',
-      },
+      cacheControl: EXAM_CATALOG_CACHE_CONTROL,
     }
   );
 }

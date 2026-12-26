@@ -11,6 +11,14 @@ export type LatexInlineNode =
   | { kind: 'blank'; number?: string }
   | { kind: 'image'; src: string; caption?: string };
 
+export type LatexTableAlign = 'left' | 'center' | 'right';
+
+export interface LatexTableCell {
+  inlines: LatexInlineNode[];
+  colSpan?: number;
+  align?: LatexTableAlign;
+}
+
 export type LatexBlockNode =
   | { id: string; kind: 'title'; title: string; subtitle?: string; badge?: string }
   | { id: string; kind: 'section'; text: string }
@@ -18,7 +26,7 @@ export type LatexBlockNode =
   | { id: string; kind: 'box'; title?: string; body: LatexBlockNode[] }
   | { id: string; kind: 'paragraph'; label?: string; inlines: LatexInlineNode[]; anchorId?: string }
   | { id: string; kind: 'center'; inlines: LatexInlineNode[] }
-  | { id: string; kind: 'table'; rows: LatexInlineNode[][][] }
+  | { id: string; kind: 'table'; rows: LatexInlineNode[][][]; tableRows?: LatexTableCell[][] }
   | { id: string; kind: 'list'; ordered: boolean; items: Array<{ label?: string; inlines: LatexInlineNode[] }> }
   | { id: string; kind: 'image'; src: string; caption?: string }
   | { id: string; kind: 'rule' };
@@ -124,13 +132,21 @@ export function generateLatexFromExamPaper(exam: ExamPaper): string {
     return lines.join('\n').trim();
   }
 
-  // TOEIC Reading (Part 5, 6, 7)
+  // TOEIC Reading (Part 5, 6, 7) & Custom Mini-Listening Part 2
   const part5 = exam.questions.filter((q) => !q.passageId);
   if (part5.length > 0) {
-    lines.push('\\section*{PART 5 · INCOMPLETE SENTENCES}');
-    lines.push(
-      'Directions: A word or phrase is missing in each of the sentences below. Select the best answer \\textbf{(A), (B), (C), or (D)} on your Answer Sheet.'
-    );
+    const allMiniListening = part5.every((q) => Boolean(q.audioScript));
+    if (allMiniListening) {
+      lines.push('\\section*{MINI-LISTENING · PART 2 (QUESTION--RESPONSE)}');
+      lines.push(
+        'Directions: Listen to each question using the audio button below and select the best response \\textbf{(A), (B), or (C)}.'
+      );
+    } else {
+      lines.push('\\section*{PART 5 · INCOMPLETE SENTENCES}');
+      lines.push(
+        'Directions: A word or phrase is missing in each of the sentences below. Select the best answer \\textbf{(A), (B), (C), or (D)} on your Answer Sheet.'
+      );
+    }
     lines.push('');
     lines.push('\\begin{enumerate}');
     for (const q of part5) {
@@ -239,6 +255,109 @@ function readBracedGroup(src: string, openBraceIdx: number): { content: string; 
     i++;
   }
   return { content: src.slice(start), nextIdx: src.length };
+}
+
+function parseLatexAlignSpec(spec: string): LatexTableAlign | undefined {
+  const clean = String(spec || '').replace(/[|\s]/g, '').toLowerCase();
+  if (clean.includes('c')) return 'center';
+  if (clean.includes('r')) return 'right';
+  if (clean.includes('l')) return 'left';
+  return undefined;
+}
+
+function parseTabularColumnAligns(beginLine: string): LatexTableAlign[] {
+  const startMatch = beginLine.match(/^\\begin\{tabular\}\s*/);
+  if (!startMatch) return [];
+  const bracePos = beginLine.indexOf('{', startMatch[0].length);
+  if (bracePos === -1) return [];
+  const { content } = readBracedGroup(beginLine, bracePos);
+  const aligns: LatexTableAlign[] = [];
+  for (let idx = 0; idx < content.length; idx++) {
+    const ch = content[idx];
+    if (ch === 'c') aligns.push('center');
+    else if (ch === 'r') aligns.push('right');
+    else if (ch === 'l') aligns.push('left');
+    else if ((ch === 'p' || ch === 'm' || ch === 'b') && content[idx + 1] === '{') {
+      aligns.push('left');
+      const grp = readBracedGroup(content, idx + 1);
+      idx = grp.nextIdx - 1;
+    }
+  }
+  return aligns;
+}
+
+function parseLatexTableCell(rawCell: string, fallbackAlign?: LatexTableAlign): LatexTableCell {
+  const cleaned = String(rawCell || '')
+    .replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
+    .replace(/\\cline\{[^{}]*\}/g, '')
+    .trim();
+
+  const mcMatch = cleaned.match(/^\\multicolumn\b/);
+  if (mcMatch) {
+    let pos = mcMatch[0].length;
+    while (pos < cleaned.length && /\s/.test(cleaned[pos])) pos++;
+    if (cleaned[pos] === '{') {
+      const spanGrp = readBracedGroup(cleaned, pos);
+      pos = spanGrp.nextIdx;
+      while (pos < cleaned.length && /\s/.test(cleaned[pos])) pos++;
+      if (cleaned[pos] === '{') {
+        const alignGrp = readBracedGroup(cleaned, pos);
+        pos = alignGrp.nextIdx;
+        while (pos < cleaned.length && /\s/.test(cleaned[pos])) pos++;
+        if (cleaned[pos] === '{') {
+          const contentGrp = readBracedGroup(cleaned, pos);
+          const trailing = cleaned.slice(contentGrp.nextIdx).trim();
+          const fullContent = trailing
+            ? `${contentGrp.content.trim()} ${trailing}`
+            : contentGrp.content.trim();
+          const parsedSpan = Number.parseInt(spanGrp.content.trim(), 10);
+          const colSpan = Number.isFinite(parsedSpan) && parsedSpan > 1 ? parsedSpan : 1;
+          const align = parseLatexAlignSpec(alignGrp.content) ?? fallbackAlign ?? 'left';
+          return {
+            inlines: parseLatexInlines(fullContent),
+            colSpan,
+            align,
+          };
+        }
+      }
+    }
+  }
+
+  return {
+    inlines: parseLatexInlines(cleaned),
+    colSpan: 1,
+    align: fallbackAlign ?? 'left',
+  };
+}
+
+function unwrapLatexMulticolumn(raw: string): string {
+  let out = '';
+  let i = 0;
+  while (i < raw.length) {
+    if (raw.startsWith('\\multicolumn', i)) {
+      let pos = i + '\\multicolumn'.length;
+      while (pos < raw.length && /\s/.test(raw[pos])) pos++;
+      if (raw[pos] === '{') {
+        const spanGrp = readBracedGroup(raw, pos);
+        pos = spanGrp.nextIdx;
+        while (pos < raw.length && /\s/.test(raw[pos])) pos++;
+        if (raw[pos] === '{') {
+          const alignGrp = readBracedGroup(raw, pos);
+          pos = alignGrp.nextIdx;
+          while (pos < raw.length && /\s/.test(raw[pos])) pos++;
+          if (raw[pos] === '{') {
+            const contentGrp = readBracedGroup(raw, pos);
+            out += contentGrp.content;
+            i = contentGrp.nextIdx;
+            continue;
+          }
+        }
+      }
+    }
+    out += raw[i];
+    i++;
+  }
+  return out;
 }
 
 export function parseLatexInlines(raw: string): LatexInlineNode[] {
@@ -450,6 +569,7 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       }
       if (/^\\begin\{tabular\}/.test(line)) {
         flushPara();
+        const colAligns = parseTabularColumnAligns(line);
         const tblLines: string[] = [];
         ci++;
         while (ci < chunkLines.length && !chunkLines[ci].trim().startsWith('\\end{tabular}')) {
@@ -457,15 +577,29 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
           ci++;
         }
         const rows: LatexInlineNode[][][] = [];
-        const rawBody = tblLines.join('\n').replace(/\\hline/g, '');
+        const tableRows: LatexTableCell[][] = [];
+        const rawBody = tblLines
+          .join('\n')
+          .replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
+          .replace(/\\cline\{[^{}]*\}/g, '');
         for (const rawRow of rawBody.split(/\\\\|\n/)) {
           const cleanRow = rawRow.trim();
           if (!cleanRow) continue;
-          const cells = cleanRow.split(/(?<!\\)&/).map((c) => parseLatexInlines(c.trim()));
-          if (cells.length > 0) rows.push(cells);
+          const rawCells = cleanRow.split(/(?<!\\)&/);
+          let colCursor = 0;
+          const parsedRowCells: LatexTableCell[] = [];
+          for (const rawCell of rawCells) {
+            const cell = parseLatexTableCell(rawCell, colAligns[colCursor]);
+            parsedRowCells.push(cell);
+            colCursor += cell.colSpan || 1;
+          }
+          if (parsedRowCells.length > 0) {
+            tableRows.push(parsedRowCells);
+            rows.push(parsedRowCells.map((c) => c.inlines));
+          }
         }
         if (rows.length > 0) {
-          out.push({ id: nextId('tbl'), kind: 'table', rows });
+          out.push({ id: nextId('tbl'), kind: 'table', rows, tableRows });
         }
         continue;
       }
@@ -664,7 +798,7 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
 }
 
 export function extractPlainTextFromLatex(source: string): string {
-  return String(source || '')
+  return unwrapLatexMulticolumn(String(source || ''))
     .replace(/\\begin\{tabular\}\{[^}]*\}/g, '\n')
     .replace(/\\begin\{[^}]+\}(?:\[[^\]]*\])?/g, '\n')
     .replace(/\\end\{[^}]+\}/g, '\n')
@@ -672,8 +806,11 @@ export function extractPlainTextFromLatex(source: string): string {
     .replace(/\\item(?:\[([^\]]+)\])?/g, '\n$1 ')
     .replace(/\\blank(?:\[([^\]]+)\])?/g, '______')
     .replace(/\\\\/g, '\n')
-    .replace(/\\hrule|\\hline|\\quad|\\qquad|\\noindent/g, ' ')
+    .replace(/\\(?:hrule|hline|toprule|midrule|bottomrule|quad|qquad|noindent)\b/g, ' ')
+    .replace(/\\cline\{[^{}]*\}/g, ' ')
     .replace(/(?<!\\)\s&\s/g, ' | ')
+    .replace(/---/g, '—')
+    .replace(/--/g, '–')
     .replace(/\\([%$#&_{}])/g, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

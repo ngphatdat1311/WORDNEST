@@ -1,13 +1,23 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Building2, Lock, ShieldCheck } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import {
+  OPERATOR_ADDRESS,
+  OPERATOR_HOTLINE,
+  OPERATOR_LEGAL_NAME,
+  POLICY_EFFECTIVE_DATE,
+  SUPPORT_EMAIL,
+} from '@/lib/app-config';
 
 export const metadata: Metadata = {
   title: 'Chính sách bảo mật — WordNest',
   description:
-    'Cam kết bảo vệ dữ liệu học tập, email đăng nhập và khóa Gemini cá nhân của người dùng trên nền tảng tự học tiếng Anh WordNest.',
+    'Cam kết bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP cho dữ liệu học tập, email đăng nhập và khóa Gemini cá nhân trên nền tảng tự học tiếng Anh WordNest.',
+  alternates: {
+    canonical: '/chinh-sach-bao-mat',
+  },
 };
 
 const SECTIONS = [
@@ -22,7 +32,7 @@ const SECTIONS = [
   {
     title: '2. Khóa Gemini cá nhân của bạn an toàn ra sao?',
     items: [
-      'Nếu bạn dùng gói Tự Học và tự gắn khóa Google Gemini cá nhân, khóa đó được lưu cục bộ trên trình duyệt thiết bị của bạn và chỉ truyền qua kết nối HTTPS bảo mật khi gửi câu hỏi tới Cô My.',
+      'Nếu bạn dùng gói Tự Học hoặc Gia Sư Pro và tự gắn khóa Google Gemini cá nhân, khóa đó được lưu cục bộ trên trình duyệt thiết bị của bạn và chỉ truyền qua kết nối HTTPS bảo mật khi gửi câu hỏi tới Cô My.',
       'WordNest không lưu khóa cá nhân của bạn vào bảng công khai, không chia sẻ với bất kỳ tài khoản nào khác và bạn có thể xóa khóa chỉ bằng 1 bấm nút trong mục Hồ sơ & Cài đặt.',
     ],
   },
@@ -34,11 +44,11 @@ const SECTIONS = [
     ],
   },
   {
-    title: '4. Quyền làm chủ dữ liệu của học viên',
+    title: '4. Quyền của chủ thể dữ liệu theo Nghị định 13/2023/NĐ-CP',
     items: [
-      'Xuất sao lưu: Bạn có thể tải toàn bộ tiến độ học của mình về file JSON bất cứ lúc nào.',
-      'Quản lý thiết bị: Bạn có thể xem và chủ động đăng xuất thiết bị còn lại ngay trong mục Hồ sơ & Cài đặt.',
-      'Xóa tài khoản vĩnh viễn: Gửi yêu cầu từ email đã đăng ký tới support@wordnest.vn — WordNest sẽ xóa sạch toàn bộ dữ liệu cá nhân của bạn trong vòng tối đa 48 giờ làm việc.',
+      'Quyền được biết, đồng ý, truy cập & chỉnh sửa: Bạn có thể xem, cập nhật thông tin tài khoản và xuất sao lưu toàn bộ tiến độ học về file JSON bất cứ lúc nào.',
+      'Quản lý thiết bị & rút lại sự đồng ý: Bạn có thể xem và chủ động đăng xuất thiết bị còn lại ngay trong mục Hồ sơ & Cài đặt.',
+      `Quyền yêu cầu xóa dữ liệu vĩnh viễn & khiếu nại: Gửi yêu cầu từ email đã đăng ký tới ${SUPPORT_EMAIL} — đơn vị chịu trách nhiệm xử lý dữ liệu cá nhân (${OPERATOR_LEGAL_NAME}) sẽ tiếp nhận và xóa sạch toàn bộ dữ liệu cá nhân của bạn trong vòng tối đa 48 giờ làm việc.`,
     ],
   },
 ];
@@ -59,13 +69,13 @@ export default function PrivacyPolicyPage() {
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Cập nhật lần cuối: 26/12/2026</span>
+            <span>Hiệu lực từ: {POLICY_EFFECTIVE_DATE}</span>
           </div>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight">
             Chính sách bảo mật dữ liệu
           </h1>
           <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
-            WordNest tôn trọng quyền riêng tư của mọi học viên. Bản chính sách này giải thích bằng ngôn ngữ dễ hiểu cách chúng tôi bảo vệ email, mật khẩu và toàn bộ quá trình học của bạn.
+            WordNest tôn trọng quyền riêng tư của mọi học viên và tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Bản chính sách này giải thích bằng ngôn ngữ dễ hiểu cách chúng tôi bảo vệ email, mật khẩu và toàn bộ quá trình học của bạn.
           </p>
         </div>
 
@@ -86,13 +96,31 @@ export default function PrivacyPolicyPage() {
           ))}
         </div>
 
+        <section
+          className="rounded-2xl border p-5 sm:p-6 space-y-2.5 text-xs sm:text-sm"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          aria-label="Đơn vị chịu trách nhiệm xử lý dữ liệu cá nhân"
+        >
+          <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
+            <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>Đơn vị kiểm soát &amp; xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)</span>
+          </div>
+          <ul className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text2)' }}>
+            <li><strong>Chủ thể vận hành:</strong> {OPERATOR_LEGAL_NAME}</li>
+            <li><strong>Địa chỉ liên hệ:</strong> {OPERATOR_ADDRESS}</li>
+            <li><strong>Đầu mối tiếp nhận yêu cầu bảo vệ dữ liệu:</strong> {SUPPORT_EMAIL}</li>
+            <li><strong>Kênh hỗ trợ &amp; khiếu nại:</strong> {OPERATOR_HOTLINE}</li>
+            <li><strong>Ngày hiệu lực:</strong> {POLICY_EFFECTIVE_DATE}</li>
+          </ul>
+        </section>
+
         <div
           className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
             <Lock className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>support@wordnest.vn</strong>.</span>
+            <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/dieu-khoan" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>

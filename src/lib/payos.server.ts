@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
+import { SUPPORT_EMAIL } from './app-config.ts';
 import {
   dbFindUserById,
   type PlanTier,
@@ -12,59 +13,15 @@ import {
   commercialGrantSubscription,
   commercialListAllOrders,
   commercialRedeemCoupon,
+  commercialTransitionOrderToPaidAtomic,
   commercialUpdateOrderStatus,
   type CouponRecord,
   type OrderRecord,
 } from './commercial-db.server.ts';
 import { sendWordNestReceiptEmail } from './email-resend.server.ts';
+import { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec } from './billing-catalog.ts';
 
-export type BillingSkuId = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
-
-export interface BillingSkuSpec {
-  id: BillingSkuId;
-  name: string;
-  shortDesc: string;
-  planTier: Exclude<PlanTier, 'free'>;
-  durationDays: number;
-  amountVnd: number;
-  testOnly?: boolean;
-}
-
-export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
-  self_study_year: {
-    id: 'self_study_year',
-    name: 'Gói Tự Học (1 năm)',
-    shortDesc: 'Mở 100% 5 Bộ Đề TOEIC + 200/200 lời giải + 2.000+ từ vựng',
-    planTier: 'self_study',
-    durationDays: 365,
-    amountVnd: 149_000,
-  },
-  pro_month: {
-    id: 'pro_month',
-    name: 'Gói Gia Sư Pro (1 tháng)',
-    shortDesc: 'Full Tự Học + 600 lượt Cô My/tháng (200 giọng Aoede)',
-    planTier: 'pro',
-    durationDays: 30,
-    amountVnd: 59_000,
-  },
-  pro_quarter: {
-    id: 'pro_quarter',
-    name: 'Gói Gia Sư Pro (3 tháng)',
-    shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 16%',
-    planTier: 'pro',
-    durationDays: 90,
-    amountVnd: 149_000,
-  },
-  pro_test_2k: {
-    id: 'pro_test_2k',
-    name: 'Đơn Test PayOS 2.000đ (Pro 3 ngày)',
-    shortDesc: 'Kiểm thử chuyển khoản thật VietQR tự động kích hoạt sau 5 giây',
-    planTier: 'pro',
-    durationDays: 3,
-    amountVnd: 2_000,
-    testOnly: true,
-  },
-};
+export { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec };
 
 export function getBillingSku(skuId: string): BillingSkuSpec | null {
   const spec = BILLING_SKUS[skuId as BillingSkuId];
@@ -219,6 +176,9 @@ const PLAN_LABELS_VI: Record<Exclude<PlanTier, 'free'>, string> = {
 export async function fulfillPaidOrderOnce(params: {
   orderCode: string;
   providerTxId?: string | null;
+  paidAmountVnd?: number;
+  skipAmountCheck?: boolean;
+  skipCouponRedeem?: boolean;
   actor?: string;
 }): Promise<{
   ok: boolean;
@@ -234,34 +194,86 @@ export async function fulfillPaidOrderOnce(params: {
   if (existing.status === 'paid') {
     return { ok: true, alreadyPaid: true, order: existing };
   }
+  if (existing.status !== 'pending') {
+    return {
+      ok: false,
+      order: existing,
+      error: `Đơn hàng #${existing.orderCode} đang ở trạng thái "${existing.status}" nên không thể kích hoạt.`,
+    };
+  }
+
+  if (!params.skipAmountCheck && params.paidAmountVnd !== undefined) {
+    if (
+      typeof params.paidAmountVnd !== 'number' ||
+      !Number.isFinite(params.paidAmountVnd) ||
+      params.paidAmountVnd < existing.finalAmountVnd
+    ) {
+      return {
+        ok: false,
+        order: existing,
+        error: `Số tiền thanh toán không đủ (nhận ${Number.isFinite(params.paidAmountVnd) ? params.paidAmountVnd : 0}đ, cần ${existing.finalAmountVnd}đ).`,
+      };
+    }
+  }
 
   const user = await dbFindUserById(existing.userId);
   if (!user) {
     return { ok: false, error: 'Không tìm thấy tài khoản học viên gắn với đơn hàng.' };
   }
 
-  // Mark order paid first to prevent double fulfillment
+  // Atomically transition pending -> paid so concurrent webhook/poll/reconcile calls
+  // can NEVER grant subscription or send receipt more than once.
   const nowIso = new Date().toISOString();
-  const updatedOrder = await commercialUpdateOrderStatus({
+  const transition = await commercialTransitionOrderToPaidAtomic({
     orderCode: existing.orderCode,
-    status: 'paid',
     providerTxId: params.providerTxId ?? existing.providerTxId ?? `tx_${existing.orderCode}`,
     paidAt: nowIso,
+    paidAmountVnd: params.paidAmountVnd,
+    skipAmountCheck: params.skipAmountCheck,
   });
 
-  if (existing.couponCode) {
-    await commercialRedeemCoupon(existing.couponCode).catch(() => {});
+  if (!transition.transitioned) {
+    if (transition.reason === 'already_paid' || transition.order?.status === 'paid') {
+      return { ok: true, alreadyPaid: true, order: transition.order || existing };
+    }
+    if (transition.reason === 'insufficient_amount') {
+      return {
+        ok: false,
+        order: transition.order || existing,
+        error: `Số tiền thanh toán không đủ cho đơn hàng #${existing.orderCode}.`,
+      };
+    }
+    return {
+      ok: false,
+      order: transition.order || existing,
+      error: `Đơn hàng #${existing.orderCode} không còn ở trạng thái chờ thanh toán (${transition.order?.status ?? 'unknown'}).`,
+    };
   }
 
+  if (existing.couponCode && !params.skipCouponRedeem) {
+    const couponRes = await commercialRedeemCoupon(existing.couponCode).catch((err) => ({
+      ok: false as const,
+      error: err instanceof Error ? err.message : String(err),
+    }));
+    if (!couponRes.ok) {
+      console.warn('[fulfillPaidOrderOnce] Coupon redeem failed on paid order:', {
+        orderCode: existing.orderCode,
+        couponCode: existing.couponCode,
+        error: couponRes.error,
+      });
+    }
+  }
+
+  const freshUser = (await dbFindUserById(existing.userId)) || user;
   const expiresAt = computeNextExpirationIso(
-    user.planTier,
-    user.planExpiresAt,
+    freshUser.planTier,
+    freshUser.planExpiresAt,
     existing.planTier,
     existing.durationDays
   );
 
   await commercialGrantSubscription({
-    userId: user.id,
+    userId: freshUser.id,
     planTier: existing.planTier,
     expiresAt,
     sourceOrderId: existing.id,
@@ -270,8 +282,8 @@ export async function fulfillPaidOrderOnce(params: {
   });
 
   await sendWordNestReceiptEmail({
-    to: user.email,
-    displayName: user.displayName,
+    to: freshUser.email,
+    displayName: freshUser.displayName,
     orderCode: existing.orderCode,
     planLabel: PLAN_LABELS_VI[existing.planTier],
     finalAmountVnd: existing.finalAmountVnd,
@@ -281,7 +293,7 @@ export async function fulfillPaidOrderOnce(params: {
   return {
     ok: true,
     alreadyPaid: false,
-    order: updatedOrder || existing,
+    order: transition.order || existing,
     expiresAt,
   };
 }
@@ -332,8 +344,17 @@ export async function createVietQrCheckout(params: {
   const orderCode = generatePayosOrderCode();
   const transferContent = `WORDNEST ${orderCode}`;
 
-  // 100% discount coupon -> instant activation without VietQR!
+  // 100% discount coupon -> atomically redeem coupon FIRST before activating!
   if (calc.finalAmountVnd === 0) {
+    if (coupon) {
+      const redeemed = await commercialRedeemCoupon(coupon.code);
+      if (!redeemed.ok) {
+        return {
+          ok: false,
+          error: redeemed.error || 'Mã giảm giá đã hết lượt hoặc không còn hiệu lực.',
+        };
+      }
+    }
     const order = await commercialCreateOrder({
       orderCode,
       userId: params.user.id,
@@ -347,8 +368,16 @@ export async function createVietQrCheckout(params: {
     const fulfilled = await fulfillPaidOrderOnce({
       orderCode: order.orderCode,
       providerTxId: `coupon_${coupon?.code || 'FREE'}`,
+      paidAmountVnd: 0,
+      skipCouponRedeem: Boolean(coupon),
       actor: 'coupon_100',
     });
+    if (!fulfilled.ok) {
+      return {
+        ok: false,
+        error: fulfilled.error || 'Không thể kích hoạt gói miễn phí lúc này.',
+      };
+    }
     return {
       ok: true,
       instantActivated: true,
@@ -445,7 +474,7 @@ export async function createVietQrCheckout(params: {
   if (process.env.NODE_ENV === 'production') {
     return {
       ok: false,
-      error: 'Cổng thanh toán PayOS đang được cấu hình. Vui lòng liên hệ support@wordnest.vn.',
+      error: `Cổng thanh toán PayOS đang được cấu hình. Vui lòng liên hệ ${SUPPORT_EMAIL}.`,
     };
   }
 
@@ -482,7 +511,7 @@ export async function createVietQrCheckout(params: {
 
 export async function queryPayosOrderLiveStatus(
   orderCode: string
-): Promise<{ status: string; providerTxId?: string } | null> {
+): Promise<{ status: string; providerTxId?: string; amountPaid: number } | null> {
   const cfg = getPayosConfig();
   if (!cfg) return null;
   try {
@@ -500,10 +529,21 @@ export async function queryPayosOrderLiveStatus(
     if (!res.ok) return null;
     const data = (await res.json().catch(() => ({}))) as {
       code?: string;
-      data?: { status?: string; id?: string };
+      data?: {
+        status?: string;
+        id?: string;
+        amountPaid?: number | string;
+        amount?: number | string;
+      };
     };
     if (data.code !== '00' || !data.data?.status) return null;
-    return { status: String(data.data.status).toUpperCase(), providerTxId: data.data.id };
+    const rawAmountPaid = data.data.amountPaid ?? data.data.amount ?? 0;
+    const parsedAmountPaid = Number(rawAmountPaid);
+    return {
+      status: String(data.data.status).toUpperCase(),
+      providerTxId: data.data.id,
+      amountPaid: Number.isFinite(parsedAmountPaid) ? parsedAmountPaid : 0,
+    };
   } catch {
     return null;
   }
@@ -536,15 +576,19 @@ export async function reconcilePendingPayosOrders(): Promise<{
       const res = await fulfillPaidOrderOnce({
         orderCode: ord.orderCode,
         providerTxId: live.providerTxId,
+        paidAmountVnd: live.amountPaid,
         actor: 'reconcile_cron',
       });
       if (res.ok && !res.alreadyPaid) rescued += 1;
     } else if (live.status === 'CANCELLED' || live.status === 'EXPIRED') {
-      await commercialUpdateOrderStatus({
+      const updated = await commercialUpdateOrderStatus({
         orderCode: ord.orderCode,
         status: live.status === 'CANCELLED' ? 'cancelled' : 'expired',
+        onlyIfStatus: 'pending',
       });
-      expired += 1;
+      if (updated && updated.status !== 'pending' && updated.status !== 'paid') {
+        expired += 1;
+      }
     }
   }
   return { checked: pending.length, rescued, expired };

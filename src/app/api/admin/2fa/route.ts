@@ -21,11 +21,33 @@ import {
   verifyAndConsumeRecoveryCode,
   verifyTotpCode,
 } from '@/lib/admin-totp.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
-import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getClientIp, PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { readRequestTextWithByteLimit, SlidingWindowRateLimiter } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 const MAX_ADMIN_2FA_BODY_BYTES = 16 * 1024;
+const admin2faSensitiveLimiter = new SlidingWindowRateLimiter(8, 10 * 60 * 1000);
+const admin2faUserLimiter = new SlidingWindowRateLimiter(12, 10 * 60 * 1000);
+
+function checkAdmin2faSensitiveRateLimit(req: NextRequest, userId: string): NextResponse | null {
+  const ip = getClientIp(req);
+  const byIpAndUser = admin2faSensitiveLimiter.allow(`${userId}::${ip}`);
+  const byUser = admin2faUserLimiter.allow(`user::${userId}`);
+  if (!byIpAndUser.allowed || !byUser.allowed) {
+    const retryAfterSec = Math.max(byIpAndUser.retryAfterSec, byUser.retryAfterSec, 1);
+    return NextResponse.json(
+      { error: `Bạn thao tác xác thực 2FA quá nhiều lần. Vui lòng thử lại sau ${retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(retryAfterSec),
+        },
+      }
+    );
+  }
+  return null;
+}
 
 export async function GET(req: NextRequest) {
   const auth = await requireAdminUser(req);
@@ -93,6 +115,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'setup') {
+      if (record.totpEnabled && record.totpSecret) {
+        return NextResponse.json(
+          { error: 'Xác thực 2 lớp (2FA) đang được bật. Vui lòng tắt 2FA hiện tại trước khi thiết lập lại.' },
+          { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
       const secret = generateTotpSecret();
       const otpAuthUri = buildOtpAuthUri(record.username, secret, 'WordNest Admin');
       const qrDataUrl = await generateTotpQrDataUrl(otpAuthUri);
@@ -113,6 +141,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'enable') {
+      if (record.totpEnabled && record.totpSecret) {
+        return NextResponse.json(
+          { error: 'Xác thực 2 lớp (2FA) đang được bật. Vui lòng tắt 2FA hiện tại trước khi thiết lập lại.' },
+          { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
       const setupToken = typeof body?.setupToken === 'string' ? body.setupToken.trim() : '';
       const code = typeof body?.code === 'string' ? body.code.trim() : '';
       const parsed = verifyTwoFactorSetupToken(setupToken);
@@ -160,6 +194,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'regenerate_codes') {
+      const rateLimitErr = checkAdmin2faSensitiveRateLimit(req, record.id);
+      if (rateLimitErr) return rateLimitErr;
+
       if (!record.totpEnabled || !record.totpSecret) {
         return NextResponse.json(
           { error: 'Tài khoản Admin hiện chưa bật xác thực 2FA.' },
@@ -174,10 +211,17 @@ export async function POST(req: NextRequest) {
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      const verified = verifyTotpCode(record.totpSecret, code);
+      const verified = verifyTotpCode(record.totpSecret, code, {
+        userIdForReplayGuard: record.id,
+        consumeStep: true,
+      });
       if (!verified.valid) {
         return NextResponse.json(
-          { error: 'Mã 6 số Authenticator không đúng.' },
+          {
+            error: verified.replayed
+              ? 'Mã 6 số này vừa được sử dụng. Vui lòng đợi chu kỳ 30 giây tiếp theo để nhập mã mới.'
+              : 'Mã 6 số Authenticator không đúng.',
+          },
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
@@ -204,6 +248,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'disable') {
+      const rateLimitErr = checkAdmin2faSensitiveRateLimit(req, record.id);
+      if (rateLimitErr) return rateLimitErr;
+
       if (!record.totpEnabled || !record.totpSecret) {
         return NextResponse.json(
           { error: 'Tài khoản Admin hiện đã tắt 2FA.' },
@@ -218,7 +265,17 @@ export async function POST(req: NextRequest) {
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      const totpOk = verifyTotpCode(record.totpSecret, code).valid;
+      const totpCheck = verifyTotpCode(record.totpSecret, code, {
+        userIdForReplayGuard: record.id,
+        consumeStep: true,
+      });
+      if (totpCheck.replayed) {
+        return NextResponse.json(
+          { error: 'Mã 6 số này vừa được sử dụng. Vui lòng đợi chu kỳ 30 giây tiếp theo hoặc dùng mã dự phòng.' },
+          { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const totpOk = totpCheck.valid;
       const recoveryOk = totpOk
         ? false
         : verifyAndConsumeRecoveryCode(code, record.totpRecoveryHashes).valid;

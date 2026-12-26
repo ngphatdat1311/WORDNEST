@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import {
   MessageCircle,
   Settings2,
@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import type {
   AvatarEmotion,
   AvatarPlacement,
@@ -446,7 +446,7 @@ export function TeacherAvatar({
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* Animated SVG Laser Pointer connecting Teacher Avatar -> Highlighted Sentence on Exam Paper */}
       {laserLine && (
         <svg
@@ -618,6 +618,6 @@ export function TeacherAvatar({
           </div>
         </div>
       </motion.div>
-    </>
+    </MotionConfig>
   );
 }

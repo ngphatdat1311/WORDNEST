@@ -1,71 +1,34 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
+import {
+  buildOtpAuthUri,
+  decodeBase32 as decodeBase32Bytes,
+  encodeBase32 as encodeBase32Bytes,
+  formatTotpSecretForDisplay,
+  normalizeRecoveryCode,
+  normalizeTotpInput,
+  RECOVERY_ALPHABET,
+  TOTP_DIGITS,
+  TOTP_STEP_SECONDS,
+} from './shared-auth-core.ts';
 
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const TOTP_STEP_SECONDS = 30;
-const TOTP_DIGITS = 6;
+export { buildOtpAuthUri, formatTotpSecretForDisplay, normalizeRecoveryCode, normalizeTotpInput };
+
 const MAX_REPLAY_ENTRIES = 1000;
 
 // In-memory replay protection: maps userId -> highest verified TOTP time-step
 const lastUsedTotpStep = new Map<string, number>();
 
-export function encodeBase32(buf: Buffer): string {
-  let bits = 0;
-  let value = 0;
-  let output = '';
-  for (let i = 0; i < buf.length; i++) {
-    value = (value << 8) | buf[i];
-    bits += 8;
-    while (bits >= 5) {
-      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) {
-    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
-  }
-  return output;
+export function encodeBase32(buf: Buffer | Uint8Array): string {
+  return encodeBase32Bytes(buf);
 }
 
 export function decodeBase32(raw: string): Buffer {
-  const cleaned = String(raw || '')
-    .toUpperCase()
-    .replace(/[\s=-]+/g, '');
-  let bits = 0;
-  let value = 0;
-  const bytes: number[] = [];
-  for (let i = 0; i < cleaned.length; i++) {
-    const idx = BASE32_ALPHABET.indexOf(cleaned[i]);
-    if (idx < 0) {
-      throw new Error('Khóa Base32 không hợp lệ.');
-    }
-    value = (value << 5) | idx;
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(bytes);
+  return Buffer.from(decodeBase32Bytes(raw));
 }
 
 export function generateTotpSecret(byteLength = 20): string {
   return encodeBase32(crypto.randomBytes(byteLength));
-}
-
-export function formatTotpSecretForDisplay(secret: string): string {
-  return secret.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
-}
-
-export function buildOtpAuthUri(
-  username: string,
-  secret: string,
-  issuer = 'WordNest Admin'
-): string {
-  const safeIssuer = issuer.trim() || 'WordNest Admin';
-  const label = `${encodeURIComponent(safeIssuer)}:${encodeURIComponent(username)}`;
-  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${encodeURIComponent(safeIssuer)}&algorithm=SHA1&digits=${TOTP_DIGITS}&period=${TOTP_STEP_SECONDS}`;
 }
 
 export async function generateTotpQrDataUrl(otpAuthUri: string): Promise<string> {
@@ -108,10 +71,6 @@ export function generateTotpCode(
 ): string {
   const counter = Math.floor(nowMs / 1000 / stepSeconds);
   return computeHotp(secret, counter, TOTP_DIGITS);
-}
-
-export function normalizeTotpInput(raw: string): string {
-  return String(raw || '').replace(/[\s-]+/g, '').trim();
 }
 
 export function verifyTotpCode(
@@ -182,12 +141,6 @@ export function generateRecoveryCodes(count = 8): string[] {
     codes.push(`${raw.slice(0, 4)}-${raw.slice(4, 8)}`);
   }
   return codes;
-}
-
-export function normalizeRecoveryCode(raw: string): string {
-  return String(raw || '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '');
 }
 
 export function hashRecoveryCode(code: string): string {

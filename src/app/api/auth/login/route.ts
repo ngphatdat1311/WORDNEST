@@ -30,8 +30,10 @@ import {
 import {
   getClientIp,
   PRIVATE_NO_STORE_HEADERS,
+  shouldUseSecureCookie,
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -68,7 +70,15 @@ export async function POST(req: NextRequest) {
 
     // Zero-Secret Cloud Gateway mode (packaged Desktop App): authenticate directly against Cloudflare Worker
     if (isCloudGatewayMode()) {
-      const cloudRes = await cloudGatewayLogin({ username, password, rememberMe });
+      const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
+      const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+      const cloudRes = await cloudGatewayLogin({
+        username,
+        password,
+        rememberMe,
+        deviceId,
+        userAgent: req.headers.get('user-agent') || '',
+      });
       if (cloudRes.requiresTwoFactor) {
         return NextResponse.json(cloudRes, { headers: PRIVATE_NO_STORE_HEADERS });
       }
@@ -84,10 +94,20 @@ export async function POST(req: NextRequest) {
       res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        secure: shouldUseSecureCookie(req),
         path: '/',
         ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
       });
+      const resolvedDeviceId = cloudRes.deviceId || deviceId;
+      if (!existingDeviceId || existingDeviceId !== resolvedDeviceId) {
+        res.cookies.set(DEVICE_COOKIE_NAME, resolvedDeviceId, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: shouldUseSecureCookie(req),
+          path: '/',
+          maxAge: SESSION_REMEMBER_TTL_SEC,
+        });
+      }
       return res;
     }
 
@@ -171,7 +191,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+      secure: shouldUseSecureCookie(req),
       path: '/',
       ...(rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
     });
@@ -179,7 +199,7 @@ export async function POST(req: NextRequest) {
       res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+        secure: shouldUseSecureCookie(req),
         path: '/',
         maxAge: SESSION_REMEMBER_TTL_SEC,
       });
@@ -198,6 +218,7 @@ export async function POST(req: NextRequest) {
         }
       );
     }
+    captureServerError(err, { route: 'POST /api/auth/login' });
     console.error('[POST /api/auth/login]', err);
     return NextResponse.json(
       { error: 'Lỗi máy chủ khi đăng nhập. Vui lòng thử lại sau.' },

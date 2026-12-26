@@ -13,13 +13,18 @@ export type StaticExplanationEntry = Omit<StaticQuestionExplanation, 'source'>;
 
 interface StaticExplanationPayload {
   examId?: string;
+  tier?: string;
   count?: number;
+  truncatedAt?: number | null;
+  totalAvailable?: number;
+  locked?: boolean;
   questions?: Record<string, StaticExplanationEntry & { answer?: string }>;
 }
 
 /**
  * Exam IDs that ship a full static Vietnamese explanation bank under
- * `public/exam-explanations/<examId>.json` (0đ API, instant review).
+ * server-only `src/server-data/exam-explanations/<examId>.json`,
+ * served via entitlement-gated `GET /api/exam-explanations?examId=...`.
  * Expanded progressively across Đợt 12–16.
  */
 export const EXAMS_WITH_STATIC_EXPLANATIONS: ReadonlySet<string> = new Set([
@@ -44,10 +49,31 @@ export const STATIC_EXAM_EXPLANATIONS: Record<
   Record<number, StaticExplanationEntry>
 > = {};
 
+const loadedTierByExam: Record<string, string> = {};
 const pendingLoads = new Map<string, Promise<boolean>>();
 
 export function hasStaticExamExplanations(examId: string): boolean {
   return EXAMS_WITH_STATIC_EXPLANATIONS.has(examId) || Boolean(STATIC_EXAM_EXPLANATIONS[examId]);
+}
+
+export function clearStaticExamExplanationsCache(examId?: string): void {
+  if (examId) {
+    delete STATIC_EXAM_EXPLANATIONS[examId];
+    delete loadedTierByExam[examId];
+    for (const key of Array.from(pendingLoads.keys())) {
+      if (key === examId || key.startsWith(`${examId}:`)) {
+        pendingLoads.delete(key);
+      }
+    }
+    return;
+  }
+  for (const key of Object.keys(STATIC_EXAM_EXPLANATIONS)) {
+    delete STATIC_EXAM_EXPLANATIONS[key];
+  }
+  for (const key of Object.keys(loadedTierByExam)) {
+    delete loadedTierByExam[key];
+  }
+  pendingLoads.clear();
 }
 
 export function registerStaticExamExplanations(
@@ -61,13 +87,19 @@ export function registerStaticExamExplanations(
 }
 
 /**
- * Lazily fetches `/exam-explanations/<examId>.json` in the browser and populates
- * `STATIC_EXAM_EXPLANATIONS[examId]`. Safe to call repeatedly — concurrent calls
- * share a single in-flight promise and already-loaded exams resolve immediately.
+ * Lazily fetches entitlement-gated `/api/exam-explanations?examId=<examId>` in the browser
+ * and populates `STATIC_EXAM_EXPLANATIONS[examId]`. Cache is partitioned by `planTier`
+ * so upgrading/downgrading immediately refreshes the server response (15 Qs vs 100 Qs).
  */
-export async function loadStaticExamExplanations(examId: string): Promise<boolean> {
+export async function loadStaticExamExplanations(
+  examId: string,
+  options?: { planTier?: string; forceReload?: boolean }
+): Promise<boolean> {
   if (!examId) return false;
-  if (STATIC_EXAM_EXPLANATIONS[examId] && Object.keys(STATIC_EXAM_EXPLANATIONS[examId]).length > 0) {
+  const tierKey = options?.planTier || 'default';
+  const alreadyLoaded =
+    STATIC_EXAM_EXPLANATIONS[examId] && Object.keys(STATIC_EXAM_EXPLANATIONS[examId]).length > 0;
+  if (alreadyLoaded && !options?.forceReload && loadedTierByExam[examId] === tierKey) {
     return true;
   }
   if (!EXAMS_WITH_STATIC_EXPLANATIONS.has(examId)) {
@@ -77,15 +109,23 @@ export async function loadStaticExamExplanations(examId: string): Promise<boolea
     return false;
   }
 
-  const existing = pendingLoads.get(examId);
+  const pendingKey = `${examId}:${tierKey}`;
+  const existing = pendingLoads.get(pendingKey);
   if (existing) return existing;
 
   const task = (async () => {
     try {
-      const res = await fetch(`/exam-explanations/${encodeURIComponent(examId)}.json`, {
-        cache: 'force-cache',
+      const res = await fetch(`/api/exam-explanations?examId=${encodeURIComponent(examId)}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
       });
-      if (!res.ok) return false;
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          delete STATIC_EXAM_EXPLANATIONS[examId];
+          delete loadedTierByExam[examId];
+        }
+        return false;
+      }
       const payload = (await res.json()) as StaticExplanationPayload;
       if (!payload?.questions || typeof payload.questions !== 'object') return false;
 
@@ -103,16 +143,18 @@ export async function loadStaticExamExplanations(examId: string): Promise<boolea
       }
 
       if (Object.keys(parsed).length === 0) return false;
-      registerStaticExamExplanations(examId, parsed);
+      // Replace atomically so downgrading tier never retains previously cached Q16..100 entries.
+      STATIC_EXAM_EXPLANATIONS[examId] = parsed;
+      loadedTierByExam[examId] = options?.planTier || payload.tier || 'default';
       return true;
     } catch {
       return false;
     } finally {
-      pendingLoads.delete(examId);
+      pendingLoads.delete(pendingKey);
     }
   })();
 
-  pendingLoads.set(examId, task);
+  pendingLoads.set(pendingKey, task);
   return task;
 }
 

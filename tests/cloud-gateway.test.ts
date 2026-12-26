@@ -203,7 +203,10 @@ function createMockD1() {
           }
           return { success: true };
         }
-        if (q.startsWith('INSERT OR REPLACE INTO ai_usage_logs')) {
+        if (
+          q.startsWith('INSERT INTO ai_usage_logs') ||
+          q.startsWith('INSERT OR REPLACE INTO ai_usage_logs')
+        ) {
           aiUsage.push({
             id: bound[0],
             user_id: bound[1],

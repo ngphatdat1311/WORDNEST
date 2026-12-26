@@ -1,3 +1,9 @@
+import {
+  APP_ORIGIN,
+  COPYRIGHT_YEAR,
+  DEFAULT_EMAIL_FROM,
+  SUPPORT_EMAIL,
+} from './app-config.ts';
 import type { OtpPurpose } from './commercial-db.server.ts';
 
 export interface SendOtpEmailResult {
@@ -8,16 +14,35 @@ export interface SendOtpEmailResult {
   error?: string;
 }
 
+export function escapeHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeEmailSubject(raw: string): string {
+  return raw.replace(/[\r\n]+/g, ' ').trim();
+}
+
 export function buildWordNestOtpEmailHtml(params: {
   code: string;
   purpose: OtpPurpose;
   displayName?: string;
 }): { subject: string; html: string; text: string } {
   const isReset = params.purpose === 'reset_password';
-  const greeting = params.displayName ? `Chào ${params.displayName},` : 'Chào bạn,';
-  const subject = isReset
-    ? `[WordNest] Mã đặt lại mật khẩu của bạn: ${params.code}`
-    : `[WordNest] Mã xác thực tạo tài khoản của bạn: ${params.code}`;
+  const rawDisplayName = String(params.displayName || '').trim();
+  const safeDisplayName = rawDisplayName ? escapeHtml(rawDisplayName) : '';
+  const greetingHtml = safeDisplayName ? `Chào ${safeDisplayName},` : 'Chào bạn,';
+  const greetingText = rawDisplayName ? `Chào ${rawDisplayName},` : 'Chào bạn,';
+  const safeCode = escapeHtml(params.code);
+  const subject = sanitizeEmailSubject(
+    isReset
+      ? `[WordNest] Mã đặt lại mật khẩu của bạn: ${params.code}`
+      : `[WordNest] Mã xác thực tạo tài khoản của bạn: ${params.code}`
+  );
 
   const headline = isReset ? 'Đặt lại mật khẩu WordNest' : 'Chào mừng bạn đến với WordNest';
   const intro = isReset
@@ -38,10 +63,10 @@ export function buildWordNestOtpEmailHtml(params: {
     <tr>
       <td style="padding:28px;">
         <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#2C221B;">${headline}</h1>
-        <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#4E4034;">${greeting}</p>
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#4E4034;">${greetingHtml}</p>
         <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4E4034;">${intro}</p>
         <div style="margin:0 auto 20px;padding:18px 20px;background:#F5F0E6;border:1px dashed #C7B293;border-radius:14px;text-align:center;">
-          <div style="font-size:32px;font-weight:800;letter-spacing:0.28em;color:#6E5538;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${params.code}</div>
+          <div style="font-size:32px;font-weight:800;letter-spacing:0.28em;color:#6E5538;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${safeCode}</div>
           <div style="margin-top:8px;font-size:12px;color:#7B6B5A;">Mã có hiệu lực trong vòng <strong>10 phút</strong></div>
         </div>
         <p style="margin:0;font-size:12px;line-height:1.6;color:#7B6B5A;">
@@ -51,14 +76,14 @@ export function buildWordNestOtpEmailHtml(params: {
     </tr>
     <tr>
       <td style="padding:16px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
-        © 2027 WordNest · Hỗ trợ: support@wordnest.vn
+        © ${COPYRIGHT_YEAR} WordNest · Hỗ trợ: ${SUPPORT_EMAIL}
       </td>
     </tr>
   </table>
 </body>
 </html>`;
 
-  const text = `${greeting}\n\n${intro}\n\nMã xác thực WordNest của bạn là: ${params.code}\nMã có hiệu lực trong 10 phút.\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`;
+  const text = `${greetingText}\n\n${intro}\n\nMã xác thực WordNest của bạn là: ${params.code}\nMã có hiệu lực trong 10 phút.\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`;
 
   return { subject, html, text };
 }
@@ -71,7 +96,7 @@ export async function sendWordNestOtpEmail(params: {
 }): Promise<SendOtpEmailResult> {
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   const fromEmail =
-    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
   const { subject, html, text } = buildWordNestOtpEmailHtml(params);
 
   if (!apiKey) {
@@ -165,6 +190,7 @@ export function buildWordNestReceiptEmailHtml(params: {
   displayName: string;
   orderCode: string;
   planLabel: string;
+  clubName?: string | null;
   finalAmountVnd: number;
   expiresAtIso: string;
 }): { subject: string; html: string; text: string } {
@@ -174,7 +200,19 @@ export function buildWordNestReceiptEmailHtml(params: {
     month: '2-digit',
     year: 'numeric',
   });
-  const subject = `[WordNest] Biên lai kích hoạt gói ${params.planLabel} (#${params.orderCode})`;
+  const safeDisplayName = escapeHtml(params.displayName);
+  const safeOrderCode = escapeHtml(params.orderCode);
+  const safePlanLabel = escapeHtml(params.planLabel);
+  const rawClubName = String(params.clubName || '').trim();
+  const safeClubName = rawClubName ? escapeHtml(rawClubName) : '';
+  const safeFormattedAmount = escapeHtml(formattedAmount);
+  const safeFormattedExpiry = escapeHtml(formattedExpiry);
+  const subject = sanitizeEmailSubject(
+    `[WordNest] Biên lai kích hoạt gói ${params.planLabel} (#${params.orderCode})`
+  );
+  const clubRowHtml = safeClubName
+    ? `\n          <tr><td style="padding:5px 0;color:#7B6B5A;">Câu lạc bộ</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safeClubName}</td></tr>`
+    : '';
 
   const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -189,31 +227,32 @@ export function buildWordNestReceiptEmailHtml(params: {
     </tr>
     <tr>
       <td style="padding:28px;">
-        <p style="margin:0 0 12px;font-size:14px;color:#4E4034;">Chào <strong>${params.displayName}</strong>,</p>
+        <p style="margin:0 0 12px;font-size:14px;color:#4E4034;">Chào <strong>${safeDisplayName}</strong>,</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#4E4034;">
           Cảm ơn bạn đã tin tưởng đồng hành cùng WordNest! Đơn hàng của bạn đã được thanh toán thành công và toàn bộ quyền lợi đã mở sẵn trên tài khoản.
         </p>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FAF6EE;border:1px solid #E5DAC8;border-radius:14px;padding:16px 18px;font-size:13px;">
-          <tr><td style="padding:5px 0;color:#7B6B5A;">Mã đơn hàng</td><td style="padding:5px 0;text-align:right;font-weight:700;font-family:monospace;">#${params.orderCode}</td></tr>
-          <tr><td style="padding:5px 0;color:#7B6B5A;">Gói đã kích hoạt</td><td style="padding:5px 0;text-align:right;font-weight:700;">${params.planLabel}</td></tr>
-          <tr><td style="padding:5px 0;color:#7B6B5A;">Số tiền thanh toán</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#15803D;">${formattedAmount}</td></tr>
-          <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${formattedExpiry}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Mã đơn hàng</td><td style="padding:5px 0;text-align:right;font-weight:700;font-family:monospace;">#${safeOrderCode}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Gói đã kích hoạt</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safePlanLabel}</td></tr>${clubRowHtml}
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Số tiền thanh toán</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#15803D;">${safeFormattedAmount}</td></tr>
+          <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safeFormattedExpiry}</td></tr>
         </table>
         <div style="margin-top:22px;text-align:center;">
-          <a href="https://app.wordnest.vn" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
+          <a href="${APP_ORIGIN}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
         </div>
       </td>
     </tr>
     <tr>
       <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
-        © 2027 WordNest · Cần hỗ trợ hóa đơn: support@wordnest.vn
+        © ${COPYRIGHT_YEAR} WordNest · Cần hỗ trợ hóa đơn: ${SUPPORT_EMAIL}
       </td>
     </tr>
   </table>
 </body>
 </html>`;
 
-  const text = `Chào ${params.displayName},\n\nĐơn hàng #${params.orderCode} cho gói ${params.planLabel} (${formattedAmount}) đã được kích hoạt thành công đến ngày ${formattedExpiry}.\nChúc bạn học tập thật hiệu quả cùng WordNest!`;
+  const clubText = rawClubName ? ` (CLB: ${rawClubName})` : '';
+  const text = `Chào ${params.displayName},\n\nĐơn hàng #${params.orderCode} cho gói ${params.planLabel}${clubText} (${formattedAmount}) đã được kích hoạt thành công đến ngày ${formattedExpiry}.\nChúc bạn học tập thật hiệu quả cùng WordNest!`;
   return { subject, html, text };
 }
 
@@ -222,6 +261,7 @@ export async function sendWordNestReceiptEmail(params: {
   displayName: string;
   orderCode: string;
   planLabel: string;
+  clubName?: string | null;
   finalAmountVnd: number;
   expiresAtIso: string;
 }): Promise<{ sent: boolean; provider: 'resend' | 'local_dev_preview' | 'skipped' }> {
@@ -231,7 +271,7 @@ export async function sendWordNestReceiptEmail(params: {
   }
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   const fromEmail =
-    (process.env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+    (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
   const { subject, html, text } = buildWordNestReceiptEmailHtml(params);
 
   if (!apiKey) {

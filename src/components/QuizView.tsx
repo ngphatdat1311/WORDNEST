@@ -76,6 +76,7 @@ export function QuizView() {
   );
   const [qIndex, setQIndex] = useState(0);
   const finishedRef = useRef(false);
+  const prevActiveCountRef = useRef(activePool.length);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongItems, setWrongItems] = useState<WordItem[]>([]);
@@ -93,6 +94,15 @@ export function QuizView() {
     },
     [activePool]
   );
+
+  // Auto re-init quiz when vocabulary transitions from empty/insufficient -> playable (e.g. Starter Pack loaded)
+  useEffect(() => {
+    const prevCount = prevActiveCountRef.current;
+    prevActiveCountRef.current = activePool.length;
+    if (prevCount < 2 && activePool.length >= 2 && questions.length === 0) {
+      startQuiz(level, effectiveFolderId, count);
+    }
+  }, [activePool.length, questions.length, startQuiz, level, effectiveFolderId, count]);
 
   const rawCurrent = questions[qIndex];
   const current = useMemo(() => {

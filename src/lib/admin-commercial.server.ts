@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
 import {
+  dbFindUserById,
   dbListUsers,
   type PlanTier,
 } from './auth-db.server.ts';
 import {
   commercialCreateCoupon,
+  commercialGetOrdersStats,
   commercialGrantSubscription,
   commercialListAllOrders,
   commercialListCoupons,
@@ -62,9 +64,10 @@ export interface AdminCommercialDashboard {
 export async function buildAdminCommercialDashboard(
   nowMs: number = Date.now()
 ): Promise<AdminCommercialDashboard> {
-  const [users, orders, coupons, feedback, waitlist] = await Promise.all([
+  const [users, orders, orderStats, coupons, feedback, waitlist] = await Promise.all([
     dbListUsers(true),
-    commercialListAllOrders(),
+    commercialListAllOrders({ limit: 300, offset: 0 }),
+    commercialGetOrdersStats(nowMs),
     commercialListCoupons(),
     commercialListQuestionFeedback(),
     commercialListWaitlist(),
@@ -92,35 +95,18 @@ export async function buildAdminCommercialDashboard(
     else freeCount += 1;
   }
 
-  // Vietnam day boundary (UTC+7)
-  const vnNow = new Date(nowMs + 7 * 60 * 60 * 1000);
-  const vnDayStartMs =
-    Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) -
-    7 * 60 * 60 * 1000;
-  const last7dMs = nowMs - 7 * 24 * 60 * 60 * 1000;
-  const last30dMs = nowMs - 30 * 24 * 60 * 60 * 1000;
-
-  let todayVnd = 0;
-  let last7dVnd = 0;
-  let last30dVnd = 0;
-  let allTimeVnd = 0;
-  let paidOrdersCount = 0;
-  let pendingOrdersCount = 0;
+  // Revenue KPIs come from unbounded SQL aggregates (`orderStats`), staying 100% accurate past 300+ orders
+  const {
+    todayVnd,
+    last7dVnd,
+    last30dVnd,
+    allTimeVnd,
+    paidOrdersCount,
+    pendingOrdersCount,
+  } = orderStats;
 
   const enrichedOrders: EnrichedAdminOrder[] = orders.map((o) => {
     const owner = userMap.get(o.userId);
-    if (o.status === 'paid') {
-      paidOrdersCount += 1;
-      allTimeVnd += o.finalAmountVnd;
-      const paidTs = Date.parse(o.paidAt || o.updatedAt || o.createdAt);
-      if (Number.isFinite(paidTs)) {
-        if (paidTs >= vnDayStartMs) todayVnd += o.finalAmountVnd;
-        if (paidTs >= last7dMs) last7dVnd += o.finalAmountVnd;
-        if (paidTs >= last30dMs) last30dVnd += o.finalAmountVnd;
-      }
-    } else if (o.status === 'pending') {
-      pendingOrdersCount += 1;
-    }
     return {
       ...o,
       username: owner?.username || 'unknown',
@@ -198,8 +184,7 @@ export async function adminManualGrantPlan(params: {
   actor: string;
   actorId: string;
 }): Promise<{ expiresAt: string | null }> {
-  const users = await dbListUsers(true);
-  const target = users.find((u) => u.id === params.userId);
+  const target = await dbFindUserById(params.userId);
   if (!target) {
     throw new Error('Không tìm thấy tài khoản học viên.');
   }
@@ -268,11 +253,18 @@ export async function adminResolveQuestionFeedback(params: {
   return commercialUpdateQuestionFeedback(params);
 }
 
+export function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
+  const needsNeutralize = /^[\t\r]/.test(raw) || /^[=+\-@]/.test(trimmedLead);
+  const safe = needsNeutralize ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function buildWaitlistCsv(items: WaitlistRecord[]): string {
-  const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
-  const header = ['Email', 'Họ tên', 'Mục tiêu', 'Nguồn', 'Ngày đăng ký'].map(esc).join(',');
+  const header = ['Email', 'Họ tên', 'Mục tiêu', 'Nguồn', 'Ngày đăng ký'].map(escapeCsvCell).join(',');
   const rows = items.map((w) =>
-    [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(esc).join(',')
+    [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(escapeCsvCell).join(',')
   );
   return `\uFEFF${[header, ...rows].join('\n')}`;
 }

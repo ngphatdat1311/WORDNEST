@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 import {
   fulfillPaidOrderOnce,
   getPayosConfig,
@@ -62,7 +63,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ping: true }, { headers: PRIVATE_NO_STORE_HEADERS });
     }
 
-    const isPaid = body.code === '00' && body.success !== false;
+    const dataCode = String(body.data.code ?? '').trim();
+    const isPaid = body.code === '00' && body.success !== false && dataCode === '00';
     if (!isPaid || !orderCode) {
       return NextResponse.json(
         { ok: true, ignored: true },
@@ -70,11 +72,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const rawAmount = body.data.amount;
+    const paidAmountVnd =
+      rawAmount === null || rawAmount === undefined || rawAmount === ''
+        ? Number.NaN
+        : Number(rawAmount);
+
     const result = await fulfillPaidOrderOnce({
       orderCode,
       providerTxId: body.data.reference ? String(body.data.reference) : null,
+      paidAmountVnd,
       actor: 'payos_webhook',
     });
+
+    if (!result.ok) {
+      console.warn('[POST /api/billing/payos/webhook] Fulfillment rejected:', {
+        orderCode,
+        paidAmountVnd,
+        error: result.error,
+      });
+      return NextResponse.json(
+        {
+          ok: false,
+          orderCode,
+          error: result.error || 'Không thể xác nhận thanh toán đơn hàng.',
+        },
+        { status: 422, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
     return NextResponse.json(
       {
@@ -85,6 +110,7 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    captureServerError(err, { route: 'POST /api/billing/payos/webhook' });
     console.error('[POST /api/billing/payos/webhook]', err);
     return NextResponse.json(
       { error: 'Webhook processing error' },

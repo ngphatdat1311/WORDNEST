@@ -42,9 +42,7 @@ function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   loadAudioPrefs();
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
     if (!audioCtx) audioCtx = new Ctx();
     if (audioCtx.state === 'suspended') {
@@ -88,6 +86,7 @@ let bgmStep = 0;
 let activeBgmTheme: ArcadeBgmTheme | null = null;
 let pendingBgmTheme: ArcadeBgmTheme | null = null;
 let unlockListenerBound = false;
+let activeUnlockHandler: (() => void) | null = null;
 
 interface BgmPattern {
   stepMs: number;
@@ -202,10 +201,25 @@ function stepBgmTick(): void {
   bgmStep = (bgmStep + 1) % 64;
 }
 
+export function cleanupArcadeSfxListeners(): void {
+  if (typeof window !== 'undefined' && activeUnlockHandler) {
+    window.removeEventListener('pointerdown', activeUnlockHandler);
+    window.removeEventListener('keydown', activeUnlockHandler);
+  }
+  activeUnlockHandler = null;
+  unlockListenerBound = false;
+}
+
 function bindGestureUnlock(): void {
-  if (unlockListenerBound || typeof window === 'undefined') return;
+  if (typeof window === 'undefined') return;
+  if (audioCtx && audioCtx.state === 'running') {
+    cleanupArcadeSfxListeners();
+    return;
+  }
+  if (unlockListenerBound) return;
   unlockListenerBound = true;
   const onFirstGesture = () => {
+    cleanupArcadeSfxListeners();
     const ctx = getAudioContext();
     if (ctx && ctx.state === 'suspended') {
       void ctx.resume().then(() => {
@@ -217,8 +231,9 @@ function bindGestureUnlock(): void {
       startArcadeBgm(pendingBgmTheme);
     }
   };
-  window.addEventListener('pointerdown', onFirstGesture, { passive: true });
-  window.addEventListener('keydown', onFirstGesture, { passive: true });
+  activeUnlockHandler = onFirstGesture;
+  window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+  window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
 }
 
 export function startArcadeBgm(theme: ArcadeBgmTheme = 'cozy'): void {
@@ -247,7 +262,10 @@ export function stopArcadeBgm(clearPending = true): void {
     bgmTimer = null;
   }
   activeBgmTheme = null;
-  if (clearPending) pendingBgmTheme = null;
+  if (clearPending) {
+    pendingBgmTheme = null;
+    cleanupArcadeSfxListeners();
+  }
 }
 
 export function setArcadeBgmEnabled(enabled: boolean): void {

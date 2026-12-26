@@ -1,0 +1,351 @@
+import type { PlanTier } from './auth-db.server.ts';
+import { formatVnd } from './format.ts';
+import { FREE_SAMPLE_EXAM_IDS, PLAN_ENTITLEMENTS } from './plan-entitlements.ts';
+
+export type BillingSkuId = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
+
+export interface BillingSkuSpec {
+  id: BillingSkuId;
+  name: string;
+  shortDesc: string;
+  planTier: Exclude<PlanTier, 'free'>;
+  durationDays: number;
+  amountVnd: number;
+  testOnly?: boolean;
+}
+
+/**
+ * Canonical billing SKU catalog (Single Source of Truth across PayOS backend,
+ * `/bang-gia`, `BillingCheckoutModal`, legal pages, and OpenGraph image).
+ */
+export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
+  self_study_year: {
+    id: 'self_study_year',
+    name: 'Gói Tự Học (1 năm)',
+    shortDesc: 'Mở 100% 5 Bộ Đề TOEIC + 200/200 lời giải + 2.000+ từ vựng',
+    planTier: 'self_study',
+    durationDays: 365,
+    amountVnd: 149_000,
+  },
+  pro_month: {
+    id: 'pro_month',
+    name: 'Gói Gia Sư Pro (1 tháng)',
+    shortDesc: `Full Tự Học + ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt Cô My/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede)`,
+    planTier: 'pro',
+    durationDays: 30,
+    amountVnd: 59_000,
+  },
+  pro_quarter: {
+    id: 'pro_quarter',
+    name: 'Gói Gia Sư Pro (3 tháng)',
+    shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 16%',
+    planTier: 'pro',
+    durationDays: 90,
+    amountVnd: 149_000,
+  },
+  pro_test_2k: {
+    id: 'pro_test_2k',
+    name: 'Đơn Test PayOS 2.000đ (Pro 3 ngày)',
+    shortDesc: 'Kiểm thử chuyển khoản thật VietQR tự động kích hoạt sau 5 giây',
+    planTier: 'pro',
+    durationDays: 3,
+    amountVnd: 2_000,
+    testOnly: true,
+  },
+};
+
+export const CLUB_PRICE_PER_MEMBER_VND = 39_000;
+export const CLUB_MIN_MEMBERS = 20;
+
+export const PRO_QUARTER_SAVINGS_PCT = Math.round(
+  (1 - BILLING_SKUS.pro_quarter.amountVnd / (BILLING_SKUS.pro_month.amountVnd * 3)) * 100
+);
+
+export const PRO_QUARTER_MONTHLY_EQUIV_VND =
+  Math.floor(BILLING_SKUS.pro_quarter.amountVnd / 3 / 100) * 100;
+
+export const SELF_STUDY_MONTHLY_EQUIV_VND =
+  Math.floor(BILLING_SKUS.self_study_year.amountVnd / 12 / 100) * 100;
+
+/** Number of full TOEIC sample exam sets (LC + RC pair) unlocked in `FREE_SAMPLE_EXAM_IDS`. */
+export const FREE_TOEIC_SAMPLE_SET_COUNT = new Set(
+  Array.from(FREE_SAMPLE_EXAM_IDS)
+    .filter((id) => id.startsWith('toeic-'))
+    .map((id) => id.replace(/-(?:lc|rc)$/i, ''))
+).size;
+
+/** Number of Wave-2 IELTS sample exams unlocked in `FREE_SAMPLE_EXAM_IDS`. */
+export const FREE_IELTS_SAMPLE_COUNT = Array.from(FREE_SAMPLE_EXAM_IDS).filter((id) =>
+  id.startsWith('ielts-')
+).length;
+
+export function formatVndShortK(amountVnd: number): string {
+  if (amountVnd >= 1000 && amountVnd % 1000 === 0) {
+    return `${Math.round(amountVnd / 1000)}k`;
+  }
+  return formatVnd(amountVnd);
+}
+
+export interface CheckoutSkuOptionItem {
+  id: BillingSkuId;
+  title: string;
+  priceText: string;
+  subText: string;
+  badge?: string;
+}
+
+export function getPublicCheckoutSkuOptions(): CheckoutSkuOptionItem[] {
+  const pro = PLAN_ENTITLEMENTS.pro;
+  return [
+    {
+      id: 'self_study_year',
+      title: 'Tự Học · 1 năm',
+      priceText: formatVnd(BILLING_SKUS.self_study_year.amountVnd),
+      subText: 'Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ',
+    },
+    {
+      id: 'pro_month',
+      title: 'Gia Sư Pro · 1 tháng',
+      priceText: formatVnd(BILLING_SKUS.pro_month.amountVnd),
+      subText: `Full Tự Học + ${pro.tutorQuotaLimit} lượt Cô My/${pro.tutorQuotaPeriod}`,
+    },
+    {
+      id: 'pro_quarter',
+      title: 'Gia Sư Pro · 3 tháng',
+      priceText: formatVnd(BILLING_SKUS.pro_quarter.amountVnd),
+      subText: `Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}% (~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/tháng)`,
+      badge: 'Phổ biến',
+    },
+  ];
+}
+
+export interface PricingPlanCardSpec {
+  id: 'free' | 'self_study' | 'pro' | 'b2b';
+  name: string;
+  badge: string;
+  price: string;
+  unit: string;
+  desc: string;
+  cta: string;
+  href: string;
+  checkoutSku?: BillingSkuId;
+  checkoutTab?: 'vietqr' | 'club';
+  featured: boolean;
+  features: string[];
+}
+
+export interface PricingComparisonRow {
+  feature: string;
+  free: string;
+  selfStudy: string;
+  pro: string;
+  club: string;
+}
+
+/**
+ * Derives all 4 pricing plan cards directly from `PLAN_ENTITLEMENTS`, `BILLING_SKUS`,
+ * `FREE_SAMPLE_EXAM_IDS`, and `showIelts` (Single Source of Truth).
+ */
+export function getPricingPlanCards(
+  proCycle: 'monthly' | 'quarterly',
+  showIelts: boolean
+): PricingPlanCardSpec[] {
+  const free = PLAN_ENTITLEMENTS.free;
+  const selfStudy = PLAN_ENTITLEMENTS.self_study;
+  const pro = PLAN_ENTITLEMENTS.pro;
+  const club = PLAN_ENTITLEMENTS.club;
+
+  const proPrice =
+    proCycle === 'monthly'
+      ? formatVnd(BILLING_SKUS.pro_month.amountVnd)
+      : formatVnd(BILLING_SKUS.pro_quarter.amountVnd);
+  const proUnit =
+    proCycle === 'monthly'
+      ? '/ tháng'
+      : `/ 3 tháng (chỉ ~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/th)`;
+
+  const proHoaiMyQuota = Math.max(0, pro.tutorQuotaLimit - pro.aoedeQuotaLimit);
+  const freeSampleLine =
+    showIelts && FREE_IELTS_SAMPLE_COUNT > 0
+      ? `${FREE_TOEIC_SAMPLE_SET_COUNT} bộ Đề TOEIC 450–550 Bộ 1 (200 câu) & ${FREE_IELTS_SAMPLE_COUNT} đề IELTS mẫu`
+      : `${FREE_TOEIC_SAMPLE_SET_COUNT} bộ Đề Thực Chiến mẫu TOEIC 450–550 · Bộ 1 (200 câu Nghe + Đọc)`;
+
+  const proFeatures: string[] = [
+    'Toàn bộ quyền lợi của gói Tự Học',
+    'Bấm học ngay — không cần cài đặt thêm bất kỳ khóa nào',
+    `${pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${pro.tutorQuotaPeriod} (${pro.aoedeQuotaLimit} giọng Aoede + ${proHoaiMyQuota} Hoài My)`,
+    'Báo cáo điểm yếu 7 Part TOEIC & Dự báo điểm 990',
+    `Thẻ Chứng Nhận thành tích HD · Đồng bộ ${pro.maxActiveDevices} thiết bị`,
+  ];
+  if (showIelts && pro.swGradeLimit > 0) {
+    proFeatures.splice(3, 0, `${pro.swGradeLimit} lượt chấm IELTS Nói & Viết/tháng`);
+  }
+
+  return [
+    {
+      id: 'free',
+      name: free.shortLabel,
+      badge: 'Miễn phí trọn đời',
+      price: free.priceText,
+      unit: 'không cần thẻ',
+      desc: 'Làm quen kho đề chuẩn và cách học từ vựng gắn với bài thi.',
+      cta: 'Bắt đầu miễn phí',
+      href: '/',
+      featured: false,
+      features: [
+        freeSampleLine,
+        `Giải thích chi tiết tiếng Việt ${free.staticExplanationFreeLimit} câu đầu mỗi đề`,
+        `Sổ từ FSRS tối đa ${free.maxFsrsWords} từ & tối đa ${free.maxCustomLessons} bài Nghe chép riêng`,
+        `${free.tutorQuotaLimit} lượt hỏi Cô My/${free.tutorQuotaPeriod} (${free.aoedeQuotaLimit} giọng Aoede)`,
+        `Đồng bộ tối đa ${free.maxActiveDevices} thiết bị cùng lúc`,
+      ],
+    },
+    {
+      id: 'self_study',
+      name: selfStudy.shortLabel,
+      badge: 'Tiết kiệm cả năm',
+      price: formatVnd(BILLING_SKUS.self_study_year.amountVnd),
+      unit: `/ năm (~${formatVnd(SELF_STUDY_MONTHLY_EQUIV_VND)}/th)`,
+      desc: 'Dành cho bạn tự ôn TOEIC nghiêm túc, muốn mở trọn vẹn kho đề và lời giải.',
+      cta: 'Thanh toán VietQR ngay',
+      href: '/',
+      checkoutSku: 'self_study_year',
+      checkoutTab: 'vietqr',
+      featured: false,
+      features: [
+        'Mở 100% 5 Bộ Đề Thực Chiến TOEIC (450 → 990)',
+        'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu',
+        'Không giới hạn Đi chợ tự lắp đề (300+ câu), Sổ từ FSRS & Nghe chép video',
+        `${selfStudy.tutorQuotaLimit} lượt hỏi Cô My/${selfStudy.tutorQuotaPeriod} + tùy chọn gắn khóa Gemini cá nhân`,
+        `Đồng bộ tối đa ${selfStudy.maxActiveDevices} thiết bị cùng lúc`,
+      ],
+    },
+    {
+      id: 'pro',
+      name: pro.shortLabel,
+      badge: 'Phổ biến nhất',
+      price: proPrice,
+      unit: proUnit,
+      desc: 'Có Cô My đồng hành 1-1 bằng giọng nói tự nhiên & phân tích điểm yếu 7 Part.',
+      cta: 'Mua Gia Sư Pro (VietQR)',
+      href: '/',
+      checkoutSku: proCycle === 'monthly' ? 'pro_month' : 'pro_quarter',
+      checkoutTab: 'vietqr',
+      featured: true,
+      features: proFeatures,
+    },
+    {
+      id: 'b2b',
+      name: 'Lớp Học & CLB',
+      badge: `Từ ${CLUB_MIN_MEMBERS} thành viên`,
+      price: formatVnd(CLUB_PRICE_PER_MEMBER_VND),
+      unit: '/ học viên / tháng',
+      desc: 'Giải pháp tiết kiệm cho CLB Tiếng Anh Đại học và lớp ôn thi.',
+      cta: 'Nhập mã kích hoạt CLB',
+      href: '/huong-dan',
+      checkoutSku: 'pro_month',
+      checkoutTab: 'club',
+      featured: false,
+      features: [
+        `Tài khoản Gia Sư Pro (${club.tutorQuotaLimit} lượt Cô My/${club.tutorQuotaPeriod}) cho từng thành viên`,
+        'Miễn phí tài khoản cho Ban Chủ Nhiệm & Giáo viên',
+        'Cấp mã kích hoạt nhanh theo danh sách lớp · Thẻ chứng nhận tên CLB',
+        `Đồng bộ tối đa ${club.maxActiveDevices} thiết bị · Hỗ trợ thi thử đầu vào`,
+      ],
+    },
+  ];
+}
+
+/**
+ * Derives comparison table rows directly from `PLAN_ENTITLEMENTS` & `FREE_SAMPLE_EXAM_IDS`.
+ * When `showIelts === false`, strictly omits Wave-2 IELTS Speaking/Writing claims.
+ */
+export function getPricingComparisonRows(showIelts: boolean): PricingComparisonRow[] {
+  const free = PLAN_ENTITLEMENTS.free;
+  const selfStudy = PLAN_ENTITLEMENTS.self_study;
+  const pro = PLAN_ENTITLEMENTS.pro;
+  const club = PLAN_ENTITLEMENTS.club;
+
+  const freeSampleCell =
+    showIelts && FREE_IELTS_SAMPLE_COUNT > 0
+      ? `${FREE_TOEIC_SAMPLE_SET_COUNT} bộ TOEIC + ${FREE_IELTS_SAMPLE_COUNT} đề IELTS`
+      : `${FREE_TOEIC_SAMPLE_SET_COUNT} bộ mẫu (200 câu)`;
+
+  const rows: PricingComparisonRow[] = [
+    {
+      feature: 'Kho Đề Thực Chiến WordNest',
+      free: freeSampleCell,
+      selfStudy: 'Toàn bộ (5 bộ)',
+      pro: 'Toàn bộ (5 bộ)',
+      club: 'Toàn bộ (5 bộ)',
+    },
+    {
+      feature: 'Lời giải chi tiết tiếng Việt',
+      free: `${free.staticExplanationFreeLimit} câu đầu/đề`,
+      selfStudy: '100% (200/200 câu)',
+      pro: '100% (200/200 câu)',
+      club: '100% (200/200 câu)',
+    },
+    {
+      feature: 'Đi chợ tự lắp đề & Ôn từ trước khi thi',
+      free: free.unlimitedCustomBuilder ? 'Không giới hạn' : 'Cơ bản',
+      selfStudy: selfStudy.unlimitedCustomBuilder ? 'Không giới hạn' : 'Cơ bản',
+      pro: pro.unlimitedCustomBuilder ? 'Không giới hạn' : 'Cơ bản',
+      club: club.unlimitedCustomBuilder ? 'Không giới hạn' : 'Cơ bản',
+    },
+    {
+      feature: 'Sổ từ vựng FSRS v5',
+      free: `Tối đa ${free.maxFsrsWords} từ`,
+      selfStudy: 'Không giới hạn',
+      pro: 'Không giới hạn',
+      club: 'Không giới hạn',
+    },
+    {
+      feature: 'Bài Nghe chép riêng (YouTube / MP3)',
+      free: `Tối đa ${free.maxCustomLessons} bài`,
+      selfStudy: 'Không giới hạn',
+      pro: 'Không giới hạn',
+      club: 'Không giới hạn',
+    },
+    {
+      feature: 'Hỏi Gia sư Cô My 1-1',
+      free: `${free.tutorQuotaLimit} lượt / ${free.tutorQuotaPeriod}`,
+      selfStudy: `${selfStudy.tutorQuotaLimit} lượt / ${selfStudy.tutorQuotaPeriod}`,
+      pro: `${pro.tutorQuotaLimit} lượt / ${pro.tutorQuotaPeriod}`,
+      club: `${club.tutorQuotaLimit} lượt / ${club.tutorQuotaPeriod}`,
+    },
+    {
+      feature: 'Giọng Cô My Aoede tự nhiên',
+      free: `${free.aoedeQuotaLimit} lượt / ${free.tutorQuotaPeriod}`,
+      selfStudy: `${selfStudy.aoedeQuotaLimit} lượt / ${selfStudy.tutorQuotaPeriod}`,
+      pro: `${pro.aoedeQuotaLimit} lượt / ${pro.tutorQuotaPeriod}`,
+      club: `${club.aoedeQuotaLimit} lượt / ${club.tutorQuotaPeriod}`,
+    },
+    {
+      feature: 'Gắn khóa Gemini cá nhân (BYOK)',
+      free: free.canUsePersonalGeminiKey ? 'Có' : 'Không',
+      selfStudy: selfStudy.canUsePersonalGeminiKey ? 'Có' : 'Không',
+      pro: pro.canUsePersonalGeminiKey ? 'Có' : 'Không',
+      club: club.canUsePersonalGeminiKey ? 'Có' : 'Không',
+    },
+    {
+      feature: 'Số thiết bị đăng nhập đồng thời',
+      free: `${free.maxActiveDevices} thiết bị`,
+      selfStudy: `${selfStudy.maxActiveDevices} thiết bị`,
+      pro: `${pro.maxActiveDevices} thiết bị`,
+      club: `${club.maxActiveDevices} thiết bị`,
+    },
+  ];
+
+  if (showIelts) {
+    rows.splice(rows.length - 1, 0, {
+      feature: 'Chấm điểm IELTS Nói & Viết',
+      free: free.swGradeLimit > 0 ? `${free.swGradeLimit} lượt / tháng` : '—',
+      selfStudy: selfStudy.swGradeLimit > 0 ? `${selfStudy.swGradeLimit} lượt / tháng` : '—',
+      pro: pro.swGradeLimit > 0 ? `${pro.swGradeLimit} lượt / tháng` : '—',
+      club: club.swGradeLimit > 0 ? `${club.swGradeLimit} lượt / tháng` : '—',
+    });
+  }
+
+  return rows;
+}

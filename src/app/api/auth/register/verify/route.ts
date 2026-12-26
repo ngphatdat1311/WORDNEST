@@ -10,12 +10,30 @@ import {
   SESSION_REMEMBER_TTL_SEC,
   toPublicUser,
 } from '@/lib/auth-db.server';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { completeEmailRegistration } from '@/lib/auth-self-signup.server';
-import { PRIVATE_NO_STORE_HEADERS, verifySameOriginRequest } from '@/lib/auth-session.server';
+import {
+  getClientIp,
+  PRIVATE_NO_STORE_HEADERS,
+  shouldUseSecureCookie,
+  verifySameOriginRequest,
+} from '@/lib/auth-session.server';
 import { commercialVerifyOtp } from '@/lib/commercial-db.server';
+import { captureServerError } from '@/lib/observability.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
+
+const REGISTER_VERIFY_IP_LIMIT = {
+  bucket: 'auth_register_verify_ip',
+  maxRequests: 15,
+  windowMs: 10 * 60_000,
+} as const;
+const REGISTER_VERIFY_EMAIL_LIMIT = {
+  bucket: 'auth_register_verify_email',
+  maxRequests: 8,
+  windowMs: 10 * 60_000,
+} as const;
 
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
@@ -29,13 +47,39 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as {
+    let body: {
       email?: string;
       code?: string;
       displayName?: string;
       password?: string;
     };
+    try {
+      body = JSON.parse(raw.text) as {
+        email?: string;
+        code?: string;
+        displayName?: string;
+        password?: string;
+      };
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu đăng ký không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const email = normalizeEmail(body?.email || '');
+    const clientIp = getClientIp(req);
+    const ipRate = checkApiRateLimit(REGISTER_VERIFY_IP_LIMIT, clientIp);
+    const emailRate = email
+      ? checkApiRateLimit(REGISTER_VERIFY_EMAIL_LIMIT, email)
+      : { allowed: true, remaining: REGISTER_VERIFY_EMAIL_LIMIT.maxRequests, retryAfterSec: 0 };
+    if (!ipRate.allowed || !emailRate.allowed) {
+      const wait = Math.max(ipRate.retryAfterSec, emailRate.retryAfterSec);
+      return NextResponse.json(
+        { error: `Bạn thử xác thực quá nhiều lần. Vui lòng thử lại sau ${wait} giây.` },
+        { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(wait) } }
+      );
+    }
+
     const code = String(body?.code || '').replace(/\s+/g, '');
     if (!/^\d{6}$/.test(code)) {
       return NextResponse.json(
@@ -86,7 +130,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
     );
-    const secureCookie = process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:';
+    const secureCookie = shouldUseSecureCookie(req);
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -108,6 +152,9 @@ export async function POST(req: NextRequest) {
     const msg = err instanceof Error ? err.message : 'Không thể hoàn tất đăng ký tài khoản.';
     const isClient =
       msg.includes('Email') || msg.includes('Tên hiển thị') || msg.includes('Mật khẩu');
+    if (!isClient) {
+      captureServerError(err, { route: 'POST /api/auth/register/verify' });
+    }
     return NextResponse.json(
       { error: msg },
       { status: isClient ? 400 : 500, headers: PRIVATE_NO_STORE_HEADERS }

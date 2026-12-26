@@ -13,7 +13,10 @@ import {
 import { parseBulkLine } from '@/lib/dictation-engine';
 import { playAudioUrlOrSpeak } from '@/lib/speech';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
-import { recoverEnglishFromVietnameseIme } from '@/lib/vietnamese-ime-guard';
+import {
+  extractImeKeyFromKeyboardEvent,
+  recoverEnglishFromVietnameseIme,
+} from '@/lib/vietnamese-ime-guard';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { LookupResult, WordLevel, WordType } from '@/types/wordnest';
 
@@ -45,6 +48,8 @@ export function AddWordView() {
     type: boolean;
     level: boolean;
   }>({ phonetic: false, meaning: false, example: false, type: false, level: false });
+  const wordInputRef = useRef<HTMLInputElement | null>(null);
+  const lastImeKeyRef = useRef<{ key: string; ts: number } | null>(null);
 
   // Bulk add state
   const [bulkText, setBulkText] = useState('');
@@ -211,17 +216,44 @@ export function AddWordView() {
               )}
             </div>
             <input
+              ref={wordInputRef}
               required
               type="text"
               lang="en"
               value={word}
+              onKeyDown={(e) => {
+                const key = extractImeKeyFromKeyboardEvent(e);
+                if (key) {
+                  lastImeKeyRef.current = { key, ts: Date.now() };
+                }
+              }}
               onChange={(e) => {
-                const next = recoverEnglishFromVietnameseIme(
-                  word,
-                  e.target.value,
-                  e.target.selectionStart
-                ).value;
+                const rawVal = e.target.value;
+                const sel = e.target.selectionStart;
+                const keyEntry = lastImeKeyRef.current;
+                lastImeKeyRef.current = null;
+                const recentKey =
+                  keyEntry && Date.now() - keyEntry.ts <= 500 ? keyEntry.key : null;
+                const rec = recoverEnglishFromVietnameseIme(word, rawVal, sel, {
+                  lastKey: recentKey,
+                });
+                const next = rec.value;
                 setWord(next);
+                if (
+                  typeof sel === 'number' &&
+                  (rec.cursorOffsetDelta !== 0 || next !== rawVal)
+                ) {
+                  const nextPos = Math.max(0, Math.min(next.length, sel + rec.cursorOffsetDelta));
+                  requestAnimationFrame(() => {
+                    const el = wordInputRef.current;
+                    if (!el || document.activeElement !== el) return;
+                    try {
+                      el.setSelectionRange(nextPos, nextPos);
+                    } catch {
+                      // Ignore on unsupported input types
+                    }
+                  });
+                }
                 // Clear stale lookup data & previously auto-filled (untouched) fields immediately
                 setLookupData(null);
                 setLookupStatus('idle');

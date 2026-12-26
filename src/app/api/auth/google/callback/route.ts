@@ -8,24 +8,22 @@ import {
   SESSION_REMEMBER_TTL_SEC,
 } from '@/lib/auth-db.server';
 import {
+  ADMIN_GOOGLE_OAUTH_BLOCKED_MSG,
   findOrCreateGoogleUser,
   GOOGLE_OAUTH_STATE_COOKIE,
 } from '@/lib/auth-self-signup.server';
-import { PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  resolvePublicAppOrigin,
+  shouldUseSecureCookie,
+} from '@/lib/auth-session.server';
+import { captureServerError } from '@/lib/observability.server';
 
 export const runtime = 'nodejs';
 
-function resolveBaseOrigin(req: NextRequest): string {
-  const configured = (process.env.NEXT_PUBLIC_APP_URL || process.env.WORDNEST_APP_URL || '')
-    .trim()
-    .replace(/\/+$/, '');
-  if (configured) return configured;
-  return req.nextUrl.origin;
-}
-
 function redirectWithAuthError(req: NextRequest, code: string): NextResponse {
   const res = NextResponse.redirect(
-    new URL(`/?auth_error=${encodeURIComponent(code)}`, resolveBaseOrigin(req)),
+    new URL(`/?auth_error=${encodeURIComponent(code)}`, resolvePublicAppOrigin(req)),
     { headers: PRIVATE_NO_STORE_HEADERS }
   );
   res.cookies.delete(GOOGLE_OAUTH_STATE_COOKIE);
@@ -53,7 +51,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const redirectUri = `${resolveBaseOrigin(req)}/api/auth/google/callback`;
+    const redirectUri = `${resolvePublicAppOrigin(req)}/api/auth/google/callback`;
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -98,6 +96,11 @@ export async function GET(req: NextRequest) {
       displayName: profile.name,
     });
 
+    // Defense-in-depth (T7-04): NEVER issue a session cookie for admin accounts via Google OAuth
+    if (user.role === 'admin') {
+      return redirectWithAuthError(req, 'admin_google_blocked');
+    }
+
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
     const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
     await dbTouchUserDevice({
@@ -107,10 +110,10 @@ export async function GET(req: NextRequest) {
     }).catch(() => {});
 
     const sessionToken = createSessionToken(user, SESSION_REMEMBER_TTL_SEC, deviceId);
-    const res = NextResponse.redirect(new URL('/?google_auth=ok', resolveBaseOrigin(req)), {
+    const res = NextResponse.redirect(new URL('/?google_auth=ok', resolvePublicAppOrigin(req)), {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
-    const secureCookie = process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:';
+    const secureCookie = shouldUseSecureCookie(req);
     res.cookies.delete(GOOGLE_OAUTH_STATE_COOKIE);
     res.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
       httpOnly: true,
@@ -130,6 +133,13 @@ export async function GET(req: NextRequest) {
     }
     return res;
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message === ADMIN_GOOGLE_OAUTH_BLOCKED_MSG || err.message.includes('Quản trị viên'))
+    ) {
+      return redirectWithAuthError(req, 'admin_google_blocked');
+    }
+    captureServerError(err, { route: 'GET /api/auth/google/callback' });
     console.error('[GET /api/auth/google/callback]', err);
     return redirectWithAuthError(req, 'google_internal_error');
   }

@@ -1,4 +1,5 @@
 import type { ExamPaper, ExamQuestion, ExamQuestionType, ExamTrack } from '../types/exam.ts';
+import type { WordNestDesktopPdfExamsBridge } from '../types/window.d.ts';
 
 const DB_NAME = 'wordnest_pdf_exams_v1';
 const DB_VERSION = 1;
@@ -198,21 +199,9 @@ export function buildCustomPdfExamPaper(params: {
 
 // ── Origin-Independent Desktop Disk Bridge + IndexedDB Fallback ──────────────
 
-interface DesktopPdfExamsBridge {
-  list: () => Promise<ExamPaper[]>;
-  save: (paper: ExamPaper, bytes: Uint8Array) => Promise<{ ok: boolean; error?: string }>;
-  loadBytes: (storageId: string) => Promise<Uint8Array | null>;
-  remove: (examId: string, storageId?: string) => Promise<{ ok: boolean }>;
-  updateMeta: (
-    examId: string,
-    patch: { latexSource?: string; ocrPageNumber?: number; ocrText?: string }
-  ) => Promise<{ ok: boolean }>;
-}
-
-function getDesktopPdfBridge(): DesktopPdfExamsBridge | undefined {
+function getDesktopPdfBridge(): WordNestDesktopPdfExamsBridge | undefined {
   if (typeof window === 'undefined') return undefined;
-  return (window as unknown as { wordnestDesktop?: { pdfExams?: DesktopPdfExamsBridge } })
-    .wordnestDesktop?.pdfExams;
+  return window.wordnestDesktop?.pdfExams;
 }
 
 // ── IndexedDB Persistence (Browser / PWA) ───────────────────────────────────

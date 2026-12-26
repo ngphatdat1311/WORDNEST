@@ -74,6 +74,14 @@ export function SpellingView() {
   const [streak, setStreak] = useState(0);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const focusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevWordsCountRef = useRef(words.length);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimeoutRef.current) clearTimeout(focusTimeoutRef.current);
+    };
+  }, []);
 
   const wordsById = useMemo(() => {
     const map = new Map<string, WordItem>();
@@ -105,6 +113,15 @@ export function SpellingView() {
     },
     [words]
   );
+
+  // Auto re-init spelling session when vocabulary transitions from empty -> populated (Starter Pack loaded)
+  useEffect(() => {
+    const prevCount = prevWordsCountRef.current;
+    prevWordsCountRef.current = words.length;
+    if (prevCount === 0 && words.length > 0 && sessionIds.length === 0) {
+      startNewSession(level, effectiveFolderId, seed);
+    }
+  }, [words.length, sessionIds.length, startNewSession, level, effectiveFolderId, seed]);
 
   const safeIndex = pool.length > 0 ? Math.min(index, pool.length - 1) : 0;
   const current = pool[safeIndex];
@@ -153,8 +170,8 @@ export function SpellingView() {
 
   const handleHint = () => {
     if (!current || status !== 'idle') return;
-    const target = current.word;
-    const normTyped = typed.replace(/[\u2018\u2019\u02BC`]/g, "'");
+    const target = current.word.trim();
+    const normTyped = typed.trimStart().replace(/[\u2018\u2019\u02BC`]/g, "'");
     const normTarget = target.replace(/[\u2018\u2019\u02BC`]/g, "'");
 
     // Preserve whatever correct prefix the user already typed; reveal 1 additional non-space character
@@ -191,6 +208,7 @@ export function SpellingView() {
   };
 
   const handleNext = useCallback(() => {
+    if (focusTimeoutRef.current) clearTimeout(focusTimeoutRef.current);
     if (safeIndex < pool.length - 1) {
       setIndex(safeIndex + 1);
     } else {
@@ -198,14 +216,20 @@ export function SpellingView() {
       const nextSeed = seed + 1;
       setSeed(nextSeed);
       startNewSession(level, effectiveFolderId, nextSeed);
-      setTimeout(() => inputRef.current?.focus(), 60);
+      focusTimeoutRef.current = setTimeout(() => {
+        focusTimeoutRef.current = null;
+        inputRef.current?.focus();
+      }, 60);
       return;
     }
     setTyped('');
     setCaretPos(0);
     setStatus('idle');
     setHintLevel(0);
-    setTimeout(() => inputRef.current?.focus(), 60);
+    focusTimeoutRef.current = setTimeout(() => {
+      focusTimeoutRef.current = null;
+      inputRef.current?.focus();
+    }, 60);
   }, [safeIndex, pool.length, showToast, seed, startNewSession, level, effectiveFolderId]);
 
   // Allow pressing Enter anywhere after Check/Reveal to advance even if focus left the input
@@ -434,13 +458,22 @@ export function SpellingView() {
                     e.target.value,
                     sel
                   );
+                  // Strip accidental leading spaces so character-by-character highlight never turns the whole word red
+                  const trimmedValue = rec.value.trimStart();
+                  const strippedLeading = rec.value.length - trimmedValue.length;
                   const nextCaret =
                     typeof sel === 'number'
-                      ? Math.max(0, Math.min(rec.value.length, sel + rec.cursorOffsetDelta))
-                      : rec.value.length;
-                  setTyped(rec.value);
+                      ? Math.max(
+                          0,
+                          Math.min(
+                            trimmedValue.length,
+                            sel + rec.cursorOffsetDelta - strippedLeading
+                          )
+                        )
+                      : trimmedValue.length;
+                  setTyped(trimmedValue);
                   setCaretPos(nextCaret);
-                  if (rec.cursorOffsetDelta !== 0) {
+                  if (rec.cursorOffsetDelta !== 0 || strippedLeading > 0) {
                     requestAnimationFrame(() => {
                       const el = inputRef.current;
                       if (!el) return;
@@ -460,11 +493,17 @@ export function SpellingView() {
                 className="absolute inset-0 w-full h-full opacity-0 cursor-text"
               />
 
+              {(() => {
+                const displayTyped = typed.trimStart();
+                const trimmedLeadingCount = typed.length - displayTyped.length;
+                const displayCaretPos = Math.max(0, caretPos - trimmedLeadingCount);
+                const targetWord = current.word.trim();
+                return (
               <div className="flex flex-wrap justify-center gap-1.5">
-                {current.word.split('').map((targetChar, i) => {
-                  const userChar = typed[i] || '';
+                {targetWord.split('').map((targetChar, i) => {
+                  const userChar = displayTyped[i] || '';
                   const isActiveChar =
-                    status === 'idle' && inputFocused && i === caretPos;
+                    status === 'idle' && inputFocused && i === displayCaretPos;
                   if (targetChar === ' ') {
                     const spaceMismatch = Boolean(userChar && userChar !== ' ');
                     return (
@@ -522,15 +561,17 @@ export function SpellingView() {
                     </div>
                   );
                 })}
-                {typed.length > current.word.length && (
+                {displayTyped.length > targetWord.length && (
                   <div
                     className="h-11 px-1.5 border-b-2 flex items-center justify-center font-serif-display text-xl font-semibold leading-none"
                     style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
                   >
-                    {typed.slice(current.word.length)}
+                    {displayTyped.slice(targetWord.length)}
                   </div>
                 )}
               </div>
+                );
+              })()}
 
               <p className="text-center text-[11px]" style={{ color: 'var(--text3)' }}>
                 {status !== 'idle'

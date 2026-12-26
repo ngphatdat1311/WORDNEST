@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { EXAM_CATALOG } from '../src/lib/exam-catalog.ts';
+import { EXAM_CATALOG } from '../src/lib/exam-sample-catalog.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');

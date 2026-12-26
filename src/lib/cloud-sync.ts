@@ -220,14 +220,60 @@ async function executeRefreshRequest(
 }
 
 const rotatedSessionByOldToken = new Map<string, { result: AuthSessionResult; expiresAt: number }>();
-const ROTATED_TOKEN_LS_KEY = 'wordnest-auth-rotated-v1';
+const ROTATED_TOKEN_STORAGE_KEY = 'wordnest-auth-rotated-v1';
+const ROTATED_TOKEN_TTL_MS = 90_000;
+let rotatedSessionCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearLegacyLocalStorageRotatedToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.removeItem(ROTATED_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function scheduleRotatedSessionCleanup(delayMs: number): void {
+  if (rotatedSessionCleanupTimer) {
+    clearTimeout(rotatedSessionCleanupTimer);
+    rotatedSessionCleanupTimer = null;
+  }
+  const safeDelay = Math.max(0, Math.min(ROTATED_TOKEN_TTL_MS, Math.round(delayMs)));
+  rotatedSessionCleanupTimer = setTimeout(() => {
+    rotatedSessionCleanupTimer = null;
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.sessionStorage?.getItem(ROTATED_TOKEN_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { expiresAt?: number };
+      if (!parsed || typeof parsed.expiresAt !== 'number' || Date.now() >= parsed.expiresAt) {
+        window.sessionStorage.removeItem(ROTATED_TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      try {
+        window.sessionStorage?.removeItem(ROTATED_TOKEN_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+    }
+  }, safeDelay);
+  if (
+    rotatedSessionCleanupTimer &&
+    typeof rotatedSessionCleanupTimer === 'object' &&
+    'unref' in rotatedSessionCleanupTimer &&
+    typeof rotatedSessionCleanupTimer.unref === 'function'
+  ) {
+    rotatedSessionCleanupTimer.unref();
+  }
+}
 
 function readPersistedRotatedSession(key: string): AuthSessionResult | null {
   if (typeof window === 'undefined') return null;
-  // In Electron Desktop there is only a single renderer window; avoid touching localStorage
-  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return null;
+  // In Electron Desktop there is only a single renderer window; avoid touching web storage
+  if (window.wordnestDesktop) return null;
+  clearLegacyLocalStorageRotatedToken();
   try {
-    const raw = window.localStorage.getItem(ROTATED_TOKEN_LS_KEY);
+    const raw = window.sessionStorage?.getItem(ROTATED_TOKEN_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       key?: string;
@@ -235,7 +281,7 @@ function readPersistedRotatedSession(key: string): AuthSessionResult | null {
       expiresAt?: number;
     };
     if (!parsed || typeof parsed.expiresAt !== 'number' || Date.now() >= parsed.expiresAt) {
-      window.localStorage.removeItem(ROTATED_TOKEN_LS_KEY);
+      window.sessionStorage.removeItem(ROTATED_TOKEN_STORAGE_KEY);
       return null;
     }
     if (parsed.key === key && parsed.result?.ok) {
@@ -249,9 +295,14 @@ function readPersistedRotatedSession(key: string): AuthSessionResult | null {
 
 function writePersistedRotatedSession(key: string, result: AuthSessionResult, expiresAt: number): void {
   if (typeof window === 'undefined') return;
-  if ((window as unknown as { wordnestDesktop?: unknown }).wordnestDesktop) return;
+  if (window.wordnestDesktop) return;
+  clearLegacyLocalStorageRotatedToken();
   try {
-    window.localStorage.setItem(ROTATED_TOKEN_LS_KEY, JSON.stringify({ key, result, expiresAt }));
+    window.sessionStorage?.setItem(
+      ROTATED_TOKEN_STORAGE_KEY,
+      JSON.stringify({ key, result, expiresAt })
+    );
+    scheduleRotatedSessionCleanup(Math.max(0, expiresAt - Date.now()) || ROTATED_TOKEN_TTL_MS);
   } catch {
     // Ignore storage write errors
   }
@@ -263,6 +314,12 @@ function ensureRefreshChannel(): BroadcastChannel | null {
   if (!refreshBroadcastChannel) {
     try {
       refreshBroadcastChannel = new BroadcastChannel('wordnest-auth-refresh-v1');
+      if (
+        'unref' in refreshBroadcastChannel &&
+        typeof (refreshBroadcastChannel as { unref?: () => void }).unref === 'function'
+      ) {
+        (refreshBroadcastChannel as { unref: () => void }).unref();
+      }
       refreshBroadcastChannel.onmessage = (ev) => {
         const msg = ev?.data as
           | { type?: string; key?: string; result?: AuthSessionResult }

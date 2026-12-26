@@ -5,7 +5,12 @@ import type {
   ExamSkill,
   ExamTrack,
 } from '../types/exam.ts';
-import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
+import {
+  AI_EXAM_LEVELS,
+  AI_EXAM_LEVEL_MAP,
+  type AiExamLevelMeta,
+} from './ai-exam-levels.ts';
+import { AI_EXAM_ANSWER_KEYS } from './ai-exam-answer-keys.ts';
 import { resolveMediaUrl } from './media-url.ts';
 import {
   TOEIC_450_T1_LC_WARMUP,
@@ -20,53 +25,7 @@ import {
   TOEIC_850_T1_RC_WARMUP,
 } from './exam-warmup-data.ts';
 
-export interface AiExamLevelMeta {
-  id: AiExamTargetLevel;
-  label: string;
-  shortLabel: string;
-  cefr: string;
-  description: string;
-  speechRateHint: string;
-}
-
-export const AI_EXAM_LEVELS: readonly AiExamLevelMeta[] = [
-  {
-    id: '450-550',
-    label: 'Level 450–550 (Nền tảng)',
-    shortLabel: '450–550 · Nền tảng',
-    cefr: 'A2+ – B1',
-    description: 'Từ vựng văn phòng cốt lõi, câu ngắn rõ ý, tốc độ đọc vừa phải (-4%), ít bẫy paraphrase sâu.',
-    speechRateHint: '-4%',
-  },
-  {
-    id: '600-700',
-    label: 'Level 600–700 (Trung cấp)',
-    shortLabel: '600–700 · Trung cấp',
-    cefr: 'B1 – B1+',
-    description: 'Chuẩn đề thi thật mức phổ thông, bắt đầu có bẫy đồng âm Part 2 và liên kết 2 đoạn văn Part 7.',
-    speechRateHint: '+0%',
-  },
-  {
-    id: '750-850',
-    label: 'Level 750–850 (Khá–Giỏi)',
-    shortLabel: '750–850 · Khá–Giỏi',
-    cefr: 'B2',
-    description: 'Chuẩn độ khó ETS mới nhất, paraphrase đa tầng, câu hỏi hàm ý (implied meaning) & biểu đồ kết hợp.',
-    speechRateHint: '+3%',
-  },
-  {
-    id: '850-990',
-    label: 'Level 850–990 (Chuyên sâu)',
-    shortLabel: '850–990 · Chuyên sâu',
-    cefr: 'C1',
-    description: 'Độ khó cao cho mục tiêu 900+: từ vựng học thuật/thương mại nâng cao, bẫy suy luận chéo 3 đoạn văn & giọng đọc tự nhiên nhanh (+6%).',
-    speechRateHint: '+6%',
-  },
-] as const;
-
-export const AI_EXAM_LEVEL_MAP: Record<AiExamTargetLevel, AiExamLevelMeta> = Object.fromEntries(
-  AI_EXAM_LEVELS.map((lv) => [lv.id, lv])
-) as Record<AiExamTargetLevel, AiExamLevelMeta>;
+export { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP, type AiExamLevelMeta };
 
 export interface AiGeneratedExamSpec {
   id: string;
@@ -291,15 +250,89 @@ const WARMUP_BY_EXAM_ID = {
   'toeic-ai-850-t1-rc': TOEIC_850_T1_RC_WARMUP,
 } as const;
 
+export function buildAiExamQuestions(
+  examId: string,
+  spec: { startNum: number; count: number; track: ExamTrack; skill: ExamSkill }
+): ExamQuestion[] {
+  const out: ExamQuestion[] = [];
+  for (let i = 0; i < spec.count; i++) {
+    const num = spec.startNum + i;
+    const isPart2 = spec.track === 'toeic_lr' && spec.skill === 'listening' && num >= 7 && num <= 31;
+    const partLabel =
+      spec.track === 'toeic_lr'
+        ? spec.skill === 'listening'
+          ? num <= 6
+            ? 'Part 1 · Photographs'
+            : num <= 31
+              ? 'Part 2 · Question–Response'
+              : num <= 70
+                ? 'Part 3 · Conversations'
+                : 'Part 4 · Talks'
+          : num <= 130
+            ? 'Part 5 · Incomplete Sentences'
+            : num <= 146
+              ? 'Part 6 · Text Completion'
+              : 'Part 7 · Reading Comprehension'
+        : spec.skill === 'listening'
+          ? 'IELTS Listening'
+          : 'IELTS Reading';
+
+    const officialKey = AI_EXAM_ANSWER_KEYS[examId]?.[num] || '';
+    out.push({
+      id: `${examId}_q${num}`,
+      number: num,
+      partLabel,
+      type: 'mcq',
+      prompt: `Câu ${num} (Xem trực tiếp trên đề thi & hỏi Cô My bất kỳ lúc nào)`,
+      options: isPart2
+        ? [
+            { id: 'A', label: 'A', text: 'A' },
+            { id: 'B', label: 'B', text: 'B' },
+            { id: 'C', label: 'C', text: 'C' },
+          ]
+        : [
+            { id: 'A', label: 'A', text: 'A' },
+            { id: 'B', label: 'B', text: 'B' },
+            { id: 'C', label: 'C', text: 'C' },
+            { id: 'D', label: 'D', text: 'D' },
+          ],
+      correctAnswer: officialKey,
+      hasAnswerKey: Boolean(officialKey),
+      skillTags: [
+        spec.track === 'toeic_lr'
+          ? spec.skill === 'listening'
+            ? num <= 6
+              ? 'toeic_part1'
+              : num <= 31
+                ? 'toeic_part2'
+                : num <= 70
+                  ? 'toeic_part3'
+                  : 'toeic_part4'
+            : num <= 130
+              ? 'toeic_part5'
+              : num <= 146
+                ? 'toeic_part6'
+                : 'toeic_part7'
+          : 'ielts_mcq',
+      ],
+      socraticHintVi: `Hãy đọc kỹ nội dung Câu ${num} trên đề (hoặc bôi đen đoạn văn rồi bấm Hỏi Cô My) để Cô My phân tích chi tiết nhé!`,
+      explanationVi: officialKey
+        ? `Đáp án chính thức của câu ${num}: (${officialKey}). Bấm Hỏi Cô My hoặc bôi đen câu ${num} để Cô My giải thích chi tiết từng phương án & từ bẫy nhé!`
+        : `Bôi đen câu ${num} trên đề hoặc gõ câu hỏi để Cô My giải thích chi tiết, dịch nghĩa và phân tích bẫy ngay tại đây.`,
+    });
+  }
+  return out;
+}
+
 export function buildAiGeneratedExams(
   buildQuestions: (
     examId: string,
     qSpec: { startNum: number; count: number; track: ExamTrack; skill: ExamSkill }
-  ) => ExamQuestion[]
+  ) => ExamQuestion[] = buildAiExamQuestions
 ): ExamPaper[] {
   return AI_GENERATED_EXAM_SPECS.map((spec) => {
     const levelMeta = AI_EXAM_LEVEL_MAP[spec.targetLevel];
-    const hasOfficialKeys = Boolean(OFFICIAL_EXAM_ANSWER_KEYS[spec.id]);
+    const hasOfficialKeys = Boolean(AI_EXAM_ANSWER_KEYS[spec.id]);
     const warmup = WARMUP_BY_EXAM_ID[spec.id as keyof typeof WARMUP_BY_EXAM_ID] || null;
     return {
       id: spec.id,
@@ -337,4 +370,29 @@ export function buildAiGeneratedExams(
       preExamStructures: warmup?.preExamStructures,
     };
   });
+}
+
+export const AI_GENERATED_EXAMS: ExamPaper[] = buildAiGeneratedExams();
+
+export function getExclusiveWordNestAssetSet(): ReadonlySet<string> {
+  const allowed = new Set<string>();
+  for (const spec of AI_GENERATED_EXAM_SPECS) {
+    for (const u of [
+      spec.latexUrl,
+      spec.coverImageUrl,
+      spec.audioUrl,
+      spec.transcriptSegmentsUrl,
+      spec.pdfUrl,
+    ]) {
+      if (u && !u.startsWith('http://') && !u.startsWith('https://') && !u.startsWith('/api/')) {
+        allowed.add(u.replace(/^\/+/, ''));
+      }
+    }
+    if (spec.track === 'toeic_lr' && spec.skill === 'listening') {
+      for (let q = 1; q <= 6; q++) {
+        allowed.add(`exam-images/${spec.id}-q${q}.jpg`);
+      }
+    }
+  }
+  return allowed;
 }

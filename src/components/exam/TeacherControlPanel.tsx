@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BellOff,
   Check,
@@ -14,13 +14,15 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { TEACHER_PERSONAS } from '@/lib/exam-catalog';
+import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
+import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import {
   DEFAULT_TUTOR_VOICE_ID,
   TUTOR_VOICE_PRESETS,
   TUTOR_VOICE_SAMPLE_SCRIPT,
 } from '@/lib/tutor-voices';
 import { useDialogA11y } from '@/lib/use-focus-trap';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   CompanionLevel,
   PedagogyStyle,
@@ -74,70 +76,154 @@ export function TeacherControlPanel({
   onChange,
   onClose,
 }: TeacherControlPanelProps) {
+  const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
   const sampleUrlRef = useRef<string | null>(null);
+  const auditionAbortRef = useRef<AbortController | null>(null);
+  const auditionSessionRef = useRef(0);
+  const mountedRef = useRef(true);
   const [samplingVoiceId, setSamplingVoiceId] = useState<string | null>(null);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   useDialogA11y(open, dialogRef);
 
-  const cleanupSampleAudioOnly = () => {
-    try {
-      sampleAudioRef.current?.pause();
-    } catch {
-      // ignore
+  const cleanupSampleAudioOnly = useCallback(() => {
+    auditionSessionRef.current += 1;
+    auditionAbortRef.current?.abort();
+    auditionAbortRef.current = null;
+    if (sampleAudioRef.current) {
+      try {
+        sampleAudioRef.current.onended = null;
+        sampleAudioRef.current.onerror = null;
+        sampleAudioRef.current.pause();
+      } catch {
+        // ignore
+      }
+      sampleAudioRef.current = null;
     }
-    sampleAudioRef.current = null;
     if (sampleUrlRef.current) {
-      URL.revokeObjectURL(sampleUrlRef.current);
+      try {
+        URL.revokeObjectURL(sampleUrlRef.current);
+      } catch {
+        // ignore
+      }
       sampleUrlRef.current = null;
     }
-  };
+    releaseAudioChannel('tutor_voice');
+  }, []);
 
-  const stopSample = () => {
+  const stopSample = useCallback(() => {
     cleanupSampleAudioOnly();
-    setSamplingVoiceId(null);
-    setPlayingVoiceId(null);
-  };
+    if (mountedRef.current) {
+      setSamplingVoiceId(null);
+      setPlayingVoiceId(null);
+    }
+  }, [cleanupSampleAudioOnly]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupSampleAudioOnly();
+    };
+  }, [cleanupSampleAudioOnly]);
+
+  useEffect(() => {
+    if (!open) {
+      stopSample();
+    }
     return () => cleanupSampleAudioOnly();
-  }, [open]);
+  }, [open, stopSample, cleanupSampleAudioOnly]);
 
   const handleAuditionVoice = async (voiceId: string) => {
-    if (playingVoiceId === voiceId) {
+    if (playingVoiceId === voiceId || samplingVoiceId === voiceId) {
       stopSample();
       return;
     }
     stopSample();
+    const sessionId = ++auditionSessionRef.current;
+    const controller = new AbortController();
+    auditionAbortRef.current = controller;
     setSamplingVoiceId(voiceId);
+
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+      if (cleanKey) headers['x-gemini-key'] = cleanKey;
       const res = await fetch('/api/tutor-tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        signal: controller.signal,
         body: JSON.stringify({
           text: TUTOR_VOICE_SAMPLE_SCRIPT,
           voiceId,
           rate: settings.voiceRate || 1.0,
         }),
       });
+      if (!mountedRef.current || controller.signal.aborted || auditionSessionRef.current !== sessionId) {
+        return;
+      }
       if (!res.ok) {
         setSamplingVoiceId(null);
         return;
       }
       const blob = await res.blob();
+      if (!mountedRef.current || controller.signal.aborted || auditionSessionRef.current !== sessionId) {
+        return;
+      }
       const url = URL.createObjectURL(blob);
+      if (!mountedRef.current || controller.signal.aborted || auditionSessionRef.current !== sessionId) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      if (sampleUrlRef.current) {
+        URL.revokeObjectURL(sampleUrlRef.current);
+      }
       sampleUrlRef.current = url;
       const audio = new Audio(url);
       sampleAudioRef.current = audio;
+      claimAudioChannel('tutor_voice', () => {
+        if (auditionSessionRef.current === sessionId) {
+          stopSample();
+        }
+      });
       setSamplingVoiceId(null);
       setPlayingVoiceId(voiceId);
-      audio.onended = () => stopSample();
-      audio.onerror = () => stopSample();
+      const finishAudition = () => {
+        if (sampleUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          sampleUrlRef.current = null;
+        } else {
+          URL.revokeObjectURL(url);
+        }
+        if (sampleAudioRef.current === audio) {
+          sampleAudioRef.current = null;
+        }
+        if (auditionSessionRef.current === sessionId) {
+          releaseAudioChannel('tutor_voice');
+          if (mountedRef.current) {
+            setSamplingVoiceId(null);
+            setPlayingVoiceId(null);
+          }
+        }
+      };
+      audio.onended = finishAudition;
+      audio.onerror = finishAudition;
       await audio.play();
-    } catch {
+    } catch (err) {
+      if (
+        controller.signal.aborted ||
+        auditionSessionRef.current !== sessionId ||
+        (err instanceof DOMException && err.name === 'AbortError')
+      ) {
+        return;
+      }
       stopSample();
+    } finally {
+      if (auditionAbortRef.current === controller) {
+        auditionAbortRef.current = null;
+      }
     }
   };
 

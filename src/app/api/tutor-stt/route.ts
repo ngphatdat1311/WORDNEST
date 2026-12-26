@@ -3,15 +3,26 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_MULTIMODAL_MODELS,
+  isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
+  isTransientGeminiStatus,
+  waitTransientGeminiBackoff,
 } from '@/lib/ai-models';
 import {
   getClientIp,
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
+import {
+  checkAndConsumeGeneralAiQuota,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
+import {
+  MAX_TUTOR_STT_MULTIPART_BYTES,
+  parseMultipartFormDataWithByteLimit,
+} from '@/lib/multipart-limit.server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 20;
@@ -48,7 +59,60 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
+  // Guard against unbounded chunked multipart DoS before parsing formData() (T5-10)
+  const parsedForm = await parseMultipartFormDataWithByteLimit(
+    request,
+    MAX_TUTOR_STT_MULTIPART_BYTES
+  );
+  if (!parsedForm.ok) {
+    return NextResponse.json(
+      {
+        error:
+          parsedForm.status === 413
+            ? 'Đoạn ghi âm quá dài (tối đa 6MB).'
+            : 'Dữ liệu âm thanh không hợp lệ.',
+      },
+      { status: parsedForm.status }
+    );
+  }
+  const form = parsedForm.formData;
+
+  const file = form.get('audio');
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: 'Không nhận được đoạn ghi âm nào.' }, { status: 400 });
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
+  }
+
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+
+  const quota = await checkAndConsumeGeneralAiQuota(auth.user, {
+    hasValidPersonalKey: byok.hasValidPersonalKey,
+  });
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        error: quota.reasonVi || 'Bạn đã dùng hết lượt trợ lý AI hôm nay.',
+        quotaExceeded: true,
+        tier: quota.tier,
+        used: quota.used,
+        limit: quota.limit,
+        period: quota.period,
+        canUsePersonalKey: quota.canUsePersonalKey,
+        upgradeUrl: '/bang-gia',
+      },
+      { status: 429, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
       { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
@@ -65,27 +129,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Guard against unbounded multipart DoS before parsing formData() (S3)
-  const declaredLen = Number(request.headers.get('content-length') || '0');
-  if (Number.isFinite(declaredLen) && declaredLen > MAX_AUDIO_BYTES + 256 * 1024) {
-    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
-  }
-
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return NextResponse.json({ error: 'Dữ liệu âm thanh không hợp lệ.' }, { status: 400 });
-  }
-
-  const file = form.get('audio');
-  if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: 'Không nhận được đoạn ghi âm nào.' }, { status: 400 });
-  }
-  if (file.size > MAX_AUDIO_BYTES) {
-    return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
-  }
-
   const mimeType = normalizeAudioMime(file.type);
   const base64Audio = Buffer.from(await file.arrayBuffer()).toString('base64');
   const deadlineMs = Date.now() + 17_000;
@@ -98,82 +141,122 @@ Rules:
 3. If the audio is silent or unintelligible noise, return an empty string.`;
 
   const startedAt = Date.now();
-  for (const model of GEMINI_MULTIMODAL_MODELS) {
-    if (request.signal.aborted) {
-      return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499, headers: PRIVATE_NO_STORE_HEADERS });
-    }
-    const remainingMs = deadlineMs - Date.now();
-    if (remainingMs < 1500) break;
+  let currentKey = keyInfo;
+  const isSharedPool = !currentKey.fromClientHeader && !currentKey.viaCloudProxy;
+  const triedKeyIds = new Set<string>(currentKey.keyId ? [currentKey.keyId] : []);
 
-    try {
-      const thinkingCfg = buildGeminiThinkingConfig(model, false);
-      const res = await fetchGeminiApi({
-        model,
-        apiKey: keyInfo.apiKey,
-        bearerToken: keyInfo.cloudBearerToken,
-        body: {
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: instruction },
-                { inlineData: { mimeType, data: base64Audio } },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.0,
-            maxOutputTokens: 256,
-            ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
-          },
-        },
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
-      });
+  modelLoop: for (let modelIdx = 0; modelIdx < GEMINI_MULTIMODAL_MODELS.length; modelIdx++) {
+    const model = GEMINI_MULTIMODAL_MODELS[modelIdx];
+    let keyRetriesForModel = 0;
 
-      if (isNonRetryableGeminiStatus(res.status)) {
-        markGeminiKeyCooldown(keyInfo.keyId, res.status);
-        return NextResponse.json(
-          { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
-          { status: res.status, headers: PRIVATE_NO_STORE_HEADERS }
-        );
+    while (keyRetriesForModel <= 2) {
+      if (request.signal.aborted) {
+        return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499, headers: PRIVATE_NO_STORE_HEADERS });
       }
-      if (res.status === 429) {
-        markGeminiKeyCooldown(keyInfo.keyId, 429);
-        continue;
-      }
-      if (!res.ok) continue;
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs < 1500) break modelLoop;
 
-      const json = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
-        usageMetadata?: Record<string, unknown>;
-      };
-      const usage = extractGeminiUsageMetadata(json);
-      if (usage) {
-        void recordAiTokenUsage({
-          userId: auth.user.id,
-          username: auth.user.username,
-          endpoint: 'tutor-stt',
+      try {
+        const thinkingCfg = buildGeminiThinkingConfig(model, false);
+        const res = await fetchGeminiApi({
           model,
-          promptTokens: usage.promptTokens,
-          completionTokens: usage.completionTokens,
-          totalTokens: usage.totalTokens,
-          latencyMs: Date.now() - startedAt,
+          apiKey: currentKey.apiKey,
+          bearerToken: currentKey.cloudBearerToken,
+          body: {
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: instruction },
+                  { inlineData: { mimeType, data: base64Audio } },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.0,
+              maxOutputTokens: 256,
+              ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
+            },
+          },
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(Math.min(11_000, remainingMs))]),
         });
-      }
-      const transcript = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts)
-        .replace(/^["'`]+|["'`]+$/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
 
-      return NextResponse.json(
-        {
-          transcript,
-          provider: `gemini:${model}`,
-        },
-        { headers: PRIVATE_NO_STORE_HEADERS }
-      );
-    } catch {
-      continue;
+        if (isNonRetryableGeminiStatus(res.status)) {
+          markGeminiKeyCooldown(currentKey.keyId, res.status);
+          if (isSharedPool && keyRetriesForModel < 2) {
+            const rotated = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
+            if (rotated.apiKey && rotated.keyId && !triedKeyIds.has(rotated.keyId)) {
+              currentKey = rotated;
+              triedKeyIds.add(rotated.keyId);
+              keyRetriesForModel++;
+              continue;
+            }
+          }
+          return NextResponse.json(
+            { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
+            { status: res.status, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+        if (res.status === 400) {
+          const errBody = await res.text().catch(() => '');
+          if (isNonRetryableGeminiBadRequest(res.status, errBody)) {
+            break modelLoop;
+          }
+          break;
+        }
+        if (res.status === 429) {
+          markGeminiKeyCooldown(currentKey.keyId, 429);
+          if (isSharedPool && keyRetriesForModel < 2) {
+            const rotated = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
+            if (rotated.apiKey && rotated.keyId && !triedKeyIds.has(rotated.keyId)) {
+              currentKey = rotated;
+              triedKeyIds.add(rotated.keyId);
+              keyRetriesForModel++;
+              continue;
+            }
+          }
+          break;
+        }
+        if (isTransientGeminiStatus(res.status)) {
+          if (modelIdx < GEMINI_MULTIMODAL_MODELS.length - 1 && deadlineMs - Date.now() > 2000) {
+            await waitTransientGeminiBackoff(request.signal);
+          }
+          break;
+        }
+        if (!res.ok) break;
+
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+          usageMetadata?: Record<string, unknown>;
+        };
+        const usage = extractGeminiUsageMetadata(json);
+        if (usage) {
+          void recordAiTokenUsage({
+            userId: auth.user.id,
+            username: auth.user.username,
+            endpoint: 'tutor-stt',
+            model,
+            promptTokens: usage.promptTokens,
+            completionTokens: usage.completionTokens,
+            totalTokens: usage.totalTokens,
+            latencyMs: Date.now() - startedAt,
+          });
+        }
+        const transcript = extractGeminiCandidateText(json.candidates?.[0]?.content?.parts)
+          .replace(/^["'`]+|["'`]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        return NextResponse.json(
+          {
+            transcript,
+            provider: `gemini:${model}`,
+          },
+          { headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      } catch {
+        break;
+      }
     }
   }
 

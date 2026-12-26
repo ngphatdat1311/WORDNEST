@@ -13,6 +13,8 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const GOOGLE_OAUTH_STATE_COOKIE = 'wn_google_oauth_state';
+export const ADMIN_GOOGLE_OAUTH_BLOCKED_MSG =
+  'Tài khoản Quản trị viên bắt buộc đăng nhập bằng mật khẩu & xác thực 2 lớp (2FA).';
 
 export function isValidEmailAddress(raw: string): boolean {
   const clean = normalizeEmail(raw);
@@ -118,6 +120,9 @@ export async function findOrCreateGoogleUser(params: {
 
   const bySub = await dbFindUserByGoogleSub(sub);
   if (bySub) {
+    if (bySub.role === 'admin') {
+      throw new Error(ADMIN_GOOGLE_OAUTH_BLOCKED_MSG);
+    }
     if (bySub.disabled) {
       throw new Error('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ hỗ trợ WordNest.');
     }
@@ -127,6 +132,9 @@ export async function findOrCreateGoogleUser(params: {
 
   const byEmail = await dbFindUserByEmail(email);
   if (byEmail) {
+    if (byEmail.role === 'admin') {
+      throw new Error(ADMIN_GOOGLE_OAUTH_BLOCKED_MSG);
+    }
     if (byEmail.disabled) {
       throw new Error('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ hỗ trợ WordNest.');
     }

@@ -1,9 +1,12 @@
-// Chạy trên mọi trang HTTP/HTTPS (trừ chính trang WordNest). Khi người dùng bôi đen
-// một từ/cụm từ tiếng Anh ngắn, hiện nút "+ WordNest" bên trong Closed Shadow DOM
-// để chống script lạ trên trang web giả lập click hoặc đọc/chỉnh DOM.
+// Được nạp theo yêu cầu (activeTab + scripting) chỉ trên tab người dùng chủ động bật.
+// Khi người dùng bôi đen một từ/cụm từ tiếng Anh ngắn, hiện nút "+ WordNest" bên trong
+// Closed Shadow DOM để chống script lạ trên trang web giả lập click hoặc đọc/chỉnh DOM.
 
 (() => {
+  if (window.__wordnestCaptureInjected) return;
+  if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
   if (document.querySelector('meta[name="wordnest-app"]')) return;
+  window.__wordnestCaptureInjected = true;
 
   const ENGLISH_PATTERN = /^[A-Za-z][A-Za-z'\u2019-]*(?:\s[A-Za-z][A-Za-z'\u2019-]*){0,3}$/;
   let hostEl = null;
@@ -61,17 +64,15 @@
       e.stopPropagation();
       const targetBubble = bubble;
       try {
-        chrome.runtime.sendMessage(
-          { type: 'CAPTURE_WORD', word: text, pageUrl: `${location.origin}${location.pathname}` },
-          (resp) => {
-            if (chrome.runtime.lastError || !resp?.ok) {
-              targetBubble.textContent = '⚠ Thử lại';
-            } else {
-              targetBubble.textContent = '✓ Đã lưu';
-            }
-            setTimeout(removeBubble, 700);
+        // pageUrl is derived authoritatively in background.js from sender.tab.url (T8-08)
+        chrome.runtime.sendMessage({ type: 'CAPTURE_WORD', word: text }, (resp) => {
+          if (chrome.runtime.lastError || !resp?.ok) {
+            targetBubble.textContent = '⚠ Thử lại';
+          } else {
+            targetBubble.textContent = '✓ Đã lưu';
           }
-        );
+          setTimeout(removeBubble, 700);
+        });
       } catch {
         targetBubble.textContent = '⚠ Hãy tải lại trang';
         setTimeout(removeBubble, 1000);

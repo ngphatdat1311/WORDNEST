@@ -16,45 +16,58 @@
    - `media.wordnest.vn` → gắn thẳng vào **Cloudflare R2** ở Bước 2.
 
 ### Bước 2: Bật Cơ sở dữ liệu Cloudflare D1 & Kho Audio/Ảnh Cloudflare R2 (0đ/tháng)
-1. Trong Cloudflare Dashboard → **Workers & Pages → D1**: tạo database `wordnest-db`, rồi chạy 2 lệnh từ máy của bạn:
+1. Trong Cloudflare Dashboard → **Workers & Pages → D1**: tạo database `wordnest-db`, sao chép mã **`database_id`** thật rồi thay vào dòng `database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"` trong file `cloudflare/d1-worker/wrangler.toml`.
+2. Khởi tạo bảng D1, nạp các bí mật cho Worker (kể cả Cron tự động đối soát PayOS mỗi 5 phút đã khai báo sẵn `[triggers] crons = ["*/5 * * * *"]`) và deploy Worker (địa chỉ nhận được sẽ có dạng `https://wordnest-d1-api.<ten-tai-khoan>.workers.dev`):
    ```bash
    npx wrangler login
    npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/schema.sql
    npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0002_commercial_v3.sql
-   cd cloudflare/d1-worker && npx wrangler deploy
+   cd cloudflare/d1-worker
+   npx wrangler secret put WORKER_SECRET
+   npx wrangler secret put SESSION_SECRET
+   npx wrangler secret put SECRETS_ENC_KEY
+   npx wrangler secret put CRON_SECRET
+   npx wrangler secret put APP_RECONCILE_URL
+   npx wrangler deploy
    ```
-2. Trong Cloudflare Dashboard → **R2 Object Storage**: tạo bucket tên `wordnest-media` → vào mục **Settings → Custom Domains** gắn `media.wordnest.vn` → quay lại thư mục dự án chạy 1 lệnh duy nhất để đẩy 40 tệp MP3 + ảnh Part 1 + ảnh bìa (`72,41 MB`):
+   - `WORKER_SECRET`: chuỗi ngẫu nhiên 64 ký tự (dán trùng vào `WORDNEST_D1_API_SECRET` trên Web).
+   - `SESSION_SECRET`: chuỗi 64 ký tự khác hoàn toàn `WORKER_SECRET` (dán trùng vào `WORDNEST_SESSION_SECRET`).
+   - `SECRETS_ENC_KEY`: chuỗi 64 ký tự mã hóa AES-256-GCM (dán trùng vào `WORDNEST_SECRETS_ENC_KEY`).
+   - `CRON_SECRET`: chuỗi bí mật đối soát PayOS 5 phút (dán trùng vào `WORDNEST_CRON_SECRET`).
+   - `APP_RECONCILE_URL`: nhập `https://app.wordnest.vn/api/billing/reconcile`.
+3. Trong Cloudflare Dashboard → **R2 Object Storage**: tạo bucket tên `wordnest-media` → vào mục **Settings → Custom Domains** gắn `media.wordnest.vn` → quay lại thư mục dự án chạy 1 lệnh duy nhất để đẩy 40 tệp MP3 + ảnh Part 1 + ảnh bìa (`72,41 MB`):
    ```bash
    R2_BUCKET=wordnest-media npm run upload:r2
    ```
 
 ### Bước 3: Lấy 3 bộ khóa miễn phí đứng tên bạn (Resend · Google · PayOS)
 1. **Resend (gửi Email OTP & biên lai — miễn phí 3.000 thư/tháng):**
-   - Vào [resend.com](https://resend.com) → **Domains → Add Domain** nhập `wordnest.vn` → dán 3 dòng DNS xác thực sang Cloudflare → vào **API Keys → Create API Key** lấy `RESEND_API_KEY`.
+   - Vào [resend.com](https://resend.com) → **Domains → Add Domain** nhập `wordnest.vn` → dán 3 dòng DNS xác thực sang Cloudflare → vào **API Keys → Create API Key** lấy `RESEND_API_KEY`, và điền `WORDNEST_EMAIL_FROM=WordNest <no-reply@wordnest.vn>`.
 2. **Google OAuth (Đăng nhập Google 1 chạm — miễn phí):**
    - Vào [console.cloud.google.com](https://console.cloud.google.com) → **APIs & Services → Credentials → Create OAuth client ID (Web application)**.
    - Authorized redirect URI: `https://app.wordnest.vn/api/auth/google/callback` (và `https://wordnest.vn/api/auth/google/callback` nếu dùng chung).
-   - Lấy `GOOGLE_OAUTH_CLIENT_ID` và `GOOGLE_OAUTH_CLIENT_SECRET`.
+   - Lấy `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`.
 3. **PayOS (Thanh toán VietQR tự động mở gói sau 5 giây — 0đ phí cố định):**
    - Vào [my.payos.vn](https://my.payos.vn) → liên kết tài khoản ngân hàng nhận tiền của bạn → tạo Kênh thanh toán `WordNest`.
    - Lấy `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
    - Ở ô **Webhook URL**, dán: `https://app.wordnest.vn/api/billing/payos/webhook` và bấm **Xác nhận**.
 
 ### Bước 4: Đưa Web lên mạng (Vercel / VPS) với khóa thương mại sạch
-- Mở file mẫu [`ENV_PRODUCTION_TEMPLATE.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md), sao chép toàn bộ các biến môi trường dán vào mục **Environment Variables** của nhà cung cấp hosting.
+- Mở file mẫu [`ENV_PRODUCTION_TEMPLATE.md`](file:///home/nguyendat/.gemini/antigravity/scratch/WORDNEST/docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md), sao chép toàn bộ các biến môi trường (bao gồm `WORDNEST_D1_WORKER_URL=https://wordnest-d1-api.<ten-tai-khoan>.workers.dev`, `WORDNEST_SECRETS_ENC_KEY`, `TRUSTED_PROXY_HEADER`, `GEMINI_API_KEYS`, `WORDNEST_ENABLE_2K_TEST_SKU=0`) dán vào mục **Environment Variables** của nhà cung cấp hosting.
 - Đảm bảo **2 dòng quan trọng nhất luôn bằng `true`**:
   - `COMMERCIAL_BUILD=true`
   - `NEXT_PUBLIC_COMMERCIAL_BUILD=true`
 - Lệnh build chuẩn: `npm run build:commercial`.
-- Cài thêm 1 lịch chạy tự động (Cron 5 phút/lần trên Cloudflare Workers / cron-job.org miễn phí) gọi `POST https://app.wordnest.vn/api/billing/reconcile` kèm header `X-WordNest-Cron-Secret` để tự cứu mọi đơn bị ngân hàng đẩy thông báo trễ.
+- Cron đối soát PayOS mỗi **5 phút** (`*/5 * * * *`) đã được tích hợp sẵn trong `cloudflare/d1-worker/wrangler.toml` và sẽ tự gọi `POST https://app.wordnest.vn/api/billing/reconcile` kèm header `X-WordNest-Cron-Secret` ngay sau khi bạn hoàn tất Bước 2.
 
 ### Bước 5: Bài Test Sống 2.000đ PayOS Thật (BẮT BUỘC làm trước khi quảng cáo)
-1. Đăng nhập tài khoản **`admin`** → vào **`Doanh thu & Bán hàng` → `Mã giảm giá & CLB`** → tạo 1 mã giảm **`TEST2K`** (giảm cố định sao cho đơn còn **2.000đ** hoặc chọn gói test).
-2. Mở bằng tài khoản học viên thường → vào **`/bang-gia`** → nhập mã → quét mã VietQR bằng app ngân hàng của chính bạn và chuyển thật **2.000đ**.
+1. Nếu muốn test bằng gói test 2.000đ sẵn có (`pro_test_2k`), tạm bật `WORDNEST_ENABLE_2K_TEST_SKU=1` trên hosting (hoặc vào tài khoản **`admin` → `Doanh thu & Bán hàng` → `Mã giảm giá & CLB`** tạo mã giảm **`TEST2K`** sao cho đơn còn **2.000đ**).
+2. Mở bằng tài khoản học viên thường → vào **`/bang-gia`** → nhập mã (hoặc chọn gói test) → quét mã VietQR bằng app ngân hàng của chính bạn và chuyển thật **2.000đ**.
 3. Đếm **5–15 giây**:
    - Màn hình tự hiện dấu tích xanh chúc mừng lên gói mới.
    - Hộp thư nhận ngay **Email biên lai WordNest**.
    - Vào lại Cổng Admin thấy doanh thu cộng ngay **2.000đ**!
+4. Sau khi test sống thành công, **nhớ đặt lại `WORDNEST_ENABLE_2K_TEST_SKU=0`** ngay trước khi mở bán công khai.
 
 ### Bước 6: Kiểm tra thẻ chia sẻ mạng xã hội
 - Dán link `https://wordnest.vn/gioi-thieu` vào tin nhắn Zalo (Cloud của tôi) hoặc Facebook: thấy hiện tấm thẻ OpenGraph tiếng Việt có dấu sắc nét là **CHÍNH THỨC SẴN SÀNG MỞ BÁN!**

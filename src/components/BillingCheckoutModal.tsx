@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -17,9 +18,17 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import { COPYRIGHT_YEAR } from '@/lib/app-config';
+import {
+  getPublicCheckoutSkuOptions,
+  type BillingSkuId,
+} from '@/lib/billing-catalog';
+import { formatVnd } from '@/lib/format';
+import { trackProductEvent } from '@/lib/observability.client';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
-export type CheckoutSkuOption = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
+export type CheckoutSkuOption = BillingSkuId;
 
 interface BillingCheckoutModalProps {
   open: boolean;
@@ -29,33 +38,7 @@ interface BillingCheckoutModalProps {
   onActivated?: () => void;
 }
 
-const SKU_OPTIONS: Array<{
-  id: CheckoutSkuOption;
-  title: string;
-  priceText: string;
-  subText: string;
-  badge?: string;
-}> = [
-  {
-    id: 'self_study_year',
-    title: 'Tự Học · 1 năm',
-    priceText: '149.000đ',
-    subText: 'Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ',
-  },
-  {
-    id: 'pro_month',
-    title: 'Gia Sư Pro · 1 tháng',
-    priceText: '59.000đ',
-    subText: 'Full Tự Học + 600 lượt Cô My/tháng',
-  },
-  {
-    id: 'pro_quarter',
-    title: 'Gia Sư Pro · 3 tháng',
-    priceText: '149.000đ',
-    subText: 'Tiết kiệm 16% (~49.600đ/tháng)',
-    badge: 'Phổ biến',
-  },
-];
+const SKU_OPTIONS = getPublicCheckoutSkuOptions();
 
 interface CheckoutOrderView {
   orderCode: string;
@@ -71,10 +54,6 @@ interface CheckoutOrderView {
     accountNumber: string;
     accountName: string;
   };
-}
-
-function formatVnd(n: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(n)))}đ`;
 }
 
 export function BillingCheckoutModal({
@@ -104,6 +83,43 @@ export function BillingCheckoutModal({
   const [clubCode, setClubCode] = useState('');
   const [redeemingClub, setRedeemingClub] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  // T3-06: Sync initialTab/initialSku and reset all transient checkout state whenever reopened
+  const [prevModalSyncKey, setPrevModalSyncKey] = useState<string>(
+    `${open}|${initialTab}|${initialSku}`
+  );
+  const currentModalSyncKey = `${open}|${initialTab}|${initialSku}`;
+  if (currentModalSyncKey !== prevModalSyncKey) {
+    setPrevModalSyncKey(currentModalSyncKey);
+    if (open) {
+      setTab(initialTab);
+      setSelectedSku(initialSku);
+      setActiveOrder(null);
+      setError(null);
+      setAuthRequired(false);
+      setPaidSuccess(null);
+      setLoading(false);
+      setRedeemingClub(false);
+      setCopiedField(null);
+      setCouponCode('');
+      setClubCode('');
+    }
+  }
+
+  useDialogA11y(open, dialogRef);
+  // T3-05: Capture-phase LIFO Escape closes ONLY BillingCheckoutModal without closing AccountProfileModal parent
+  useModalEscape(open, onClose);
+
+  // Track funnel event when checkout modal opens (0 PII, non-blocking)
+  useEffect(() => {
+    if (!open) return;
+    trackProductEvent('checkout_opened', {
+      initial_sku: initialSku,
+      initial_tab: initialTab,
+    });
+  }, [open, initialSku, initialTab]);
+
   // Poll order status every 3s while QR is open
   useEffect(() => {
     if (!open || !activeOrder || paidSuccess) return;
@@ -118,6 +134,11 @@ export function BillingCheckoutModal({
         if (!res.ok || !active) return;
         const data = (await res.json()) as { ok?: boolean; paid?: boolean };
         if (data.ok && data.paid && active) {
+          trackProductEvent('checkout_paid', {
+            method: 'vietqr',
+            plan_tier: activeOrder.planTier,
+            amount_vnd: activeOrder.finalAmountVnd,
+          });
           setPaidSuccess({
             title: 'Thanh toán thành công — Gói học đã mở khóa!',
             detail: `Đơn #${activeOrder.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
@@ -137,16 +158,7 @@ export function BillingCheckoutModal({
     };
   }, [open, activeOrder, paidSuccess, onActivated, showToast]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const copyText = (field: string, text: string) => {
     if (!text) return;
@@ -201,6 +213,12 @@ export function BillingCheckoutModal({
       }
 
       if (data.instantActivated) {
+        trackProductEvent('checkout_paid', {
+          method: 'coupon_100',
+          sku: selectedSku,
+          plan_tier: data.order.planTier,
+          amount_vnd: data.order.finalAmountVnd,
+        });
         setPaidSuccess({
           title: 'Kích hoạt thành công với mã ưu đãi 100%!',
           detail: `Đơn #${data.order.orderCode} đã được mở khóa tức thì trên tài khoản của bạn.`,
@@ -239,6 +257,11 @@ export function BillingCheckoutModal({
         setError(data.error || 'Không thể giả lập xác nhận đơn.');
         return;
       }
+      trackProductEvent('checkout_paid', {
+        method: 'sandbox',
+        plan_tier: activeOrder.planTier,
+        amount_vnd: activeOrder.finalAmountVnd,
+      });
       setPaidSuccess({
         title: 'Thanh toán thành công — Gói học đã mở khóa!',
         detail: `Đơn #${activeOrder.orderCode} (${formatVnd(activeOrder.finalAmountVnd)}) đã tự động kích hoạt gói & gửi biên lai.`,
@@ -286,6 +309,10 @@ export function BillingCheckoutModal({
       const expText = data.expiresAt
         ? new Date(data.expiresAt).toLocaleDateString('vi-VN')
         : '';
+      trackProductEvent('checkout_paid', {
+        method: 'club_code',
+        plan_tier: 'club',
+      });
       setPaidSuccess({
         title: 'Kích hoạt mã Lớp Học / CLB thành công!',
         detail: `Tài khoản của bạn đã mở khóa toàn bộ quyền lợi Gia Sư Pro${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,
@@ -299,17 +326,21 @@ export function BillingCheckoutModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[2px]"
-      onClick={onClose}
+      className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[2px]"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="billing-checkout-title"
       data-testid="billing-checkout-modal"
     >
       <div
-        className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl border shadow-2xl"
+        ref={dialogRef}
+        className="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border2)',
@@ -319,21 +350,29 @@ export function BillingCheckoutModal({
       >
         {/* Header */}
         <div
-          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          className="sticky top-0 z-10 px-4 sm:px-6 py-3.5 sm:py-4 border-b flex items-start sm:items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <div
               className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Crown className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <h2 id="billing-checkout-title" className="text-base sm:text-lg font-bold truncate">
-                Nâng cấp WordNest · VietQR tự động
-              </h2>
-              <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="billing-checkout-title" className="text-base sm:text-lg font-bold leading-snug">
+                  Nâng cấp WordNest
+                </h2>
+                <span
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  VietQR 24/7
+                </span>
+              </div>
+              <p className="text-xs leading-snug" style={{ color: 'var(--text3)' }}>
                 Chuyển khoản QR mở gói sau ~5 giây · Hỗ trợ mã giảm giá &amp; mã CLB
               </p>
             </div>
@@ -342,7 +381,7 @@ export function BillingCheckoutModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại thanh toán"
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
             style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />
@@ -705,7 +744,7 @@ export function BillingCheckoutModal({
                       data-testid="billing-club-code-input"
                       value={clubCode}
                       onChange={(e) => setClubCode(e.target.value.toUpperCase())}
-                      placeholder="Ví dụ: CLB-BK-2027-01"
+                      placeholder={`Ví dụ: CLB-BK-${COPYRIGHT_YEAR}-01`}
                       className="w-full h-11 px-4 rounded-xl border text-center font-mono text-sm font-bold tracking-widest uppercase outline-none"
                       style={{
                         backgroundColor: 'var(--bg)',
@@ -740,6 +779,7 @@ export function BillingCheckoutModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,13 +1,27 @@
 const fs = require('fs');
 const path = require('path');
 
+const MANAGED_EXAM_DIRS = [
+  'exams-latex',
+  'exam-covers',
+  'exam-images',
+  'exam-audio',
+  'exams-transcripts',
+  'exam-explanations',
+  'exams',
+];
+const EXCLUSIVE_FILE_PREFIX_RE = /^(?:toeic-ai|wordnest)-[a-z0-9-]+/i;
+const FORBIDDEN_THIRD_PARTY_SLUG_RE =
+  /(?:^|[-_/])(?:ets|hackers|ybm|sinagong|cambridge|mindset|complete-\d|new-economy|jims?)(?:[-_/.]|$)/i;
+
 /**
  * electron-builder intentionally strips `node_modules` inside `extraResources`.
  * Next.js `output: 'standalone'` REQUIRES `.next/standalone/node_modules` next to `server.js`,
  * otherwise the packaged Desktop App crashes on startup with `Cannot find module 'next'`.
  *
  * This afterPack hook copies `.next/standalone/node_modules` into the exact platform resources
- * directory on Windows, macOS (x64/arm64/universal), and Linux, and asserts `next` is present.
+ * directory on Windows, macOS (x64/arm64/universal), and Linux, asserts `next` and exclusive
+ * WordNest assets are present, and guarantees 0 third-party copyrighted files leak into the bundle.
  */
 exports.default = async function afterPack(context) {
   const projectDir = context.packager.projectDir;
@@ -54,18 +68,30 @@ exports.default = async function afterPack(context) {
     dereference: true,
   });
 
-  // Hard verification gate so CI can NEVER publish an unbootable installer again
+  // Ensure server-only exam explanations exist inside packaged standalone runtime
+  const srcServerExplanations = path.join(projectDir, 'src', 'server-data', 'exam-explanations');
+  const dstServerExplanations = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
+  if (fs.existsSync(srcServerExplanations) && !fs.existsSync(dstServerExplanations)) {
+    fs.mkdirSync(path.dirname(dstServerExplanations), { recursive: true });
+    fs.cpSync(srcServerExplanations, dstServerExplanations, { recursive: true, force: true });
+  }
+
+  // Hard verification gate so CI can NEVER publish an unbootable or copyright-leaking installer
+  const standalonePublicDir = path.join(standaloneDir, 'public');
   const nextPkg = path.join(dstNodeModules, 'next', 'package.json');
   const requiredFiles = path.join(standaloneDir, '.next', 'required-server-files.json');
   const staticDir = path.join(standaloneDir, '.next', 'static');
-  const lessonsDir = path.join(standaloneDir, 'public', 'lessons');
-  const pdfWorkerFile = path.join(standaloneDir, 'public', 'pdf.worker.min.mjs');
-  const sampleExamPdf = path.join(standaloneDir, 'public', 'exams', 'ielts-academic-sample-1.pdf');
-  const examsManifest = path.join(standaloneDir, 'public', 'exams-manifest.json');
-  const examsLatexDir = path.join(standaloneDir, 'public', 'exams-latex');
-  const examImagesDir = path.join(standaloneDir, 'public', 'exam-images');
-  const examCoversDir = path.join(standaloneDir, 'public', 'exam-covers');
-  const examsTranscriptsDir = path.join(standaloneDir, 'public', 'exams-transcripts');
+  const lessonsDir = path.join(standalonePublicDir, 'lessons');
+  const pdfWorkerFile = path.join(standalonePublicDir, 'pdf.worker.min.mjs');
+  const exclusiveSampleTex = path.join(standalonePublicDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex');
+  const exclusiveCover = path.join(standalonePublicDir, 'exam-covers', 'toeic-ai-450-t1.jpg');
+  const exclusiveTranscript = path.join(standalonePublicDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json');
+  const serverExplanationSample = path.join(dstServerExplanations, 'toeic-ai-450-t1-rc.json');
+  const examsManifest = path.join(standalonePublicDir, 'exams-manifest.json');
+  const examsLatexDir = path.join(standalonePublicDir, 'exams-latex');
+  const examImagesDir = path.join(standalonePublicDir, 'exam-images');
+  const examCoversDir = path.join(standalonePublicDir, 'exam-covers');
+  const examsTranscriptsDir = path.join(standalonePublicDir, 'exams-transcripts');
   const tutorBridgeScript = path.join(resourcesDir, 'antigravity-tutor-bridge.py');
   for (const requiredPath of [
     nextPkg,
@@ -73,7 +99,10 @@ exports.default = async function afterPack(context) {
     staticDir,
     lessonsDir,
     pdfWorkerFile,
-    sampleExamPdf,
+    exclusiveSampleTex,
+    exclusiveCover,
+    exclusiveTranscript,
+    serverExplanationSample,
     examsManifest,
     examsLatexDir,
     examImagesDir,
@@ -86,7 +115,38 @@ exports.default = async function afterPack(context) {
     }
   }
 
+  // Assert 0 third-party copyrighted files or public exam-explanations exist in packaged standalone/public
+  if (process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS !== '1') {
+    const leaked = [];
+    for (const sub of MANAGED_EXAM_DIRS) {
+      const fullSub = path.join(standalonePublicDir, sub);
+      if (!fs.existsSync(fullSub)) continue;
+      for (const entry of fs.readdirSync(fullSub)) {
+        const rel = `${sub}/${entry}`;
+        if (sub === 'exams' || sub === 'exam-explanations') {
+          leaked.push(rel);
+          continue;
+        }
+        if (!EXCLUSIVE_FILE_PREFIX_RE.test(entry) || FORBIDDEN_THIRD_PARTY_SLUG_RE.test(entry)) {
+          leaked.push(rel);
+        }
+      }
+    }
+    if (leaked.length > 0) {
+      throw new Error(
+        `[afterPack] Commercial cleanliness gate failed: found ${leaked.length} third-party assets in standalone/public (${leaked.slice(0, 5).join(', ')})`
+      );
+    }
+
+    const parsedManifest = JSON.parse(fs.readFileSync(examsManifest, 'utf8'));
+    if (typeof parsedManifest.totalExams !== 'number' || parsedManifest.totalExams > 40) {
+      throw new Error(
+        `[afterPack] Commercial manifest gate failed: unexpected totalExams=${parsedManifest.totalExams} in ${examsManifest}`
+      );
+    }
+  }
+
   console.log(
-    `[afterPack] Verified standalone runtime (${context.electronPlatformName}/${context.arch}): ${dstNodeModules}`
+    `[afterPack] Verified commercial-clean standalone runtime (${context.electronPlatformName}/${context.arch}): ${dstNodeModules}`
   );
 };

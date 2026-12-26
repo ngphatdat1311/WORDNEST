@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import {
+  createAsyncJsonFileStore,
+  withPerFileLock,
+  type AsyncJsonCacheStats,
+} from './async-json-store.server.ts';
 import {
   buildD1AuthHeaders,
   dbGetAdminOverview,
@@ -262,7 +266,7 @@ function classifyQuotaStatus(pct: number, warnThresholdPct: number): QuotaStatus
 }
 
 const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
-  'exam-tutor': 'Gia sư Luyện Đề AI',
+  'exam-tutor': 'Gia sư Cô My (Phòng thi)',
   'tutor-companion': 'Chấm Speaking / Writing & Nghe chép',
   'ai-coach': 'Huấn luyện Từ vựng AI',
   lookup: 'Tra từ điển (IPA & Ví dụ AI)',
@@ -272,20 +276,18 @@ const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
 };
 
 let d1TelemetrySupported: boolean | null = null;
-let localTelemetryWriteChain: Promise<void> = Promise.resolve();
+const localTelemetryJsonStore = createAsyncJsonFileStore<Partial<TelemetryStoreFile>>(16);
+
+export function invalidateLocalTelemetryCache(filePath?: string): void {
+  localTelemetryJsonStore.invalidate(filePath);
+}
+
+export function getLocalTelemetryCacheStats(): AsyncJsonCacheStats {
+  return localTelemetryJsonStore.getStats();
+}
 
 async function withLocalTelemetryLock<T>(fn: () => T | Promise<T>): Promise<T> {
-  const prev = localTelemetryWriteChain;
-  let release!: () => void;
-  localTelemetryWriteChain = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await prev;
-  try {
-    return await fn();
-  } finally {
-    release();
-  }
+  return withPerFileLock(getTelemetryFilePath(), fn);
 }
 
 function getTelemetryFilePath(): string {
@@ -302,13 +304,12 @@ function getTelemetryFilePath(): string {
   return path.join(baseDir, 'wordnest-telemetry.json');
 }
 
-function readLocalStore(): TelemetryStoreFile {
+async function readLocalStore(): Promise<TelemetryStoreFile> {
   const filePath = getTelemetryFilePath();
   try {
-    if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
-      const parsed = JSON.parse(
-        fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8')
-      ) as Partial<TelemetryStoreFile>;
+    const res = await localTelemetryJsonStore.read(filePath);
+    if (res.exists) {
+      const parsed = res.value;
       return {
         version: 1,
         events: Array.isArray(parsed.events) ? parsed.events : [],
@@ -322,18 +323,10 @@ function readLocalStore(): TelemetryStoreFile {
   return { version: 1, events: [], dbSnapshots: [] };
 }
 
-function writeLocalStore(store: TelemetryStoreFile): void {
+async function writeLocalStore(store: TelemetryStoreFile): Promise<void> {
   const filePath = getTelemetryFilePath();
   try {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-    const tmpPath = `${filePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(store), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmpPath, filePath);
-    try {
-      fs.chmodSync(filePath, 0o600);
-    } catch {
-      // Ignore on non-POSIX platforms
-    }
+    await localTelemetryJsonStore.writeAtomic(filePath, store);
   } catch {
     // Non-fatal telemetry write error
   }
@@ -403,13 +396,13 @@ export async function recordAiTokenUsage(params: {
 
   // Persist locally immediately for fast local reads & fallback (serialized to prevent concurrent overwrites)
   try {
-    await withLocalTelemetryLock(() => {
-      const store = readLocalStore();
+    await withLocalTelemetryLock(async () => {
+      const store = await readLocalStore();
       store.events.push(event);
       if (store.events.length > MAX_LOCAL_EVENTS) {
         store.events = store.events.slice(-MAX_LOCAL_EVENTS);
       }
-      writeLocalStore(store);
+      await writeLocalStore(store);
     });
   } catch {
     // Non-fatal
@@ -506,7 +499,7 @@ async function fetchRemoteD1QuotaConfig(): Promise<AiQuotaConfig | null> {
 export async function getAiQuotaConfig(): Promise<AiQuotaConfig> {
   const remote = await fetchRemoteD1QuotaConfig();
   if (remote) return remote;
-  const local = readLocalStore().quotaConfig;
+  const local = (await readLocalStore()).quotaConfig;
   return local ? sanitizeAiQuotaConfig(local) : { ...DEFAULT_AI_QUOTA_CONFIG };
 }
 
@@ -527,10 +520,10 @@ export async function saveAiQuotaConfig(
   );
 
   // Persist locally first
-  await withLocalTelemetryLock(() => {
-    const store = readLocalStore();
+  await withLocalTelemetryLock(async () => {
+    const store = await readLocalStore();
     store.quotaConfig = next;
-    writeLocalStore(store);
+    await writeLocalStore(store);
   });
 
   // Also persist to Cloudflare D1 if connected
@@ -574,7 +567,7 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     })),
   ]);
 
-  const store = readLocalStore();
+  const store = await readLocalStore();
 
   // Merge remote D1 events & local events deduplicated by id
   const eventMap = new Map<string, AiTokenUsageEvent>();
@@ -873,8 +866,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     now - Date.parse(lastSnap.ts) >= 30 * 60 * 1000;
 
   if (shouldRecordSnapshot) {
-    await withLocalTelemetryLock(() => {
-      const freshStore = readLocalStore();
+    await withLocalTelemetryLock(async () => {
+      const freshStore = await readLocalStore();
       freshStore.dbSnapshots.push({
         ts: new Date(now).toISOString(),
         totalBytes,
@@ -883,7 +876,7 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       if (freshStore.dbSnapshots.length > MAX_SNAPSHOTS) {
         freshStore.dbSnapshots = freshStore.dbSnapshots.slice(-MAX_SNAPSHOTS);
       }
-      writeLocalStore(freshStore);
+      await writeLocalStore(freshStore);
       store.dbSnapshots = freshStore.dbSnapshots;
     });
   }

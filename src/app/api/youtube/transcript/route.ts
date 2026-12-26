@@ -11,6 +11,11 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import {
+  checkAndConsumeYoutubeAiQuota,
+  resolveByokHeaderForUser,
+  type AiFeatureQuotaResult,
+} from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
@@ -569,6 +574,7 @@ async function resolveYoutubeTranscript({
   actor,
   reqSignal,
   onProgress,
+  consumeAiQuota,
 }: {
   videoId: string;
   forceAi: boolean;
@@ -577,6 +583,7 @@ async function resolveYoutubeTranscript({
   actor?: { id: string; username: string };
   reqSignal?: AbortSignal;
   onProgress?: ProgressEmitter;
+  consumeAiQuota?: () => Promise<AiFeatureQuotaResult>;
 }): Promise<{ payload: TranscriptApiResponse; cacheStatus: 'HIT' | 'MISS' | 'NONE' }> {
   const emit = (pct: number, stage: string) => {
     onProgress?.(pct, stage);
@@ -726,6 +733,27 @@ async function resolveYoutubeTranscript({
   // Layer 3: Fast Gemini Flash Lite Multimodal Audio Transcription (~3.6s!) + Bilingual Vietsub
   if (rawCaptions.length === 0) {
     if (geminiKey) {
+      if (consumeAiQuota) {
+        const ytQuota = await consumeAiQuota();
+        if (!ytQuota.allowed) {
+          emit(100, 'Đã đạt giới hạn AI nghe phụ đề hôm nay');
+          return {
+            payload: {
+              videoId,
+              title,
+              channel,
+              thumbnail,
+              durationSec,
+              segments: [],
+              needsAiKey: ytQuota.canUsePersonalKey,
+              warning:
+                ytQuota.reasonVi ||
+                'Bạn đã dùng hết lượt AI nghe & bóc phụ đề YouTube hôm nay. Nâng cấp gói hoặc quay lại vào ngày mai nhé!',
+            },
+            cacheStatus: 'NONE',
+          };
+        }
+      }
       emit(
         65,
         'Video chưa có phụ đề chuẩn — AI đang nghe trực tiếp âm thanh & dịch Vietsub...'
@@ -866,7 +894,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const keyInfo = await resolveSharedGeminiApiKey(request.headers);
+  const byok = resolveByokHeaderForUser(auth.user, request.headers);
+  if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
+    return NextResponse.json(
+      { error: 'Gemini API key không đúng định dạng (AIza... hoặc AQ....).' },
+      { status: 400 }
+    );
+  }
+  const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   if (keyInfo.invalidHeaderKey) {
     return NextResponse.json(
       { error: 'Gemini API key không đúng định dạng (chỉ chứa ký tự ASCII hợp lệ, độ dài 20–200).' },
@@ -874,6 +909,37 @@ export async function GET(request: NextRequest) {
     );
   }
   const geminiKey = keyInfo.apiKey;
+
+  // Enforce strict daily YouTube AI transcription quota on `forceAi=1` (when not already cached)
+  let quotaAlreadyConsumed = false;
+  if (forceAi && !transcriptCache.get(`${videoId}:ai`)) {
+    const ytQuota = await checkAndConsumeYoutubeAiQuota(auth.user, {
+      hasValidPersonalKey: byok.hasValidPersonalKey,
+    });
+    if (!ytQuota.allowed) {
+      return NextResponse.json(
+        {
+          error: ytQuota.reasonVi || 'Bạn đã dùng hết lượt AI nghe & bóc phụ đề YouTube hôm nay.',
+          quotaExceeded: true,
+          tier: ytQuota.tier,
+          used: ytQuota.used,
+          limit: ytQuota.limit,
+          period: ytQuota.period,
+          canUsePersonalKey: ytQuota.canUsePersonalKey,
+          upgradeUrl: '/bang-gia',
+        },
+        { status: 429, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+    quotaAlreadyConsumed = true;
+  }
+
+  const consumeAiQuotaForLayer3 = quotaAlreadyConsumed
+    ? undefined
+    : () =>
+        checkAndConsumeYoutubeAiQuota(auth.user, {
+          hasValidPersonalKey: byok.hasValidPersonalKey,
+        });
 
   // Streaming NDJSON progress mode for live UI progress bar (with cancel() abort propagation)
   if (streamMode) {
@@ -898,6 +964,7 @@ export async function GET(request: NextRequest) {
             geminiKeyId: keyInfo.keyId,
             actor: { id: auth.user.id, username: auth.user.username },
             reqSignal: linkedSignal,
+            consumeAiQuota: consumeAiQuotaForLayer3,
             onProgress: (percent, stage) => {
               pushLine({ type: 'progress', percent, stage });
             },
@@ -941,6 +1008,7 @@ export async function GET(request: NextRequest) {
     geminiKeyId: keyInfo.keyId,
     actor: { id: auth.user.id, username: auth.user.username },
     reqSignal: request.signal,
+    consumeAiQuota: consumeAiQuotaForLayer3,
   });
 
   if (cacheStatus === 'NONE') {

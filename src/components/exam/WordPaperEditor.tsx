@@ -6,14 +6,15 @@ import {
   BookOpen,
   Check,
   Copy,
-  Download,
   Eraser,
   Highlighter,
+  ImageOff,
   Languages,
   Loader2,
   MessageSquarePlus,
   Minus,
   Plus,
+  RotateCw,
   Sparkles,
   StickyNote,
   Strikethrough,
@@ -27,7 +28,7 @@ import {
   type LatexBlockNode,
   type LatexInlineNode,
 } from '@/lib/latex-exam';
-import { useDialogA11y } from '@/lib/use-focus-trap';
+import { resolveMediaUrl } from '@/lib/media-url';
 import type { WordPaperAnnotation } from '@/types/exam';
 import {
   InlineQuestionAnswerControls,
@@ -35,6 +36,7 @@ import {
   type InteractiveExamControls,
 } from './InlineAnswerDock';
 import type { PdfTeacherFocus } from './PdfExamViewer';
+import { findBestAnnotationOffset } from './studio/studio-helpers';
 
 interface WordPaperEditorProps {
   latexSource: string;
@@ -64,6 +66,78 @@ const HL_STYLES: Record<HighlightColor, { bg: string; border: string; dot: strin
   red: { bg: 'rgba(253, 164, 175, 0.45)', border: '#E11D48', dot: '#FB7185', label: 'Hồng' },
   blue: { bg: 'rgba(147, 197, 253, 0.46)', border: '#2563EB', dot: '#60A5FA', label: 'Xanh dương' },
 };
+
+/**
+ * Exam illustration figure with resilient `onError` fallback and 1-click retry (T4-12)
+ * so Part 1 photos and Part 3–7 charts recover cleanly from offline/network blips.
+ */
+function ExamPaperImage({
+  src,
+  caption,
+  figureClassName,
+}: {
+  src: string;
+  caption?: string;
+  figureClassName: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const resolvedSrc = resolveMediaUrl(src) || src;
+  const effectiveSrc =
+    retryCount > 0
+      ? `${resolvedSrc}${resolvedSrc.includes('?') ? '&' : '?'}retry=${retryCount}`
+      : resolvedSrc;
+
+  return (
+    <figure
+      data-wn-ui="true"
+      className={figureClassName}
+    >
+      {failed ? (
+        <div
+          data-testid="exam-image-fallback"
+          className="flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-center font-sans"
+        >
+          <ImageOff className="w-6 h-6 text-neutral-400" />
+          <p className="text-xs font-semibold text-neutral-700">
+            Không tải được hình minh họa đề thi
+          </p>
+          <p className="text-[11px] text-neutral-500">
+            Kiểm tra lại kết nối mạng rồi bấm thử tải lại nhé.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(false);
+              setRetryCount((c) => c + 1);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+          >
+            <RotateCw className="w-3.5 h-3.5" />
+            Thử tải lại ảnh
+          </button>
+        </div>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          key={effectiveSrc}
+          src={effectiveSrc}
+          alt={caption || 'Hình minh họa đề thi'}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="mx-auto max-h-[300px] sm:max-h-[340px] max-w-full w-auto h-auto rounded-lg object-contain"
+        />
+      )}
+      {caption && (
+        <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
 
 function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.ReactNode {
   return nodes.map((node, idx) => {
@@ -123,25 +197,12 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
     }
     if (node.kind === 'image') {
       return (
-        <figure
+        <ExamPaperImage
           key={key}
-          data-wn-ui="true"
-          className="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[520px]"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={node.src}
-            alt={node.caption || 'Hình minh họa đề thi'}
-            loading="lazy"
-            decoding="async"
-            className="mx-auto max-h-[300px] sm:max-h-[340px] max-w-full w-auto h-auto rounded-lg object-contain"
-          />
-          {node.caption && (
-            <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
-              {node.caption}
-            </figcaption>
-          )}
-        </figure>
+          src={node.src}
+          caption={node.caption}
+          figureClassName="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[520px]"
+        />
       );
     }
     return null;
@@ -203,25 +264,12 @@ function renderBlockNodes(
 
     if (block.kind === 'image') {
       return (
-        <figure
+        <ExamPaperImage
           key={block.id}
-          data-wn-ui="true"
-          className="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[540px]"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={block.src}
-            alt={block.caption || 'Hình minh họa đề thi'}
-            loading="lazy"
-            decoding="async"
-            className="mx-auto max-h-[300px] sm:max-h-[340px] max-w-full w-auto h-auto rounded-lg object-contain"
-          />
-          {block.caption && (
-            <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
-              {block.caption}
-            </figcaption>
-          )}
-        </figure>
+          src={block.src}
+          caption={block.caption}
+          figureClassName="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[540px]"
+        />
       );
     }
 
@@ -263,23 +311,39 @@ function renderBlockNodes(
     }
 
     if (block.kind === 'table') {
+      const tableRows =
+        block.tableRows ||
+        block.rows.map((row) =>
+          row.map((inlines) => ({ inlines, colSpan: 1 as number | undefined, align: 'left' as const }))
+        );
       return (
         <div key={block.id} className="my-3 overflow-x-auto">
           <table className="w-full border-collapse text-[0.92em] font-sans">
             <tbody>
-              {block.rows.map((row, rIdx) => (
+              {tableRows.map((row, rIdx) => (
                 <tr
                   key={`${block.id}_r${rIdx}`}
-                  className={rIdx === 0 ? 'bg-neutral-200/70 font-semibold text-neutral-900' : 'odd:bg-white even:bg-neutral-50/70'}
+                  className={
+                    rIdx === 0
+                      ? 'bg-neutral-200/70 font-semibold text-neutral-900'
+                      : 'odd:bg-white even:bg-neutral-50/70'
+                  }
                 >
                   {row.map((cell, cIdx) => {
                     const Tag = rIdx === 0 ? 'th' : 'td';
+                    const alignClass =
+                      cell.align === 'center'
+                        ? 'text-center'
+                        : cell.align === 'right'
+                          ? 'text-right'
+                          : 'text-left';
                     return (
                       <Tag
                         key={`${block.id}_r${rIdx}_c${cIdx}`}
-                        className="border border-neutral-400 px-2.5 py-1.5 text-left align-top"
+                        colSpan={cell.colSpan && cell.colSpan > 1 ? cell.colSpan : undefined}
+                        className={`border border-neutral-400 px-2.5 py-1.5 ${alignClass} align-top`}
                       >
-                        {renderInlineNodes(cell, `${block.id}_r${rIdx}_c${cIdx}`)}
+                        {renderInlineNodes(cell.inlines, `${block.id}_r${rIdx}_c${cIdx}`)}
                       </Tag>
                     );
                   })}
@@ -399,6 +463,35 @@ function renderBlockNodes(
                 ? item.inlines.slice(0, optIdx)
                 : item.inlines;
 
+            // Never leak raw Mini-Listening spoken script in the question stem while the learner is still taking the test
+            const stemPlainText = stemInlines
+              .map((n) =>
+                n.kind === 'text'
+                  ? n.value
+                  : n.kind === 'bold' || n.kind === 'italic' || n.kind === 'underline'
+                    ? n.children.map((c) => (c.kind === 'text' ? c.value : '')).join('')
+                    : ''
+              )
+              .join('')
+              .trim();
+            const shouldMaskRawAudioScript = Boolean(
+              effectiveMatchedQ?.audioScript &&
+                interactiveExam &&
+                interactiveExam.mode !== 'review' &&
+                stemPlainText
+                  .toLowerCase()
+                  .includes(effectiveMatchedQ.audioScript.trim().toLowerCase())
+            );
+            const displayedStemInlines: LatexInlineNode[] = shouldMaskRawAudioScript
+              ? [
+                  {
+                    kind: 'text',
+                    value:
+                      '[Mini-Listening · Part 2] Bấm nút "Nghe câu hỏi" bên dưới để nghe lời thoại và chọn phản hồi phù hợp nhất (A, B hoặc C).',
+                  },
+                ]
+              : stemInlines;
+
             const isFocusedQuestion =
               matchedQIdx >= 0 && interactiveExam && interactiveExam.activeQIndex === matchedQIdx;
 
@@ -422,7 +515,7 @@ function renderBlockNodes(
                   {item.label || (block.ordered ? `${idx + 1}.` : '•')}
                 </span>
                 <div className="flex-1 leading-relaxed">
-                  <div>{renderInlineNodes(stemInlines, `${block.id}_i_${idx}`)}</div>
+                  <div>{renderInlineNodes(displayedStemInlines, `${block.id}_i_${idx}`)}</div>
                   {effectiveMatchedQ && interactiveExam && (
                     <InlineQuestionAnswerControls
                       question={effectiveMatchedQ}
@@ -576,10 +669,11 @@ function replayMissingAnnotations(
     }
     if (segments.length === 0) continue;
 
-    let idx = flat.indexOf(needle);
-    if (idx === -1) {
-      idx = flat.toLowerCase().indexOf(needle.toLowerCase());
-    }
+    const idx = findBestAnnotationOffset(flat, needle, {
+      anchorOffset: ann.anchorOffset,
+      contextBefore: ann.contextBefore,
+      contextAfter: ann.contextAfter,
+    });
     if (idx === -1) continue;
 
     const endIdx = idx + needle.length;
@@ -864,9 +958,51 @@ function highlightTeacherQuotesInPaper(
   return placedMap;
 }
 
+function computeRangeAnchorMetadata(
+  container: HTMLElement,
+  range: Range
+): { anchorOffset?: number; contextBefore?: string; contextAfter?: string } {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let flat = '';
+  let startOffset: number | null = null;
+  let endOffset: number | null = null;
+  let cur = walker.nextNode() as Text | null;
+  while (cur) {
+    const parentEl = cur.parentElement;
+    if (!parentEl?.closest('[data-wn-teacher-mark]') && !parentEl?.closest('[data-wn-ui="true"]')) {
+      const val = cur.nodeValue || '';
+      if (val.length > 0) {
+        const segStart = flat.length;
+        if (cur === range.startContainer) {
+          startOffset = segStart + Math.min(val.length, Math.max(0, range.startOffset));
+        }
+        if (cur === range.endContainer) {
+          endOffset = segStart + Math.min(val.length, Math.max(0, range.endOffset));
+        }
+        flat += val;
+      }
+    }
+    cur = walker.nextNode() as Text | null;
+  }
+  if (startOffset === null) return {};
+  const safeEnd = endOffset !== null && endOffset >= startOffset ? endOffset : startOffset;
+  const contextBefore = flat
+    .slice(Math.max(0, startOffset - 32), startOffset)
+    .replace(/\s+/g, ' ')
+    .trim();
+  const contextAfter = flat
+    .slice(safeEnd, safeEnd + 32)
+    .replace(/\s+/g, ' ')
+    .trim();
+  return {
+    anchorOffset: startOffset,
+    contextBefore: contextBefore || undefined,
+    contextAfter: contextAfter || undefined,
+  };
+}
+
 export const WordPaperEditor = React.memo(function WordPaperEditor({
   latexSource,
-  examTitle,
   isCustomPdf,
   typesetting,
   teacherFocus,
@@ -876,23 +1012,19 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   onAnnotationsChange,
   onAnnotationCreated,
   onRequestAiTypeset,
-  onUpdateLatexSource,
   onAskTeacherSelection,
   onWordLookup,
 }: WordPaperEditorProps) {
   const paperRef = useRef<HTMLDivElement | null>(null);
   const scrollWrapRef = useRef<HTMLDivElement | null>(null);
-  const latexModalRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const [fontSize, setFontSize] = useState(17);
   const [activeHlColor, setActiveHlColor] = useState<HighlightColor>('gold');
   const [instantHighlight, setInstantHighlight] = useState(false);
-  const [showLatexModal, setShowLatexModal] = useState(false);
-  const [latexDraft, setLatexDraft] = useState(latexSource);
   const [showCommentsPanel, setShowCommentsPanel] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
-  useDialogA11y(showLatexModal, latexModalRef);
+  const [mobileToolsExpanded, setMobileToolsExpanded] = useState(false);
 
   // Floating Word mini-toolbar anchored smartly inside viewport (never clipped by scroll/header)
   const [floatMenu, setFloatMenu] = useState<{
@@ -994,7 +1126,9 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
 
       const selectedText = range.toString().replace(/\s+/g, ' ').trim();
       if (selectedText.length < 1) return;
+      if (kind === 'note' && !note?.trim()) return;
 
+      const anchorMeta = computeRangeAnchorMetadata(container, range);
       const id = `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
       const wrapped = wrapRangeTextNodes(range, container, id, kind, color);
       if (!wrapped) return;
@@ -1011,6 +1145,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         text: selectedText,
         note: note?.trim() || undefined,
         createdAt: new Date().toISOString(),
+        ...anchorMeta,
       };
       onAnnotationsChange([...annotations, created]);
       onAnnotationCreated?.(created);
@@ -1022,10 +1157,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showLatexModal) {
-          setShowLatexModal(false);
-          return;
-        }
         setFloatMenu(null);
         savedRangeRef.current = null;
         return;
@@ -1057,65 +1188,136 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [annotations, applyFormatToRange, onAnnotationsChange, showLatexModal]);
+  }, [annotations, applyFormatToRange, onAnnotationsChange]);
 
-  const handlePaperMouseUp = () => {
-    const container = paperRef.current;
-    const wrap = scrollWrapRef.current;
-    if (!container || !wrap) return;
+  const floatMenuRef = useRef(floatMenu);
+  useEffect(() => {
+    floatMenuRef.current = floatMenu;
+  }, [floatMenu]);
 
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-      setFloatMenu(null);
-      savedRangeRef.current = null;
-      return;
+  const openSelectionToolbar = useCallback(
+    (allowDismissWhenEmpty = true) => {
+      const container = paperRef.current;
+      const wrap = scrollWrapRef.current;
+      if (!container || !wrap) return;
+
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        if (allowDismissWhenEmpty) {
+          setFloatMenu(null);
+          savedRangeRef.current = null;
+        }
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      if (!container.contains(range.commonAncestorContainer)) return;
+      const ancestorEl =
+        range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.commonAncestorContainer as HTMLElement)
+          : range.commonAncestorContainer.parentElement;
+      if (ancestorEl?.closest('[data-wn-ui="true"]')) return;
+
+      const text = sel.toString().replace(/\s+/g, ' ').trim();
+      if (text.length < 2) {
+        if (allowDismissWhenEmpty) setFloatMenu(null);
+        return;
+      }
+
+      savedRangeRef.current = range.cloneRange();
+
+      if (instantHighlight) {
+        applyFormatToRange('highlight', activeHlColor);
+        return;
+      }
+
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+      // Flip below selection when near top header / sticky audio bar so toolbar is NEVER obscured
+      const placement: 'top' | 'bottom' = rect.top < 220 && rect.bottom + 90 < vh ? 'bottom' : 'top';
+      const rawCenterX = rect.left + rect.width * 0.5;
+      const halfToolbar = Math.min(205, vw * 0.46);
+      const clampedX = Math.max(halfToolbar + 10, Math.min(vw - halfToolbar - 10, rawCenterX));
+      const clampedY =
+        placement === 'top'
+          ? Math.max(72, rect.top - 10)
+          : Math.min(vh - 70, rect.bottom + 10);
+
+      const sentence =
+        sel.anchorNode?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 260) || text;
+
+      quickTranslateAbortRef.current?.abort();
+      setQuickTranslate(null);
+      setCopiedSelection(false);
+      setFloatMenu({
+        text,
+        sentence,
+        x: clampedX,
+        y: clampedY,
+        placement,
+        showNoteInput: false,
+      });
+      setNoteInput('');
+    },
+    [instantHighlight, activeHlColor, applyFormatToRange]
+  );
+
+  const handlePaperMouseUp = useCallback(() => {
+    openSelectionToolbar(true);
+  }, [openSelectionToolbar]);
+
+  const touchSelectionTimerRef = useRef<number | null>(null);
+  const handlePaperTouchEnd = useCallback(() => {
+    if (touchSelectionTimerRef.current !== null) {
+      window.clearTimeout(touchSelectionTimerRef.current);
     }
+    // Wait briefly so iOS/Android selection handles settle before reading getSelection() (T4-12)
+    touchSelectionTimerRef.current = window.setTimeout(() => {
+      touchSelectionTimerRef.current = null;
+      openSelectionToolbar(false);
+    }, 80);
+  }, [openSelectionToolbar]);
 
-    const range = sel.getRangeAt(0);
-    if (!container.contains(range.commonAncestorContainer)) return;
-
-    const text = sel.toString().replace(/\s+/g, ' ').trim();
-    if (text.length < 2) {
-      setFloatMenu(null);
-      return;
-    }
-
-    savedRangeRef.current = range.cloneRange();
-
-    if (instantHighlight) {
-      applyFormatToRange('highlight', activeHlColor);
-      return;
-    }
-
-    const rect = range.getBoundingClientRect();
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-    // Flip below selection when near top header / sticky audio bar so toolbar is NEVER obscured
-    const placement: 'top' | 'bottom' = rect.top < 220 && rect.bottom + 90 < vh ? 'bottom' : 'top';
-    const rawCenterX = rect.left + rect.width * 0.5;
-    const halfToolbar = Math.min(205, vw * 0.46);
-    const clampedX = Math.max(halfToolbar + 10, Math.min(vw - halfToolbar - 10, rawCenterX));
-    const clampedY =
-      placement === 'top'
-        ? Math.max(72, rect.top - 10)
-        : Math.min(vh - 70, rect.bottom + 10);
-
-    const sentence =
-      sel.anchorNode?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 260) || text;
-
-    quickTranslateAbortRef.current?.abort();
-    setQuickTranslate(null);
-    setCopiedSelection(false);
-    setFloatMenu({
-      text,
-      sentence,
-      x: clampedX,
-      y: clampedY,
-      placement,
-      showNoteInput: false,
-    });
-    setNoteInput('');
-  };
+  // Debounced `selectionchange` support for Mobile/Touch handle dragging (T4-12)
+  useEffect(() => {
+    let debounceTimer: number | null = null;
+    const onSelectionChange = () => {
+      if (floatMenuRef.current?.showNoteInput) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.closest('[data-wn-selection-toolbar="true"]'))
+      ) {
+        return;
+      }
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        if (floatMenuRef.current?.showNoteInput) return;
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        if (!paperRef.current?.contains(range.commonAncestorContainer)) return;
+        const nextText = sel.toString().replace(/\s+/g, ' ').trim();
+        if (nextText.length >= 2 && nextText !== floatMenuRef.current?.text) {
+          openSelectionToolbar(false);
+        }
+      }, 180);
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => {
+      document.removeEventListener('selectionchange', onSelectionChange);
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      if (touchSelectionTimerRef.current !== null) {
+        window.clearTimeout(touchSelectionTimerRef.current);
+      }
+    };
+  }, [openSelectionToolbar]);
 
   const handleQuickTranslateSelection = useCallback(async (textToTranslate: string) => {
     const clean = textToTranslate.replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -1182,16 +1384,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
     onAnnotationsChange([]);
   };
 
-  const handleDownloadTex = () => {
-    const blob = new Blob([latexSource], { type: 'application/x-tex;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${examTitle.replace(/[^a-zA-Z0-9_-]+/g, '_')}.tex`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const wordCountSelection = floatMenu ? floatMenu.text.split(/\s+/).filter(Boolean).length : 0;
 
   return (
@@ -1199,13 +1391,16 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
       className="flex flex-col h-full rounded-2xl border overflow-hidden"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      {/* ═══ COMPACT PAPER FORMATTING BAR ═══ */}
+      {/* ═══ COMPACT PAPER FORMATTING BAR (collapsed behind "Công cụ" toggle on Mobile < md for max reading space) ═══ */}
       <div
-        className="px-3 py-1.5 border-b flex items-center justify-between gap-2 flex-wrap shrink-0"
+        data-testid="paper-formatting-bar"
+        className={`${
+          mobileToolsExpanded ? 'flex' : 'hidden md:flex'
+        } px-3 py-1.5 border-b items-center justify-between gap-2 overflow-x-auto no-scrollbar md:flex-wrap shrink-0`}
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
         {/* Left: Highlight / Bold / Underline / Strike / Undo */}
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex items-center gap-1 shrink-0 md:flex-wrap">
           {isCustomPdf && onRequestAiTypeset && (
             <button
               type="button"
@@ -1340,7 +1535,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         </div>
 
         {/* Right: Font Size A-/A+ & LaTeX Source */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setFontSize((s) => Math.max(13, s - 1))}
@@ -1367,48 +1562,73 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         </div>
       </div>
 
-      {/* Optional Part-by-Part Practice Filter (shown cleanly when exam has 2+ Parts) */}
-      {partSections.length >= 2 && (
-        <div
-          data-testid="part-filter-bar"
-          className="px-3 py-1.5 border-b flex items-center gap-1.5 overflow-x-auto shrink-0"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+      {/* Unified Mobile Tools Toggle + Horizontal Part-by-Part Practice Filter (zero right-edge clipping) */}
+      <div
+        data-testid="part-filter-bar"
+        className={`${
+          partSections.length >= 2 ? 'flex' : 'flex md:hidden'
+        } px-2.5 sm:px-3 py-1.5 border-b items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0`}
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+      >
+        <button
+          type="button"
+          data-testid="mobile-paper-tools-toggle"
+          onClick={() => setMobileToolsExpanded((v) => !v)}
+          aria-expanded={mobileToolsExpanded}
+          className="md:hidden inline-flex items-center gap-1 px-2.5 min-h-[34px] py-1 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
+          style={{
+            backgroundColor: mobileToolsExpanded || instantHighlight ? 'var(--accent-soft)' : 'var(--bg)',
+            borderColor: mobileToolsExpanded || instantHighlight ? 'var(--accent)' : 'var(--border)',
+            color: mobileToolsExpanded || instantHighlight ? 'var(--accent-text)' : 'var(--text2)',
+          }}
         >
-          <span className="text-[10.5px] font-semibold shrink-0 mr-0.5" style={{ color: 'var(--text3)' }}>
-            Luyện từng phần:
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedPartIdx('all')}
-            className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--bg)',
-              borderColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--border)',
-              color: effectivePartIdx === 'all' ? '#fff' : 'var(--text2)',
-            }}
-          >
-            Toàn đề
-          </button>
-          {partSections.map((sec) => {
-            const active = effectivePartIdx === sec.idx;
-            return (
-              <button
-                key={sec.idx}
-                type="button"
-                onClick={() => setSelectedPartIdx(sec.idx)}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? 'var(--accent-text)' : 'var(--text2)',
-                }}
-              >
-                {sec.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+          <Highlighter className="w-3.5 h-3.5 shrink-0" />
+          <span>Công cụ</span>
+        </button>
+
+        {partSections.length >= 2 && (
+          <>
+            <span
+              className="hidden md:inline text-[10.5px] font-semibold shrink-0 mr-0.5"
+              style={{ color: 'var(--text3)' }}
+            >
+              Luyện từng phần:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedPartIdx('all')}
+              className="px-2.5 min-h-[34px] md:min-h-0 py-1 md:py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+              style={{
+                backgroundColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--bg)',
+                borderColor: effectivePartIdx === 'all' ? 'var(--accent)' : 'var(--border)',
+                color: effectivePartIdx === 'all' ? '#fff' : 'var(--text2)',
+              }}
+            >
+              Toàn đề
+            </button>
+            {partSections.map((sec) => {
+              const active = effectivePartIdx === sec.idx;
+              return (
+                <button
+                  key={sec.idx}
+                  type="button"
+                  onClick={() => setSelectedPartIdx(sec.idx)}
+                  className="px-2.5 min-h-[34px] md:min-h-0 py-1 md:py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
+            {/* Trailing spacer prevents right-edge clipping of the last pill (e.g. PART 4) when scrolled */}
+            <span className="w-3 shrink-0" aria-hidden="true" />
+          </>
+        )}
+      </div>
 
       {/* TOEIC / IELTS Listening Audio Player Bar */}
       {interactiveExam?.isListening && (
@@ -1700,8 +1920,12 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 />
                 <button
                   type="button"
-                  onClick={() => applyFormatToRange('note', activeHlColor, noteInput)}
-                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer"
+                  disabled={!noteInput.trim()}
+                  onClick={() => {
+                    if (!noteInput.trim()) return;
+                    applyFormatToRange('note', activeHlColor, noteInput.trim());
+                  }}
+                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   Lưu
@@ -1715,6 +1939,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         <article
           ref={paperRef}
           onMouseUp={handlePaperMouseUp}
+          onTouchEnd={handlePaperTouchEnd}
           className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text"
           style={{
             fontSize: `${fontSize}px`,
@@ -1734,90 +1959,6 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           )}
         </article>
       </div>
-
-      {/* ═══ LATEX SOURCE VIEW / EDIT MODAL ═══ */}
-      {showLatexModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
-          onClick={() => setShowLatexModal(false)}
-        >
-          <div
-            ref={latexModalRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mã nguồn LaTeX của đề thi"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div
-              className="px-5 py-3.5 border-b flex items-center justify-between"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            >
-              <div>
-                <h3 className="font-bold text-sm">Mã nguồn LaTeX của đề thi (.tex)</h3>
-                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Có thể chỉnh sửa trực tiếp hoặc tải xuống tệp .tex chuẩn
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadTex}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Tải .tex
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowLatexModal(false)}
-                  className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer"
-                  aria-label="Đóng hộp thoại mã nguồn LaTeX"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <textarea
-              value={latexDraft}
-              onChange={(e) => setLatexDraft(e.target.value)}
-              spellCheck={false}
-              className="flex-1 min-h-[340px] p-4 font-mono text-xs leading-relaxed outline-none resize-none"
-              style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
-            />
-
-            <div
-              className="px-5 py-3 border-t flex items-center justify-end gap-2"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
-            >
-              <button
-                type="button"
-                onClick={() => setShowLatexModal(false)}
-                className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-              >
-                Đóng
-              </button>
-              {onUpdateLatexSource && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onUpdateLatexSource(latexDraft);
-                    setShowLatexModal(false);
-                  }}
-                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  Áp dụng lên trang đề
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 });
