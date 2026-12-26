@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useEffect, useId, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Moon, Sun } from 'lucide-react';
 import { COPYRIGHT_YEAR, SUPPORT_EMAIL } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
-import { ForgotPasswordOtpForm } from './auth/ForgotPasswordOtpForm';
 import {
   GOOGLE_AUTH_ERROR_VI,
   GoogleOAuthSection,
@@ -14,8 +13,25 @@ import {
   REMEMBER_USER_KEY,
   type TwoFactorChallenge,
 } from './auth/LoginPasswordForm';
-import { RegisterOtpForm } from './auth/RegisterOtpForm';
-import { TwoFactorVerifyForm } from './auth/TwoFactorVerifyForm';
+
+const RegisterOtpForm = dynamic(
+  () => import('./auth/RegisterOtpForm').then((m) => ({ default: m.RegisterOtpForm })),
+  { ssr: false }
+);
+const ForgotPasswordOtpForm = dynamic(
+  () =>
+    import('./auth/ForgotPasswordOtpForm').then((m) => ({
+      default: m.ForgotPasswordOtpForm,
+    })),
+  { ssr: false }
+);
+const TwoFactorVerifyForm = dynamic(
+  () =>
+    import('./auth/TwoFactorVerifyForm').then((m) => ({
+      default: m.TwoFactorVerifyForm,
+    })),
+  { ssr: false }
+);
 
 interface LegacyDataSummary {
   wordsCount: number;
@@ -174,12 +190,7 @@ export function LoginGate({
       </div>
 
       {/* Main 2-Column Editorial Layout */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-5xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
-      >
+      <div className="wn-login-enter w-full max-w-5xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Left Editorial Column */}
         <div
           className="hidden lg:block lg:col-span-6 rounded-3xl border p-8 xl:p-10 space-y-6"
@@ -441,7 +452,7 @@ export function LoginGate({
             </Link>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <div className="w-full max-w-5xl mx-auto text-center text-[11px]" style={{ color: 'var(--text3)' }}>
         © {COPYRIGHT_YEAR} WordNest · Lưu tiến độ tự động theo tài khoản

@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import {
+  createAsyncJsonFileStore,
+  withPerFileLock,
+  type AsyncJsonCacheStats,
+} from './async-json-store.server.ts';
 import {
   callD1WorkerJson,
   dbListUserDevices,
@@ -141,19 +145,18 @@ export const COMMERCIAL_TABLE_NAMES = [
   'waitlist',
 ] as const;
 
-let localCommercialLock: Promise<void> = Promise.resolve();
 async function withCommercialLock<T>(fn: () => T | Promise<T>): Promise<T> {
-  const prev = localCommercialLock;
-  let release!: () => void;
-  localCommercialLock = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await prev;
-  try {
-    return await fn();
-  } finally {
-    release();
-  }
+  return withPerFileLock(getLocalCommercialPath(), fn);
+}
+
+const localCommercialJsonStore = createAsyncJsonFileStore<Partial<LocalCommercialStore>>(16);
+
+export function invalidateLocalCommercialDbCache(filePath?: string): void {
+  localCommercialJsonStore.invalidate(filePath);
+}
+
+export function getLocalCommercialDbCacheStats(): AsyncJsonCacheStats {
+  return localCommercialJsonStore.getStats();
 }
 
 function getLocalCommercialPath(): string {
@@ -161,13 +164,12 @@ function getLocalCommercialPath(): string {
   return path.join(path.dirname(authPath), 'wordnest-commercial-db.json');
 }
 
-function readLocalCommercialDb(): LocalCommercialStore {
+async function readLocalCommercialDb(): Promise<LocalCommercialStore> {
   const filePath = getLocalCommercialPath();
-  if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
-    try {
-      const parsed = JSON.parse(
-        fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8')
-      ) as Partial<LocalCommercialStore>;
+  try {
+    const res = await localCommercialJsonStore.read(filePath);
+    if (res.exists) {
+      const parsed = res.value;
       return {
         version: parsed.version || 1,
         emailOtps: Array.isArray(parsed.emailOtps) ? parsed.emailOtps : [],
@@ -179,9 +181,9 @@ function readLocalCommercialDb(): LocalCommercialStore {
         questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
         waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : [],
       };
-    } catch {
-      // Fall through to clean store
     }
+  } catch {
+    // Fall through to clean store
   }
   return {
     version: 1,
@@ -195,12 +197,9 @@ function readLocalCommercialDb(): LocalCommercialStore {
   };
 }
 
-function writeLocalCommercialDb(store: LocalCommercialStore): void {
+async function writeLocalCommercialDb(store: LocalCommercialStore): Promise<void> {
   const filePath = getLocalCommercialPath();
-  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, filePath);
+  await localCommercialJsonStore.writeAtomic(filePath, store, { pretty: true });
 }
 
 export function hashOtpCode(email: string, purpose: OtpPurpose, code: string): string {
@@ -247,11 +246,11 @@ export async function commercialCreateOtp(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.emailOtps.unshift(record);
     if (db.emailOtps.length > 500) db.emailOtps = db.emailOtps.slice(0, 500);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -277,8 +276,8 @@ export async function commercialVerifyOtp(params: {
     });
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const latest = db.emailOtps.find(
       (o) => o.email === email && o.purpose === params.purpose && !o.consumedAt
     );
@@ -292,7 +291,7 @@ export async function commercialVerifyOtp(params: {
     const b = Buffer.from(codeHash, 'utf8');
     const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!matched) {
-      writeLocalCommercialDb(db);
+      await writeLocalCommercialDb(db);
       return {
         ok: false,
         reason: 'invalid_code' as const,
@@ -301,7 +300,7 @@ export async function commercialVerifyOtp(params: {
     }
 
     latest.consumedAt = nowIso;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { ok: true };
   });
 }
@@ -342,10 +341,10 @@ export async function commercialGrantSubscription(params: {
     return record;
   }
 
-  await withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  await withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.subscriptions.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
   });
   await dbUpdateUser({
     userId: params.userId,
@@ -376,7 +375,7 @@ export async function commercialListUserSubscriptions(userId: string): Promise<S
       updatedAt: String(r.updated_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.subscriptions.filter((s) => s.userId === userId);
 }
 
@@ -426,13 +425,13 @@ export async function commercialCreateOrder(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     if (db.orders.some((o) => o.orderCode === record.orderCode)) {
       throw new Error(`Mã đơn hàng "${record.orderCode}" đã tồn tại.`);
     }
     db.orders.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -471,7 +470,7 @@ export async function commercialGetOrderByCode(orderCode: string): Promise<Order
     if (!r) return null;
     return mapD1OrderRow(r);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.orders.find((o) => o.orderCode === code) || null;
 }
 
@@ -502,8 +501,8 @@ export async function commercialUpdateOrderStatus(params: {
     return commercialGetOrderByCode(code);
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const order = db.orders.find((o) => o.orderCode === code);
     if (!order) return null;
     if (params.onlyIfStatus && order.status !== params.onlyIfStatus) {
@@ -514,7 +513,7 @@ export async function commercialUpdateOrderStatus(params: {
     if (params.paidAt !== undefined) order.paidAt = params.paidAt;
     else if (params.status === 'paid' && !order.paidAt) order.paidAt = now;
     order.updatedAt = now;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { ...order };
   });
 }
@@ -576,8 +575,8 @@ export async function commercialTransitionOrderToPaidAtomic(params: {
     }
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const order = db.orders.find((o) => o.orderCode === code);
     if (!order) {
       return { transitioned: false, order: null, reason: 'not_found' as const };
@@ -601,7 +600,7 @@ export async function commercialTransitionOrderToPaidAtomic(params: {
     if (params.providerTxId !== undefined) order.providerTxId = params.providerTxId;
     order.paidAt = params.paidAt ?? now;
     order.updatedAt = now;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { transitioned: true, order: { ...order } };
   });
 }
@@ -614,7 +613,7 @@ export async function commercialListUserOrders(userId: string): Promise<OrderRec
     const res = await callD1WorkerJson<{ orders: Record<string, unknown>[] }>(endpoint);
     return (res.orders || []).map(mapD1OrderRow);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.orders.filter((o) => o.userId === userId);
 }
 
@@ -733,7 +732,7 @@ export async function commercialGetOrdersStats(
     const fallbackOrders = await commercialListAllOrders();
     return computeOrderAggregateStatsFromList(fallbackOrders, nowMs);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return computeOrderAggregateStatsFromList(db.orders, nowMs);
 }
 
@@ -755,7 +754,7 @@ export async function commercialListAllOrders(opts?: {
     );
     return (res.orders || []).map(mapD1OrderRow);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   const start = Math.max(0, Math.floor(opts?.offset ?? 0));
   if (opts?.limit && Number.isFinite(opts.limit)) {
     return db.orders.slice(start, start + Math.max(1, Math.floor(opts.limit)));
@@ -783,7 +782,7 @@ export async function commercialListCoupons(): Promise<CouponRecord[]> {
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return [...db.coupons];
 }
 
@@ -811,7 +810,7 @@ export async function commercialFindCoupon(code: string): Promise<CouponRecord |
       createdAt: String(r.created_at),
     };
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.coupons.find((c) => c.code === clean) || null;
 }
 
@@ -830,14 +829,14 @@ export async function commercialUpdateQuestionFeedback(params: {
     );
     return typeof res.updated === 'boolean' ? res.updated : true;
   }
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const item = db.questionFeedback.find((f) => f.id === params.id);
     if (!item) return false;
     item.status = params.status;
     item.resolvedBy = params.resolvedBy;
     item.resolvedAt = new Date().toISOString();
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return true;
   });
 }
@@ -882,12 +881,12 @@ export async function commercialCreateCoupon(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const idx = db.coupons.findIndex((c) => c.code === code);
     if (idx >= 0) db.coupons[idx] = record;
     else db.coupons.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -933,8 +932,8 @@ export async function commercialRedeemCoupon(code: string): Promise<{
     }
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const coupon = db.coupons.find((c) => c.code === cleanCode);
     if (!coupon) return { ok: false, error: 'Mã ưu đãi không tồn tại.' };
     if (!coupon.active) return { ok: false, error: 'Mã ưu đãi đã tạm ngưng.' };
@@ -945,7 +944,7 @@ export async function commercialRedeemCoupon(code: string): Promise<{
       return { ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' };
     }
     coupon.usedCount += 1;
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { ok: true, coupon: { ...coupon } };
   });
 }
@@ -1006,7 +1005,7 @@ export async function commercialGetQuotaCount(params: {
     const res = await callD1WorkerJson<{ usedCount?: number }>(endpoint);
     return Number(res.usedCount || 0);
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   const entry = db.quotaCounters[quotaKey(params.userId, params.periodKey, params.metric)];
   return entry ? entry.usedCount : 0;
 }
@@ -1030,8 +1029,8 @@ export async function commercialIncrementQuota(params: {
     return Number(res.usedCount || delta);
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const key = quotaKey(params.userId, params.periodKey, params.metric);
     const prev = db.quotaCounters[key]?.usedCount || 0;
     const next = prev + delta;
@@ -1042,7 +1041,7 @@ export async function commercialIncrementQuota(params: {
       usedCount: next,
       updatedAt: new Date().toISOString(),
     };
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return next;
   });
 }
@@ -1087,8 +1086,8 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
     };
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const key = quotaKey(params.userId, params.periodKey, params.metric);
     const prev = db.quotaCounters[key]?.usedCount || 0;
     if (prev + delta > maxLimit) {
@@ -1102,7 +1101,7 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
       usedCount: next,
       updatedAt: new Date().toISOString(),
     };
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { consumed: true, usedCount: next };
   });
 }
@@ -1169,10 +1168,10 @@ export async function commercialCreateQuestionFeedback(params: {
     return record;
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     db.questionFeedback.unshift(record);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return record;
   });
 }
@@ -1201,7 +1200,7 @@ export async function commercialListQuestionFeedback(
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return status ? db.questionFeedback.filter((f) => f.status === status) : db.questionFeedback;
 }
 
@@ -1268,17 +1267,17 @@ export async function commercialAddWaitlistEntry(params: {
     };
   }
 
-  return withCommercialLock(() => {
-    const db = readLocalCommercialDb();
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
     const existing = db.waitlist.find((w) => w.email === email);
     if (existing) {
       if (entry.fullName) existing.fullName = entry.fullName;
       existing.targetTrack = entry.targetTrack;
-      writeLocalCommercialDb(db);
+      await writeLocalCommercialDb(db);
       return { entry: { ...existing }, alreadyRegistered: true };
     }
     db.waitlist.unshift(entry);
-    writeLocalCommercialDb(db);
+    await writeLocalCommercialDb(db);
     return { entry, alreadyRegistered: false };
   });
 }
@@ -1295,7 +1294,7 @@ export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
       createdAt: String(r.created_at),
     }));
   }
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   return db.waitlist;
 }
 
@@ -1319,7 +1318,7 @@ export async function commercialGetSchemaSummary(sampleUserId?: string): Promise
     };
   }
 
-  const db = readLocalCommercialDb();
+  const db = await readLocalCommercialDb();
   const sampleDevices = sampleUserId ? await dbListUserDevices(sampleUserId) : [];
   return {
     storageMode: mode,

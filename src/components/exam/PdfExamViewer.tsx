@@ -48,6 +48,7 @@ export const PdfExamViewer = React.memo(
   forwardRef<PdfExamViewerHandle, PdfExamViewerProps>(
     function PdfExamViewer(
       {
+        viewerRef,
         pdfUrl,
         pdfStorageId,
         pdfTitle,
@@ -525,8 +526,7 @@ export const PdfExamViewer = React.memo(
         [currentPage]
       );
 
-      useImperativeHandle(
-        ref,
+      const buildViewerHandle = useCallback<() => PdfExamViewerHandle>(
         () => ({
           scrollToPage,
           getCurrentPage: () => currentPage,
@@ -534,6 +534,9 @@ export const PdfExamViewer = React.memo(
         }),
         [scrollToPage, currentPage, capturePageImage]
       );
+
+      useImperativeHandle(ref, buildViewerHandle, [buildViewerHandle]);
+      useImperativeHandle(viewerRef, buildViewerHandle, [buildViewerHandle]);
 
       const activeTeacherMarks = useMemo<PdfTeacherFocus[]>(() => {
         if (teacherMarks && teacherMarks.length > 0) return teacherMarks;

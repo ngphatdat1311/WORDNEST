@@ -1,7 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import {
+  createAsyncJsonFileStore,
+  withPerFileLock,
+  type AsyncJsonCacheStats,
+} from '../async-json-store.server.ts';
 import {
   decryptSecretWithMaterials,
   encryptSecretWithMaterials,
@@ -31,20 +35,26 @@ const MAX_USERNAME_LOGIN_FAILURES = 20;
 const MAX_IP_LOGIN_FAILURES = 24;
 const MAX_LOGIN_RATE_KEYS = 5000;
 
-// In-process async mutex to serialize local JSON DB read-modify-write mutations (prevents lost updates)
-let localDbWriteChain: Promise<void> = Promise.resolve();
+// In-process async per-file mutex to serialize local JSON DB read-modify-write mutations (prevents lost updates)
 export async function withLocalDbLock<T>(fn: () => T | Promise<T>): Promise<T> {
-  const prev = localDbWriteChain;
-  let release!: () => void;
-  localDbWriteChain = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await prev;
-  try {
-    return await fn();
-  } finally {
-    release();
+  return withPerFileLock(getLocalDbPath(), fn);
+}
+
+// Non-blocking mtime+size+ino cached JSON store for local auth DB (T9-06)
+const localAuthJsonStore = createAsyncJsonFileStore<Partial<LocalDbFile>>(16);
+const localSessionSecretByPath = new Map<string, string>();
+
+export function invalidateLocalAuthDbCache(filePath?: string): void {
+  localAuthJsonStore.invalidate(filePath);
+  if (!filePath) {
+    localSessionSecretByPath.clear();
+  } else {
+    localSessionSecretByPath.delete(path.resolve(/*turbopackIgnore: true*/ filePath));
   }
+}
+
+export function getLocalAuthDbCacheStats(): AsyncJsonCacheStats {
+  return localAuthJsonStore.getStats();
 }
 
 // Per-request Bearer session token store for zero-secret Cloud Gateway mode.
@@ -206,24 +216,23 @@ export function getLocalAuthDbPath(): string {
   return getLocalDbPath();
 }
 
-function getLocalSessionSecretRaw(): string | null {
-  try {
-    const dbPath = getLocalDbPath();
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dbPath)) return null;
-    const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')) as {
-      sessionSecret?: unknown;
-    };
-    return typeof parsed?.sessionSecret === 'string' && parsed.sessionSecret.trim()
-      ? parsed.sessionSecret.trim()
-      : null;
-  } catch {
-    return null;
-  }
+function getCachedLocalSessionSecret(): string | null {
+  const dbPath = getLocalDbPath();
+  return localSessionSecretByPath.get(dbPath) || null;
+}
+
+function getOrCreateCachedLocalSessionSecret(): string {
+  const dbPath = getLocalDbPath();
+  const existing = localSessionSecretByPath.get(dbPath);
+  if (existing) return existing;
+  const generated = crypto.randomBytes(32).toString('hex');
+  localSessionSecretByPath.set(dbPath, generated);
+  return generated;
 }
 
 function collectSecretKeyMaterials(
   localFallbackSecret?: string,
-  allowCreateLocalDb = false
+  allowGenerateLocalFallback = false
 ): string[] {
   const candidates: string[] = [];
   const push = (val?: string | null) => {
@@ -234,13 +243,9 @@ function collectSecretKeyMaterials(
   push(process.env.WORDNEST_SESSION_SECRET);
   push(process.env.WORDNEST_D1_API_SECRET);
   push(localFallbackSecret);
-  push(getLocalSessionSecretRaw());
-  if (candidates.length === 0 && allowCreateLocalDb) {
-    try {
-      push(readLocalDb().sessionSecret);
-    } catch {
-      // Ignore fallback error
-    }
+  push(getCachedLocalSessionSecret());
+  if (candidates.length === 0 && allowGenerateLocalFallback) {
+    push(getOrCreateCachedLocalSessionSecret());
   }
   return candidates;
 }
@@ -385,60 +390,73 @@ export function buildSeedUsers(): AuthUserRecord[] {
   ];
 }
 
-export function readLocalDb(): LocalDbFile {
-  const dbPath = getLocalDbPath();
-  if (fs.existsSync(/*turbopackIgnore: true*/ dbPath)) {
-    try {
-      const parsed = JSON.parse(
-        fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')
-      ) as Partial<LocalDbFile>;
-      if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
-        const missingSecret = !parsed.sessionSecret || typeof parsed.sessionSecret !== 'string';
-        const resolvedSessionSecret = missingSecret
-          ? crypto.randomBytes(32).toString('hex')
-          : parsed.sessionSecret!;
-        const loaded: LocalDbFile = {
-          version: parsed.version || 1,
-          sessionSecret: resolvedSessionSecret,
-          users: parsed.users.map((u) => decryptUserRecordSecrets(u, resolvedSessionSecret)),
-          progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
-          auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
-          devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
-        };
-        if (missingSecret) {
-          writeLocalDb(loaded);
-        }
-        return loaded;
+async function parseOrHydrateLocalDb(dbPath: string): Promise<LocalDbFile | null> {
+  try {
+    const readRes = await localAuthJsonStore.read(dbPath);
+    if (!readRes.exists) return null;
+    const parsed = readRes.value;
+    if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
+      const missingSecret = !parsed.sessionSecret || typeof parsed.sessionSecret !== 'string';
+      const resolvedSessionSecret = missingSecret
+        ? getOrCreateCachedLocalSessionSecret()
+        : parsed.sessionSecret!;
+      localSessionSecretByPath.set(dbPath, resolvedSessionSecret);
+      const loaded: LocalDbFile = {
+        version: parsed.version || 1,
+        sessionSecret: resolvedSessionSecret,
+        users: parsed.users.map((u) => decryptUserRecordSecrets(u, resolvedSessionSecret)),
+        progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
+        auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+        devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
+      };
+      if (missingSecret) {
+        await writeLocalDb(loaded);
       }
-    } catch {
-      // Fall through and re-seed cleanly if corrupted
+      return loaded;
     }
+  } catch {
+    // Fall through and re-seed cleanly if corrupted
   }
-  const seeded: LocalDbFile = {
-    version: 1,
-    sessionSecret: crypto.randomBytes(32).toString('hex'),
-    users: buildSeedUsers(),
-    progress: {},
-    devices: {},
-    auditLogs: [
-      {
-        id: `log_${crypto.randomBytes(6).toString('hex')}`,
-        actor: 'system',
-        action: 'db_init',
-        target: 'database',
-        detail: 'Khởi tạo cơ sở dữ liệu với 1 tài khoản Admin và 3 tài khoản học viên mặc định.',
-        createdAt: new Date().toISOString(),
-      },
-    ],
-  };
-  writeLocalDb(seeded);
-  return seeded;
+  return null;
 }
 
-export function writeLocalDb(db: LocalDbFile): void {
+export async function readLocalDb(): Promise<LocalDbFile> {
   const dbPath = getLocalDbPath();
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
-  const tmpPath = `${dbPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  const existing = await parseOrHydrateLocalDb(dbPath);
+  if (existing) return existing;
+
+  return withPerFileLock(`seed::${dbPath}`, async () => {
+    const rechecked = await parseOrHydrateLocalDb(dbPath);
+    if (rechecked) return rechecked;
+
+    const seededSecret =
+      localSessionSecretByPath.get(dbPath) || crypto.randomBytes(32).toString('hex');
+    const seeded: LocalDbFile = {
+      version: 1,
+      sessionSecret: seededSecret,
+      users: buildSeedUsers(),
+      progress: {},
+      devices: {},
+      auditLogs: [
+        {
+          id: `log_${crypto.randomBytes(6).toString('hex')}`,
+          actor: 'system',
+          action: 'db_init',
+          target: 'database',
+          detail: 'Khởi tạo cơ sở dữ liệu với 1 tài khoản Admin và 3 tài khoản học viên mặc định.',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    localSessionSecretByPath.set(dbPath, seededSecret);
+    await writeLocalDb(seeded);
+    return seeded;
+  });
+}
+
+export async function writeLocalDb(db: LocalDbFile): Promise<void> {
+  const dbPath = getLocalDbPath();
+  localSessionSecretByPath.set(dbPath, db.sessionSecret);
   const persistedDb: LocalDbFile = {
     ...db,
     users: db.users.map((u) =>
@@ -447,13 +465,16 @@ export function writeLocalDb(db: LocalDbFile): void {
         : u
     ),
   };
-  fs.writeFileSync(tmpPath, JSON.stringify(persistedDb, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, dbPath);
-  try {
-    fs.chmodSync(dbPath, 0o600);
-  } catch {
-    // Ignore chmod errors on platforms without POSIX permissions (e.g. Windows)
-  }
+  await localAuthJsonStore.writeAtomic(dbPath, persistedDb, { pretty: true });
+}
+
+export async function ensureLocalSessionSecretLoaded(): Promise<void> {
+  if (getStorageMode() !== 'local_file') return;
+  const envSecret = (process.env.WORDNEST_SESSION_SECRET || '').trim();
+  if (envSecret.length >= 16) return;
+  const dbPath = getLocalDbPath();
+  if (localSessionSecretByPath.has(dbPath)) return;
+  await readLocalDb();
 }
 
 export function appendLocalAudit(
@@ -922,7 +943,7 @@ export function resolveSessionSigningSecret(): string {
         '[WordNest Security] WORDNEST_SESSION_SECRET chưa được đặt ở production (local_file); đang dùng khóa ngẫu nhiên cục bộ riêng biệt.'
       );
     }
-    return readLocalDb().sessionSecret;
+    return getOrCreateCachedLocalSessionSecret();
   }
 
   if (envSecret.length >= 16) return envSecret;
@@ -935,7 +956,7 @@ export function resolveSessionSigningSecret(): string {
     }
     return ephemeralCloudSessionSecret;
   }
-  return readLocalDb().sessionSecret;
+  return getOrCreateCachedLocalSessionSecret();
 }
 
 // ═══ LOGIN BRUTE-FORCE RATE LIMITERS ═══

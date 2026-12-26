@@ -9,7 +9,7 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (25 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (26 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
@@ -18,7 +18,7 @@
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `5 / 5 (DONE)` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `5 / 5 (DONE)` |
 | **Nhóm 5** | **Ổn Định Đa Nền Tảng & Chuẩn Hóa UI/UX Mobile-First** | Đợt 21 – 25 | `5 / 5 (DONE)` |
-| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `0 / 5` |
+| **Nhóm 6** | **Hiệu Năng, SEO/Pháp Lý, Observability, Test Toàn Diện & Go-Live** | Đợt 26 – 30 | `1 / 5` |
 
 ---
 
@@ -278,7 +278,7 @@
 ## NHÓM 6 (ĐỢT 26–30): HIỆU NĂNG, SEO, OBSERVABILITY, TEST TOÀN DIỆN & GO-LIVE
 
 ### Đợt Fix 26/30 — Giảm Mạnh Initial Bundle (`/`), Lazy Loading Toàn Diện & Chống Chặn Event Loop
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` 0 lỗi, `eslint` 0 lỗi, `442/442` tests PASS, `build:commercial` PASS 100% — Modern Initial JS `/` giảm `996.6 → 684.2 KiB` raw / `303.0 → 205.6 KiB` gzip (`-32.1%`), 0 B `framer-motion` ở First Load `/`, 0 idle prefetch storm, `PdfExamViewer` & 6 game Arcade `next/dynamic`, 0 `fs.*Sync` trên 4 local DB nhờ `async-json-store.server.ts` + `mtime` cache)*
 - **Mã lỗi đóng:** `T9-01`, `T9-02`, `T9-06`
 - **File dự kiến sửa:** `src/components/AppShell.tsx`, `src/components/SplashIntro.tsx`, `src/components/ExamView.tsx`, `src/components/VocabArcadeView.tsx`, `src/lib/auth-db.server.ts`, `src/lib/commercial-db.server.ts`, `src/lib/telemetry.server.ts`, `src/lib/exam-knowledge.server.ts`
 - **Nội dung chính:**

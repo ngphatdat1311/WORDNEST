@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, PanInfo } from 'framer-motion';
+import { motion, MotionConfig, PanInfo } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   AlertTriangle,
@@ -262,6 +262,7 @@ export function FlashcardView() {
       : 0;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="max-w-2xl mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-serif-display text-2xl font-semibold">Flashcard</h1>
@@ -804,5 +805,6 @@ export function FlashcardView() {
         </div>
       ) : null}
     </div>
+    </MotionConfig>
   );
 }

@@ -383,12 +383,13 @@ export async function POST(request: NextRequest) {
   const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
     referencedQNums.find((n) => n !== question.number) ?? question.number;
-  const { examTextExcerpt: baseExamTextExcerpt, questionImagePaths } = loadExamLatexContext(
-    exam,
-    referencedQNums
-  );
-  const { transcriptExcerpt: staticTranscriptExcerpt, matchedSegmentCount } =
-    loadExamTranscriptContext(exam, referencedQNums, activeAudioContext);
+  const [
+    { examTextExcerpt: baseExamTextExcerpt, questionImagePaths },
+    { transcriptExcerpt: staticTranscriptExcerpt, matchedSegmentCount },
+  ] = await Promise.all([
+    loadExamLatexContext(exam, referencedQNums),
+    loadExamTranscriptContext(exam, referencedQNums, activeAudioContext),
+  ]);
 
   const cachedDbTranscript =
     matchedSegmentCount === 0 && exam.skill === 'listening'
@@ -409,7 +410,7 @@ export async function POST(request: NextRequest) {
   let attachedImageBase64 = pdfImageRawBase64;
   let attachedImageMime = pdfImageMimeType;
   if (!attachedImageBase64 && questionImagePaths.length > 0) {
-    const localPhoto = loadLocalExamImageBase64(questionImagePaths[0]);
+    const localPhoto = await loadLocalExamImageBase64(questionImagePaths[0]);
     if (localPhoto) {
       attachedImageBase64 = localPhoto.data;
       attachedImageMime = localPhoto.mimeType;

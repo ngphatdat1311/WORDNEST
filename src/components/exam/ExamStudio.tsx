@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import confetti from 'canvas-confetti';
 import { BookOpen, GraduationCap, MessageCircle, Sparkles } from 'lucide-react';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
@@ -31,18 +32,41 @@ import type {
   TutorConnectionStatus,
 } from '@/types/exam';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { ExamWorkspaceSkeleton } from '../LoadingSkeleton';
 import { WordLookupPopover } from '../WordLookupPopover';
-import { AntigravityConnectionModal } from './AntigravityConnectionModal';
-import { ExamWarmupModal } from './ExamWarmupModal';
 import type { InteractiveExamControls } from './InlineAnswerDock';
-import {
-  PdfExamViewer,
-  type PdfExamViewerHandle,
-  type PdfExtractedInfo,
-} from './PdfExamViewer';
-import { QuestionReportModal } from './QuestionReportModal';
-import { TeacherControlPanel } from './TeacherControlPanel';
+import type { PdfExamViewerHandle, PdfExtractedInfo } from './pdf/pdf-types';
 import { WordPaperEditor } from './WordPaperEditor';
+
+// Code-split heavy PDF.js viewer & on-demand modals out of ExamStudio initial chunk (T9-02)
+const PdfExamViewer = dynamic(
+  () => import('./PdfExamViewer').then((m) => ({ default: m.PdfExamViewer })),
+  {
+    ssr: false,
+    loading: () => (
+      <ExamWorkspaceSkeleton variant="studio" label="Đang tải trình xem đề PDF..." />
+    ),
+  }
+);
+const ExamWarmupModal = dynamic(
+  () => import('./ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
+  { ssr: false }
+);
+const AntigravityConnectionModal = dynamic(
+  () =>
+    import('./AntigravityConnectionModal').then((m) => ({
+      default: m.AntigravityConnectionModal,
+    })),
+  { ssr: false }
+);
+const QuestionReportModal = dynamic(
+  () => import('./QuestionReportModal').then((m) => ({ default: m.QuestionReportModal })),
+  { ssr: false }
+);
+const TeacherControlPanel = dynamic(
+  () => import('./TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })),
+  { ssr: false }
+);
 import {
   ExamHeaderBar,
   ExamLockedGate,
@@ -1332,7 +1356,7 @@ export function ExamStudio({
             <div className="flex flex-col h-full min-h-0">
               <div className="flex-1 min-h-0">
                 <PdfExamViewer
-                  ref={pdfViewerRef}
+                  viewerRef={pdfViewerRef}
                   pdfUrl={exam.pdfUrl}
                   pdfStorageId={exam.pdfStorageId}
                   pdfTitle={exam.title}
@@ -1453,22 +1477,26 @@ export function ExamStudio({
         <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />
       )}
 
-      <TeacherControlPanel
-        open={showSettingsModal}
-        settings={teacherSettings}
-        onChange={updateTeacherSettings}
-        onClose={() => setShowSettingsModal(false)}
-      />
+      {showSettingsModal && (
+        <TeacherControlPanel
+          open={showSettingsModal}
+          settings={teacherSettings}
+          onChange={updateTeacherSettings}
+          onClose={() => setShowSettingsModal(false)}
+        />
+      )}
 
-      <AntigravityConnectionModal
-        open={showConnectModal}
-        settings={teacherSettings}
-        geminiApiKey={geminiApiKey}
-        status={connStatus}
-        onStatusUpdate={setConnStatus}
-        onChangeSettings={updateTeacherSettings}
-        onClose={() => setShowConnectModal(false)}
-      />
+      {showConnectModal && (
+        <AntigravityConnectionModal
+          open={showConnectModal}
+          settings={teacherSettings}
+          geminiApiKey={geminiApiKey}
+          status={connStatus}
+          onStatusUpdate={setConnStatus}
+          onChangeSettings={updateTeacherSettings}
+          onClose={() => setShowConnectModal(false)}
+        />
+      )}
 
       {mode === 'mock' && (
         <div

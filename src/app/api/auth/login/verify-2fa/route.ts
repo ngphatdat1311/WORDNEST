@@ -10,6 +10,7 @@ import {
   dbFindUserById,
   dbMarkUserLogin,
   dbUpdateAdminRecoveryHashes,
+  ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
   recordIpLoginFailure,
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
+    await ensureLocalSessionSecretLoaded();
     const challenge = verifyTwoFactorChallengeToken(challengeToken);
     if (!challenge) {
       return NextResponse.json(

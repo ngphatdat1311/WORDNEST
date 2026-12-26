@@ -59,7 +59,7 @@ export async function dbGetUserProgress(
     );
     return res.progress || null;
   }
-  const db = readLocalDb();
+  const db = await readLocalDb();
   return db.progress[userId] || null;
 }
 
@@ -122,8 +122,8 @@ export async function dbSaveUserProgress(params: {
     return savedRecord;
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     const existing = db.progress[params.userId] || null;
     if (params.expectedUpdatedAt !== undefined) {
       const currentUpdatedAt = existing?.updatedAt ?? null;
@@ -156,7 +156,7 @@ export async function dbSaveUserProgress(params: {
         `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`
       );
     }
-    writeLocalDb(db);
+    await writeLocalDb(db);
     return finalRecord;
   });
 }
@@ -178,8 +178,8 @@ export async function dbDeleteUserProgress(params: {
     return;
   }
 
-  await withLocalDbLock(() => {
-    const db = readLocalDb();
+  await withLocalDbLock(async () => {
+    const db = await readLocalDb();
     const targetUser = db.users.find((u) => u.id === params.userId)?.username || params.userId;
     delete db.progress[params.userId];
     appendLocalAudit(
@@ -189,7 +189,7 @@ export async function dbDeleteUserProgress(params: {
       targetUser,
       'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.'
     );
-    writeLocalDb(db);
+    await writeLocalDb(db);
   });
 }
 
@@ -236,7 +236,7 @@ export async function dbGetAdminOverview(): Promise<{
     }
     auditLogs = Array.isArray(res.auditLogs) ? res.auditLogs : [];
   } else {
-    const db = readLocalDb();
+    const db = await readLocalDb();
     users = db.users;
     progressMap = db.progress;
     auditLogs = db.auditLogs;
@@ -396,8 +396,8 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
       now
     );
   } else {
-    await withLocalDbLock(() => {
-      const db = readLocalDb();
+    await withLocalDbLock(async () => {
+      const db = await readLocalDb();
       appendLocalAudit(
         db,
         actor,
@@ -405,7 +405,7 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
         'database',
         `Xuất bản sao lưu toàn bộ DB (${overview.users.length} tài khoản).`
       );
-      writeLocalDb(db);
+      await writeLocalDb(db);
     });
   }
 

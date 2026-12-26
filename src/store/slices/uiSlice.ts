@@ -1,4 +1,3 @@
-import { clearStaticExamExplanationsCache } from '@/lib/exam-static-explanations';
 import type { UiSlice, WordNestSliceCreator } from './types';
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -32,7 +31,9 @@ export const createUiSlice: WordNestSliceCreator<UiSlice> = (set, get) => ({
 
   setActivePlanTier: (tier) => {
     if (get().activePlanTier !== tier) {
-      clearStaticExamExplanationsCache();
+      void import('@/lib/exam-static-explanations')
+        .then((m) => m.clearStaticExamExplanationsCache())
+        .catch(() => {});
     }
     set({ activePlanTier: tier });
   },

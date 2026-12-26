@@ -2,7 +2,6 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { MotionConfig } from 'framer-motion';
 import {
   BarChart3,
   BookOpen,
@@ -12,24 +11,19 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour';
+import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
-import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
-import { HomeView } from './HomeView';
 import {
   AdminCockpitSkeleton,
   ExamWorkspaceSkeleton,
   PageViewSkeleton,
   VocabHubSkeleton,
 } from './LoadingSkeleton';
-import { LoginGate } from './LoginGate';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { SplashIntro } from './SplashIntro';
-import { UpdateNoticeModal, useAppUpdater } from './UpdateNoticeModal';
-import { WordLookupPopover } from './WordLookupPopover';
 import {
   DesktopSidebar,
   ExtensionInboxBanner,
@@ -38,11 +32,47 @@ import {
   WordNestLogo,
   type PrimaryNavItem,
 } from './shell/AppShellNavigation';
+import { useAppUpdater } from './shell/useAppUpdater';
 import { useCloudAuthSync } from './shell/useCloudAuthSync';
 import { useDesktopExtensionInbox } from './shell/useDesktopExtensionInbox';
 import { useGlobalShortcuts } from './shell/useGlobalShortcuts';
 
-// Code-split secondary views so initial load only ships AppShell + HomeView (T3-10 Skeletons)
+// Code-split views & overlays so initial load only ships lightweight AppShell + SplashIntro (T9-01, T9-02)
+const HomeView = dynamic(
+  () => import('./HomeView').then((m) => ({ default: m.HomeView })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải bàn học hôm nay..." /> }
+);
+const LoginGate = dynamic(
+  () => import('./LoginGate').then((m) => ({ default: m.LoginGate })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-dvh flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 animate-pulse">
+          <WordNestLogo size={48} />
+          <span
+            className="font-serif-display text-lg font-semibold"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            WordNest
+          </span>
+        </div>
+      </div>
+    ),
+  }
+);
+const CommandPalette = dynamic(
+  () => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
+  { ssr: false }
+);
+const WordLookupPopover = dynamic(
+  () => import('./WordLookupPopover').then((m) => ({ default: m.WordLookupPopover })),
+  { ssr: false }
+);
+const UpdateNoticeModal = dynamic(
+  () => import('./UpdateNoticeModal').then((m) => ({ default: m.UpdateNoticeModal })),
+  { ssr: false }
+);
 const DictationView = dynamic(
   () => import('./DictationView').then((m) => ({ default: m.DictationView })),
   { ssr: false, loading: () => <PageViewSkeleton label="Đang tải phòng nghe chép..." /> }
@@ -263,7 +293,7 @@ export function AppShell() {
   // Prevent SSR/client hydration mismatch with Zustand localStorage persistence
   if (!hydrated || authState.checking) {
     return (
-      <MotionConfig reducedMotion="user">
+      <>
         <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
         <div className="min-h-dvh flex items-center justify-center p-6">
           <div className="flex flex-col items-center gap-3 animate-pulse">
@@ -276,7 +306,7 @@ export function AppShell() {
             </span>
           </div>
         </div>
-      </MotionConfig>
+      </>
     );
   }
 
@@ -301,7 +331,7 @@ export function AppShell() {
         }
       : null;
     return (
-      <MotionConfig reducedMotion="user">
+      <>
         <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
         <ErrorBoundary key="login-gate">
           <LoginGate
@@ -316,7 +346,7 @@ export function AppShell() {
             onLoginSuccess={handleLoginSuccess}
           />
         </ErrorBoundary>
-      </MotionConfig>
+      </>
     );
   }
 
@@ -325,7 +355,7 @@ export function AppShell() {
   // Dedicated Admin Workspace wrapped in isolated ErrorBoundary (T3-07)
   if (currentUser.role === 'admin' && adminWorkspaceMode === 'admin') {
     return (
-      <MotionConfig reducedMotion="user">
+      <>
         <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
         <ErrorBoundary
           key="admin-portal"
@@ -345,12 +375,12 @@ export function AppShell() {
             }}
           />
         </ErrorBoundary>
-      </MotionConfig>
+      </>
     );
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
       <div className="min-h-dvh flex flex-col lg:flex-row">
         {/* ═══ DESKTOP SIDEBAR (>= lg) ═══ */}
@@ -560,18 +590,20 @@ export function AppShell() {
         )}
 
         {/* ═══ IN-APP UPDATE & WHAT'S NEW MODAL ═══ */}
-        <ErrorBoundary
-          key="modal-update-notice"
-          inlineModal
-          onReset={() => updater.setModalOpen(false)}
-        >
-          <UpdateNoticeModal
-            open={updater.modalOpen}
-            state={updater.state}
-            onClose={() => updater.setModalOpen(false)}
-            onPrimaryAction={() => void updater.triggerPrimaryAction()}
-          />
-        </ErrorBoundary>
+        {updater.modalOpen && (
+          <ErrorBoundary
+            key="modal-update-notice"
+            inlineModal
+            onReset={() => updater.setModalOpen(false)}
+          >
+            <UpdateNoticeModal
+              open={updater.modalOpen}
+              state={updater.state}
+              onClose={() => updater.setModalOpen(false)}
+              onPrimaryAction={() => void updater.triggerPrimaryAction()}
+            />
+          </ErrorBoundary>
+        )}
 
         {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
         {toast && (
@@ -623,6 +655,6 @@ export function AppShell() {
           </div>
         )}
       </div>
-    </MotionConfig>
+    </>
   );
 }

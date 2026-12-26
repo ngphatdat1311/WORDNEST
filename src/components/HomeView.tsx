@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import {
   ArrowRight,
   BookMarked,
@@ -30,8 +31,12 @@ import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { buildDailyMissions } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import { RoadmapStepperCard } from './RoadmapStepperCard';
 import { StarterChecklistCard } from './StarterChecklistCard';
+
+const RoadmapStepperCard = dynamic(
+  () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
+  { ssr: false }
+);
 
 function formatVietnameseDate(d: Date): string {
   const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];

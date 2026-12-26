@@ -22,15 +22,15 @@ describe('Omniscient Server Exam Knowledge & Audio Mapping Engine', () => {
     );
   });
 
-  it('loads ETS 2026 Listening LaTeX content, Part 1 photograph image, and maps exact per-question MP3 tracks', () => {
+  it('loads ETS 2026 Listening LaTeX content, Part 1 photograph image, and maps exact per-question MP3 tracks', async () => {
     const ets26 = DRIVE_LIBRARY_EXAMS.find((e) => e.id === 'toeic-ets-2026-lc');
     assert.ok(ets26);
 
-    const ctx = loadExamLatexContext(ets26, [1]);
+    const ctx = await loadExamLatexContext(ets26, [1]);
     assert.ok(ctx.examTextExcerpt.includes('ETS TOEIC 2026'));
     assert.ok(ctx.questionImagePaths.some((p) => p.includes('toeic-ets-2026-lc-q1.jpg')));
 
-    const photo = loadLocalExamImageBase64(ctx.questionImagePaths[0]);
+    const photo = await loadLocalExamImageBase64(ctx.questionImagePaths[0]);
     assert.ok(photo && photo.mimeType === 'image/jpeg' && photo.data.length > 5000);
 
     // Exact per-question track mapping for Q1, Q27, and grouped Q89-91
@@ -64,15 +64,15 @@ describe('Omniscient Server Exam Knowledge & Audio Mapping Engine', () => {
     assert.ok(out.includes('Câu 101. The manager will approve the budget.'));
   });
 
-  it('loads pre-built timecoded transcript JSON by question number and playback timestamp (currentSec)', () => {
+  it('loads pre-built timecoded transcript JSON by question number and playback timestamp (currentSec)', async () => {
     const ets20 = DRIVE_LIBRARY_EXAMS.find((e) => e.id === 'toeic-ets-2020-p1');
     assert.ok(ets20);
 
-    const byQ = loadExamTranscriptContext(ets20, [7]);
+    const byQ = await loadExamTranscriptContext(ets20, [7]);
     assert.ok(byQ.matchedSegmentCount >= 1);
     assert.ok(byQ.transcriptExcerpt.includes('Who wants to organize the patient files?'));
 
-    const byTime = loadExamTranscriptContext(ets20, [999], { currentSec: 360, durationSec: 2700 });
+    const byTime = await loadExamTranscriptContext(ets20, [999], { currentSec: 360, durationSec: 2700 });
     assert.ok(byTime.matchedSegmentCount >= 1);
     assert.ok(byTime.transcriptExcerpt.includes('Miranda'));
   });

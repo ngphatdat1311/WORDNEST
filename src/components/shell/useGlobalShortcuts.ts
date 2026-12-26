@@ -1,10 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { extractYoutubeId } from '@/lib/dictation-engine';
-import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour';
-import { getLessonSegmentCount } from '@/lib/lesson-loader';
+import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
 import {
   buildSpaUrl,
   parseSpaUrlState,
@@ -247,23 +245,8 @@ export function useGlobalShortcuts({
     return () => window.removeEventListener('wordnest:storage-quota-error', onQuotaError);
   }, [hydrated, showToast]);
 
-  // Idle-time background prefetch of the 3 most-used tabs
-  useEffect(() => {
-    if (!hydrated || typeof window === 'undefined') return;
-    const warmCoreTabs = () => {
-      prefetchTabView('exam');
-      prefetchTabView('dictation');
-      prefetchTabView('flashcard');
-    };
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(warmCoreTabs, { timeout: 2500 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const t = setTimeout(warmCoreTabs, 1200);
-    return () => clearTimeout(t);
-  }, [hydrated]);
-
   // Deep-link support for Zalo quick-share: https://wordnest.app/?yt=VIDEO_ID
+  // (Idle-time background prefetch removed in T9-02; tabs prefetch on user hover/focus only.)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -279,20 +262,28 @@ export function useGlobalShortcuts({
       cleanUrl
     );
 
-    const existing = [...useWordNestStore.getState().customLessons, ...CURATED_LESSONS_META].find(
-      (l) => l.youtubeId === vid
-    );
-    if (existing && (!existing.isCustom || getLessonSegmentCount(existing) > 0)) {
-      openDictationLesson(existing.id);
-      return;
-    }
-
     const controller = new AbortController();
-    showToast('Đang tải video YouTube được chia sẻ...', 'default');
-    fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
-      signal: controller.signal,
-    })
-      .then(async (r) => {
+
+    void (async () => {
+      const [{ CURATED_LESSONS_META }, { getLessonSegmentCount }] = await Promise.all([
+        import('@/lib/curated-lessons-meta'),
+        import('@/lib/lesson-loader'),
+      ]);
+      if (controller.signal.aborted) return;
+
+      const existing = [...useWordNestStore.getState().customLessons, ...CURATED_LESSONS_META].find(
+        (l) => l.youtubeId === vid
+      );
+      if (existing && (!existing.isCustom || getLessonSegmentCount(existing) > 0)) {
+        openDictationLesson(existing.id);
+        return;
+      }
+
+      showToast('Đang tải video YouTube được chia sẻ...', 'default');
+      try {
+        const r = await fetch(`/api/youtube/transcript?url=${encodeURIComponent(vid)}`, {
+          signal: controller.signal,
+        });
         const data = await r.json().catch(() => null);
         if (controller.signal.aborted) return;
         if (!r.ok || !data || data.error) {
@@ -316,8 +307,7 @@ export function useGlobalShortcuts({
         addCustomLesson(lesson);
         openDictationLesson(lesson.id);
         showToast(`Đã mở video chia sẻ (${lesson.segments.length} câu)!`, 'success');
-      })
-      .catch((err) => {
+      } catch (err) {
         if (
           controller.signal.aborted ||
           (err instanceof DOMException && err.name === 'AbortError')
@@ -325,7 +315,8 @@ export function useGlobalShortcuts({
           return;
         }
         showToast('Lỗi tải video chia sẻ', 'error');
-      });
+      }
+    })();
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps

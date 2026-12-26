@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { PdfOverlayHighlight, StudentPdfHighlight } from '@/types/exam';
 import type { InteractiveExamControls } from '../InlineAnswerDock';
 
@@ -25,6 +26,8 @@ export interface PdfExamViewerHandle {
 }
 
 export interface PdfExamViewerProps {
+  /** Optional ref prop so callers using `next/dynamic` retain full imperative handle access (T9-02). */
+  viewerRef?: React.Ref<PdfExamViewerHandle>;
   pdfUrl?: string;
   pdfStorageId?: string;
   pdfTitle?: string;

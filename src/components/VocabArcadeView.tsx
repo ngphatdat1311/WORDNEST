@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   CheckCircle2,
   FolderOpen,
@@ -41,12 +42,33 @@ import {
 } from '@/lib/vocab-arcade';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { WordItem } from '@/types/wordnest';
-import { AirCombatView } from './AirCombatView';
-import { MatchRushGame } from './game/MatchRushGame';
-import { VocabBossBattleGame } from './game/VocabBossBattleGame';
-import { WordBombGame } from './game/WordBombGame';
-import { WordleVocabGame } from './game/WordleVocabGame';
-import { WordScrambleGame } from './game/WordScrambleGame';
+import { PageViewSkeleton } from './LoadingSkeleton';
+
+// Code-split all 6 arcade mini-games so only the selected game loads on demand (T9-02)
+const AirCombatView = dynamic(
+  () => import('./AirCombatView').then((m) => ({ default: m.AirCombatView })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Phi Thuyền Từ Vựng..." /> }
+);
+const MatchRushGame = dynamic(
+  () => import('./game/MatchRushGame').then((m) => ({ default: m.MatchRushGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Nối Bóng Siêu Tốc..." /> }
+);
+const VocabBossBattleGame = dynamic(
+  () => import('./game/VocabBossBattleGame').then((m) => ({ default: m.VocabBossBattleGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Đấu Trường Boss..." /> }
+);
+const WordBombGame = dynamic(
+  () => import('./game/WordBombGame').then((m) => ({ default: m.WordBombGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Gỡ Ngòi Nổ..." /> }
+);
+const WordleVocabGame = dynamic(
+  () => import('./game/WordleVocabGame').then((m) => ({ default: m.WordleVocabGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Wordle Từ Vựng..." /> }
+);
+const WordScrambleGame = dynamic(
+  () => import('./game/WordScrambleGame').then((m) => ({ default: m.WordScrambleGame })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang khởi động Ghép Chữ Kho Báu..." /> }
+);
 
 interface GameCoverVisual {
   coverSrc: string;

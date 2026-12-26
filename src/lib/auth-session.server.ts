@@ -5,6 +5,7 @@ import {
   dbFindUserById,
   dbIsDeviceActive,
   dbListUsers,
+  ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
   PublicAuthUser,
@@ -150,6 +151,7 @@ export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
     };
   }
 
+  await ensureLocalSessionSecretLoaded();
   const payload = verifySessionToken(token);
   if (!payload) {
     // Strictly local-dev opt-in preview bypass: impossible in production builds (`NODE_ENV === 'production'`)

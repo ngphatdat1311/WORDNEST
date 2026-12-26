@@ -37,7 +37,7 @@ export async function dbListUserDevices(userId: string): Promise<UserDeviceRecor
     }
     return res.devices;
   }
-  const db = readLocalDb();
+  const db = await readLocalDb();
   const list = Array.isArray(db.devices?.[userId]) ? db.devices![userId] : [];
   return [...list].sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
 }
@@ -75,8 +75,8 @@ export async function dbTouchUserDevice(params: {
     return { devices: res.devices, evictedDevice: res.evictedDevice };
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     if (!db.devices) db.devices = {};
     const existing = Array.isArray(db.devices[params.userId]) ? [...db.devices[params.userId]] : [];
     const idx = existing.findIndex((d) => d.id === cleanId);
@@ -108,7 +108,7 @@ export async function dbTouchUserDevice(params: {
     }
 
     db.devices[params.userId] = existing;
-    writeLocalDb(db);
+    await writeLocalDb(db);
     return { devices: existing, evictedDevice };
   });
 }
@@ -141,8 +141,8 @@ export async function dbRevokeUserDevice(params: {
     };
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     if (!db.devices) db.devices = {};
     const existing = Array.isArray(db.devices[params.userId]) ? db.devices[params.userId] : [];
     const found = existing.find((d) => d.id === targetId);
@@ -157,7 +157,7 @@ export async function dbRevokeUserDevice(params: {
         `Đăng xuất từ xa thiết bị "${found.deviceLabel}" (${found.id}).`
       );
     }
-    writeLocalDb(db);
+    await writeLocalDb(db);
     return { removed: Boolean(found), devices: next };
   });
 }

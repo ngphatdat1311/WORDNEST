@@ -1,4 +1,5 @@
-export type GuidedTourId = 'home' | 'vocab' | 'exam' | 'dictation';
+import type { GuidedTourId } from './guided-tour-types.ts';
+export { resolveTourIdForTab, type GuidedTourId } from './guided-tour-types.ts';
 
 export interface GuidedTourStep {
   id: string;
@@ -157,19 +158,3 @@ export const QUICK_HELP_ITEMS: readonly QuickHelpItem[] = [
       'Không bắt buộc để dùng thử. Khi bạn muốn dùng gói Tự Học với khóa Google miễn phí riêng, chỉ cần vào mục Tiến độ → cuộn xuống ô "Khóa Gemini cá nhân" và dán khóa từ Google AI Studio là xong trong 60 giây.',
   },
 ] as const;
-
-export function resolveTourIdForTab(tab: string): GuidedTourId {
-  if (tab === 'exam') return 'exam';
-  if (tab === 'dictation') return 'dictation';
-  if (
-    tab === 'flashcard' ||
-    tab === 'wordlist' ||
-    tab === 'quiz' ||
-    tab === 'spelling' ||
-    tab === 'game' ||
-    tab === 'add'
-  ) {
-    return 'vocab';
-  }
-  return 'home';
-}

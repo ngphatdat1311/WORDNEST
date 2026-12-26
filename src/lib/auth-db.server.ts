@@ -85,15 +85,18 @@ export {
   cloudGatewayVerify2fa,
   decryptSecretAtRest,
   encryptSecretAtRest,
+  ensureLocalSessionSecretLoaded,
   extractSessionTokenFromCookieHeader,
   getCloudGatewayUrl,
   getD1Config,
   getD1EndpointUrl,
+  getLocalAuthDbCacheStats,
   getLocalAuthDbPath,
   getRequestBearerToken,
   getStorageMode,
   invalidateCloudMeCache,
   invalidateD1UsersCache,
+  invalidateLocalAuthDbCache,
   isCloudGatewayMode,
   recordIpLoginFailure,
   recordLoginFailure,
@@ -210,7 +213,7 @@ export async function dbListUsers(forceRefresh = false): Promise<AuthUserRecord[
     setCachedD1Users(users);
     return users;
   }
-  return readLocalDb().users;
+  return (await readLocalDb()).users;
 }
 
 async function findD1UserIndexed(
@@ -261,7 +264,7 @@ export async function dbFindUserByUsername(username: string): Promise<AuthUserRe
   if (getStorageMode() === 'cloudflare_d1') {
     return findD1UserIndexed('username', norm, (u) => u.username === norm);
   }
-  return readLocalDb().users.find((u) => u.username === norm) || null;
+  return (await readLocalDb()).users.find((u) => u.username === norm) || null;
 }
 
 export async function dbFindUserById(id: string): Promise<AuthUserRecord | null> {
@@ -270,7 +273,7 @@ export async function dbFindUserById(id: string): Promise<AuthUserRecord | null>
   if (getStorageMode() === 'cloudflare_d1') {
     return findD1UserIndexed('id', clean, (u) => u.id === clean);
   }
-  return readLocalDb().users.find((u) => u.id === clean) || null;
+  return (await readLocalDb()).users.find((u) => u.id === clean) || null;
 }
 
 export async function dbFindUserByEmail(email: string): Promise<AuthUserRecord | null> {
@@ -279,7 +282,7 @@ export async function dbFindUserByEmail(email: string): Promise<AuthUserRecord |
   if (getStorageMode() === 'cloudflare_d1') {
     return findD1UserIndexed('email', norm, (u) => Boolean(u.email && normalizeEmail(u.email) === norm));
   }
-  return readLocalDb().users.find((u) => u.email && normalizeEmail(u.email) === norm) || null;
+  return (await readLocalDb()).users.find((u) => u.email && normalizeEmail(u.email) === norm) || null;
 }
 
 export async function dbFindUserByGoogleSub(googleSub: string): Promise<AuthUserRecord | null> {
@@ -288,7 +291,7 @@ export async function dbFindUserByGoogleSub(googleSub: string): Promise<AuthUser
   if (getStorageMode() === 'cloudflare_d1') {
     return findD1UserIndexed('googleSub', clean, (u) => u.googleSub === clean);
   }
-  return readLocalDb().users.find((u) => u.googleSub === clean) || null;
+  return (await readLocalDb()).users.find((u) => u.googleSub === clean) || null;
 }
 
 export async function dbMarkUserLogin(
@@ -307,13 +310,13 @@ export async function dbMarkUserLogin(
     invalidateD1UsersCache();
     return;
   }
-  await withLocalDbLock(() => {
-    const db = readLocalDb();
+  await withLocalDbLock(async () => {
+    const db = await readLocalDb();
     const u = db.users.find((x) => x.id === userId);
     if (u) {
       u.lastLoginAt = now;
       appendLocalAudit(db, username, action, username, detail);
-      writeLocalDb(db);
+      await writeLocalDb(db);
     }
   });
 }
@@ -384,8 +387,8 @@ export async function dbCreateUser(params: {
     return record;
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     if (db.users.some((u) => u.username === username)) {
       throw new Error(`Tài khoản "${username}" đã tồn tại.`);
     }
@@ -400,7 +403,7 @@ export async function dbCreateUser(params: {
       username,
       `Cấp tài khoản mới (${record.role}) cho ${displayName}.`
     );
-    writeLocalDb(db);
+    await writeLocalDb(db);
     return record;
   });
 }
@@ -542,8 +545,8 @@ export async function dbUpdateUser(params: {
     return merged;
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     const idx = db.users.findIndex((u) => u.id === target.id);
     if (idx < 0) throw new Error('Không tìm thấy tài khoản.');
     db.users[idx] = { ...db.users[idx], ...patch };
@@ -554,7 +557,7 @@ export async function dbUpdateUser(params: {
       target.username,
       detail
     );
-    writeLocalDb(db);
+    await writeLocalDb(db);
     const updatedLocal: AuthUserRecord & { _refreshedSessionToken?: string } = {
       ...db.users[idx],
     };
@@ -604,8 +607,8 @@ export async function dbDeleteUser(params: {
     return;
   }
 
-  await withLocalDbLock(() => {
-    const db = readLocalDb();
+  await withLocalDbLock(async () => {
+    const db = await readLocalDb();
     db.users = db.users.filter((u) => u.id !== target.id);
     delete db.progress[target.id];
     if (db.devices) delete db.devices[target.id];
@@ -616,7 +619,7 @@ export async function dbDeleteUser(params: {
       target.username,
       `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
     );
-    writeLocalDb(db);
+    await writeLocalDb(db);
   });
 }
 
@@ -652,13 +655,13 @@ async function patchAdminTotp(params: {
     return res.user ? decryptUserRecordSecrets(res.user) : { ...target, ...fullPatch };
   }
 
-  return withLocalDbLock(() => {
-    const db = readLocalDb();
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
     const idx = db.users.findIndex((u) => u.id === target.id);
     if (idx < 0) throw new Error('Không tìm thấy tài khoản Admin.');
     db.users[idx] = { ...db.users[idx], ...fullPatch };
     appendLocalAudit(db, params.actor, params.action, target.username, detailText);
-    writeLocalDb(db);
+    await writeLocalDb(db);
     return db.users[idx];
   });
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import {
   MessageCircle,
   Settings2,
@@ -446,7 +446,7 @@ export function TeacherAvatar({
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* Animated SVG Laser Pointer connecting Teacher Avatar -> Highlighted Sentence on Exam Paper */}
       {laserLine && (
         <svg
@@ -618,6 +618,6 @@ export function TeacherAvatar({
           </div>
         </div>
       </motion.div>
-    </>
+    </MotionConfig>
   );
 }

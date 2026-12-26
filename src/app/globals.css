@@ -243,6 +243,243 @@
   .wn-soft-fade {
     animation: wn-soft-fade 220ms ease-out both;
   }
+
+  /* Pure-CSS SplashIntro & LoginGate animations (zero framer-motion on First Load /) */
+  .wn-login-enter {
+    animation: wn-login-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .wn-splash-backdrop {
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .wn-splash-backdrop[data-exiting="true"] {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+  }
+
+  .wn-splash-aurora {
+    animation: wn-splash-aurora 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .wn-splash-ring {
+    animation: wn-splash-ring 1500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .wn-splash-emblem {
+    animation: wn-splash-emblem 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .wn-splash-tile {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wn-splash-tile 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .wn-splash-pages {
+    transform-origin: 50px 52px;
+    animation: wn-splash-pages 720ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
+
+  .wn-splash-spine {
+    stroke-dasharray: 32;
+    stroke-dashoffset: 32;
+    animation: wn-splash-draw 450ms ease-out 480ms forwards;
+  }
+
+  .wn-splash-lines-l {
+    stroke-dasharray: 42;
+    stroke-dashoffset: 42;
+    opacity: 0;
+    animation: wn-splash-draw-fade 550ms ease-out 620ms forwards;
+  }
+
+  .wn-splash-lines-r {
+    stroke-dasharray: 42;
+    stroke-dashoffset: 42;
+    opacity: 0;
+    animation: wn-splash-draw-fade 550ms ease-out 700ms forwards;
+  }
+
+  .wn-splash-leaf {
+    transform-origin: 50px 31.5px;
+    animation: wn-splash-leaf 650ms cubic-bezier(0.34, 1.56, 0.64, 1) 580ms both;
+  }
+
+  .wn-splash-sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wn-splash-sparkle 1300ms ease-out var(--sparkle-delay, 450ms) both;
+  }
+
+  .wn-splash-title {
+    animation: wn-splash-title 850ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  }
+
+  .wn-splash-rule {
+    transform-origin: center;
+    animation: wn-splash-rule 750ms cubic-bezier(0.22, 1, 0.36, 1) 880ms both;
+  }
+
+  .wn-splash-sub {
+    animation: wn-splash-sub 650ms ease-out 1050ms both;
+  }
+
+  .wn-splash-bar-fill {
+    transform-origin: left center;
+    animation: wn-splash-bar var(--splash-bar-duration, 1900ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform;
+  }
+}
+
+@keyframes wn-login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wn-splash-aurora {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes wn-splash-ring {
+  from {
+    opacity: 0;
+    transform: scale(0.65) rotate(-25deg);
+  }
+  to {
+    opacity: 0.42;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wn-splash-emblem {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.78);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wn-splash-tile {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wn-splash-pages {
+  from {
+    opacity: 0;
+    transform: scaleX(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wn-splash-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wn-splash-draw-fade {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 42;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wn-splash-leaf {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wn-splash-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  55% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes wn-splash-title {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    letter-spacing: 0.16em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0.03em;
+  }
+}
+
+@keyframes wn-splash-rule {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wn-splash-sub {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 0.82;
+    transform: translateY(0);
+  }
 }
 
 @keyframes wn-pop-in {
@@ -291,7 +528,26 @@
   .wn-pop-in,
   .wn-splash-card,
   .wn-splash-progress,
-  .wn-soft-fade {
+  .wn-soft-fade,
+  .wn-login-enter,
+  .wn-splash-aurora,
+  .wn-splash-ring,
+  .wn-splash-emblem,
+  .wn-splash-tile,
+  .wn-splash-pages,
+  .wn-splash-spine,
+  .wn-splash-lines-l,
+  .wn-splash-lines-r,
+  .wn-splash-leaf,
+  .wn-splash-sparkle,
+  .wn-splash-title,
+  .wn-splash-rule,
+  .wn-splash-sub,
+  .wn-splash-bar-fill {
     animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .wn-splash-backdrop {
+    transition: none !important;
   }
 }
