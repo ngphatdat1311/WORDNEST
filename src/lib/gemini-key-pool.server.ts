@@ -4,11 +4,14 @@ import path from 'node:path';
 import { buildGeminiGenerateUrl, buildGeminiStreamUrl, GEMINI_FAST_MODELS } from './ai-models.ts';
 import {
   buildD1AuthHeaders,
+  decryptSecretAtRest,
+  encryptSecretAtRest,
   extractSessionTokenFromCookieHeader,
   getCloudGatewayUrl,
   getRequestBearerToken,
   getStorageMode,
   isCloudGatewayMode,
+  isEncryptedSecret,
 } from './auth-db.server.ts';
 
 export const CLOUD_PROXY_KEY_SENTINEL = '__wordnest_cloud_proxy__';
@@ -68,6 +71,8 @@ async function withLocalAiKeysLock<T>(fn: () => T | Promise<T>): Promise<T> {
 
 export function maskApiKey(raw: string): string {
   const k = String(raw || '').trim();
+  if (!k) return '••••••••';
+  if (k.includes('••••')) return k;
   if (k.length <= 12) return '••••••••';
   return `${k.slice(0, 7)}••••${k.slice(-4)}`;
 }
@@ -107,12 +112,20 @@ function getLocalAiKeysPath(): string {
   return path.join(baseDir, 'wordnest-ai-keys.json');
 }
 
+function decryptAiKeyRecord(rec: AiKeyRecord): AiKeyRecord {
+  if (!rec || !rec.apiKey || !isEncryptedSecret(rec.apiKey)) return rec;
+  return {
+    ...rec,
+    apiKey: decryptSecretAtRest(rec.apiKey),
+  };
+}
+
 function readLocalAiKeys(): AiKeyRecord[] {
   const p = getLocalAiKeysPath();
   if (!fs.existsSync(/*turbopackIgnore: true*/ p)) return [];
   try {
     const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ p, 'utf8')) as unknown;
-    return Array.isArray(parsed) ? (parsed as AiKeyRecord[]) : [];
+    return Array.isArray(parsed) ? (parsed as AiKeyRecord[]).map(decryptAiKeyRecord) : [];
   } catch {
     return [];
   }
@@ -121,8 +134,13 @@ function readLocalAiKeys(): AiKeyRecord[] {
 function writeLocalAiKeys(keys: AiKeyRecord[]): void {
   const p = getLocalAiKeysPath();
   fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
+  const encryptedKeys = keys.map((k) =>
+    k.apiKey && !k.apiKey.includes('••••')
+      ? { ...k, apiKey: encryptSecretAtRest(k.apiKey) }
+      : k
+  );
   const tmp = `${p}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(keys, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.writeFileSync(tmp, JSON.stringify(encryptedKeys, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmp, p);
   try {
     fs.chmodSync(p, 0o600);
@@ -199,7 +217,7 @@ export async function listRawAiKeys(forceRefresh = false): Promise<{
   if (getStorageMode() === 'cloudflare_d1') {
     try {
       const res = await callD1KeysApi<{ keys: AiKeyRecord[] }>('/api/ai-keys', { method: 'GET' });
-      dbKeys = Array.isArray(res.keys) ? res.keys : [];
+      dbKeys = Array.isArray(res.keys) ? res.keys.map(decryptAiKeyRecord) : [];
     } catch {
       dbKeys = [];
     }
@@ -256,7 +274,11 @@ export async function addAiKey(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
-    await callD1KeysApi('/api/ai-keys', { method: 'POST', body: JSON.stringify(record) });
+    const encryptedRecord: AiKeyRecord = {
+      ...record,
+      apiKey: encryptSecretAtRest(record.apiKey),
+    };
+    await callD1KeysApi('/api/ai-keys', { method: 'POST', body: JSON.stringify(encryptedRecord) });
     await callD1KeysApi('/api/audit', {
       method: 'POST',
       body: JSON.stringify({
@@ -307,7 +329,7 @@ export async function updateAiKey(params: {
       { method: 'PATCH', body: JSON.stringify(patch) }
     );
     invalidateAiKeyCache();
-    return res.key || null;
+    return res.key ? decryptAiKeyRecord(res.key) : null;
   }
 
   const updated = await withLocalAiKeysLock(() => {
@@ -434,7 +456,7 @@ export async function probeSingleGeminiKey(rec: AiKeyRecord): Promise<AiKeyRecor
  */
 export async function pickSharedGeminiKey(): Promise<{ id: string; apiKey: string; label: string } | null> {
   const { keys } = await listRawAiKeys(false);
-  const enabled = keys.filter((k) => k.enabled && k.apiKey);
+  const enabled = keys.filter((k) => k.enabled && k.apiKey && !k.apiKey.includes('••••'));
   if (enabled.length === 0) return null;
 
   const now = Date.now();

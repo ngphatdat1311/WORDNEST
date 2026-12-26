@@ -142,28 +142,30 @@ export function sanitizeIpCandidate(raw?: string | null): string | null {
   return null;
 }
 
-export function getClientIp(headers: { get: (name: string) => string | null }): string {
-  // If operator configured a single explicit trusted proxy header, honor ONLY that header
-  // so clients cannot spoof alternate CDN headers (e.g. cf-connecting-ip on Vercel/Node).
-  const explicitHeader =
-    typeof process !== 'undefined' ? (process.env.TRUSTED_PROXY_HEADER || '').trim().toLowerCase() : '';
-  if (explicitHeader) {
-    const raw = headers.get(explicitHeader);
-    if (raw) {
-      const parts = raw
-        .split(',')
-        .map((s) => sanitizeIpCandidate(s))
-        .filter((s): s is string => Boolean(s));
-      const picked = parts[parts.length - 1];
-      if (picked) return picked;
-    }
-    return 'local';
+function computeFallbackClientBucket(headers: { get: (name: string) => string | null }): string {
+  const ua = (headers.get('user-agent') || '').trim().slice(0, 200);
+  const lang = (headers.get('accept-language') || '').trim().slice(0, 80);
+  if (!ua && !lang) return 'local';
+  const input = `${ua}|${lang}`;
+  // Deterministic dual 32-bit FNV-1a fingerprint (Edge/Node compatible, prevents global single-bucket DoS)
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + ((i & 0xff) << 1);
+    h2 = Math.imul(h2, 0x85ebca6b);
   }
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `direct:${hex1}${hex2}`;
+}
 
-  // Prefer platform-set single-value headers, strictly validating IPv4/IPv6 syntax & length.
-  // Security (S1): Never trust client-spoofable cf-connecting-ip / cf-ray unless explicitly
-  // configured via TRUSTED_PROXY_HEADER=cf-connecting-ip by the operator.
-  const isVercel = typeof process !== 'undefined' && Boolean(process.env.VERCEL);
+export function getClientIp(
+  headers: { get: (name: string) => string | null },
+  options?: { strictProxyOnly?: boolean }
+): string {
   const readRightmost = (raw: string | null): string | null => {
     if (!raw) return null;
     const parts = raw
@@ -173,16 +175,41 @@ export function getClientIp(headers: { get: (name: string) => string | null }): 
     return parts[parts.length - 1] || null;
   };
 
+  // 1. If operator configured a single explicit trusted proxy header, honor ONLY that header
+  // so clients cannot spoof alternate CDN headers (e.g. cf-connecting-ip on Vercel/Node).
+  const explicitHeader =
+    typeof process !== 'undefined' ? (process.env.TRUSTED_PROXY_HEADER || '').trim().toLowerCase() : '';
+  if (explicitHeader) {
+    const picked = readRightmost(headers.get(explicitHeader));
+    if (picked) return picked;
+    return computeFallbackClientBucket(headers);
+  }
+
+  // 2. Platform-managed edge headers (only honored when running on that platform).
+  // Security (S1/T7-17): Never trust client-spoofable cf-connecting-ip / x-vercel-forwarded-for
+  // outside their respective platforms unless explicitly configured via TRUSTED_PROXY_HEADER.
+  const isVercel = typeof process !== 'undefined' && Boolean(process.env.VERCEL);
   if (isVercel) {
     const vercelIp = readRightmost(headers.get('x-vercel-forwarded-for'));
     if (vercelIp) return vercelIp;
   }
 
-  const realIp = sanitizeIpCandidate(headers.get('x-real-ip'));
-  if (realIp) return realIp;
-  const xffIp = readRightmost(headers.get('x-forwarded-for'));
-  if (xffIp) return xffIp;
-  return 'local';
+  const isCfPages = typeof process !== 'undefined' && Boolean(process.env.CF_PAGES);
+  if (isCfPages) {
+    const cfIp = sanitizeIpCandidate(headers.get('cf-connecting-ip'));
+    if (cfIp) return cfIp;
+  }
+
+  // 3. In production (or strict auth mode), NEVER blindly trust spoofable x-real-ip / x-forwarded-for
+  // without an explicit TRUSTED_PROXY_HEADER. In local dev/test non-strict mode, keep rightmost
+  // x-forwarded-for compatibility for local proxy testing.
+  const isProd = typeof process !== 'undefined' && process.env.NODE_ENV === 'production';
+  if (!isProd && !options?.strictProxyOnly) {
+    const xffIp = readRightmost(headers.get('x-forwarded-for'));
+    if (xffIp) return xffIp;
+  }
+
+  return computeFallbackClientBucket(headers);
 }
 
 /**

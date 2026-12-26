@@ -285,7 +285,10 @@ export function normalizeEmail(raw: string): string {
 
 export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
   const isAdmin = u.role === 'admin';
-  const totpEnabled = isAdmin && Boolean(u.totpEnabled && u.totpSecret);
+  const rawRecoveryCount = (u as AuthUserRecord & { totpRecoveryCount?: unknown }).totpRecoveryCount;
+  const strippedTotpCount = typeof rawRecoveryCount === 'number' ? rawRecoveryCount : null;
+  const totpEnabled =
+    isAdmin && Boolean(u.totpEnabled && (u.totpSecret || strippedTotpCount !== null));
   return {
     id: u.id,
     username: u.username,
@@ -294,7 +297,11 @@ export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
     disabled: Boolean(u.disabled),
     mustChangePassword: Boolean(u.mustChangePassword),
     totpEnabled,
-    totpRecoveryCount: totpEnabled && Array.isArray(u.totpRecoveryHashes) ? u.totpRecoveryHashes.length : 0,
+    totpRecoveryCount: totpEnabled
+      ? Array.isArray(u.totpRecoveryHashes)
+        ? u.totpRecoveryHashes.length
+        : (strippedTotpCount ?? 0)
+      : 0,
     email: u.email ? normalizeEmail(u.email) : null,
     emailVerified: Boolean(u.emailVerified),
     googleSub: u.googleSub ?? null,
@@ -304,6 +311,113 @@ export function toPublicUser(u: AuthUserRecord): PublicAuthUser {
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     lastLoginAt: u.lastLoginAt ?? null,
+  };
+}
+
+// ═══ AT-REST SECRET ENCRYPTION (AES-256-GCM, BACKWARD-COMPATIBLE WITH PLAINTEXT) ═══
+
+const SECRET_ENC_PREFIX = 'enc:v1:';
+
+function deriveSecretKeyFromMaterial(material: string): Buffer {
+  return crypto.createHash('sha256').update(`wn-secrets-v1::${material}`).digest();
+}
+
+function getLocalSessionSecretRaw(): string | null {
+  try {
+    const dbPath = getLocalDbPath();
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dbPath)) return null;
+    const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')) as {
+      sessionSecret?: unknown;
+    };
+    return typeof parsed?.sessionSecret === 'string' && parsed.sessionSecret.trim()
+      ? parsed.sessionSecret.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function collectSecretKeyMaterials(localFallbackSecret?: string, allowCreateLocalDb = false): string[] {
+  const candidates: string[] = [];
+  const push = (val?: string | null) => {
+    const clean = String(val || '').trim();
+    if (clean && !candidates.includes(clean)) candidates.push(clean);
+  };
+  push(process.env.WORDNEST_SECRETS_ENC_KEY);
+  push(process.env.WORDNEST_SESSION_SECRET);
+  push(process.env.WORDNEST_D1_API_SECRET);
+  push(localFallbackSecret);
+  push(getLocalSessionSecretRaw());
+  if (candidates.length === 0 && allowCreateLocalDb) {
+    try {
+      push(readLocalDb().sessionSecret);
+    } catch {
+      // Ignore fallback error
+    }
+  }
+  return candidates;
+}
+
+export function isEncryptedSecret(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.startsWith(SECRET_ENC_PREFIX);
+}
+
+export function encryptSecretAtRest(plaintext: string, localFallbackSecret?: string): string {
+  const clean = String(plaintext || '');
+  if (!clean) return '';
+  if (clean.startsWith(SECRET_ENC_PREFIX)) return clean;
+  const materials = collectSecretKeyMaterials(localFallbackSecret, true);
+  if (materials.length === 0) {
+    throw new Error('Không tìm thấy khóa mã hóa bí mật (WORDNEST_SECRETS_ENC_KEY / WORDNEST_SESSION_SECRET).');
+  }
+  const key = deriveSecretKeyFromMaterial(materials[0]);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(clean, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${SECRET_ENC_PREFIX}${iv.toString('base64url')}:${tag.toString('base64url')}:${ciphertext.toString('base64url')}`;
+}
+
+export function decryptSecretAtRest(stored: string | null | undefined, localFallbackSecret?: string): string {
+  const raw = String(stored || '');
+  if (!raw) return '';
+  // Backward-compatible with legacy plaintext secrets
+  if (!raw.startsWith(SECRET_ENC_PREFIX)) return raw;
+  const payload = raw.slice(SECRET_ENC_PREFIX.length);
+  const parts = payload.split(':');
+  if (parts.length !== 3) return '';
+  const [ivB64, tagB64, dataB64] = parts;
+  let iv: Buffer;
+  let tag: Buffer;
+  let data: Buffer;
+  try {
+    iv = Buffer.from(ivB64, 'base64url');
+    tag = Buffer.from(tagB64, 'base64url');
+    data = Buffer.from(dataB64, 'base64url');
+    if (iv.length !== 12 || tag.length !== 16) return '';
+  } catch {
+    return '';
+  }
+  const materials = collectSecretKeyMaterials(localFallbackSecret, false);
+  for (const material of materials) {
+    try {
+      const key = deriveSecretKeyFromMaterial(material);
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAuthTag(tag);
+      return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+    } catch {
+      // Try next candidate key (supports seamless key rotation)
+    }
+  }
+  return '';
+}
+
+function decryptUserRecordSecrets(u: AuthUserRecord, localFallbackSecret?: string): AuthUserRecord {
+  if (!u.totpSecret || !isEncryptedSecret(u.totpSecret)) return u;
+  const plain = decryptSecretAtRest(u.totpSecret, localFallbackSecret);
+  return {
+    ...u,
+    totpSecret: plain || null,
   };
 }
 
@@ -438,10 +552,13 @@ function readLocalDb(): LocalDbFile {
       const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ dbPath, 'utf8')) as Partial<LocalDbFile>;
       if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
         const missingSecret = !parsed.sessionSecret || typeof parsed.sessionSecret !== 'string';
+        const resolvedSessionSecret = missingSecret
+          ? crypto.randomBytes(32).toString('hex')
+          : parsed.sessionSecret!;
         const loaded: LocalDbFile = {
           version: parsed.version || 1,
-          sessionSecret: missingSecret ? crypto.randomBytes(32).toString('hex') : parsed.sessionSecret!,
-          users: parsed.users,
+          sessionSecret: resolvedSessionSecret,
+          users: parsed.users.map((u) => decryptUserRecordSecrets(u, resolvedSessionSecret)),
           progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
           devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
@@ -480,7 +597,15 @@ function writeLocalDb(db: LocalDbFile): void {
   const dbPath = getLocalDbPath();
   fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
   const tmpPath = `${dbPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), { encoding: 'utf8', mode: 0o600 });
+  const persistedDb: LocalDbFile = {
+    ...db,
+    users: db.users.map((u) =>
+      u.totpSecret
+        ? { ...u, totpSecret: encryptSecretAtRest(u.totpSecret, db.sessionSecret) }
+        : u
+    ),
+  };
+  fs.writeFileSync(tmpPath, JSON.stringify(persistedDb, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, dbPath);
   try {
     fs.chmodSync(dbPath, 0o600);
@@ -1119,7 +1244,7 @@ export async function dbListUsers(forceRefresh = false): Promise<AuthUserRecord[
     }
     await ensureD1Seeded();
     const res = await callD1Worker<{ users: AuthUserRecord[] }>('/api/users', { method: 'GET' });
-    const users = Array.isArray(res.users) ? res.users : [];
+    const users = Array.isArray(res.users) ? res.users.map((u) => decryptUserRecordSecrets(u)) : [];
     cachedD1Users = { users, fetchedAt: Date.now() };
     return users;
   }
@@ -1476,9 +1601,13 @@ export async function dbEnableAdminTotp(params: {
   };
 
   if (getStorageMode() === 'cloudflare_d1') {
+    const encryptedPatch: Partial<AuthUserRecord> = {
+      ...patch,
+      totpSecret: encryptSecretAtRest(params.secret),
+    };
     const res = await callD1Worker<{ user: AuthUserRecord }>(`/api/users/${encodeURIComponent(target.id)}`, {
       method: 'PATCH',
-      body: JSON.stringify(patch),
+      body: JSON.stringify(encryptedPatch),
     });
     invalidateD1UsersCache();
     await callD1Worker('/api/audit', {
@@ -1492,7 +1621,7 @@ export async function dbEnableAdminTotp(params: {
         createdAt: now,
       }),
     }).catch(() => {});
-    return res.user || { ...target, ...patch };
+    return res.user ? decryptUserRecordSecrets(res.user) : { ...target, ...patch };
   }
 
   return withLocalDbLock(() => {
@@ -1546,7 +1675,7 @@ export async function dbDisableAdminTotp(params: {
         createdAt: now,
       }),
     }).catch(() => {});
-    return res.user || { ...target, ...patch };
+    return res.user ? decryptUserRecordSecrets(res.user) : { ...target, ...patch };
   }
 
   return withLocalDbLock(() => {
@@ -1601,7 +1730,7 @@ export async function dbUpdateAdminRecoveryHashes(params: {
         createdAt: now,
       }),
     }).catch(() => {});
-    return res.user || { ...target, ...patch };
+    return res.user ? decryptUserRecordSecrets(res.user) : { ...target, ...patch };
   }
 
   return withLocalDbLock(() => {

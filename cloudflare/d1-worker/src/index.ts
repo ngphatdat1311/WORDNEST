@@ -36,6 +36,7 @@ interface Env {
   DB: D1Database;
   WORKER_SECRET: string;
   SESSION_SECRET?: string;
+  SECRETS_ENC_KEY?: string;
   GEMINI_API_KEY?: string;
 }
 
@@ -727,6 +728,58 @@ function mapProgressRow(r: Record<string, unknown>) {
   };
 }
 
+const SECRET_ENC_PREFIX = 'enc:v1:';
+
+function decryptSecretAtRest(stored: string | null | undefined, env: Env): string {
+  const raw = String(stored || '');
+  if (!raw) return '';
+  if (!raw.startsWith(SECRET_ENC_PREFIX)) return raw;
+  const payload = raw.slice(SECRET_ENC_PREFIX.length);
+  const parts = payload.split(':');
+  if (parts.length !== 3) return '';
+  let iv: Buffer;
+  let tag: Buffer;
+  let data: Buffer;
+  try {
+    iv = Buffer.from(parts[0], 'base64url');
+    tag = Buffer.from(parts[1], 'base64url');
+    data = Buffer.from(parts[2], 'base64url');
+    if (iv.length !== 12 || tag.length !== 16) return '';
+  } catch {
+    return '';
+  }
+  const candidates = [env.SECRETS_ENC_KEY, env.SESSION_SECRET, env.WORKER_SECRET]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+  for (const material of candidates) {
+    try {
+      const key = crypto.createHash('sha256').update(`wn-secrets-v1::${material}`).digest();
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAuthTag(tag);
+      return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+    } catch {
+      // Try next key candidate
+    }
+  }
+  return '';
+}
+
+function maskApiKeyValue(raw: string): string {
+  const k = String(raw || '').trim();
+  if (!k || k.length <= 12) return '••••••••';
+  return `${k.slice(0, 7)}••••${k.slice(-4)}`;
+}
+
+function maskAiKeyRowForBearer(row: AiKeyRow, env: Env): AiKeyRow & { maskedKey: string } {
+  const plain = decryptSecretAtRest(row.apiKey, env);
+  const masked = maskApiKeyValue(plain);
+  return {
+    ...row,
+    apiKey: masked,
+    maskedKey: masked,
+  };
+}
+
 function mapAiKeyRow(r: Record<string, unknown>): AiKeyRow {
   return {
     id: String(r.id),
@@ -812,7 +865,12 @@ async function getEnabledAiKeysPool(env: Env): Promise<AiKeyRow[]> {
   const { results } = await env.DB.prepare(
     'SELECT * FROM ai_keys WHERE enabled = 1 ORDER BY created_at ASC'
   ).all();
-  const keys = results.map(mapAiKeyRow).filter((k) => k.enabled && Boolean(k.apiKey));
+  const keys = results
+    .map((r) => {
+      const mapped = mapAiKeyRow(r);
+      return { ...mapped, apiKey: decryptSecretAtRest(mapped.apiKey, env) };
+    })
+    .filter((k) => k.enabled && Boolean(k.apiKey));
   cachedAiKeys = { keys, fetchedAt: now };
   return keys;
 }
@@ -1048,7 +1106,8 @@ const worker = {
             );
           }
 
-          const totpCheck = verifyTotpCode(user.totpSecret, code, user.id);
+          const plainTotpSecret = decryptSecretAtRest(user.totpSecret, env);
+          const totpCheck = verifyTotpCode(plainTotpSecret, code, user.id);
           let usedRecoveryCode = false;
           let remainingRecoveryHashes = user.totpRecoveryHashes;
 
@@ -1412,7 +1471,10 @@ const worker = {
         const { results } = await env.DB.prepare(
           'SELECT * FROM users ORDER BY created_at ASC'
         ).all();
-        return jsonResponse({ users: results.map(mapUserRow) });
+        const mapped = results.map(mapUserRow);
+        return jsonResponse({
+          users: adminAuth.mode === 'admin_bearer' ? mapped.map(toPublicUser) : mapped,
+        });
       }
 
       // POST /api/users
@@ -1457,7 +1519,10 @@ const worker = {
         await ensureUsers2faColumns(env.DB);
         const id = decodeURIComponent(userMatch[1]);
         const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
-        return jsonResponse({ user: row ? mapUserRow(row) : null });
+        const mapped = row ? mapUserRow(row) : null;
+        return jsonResponse({
+          user: mapped ? (adminAuth.mode === 'admin_bearer' ? toPublicUser(mapped) : mapped) : null,
+        });
       }
       if (userMatch && request.method === 'PATCH') {
         await ensureUsers2faColumns(env.DB);
@@ -1559,7 +1624,11 @@ const worker = {
 
         return jsonResponse({
           ok: true,
-          user: updatedUser,
+          user: updatedUser
+            ? adminAuth.mode === 'admin_bearer'
+              ? toPublicUser(updatedUser)
+              : updatedUser
+            : null,
           ...(refreshedSessionToken ? { refreshedSessionToken } : {}),
         });
       }
@@ -1643,8 +1712,12 @@ const worker = {
           ).all(),
           env.DB.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60').all(),
         ]);
+        const mappedOverviewUsers = usersRes.results.map(mapUserRow);
         return jsonResponse({
-          users: usersRes.results.map(mapUserRow),
+          users:
+            adminAuth.mode === 'admin_bearer'
+              ? mappedOverviewUsers.map(toPublicUser)
+              : mappedOverviewUsers,
           progress: progRes.results.map((r) => ({
             userId: String(r.user_id),
             payloadJson: '',
@@ -1674,7 +1747,13 @@ const worker = {
           const { results } = await env.DB.prepare(
             'SELECT * FROM ai_keys ORDER BY created_at ASC'
           ).all();
-          return jsonResponse({ keys: results.map(mapAiKeyRow) });
+          const mapped = results.map(mapAiKeyRow);
+          return jsonResponse({
+            keys:
+              adminAuth.mode === 'admin_bearer'
+                ? mapped.map((k) => maskAiKeyRowForBearer(k, env))
+                : mapped,
+          });
         }
 
         if (request.method === 'POST' && url.pathname === '/api/ai-keys') {
@@ -1739,7 +1818,15 @@ const worker = {
             .run();
           cachedAiKeys = null;
           const updated = await env.DB.prepare('SELECT * FROM ai_keys WHERE id = ?').bind(id).first();
-          return jsonResponse({ ok: true, key: updated ? mapAiKeyRow(updated) : null });
+          const mappedKey = updated ? mapAiKeyRow(updated) : null;
+          return jsonResponse({
+            ok: true,
+            key: mappedKey
+              ? adminAuth.mode === 'admin_bearer'
+                ? maskAiKeyRowForBearer(mappedKey, env)
+                : mappedKey
+              : null,
+          });
         }
 
         if (keyMatch && request.method === 'DELETE') {

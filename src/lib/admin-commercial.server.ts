@@ -268,11 +268,18 @@ export async function adminResolveQuestionFeedback(params: {
   return commercialUpdateQuestionFeedback(params);
 }
 
+export function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
+  const needsNeutralize = /^[\t\r]/.test(raw) || /^[=+\-@]/.test(trimmedLead);
+  const safe = needsNeutralize ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function buildWaitlistCsv(items: WaitlistRecord[]): string {
-  const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
-  const header = ['Email', 'Họ tên', 'Mục tiêu', 'Nguồn', 'Ngày đăng ký'].map(esc).join(',');
+  const header = ['Email', 'Họ tên', 'Mục tiêu', 'Nguồn', 'Ngày đăng ký'].map(escapeCsvCell).join(',');
   const rows = items.map((w) =>
-    [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(esc).join(',')
+    [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(escapeCsvCell).join(',')
   );
   return `\uFEFF${[header, ...rows].join('\n')}`;
 }

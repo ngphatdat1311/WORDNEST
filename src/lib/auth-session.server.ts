@@ -13,7 +13,7 @@ import {
   toPublicUser,
   verifySessionToken,
 } from './auth-db.server';
-import { sanitizeIpCandidate } from './server-cache';
+import { getClientIp as resolveClientIpFromHeaders } from './server-cache';
 
 export const PRIVATE_NO_STORE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',
@@ -227,32 +227,8 @@ export async function requireAdminUser(
 }
 
 export function getClientIp(req: NextRequest): string {
-  // Security (W1-02): Only trust a reverse-proxy header explicitly configured by the operator
-  // via TRUSTED_PROXY_HEADER, or Vercel's platform-set x-vercel-forwarded-for when running on Vercel.
-  // Never trust client-spoofable cf-ray / cf-connecting-ip / x-forwarded-for on standalone servers.
-  const trustedHeader = (process.env.TRUSTED_PROXY_HEADER || '').trim().toLowerCase();
-  if (trustedHeader) {
-    const val = req.headers.get(trustedHeader);
-    if (val) {
-      const parts = val
-        .split(',')
-        .map((s) => sanitizeIpCandidate(s))
-        .filter((s): s is string => Boolean(s));
-      const picked = parts[parts.length - 1];
-      if (picked) return picked;
-    }
-    return 'direct-client';
-  }
-  if (process.env.VERCEL) {
-    const vercelVal = req.headers.get('x-vercel-forwarded-for');
-    if (vercelVal) {
-      const parts = vercelVal
-        .split(',')
-        .map((s) => sanitizeIpCandidate(s))
-        .filter((s): s is string => Boolean(s));
-      const picked = parts[parts.length - 1];
-      if (picked) return picked;
-    }
-  }
-  return 'direct-client';
+  // Security (W1-02 / T7-17): Unified trusted-proxy IP resolution (TRUSTED_PROXY_HEADER ->
+  // Vercel x-vercel-forwarded-for -> CF_PAGES cf-connecting-ip) with per-client fingerprint
+  // fallback to prevent both IP spoofing and single-bucket global DoS.
+  return resolveClientIpFromHeaders(req.headers, { strictProxyOnly: true });
 }

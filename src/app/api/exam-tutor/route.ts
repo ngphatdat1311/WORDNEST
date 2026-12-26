@@ -901,9 +901,23 @@ export async function POST(request: NextRequest) {
     body.learnerDbSnapshot && typeof body.learnerDbSnapshot === 'object'
       ? (body.learnerDbSnapshot as ClientLearnerDbSnapshot)
       : undefined;
-  const localEndpoint = normalizeSafeLoopbackUrl(
+  // Security (T7-12): Block arbitrary loopback SSRF via body.localEndpoint on Web Production.
+  // Allow custom loopback endpoints only in non-production or when WORDNEST_ALLOW_LOCAL_LLM=1;
+  // on Desktop production allow only the fixed default Ollama endpoint http://127.0.0.1:11434/v1.
+  const DEFAULT_LOCAL_OPENAI_BASE = 'http://127.0.0.1:11434/v1';
+  const isDesktopRuntime =
+    process.env.WORDNEST_ELECTRON_APP === '1' || Boolean((process.env.WORDNEST_DATA_DIR || '').trim());
+  const allowCustomLocalLlm =
+    process.env.NODE_ENV !== 'production' || process.env.WORDNEST_ALLOW_LOCAL_LLM === '1';
+  const allowLocalOpenAi = allowCustomLocalLlm || isDesktopRuntime;
+  const candidateLocalEndpoint = normalizeSafeLoopbackUrl(
     typeof body.localEndpoint === 'string' ? body.localEndpoint : ''
   );
+  const localEndpoint = allowCustomLocalLlm
+    ? candidateLocalEndpoint
+    : isDesktopRuntime && candidateLocalEndpoint === DEFAULT_LOCAL_OPENAI_BASE
+      ? DEFAULT_LOCAL_OPENAI_BASE
+      : null;
   const localModel = typeof body.localModel === 'string' ? body.localModel.trim().slice(0, 80) : '';
 
   const validAnchors = buildValidAnchorSet(exam, question);
@@ -1165,15 +1179,17 @@ export async function POST(request: NextRequest) {
 
   // 2. Try Local OpenAI-Compatible Server (Ollama / LM Studio on loopback; skip when audio/image needs Gemini multimodal)
   if (
+    allowLocalOpenAi &&
     (backendMode === 'local_openai' ||
       (backendMode === 'auto' && !hasMultimodalMedia && localEndpoint?.endsWith('/v1'))) &&
     remainingBudgetMs() >= 1500
   ) {
-    const base = localEndpoint?.endsWith('/v1') ? localEndpoint : 'http://127.0.0.1:11434/v1';
+    const base = localEndpoint?.endsWith('/v1') ? localEndpoint : DEFAULT_LOCAL_OPENAI_BASE;
     try {
       const res = await fetch(`${base}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        redirect: 'error',
         body: JSON.stringify({
           model: localModel || 'qwen2.5:7b',
           temperature: 0.35,

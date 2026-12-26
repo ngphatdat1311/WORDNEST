@@ -9,11 +9,11 @@
 
 ---
 
-## TIẾN ĐỘ TỔNG QUAN (2 / 30 DONE)
+## TIẾN ĐỘ TỔNG QUAN (3 / 30 DONE)
 
 | Nhóm | Phạm vi | Đợt | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `2 / 5` |
+| **Nhóm 1** | **Khóa Van An Toàn P0** — PayOS, Auth, Admin, Bản quyền & Go-Live Env | Đợt 1 – 5 | `3 / 5` |
 | **Nhóm 2** | **Khóa Quỹ AI, Entitlements & Chống Mất Dữ Liệu** (Store/Sync/Desktop) | Đợt 6 – 10 | `0 / 5` |
 | **Nhóm 3** | **Tái Cấu Trúc "Gỡ Rối Nùi"** — Tách Siêu God Files & Dọn Dead Code | Đợt 11 – 15 | `0 / 5` |
 | **Nhóm 4** | **Gia Cố Lõi Học Tập** — Phòng Thi, Cô My, Dictation, FSRS & Game | Đợt 16 – 20 | `0 / 5` |
@@ -47,7 +47,7 @@
 - **Tiêu chí Verify:** `tsc + lint + npm test` + unit test chặn Admin OAuth 2FA bypass, OTP concurrency & HTML escaping.
 
 ### Đợt Fix 3/30 — Khóa Chặt Admin Portal, 2FA Overwrite, Mã Hóa Secrets, Chống SSRF & CSV/Spam Abuse
-- **Trạng thái:** `TODO`
+- **Trạng thái:** `DONE` *(Verify: `tsc` root & worker 0 lỗi, `eslint` 0 lỗi, `281/281` tests PASS)*
 - **Mã lỗi đóng:** `T7-08`, `T7-10`, `T7-11`, `T7-12`, `T7-15`, `T7-17`, `T7-18`, `T7-20`
 - **File dự kiến sửa:** `src/app/api/admin/2fa/route.ts`, `src/app/api/admin/d1-config/route.ts`, `src/app/api/exam-tutor/route.ts`, `src/app/api/exam-updates/route.ts`, `src/app/api/question-reports/route.ts`, `src/lib/gemini-key-pool.server.ts`, `src/lib/admin-commercial.server.ts`, `src/components/admin/AdminCommercialCockpit.tsx`, `src/lib/server-cache.ts`, `next.config.ts`, `cloudflare/d1-worker/src/index.ts`
 - **Nội dung chính:**

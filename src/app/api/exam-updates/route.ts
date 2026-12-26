@@ -11,6 +11,7 @@ import {
   OTA_RELEASE_BASE_URL,
   syncOtaExamPackFromRemote,
 } from '@/lib/exam-ota-store.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 import packageJson from '../../../../package.json';
 
@@ -33,6 +34,7 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 const FORCE_REFRESH_COOLDOWN_MS = 60_000;
 const examUpdateLimiter = new SlidingWindowRateLimiter(30, 60_000);
 let lastRemoteFetchAt = 0;
+let inFlightOtaSync: Promise<Awaited<ReturnType<typeof syncOtaExamPackFromRemote>>> | null = null;
 
 function sanitizeManifest(raw: unknown): ExamCatalogManifest | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -135,16 +137,28 @@ export async function GET(req: NextRequest) {
  * so all Desktop/Web apps receive new exams immediately without rebuilding or reinstalling the app.
  */
 export async function POST(req: NextRequest) {
+  const auth = await requireAdminUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const ip = getClientIp(req.headers);
-  const limit = examUpdateLimiter.allow(ip);
+  const limit = examUpdateLimiter.allow(`post::${auth.user.id}::${ip}`);
   if (!limit.allowed) {
     return NextResponse.json(
       { ok: false, error: 'Thao tác quá nhanh. Vui lòng thử lại sau vài giây.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec), 'Cache-Control': 'no-store' } }
+      {
+        status: 429,
+        headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(limit.retryAfterSec) },
+      }
     );
   }
 
-  const result = await syncOtaExamPackFromRemote(req.signal);
+  // Single-flight lock prevents concurrent OTA syncs from corrupting/overwriting ota-catalog.json
+  if (!inFlightOtaSync) {
+    inFlightOtaSync = syncOtaExamPackFromRemote(AbortSignal.timeout(25_000)).finally(() => {
+      inFlightOtaSync = null;
+    });
+  }
+  const result = await inFlightOtaSync;
   cachedRemote = null;
   const effectiveTotal = mergeWithOtaExams(DRIVE_LIBRARY_EXAMS).length;
 
@@ -156,7 +170,7 @@ export async function POST(req: NextRequest) {
     },
     {
       status: result.ok ? 200 : 502,
-      headers: { 'Cache-Control': 'no-store' },
+      headers: PRIVATE_NO_STORE_HEADERS,
     }
   );
 }

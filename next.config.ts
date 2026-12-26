@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
+const isElectronBuild =
+  process.env.WORDNEST_ELECTRON_BUILD === '1' ||
+  process.env.WORDNEST_ELECTRON_APP === '1' ||
+  Boolean(process.env.ELECTRON_RUN_AS_NODE);
 const rawMediaBase = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL || '').trim().replace(/\/+$/, '');
 const mediaOrigin = /^https?:\/\/[^\s/]+/i.test(rawMediaBase) ? rawMediaBase : '';
 const mediaHosts = Array.from(new Set(['https://media.wordnest.vn', mediaOrigin].filter(Boolean))).join(' ');
@@ -11,9 +15,9 @@ const CSP_DIRECTIVES = [
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${mediaHosts} https://i.ytimg.com https://*.ytimg.com https://*.ggpht.com https://lh3.googleusercontent.com https://img.vietqr.io`,
-  `media-src 'self' blob: ${mediaHosts} https:`,
+  `media-src 'self' blob: data: ${mediaHosts} https://*.r2.dev https://*.googlevideo.com`,
   "font-src 'self' data:",
-  `connect-src 'self' blob: data: ${mediaHosts} https://api-merchant.payos.vn https://*.ingest.sentry.io https://us.i.posthog.com https://eu.i.posthog.com https: http://127.0.0.1:* http://localhost:*`,
+  `connect-src 'self' blob: data: ${mediaHosts} https://api-merchant.payos.vn https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://us.i.posthog.com https://eu.i.posthog.com https://generativelanguage.googleapis.com https://*.supabase.co https://*.workers.dev${isDev || isElectronBuild ? ' http://127.0.0.1:* http://localhost:*' : ''}`,
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://pay.payos.vn",
   "object-src 'none'",
   "base-uri 'self'",

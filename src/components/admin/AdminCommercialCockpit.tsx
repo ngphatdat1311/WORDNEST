@@ -326,13 +326,20 @@ export function AdminCommercialCockpit({
     }
   };
 
+  const escapeCsvCell = (value: unknown): string => {
+    const raw = String(value ?? '');
+    const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
+    const needsNeutralize = /^[\t\r]/.test(raw) || /^[=+\-@]/.test(trimmedLead);
+    const safe = needsNeutralize ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
   const handleExportWaitlistCsv = () => {
     const items = dashboard?.waitlist || [];
-    const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
     const rows = [
-      ['Email', 'Họ tên', 'Mục tiêu TOEIC', 'Nguồn', 'Ngày đăng ký'].map(esc).join(','),
+      ['Email', 'Họ tên', 'Mục tiêu TOEIC', 'Nguồn', 'Ngày đăng ký'].map(escapeCsvCell).join(','),
       ...items.map((w) =>
-        [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(esc).join(',')
+        [w.email, w.fullName, w.targetTrack, w.source, w.createdAt].map(escapeCsvCell).join(',')
       ),
     ];
     downloadTextFile(`wordnest-waitlist-${new Date().toISOString().slice(0, 10)}.csv`, `\uFEFF${rows.join('\n')}`);
@@ -341,11 +348,10 @@ export function AdminCommercialCockpit({
 
   const handleExportClubBatchCsv = () => {
     if (generatedBatch.length === 0) return;
-    const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
     const rows = [
-      ['STT', 'Mã kích hoạt', 'Tên CLB', 'Thời hạn (ngày)'].map(esc).join(','),
+      ['STT', 'Mã kích hoạt', 'Tên CLB', 'Thời hạn (ngày)'].map(escapeCsvCell).join(','),
       ...generatedBatch.map((c, idx) =>
-        [String(idx + 1), c.code, c.clubName || '', String(c.grantDurationDays || 30)].map(esc).join(',')
+        [String(idx + 1), c.code, c.clubName || '', String(c.grantDurationDays || 30)].map(escapeCsvCell).join(',')
       ),
     ];
     downloadTextFile(`wordnest-club-codes-${new Date().toISOString().slice(0, 10)}.csv`, `\uFEFF${rows.join('\n')}`);
