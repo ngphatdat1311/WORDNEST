@@ -1442,9 +1442,9 @@ const CORE_CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
 ];
 
 /**
- * Full 367-question static TOEIC question bank (0đ token!):
+ * Full 373-question static TOEIC question bank (0đ token!):
  * 6 vocabulary topics · 5 grammar patterns · 4 TOEIC levels (450–990) ·
- * Part 5, Part 6 Short Cloze, 36 Mini-Part 7 passages & 50 Mini-Listening Part 2 MP3s.
+ * Part 5, 12 atomic 4-blank Part 6 passages (48 Qs), 36 Mini-Part 7 passages & 50 Mini-Listening Part 2 MP3s.
  */
 const RAW_CUSTOM_QUESTION_BANK: readonly TaggedBankQuestion[] = [
   ...CORE_CUSTOM_QUESTION_BANK.map((q) => ({ ...q, format: q.format ?? ('part5' as const) })),
@@ -1507,25 +1507,49 @@ function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
 }
 
 /**
- * Orders a candidate bucket so previously missed questions come first,
- * then 100% unseen fresh questions, and only finally recently seen questions.
+ * Groups `part6_cloze` items sharing a `passageId` into atomic multi-blank units
+ * (preserving exact blank order [1]..[4]) so Part 6 passages are NEVER split.
+ * Non-Part 6 questions remain single-question units.
  */
-function orderBucketWithFreshness(
-  bucket: readonly TaggedBankQuestion[],
+function buildAtomicSelectionUnits(
+  pool: readonly TaggedBankQuestion[]
+): TaggedBankQuestion[][] {
+  const units: TaggedBankQuestion[][] = [];
+  const p6Map = new Map<string, TaggedBankQuestion[]>();
+
+  for (const q of pool) {
+    if (q.format === 'part6_cloze' && q.passageId) {
+      let group = p6Map.get(q.passageId);
+      if (!group) {
+        group = [];
+        p6Map.set(q.passageId, group);
+        units.push(group);
+      }
+      group.push(q);
+    } else {
+      units.push([q]);
+    }
+  }
+  return units;
+}
+
+function orderAtomicUnitsWithFreshness(
+  units: readonly TaggedBankQuestion[][],
   seed: number,
   prioritySet: ReadonlySet<string>,
   excludeSet: ReadonlySet<string>
-): TaggedBankQuestion[] {
-  const missed: TaggedBankQuestion[] = [];
-  const fresh: TaggedBankQuestion[] = [];
-  const seen: TaggedBankQuestion[] = [];
-  for (const q of bucket) {
-    if (prioritySet.has(q.id)) {
-      missed.push(q);
-    } else if (!excludeSet.has(q.id)) {
-      fresh.push(q);
+): TaggedBankQuestion[][] {
+  const missed: TaggedBankQuestion[][] = [];
+  const fresh: TaggedBankQuestion[][] = [];
+  const seen: TaggedBankQuestion[][] = [];
+
+  for (const u of units) {
+    if (u.some((q) => prioritySet.has(q.id))) {
+      missed.push(u);
+    } else if (u.every((q) => !excludeSet.has(q.id))) {
+      fresh.push(u);
     } else {
-      seen.push(q);
+      seen.push(u);
     }
   }
   return [
@@ -1536,15 +1560,21 @@ function orderBucketWithFreshness(
 }
 
 /**
- * Selects and orders matching questions from the 300-question static bank (0đ token!).
+ * Selects and orders matching questions from the static bank (0đ token!).
  * - Smart anti-repeat: always pulls missed/unseen questions before ever touching seen IDs.
+ * - Atomic Part 6 integrity: Part 6 multi-sentence passages (4 linked blanks [1]..[4]) are
+ *   always selected atomically as complete 4-blank units and never split.
  * - In 'random' mode: shuffles balanced questions across all topics & grammars like a real exam.
  * - In 'market' ("Đi chợ") mode: prioritizes exact Topic+Grammar matches first, then partial matches,
  *   then clean backfill if user requested more questions than the intersection size.
  */
 export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPreview {
   const seed = config.seed ?? 20270130;
-  const count = Math.max(5, Math.min(config.questionCount || 15, CUSTOM_QUESTION_BANK.length));
+  const rawCount =
+    typeof config.questionCount === 'number' && Number.isFinite(config.questionCount)
+      ? Math.floor(config.questionCount)
+      : 15;
+  const count = Math.max(0, Math.min(rawCount, CUSTOM_QUESTION_BANK.length));
   const excludeSet = new Set(config.excludeIds || []);
   const prioritySet = new Set(config.priorityIds || []);
   const fmtFilter = config.formatFilter || 'all';
@@ -1554,63 +1584,130 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       ? CUSTOM_QUESTION_BANK
       : CUSTOM_QUESTION_BANK.filter((q) => (q.format || 'part5') === fmtFilter);
 
-  const baseFormatPool = formatPool.length >= count ? formatPool : CUSTOM_QUESTION_BANK;
+  const isPart6Only = fmtFilter === 'part6_cloze';
+  const baseFormatPool =
+    isPart6Only && formatPool.length > 0
+      ? formatPool
+      : formatPool.length >= count
+        ? formatPool
+        : CUSTOM_QUESTION_BANK;
 
   const levelPool =
     config.levelFilter === 'all'
       ? baseFormatPool
       : baseFormatPool.filter((q) => q.level === config.levelFilter);
 
-  const effectivePool = levelPool.length >= count ? levelPool : baseFormatPool;
+  // Never exceed the caller's requested questionCount (respects entitlement caps & atomic 4-blank Part 6 units)
+  const effectiveCount = isPart6Only
+    ? Math.min(baseFormatPool.length, Math.floor(count / 4) * 4)
+    : count;
 
-  let chosen: TaggedBankQuestion[] = [];
+  // For level-filtered pools: keep strictly within levelPool whenever it can satisfy the request;
+  // for Part 6 requests exceeding one level's 12-question supply, prioritize levelPool first before backfill.
+  const primaryPool =
+    levelPool.length >= effectiveCount
+      ? levelPool
+      : isPart6Only && levelPool.length > 0
+        ? levelPool
+        : baseFormatPool;
+  const backfillPool =
+    isPart6Only && levelPool.length > 0 && levelPool.length < effectiveCount
+      ? baseFormatPool.filter((q) => q.level !== config.levelFilter)
+      : [];
+
+  const chosen: TaggedBankQuestion[] = [];
   let exactMatchCount = 0;
   let partialMatchCount = 0;
 
-  if (config.mode === 'random' || (config.topics.length === 0 && config.grammars.length === 0)) {
-    const ordered = orderBucketWithFreshness(effectivePool, seed, prioritySet, excludeSet);
-    chosen = ordered.slice(0, count);
-    exactMatchCount = chosen.length;
-  } else {
+  const appendUnitsFromPool = (
+    pool: readonly TaggedBankQuestion[],
+    bucketSeedOffset: number
+  ) => {
+    const units = buildAtomicSelectionUnits(pool);
+    const tryAppendUnit = (unit: TaggedBankQuestion[], matchKind: 'exact' | 'partial' | 'rest') => {
+      if (chosen.length >= effectiveCount) return;
+      if (chosen.length + unit.length > effectiveCount) return;
+      for (const q of unit) {
+        chosen.push(q);
+        if (matchKind === 'exact') exactMatchCount++;
+        else if (matchKind === 'partial') partialMatchCount++;
+      }
+    };
+
+    if (config.mode === 'random' || (config.topics.length === 0 && config.grammars.length === 0)) {
+      const ordered = orderAtomicUnitsWithFreshness(
+        units,
+        seed + bucketSeedOffset,
+        prioritySet,
+        excludeSet
+      );
+      for (const u of ordered) {
+        if (chosen.length >= effectiveCount) break;
+        tryAppendUnit(u, 'exact');
+      }
+      return;
+    }
+
     const topicSet = new Set(config.topics);
     const grammarSet = new Set(config.grammars);
     const hasTopics = topicSet.size > 0;
     const hasGrammars = grammarSet.size > 0;
 
-    const exact: TaggedBankQuestion[] = [];
-    const partial: TaggedBankQuestion[] = [];
-    const rest: TaggedBankQuestion[] = [];
+    const exact: TaggedBankQuestion[][] = [];
+    const partial: TaggedBankQuestion[][] = [];
+    const rest: TaggedBankQuestion[][] = [];
 
-    for (const q of effectivePool) {
-      const tMatch = !hasTopics || topicSet.has(q.topic);
-      const gMatch = !hasGrammars || grammarSet.has(q.grammar);
+    for (const u of units) {
+      const tMatch = !hasTopics || u.some((q) => topicSet.has(q.topic));
+      const gMatch = !hasGrammars || u.some((q) => grammarSet.has(q.grammar));
       if (tMatch && gMatch) {
-        exact.push(q);
-      } else if ((hasTopics && topicSet.has(q.topic)) || (hasGrammars && grammarSet.has(q.grammar))) {
-        partial.push(q);
+        exact.push(u);
+      } else if (
+        (hasTopics && u.some((q) => topicSet.has(q.topic))) ||
+        (hasGrammars && u.some((q) => grammarSet.has(q.grammar)))
+      ) {
+        partial.push(u);
       } else {
-        rest.push(q);
+        rest.push(u);
       }
     }
 
-    const sExact = orderBucketWithFreshness(exact, seed, prioritySet, excludeSet);
-    const sPartial = orderBucketWithFreshness(partial, seed + 17, prioritySet, excludeSet);
-    const sRest = orderBucketWithFreshness(rest, seed + 31, prioritySet, excludeSet);
+    const sExact = orderAtomicUnitsWithFreshness(
+      exact,
+      seed + bucketSeedOffset,
+      prioritySet,
+      excludeSet
+    );
+    const sPartial = orderAtomicUnitsWithFreshness(
+      partial,
+      seed + bucketSeedOffset + 17,
+      prioritySet,
+      excludeSet
+    );
+    const sRest = orderAtomicUnitsWithFreshness(
+      rest,
+      seed + bucketSeedOffset + 31,
+      prioritySet,
+      excludeSet
+    );
 
-    for (const q of sExact) {
-      if (chosen.length >= count) break;
-      chosen.push(q);
-      exactMatchCount++;
+    for (const u of sExact) {
+      if (chosen.length >= effectiveCount) break;
+      tryAppendUnit(u, 'exact');
     }
-    for (const q of sPartial) {
-      if (chosen.length >= count) break;
-      chosen.push(q);
-      partialMatchCount++;
+    for (const u of sPartial) {
+      if (chosen.length >= effectiveCount) break;
+      tryAppendUnit(u, 'partial');
     }
-    for (const q of sRest) {
-      if (chosen.length >= count) break;
-      chosen.push(q);
+    for (const u of sRest) {
+      if (chosen.length >= effectiveCount) break;
+      tryAppendUnit(u, 'rest');
     }
+  };
+
+  appendUnitsFromPool(primaryPool, 0);
+  if (chosen.length < effectiveCount && backfillPool.length > 0) {
+    appendUnitsFromPool(backfillPool, 97);
   }
 
   let unseenCount = 0;
@@ -1676,9 +1773,10 @@ function buildPassagesFromBankQuestions(selected: readonly TaggedBankQuestion[])
   let idx = 1;
   for (const q of selected) {
     if (!q.passageId || !q.passageParagraphs?.length || seen.has(q.passageId)) continue;
+    const partLabel = q.format === 'part6_cloze' ? 'Part 6' : 'Part 7';
     seen.set(q.passageId, {
       id: q.passageId,
-      label: `Đoạn ${idx} · Part 7`,
+      label: `Đoạn ${idx} · ${partLabel}`,
       title: q.passageTitle || `Workplace Passage ${idx}`,
       subtitle: q.passageSubtitle,
       paragraphs: [
@@ -1920,10 +2018,21 @@ export function assembleMistakeDrillPaper(
   for (const id of directBankIds) {
     if (chosen.length >= maxQ) break;
     const item = BANK_BY_ID.get(id);
-    if (item && !chosenIds.has(item.id)) {
-      chosen.push(item);
-      chosenIds.add(item.id);
+    if (!item || chosenIds.has(item.id)) continue;
+    if (item.format === 'part6_cloze' && item.passageId) {
+      const siblings = CUSTOM_QUESTION_BANK.filter((q) => q.passageId === item.passageId);
+      if (chosen.length + siblings.length <= maxQ) {
+        for (const sib of siblings) {
+          if (!chosenIds.has(sib.id)) {
+            chosen.push(sib);
+            chosenIds.add(sib.id);
+          }
+        }
+      }
+      continue;
     }
+    chosen.push(item);
+    chosenIds.add(item.id);
   }
 
   // Target at least min(maxQ, max(mistakes.length, 10)) questions by pulling targeted weak-skill reinforcement
@@ -1938,9 +2047,12 @@ export function assembleMistakeDrillPaper(
       seed,
       excludeIds: Array.from(chosenIds),
     });
-    for (const q of supplement.selectedQuestions) {
+    const supplementUnits = buildAtomicSelectionUnits(supplement.selectedQuestions);
+    for (const unit of supplementUnits) {
       if (chosen.length >= targetCount) break;
-      if (!chosenIds.has(q.id)) {
+      if (unit.some((q) => chosenIds.has(q.id))) continue;
+      if (chosen.length + unit.length > targetCount) continue;
+      for (const q of unit) {
         chosen.push(q);
         chosenIds.add(q.id);
       }

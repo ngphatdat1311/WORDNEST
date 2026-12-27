@@ -20,6 +20,8 @@ interface UseExamDraftParams {
   examId: string;
   examTitle: string;
   durationMin: number;
+  /** MR-19: Optional safe total budget (seconds) when Listening audio exceeds durationMin * 60. */
+  safeTotalDurationSec?: number;
   questions: ExamQuestion[];
   initialMode: 'tutor' | 'mock';
   mode: ExamMode;
@@ -37,6 +39,8 @@ interface UseExamDraftParams {
   setQIndex: React.Dispatch<React.SetStateAction<number>>;
   audioCurrentSecRef?: React.RefObject<number>;
   onRestoreAudioSec?: (sec: number) => void;
+  /** MR-19 / R3-MED-2: Invoked whenever timerResetKey increments (draft resume/discard or retake). */
+  onTimerReset?: () => void;
   showToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
@@ -44,6 +48,7 @@ export function useExamDraft({
   examId,
   examTitle,
   durationMin,
+  safeTotalDurationSec,
   questions,
   initialMode,
   mode,
@@ -61,9 +66,14 @@ export function useExamDraft({
   setQIndex,
   audioCurrentSecRef,
   onRestoreAudioSec,
+  onTimerReset,
   showToast,
 }: UseExamDraftParams) {
-  const totalExamSec = Math.max(60, durationMin * 60);
+  const totalExamSec = Math.max(
+    60,
+    Math.round(durationMin * 60),
+    Number.isFinite(safeTotalDurationSec) ? Math.ceil(safeTotalDurationSec as number) : 0
+  );
   const [pendingDraft, setPendingDraft] = useState<ExamDraftRecord | null>(() =>
     loadExamDraft(examId)
   );
@@ -228,6 +238,7 @@ export function useExamDraft({
     liveRemainingSecRef.current = nextRem;
     setTimerSeedSec(nextRem);
     setTimerResetKey((k) => k + 1);
+    onTimerReset?.();
     const savedAudioSec =
       typeof pendingDraft.audioCurrentSec === 'number' && pendingDraft.audioCurrentSec > 0
         ? Math.floor(pendingDraft.audioCurrentSec)
@@ -257,6 +268,7 @@ export function useExamDraft({
     setQIndex,
     audioCurrentSecRef,
     onRestoreAudioSec,
+    onTimerReset,
     showToast,
   ]);
 
@@ -274,6 +286,7 @@ export function useExamDraft({
     liveRemainingSecRef.current = totalExamSec;
     setTimerSeedSec(totalExamSec);
     setTimerResetKey((k) => k + 1);
+    onTimerReset?.();
     showToast('Đã xóa nháp cũ — bắt đầu làm lại từ đầu!', 'default');
   }, [
     examId,
@@ -284,6 +297,7 @@ export function useExamDraft({
     setWordAnnotations,
     setStudentHighlights,
     setQIndex,
+    onTimerReset,
     showToast,
   ]);
 

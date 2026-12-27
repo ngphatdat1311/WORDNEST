@@ -34,9 +34,99 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { EdgeTTS } = require('node-edge-tts');
+
+export const MAX_LISTENING_AUDIO_DURATION_SEC = 2640; // 44m00s hard cap (leaves >=60s buffer inside 45m00s Listening window)
+export const MAX_AUDIO_TRANSCRIPT_DRIFT_SEC = 2;
+
+function formatMmSs(sec) {
+  const safe = Math.max(0, Math.round(Number(sec) || 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * MR-18 strict build-time audio validity gate:
+ * - ffprobeDurationSec <= 2640s (44m00s)
+ * - |ffprobeDurationSec - transcript.totalDurationSec| <= 2s
+ * - Q100.endSec <= 2640s (44m00s)
+ */
+export function validateBuiltToeicAudioDuration({
+  examId,
+  ffprobeDurationSec,
+  transcript,
+  maxDurationSec = MAX_LISTENING_AUDIO_DURATION_SEC,
+  maxDriftSec = MAX_AUDIO_TRANSCRIPT_DRIFT_SEC,
+}) {
+  const errors = [];
+  const label = String(examId || transcript?.examId || 'unknown-exam');
+  const probe = Number(ffprobeDurationSec);
+  const trTotal = Number(transcript?.totalDurationSec);
+  const segments = Array.isArray(transcript?.segments) ? transcript.segments : [];
+
+  if (!Number.isFinite(probe) || probe <= 0) {
+    errors.push(
+      `[MR-18] ${label}: ffprobeDurationSec must be a positive finite number (got ${String(ffprobeDurationSec)}).`
+    );
+  } else if (probe > maxDurationSec) {
+    errors.push(
+      `[MR-18] ${label}: ffprobeDurationSec=${probe.toFixed(2)}s (${formatMmSs(probe)}) exceeds hard cap ${maxDurationSec}s (${formatMmSs(maxDurationSec)}). Trim pauses or raise TTS rate before publishing.`
+    );
+  }
+
+  if (!Number.isFinite(trTotal) || trTotal <= 0) {
+    errors.push(
+      `[MR-18] ${label}: transcript.totalDurationSec must be a positive finite number (got ${String(transcript?.totalDurationSec)}).`
+    );
+  } else if (Number.isFinite(probe) && Math.abs(probe - trTotal) > maxDriftSec) {
+    errors.push(
+      `[MR-18] ${label}: |ffprobeDurationSec (${probe.toFixed(2)}s) - transcript.totalDurationSec (${trTotal}s)| = ${Math.abs(probe - trTotal).toFixed(2)}s exceeds allowed drift ${maxDriftSec}s.`
+    );
+  }
+
+  const q100Segments = segments.filter(
+    (s) => Number(s?.qStart) <= 100 && Number(s?.qEnd) >= 100 && Number.isFinite(Number(s?.endSec))
+  );
+  let q100EndSec = null;
+  if (q100Segments.length > 0) {
+    q100EndSec = Math.max(...q100Segments.map((s) => Number(s.endSec)));
+    if (q100EndSec > maxDurationSec) {
+      errors.push(
+        `[MR-18] ${label}: Q100.endSec=${q100EndSec}s (${formatMmSs(q100EndSec)}) exceeds hard cap ${maxDurationSec}s (${formatMmSs(maxDurationSec)}).`
+      );
+    }
+  } else if (segments.length > 0) {
+    const maxSegEnd = Math.max(
+      ...segments.map((s) => Number(s?.endSec)).filter((n) => Number.isFinite(n))
+    );
+    if (Number.isFinite(maxSegEnd) && maxSegEnd > maxDurationSec) {
+      errors.push(
+        `[MR-18] ${label}: final segment endSec=${maxSegEnd}s (${formatMmSs(maxSegEnd)}) exceeds hard cap ${maxDurationSec}s (${formatMmSs(maxDurationSec)}).`
+      );
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    examId: label,
+    ffprobeDurationSec: probe,
+    transcriptTotalDurationSec: trTotal,
+    driftSec: Number.isFinite(probe) && Number.isFinite(trTotal) ? Math.abs(probe - trTotal) : null,
+    q100EndSec,
+    errors,
+  };
+}
+
+export function assertBuiltToeicAudioValidity(params) {
+  const result = validateBuiltToeicAudioDuration(params);
+  if (!result.ok) {
+    throw new Error(`TOEIC Listening audio build gate failed:\n- ${result.errors.join('\n- ')}`);
+  }
+  return result;
+}
 
 const VOICE_POOL = {
   US: {
@@ -150,6 +240,7 @@ function toNormalizedWav(ffmpegBin, srcMp3, dstWav) {
 }
 
 async function synthLineWithRetry(text, voice, rate, outMp3, retries = 7) {
+  const { EdgeTTS } = require('node-edge-tts');
   let lastErr;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
@@ -275,8 +366,7 @@ async function main() {
 
     const outMp3Path = path.resolve(outputMp3);
     const outTranscriptPath = path.resolve(outputTranscript);
-    fs.mkdirSync(path.dirname(outMp3Path), { recursive: true });
-    fs.mkdirSync(path.dirname(outTranscriptPath), { recursive: true });
+    const tmpOutMp3Path = path.join(workDir, 'built-output.mp3');
 
     execFileSync(ffmpegBin, [
       '-y',
@@ -296,27 +386,46 @@ async function main() {
       '24000',
       '-ac',
       '1',
-      outMp3Path,
+      tmpOutMp3Path,
     ], { stdio: 'ignore' });
 
-    const finalDurationSec = Math.round(getDurationSec(ffprobeBin, ffmpegBin, outMp3Path) || cursorSec);
+    const ffprobeDurationSec = getDurationSec(ffprobeBin, ffmpegBin, tmpOutMp3Path);
+    const effectiveDurationSec = ffprobeDurationSec > 0 ? ffprobeDurationSec : cursorSec;
+    const finalDurationSec = Math.round(effectiveDurationSec);
     const transcriptJson = {
       examId,
       totalDurationSec: finalDurationSec,
       segments: transcriptSegments,
     };
+
+    // MR-18: Enforce strict build-time audio duration & transcript sync gates before writing output files
+    assertBuiltToeicAudioValidity({
+      examId,
+      ffprobeDurationSec,
+      transcript: transcriptJson,
+    });
+
+    fs.mkdirSync(path.dirname(outMp3Path), { recursive: true });
+    fs.mkdirSync(path.dirname(outTranscriptPath), { recursive: true });
+    fs.copyFileSync(tmpOutMp3Path, outMp3Path);
     fs.writeFileSync(outTranscriptPath, JSON.stringify(transcriptJson, null, 2), 'utf8');
 
     const mp3SizeMB = (fs.statSync(outMp3Path).size / 1024 / 1024).toFixed(2);
     console.log(
-      `Audio built cleanly -> ${outMp3Path} (${mp3SizeMB} MB, ${finalDurationSec}s) + ${outTranscriptPath} (${transcriptSegments.length} timed segments)`
+      `Audio built cleanly -> ${outMp3Path} (${mp3SizeMB} MB, ${ffprobeDurationSec.toFixed(2)}s / ${finalDurationSec}s) + ${outTranscriptPath} (${transcriptSegments.length} timed segments)`
     );
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
   }
 }
 
-main().catch((err) => {
-  console.error('build-toeic-audio failed:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  typeof process.argv[1] === 'string' &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error('build-toeic-audio failed:', err);
+    process.exit(1);
+  });
+}

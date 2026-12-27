@@ -54,6 +54,7 @@ const AntigravityConnectionModal = dynamic(() => import('./AntigravityConnection
 const QuestionReportModal = dynamic(() => import('./QuestionReportModal').then((m) => ({ default: m.QuestionReportModal })), { ssr: false });
 const TeacherControlPanel = dynamic(() => import('./TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })), { ssr: false });
 const BillingCheckoutModal = dynamic(() => import('../BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })), { ssr: false });
+import { useListeningMockAudioGuard } from './studio/ExamCountdownTimer';
 import {
   ExamHeaderBar,
   ExamLockedGate,
@@ -443,37 +444,31 @@ export function ExamStudio({
     appendTeacherMessage,
   });
 
+  // MR-19: Defensive Listening Mock Timer sync & audio playback guard
   const {
-    pendingDraft,
-    timerSeedSec,
-    timerResetKey,
-    handleTimerTickSec,
-    handleResumeDraft,
-    handleDiscardDraft,
-    clearDraftOnSubmit,
-    getElapsedExamSec,
-  } = useExamDraft({
+    listeningAudioGuardRef, safeListeningTotalDurationSec, waitingForAudioStart,
+    handleStudioAudioPlayStateChange, handleStudioAudioTimeUpdate,
+    shouldDeferAutoSubmitNow, resetListeningAudioGuard,
+  } = useListeningMockAudioGuard({
     examId: exam.id,
-    examTitle: exam.title,
-    durationMin: exam.durationMin,
-    questions: exam.questions,
-    initialMode,
-    mode,
-    answers,
-    flagged,
-    userStruckOpts,
-    wordAnnotations,
-    studentHighlights,
-    qIndex,
-    setAnswers,
-    setFlagged,
-    setUserStruckOpts,
-    setWordAnnotations,
-    setStudentHighlights,
-    setQIndex,
-    audioCurrentSecRef,
-    onRestoreAudioSec: handleRestoreAudioSec,
-    showToast,
+    isListeningExam: exam.skill === 'listening',
+    hasAudioSource: exam.skill === 'listening' && Boolean(exam.audioUrl || exam.audioTracks?.length),
+    durationMin: exam.durationMin, mode, timedSegments,
+    onAudioPlayStateChange: handleAudioPlayStateChange,
+    onAudioTimeUpdate: handleAudioTimeUpdate,
+  });
+
+  const {
+    pendingDraft, timerSeedSec, timerResetKey, handleTimerTickSec,
+    handleResumeDraft, handleDiscardDraft, clearDraftOnSubmit, getElapsedExamSec,
+  } = useExamDraft({
+    examId: exam.id, examTitle: exam.title, durationMin: exam.durationMin,
+    safeTotalDurationSec: safeListeningTotalDurationSec,
+    questions: exam.questions, initialMode, mode,
+    answers, flagged, userStruckOpts, wordAnnotations, studentHighlights, qIndex,
+    setAnswers, setFlagged, setUserStruckOpts, setWordAnnotations, setStudentHighlights, setQIndex,
+    audioCurrentSecRef, onRestoreAudioSec: handleRestoreAudioSec,
+    onTimerReset: resetListeningAudioGuard, showToast,
   });
 
   // Sync browser/OS Fullscreen state
@@ -762,13 +757,15 @@ export function ExamStudio({
     };
   }, [hasActiveMockSession, onMockSessionActiveChange]);
 
-  const handleAutoSubmitOnTimeUp = useCallback(() => {
+  const handleAutoSubmitOnTimeUp = useCallback((): boolean => {
+    if (shouldDeferAutoSubmitNow()) return false;
     if (!submittedRef.current) {
       setSubmitConfirmOpen(false);
       setLeaveMockConfirmOpen(false);
       handleSubmitExamRef.current(true);
     }
-  }, []);
+    return true;
+  }, [shouldDeferAutoSubmitNow]);
 
   const handleManualSubmitExam = useCallback(() => {
     if (submittedRef.current) return;
@@ -1046,8 +1043,8 @@ export function ExamStudio({
       playingQuestionNumber,
       onPlayQuestionAudio: handlePlayQuestionAudio,
       onOpenUpgrade: () => setShowUpgradeModal(true),
-      onAudioPlayStateChange: handleAudioPlayStateChange,
-      onAudioTimeUpdate: handleAudioTimeUpdate,
+      onAudioPlayStateChange: handleStudioAudioPlayStateChange,
+      onAudioTimeUpdate: handleStudioAudioTimeUpdate,
       onSelectQuestion: selectQuestionRow,
       onSelectAnswer: handleSelectAnswer,
       onGapDraftChange: handleGapDraftChange,
@@ -1068,8 +1065,8 @@ export function ExamStudio({
       audioSeekRequest,
       playingQuestionNumber,
       handlePlayQuestionAudio,
-      handleAudioPlayStateChange,
-      handleAudioTimeUpdate,
+      handleStudioAudioPlayStateChange,
+      handleStudioAudioTimeUpdate,
       answers,
       mode,
       qIndex,
@@ -1106,14 +1103,7 @@ export function ExamStudio({
       `Đã nạp ${res.added} từ học thuật vào thư mục "${folder?.name || 'Từ điển'}"!`,
       'success'
     );
-  }, [
-    vocabImported,
-    exam.vocabHighlights,
-    exam.track,
-    createFolder,
-    bulkAddWords,
-    showToast,
-  ]);
+  }, [vocabImported, exam.vocabHighlights, exam.track, createFolder, bulkAddWords, showToast]);
 
   const handleStopThinking = useCallback(() => {
     abortTutorTurn();
@@ -1265,6 +1255,9 @@ export function ExamStudio({
         scoreLabel={attemptResult?.summary.scoreLabel}
         timerResetKey={timerResetKey}
         timerSeedSec={timerSeedSec}
+        safeTotalDurationSec={safeListeningTotalDurationSec}
+        waitingForAudioStart={waitingForAudioStart}
+        listeningAudioGuardRef={listeningAudioGuardRef}
         isPaused={isPaused}
         onTogglePause={() => {
           setIsPaused((prev) => {

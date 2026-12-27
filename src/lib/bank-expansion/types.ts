@@ -59,8 +59,45 @@ export interface CompactBankTuple {
   vocab: [string, string, string, string, ExamVocabItem['type']];
 }
 
+export interface Part6PassageBlankSpec {
+  id: string;
+  blankNumber: 1 | 2 | 3 | 4;
+  grammar: GrammarPatternId;
+  prompt: string;
+  opts: [string, string, string, string];
+  ans: 'A' | 'B' | 'C' | 'D';
+  evidenceQuote: string;
+  trap: string;
+  exp: string;
+  hint: string;
+  title: string;
+  formula: string;
+  vocab: [string, string, string, string, ExamVocabItem['type']];
+}
+
+export interface Part6PassageSpec {
+  passageId: string;
+  topic: VocabTopicId;
+  level: AiExamTargetLevel;
+  title: string;
+  subtitle: string;
+  paragraphs: string[];
+  blanks: [
+    Part6PassageBlankSpec,
+    Part6PassageBlankSpec,
+    Part6PassageBlankSpec,
+    Part6PassageBlankSpec,
+  ];
+}
+
 const LETTERS_4: readonly ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
 const LETTERS_PART2: readonly ('A' | 'B' | 'C')[] = ['A', 'B', 'C'];
+const PART6_PASSAGE_ANSWER_PERMUTATIONS: readonly (readonly ('A' | 'B' | 'C' | 'D')[])[] = [
+  ['B', 'D', 'A', 'C'],
+  ['C', 'A', 'D', 'B'],
+  ['A', 'C', 'B', 'D'],
+  ['D', 'B', 'C', 'A'],
+];
 
 export function extractMiniListeningAudioScript(prompt: string): string {
   const quoted = prompt.match(/[""“]([^""”]+)[""”]/);
@@ -77,7 +114,7 @@ function remapOptionLetterRefs(str: string, oldL: string, newL: string): string 
   if (!str || oldL === newL) return str;
   const protectedTokens: string[] = [];
   const protectRe =
-    /\b(?:Wing\s+[A-D]|Zone\s+[A-D]|Site\s+[A-D]|Room\s+\d*[A-D]|Pillar\s+[A-D]|Terminal\s+[A-D]|A\.M\.|P\.M\.|Both\s+A\s+and\s+B|A\s+and\s+B|A\s+or\s+B|B1\+?|C1|Q&A|Q[1-4]|Level\s+3|ERP|LED|HR|IT|CFO|VIP|Wi-Fi)\b/g;
+    /(?<![A-Za-zÀ-ỹ0-9_])(?:A\.M\.|P\.M\.)|\b(?:Wing\s+[A-D]|Zone\s+[A-D]|Site\s+[A-D]|Room\s+\d*[A-D]|Pillar\s+[A-D]|Terminal\s+[A-D]|Both\s+A\s+and\s+B|A\s+and\s+B|A\s+or\s+B|B1\+?|C1|Q&A|Q[1-4]|Level\s+3|ERP|LED|HR|IT|CFO|VIP|Wi-Fi)\b/g;
   let s = str.replace(protectRe, (m) => {
     const idx = protectedTokens.length;
     protectedTokens.push(m);
@@ -88,14 +125,20 @@ function remapOptionLetterRefs(str: string, oldL: string, newL: string): string 
     if (ch === newL) return oldL;
     return ch;
   });
+  // Keep 3-distractor elimination lists (e.g., "Loại B, C, D") sorted alphabetically after swap
+  s = s.replace(/\b(Loại\s+)([A-D]),\s*([A-D]),\s*([A-D])\b/g, (_, prefix: string, a: string, b: string, c: string) => {
+    const sorted = [a, b, c].sort().join(', ');
+    return `${prefix}${sorted}`;
+  });
   s = s.replace(/__PROT_(\d+)__/g, (_, idx: string) => protectedTokens[Number(idx)]);
   return s;
 }
 
 export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQuestion[] {
   let miniListeningCounter = 0;
+  let fourOptCounter = 0;
 
-  return rows.map((r, idx) => {
+  return rows.map((r) => {
     const isPart2MiniListening = r.format === 'mini_listening';
 
     if (isPart2MiniListening) {
@@ -119,6 +162,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
 
       let nextTrap = r.trap;
       let nextExp = r.exp;
+      let nextHint = r.hint;
 
       if (oldIdx !== newIdx) {
         const tmp = threeOpts[oldIdx];
@@ -126,6 +170,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
         threeOpts[newIdx] = tmp;
         nextTrap = remapOptionLetterRefs(nextTrap, effectiveOldLetter, targetAns);
         nextExp = remapOptionLetterRefs(nextExp, effectiveOldLetter, targetAns);
+        nextHint = remapOptionLetterRefs(nextHint, effectiveOldLetter, targetAns);
       }
 
       const audioScript = (r.audioScript ?? extractMiniListeningAudioScript(r.prompt)).trim();
@@ -146,7 +191,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
         correctAnswer: targetAns,
         trapNoteVi: nextTrap,
         explanationVi: nextExp,
-        socraticHintVi: r.hint,
+        socraticHintVi: nextHint,
         theoryTitle: r.title,
         theoryFormula: r.formula,
         vocabItems: [
@@ -163,7 +208,8 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
       };
     }
 
-    const targetAns = LETTERS_4[idx % 4];
+    const targetAns = LETTERS_4[fourOptCounter % 4];
+    fourOptCounter += 1;
     const oldIdx = LETTERS_4.indexOf(r.ans);
     const newIdx = LETTERS_4.indexOf(targetAns);
     const nextOpts: [string, string, string, string] = [
@@ -174,6 +220,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
     ];
     let nextTrap = r.trap;
     let nextExp = r.exp;
+    let nextHint = r.hint;
 
     if (oldIdx !== newIdx) {
       const tmp = nextOpts[oldIdx];
@@ -181,6 +228,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
       nextOpts[newIdx] = tmp;
       nextTrap = remapOptionLetterRefs(nextTrap, r.ans, targetAns);
       nextExp = remapOptionLetterRefs(nextExp, r.ans, targetAns);
+      nextHint = remapOptionLetterRefs(nextHint, r.ans, targetAns);
     }
 
     return {
@@ -200,7 +248,7 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
       correctAnswer: targetAns,
       trapNoteVi: nextTrap,
       explanationVi: nextExp,
-      socraticHintVi: r.hint,
+      socraticHintVi: nextHint,
       theoryTitle: r.title,
       theoryFormula: r.formula,
       vocabItems: [
@@ -216,4 +264,84 @@ export function expandBankTuples(rows: readonly CompactBankTuple[]): TaggedBankQ
       ],
     };
   });
+}
+
+/**
+ * Expands atomic 4-blank Part 6 workplace passages into linked `TaggedBankQuestion` items
+ * sharing `passageId`, `passageTitle`, `passageSubtitle`, and `passageParagraphs`.
+ * Rotates options deterministically across balanced non-sequential passage permutations
+ * (`12 A / 12 B / 12 C / 12 D` across 12 passages) and remaps all option-letter references
+ * inside `trapNoteVi`, `explanationVi`, and `socraticHintVi`.
+ */
+export function expandPart6Passages(
+  passages: readonly Part6PassageSpec[]
+): TaggedBankQuestion[] {
+  const out: TaggedBankQuestion[] = [];
+  for (let pIdx = 0; pIdx < passages.length; pIdx++) {
+    const p = passages[pIdx];
+    const perm =
+      PART6_PASSAGE_ANSWER_PERMUTATIONS[pIdx % PART6_PASSAGE_ANSWER_PERMUTATIONS.length];
+    for (let bIdx = 0; bIdx < p.blanks.length; bIdx++) {
+      const b = p.blanks[bIdx];
+      const targetAns = perm[bIdx % 4];
+      const oldIdx = LETTERS_4.indexOf(b.ans);
+      const newIdx = LETTERS_4.indexOf(targetAns);
+      const nextOpts: [string, string, string, string] = [
+        b.opts[0],
+        b.opts[1],
+        b.opts[2],
+        b.opts[3],
+      ];
+      let nextTrap = b.trap;
+      let nextExp = b.exp;
+      let nextHint = b.hint;
+
+      if (oldIdx !== newIdx) {
+        const tmp = nextOpts[oldIdx];
+        nextOpts[oldIdx] = nextOpts[newIdx];
+        nextOpts[newIdx] = tmp;
+        nextTrap = remapOptionLetterRefs(nextTrap, b.ans, targetAns);
+        nextExp = remapOptionLetterRefs(nextExp, b.ans, targetAns);
+        nextHint = remapOptionLetterRefs(nextHint, b.ans, targetAns);
+      }
+
+      out.push({
+        id: b.id,
+        topic: p.topic,
+        grammar: b.grammar,
+        level: p.level,
+        format: 'part6_cloze',
+        prompt: b.prompt,
+        passageId: p.passageId,
+        passageTitle: p.title,
+        passageSubtitle: p.subtitle,
+        passageParagraphs: p.paragraphs,
+        evidenceQuote: b.evidenceQuote,
+        options: [
+          { id: 'A', label: 'A', text: nextOpts[0] },
+          { id: 'B', label: 'B', text: nextOpts[1] },
+          { id: 'C', label: 'C', text: nextOpts[2] },
+          { id: 'D', label: 'D', text: nextOpts[3] },
+        ],
+        correctAnswer: targetAns,
+        trapNoteVi: nextTrap,
+        explanationVi: nextExp,
+        socraticHintVi: nextHint,
+        theoryTitle: b.title,
+        theoryFormula: b.formula,
+        vocabItems: [
+          {
+            word: b.vocab[0],
+            phonetic: b.vocab[1],
+            meaning: b.vocab[2],
+            example: b.vocab[3],
+            type: b.vocab[4],
+            level: p.level === '450-550' ? 'easy' : p.level === '600-700' ? 'medium' : 'hard',
+            topicTag: p.topic,
+          },
+        ],
+      });
+    }
+  }
+  return out;
 }

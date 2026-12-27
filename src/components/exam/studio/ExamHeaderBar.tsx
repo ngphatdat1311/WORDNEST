@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ExamMode } from '@/types/exam';
-import { ExamCountdownTimer } from './ExamCountdownTimer';
+import { ExamCountdownTimer, type ListeningMockAudioGuardState } from './ExamCountdownTimer';
 
 interface ExamHeaderBarProps {
   badge: string;
@@ -30,13 +30,16 @@ interface ExamHeaderBarProps {
   scoreLabel?: string;
   timerResetKey: number;
   timerSeedSec: number;
+  safeTotalDurationSec?: number;
+  waitingForAudioStart?: boolean;
+  listeningAudioGuardRef?: React.RefObject<ListeningMockAudioGuardState | null>;
   isPaused?: boolean;
   onTogglePause?: () => void;
   expandedWorkspace: boolean;
   isFullscreen: boolean;
   onBack: () => void;
   onSetPaperMode: (next: 'word' | 'pdf') => void;
-  onAutoSubmitOnTimeUp: () => void;
+  onAutoSubmitOnTimeUp: () => boolean | void;
   onTimerTickSec: (sec: number) => void;
   onOpenWarmup: () => void;
   onToggleExpandedWorkspace: () => void;
@@ -56,6 +59,9 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   scoreLabel,
   timerResetKey,
   timerSeedSec,
+  safeTotalDurationSec,
+  waitingForAudioStart = false,
+  listeningAudioGuardRef,
   isPaused = false,
   onTogglePause,
   expandedWorkspace,
@@ -151,8 +157,11 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
           <ExamCountdownTimer
             key={timerResetKey}
             durationSec={timerSeedSec}
+            safeTotalDurationSec={safeTotalDurationSec}
             mode={mode}
             paused={isPaused}
+            waitingForAudioStart={waitingForAudioStart}
+            listeningAudioGuardRef={listeningAudioGuardRef}
             onTogglePause={onTogglePause}
             onTimeUp={onAutoSubmitOnTimeUp}
             onTickSec={onTimerTickSec}
