@@ -16,6 +16,11 @@ import {
 } from '../../../src/lib/shared-auth-core.ts';
 import { computeNextExpirationIsoCore } from '../../../src/lib/shared-payos-core.ts';
 import {
+  getQuotaPeriodKeysCore,
+  MAX_AOEDE_CLAUSES_PER_TURN,
+  resolveEffectivePlanTierCore,
+} from '../../../src/lib/shared-entitlements-core.ts';
+import {
   ensureAiKeysTable,
   ensureCommercialTables,
   ensureSecurityStateTables,
@@ -82,6 +87,110 @@ export function jsonResponse(
       ...extraHeaders,
     },
   });
+}
+
+export function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function htmlResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy':
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+/**
+ * Informational-only PayOS return / cancel landing page (MR-34 / D5 & C3).
+ * Strictly read-only: ZERO DB mutations and ZERO entitlement fulfillment.
+ * NOTE: `workers.dev` PayOS returnUrl/cancelUrl compatibility is UNVERIFIED / NEEDS VALIDATION.
+ */
+export function renderPayosReturnHtmlResponse(
+  mode: 'return' | 'cancel',
+  searchParams: URLSearchParams
+): Response {
+  const sanitizeParam = (name: string): string | null => {
+    const val = searchParams.get(name);
+    if (val === null) return null;
+    const trimmed = val.trim().slice(0, 64);
+    return trimmed ? escapeHtml(trimmed) : null;
+  };
+
+  const orderCode = sanitizeParam('orderCode');
+  const status = sanitizeParam('status');
+  const cancel = sanitizeParam('cancel');
+  const code = sanitizeParam('code');
+
+  const isCancel = mode === 'cancel' || cancel === 'true' || status === 'CANCELLED';
+  const title = isCancel
+    ? 'Đã hủy giao dịch thanh toán — WordNest'
+    : 'Đã quay lại từ cổng thanh toán PayOS — WordNest';
+  const heading = isCancel
+    ? 'Giao dịch thanh toán đã được hủy'
+    : 'Đã ghi nhận quay lại từ PayOS';
+  const badgeText = isCancel ? 'ĐÃ HỦY' : 'CHỜ XÁC NHẬN TỰ ĐỘNG';
+  const badgeColor = isCancel ? '#991b1b' : '#1e40af';
+  const badgeBg = isCancel ? '#fee2e2' : '#dbeafe';
+  const message = isCancel
+    ? 'Bạn đã hủy bước thanh toán trên PayOS. Không có gói học nào bị thay đổi — bạn có thể quay lại ứng dụng WordNest bất cứ lúc nào.'
+    : 'Trang này chỉ hiển thị thông tin tham khảo và không tự động kích hoạt gói học. Vui lòng quay lại ứng dụng WordNest — hệ thống sẽ tự xác nhận giao dịch qua PayOS trong vài giây.';
+
+  const rows: Array<[string, string]> = [];
+  if (orderCode) rows.push(['Mã đơn hàng (orderCode)', orderCode]);
+  if (status) rows.push(['Trạng thái (status)', status]);
+  if (cancel) rows.push(['Cờ hủy (cancel)', cancel]);
+  if (code) rows.push(['Mã phản hồi (code)', code]);
+
+  const detailsHtml =
+    rows.length > 0
+      ? `<dl class="meta">${rows
+          .map(([label, val]) => `<div class="row"><dt>${escapeHtml(label)}</dt><dd>${val}</dd></div>`)
+          .join('')}</dl>`
+      : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #0f172a; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    .card { width: 100%; max-width: 480px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; color: ${badgeColor}; background: ${badgeBg}; margin-bottom: 14px; }
+    h1 { margin: 0 0 12px; font-size: 20px; line-height: 1.35; }
+    p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #334155; }
+    .meta { margin: 0 0 16px; padding: 12px 14px; background: #f1f5f9; border-radius: 10px; font-size: 13px; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+    dt { color: #475569; font-weight: 600; }
+    dd { margin: 0; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    .hint { font-size: 12px; color: #64748b; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">${escapeHtml(badgeText)}</span>
+    <h1>${escapeHtml(heading)}</h1>
+    <p>${escapeHtml(message)}</p>
+    ${detailsHtml}
+    <p class="hint">Bạn có thể đóng tab trình duyệt này và quay lại ứng dụng WordNest.</p>
+  </main>
+</body>
+</html>`;
+
+  return htmlResponse(html, 200);
 }
 
 export function timingSafeEqualStr(a: string, b: string): boolean {
@@ -520,27 +629,11 @@ export async function upsertUserDeviceD1(
 }
 
 export function resolveEffectivePlanTierWorker(user: UserRow, nowMs = Date.now()): PlanTier | 'admin' {
-  if (user.role === 'admin') return 'admin';
-  const raw = normalizePlanTier(user.planTier);
-  if (raw === 'free') return 'free';
-  if (user.planExpiresAt) {
-    const expMs = Date.parse(user.planExpiresAt);
-    if (Number.isFinite(expMs) && expMs < nowMs) {
-      return 'free';
-    }
-  }
-  return raw;
+  return resolveEffectivePlanTierCore(user, nowMs);
 }
 
 export function getWorkerQuotaPeriodKeys(now: Date = new Date()): { dayKey: string; monthKey: string } {
-  const vnTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  const yyyy = vnTime.getUTCFullYear();
-  const mm = String(vnTime.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(vnTime.getUTCDate()).padStart(2, '0');
-  return {
-    dayKey: `${yyyy}-${mm}-${dd}`,
-    monthKey: `${yyyy}-${mm}`,
-  };
+  return getQuotaPeriodKeysCore(now);
 }
 
 export async function consumeQuotaAtomicD1(
@@ -586,6 +679,183 @@ export async function consumeQuotaAtomicD1(
       : Boolean(res.success && usedCount + delta <= maxLimit),
     usedCount,
   };
+}
+
+/**
+ * Checks whether an active deduplicated turn exists below `maxClausesPerTurn` so subsequent
+ * clauses of the user's final allowed Aoede turn are not blocked mid-sentence by precheck.
+ */
+export async function hasActiveTurnDedupD1(
+  db: D1Database,
+  params: {
+    userId: string;
+    periodKey: string;
+    metric: string;
+    turnId: string;
+    maxClausesPerTurn?: number;
+  }
+): Promise<boolean> {
+  const cap = Math.max(1, Math.floor(params.maxClausesPerTurn ?? MAX_AOEDE_CLAUSES_PER_TURN));
+  const row = await db
+    .prepare(
+      `SELECT clause_count FROM quota_turn_dedup
+        WHERE user_id = ? AND period_key = ? AND metric = ? AND turn_id = ?
+        LIMIT 1`
+    )
+    .bind(params.userId, params.periodKey, params.metric, params.turnId)
+    .first<{ clause_count?: number }>();
+  if (!row) return false;
+  return Number(row.clause_count || 0) < cap;
+}
+
+/**
+ * Atomically deduplicates multi-clause Aoede TTS calls sharing the same `turnId` inside ONE
+ * `db.batch()` transaction (R2-CRIT-1 / D4):
+ * - First clause winning the PK insert increments `quota_counters` by +1 (strictly enforcing `maxLimit`).
+ * - Concurrent & subsequent clauses sharing `(userId, periodKey, metric, turnId)` increment only
+ *   `clause_count` up to `maxClausesPerTurn` (8) with ZERO additional `quota_counters` deduction.
+ * - Beyond `maxClausesPerTurn`, falls through to normal `consumeQuotaAtomicD1` so a fixed `turnId`
+ *   cannot be abused for unlimited TTS.
+ */
+export async function consumeQuotaWithTurnDedupD1(
+  db: D1Database,
+  params: {
+    userId: string;
+    periodKey: string;
+    metric: string;
+    turnId: string;
+    maxLimit: number;
+    maxClausesPerTurn?: number;
+  }
+): Promise<{ consumed: boolean; deduplicated: boolean; usedCount: number }> {
+  const maxLimit = Math.max(0, Math.floor(params.maxLimit));
+  const maxClauses = Math.max(1, Math.floor(params.maxClausesPerTurn ?? MAX_AOEDE_CLAUSES_PER_TURN));
+  const now = new Date().toISOString();
+  const reqId = `qreq_${crypto.randomBytes(8).toString('hex')}`;
+
+  const batchResults = await db.batch<{ success?: boolean; meta?: { changes?: number } }>([
+    // 0. Deduplicate against an already-paid turn below the clause cap
+    db
+      .prepare(
+        `UPDATE quota_turn_dedup
+            SET clause_count = clause_count + 1
+          WHERE user_id = ?
+            AND period_key = ?
+            AND metric = ?
+            AND turn_id = ?
+            AND clause_count < ?`
+      )
+      .bind(params.userId, params.periodKey, params.metric, params.turnId, maxClauses),
+    // 1. Claim first-clause ownership ONLY if no row exists yet AND used_count + 1 <= maxLimit
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO quota_turn_dedup
+           (user_id, period_key, metric, turn_id, clause_count, first_req_id, created_at)
+         SELECT ?, ?, ?, ?, 1, ?, ?
+          WHERE COALESCE(
+                  (SELECT used_count FROM quota_counters
+                    WHERE user_id = ? AND period_key = ? AND metric = ?),
+                  0
+                ) + 1 <= ?`
+      )
+      .bind(
+        params.userId,
+        params.periodKey,
+        params.metric,
+        params.turnId,
+        reqId,
+        now,
+        params.userId,
+        params.periodKey,
+        params.metric,
+        maxLimit
+      ),
+    // 2. Ensure quota_counters row exists when THIS reqId claimed ownership
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO quota_counters (user_id, period_key, metric, used_count, updated_at)
+         SELECT ?, ?, ?, 0, ?
+          WHERE EXISTS (
+            SELECT 1 FROM quota_turn_dedup
+             WHERE user_id = ? AND period_key = ? AND metric = ? AND turn_id = ? AND first_req_id = ?
+          )`
+      )
+      .bind(
+        params.userId,
+        params.periodKey,
+        params.metric,
+        now,
+        params.userId,
+        params.periodKey,
+        params.metric,
+        params.turnId,
+        reqId
+      ),
+    // 3. Increment quota_counters by +1 ONLY when THIS reqId claimed ownership
+    db
+      .prepare(
+        `UPDATE quota_counters
+            SET used_count = used_count + 1,
+                updated_at = ?
+          WHERE user_id = ?
+            AND period_key = ?
+            AND metric = ?
+            AND EXISTS (
+              SELECT 1 FROM quota_turn_dedup
+               WHERE user_id = ? AND period_key = ? AND metric = ? AND turn_id = ? AND first_req_id = ?
+            )`
+      )
+      .bind(
+        now,
+        params.userId,
+        params.periodKey,
+        params.metric,
+        params.userId,
+        params.periodKey,
+        params.metric,
+        params.turnId,
+        reqId
+      ),
+  ]);
+
+  const dedupChanges = Number(batchResults[0]?.meta?.changes ?? 0);
+  const claimChanges = Number(batchResults[1]?.meta?.changes ?? 0);
+  const counterChanges = Number(batchResults[3]?.meta?.changes ?? 0);
+
+  const row = await db
+    .prepare('SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?')
+    .bind(params.userId, params.periodKey, params.metric)
+    .first<{ used_count?: number }>();
+  const usedCount = Number(row?.used_count || 0);
+
+  if (dedupChanges === 1) {
+    return { consumed: true, deduplicated: true, usedCount };
+  }
+  if (claimChanges === 1 && counterChanges === 1) {
+    return { consumed: true, deduplicated: false, usedCount };
+  }
+
+  // If the turn already exists at or above `maxClauses`, fall back to charging a fresh turn
+  const existingTurn = await db
+    .prepare(
+      `SELECT clause_count FROM quota_turn_dedup
+        WHERE user_id = ? AND period_key = ? AND metric = ? AND turn_id = ?
+        LIMIT 1`
+    )
+    .bind(params.userId, params.periodKey, params.metric, params.turnId)
+    .first<{ clause_count?: number }>();
+  if (existingTurn && Number(existingTurn.clause_count || 0) >= maxClauses) {
+    const extra = await consumeQuotaAtomicD1(db, {
+      userId: params.userId,
+      periodKey: params.periodKey,
+      metric: params.metric,
+      delta: 1,
+      maxLimit,
+    });
+    return { consumed: extra.consumed, deduplicated: false, usedCount: extra.usedCount };
+  }
+
+  return { consumed: false, deduplicated: false, usedCount };
 }
 
 // ═══ ROW MAPPERS & SECRET ENCRYPTION HELPERS ═══
@@ -810,7 +1080,30 @@ export async function getEnabledAiKeysPool(env: Env): Promise<AiKeyRow[]> {
   return keys;
 }
 
-export function summarizeProgressPayload(raw: unknown): {
+export class ProgressPayloadError extends Error {
+  readonly code: 'INVALID_PAYLOAD' | 'PAYLOAD_TOO_LARGE';
+  readonly status: 400 | 413;
+  readonly payloadBytes?: number;
+  readonly maxBytes?: number;
+
+  constructor(
+    code: 'INVALID_PAYLOAD' | 'PAYLOAD_TOO_LARGE',
+    message: string,
+    details?: { payloadBytes?: number; maxBytes?: number }
+  ) {
+    super(message);
+    this.name = 'ProgressPayloadError';
+    this.code = code;
+    this.status = code === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
+    this.payloadBytes = details?.payloadBytes;
+    this.maxBytes = details?.maxBytes;
+  }
+}
+
+export function summarizeProgressPayload(
+  raw: unknown,
+  maxBytes: number = MAX_PROGRESS_BYTES
+): {
   payloadJson: string;
   wordsCount: number;
   examsCount: number;
@@ -819,13 +1112,21 @@ export function summarizeProgressPayload(raw: unknown): {
   payloadBytes: number;
 } {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Dữ liệu tiến độ học không hợp lệ (phải là JSON object).');
+    throw new ProgressPayloadError(
+      'INVALID_PAYLOAD',
+      'Dữ liệu tiến độ học không hợp lệ (phải là JSON object).'
+    );
   }
   const obj = raw as Record<string, unknown>;
   const payloadJson = JSON.stringify(obj);
   const payloadBytes = Buffer.byteLength(payloadJson, 'utf8');
-  if (payloadBytes > MAX_PROGRESS_BYTES) {
-    throw new Error('Dữ liệu tiến độ vượt quá giới hạn 5MB.');
+  if (payloadBytes > maxBytes) {
+    const limitKb = Math.round(maxBytes / 1024);
+    throw new ProgressPayloadError(
+      'PAYLOAD_TOO_LARGE',
+      `Dữ liệu tiến độ vượt quá giới hạn ${limitKb}KB.`,
+      { payloadBytes, maxBytes }
+    );
   }
   const wordsCount = Array.isArray(obj.words) ? obj.words.length : 0;
   const examsCount = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;

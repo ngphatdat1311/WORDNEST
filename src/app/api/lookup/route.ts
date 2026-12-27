@@ -311,6 +311,7 @@ Return STRICT JSON only (no markdown):
           model,
           apiKey: currentKey.apiKey,
           bearerToken: currentKey.cloudBearerToken,
+          quotaScope: 'util',
           signal: AbortSignal.timeout(3500),
           body: {
             systemInstruction: { parts: [{ text: systemText }] },

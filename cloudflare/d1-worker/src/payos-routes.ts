@@ -117,17 +117,34 @@ export function getWorkerPayosConfig(env: Env): WorkerPayosConfig | null {
   return { clientId, apiKey, checksumKey };
 }
 
-function getSafeAppOrigin(env: Env): string {
-  const raw = String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '');
-  if (raw) {
+/**
+ * Derives clean Worker return/cancel origin for PayOS v2 payment links (MR-34 / D5 & C3).
+ * Priority: dedicated `env.PAYOS_RETURN_BASE_URL` (when valid http/https URL),
+ * otherwise `new URL(request.url).origin`.
+ * Strictly does NOT reuse `APP_ORIGIN` as the Worker return origin.
+ *
+ * NOTE: `workers.dev` PayOS returnUrl/cancelUrl compatibility is currently
+ * UNVERIFIED / NEEDS VALIDATION against live PayOS checkout.
+ */
+export function resolvePayosReturnOrigin(request: Request, env: Env): string {
+  const dedicated = String(env.PAYOS_RETURN_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (dedicated) {
     try {
-      const parsed = new URL(raw);
+      const parsed = new URL(dedicated);
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
         return parsed.origin;
       }
     } catch {
-      // Fallback below
+      // Fall through to request origin
     }
+  }
+  try {
+    const reqUrl = new URL(request.url);
+    if (reqUrl.protocol === 'https:' || reqUrl.protocol === 'http:') {
+      return reqUrl.origin;
+    }
+  } catch {
+    // Defensive fallback
   }
   return 'https://wordnest.vn';
 }
@@ -402,6 +419,26 @@ function isOrderCodeUniqueError(err: unknown): boolean {
   return /UNIQUE constraint failed/i.test(msg) && /order_code/i.test(msg);
 }
 
+function isPendingUserCouponUniqueError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    /UNIQUE constraint failed/i.test(msg) &&
+    /orders\.user_id/i.test(msg) &&
+    /orders\.coupon_code/i.test(msg)
+  );
+}
+
+export class PendingCouponOrderConflictError extends Error {
+  readonly code = 'COUPON_ORDER_PENDING' as const;
+  readonly couponCode: string;
+
+  constructor(couponCode: string) {
+    super(`Bạn đang có một đơn hàng chờ thanh toán với mã ưu đãi "${couponCode}".`);
+    this.name = 'PendingCouponOrderConflictError';
+    this.couponCode = couponCode;
+  }
+}
+
 export async function insertPendingOrderWriteAheadD1(
   db: D1Database,
   params: {
@@ -472,6 +509,9 @@ export async function insertPendingOrderWriteAheadD1(
       };
     } catch (err) {
       lastErr = err;
+      if (params.couponCode && isPendingUserCouponUniqueError(err)) {
+        throw new PendingCouponOrderConflictError(params.couponCode);
+      }
       if (isOrderCodeUniqueError(err) && attempt < PAYOS_ORDER_CODE_MAX_RETRIES - 1) {
         continue;
       }
@@ -497,6 +537,7 @@ export interface FulfillOrderAtomicResult {
     | 'insufficient_amount'
     | 'user_not_found'
     | 'coupon_exhausted'
+    | 'coupon_already_redeemed'
     | 'subscription_constraint'
     | 'atomic_rollback'
     | 'partial_batch_mismatch';
@@ -607,10 +648,12 @@ export async function fulfillPaidOrderAtomicD1(
 
   const statements: D1PreparedStatement[] = [];
   let couponIdx = -1;
+  let redemptionIdx = -1;
 
   // 1. `orders`: transition `pending -> paid` atomically (ZERO reliance on SQLite `changes()`).
   // When `requireCouponAvailable` is true (e.g. `coupon_100`), `EXISTS` verifies an active,
-  // unexpired coupon with remaining quota inside the SAME serialized D1 batch transaction.
+  // unexpired coupon with remaining quota AND no prior redemption by this user inside the SAME
+  // serialized D1 batch transaction (MR-22 / MR-23).
   const orderIdx = statements.length;
   statements.push(
     db
@@ -626,12 +669,18 @@ export async function fulfillPaidOrderAtomicD1(
             AND (? = 1 OR final_amount_vnd <= ?)
             AND (
               ? = 0
-              OR EXISTS (
-                SELECT 1 FROM coupons
-                 WHERE code = ?
-                   AND active = 1
-                   AND used_count < max_uses
-                   AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+              OR (
+                EXISTS (
+                  SELECT 1 FROM coupons
+                   WHERE code = ?
+                     AND active = 1
+                     AND used_count < max_uses
+                     AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                )
+                AND NOT EXISTS (
+                  SELECT 1 FROM coupon_redemptions
+                   WHERE code = ? AND user_id = ?
+                )
               )
             )`
       )
@@ -645,7 +694,9 @@ export async function fulfillPaidOrderAtomicD1(
         amountBound,
         requireCouponAvailable ? 1 : 0,
         existing.coupon_code || '',
-        nowIso
+        nowIso,
+        existing.coupon_code || '',
+        existing.user_id
       )
   );
 
@@ -694,10 +745,12 @@ export async function fulfillPaidOrderAtomicD1(
       .bind(safePlanTier, expiresAt, safePlanTier, nowIso, existing.user_id, subId, existing.id)
   );
 
-  // 4. `coupons`: increment `used_count` ONLY if THIS exact batch inserted `subId` for `existing.id`.
-  // Guarantees a duplicate call on an already-paid order NEVER burns a coupon use, and because
-  // D1 executes `batch()` as a single serialized transaction, when `requireCouponAvailable` passed
-  // step 1's `EXISTS`, step 4 is guaranteed to increment cleanly without `used_count > max_uses`.
+  // 4a. `coupons`: increment `used_count` ONLY if THIS exact batch inserted `subId` for `existing.id`
+  // AND this user has not already redeemed `coupon_code` in `coupon_redemptions`.
+  // 4b. `coupon_redemptions`: record per-user redemption atomically inside the SAME `db.batch()`.
+  // For `requireCouponAvailable` (e.g. `coupon_100`), plain `INSERT` enforces `PRIMARY KEY (code, user_id)`
+  // rollback on conflict; for real-money PayOS orders (`requireCouponAvailable = false`), `INSERT OR IGNORE`
+  // records the redemption without ever blocking fulfillment of already-paid funds.
   if (hasCoupon && existing.coupon_code) {
     couponIdx = statements.length;
     statements.push(
@@ -709,16 +762,32 @@ export async function fulfillPaidOrderAtomicD1(
               AND active = 1
               AND used_count < max_uses
               AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
-              AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
+              AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)
+              AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
         )
-        .bind(existing.coupon_code, nowIso, subId, existing.id)
+        .bind(existing.coupon_code, nowIso, subId, existing.id, existing.coupon_code, existing.user_id)
+    );
+
+    redemptionIdx = statements.length;
+    const insertRedemptionSql = requireCouponAvailable
+      ? `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+         SELECT ?, ?, ?, ?
+          WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
+      : `INSERT OR IGNORE INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+         SELECT ?, ?, ?, ?
+          WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`;
+    statements.push(
+      db
+        .prepare(insertRedemptionSql)
+        .bind(existing.coupon_code, existing.user_id, existing.id, nowIso, subId, existing.id)
     );
   }
 
-  // ATOMIC ROLLBACK INVARIANT GUARD (Rev 3.0):
-  // If THIS batch transitioned `orders.status` to `paid` (`paid_at = nowIso`), then BOTH:
+  // ATOMIC ROLLBACK INVARIANT GUARD (Rev 3.1):
+  // If THIS batch transitioned `orders.status` to `paid` (`paid_at = nowIso`), then:
   //   1. THIS batch's subscription (`id = subId, source_order_id = existing.id`) MUST exist, AND
-  //   2. `users` row MUST be updated to the exact new tier/expiry/timestamp.
+  //   2. `users` row MUST be updated to the exact new tier/expiry/timestamp, AND
+  //   3. When `requireCouponAvailable` is true, `coupon_redemptions` row MUST exist for this order.
   // Otherwise force a `CHECK` constraint violation on `orders.status` so SQLite/D1 rolls back
   // the ENTIRE batch atomically (even if `PRAGMA foreign_keys` were disabled or an orphan
   // subscription row conflicted on `source_order_id`).
@@ -738,6 +807,13 @@ export async function fulfillPaidOrderAtomicD1(
                       AND plan_expires_at = ?
                       AND updated_at = ?
                  )
+                 OR (
+                   ? = 1
+                   AND NOT EXISTS (
+                     SELECT 1 FROM coupon_redemptions
+                      WHERE code = ? AND user_id = ? AND order_id = ?
+                   )
+                 )
                )
               THEN '__ABORT_PARTIAL_FULFILLMENT__'
               ELSE status
@@ -752,6 +828,10 @@ export async function fulfillPaidOrderAtomicD1(
         safePlanTier,
         expiresAt,
         nowIso,
+        requireCouponAvailable ? 1 : 0,
+        existing.coupon_code || '',
+        existing.user_id,
+        existing.id,
         existing.id
       )
   );
@@ -770,7 +850,30 @@ export async function fulfillPaidOrderAtomicD1(
       return { ok: true, alreadyPaid: true, order: freshOrder };
     }
 
+    if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
+      return {
+        ok: false,
+        reason: 'coupon_already_redeemed',
+        order: freshOrder || existing,
+        error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code || ''}" trước đó rồi.`,
+      };
+    }
+
     if (requireCouponAvailable && /CHECK constraint failed/i.test(msg)) {
+      const redeemedRow = existing.coupon_code
+        ? await db
+            .prepare('SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1')
+            .bind(existing.coupon_code, existing.user_id)
+            .first()
+        : null;
+      if (redeemedRow) {
+        return {
+          ok: false,
+          reason: 'coupon_already_redeemed',
+          order: freshOrder || existing,
+          error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code || ''}" trước đó rồi.`,
+        };
+      }
       const couponNow = existing.coupon_code
         ? await db.prepare('SELECT * FROM coupons WHERE code = ?').bind(existing.coupon_code).first()
         : null;
@@ -821,11 +924,13 @@ export async function fulfillPaidOrderAtomicD1(
     };
   }
 
-  // EXPLICIT `meta.changes` VERIFICATION (Rev 3.0 — never rely solely on absence of SQL exception!)
+  // EXPLICIT `meta.changes` VERIFICATION (Rev 3.1 — never rely solely on absence of SQL exception!)
   const orderChanges = Number(batchResults[orderIdx]?.meta?.changes ?? 0);
   const subChanges = Number(batchResults[subIdx]?.meta?.changes ?? 0);
   const userChanges = Number(batchResults[userIdx]?.meta?.changes ?? 0);
   const couponChanges = couponIdx >= 0 ? Number(batchResults[couponIdx]?.meta?.changes ?? 0) : null;
+  const redemptionChanges =
+    redemptionIdx >= 0 ? Number(batchResults[redemptionIdx]?.meta?.changes ?? 0) : null;
 
   const updatedOrder = (await db
     .prepare('SELECT * FROM orders WHERE order_code = ?')
@@ -838,6 +943,18 @@ export async function fulfillPaidOrderAtomicD1(
     }
     if (updatedOrder?.status === 'pending') {
       if (requireCouponAvailable && existing.coupon_code) {
+        const redeemedRow = await db
+          .prepare('SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1')
+          .bind(existing.coupon_code, existing.user_id)
+          .first();
+        if (redeemedRow) {
+          return {
+            ok: false,
+            reason: 'coupon_already_redeemed',
+            order: updatedOrder,
+            error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code}" trước đó rồi.`,
+          };
+        }
         const couponNow = await db
           .prepare('SELECT * FROM coupons WHERE code = ?')
           .bind(existing.coupon_code)
@@ -875,7 +992,7 @@ export async function fulfillPaidOrderAtomicD1(
     orderChanges !== 1 ||
     subChanges !== 1 ||
     userChanges !== 1 ||
-    (requireCouponAvailable && couponChanges !== 1)
+    (requireCouponAvailable && (couponChanges !== 1 || redemptionChanges !== 1))
   ) {
     return {
       ok: false,
@@ -1026,18 +1143,74 @@ export async function handlePublicBillingCheckout(
     return jsonResponse({ ok: false, error: calc.error }, 400);
   }
 
+  // MR-22 & R2-MED-1: Early per-user coupon redemption & active-pending check BEFORE creating PayOS link or 0đ order
+  const buildPendingCouponConflictResponse = async (code: string): Promise<Response> => {
+    const activePending = await env.DB.prepare(
+      `SELECT order_code FROM orders WHERE user_id = ? AND coupon_code = ? AND status = 'pending' LIMIT 1`
+    )
+      .bind(auth.user.id, code)
+      .first<{ order_code?: string }>();
+    const pendingOrderCode = activePending?.order_code ? String(activePending.order_code) : null;
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'COUPON_ORDER_PENDING',
+        pendingOrderCode,
+        error: pendingOrderCode
+          ? `Bạn đang có đơn hàng #${pendingOrderCode} chờ thanh toán với mã ưu đãi "${code}". Vui lòng hoàn tất hoặc hủy đơn hiện tại trước khi tạo đơn mới.`
+          : `Bạn đang có một đơn hàng chờ thanh toán với mã ưu đãi "${code}". Vui lòng hoàn tất hoặc hủy đơn hiện tại trước khi tạo đơn mới.`,
+      },
+      409
+    );
+  };
+
+  if (coupon) {
+    const priorRedemption = await env.DB.prepare(
+      'SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1'
+    )
+      .bind(coupon.code, auth.user.id)
+      .first<{ code?: string }>();
+    if (priorRedemption) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'COUPON_ALREADY_REDEEMED',
+          error: `Bạn đã sử dụng mã ưu đãi "${coupon.code}" trước đó rồi.`,
+        },
+        409
+      );
+    }
+
+    const pendingWithCoupon = await env.DB.prepare(
+      `SELECT order_code FROM orders WHERE user_id = ? AND coupon_code = ? AND status = 'pending' LIMIT 1`
+    )
+      .bind(auth.user.id, coupon.code)
+      .first<{ order_code?: string }>();
+    if (pendingWithCoupon) {
+      return buildPendingCouponConflictResponse(coupon.code);
+    }
+  }
+
   // Case 1: 100% discount coupon (0 VND) -> atomic fulfillment without calling PayOS
   if (calc.finalAmountVnd === 0) {
-    const pendingOrder = await insertPendingOrderWriteAheadD1(env.DB, {
-      userId: auth.user.id,
-      planTier: sku.planTier,
-      durationDays: sku.durationDays,
-      amountVnd: sku.amountVnd,
-      discountVnd: calc.discountVnd,
-      finalAmountVnd: 0,
-      couponCode: coupon?.code ?? null,
-      paymentProvider: 'coupon_100',
-    });
+    let pendingOrder: D1OrderRow;
+    try {
+      pendingOrder = await insertPendingOrderWriteAheadD1(env.DB, {
+        userId: auth.user.id,
+        planTier: sku.planTier,
+        durationDays: sku.durationDays,
+        amountVnd: sku.amountVnd,
+        discountVnd: calc.discountVnd,
+        finalAmountVnd: 0,
+        couponCode: coupon?.code ?? null,
+        paymentProvider: 'coupon_100',
+      });
+    } catch (err) {
+      if (err instanceof PendingCouponOrderConflictError) {
+        return buildPendingCouponConflictResponse(err.couponCode);
+      }
+      throw err;
+    }
 
     const fulfilled = await fulfillPaidOrderAtomicD1(env.DB, {
       orderCode: pendingOrder.order_code,
@@ -1057,13 +1230,23 @@ export async function handlePublicBillingCheckout(
         .bind(new Date().toISOString(), pendingOrder.id)
         .run()
         .catch(() => {});
+      const errorCode =
+        fulfilled.reason === 'coupon_already_redeemed'
+          ? 'COUPON_ALREADY_REDEEMED'
+          : fulfilled.reason === 'coupon_exhausted'
+            ? 'COUPON_EXHAUSTED'
+            : 'FULFILL_FAILED';
+      const status =
+        fulfilled.reason === 'coupon_already_redeemed' || fulfilled.reason === 'coupon_exhausted'
+          ? 409
+          : 400;
       return jsonResponse(
         {
           ok: false,
-          code: fulfilled.reason === 'coupon_exhausted' ? 'COUPON_EXHAUSTED' : 'FULFILL_FAILED',
+          code: errorCode,
           error: fulfilled.error || 'Không thể kích hoạt gói ưu đãi lúc này.',
         },
-        fulfilled.reason === 'coupon_exhausted' ? 409 : 400
+        status
       );
     }
 
@@ -1093,20 +1276,30 @@ export async function handlePublicBillingCheckout(
     );
   }
 
-  const pendingOrder = await insertPendingOrderWriteAheadD1(env.DB, {
-    userId: auth.user.id,
-    planTier: sku.planTier,
-    durationDays: sku.durationDays,
-    amountVnd: sku.amountVnd,
-    discountVnd: calc.discountVnd,
-    finalAmountVnd: calc.finalAmountVnd,
-    couponCode: coupon?.code ?? null,
-    paymentProvider: 'payos',
-  });
+  let pendingOrder: D1OrderRow;
+  try {
+    pendingOrder = await insertPendingOrderWriteAheadD1(env.DB, {
+      userId: auth.user.id,
+      planTier: sku.planTier,
+      durationDays: sku.durationDays,
+      amountVnd: sku.amountVnd,
+      discountVnd: calc.discountVnd,
+      finalAmountVnd: calc.finalAmountVnd,
+      couponCode: coupon?.code ?? null,
+      paymentProvider: 'payos',
+    });
+  } catch (err) {
+    if (err instanceof PendingCouponOrderConflictError) {
+      return buildPendingCouponConflictResponse(err.couponCode);
+    }
+    throw err;
+  }
 
-  const appOrigin = getSafeAppOrigin(env);
-  const returnUrl = `${appOrigin}/bang-gia?paid=${pendingOrder.order_code}`;
-  const cancelUrl = `${appOrigin}/bang-gia?cancelled=${pendingOrder.order_code}`;
+  // MR-34 (D5 & C3): Derive clean Worker return/cancel URLs with ZERO pre-existing `?` query strings.
+  // NOTE: `workers.dev` PayOS compatibility is UNVERIFIED / NEEDS VALIDATION.
+  const returnOrigin = resolvePayosReturnOrigin(request, env);
+  const returnUrl = `${returnOrigin}/public/billing/return`;
+  const cancelUrl = `${returnOrigin}/public/billing/return/cancel`;
   const description = buildPayosTransferContent(pendingOrder.order_code);
 
   const linkRes = await createPayosPaymentLinkWorker(payosCfg, {

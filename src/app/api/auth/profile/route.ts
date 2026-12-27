@@ -5,7 +5,6 @@ import {
   dbSelfUpdateAccount,
   DEVICE_COOKIE_NAME,
   getStorageMode,
-  MAX_ACTIVE_DEVICES_PER_USER,
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
 } from '@/lib/auth-db.server';
@@ -15,6 +14,7 @@ import {
   requireAuthenticatedUser,
   shouldUseSecureCookie,
 } from '@/lib/auth-session.server';
+import { getMaxActiveDevicesForTier, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -36,6 +36,7 @@ export async function GET(req: NextRequest) {
       ...d,
       isCurrent: Boolean(currentDeviceId && d.id === currentDeviceId),
     }));
+    const maxDevices = getMaxActiveDevicesForTier(resolveEffectivePlanTier(auth.user));
 
     return NextResponse.json(
       {
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
         },
         devices,
         currentDeviceId,
-        maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+        maxDevices,
         storageMode: getStorageMode(),
       },
       { headers: PRIVATE_NO_STORE_HEADERS }

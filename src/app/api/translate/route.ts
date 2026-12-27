@@ -234,6 +234,7 @@ Rules:
       const res = await fetchGeminiApi({
         model,
         apiKey,
+        quotaScope: 'util',
         body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],

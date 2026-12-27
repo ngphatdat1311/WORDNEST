@@ -86,10 +86,12 @@ const worker = {
 
       return jsonResponse({ error: 'Not Found' }, 404);
     } catch (err) {
-      return jsonResponse(
-        { error: err instanceof Error ? err.message : 'Internal D1 Worker error' },
-        500
+      // Log only safe diagnostic metadata (route path + error class name); NEVER return raw err.message or secrets (MR-06)
+      console.error(
+        `[Worker ${request.method} ${url.pathname}] Unexpected error:`,
+        err instanceof Error ? err.name : 'UnknownError'
       );
+      return jsonResponse({ error: 'Internal D1 Worker error' }, 500);
     }
   },
 

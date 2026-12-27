@@ -192,6 +192,7 @@ Return STRICT JSON with keys:
           model,
           apiKey: currentKey.apiKey,
           bearerToken: currentKey.cloudBearerToken,
+          quotaScope: 'util',
           body: {
             systemInstruction: { parts: [{ text: systemText }] },
             contents: [{ role: 'user', parts: [{ text: userPayload }] }],

@@ -15,7 +15,11 @@ import {
   ensureCommercialTables,
   ensureUsers2faColumns,
 } from './schema.ts';
-import type { AdminAuthResult, Env } from './types.ts';
+import {
+  resolveMaxProgressBytes,
+  type AdminAuthResult,
+  type Env,
+} from './types.ts';
 
 function projectUserForCaller(
   row: Record<string, unknown> | null,
@@ -296,6 +300,8 @@ export async function handleAdminRoutes(
       env.DB.prepare('DELETE FROM user_devices WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM subscriptions WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM quota_counters WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM quota_turn_dedup WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM coupon_redemptions WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
     ]);
     const userDeleteRes = results[results.length - 1];
@@ -315,6 +321,20 @@ export async function handleAdminRoutes(
     }
     if (request.method === 'PUT') {
       const p = (await request.json()) as Record<string, unknown>;
+      const maxProgressBytes = resolveMaxProgressBytes(env);
+      const rawPayloadJson = typeof p.payloadJson === 'string' ? p.payloadJson : '';
+      const computedBytes = Buffer.byteLength(rawPayloadJson, 'utf8');
+      if (computedBytes > maxProgressBytes) {
+        return jsonResponse(
+          {
+            error: `Dữ liệu tiến độ vượt quá giới hạn ${Math.round(maxProgressBytes / 1024)}KB.`,
+            code: 'PAYLOAD_TOO_LARGE',
+            payloadBytes: computedBytes,
+            maxBytes: maxProgressBytes,
+          },
+          413
+        );
+      }
       const hasExpected =
         Object.prototype.hasOwnProperty.call(p, 'expectedUpdatedAt') &&
         p.expectedUpdatedAt !== undefined;

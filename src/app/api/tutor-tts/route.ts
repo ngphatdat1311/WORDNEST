@@ -79,6 +79,7 @@ async function synthesizeGeminiHumanVoice(params: {
   headers: Headers;
   userId: string;
   username: string;
+  turnId?: string;
   signal: AbortSignal;
 }): Promise<{ bytes: Uint8Array; contentType: string; usedClientByok: boolean } | null> {
   const plainText = params.text
@@ -120,6 +121,8 @@ async function synthesizeGeminiHumanVoice(params: {
         model: GEMINI_TTS_MODEL,
         apiKey: keyRes.apiKey,
         bearerToken: keyRes.cloudBearerToken,
+        quotaScope: 'aoede_turns',
+        turnId: params.turnId,
         signal: combinedSignal,
         body: {
           contents: [{ parts: [{ text: plainText }] }],
@@ -391,6 +394,7 @@ export async function POST(request: NextRequest) {
           headers: byok.effectiveHeaders,
           userId: auth.user.id,
           username: auth.user.username,
+          turnId,
           signal: request.signal,
         });
         if (geminiAudio) {

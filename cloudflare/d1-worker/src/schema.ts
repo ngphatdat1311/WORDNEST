@@ -165,6 +165,9 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
       db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_paid_at ON orders(status, paid_at)'),
       db.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_pending_user_coupon ON orders(user_id, coupon_code) WHERE status = 'pending' AND coupon_code IS NOT NULL"
+      ),
+      db.prepare(
         `CREATE TABLE IF NOT EXISTS coupons (
            code TEXT PRIMARY KEY,
            kind TEXT NOT NULL CHECK (kind IN ('percent', 'fixed_vnd', 'club_activation')),
@@ -181,6 +184,18 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare(
+        `CREATE TABLE IF NOT EXISTS coupon_redemptions (
+           code TEXT NOT NULL,
+           user_id TEXT NOT NULL,
+           order_id TEXT,
+           redeemed_at TEXT NOT NULL,
+           PRIMARY KEY (code, user_id)
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user_id ON coupon_redemptions(user_id)'
+      ),
+      db.prepare(
         `CREATE TABLE IF NOT EXISTS quota_counters (
            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
            period_key TEXT NOT NULL,
@@ -191,6 +206,19 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_quota_counters_period ON quota_counters(period_key, metric)'),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS quota_turn_dedup (
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           period_key TEXT NOT NULL,
+           metric TEXT NOT NULL CHECK (metric IN ('tutor_turns', 'aoede_turns', 'sw_grades')),
+           turn_id TEXT NOT NULL,
+           clause_count INTEGER NOT NULL DEFAULT 1,
+           first_req_id TEXT NOT NULL,
+           created_at TEXT NOT NULL,
+           PRIMARY KEY (user_id, period_key, metric, turn_id)
+         )`
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_quota_turn_dedup_created ON quota_turn_dedup(created_at)'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS question_feedback (
            id TEXT PRIMARY KEY,

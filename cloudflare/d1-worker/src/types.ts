@@ -3,6 +3,12 @@ import type {
   SharedSessionPayload,
   SharedTwoFactorChallengePayload,
 } from '../../../src/lib/shared-auth-core.ts';
+import {
+  GEMINI_PROXY_MAX_PER_MIN_ADMIN,
+  GEMINI_PROXY_MAX_PER_MIN_LEARNER,
+  GEMINI_PROXY_RATE_WINDOW_MS,
+  SHARED_TIER_LIMITS,
+} from '../../../src/lib/shared-entitlements-core.ts';
 
 export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -27,12 +33,18 @@ export interface Env {
   SECRETS_ENC_KEY?: string;
   GEMINI_API_KEY?: string;
   APP_ORIGIN?: string;
+  /** Dedicated PayOS return/cancel base URL (MR-34). Never falls back to APP_ORIGIN. */
+  PAYOS_RETURN_BASE_URL?: string;
   APP_RECONCILE_URL?: string;
   CRON_SECRET?: string;
   PAYOS_CLIENT_ID?: string;
   PAYOS_API_KEY?: string;
   PAYOS_CHECKSUM_KEY?: string;
   WORDNEST_ENABLE_2K_TEST_SKU?: string;
+  /** When '1' or 'true', PUT /public/progress rejects omitted expectedUpdatedAt with HTTP 400 (MR-07 / D6). */
+  STRICT_PROGRESS_CAS?: string;
+  /** Optional runtime override for provisional progress payload byte cap (MR-15 / D9). */
+  MAX_PROGRESS_BYTES?: string;
 }
 
 export type PlanTier = SharedPlanTier;
@@ -95,7 +107,18 @@ export type AdminAuthResult =
   | { ok: true; mode: 'admin_bearer'; user: UserRow; payload: SessionPayload }
   | { ok: false; status: number; error: string };
 
-export const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5 MB
+// Provisional progress payload byte cap pending D9 live D1 row/export measurement (MR-15).
+export const PROVISIONAL_MAX_PROGRESS_BYTES = 900 * 1024; // 900 KB
+export const MAX_PROGRESS_BYTES = PROVISIONAL_MAX_PROGRESS_BYTES;
+
+export function resolveMaxProgressBytes(env?: Pick<Env, 'MAX_PROGRESS_BYTES'>): number {
+  const parsed = Number(env?.MAX_PROGRESS_BYTES);
+  if (Number.isFinite(parsed) && parsed >= 1024) {
+    return Math.floor(parsed);
+  }
+  return PROVISIONAL_MAX_PROGRESS_BYTES;
+}
+
 export const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 export const ORDER_POLL_WINDOW_MS = 60 * 1000;
 export const MAX_LOGIN_FAILURES = 12;
@@ -121,9 +144,11 @@ export const ALLOWED_FEEDBACK_REASONS = new Set([
   'other',
 ]);
 export const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB
-export const GEMINI_PROXY_RATE_WINDOW_MS = 60_000;
-export const GEMINI_PROXY_MAX_PER_MIN_LEARNER = 30;
-export const GEMINI_PROXY_MAX_PER_MIN_ADMIN = 120;
+export {
+  GEMINI_PROXY_RATE_WINDOW_MS,
+  GEMINI_PROXY_MAX_PER_MIN_LEARNER,
+  GEMINI_PROXY_MAX_PER_MIN_ADMIN,
+};
 export const GEMINI_TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
 export const ALLOWED_GEMINI_MODELS = new Set<string>([
   'gemini-3.5-flash-lite',
@@ -134,12 +159,29 @@ export const ALLOWED_GEMINI_MODELS = new Set<string>([
   'gemini-flash-latest',
   GEMINI_TTS_MODEL_NAME,
 ]);
+// Derived directly from `src/lib/shared-entitlements-core.ts` (SSOT — MR-25 / D4).
 export const WORKER_GEMINI_PROXY_LIMITS: Record<
   PlanTier,
   { textLimit: number; ttsLimit: number; period: 'day' | 'month' }
 > = {
-  free: { textLimit: 15, ttsLimit: 3, period: 'day' },
-  self_study: { textLimit: 80, ttsLimit: 3, period: 'day' },
-  pro: { textLimit: 1000, ttsLimit: 200, period: 'month' },
-  club: { textLimit: 1000, ttsLimit: 200, period: 'month' },
+  free: {
+    textLimit: SHARED_TIER_LIMITS.free.textLimit,
+    ttsLimit: SHARED_TIER_LIMITS.free.ttsLimit,
+    period: SHARED_TIER_LIMITS.free.period,
+  },
+  self_study: {
+    textLimit: SHARED_TIER_LIMITS.self_study.textLimit,
+    ttsLimit: SHARED_TIER_LIMITS.self_study.ttsLimit,
+    period: SHARED_TIER_LIMITS.self_study.period,
+  },
+  pro: {
+    textLimit: SHARED_TIER_LIMITS.pro.textLimit,
+    ttsLimit: SHARED_TIER_LIMITS.pro.ttsLimit,
+    period: SHARED_TIER_LIMITS.pro.period,
+  },
+  club: {
+    textLimit: SHARED_TIER_LIMITS.club.textLimit,
+    ttsLimit: SHARED_TIER_LIMITS.club.ttsLimit,
+    period: SHARED_TIER_LIMITS.club.period,
+  },
 };

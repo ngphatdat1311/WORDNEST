@@ -162,6 +162,7 @@ Rules:
           model,
           apiKey: currentKey.apiKey,
           bearerToken: currentKey.cloudBearerToken,
+          quotaScope: 'util',
           body: {
             contents: [
               {

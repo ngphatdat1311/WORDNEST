@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import {
-  MAX_ACTIVE_DEVICES_PER_USER,
   normalizePlanTier,
   parseUserAgentDeviceInfo,
 } from '../../../src/lib/shared-auth-core.ts';
+import { getMaxActiveDevicesForTier } from '../../../src/lib/shared-entitlements-core.ts';
 import { handlePublicAiRoutes } from './ai-routes.ts';
 import { handlePublicAuthRoutes } from './auth-routes.ts';
 import {
@@ -17,7 +17,10 @@ import {
   mapDeviceRow,
   mapProgressRow,
   mapUserRow,
+  ProgressPayloadError,
   recordRateFailurePersistent,
+  renderPayosReturnHtmlResponse,
+  resolveEffectivePlanTierWorker,
   summarizeProgressPayload,
   toPublicUser,
   upsertUserDeviceD1,
@@ -34,6 +37,7 @@ import {
   MAX_PUBLIC_FEEDBACK_PER_WINDOW,
   MAX_PUBLIC_REDEEM_CLUB_PER_WINDOW,
   MAX_PUBLIC_WAITLIST_PER_WINDOW,
+  resolveMaxProgressBytes,
   type Env,
   type ExecutionContext,
   type PlanTier,
@@ -65,6 +69,20 @@ export async function handlePublicRoutes(
       }
 
       if (request.method === 'PUT') {
+        const maxProgressBytes = resolveMaxProgressBytes(env);
+        const rawEnvelopeLimit = maxProgressBytes + 64 * 1024;
+        const declaredLen = Number(request.headers.get('content-length') || '0');
+        if (Number.isFinite(declaredLen) && declaredLen > rawEnvelopeLimit) {
+          return jsonResponse(
+            {
+              error: `Dữ liệu tiến độ vượt quá giới hạn ${Math.round(maxProgressBytes / 1024)}KB.`,
+              code: 'PAYLOAD_TOO_LARGE',
+              maxBytes: maxProgressBytes,
+            },
+            413
+          );
+        }
+
         const body = (await request.json().catch(() => null)) as {
           payload?: unknown;
           expectedUpdatedAt?: string | null;
@@ -82,12 +100,36 @@ export async function handlePublicRoutes(
         ) {
           return jsonResponse({ error: 'Tham số expectedUpdatedAt không hợp lệ.' }, 400);
         }
+
+        const strictCasFlag = String(env.STRICT_PROGRESS_CAS || '').trim().toLowerCase();
+        const strictCas = strictCasFlag === '1' || strictCasFlag === 'true';
+        if (!hasExpected && strictCas) {
+          return jsonResponse(
+            {
+              error: 'Thiếu tham số expectedUpdatedAt (chế độ STRICT_PROGRESS_CAS đang bật).',
+              code: 'MISSING_EXPECTED_UPDATED_AT',
+            },
+            400
+          );
+        }
+
         let summary;
         try {
-          summary = summarizeProgressPayload(body.payload);
+          summary = summarizeProgressPayload(body.payload, maxProgressBytes);
         } catch (err) {
+          if (err instanceof ProgressPayloadError) {
+            return jsonResponse(
+              {
+                error: err.message,
+                code: err.code,
+                ...(err.maxBytes !== undefined ? { maxBytes: err.maxBytes } : {}),
+                ...(err.payloadBytes !== undefined ? { payloadBytes: err.payloadBytes } : {}),
+              },
+              err.status
+            );
+          }
           const msg = err instanceof Error ? err.message : 'Dữ liệu tiến độ không hợp lệ.';
-          return jsonResponse({ error: msg }, msg.includes('5MB') ? 413 : 400);
+          return jsonResponse({ error: msg, code: 'INVALID_PAYLOAD' }, 400);
         }
         const expectedUpdatedAt = hasExpected ? (body.expectedUpdatedAt ?? null) : undefined;
         const prevMs =
@@ -163,6 +205,18 @@ export async function handlePublicRoutes(
             );
           }
         } else {
+          // MR-07 (D6): Preserve backward compatibility for legacy clients omitting expectedUpdatedAt,
+          // emitting a structured soft warning telemetry entry instead of rejecting.
+          console.warn(
+            JSON.stringify({
+              level: 'warn',
+              event: 'progress_cas_omitted',
+              route: 'PUT /public/progress',
+              userId: auth.user.id,
+              payloadBytes: summary.payloadBytes,
+              strictMode: false,
+            })
+          );
           await env.DB.prepare(
             `INSERT INTO user_progress (user_id, payload_json, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -188,14 +242,18 @@ export async function handlePublicRoutes(
             .run();
         }
 
-        return jsonResponse({
-          ok: true,
-          progress: {
-            userId: auth.user.id,
-            ...summary,
-            updatedAt: now,
+        return jsonResponse(
+          {
+            ok: true,
+            progress: {
+              userId: auth.user.id,
+              ...summary,
+              updatedAt: now,
+            },
           },
-        });
+          200,
+          hasExpected ? {} : { 'X-WordNest-CAS-Warning': 'missing-expected-updated-at' }
+        );
       }
     }
 
@@ -275,11 +333,12 @@ export async function handlePublicRoutes(
       }
     }
 
-    // GET / PUT / DELETE /public/devices — Strictly bound to auth.user.id (max 2 active devices)
+    // GET / PUT / DELETE /public/devices — Strictly bound to auth.user.id (tier-aware device limit — MR-26)
     if (url.pathname === '/public/devices') {
       const auth = await authenticateBearerUser(request, env);
       if (!auth.ok) return authErrorResponse(auth);
       await ensureCommercialTables(env.DB);
+      const maxDevices = getMaxActiveDevicesForTier(resolveEffectivePlanTierWorker(auth.user));
 
       if (request.method === 'GET') {
         const { results } = await env.DB.prepare(
@@ -291,7 +350,7 @@ export async function handlePublicRoutes(
           ok: true,
           devices: results.map(mapDeviceRow),
           currentDeviceId: auth.payload.did || null,
-          maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+          maxDevices,
         });
       }
 
@@ -314,12 +373,13 @@ export async function handlePublicRoutes(
           os: String(body?.os || parsedUa.os).trim().slice(0, 60),
           sessionVersion:
             typeof body?.sessionVersion === 'string' ? body.sessionVersion.slice(0, 64) : null,
-          maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+          maxDevices,
           createdAt: typeof body?.createdAt === 'string' ? body.createdAt : undefined,
         });
         return jsonResponse({
           ok: true,
           devices: result.devices,
+          maxDevices,
           ...(result.evictedDevice ? { evictedDevice: result.evictedDevice } : {}),
         });
       }
@@ -436,6 +496,17 @@ export async function handlePublicRoutes(
       );
     }
 
+    // GET /public/billing/return & GET /public/billing/return/cancel (MR-34 / D5 & C3)
+    // Unauthenticated, informational-only HTML landing pages (ZERO DB mutations, ZERO entitlement fulfillment).
+    // NOTE: `workers.dev` PayOS returnUrl/cancelUrl compatibility is UNVERIFIED / NEEDS VALIDATION.
+    if (
+      request.method === 'GET' &&
+      (url.pathname === '/public/billing/return' || url.pathname === '/public/billing/return/cancel')
+    ) {
+      const mode = url.pathname.endsWith('/cancel') ? 'cancel' : 'return';
+      return renderPayosReturnHtmlResponse(mode, url.searchParams);
+    }
+
     // POST /public/billing/checkout — Authenticated Write-Ahead PayOS VietQR & 100% coupon checkout
     if (request.method === 'POST' && url.pathname === '/public/billing/checkout') {
       return handlePublicBillingCheckout(request, env, ctx);
@@ -460,7 +531,7 @@ export async function handlePublicRoutes(
       return handlePublicBillingOrderStatus(request, publicOrderMatch[1], env, ctx);
     }
 
-    // POST /public/billing/redeem-club — Atomic club activation code redemption bound to auth.user.id
+    // POST /public/billing/redeem-club — Single-batch atomic club activation redemption (MR-22 & MR-23)
     if (request.method === 'POST' && url.pathname === '/public/billing/redeem-club') {
       const auth = await authenticateBearerUser(request, env);
       if (!auth.ok) return authErrorResponse(auth);
@@ -513,27 +584,34 @@ export async function handlePublicRoutes(
       if (!Number(row.active)) {
         return jsonResponse({ ok: false, error: 'Mã ưu đãi đã tạm ngưng.' }, 400);
       }
-      const nowIso = new Date().toISOString();
-      if (row.expires_at && String(row.expires_at) < nowIso) {
-        return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết hạn.' }, 400);
-      }
-      if (Number(row.used_count) >= Number(row.max_uses)) {
-        return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 409);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      if (row.expires_at) {
+        const expMs = Date.parse(String(row.expires_at));
+        if (!Number.isFinite(expMs) || expMs < nowMs) {
+          return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết hạn.' }, 400);
+        }
       }
 
-      const updateResult = await env.DB.prepare(
-        `UPDATE coupons
-            SET used_count = used_count + 1
-          WHERE code = ?
-            AND kind = 'club_activation'
-            AND active = 1
-            AND used_count < max_uses
-            AND (expires_at IS NULL OR expires_at >= ?)`
+      // MR-22: Early per-user redemption check returning HTTP 409 COUPON_ALREADY_REDEEMED
+      const priorRedemption = await env.DB.prepare(
+        'SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1'
       )
-        .bind(cleanCode, nowIso)
-        .run();
-      if (Number(updateResult.meta?.changes ?? 0) !== 1) {
-        return jsonResponse({ ok: false, error: 'Mã đã hết lượt hoặc không còn hiệu lực.' }, 409);
+        .bind(cleanCode, auth.user.id)
+        .first<{ code?: string }>();
+      if (priorRedemption) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'COUPON_ALREADY_REDEEMED',
+            error: `Bạn đã kích hoạt mã CLB "${cleanCode}" trước đó rồi.`,
+          },
+          409
+        );
+      }
+
+      if (Number(row.used_count) >= Number(row.max_uses)) {
+        return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 409);
       }
 
       const rawTier = normalizePlanTier(row.grant_plan_tier);
@@ -544,19 +622,158 @@ export async function handlePublicRoutes(
         auth.user.planTier,
         auth.user.planExpiresAt,
         targetTier,
-        durationDays
+        durationDays,
+        nowMs
       );
-      const subId = `sub_${crypto.randomBytes(6).toString('hex')}`;
+      const subId = `sub_${crypto.randomBytes(8).toString('hex')}`;
 
-      await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO subscriptions (id, user_id, plan_tier, status, started_at, expires_at, source_order_id, club_name, created_at, updated_at)
-           VALUES (?, ?, ?, 'active', ?, ?, NULL, ?, ?, ?)`
-        ).bind(subId, auth.user.id, targetTier, nowIso, expiresAt, clubName, nowIso, nowIso),
-        env.DB.prepare(
-          'UPDATE users SET plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ? WHERE id = ?'
-        ).bind(targetTier, expiresAt, clubName, nowIso, auth.user.id),
-      ]);
+      // MR-23: Unify subscription insert, per-user coupon_redemptions insert, coupon used_count increment,
+      // user entitlement update, and rollback invariant guard inside ONE atomic `env.DB.batch()`.
+      let batchResults: Array<{ success?: boolean; meta?: { changes?: number } }>;
+      try {
+        batchResults = await env.DB.batch<{ success?: boolean; meta?: { changes?: number } }>([
+          // 0. Insert subscription ONLY when coupon is valid, user exists, and user has not redeemed yet
+          env.DB.prepare(
+            `INSERT INTO subscriptions (
+               id, user_id, plan_tier, status, started_at, expires_at,
+               source_order_id, club_name, created_at, updated_at
+             )
+             SELECT ?, ?, ?, 'active', ?, ?, NULL, ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM coupons
+                 WHERE code = ?
+                   AND kind = 'club_activation'
+                   AND active = 1
+                   AND used_count < max_uses
+                   AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+              )
+                AND EXISTS (SELECT 1 FROM users WHERE id = ?)
+                AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
+          ).bind(
+            subId,
+            auth.user.id,
+            targetTier,
+            nowIso,
+            expiresAt,
+            clubName,
+            nowIso,
+            nowIso,
+            cleanCode,
+            nowIso,
+            auth.user.id,
+            cleanCode,
+            auth.user.id
+          ),
+          // 1. Insert per-user redemption row (enforces PRIMARY KEY (code, user_id) atomically)
+          env.DB.prepare(
+            `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+             SELECT ?, ?, NULL, ?
+              WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+          ).bind(cleanCode, auth.user.id, nowIso, subId, auth.user.id),
+          // 2. Increment coupons.used_count ONLY if THIS batch inserted subId and still under max_uses
+          env.DB.prepare(
+            `UPDATE coupons
+                SET used_count = used_count + 1
+              WHERE code = ?
+                AND kind = 'club_activation'
+                AND active = 1
+                AND used_count < max_uses
+                AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+          ).bind(cleanCode, nowIso, subId, auth.user.id),
+          // 3. Update user entitlement ONLY if THIS batch inserted subId
+          env.DB.prepare(
+            `UPDATE users
+                SET plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ?
+              WHERE id = ?
+                AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+          ).bind(targetTier, expiresAt, clubName, nowIso, auth.user.id, subId, auth.user.id),
+          // 4. Atomic rollback invariant guard: abort entire batch via CHECK constraint if partial state occurs
+          env.DB.prepare(
+            `UPDATE subscriptions
+                SET status = CASE
+                  WHEN id = ?
+                   AND (
+                     NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)
+                     OR NOT EXISTS (
+                       SELECT 1 FROM users
+                        WHERE id = ?
+                          AND plan_tier = ?
+                          AND plan_expires_at = ?
+                          AND updated_at = ?
+                     )
+                   )
+                  THEN '__ABORT_PARTIAL_CLUB_REDEEM__'
+                  ELSE status
+                END
+              WHERE id = ?`
+          ).bind(
+            subId,
+            cleanCode,
+            auth.user.id,
+            auth.user.id,
+            targetTier,
+            expiresAt,
+            nowIso,
+            subId
+          ),
+        ]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'COUPON_ALREADY_REDEEMED',
+              error: `Bạn đã kích hoạt mã CLB "${cleanCode}" trước đó rồi.`,
+            },
+            409
+          );
+        }
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'REDEEM_ATOMIC_FAILED',
+            error: 'Không thể kích hoạt mã CLB một cách nguyên tử. Vui lòng thử lại.',
+          },
+          409
+        );
+      }
+
+      const subChanges = Number(batchResults[0]?.meta?.changes ?? 0);
+      const redemptionChanges = Number(batchResults[1]?.meta?.changes ?? 0);
+      const couponChanges = Number(batchResults[2]?.meta?.changes ?? 0);
+      const userChanges = Number(batchResults[3]?.meta?.changes ?? 0);
+
+      if (subChanges === 0) {
+        const redeemedNow = await env.DB.prepare(
+          'SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1'
+        )
+          .bind(cleanCode, auth.user.id)
+          .first();
+        if (redeemedNow) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'COUPON_ALREADY_REDEEMED',
+              error: `Bạn đã kích hoạt mã CLB "${cleanCode}" trước đó rồi.`,
+            },
+            409
+          );
+        }
+        return jsonResponse({ ok: false, error: 'Mã đã hết lượt hoặc không còn hiệu lực.' }, 409);
+      }
+
+      if (subChanges !== 1 || redemptionChanges !== 1 || couponChanges !== 1 || userChanges !== 1) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'REDEEM_PARTIAL_MISMATCH',
+            error: 'Phát hiện số dòng cập nhật không đồng nhất khi kích hoạt mã CLB.',
+          },
+          409
+        );
+      }
 
       ctx.waitUntil(
         writeAuditLogSafe(

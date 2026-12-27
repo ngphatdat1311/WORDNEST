@@ -264,6 +264,7 @@ function normalizeAudioMime(raw: string): string {
 async function callGeminiJson(params: {
   keyInfo: Awaited<ReturnType<typeof resolveSharedGeminiApiKey>>;
   effectiveHeaders: Headers;
+  quotaScope: 'util' | 'sw_grades';
   models: readonly string[];
   systemPrompt: string;
   parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }>;
@@ -295,6 +296,7 @@ async function callGeminiJson(params: {
           model,
           apiKey: currentKey.apiKey,
           bearerToken: currentKey.cloudBearerToken,
+          quotaScope: params.quotaScope,
           body: {
             systemInstruction: { parts: [{ text: params.systemPrompt }] },
             contents: [{ role: 'user', parts: params.parts }],
@@ -526,6 +528,7 @@ export async function POST(request: NextRequest) {
     const ai = await callGeminiJson({
       keyInfo,
       effectiveHeaders: byok.effectiveHeaders,
+      quotaScope: 'util',
       models: GEMINI_FAST_MODELS,
       systemPrompt: `${personaTone}
 ${ANTI_INJECTION_GUARDRAIL}
@@ -668,6 +671,7 @@ Trả về DUY NHẤT JSON:
     const ai = await callGeminiJson({
       keyInfo,
       effectiveHeaders: byok.effectiveHeaders,
+      quotaScope: 'util',
       hasAudio: true,
       models: GEMINI_MULTIMODAL_MODELS,
       systemPrompt: `${personaTone}
@@ -765,6 +769,7 @@ Trả về DUY NHẤT JSON:
     const ai = await callGeminiJson({
       keyInfo,
       effectiveHeaders: byok.effectiveHeaders,
+      quotaScope: 'util',
       models: GEMINI_FAST_MODELS,
       systemPrompt: `${personaTone}
 ${ANTI_INJECTION_GUARDRAIL}
@@ -892,6 +897,7 @@ Trả về DUY NHẤT JSON:
     const ai = await callGeminiJson({
       keyInfo,
       effectiveHeaders: byok.effectiveHeaders,
+      quotaScope: 'sw_grades',
       isDeep: true,
       hasAudio: Boolean(audioInline),
       models: audioInline ? GEMINI_MULTIMODAL_MODELS : GEMINI_DEEP_MODELS,
@@ -1000,6 +1006,7 @@ Trả về DUY NHẤT JSON:
   const ai = await callGeminiJson({
     keyInfo,
     effectiveHeaders: byok.effectiveHeaders,
+    quotaScope: 'sw_grades',
     isDeep: true,
     models: GEMINI_DEEP_MODELS,
     systemPrompt: `${personaTone}

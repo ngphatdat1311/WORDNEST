@@ -13,6 +13,7 @@ import {
   isCloudGatewayMode,
   isEncryptedSecret,
 } from './auth-db.server.ts';
+import type { AiQuotaScope } from './shared-entitlements-core.ts';
 
 export const CLOUD_PROXY_KEY_SENTINEL = '__wordnest_cloud_proxy__';
 
@@ -560,6 +561,8 @@ export async function fetchGeminiApi(params: {
   stream?: boolean;
   signal?: AbortSignal;
   bearerToken?: string;
+  quotaScope?: AiQuotaScope;
+  turnId?: string;
 }): Promise<Response> {
   if (params.apiKey === CLOUD_PROXY_KEY_SENTINEL) {
     const cloudUrl = getCloudGatewayUrl();
@@ -570,6 +573,10 @@ export async function fetchGeminiApi(params: {
         { status: 401, headers: { 'Content-Type': 'application/json' } }
       );
     }
+    const cleanTurnId =
+      typeof params.turnId === 'string' && params.turnId.trim()
+        ? params.turnId.trim().slice(0, 80)
+        : undefined;
     return fetch(`${cloudUrl}/public/ai/gemini`, {
       method: 'POST',
       headers: {
@@ -580,6 +587,8 @@ export async function fetchGeminiApi(params: {
         model: params.model,
         stream: Boolean(params.stream),
         payload: params.body,
+        ...(params.quotaScope ? { quotaScope: params.quotaScope } : {}),
+        ...(cleanTurnId ? { turnId: cleanTurnId } : {}),
       }),
       signal: params.signal,
     });

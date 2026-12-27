@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_paid_at ON orders(status, paid_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_pending_user_coupon ON orders(user_id, coupon_code) WHERE status = 'pending' AND coupon_code IS NOT NULL;
 
 -- 5. Discount coupons & B2B/Club activation codes
 CREATE TABLE IF NOT EXISTS coupons (
@@ -189,6 +190,16 @@ CREATE TABLE IF NOT EXISTS coupons (
   created_at TEXT NOT NULL
 );
 
+-- 5b. Per-user coupon & club activation redemption ledger (MR-22 / MR-23)
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  code TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  order_id TEXT,
+  redeemed_at TEXT NOT NULL,
+  PRIMARY KEY (code, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user_id ON coupon_redemptions(user_id);
+
 -- 6. Daily & monthly AI quota counters per user (protects Gemini & Aoede TTS budget)
 CREATE TABLE IF NOT EXISTS quota_counters (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -199,6 +210,19 @@ CREATE TABLE IF NOT EXISTS quota_counters (
   PRIMARY KEY (user_id, period_key, metric)
 );
 CREATE INDEX IF NOT EXISTS idx_quota_counters_period ON quota_counters(period_key, metric);
+
+-- 6b. Per-turn atomic Aoede TTS clause deduplication ledger (R2-CRIT-1 / D4)
+CREATE TABLE IF NOT EXISTS quota_turn_dedup (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  period_key TEXT NOT NULL,
+  metric TEXT NOT NULL CHECK (metric IN ('tutor_turns', 'aoede_turns', 'sw_grades')),
+  turn_id TEXT NOT NULL,
+  clause_count INTEGER NOT NULL DEFAULT 1,
+  first_req_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, period_key, metric, turn_id)
+);
+CREATE INDEX IF NOT EXISTS idx_quota_turn_dedup_created ON quota_turn_dedup(created_at);
 
 -- 7. Learner question error reports & content QA feedback
 CREATE TABLE IF NOT EXISTS question_feedback (

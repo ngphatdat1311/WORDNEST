@@ -1,4 +1,4 @@
-import type { PublicAuthUser } from './auth-db.server.ts';
+import { isCloudGatewayMode, type PublicAuthUser } from './auth-db.server.ts';
 import {
   commercialConsumeQuotaIfBelowLimit,
   commercialGetQuotaCount,
@@ -10,25 +10,51 @@ import {
   resolveEffectivePlanTier,
   type EffectivePlanTier,
 } from './plan-entitlements.ts';
+import {
+  GENERAL_AI_DAILY_LIMITS,
+  getQuotaPeriodKeysCore,
+  YOUTUBE_AI_DAILY_LIMITS,
+} from './shared-entitlements-core.ts';
+
+export { GENERAL_AI_DAILY_LIMITS, YOUTUBE_AI_DAILY_LIMITS };
 
 // Matches standard Google AI Studio (`AIza...`) and Google Gemini Express (`AQ....`) keys
 const STRICT_PERSONAL_GEMINI_KEY_RE = /^(?:AIza[0-9A-Za-z_-]{20,80}|AQ\.[0-9A-Za-z._-]{20,120})$/;
 
-export const GENERAL_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
-  free: 15,
-  self_study: 80,
-  pro: 400,
-  club: 400,
-  admin: 99999,
-};
-
-export const YOUTUBE_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
-  free: 2,
-  self_study: 10,
-  pro: 30,
-  club: 30,
-  admin: 99999,
-};
+/**
+ * In Cloud Gateway mode (`isCloudGatewayMode() === true`), Cloudflare Worker `POST /public/ai/gemini`
+ * is the SOLE authoritative quota deduction point (deducting strictly after `upstream.ok === true`).
+ * Next.js performs read-only quota prechecks (`GET /public/commercial/quota`) to fail fast before
+ * building large prompts while guaranteeing zero double-deduction and zero charge on upstream failures.
+ * In non-Gateway modes (`local_file` / direct server-to-server D1), preserves atomic pre-consumption.
+ */
+async function precheckOrConsumeQuota(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  maxLimit: number;
+  delta?: number;
+}): Promise<{ consumed: boolean; usedCount: number }> {
+  const delta = params.delta ?? 1;
+  if (isCloudGatewayMode()) {
+    const currentUsed = await commercialGetQuotaCount({
+      userId: params.userId,
+      periodKey: params.periodKey,
+      metric: params.metric,
+    });
+    return {
+      consumed: currentUsed + delta <= params.maxLimit,
+      usedCount: currentUsed,
+    };
+  }
+  return commercialConsumeQuotaIfBelowLimit({
+    userId: params.userId,
+    periodKey: params.periodKey,
+    metric: params.metric,
+    maxLimit: params.maxLimit,
+    delta,
+  });
+}
 
 // Short-TTL dedupe cache so 1 Cô My reply (2-5 TTS clauses with same turnId) deducts at most 1 aoede_turns.
 const AOEDE_TURN_DEDUPE_TTL_MS = 15 * 60_000;
@@ -138,15 +164,7 @@ export function getQuotaPeriodKeys(now: Date = new Date()): {
   dayKey: string;
   monthKey: string;
 } {
-  // Use Vietnam timezone (UTC+7) so daily resets align with Vietnamese learners' midnight
-  const vnTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  const yyyy = vnTime.getUTCFullYear();
-  const mm = String(vnTime.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(vnTime.getUTCDate()).padStart(2, '0');
-  return {
-    dayKey: `${yyyy}-${mm}-${dd}`,
-    monthKey: `${yyyy}-${mm}`,
-  };
+  return getQuotaPeriodKeysCore(now);
 }
 
 export interface TutorQuotaCheckResult {
@@ -254,7 +272,7 @@ export async function checkAndConsumeTutorQuota(
 
   const { dayKey, monthKey } = getQuotaPeriodKeys(now);
   const periodKey = spec.tutorQuotaPeriod === 'ngày' ? dayKey : monthKey;
-  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+  const consumedRes = await precheckOrConsumeQuota({
     userId: user.id,
     periodKey,
     metric: 'tutor_turns',
@@ -359,7 +377,7 @@ export async function checkAndConsumeSwGradeQuota(
   }
 
   const { monthKey } = getQuotaPeriodKeys(now);
-  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+  const consumedRes = await precheckOrConsumeQuota({
     userId: user.id,
     periodKey: monthKey,
     metric: 'sw_grades',
@@ -442,7 +460,7 @@ export async function checkAndConsumeGeneralAiQuota(
 
   const { dayKey } = getQuotaPeriodKeys(now);
   const periodKey = `util:${dayKey}`;
-  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+  const consumedRes = await precheckOrConsumeQuota({
     userId: user.id,
     periodKey,
     metric: 'tutor_turns',
@@ -525,7 +543,7 @@ export async function checkAndConsumeYoutubeAiQuota(
 
   const { dayKey } = getQuotaPeriodKeys(now);
   const periodKey = `ytai:${dayKey}`;
-  const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+  const consumedRes = await precheckOrConsumeQuota({
     userId: user.id,
     periodKey,
     metric: 'tutor_turns',
@@ -642,7 +660,7 @@ export async function evaluateAndConsumeAoedePolicy(
   }
 
   const runConsume = async (): Promise<VoiceQuotaPolicyDecision> => {
-    const consumedRes = await commercialConsumeQuotaIfBelowLimit({
+    const consumedRes = await precheckOrConsumeQuota({
       userId: user.id,
       periodKey,
       metric: 'aoede_turns',

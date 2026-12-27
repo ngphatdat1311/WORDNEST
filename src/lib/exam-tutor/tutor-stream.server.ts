@@ -159,6 +159,7 @@ export function createGeminiTutorStreamResponse(params: {
               apiKey: currentKey.apiKey,
               stream: true,
               bearerToken: currentKey.cloudBearerToken,
+              quotaScope: 'tutor_turns',
               body: {
                 systemInstruction: { parts: [{ text: streamSystemPrompt }] },
                 contents: [{ role: 'user', parts: multimodalParts }],
@@ -202,6 +203,15 @@ export function createGeminiTutorStreamResponse(params: {
               break;
             }
             if (res.status === 429) {
+              if (currentKey.viaCloudProxy) {
+                const errJson = (await res.json().catch(() => null)) as {
+                  quotaExceeded?: boolean;
+                } | null;
+                if (errJson?.quotaExceeded) {
+                  localFallbackReason = 'quota-exceeded-429';
+                  break streamModelLoop;
+                }
+              }
               markGeminiKeyCooldown(currentKey.keyId, 429);
               localFallbackReason = 'gemini-stream-http-429';
               if (isSharedPool && keyRetriesForModel < 2) {
@@ -474,6 +484,7 @@ export async function runGeminiTutorNonStream(params: {
           model,
           apiKey: currentKey.apiKey,
           bearerToken: currentKey.cloudBearerToken,
+          quotaScope: 'tutor_turns',
           body: {
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: 'user', parts: multimodalParts }],
@@ -529,6 +540,31 @@ export async function runGeminiTutorNonStream(params: {
           break;
         }
         if (res.status === 429) {
+          if (currentKey.viaCloudProxy) {
+            const errJson = (await res.json().catch(() => null)) as {
+              quotaExceeded?: boolean;
+              error?: string;
+              tier?: string;
+              used?: number;
+              limit?: number;
+            } | null;
+            if (errJson?.quotaExceeded) {
+              return {
+                fallbackReason: 'quota-exceeded-429',
+                response: NextResponse.json(
+                  {
+                    error: errJson.error || 'Bạn đã dùng hết lượt hỏi Cô My trong chu kỳ này.',
+                    quotaExceeded: true,
+                    tier: errJson.tier,
+                    used: errJson.used,
+                    limit: errJson.limit,
+                    upgradeUrl: '/bang-gia',
+                  },
+                  { status: 429 }
+                ),
+              };
+            }
+          }
           markGeminiKeyCooldown(currentKey.keyId, 429);
           fallbackReason = 'gemini-http-429';
           if (isSharedPool && keyRetriesForModel < 2) {

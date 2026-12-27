@@ -3,9 +3,9 @@ import {
   dbListUserDevices,
   dbRevokeUserDevice,
   DEVICE_COOKIE_NAME,
-  MAX_ACTIVE_DEVICES_PER_USER,
 } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import { getMaxActiveDevicesForTier, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -17,12 +17,13 @@ export async function GET(req: NextRequest) {
   try {
     const currentDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || null;
     const rawDevices = await dbListUserDevices(auth.user.id);
+    const maxDevices = getMaxActiveDevicesForTier(resolveEffectivePlanTier(auth.user));
     return NextResponse.json(
       {
         ok: true,
         devices: rawDevices.map((d) => ({ ...d, isCurrent: Boolean(currentDeviceId && d.id === currentDeviceId) })),
         currentDeviceId,
-        maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+        maxDevices,
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );

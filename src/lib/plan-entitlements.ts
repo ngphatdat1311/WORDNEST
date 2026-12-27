@@ -1,6 +1,12 @@
-import type { PlanTier, PublicAuthUser } from './auth-db.server.ts';
+import type { PublicAuthUser } from './auth-db.server.ts';
+import {
+  getMaxActiveDevicesForTier,
+  resolveEffectivePlanTierCore,
+  SHARED_TIER_LIMITS,
+  type EffectivePlanTier,
+} from './shared-entitlements-core.ts';
 
-export type EffectivePlanTier = PlanTier | 'admin';
+export { getMaxActiveDevicesForTier, type EffectivePlanTier };
 
 export interface PlanEntitlementSpec {
   tier: EffectivePlanTier;
@@ -32,6 +38,10 @@ export const FREE_SAMPLE_EXAM_IDS = new Set<string>([
   'ielts-ai-b1',
 ]);
 
+function quotaPeriodToVi(period: 'day' | 'month'): 'ngày' | 'tháng' {
+  return period === 'day' ? 'ngày' : 'tháng';
+}
+
 export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> = {
   free: {
     tier: 'free',
@@ -41,16 +51,16 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     priceText: '0đ',
     allExamsUnlocked: false,
     staticExplanationFreeLimit: 15,
-    tutorQuotaLimit: 3,
-    tutorQuotaPeriod: 'ngày',
-    aoedeQuotaLimit: 3,
-    swGradeLimit: 0,
+    tutorQuotaLimit: SHARED_TIER_LIMITS.free.textLimit,
+    tutorQuotaPeriod: quotaPeriodToVi(SHARED_TIER_LIMITS.free.period),
+    aoedeQuotaLimit: SHARED_TIER_LIMITS.free.ttsLimit,
+    swGradeLimit: SHARED_TIER_LIMITS.free.swGradeLimit,
     maxFsrsWords: 100,
     maxCustomLessons: 5,
     canUsePersonalGeminiKey: false,
     unlimitedCustomBuilder: false,
     clubCertificateBadge: false,
-    maxActiveDevices: 2,
+    maxActiveDevices: SHARED_TIER_LIMITS.free.maxActiveDevices,
   },
   self_study: {
     tier: 'self_study',
@@ -60,16 +70,16 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     priceText: '149k/năm',
     allExamsUnlocked: true,
     staticExplanationFreeLimit: Number.POSITIVE_INFINITY,
-    tutorQuotaLimit: 3,
-    tutorQuotaPeriod: 'ngày',
-    aoedeQuotaLimit: 3,
-    swGradeLimit: 0,
+    tutorQuotaLimit: SHARED_TIER_LIMITS.self_study.textLimit,
+    tutorQuotaPeriod: quotaPeriodToVi(SHARED_TIER_LIMITS.self_study.period),
+    aoedeQuotaLimit: SHARED_TIER_LIMITS.self_study.ttsLimit,
+    swGradeLimit: SHARED_TIER_LIMITS.self_study.swGradeLimit,
     maxFsrsWords: Number.POSITIVE_INFINITY,
     maxCustomLessons: Number.POSITIVE_INFINITY,
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: false,
-    maxActiveDevices: 3,
+    maxActiveDevices: SHARED_TIER_LIMITS.self_study.maxActiveDevices,
   },
   pro: {
     tier: 'pro',
@@ -79,16 +89,16 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     priceText: '59k/tháng',
     allExamsUnlocked: true,
     staticExplanationFreeLimit: Number.POSITIVE_INFINITY,
-    tutorQuotaLimit: 600,
-    tutorQuotaPeriod: 'tháng',
-    aoedeQuotaLimit: 200,
-    swGradeLimit: 15,
+    tutorQuotaLimit: SHARED_TIER_LIMITS.pro.textLimit,
+    tutorQuotaPeriod: quotaPeriodToVi(SHARED_TIER_LIMITS.pro.period),
+    aoedeQuotaLimit: SHARED_TIER_LIMITS.pro.ttsLimit,
+    swGradeLimit: SHARED_TIER_LIMITS.pro.swGradeLimit,
     maxFsrsWords: Number.POSITIVE_INFINITY,
     maxCustomLessons: Number.POSITIVE_INFINITY,
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: false,
-    maxActiveDevices: 3,
+    maxActiveDevices: SHARED_TIER_LIMITS.pro.maxActiveDevices,
   },
   club: {
     tier: 'club',
@@ -98,16 +108,16 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     priceText: '39k/HV/tháng',
     allExamsUnlocked: true,
     staticExplanationFreeLimit: Number.POSITIVE_INFINITY,
-    tutorQuotaLimit: 600,
-    tutorQuotaPeriod: 'tháng',
-    aoedeQuotaLimit: 200,
-    swGradeLimit: 15,
+    tutorQuotaLimit: SHARED_TIER_LIMITS.club.textLimit,
+    tutorQuotaPeriod: quotaPeriodToVi(SHARED_TIER_LIMITS.club.period),
+    aoedeQuotaLimit: SHARED_TIER_LIMITS.club.ttsLimit,
+    swGradeLimit: SHARED_TIER_LIMITS.club.swGradeLimit,
     maxFsrsWords: Number.POSITIVE_INFINITY,
     maxCustomLessons: Number.POSITIVE_INFINITY,
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: true,
-    maxActiveDevices: 3,
+    maxActiveDevices: SHARED_TIER_LIMITS.club.maxActiveDevices,
   },
   admin: {
     tier: 'admin',
@@ -117,16 +127,16 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     priceText: 'Nội bộ',
     allExamsUnlocked: true,
     staticExplanationFreeLimit: Number.POSITIVE_INFINITY,
-    tutorQuotaLimit: 99999,
-    tutorQuotaPeriod: 'tháng',
-    aoedeQuotaLimit: 99999,
-    swGradeLimit: 99999,
+    tutorQuotaLimit: SHARED_TIER_LIMITS.admin.textLimit,
+    tutorQuotaPeriod: quotaPeriodToVi(SHARED_TIER_LIMITS.admin.period),
+    aoedeQuotaLimit: SHARED_TIER_LIMITS.admin.ttsLimit,
+    swGradeLimit: SHARED_TIER_LIMITS.admin.swGradeLimit,
     maxFsrsWords: Number.POSITIVE_INFINITY,
     maxCustomLessons: Number.POSITIVE_INFINITY,
     canUsePersonalGeminiKey: true,
     unlimitedCustomBuilder: true,
     clubCertificateBadge: true,
-    maxActiveDevices: 5,
+    maxActiveDevices: SHARED_TIER_LIMITS.admin.maxActiveDevices,
   },
 };
 
@@ -140,17 +150,7 @@ export function resolveEffectivePlanTier(
     | undefined,
   nowMs: number = Date.now()
 ): EffectivePlanTier {
-  if (!user) return 'free';
-  if (user.role === 'admin') return 'admin';
-  const raw = user.planTier || 'free';
-  if (raw === 'free') return 'free';
-  if (user.planExpiresAt) {
-    const expMs = Date.parse(user.planExpiresAt);
-    if (Number.isFinite(expMs) && expMs < nowMs) {
-      return 'free';
-    }
-  }
-  return raw;
+  return resolveEffectivePlanTierCore(user, nowMs);
 }
 
 export function getPlanEntitlements(tier: EffectivePlanTier): PlanEntitlementSpec {

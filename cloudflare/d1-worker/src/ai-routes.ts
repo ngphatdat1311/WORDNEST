@@ -1,14 +1,22 @@
 import crypto from 'node:crypto';
 import {
+  isValidAiQuotaScope,
+  MAX_AOEDE_CLAUSES_PER_TURN,
+  resolveQuotaSpecForScope,
+  type AiQuotaScope,
+  type ResolvedScopeQuotaSpec,
+} from '../../../src/lib/shared-entitlements-core.ts';
+import {
   aiKeyCooldownUntil,
   authenticateBearerUser,
   authErrorResponse,
   authorizeAdminRequest,
   checkAiProxyUserRateLimit,
   consumeQuotaAtomicD1,
+  consumeQuotaWithTurnDedupD1,
   getEnabledAiKeysPool,
   getNextAiKeyStartIdx,
-  getWorkerQuotaPeriodKeys,
+  hasActiveTurnDedupD1,
   invalidateAiKeysCache,
   jsonResponse,
   mapAiKeyRow,
@@ -25,7 +33,6 @@ import {
   ALLOWED_GEMINI_MODELS,
   GEMINI_TTS_MODEL_NAME,
   MAX_GEMINI_PROXY_BYTES,
-  WORKER_GEMINI_PROXY_LIMITS,
   type AdminAuthResult,
   type Env,
   type ExecutionContext,
@@ -65,12 +72,16 @@ export async function handlePublicAiRoutes(
       model?: string;
       stream?: boolean;
       payload?: Record<string, unknown>;
+      quotaScope?: unknown;
+      turnId?: unknown;
     } | null = null;
     try {
       body = JSON.parse(rawText) as {
         model?: string;
         stream?: boolean;
         payload?: Record<string, unknown>;
+        quotaScope?: unknown;
+        turnId?: unknown;
       };
     } catch {
       body = null;
@@ -90,38 +101,117 @@ export async function handlePublicAiRoutes(
       return jsonResponse({ error: 'Thiếu nội dung payload cho Gemini API.' }, 400);
     }
 
-    // Enforce plan tier + atomic quota directly in D1 `quota_counters` BEFORE touching `ai_keys`
-    const effectiveTier = resolveEffectivePlanTierWorker(auth.user);
-    if (effectiveTier !== 'admin') {
-      await ensureCommercialTables(env.DB);
-      const isTts = model === GEMINI_TTS_MODEL_NAME;
-      const tierSpec = WORKER_GEMINI_PROXY_LIMITS[effectiveTier];
-      const { dayKey, monthKey } = getWorkerQuotaPeriodKeys();
-      const periodKey = `proxy:${tierSpec.period === 'day' ? dayKey : monthKey}`;
-      const metric = isTts ? 'aoede_turns' : 'tutor_turns';
-      const maxLimit = isTts ? tierSpec.ttsLimit : tierSpec.textLimit;
+    // Server-side validation of `quotaScope` & `turnId` (R2-CRIT-1 / CB-CRIT-1):
+    // - Clients NEVER control `maxLimit`, `periodKey`, or `tier`.
+    // - TTS model (`GEMINI_TTS_MODEL_NAME`) is strictly bound to `aoede_turns`.
+    // - Text models may NEVER use `aoede_turns`; omitted scope defaults safely to strictest `tutor_turns`.
+    const isTtsModel = model === GEMINI_TTS_MODEL_NAME;
+    let resolvedScope: AiQuotaScope;
+    if (body?.quotaScope !== undefined && body?.quotaScope !== null && body?.quotaScope !== '') {
+      if (!isValidAiQuotaScope(body.quotaScope)) {
+        return jsonResponse({ error: 'Tham số quotaScope không hợp lệ.' }, 400);
+      }
+      if (isTtsModel && body.quotaScope !== 'aoede_turns') {
+        return jsonResponse(
+          { error: 'Model giọng đọc Aoede chỉ được phép sử dụng quotaScope=aoede_turns.' },
+          400
+        );
+      }
+      if (!isTtsModel && body.quotaScope === 'aoede_turns') {
+        return jsonResponse(
+          { error: 'Model văn bản không được phép sử dụng quotaScope=aoede_turns.' },
+          400
+        );
+      }
+      resolvedScope = body.quotaScope;
+    } else {
+      resolvedScope = isTtsModel ? 'aoede_turns' : 'tutor_turns';
+    }
 
-      const quotaRes = await consumeQuotaAtomicD1(env.DB, {
-        userId: auth.user.id,
-        periodKey,
-        metric,
-        delta: 1,
-        maxLimit,
-      });
-      if (!quotaRes.consumed) {
+    const rawTurnId =
+      typeof body?.turnId === 'string' && body.turnId.trim()
+        ? body.turnId.trim().slice(0, 80)
+        : null;
+    // Turn deduplication applies STRICTLY to multi-clause Aoede TTS turns (never text scopes)
+    const dedupTurnId = resolvedScope === 'aoede_turns' ? rawTurnId : null;
+
+    // Authoritative Cloud Gateway quota pre-check in D1 BEFORE touching `ai_keys` or upstream Gemini.
+    // Quota (`delta = 1`) is ONLY committed AFTER an upstream `res.ok` response; failed upstream
+    // attempts (429/503/network failure) and internal key-pool rotation retries NEVER deduct user quota.
+    const effectiveTier = resolveEffectivePlanTierWorker(auth.user);
+    let quotaSpec: ResolvedScopeQuotaSpec | null = null;
+
+    const buildQuotaDeniedResponse = (spec: ResolvedScopeQuotaSpec, usedCount: number) => {
+      if (spec.maxLimit <= 0) {
         return jsonResponse(
           {
             error:
-              effectiveTier === 'free'
-                ? `Tài khoản Trải Nghiệm đã dùng hết ${maxLimit} lượt AI ${isTts ? 'giọng Aoede ' : ''}hôm nay. Nâng cấp gói Tự Học hoặc Gia Sư Pro để tiếp tục nhé!`
-                : `Bạn đã đạt giới hạn ${maxLimit} lượt AI ${isTts ? 'giọng Aoede ' : ''}trong chu kỳ này.`,
+              spec.scope === 'sw_grades'
+                ? 'Tính năng chấm Speaking & Writing 1-1 dành cho gói Gia Sư Pro (15 lượt/tháng).'
+                : 'Gói hiện tại không bao gồm hạn mức cho tính năng AI này.',
             quotaExceeded: true,
+            requiredPlanUpgrade: true,
+            scope: spec.scope,
             tier: effectiveTier,
-            used: quotaRes.usedCount,
-            limit: maxLimit,
+            used: usedCount,
+            limit: spec.maxLimit,
           },
-          429
+          403
         );
+      }
+      const scopeLabel =
+        spec.scope === 'aoede_turns'
+          ? 'giọng Aoede '
+          : spec.scope === 'youtube'
+            ? 'bóc phụ đề YouTube '
+            : spec.scope === 'sw_grades'
+              ? 'chấm Speaking & Writing '
+              : spec.scope === 'util'
+                ? 'trợ lý AI bổ trợ '
+                : '';
+      return jsonResponse(
+        {
+          error:
+            effectiveTier === 'free'
+              ? `Tài khoản Trải Nghiệm đã dùng hết ${spec.maxLimit} lượt AI ${scopeLabel}hôm nay. Nâng cấp gói Tự Học hoặc Gia Sư Pro để tiếp tục nhé!`
+              : `Bạn đã đạt giới hạn ${spec.maxLimit} lượt AI ${scopeLabel}trong chu kỳ này.`,
+          quotaExceeded: true,
+          scope: spec.scope,
+          tier: effectiveTier,
+          used: usedCount,
+          limit: spec.maxLimit,
+        },
+        429
+      );
+    };
+
+    if (effectiveTier !== 'admin') {
+      await ensureCommercialTables(env.DB);
+      quotaSpec = resolveQuotaSpecForScope(effectiveTier, resolvedScope);
+
+      if (quotaSpec.maxLimit <= 0) {
+        return buildQuotaDeniedResponse(quotaSpec, 0);
+      }
+
+      const existingQuota = await env.DB.prepare(
+        'SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?'
+      )
+        .bind(auth.user.id, quotaSpec.periodKey, quotaSpec.metric)
+        .first<{ used_count?: number }>();
+      const currentUsed = Number(existingQuota?.used_count || 0);
+      if (currentUsed >= quotaSpec.maxLimit) {
+        const allowDedupContinuation =
+          dedupTurnId !== null &&
+          (await hasActiveTurnDedupD1(env.DB, {
+            userId: auth.user.id,
+            periodKey: quotaSpec.periodKey,
+            metric: quotaSpec.metric,
+            turnId: dedupTurnId,
+            maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+          }));
+        if (!allowDedupContinuation) {
+          return buildQuotaDeniedResponse(quotaSpec, currentUsed);
+        }
       }
     }
 
@@ -146,7 +236,7 @@ export async function handlePublicAiRoutes(
       );
     }
 
-    // Round-robin rotation across healthy pool, retrying up to 3 keys on 429/503
+    // Round-robin rotation across healthy pool, retrying up to 3 keys on 429/503/401/403 or network error
     const startIdx = getNextAiKeyStartIdx(candidateKeys.length);
     const ordered = [
       ...candidateKeys.slice(startIdx),
@@ -162,16 +252,63 @@ export async function handlePublicAiRoutes(
     let lastRes: Response | null = null;
     for (let i = 0; i < ordered.length; i++) {
       const chosen = ordered[i];
-      const upstream = await fetch(targetUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': chosen.apiKey,
-        },
-        body: serializedPayload,
-      });
+      let upstream: Response;
+      try {
+        upstream = await fetch(targetUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': chosen.apiKey,
+          },
+          body: serializedPayload,
+        });
+      } catch {
+        // Network failure / timeout: NEVER deduct quota; retry next pool key or return 502
+        if (i === ordered.length - 1) {
+          return jsonResponse(
+            { error: 'Kết nối tới máy chủ Gemini tạm thời gián đoạn. Vui lòng thử lại.' },
+            502
+          );
+        }
+        continue;
+      }
 
       if (upstream.ok) {
+        // Commit quota ONLY upon successful upstream response (`res.ok`).
+        // Aoede multi-clause turns deduplicate atomically via `quota_turn_dedup` inside ONE `db.batch()`.
+        let committedUsed: number | null = null;
+        let wasDeduplicated = false;
+        if (quotaSpec) {
+          if (dedupTurnId) {
+            const dedupRes = await consumeQuotaWithTurnDedupD1(env.DB, {
+              userId: auth.user.id,
+              periodKey: quotaSpec.periodKey,
+              metric: quotaSpec.metric,
+              turnId: dedupTurnId,
+              maxLimit: quotaSpec.maxLimit,
+              maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+            });
+            if (!dedupRes.consumed) {
+              await upstream.body?.cancel().catch(() => {});
+              return buildQuotaDeniedResponse(quotaSpec, dedupRes.usedCount);
+            }
+            committedUsed = dedupRes.usedCount;
+            wasDeduplicated = dedupRes.deduplicated;
+          } else {
+            const commitRes = await consumeQuotaAtomicD1(env.DB, {
+              userId: auth.user.id,
+              periodKey: quotaSpec.periodKey,
+              metric: quotaSpec.metric,
+              delta: 1,
+              maxLimit: quotaSpec.maxLimit,
+            });
+            if (!commitRes.consumed) {
+              await upstream.body?.cancel().catch(() => {});
+              return buildQuotaDeniedResponse(quotaSpec, commitRes.usedCount);
+            }
+            committedUsed = commitRes.usedCount;
+          }
+        }
         if (chosen.fromDb) {
           ctx.waitUntil(
             env.DB.prepare(
@@ -189,6 +326,14 @@ export async function handlePublicAiRoutes(
               upstream.headers.get('Content-Type') ||
               (stream ? 'text/event-stream; charset=utf-8' : 'application/json; charset=utf-8'),
             'Cache-Control': 'no-store',
+            'X-WordNest-Quota-Scope': resolvedScope,
+            ...(quotaSpec && committedUsed !== null
+              ? {
+                  'X-WordNest-Quota-Used': String(committedUsed),
+                  'X-WordNest-Quota-Limit': String(quotaSpec.maxLimit),
+                  'X-WordNest-Quota-Dedup': wasDeduplicated ? '1' : '0',
+                }
+              : {}),
           },
         });
       }

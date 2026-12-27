@@ -463,6 +463,7 @@ Rules:
       const res = await fetchGeminiApi({
         model,
         apiKey,
+        quotaScope: 'youtube',
         body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [

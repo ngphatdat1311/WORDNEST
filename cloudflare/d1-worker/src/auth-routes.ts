@@ -2,12 +2,12 @@ import crypto from 'node:crypto';
 import {
   computePasswordVersionAsync,
   hashPasswordPbkdf2,
-  MAX_ACTIVE_DEVICES_PER_USER,
   normalizeUsername,
   parseUserAgentDeviceInfo,
   SESSION_REMEMBER_TTL_SEC,
   SESSION_SHORT_TTL_SEC,
 } from '../../../src/lib/shared-auth-core.ts';
+import { getMaxActiveDevicesForTier } from '../../../src/lib/shared-entitlements-core.ts';
 import {
   authenticateBearerUser,
   authErrorResponse,
@@ -20,6 +20,7 @@ import {
   jsonResponse,
   mapUserRow,
   recordRateFailurePersistent,
+  resolveEffectivePlanTierWorker,
   toPublicUser,
   upsertUserDeviceD1,
   verifyAndConsumeRecoveryCode,
@@ -138,13 +139,15 @@ export async function handlePublicAuthRoutes(
       await ensureCommercialTables(env.DB);
       const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
       const info = parseUserAgentDeviceInfo(rawUserAgent);
+      const effectiveTier = resolveEffectivePlanTierWorker(user);
+      const maxDevices = getMaxActiveDevicesForTier(effectiveTier);
       const devRes = await upsertUserDeviceD1(env.DB, {
         userId: user.id,
         deviceId: candidateDeviceId,
         deviceLabel: info.deviceLabel,
         browser: info.browser,
         os: info.os,
-        maxDevices: MAX_ACTIVE_DEVICES_PER_USER,
+        maxDevices,
       });
       const persisted = devRes.devices.some((d) => d.id === candidateDeviceId);
       if (rawDeviceId || persisted) {

@@ -58,6 +58,20 @@ export function getPayosConfig(): {
 }
 
 /**
+ * MR-24 Production Fail-Closed Guard:
+ * Blocks the legacy direct-D1 PayOS path in production unless explicitly opted-in via
+ * `WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1`. Production deployments should route PayOS
+ * through the Cloudflare Worker Cloud Gateway (`isCloudGatewayMode() === true`).
+ */
+export function isLegacyDirectPayosBlockedInProduction(): boolean {
+  return (
+    process.env.NODE_ENV === 'production' &&
+    !isCloudGatewayMode() &&
+    String(process.env.WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS || '').trim() !== '1'
+  );
+}
+
+/**
  * Generates a unique numeric PayOS orderCode (10 digits, safely under JS MAX_SAFE_INTEGER).
  */
 export function generatePayosOrderCode(): string {
@@ -169,6 +183,13 @@ export async function fulfillPaidOrderOnce(params: {
   expiresAt?: string;
   error?: string;
 }> {
+  if (isLegacyDirectPayosBlockedInProduction()) {
+    return {
+      ok: false,
+      error:
+        'Luồng kích hoạt đơn PayOS trực tiếp cũ bị khóa trong Production (cần Cloud Gateway hoặc WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1).',
+    };
+  }
   const existing = await commercialGetOrderByCode(params.orderCode);
   if (!existing) {
     return { ok: false, error: `Không tìm thấy đơn hàng #${params.orderCode}.` };
@@ -338,6 +359,16 @@ export async function createVietQrCheckout(params: {
     };
   }
 
+  if (isLegacyDirectPayosBlockedInProduction()) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      code: 'LEGACY_PAYOS_DISABLED_IN_PRODUCTION',
+      error:
+        'Luồng thanh toán PayOS trực tiếp cũ bị khóa trong Production. Vui lòng sử dụng Cloud Gateway hoặc bật rõ WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1.',
+    };
+  }
+
   const sku = getBillingSku(params.skuId);
   if (!sku) {
     return { ok: false, httpStatus: 400, error: 'Gói học không hợp lệ hoặc đã ngừng áp dụng.' };
@@ -454,8 +485,16 @@ export async function createVietQrCheckout(params: {
         cancelUrl,
         signature,
       }),
+      redirect: 'error',
       signal: AbortSignal.timeout(12_000),
     });
+
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        ok: false,
+        error: `Cổng PayOS trả về chuyển hướng bất thường (HTTP ${res.status}).`,
+      };
+    }
 
     const data = (await res.json().catch(() => ({}))) as {
       code?: string;
@@ -548,6 +587,7 @@ export async function createVietQrCheckout(params: {
 export async function queryPayosOrderLiveStatus(
   orderCode: string
 ): Promise<{ status: string; providerTxId?: string; amountPaid: number } | null> {
+  if (isLegacyDirectPayosBlockedInProduction()) return null;
   const cfg = getPayosConfig();
   if (!cfg) return null;
   try {
@@ -559,9 +599,11 @@ export async function queryPayosOrderLiveStatus(
           'x-client-id': cfg.clientId,
           'x-api-key': cfg.apiKey,
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(8_000),
       }
     );
+    if (res.status >= 300 && res.status < 400) return null;
     if (!res.ok) return null;
     const data = (await res.json().catch(() => ({}))) as {
       code?: string;
@@ -594,6 +636,11 @@ export async function reconcilePendingPayosOrders(): Promise<{
   rescued: number;
   expired: number;
 }> {
+  if (isLegacyDirectPayosBlockedInProduction()) {
+    throw new Error(
+      'Legacy direct-D1 PayOS reconciliation is blocked in production unless WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1.'
+    );
+  }
   const all = await commercialListAllOrders();
   const nowMs = Date.now();
   const pending = all.filter(
@@ -650,6 +697,14 @@ export async function redeemClubActivationCode(params: {
 }> {
   if (isCloudGatewayMode()) {
     return commercialRedeemClubCodeCloudGateway(params.code, params.bearerToken);
+  }
+  if (isLegacyDirectPayosBlockedInProduction()) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      error:
+        'Luồng kích hoạt mã CLB trực tiếp cũ bị khóa trong Production. Vui lòng sử dụng Cloud Gateway hoặc bật rõ WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1.',
+    };
   }
   const cleanCode = String(params.code || '').trim().toUpperCase();
   if (!cleanCode) {
