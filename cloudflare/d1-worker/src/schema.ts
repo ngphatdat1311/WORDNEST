@@ -138,6 +138,8 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status ON subscriptions(user_id, status, expires_at DESC)'),
+      // Non-order grants (manual / club) MUST store source_order_id = NULL (never '') to avoid colliding here
+      db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_subscriptions_source_order_unique ON subscriptions(source_order_id) WHERE source_order_id IS NOT NULL'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS orders (
            id TEXT PRIMARY KEY,

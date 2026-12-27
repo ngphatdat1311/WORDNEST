@@ -1,8 +1,12 @@
 import type { PlanTier } from './auth-db.server.ts';
 import { formatVnd } from './format.ts';
 import { FREE_SAMPLE_EXAM_IDS, PLAN_ENTITLEMENTS } from './plan-entitlements.ts';
+import {
+  SHARED_BILLING_SKUS,
+  type SharedBillingSkuId,
+} from './shared-payos-core.ts';
 
-export type BillingSkuId = 'self_study_year' | 'pro_month' | 'pro_quarter' | 'pro_test_2k';
+export type BillingSkuId = SharedBillingSkuId;
 
 export interface BillingSkuSpec {
   id: BillingSkuId;
@@ -16,41 +20,25 @@ export interface BillingSkuSpec {
 
 /**
  * Canonical billing SKU catalog (Single Source of Truth across PayOS backend,
- * `/bang-gia`, `BillingCheckoutModal`, legal pages, and OpenGraph image).
+ * Cloudflare Worker `shared-payos-core.ts`, `/bang-gia`, `BillingCheckoutModal`,
+ * legal pages, and OpenGraph image).
  */
 export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
   self_study_year: {
-    id: 'self_study_year',
-    name: 'Gói Tự Học (1 năm)',
+    ...SHARED_BILLING_SKUS.self_study_year,
     shortDesc: 'Mở 100% 5 Bộ Đề TOEIC + 200/200 lời giải + 2.000+ từ vựng',
-    planTier: 'self_study',
-    durationDays: 365,
-    amountVnd: 149_000,
   },
   pro_month: {
-    id: 'pro_month',
-    name: 'Gói Gia Sư Pro (1 tháng)',
+    ...SHARED_BILLING_SKUS.pro_month,
     shortDesc: `Full Tự Học + ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt Cô My/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede)`,
-    planTier: 'pro',
-    durationDays: 30,
-    amountVnd: 59_000,
   },
   pro_quarter: {
-    id: 'pro_quarter',
-    name: 'Gói Gia Sư Pro (3 tháng)',
+    ...SHARED_BILLING_SKUS.pro_quarter,
     shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 16%',
-    planTier: 'pro',
-    durationDays: 90,
-    amountVnd: 149_000,
   },
   pro_test_2k: {
-    id: 'pro_test_2k',
-    name: 'Đơn Test PayOS 2.000đ (Pro 3 ngày)',
+    ...SHARED_BILLING_SKUS.pro_test_2k,
     shortDesc: 'Kiểm thử chuyển khoản thật VietQR tự động kích hoạt sau 5 giây',
-    planTier: 'pro',
-    durationDays: 3,
-    amountVnd: 2_000,
-    testOnly: true,
   },
 };
 

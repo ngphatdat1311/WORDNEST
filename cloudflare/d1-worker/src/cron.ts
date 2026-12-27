@@ -1,8 +1,12 @@
+import {
+  getWorkerPayosConfig,
+  reconcilePendingPayosOrdersWorker,
+} from './payos-routes.ts';
 import { ensureSecurityStateTables } from './schema.ts';
 import type { Env } from './types.ts';
 
 async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
-  if (!env.DB) return;
+  if (!env.DB || typeof env.DB.prepare !== 'function') return;
   try {
     await ensureSecurityStateTables(env.DB);
     const nowMs = Date.now();
@@ -19,6 +23,27 @@ async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
 export async function handleScheduled(event: unknown, env: Env): Promise<void> {
   await cleanupExpiredSecurityRows(env);
 
+  const cronExpr =
+    typeof event === 'object' && event !== null && 'cron' in event
+      ? String((event as { cron?: unknown }).cron || '*/5 * * * *')
+      : '*/5 * * * *';
+
+  // Primary path (Phase 2): Direct Worker PayOS reconciliation against D1 when PayOS secrets are configured
+  if (getWorkerPayosConfig(env) && env.DB && typeof env.DB.prepare === 'function') {
+    try {
+      const summary = await reconcilePendingPayosOrdersWorker(env);
+      console.log(
+        `[wordnest-d1-api cron:${cronExpr}] Direct Worker PayOS reconcile OK: ${JSON.stringify(summary)}`
+      );
+    } catch (err) {
+      console.error(
+        `[wordnest-d1-api cron:${cronExpr}] Direct Worker PayOS reconcile error: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+    return;
+  }
+
+  // Backward-compatible fallback: delegate to external Next.js reconcile URL when configured
   const rawDirectUrl = String(env.APP_RECONCILE_URL || '').trim();
   const rawOrigin = String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '');
   const candidateUrl = rawDirectUrl || (rawOrigin ? `${rawOrigin}/api/billing/reconcile` : '');
@@ -35,11 +60,6 @@ export async function handleScheduled(event: unknown, env: Env): Promise<void> {
     console.error('[wordnest-d1-api cron] Invalid reconcile URL configured');
     return;
   }
-
-  const cronExpr =
-    typeof event === 'object' && event !== null && 'cron' in event
-      ? String((event as { cron?: unknown }).cron || '*/5 * * * *')
-      : '*/5 * * * *';
 
   try {
     const res = await fetch(targetUrl, {

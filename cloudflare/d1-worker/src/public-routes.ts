@@ -23,15 +23,17 @@ import {
   upsertUserDeviceD1,
   writeAuditLogSafe,
 } from './helpers.ts';
+import {
+  handlePublicBillingCheckout,
+  handlePublicBillingOrderStatus,
+} from './payos-routes.ts';
 import { ensureCommercialTables } from './schema.ts';
 import {
   ALLOWED_FEEDBACK_REASONS,
   ALLOWED_QUOTA_METRICS,
-  MAX_ORDER_POLL_PER_WINDOW,
   MAX_PUBLIC_FEEDBACK_PER_WINDOW,
   MAX_PUBLIC_REDEEM_CLUB_PER_WINDOW,
   MAX_PUBLIC_WAITLIST_PER_WINDOW,
-  ORDER_POLL_WINDOW_MS,
   type Env,
   type ExecutionContext,
   type PlanTier,
@@ -434,6 +436,11 @@ export async function handlePublicRoutes(
       );
     }
 
+    // POST /public/billing/checkout — Authenticated Write-Ahead PayOS VietQR & 100% coupon checkout
+    if (request.method === 'POST' && url.pathname === '/public/billing/checkout') {
+      return handlePublicBillingCheckout(request, env, ctx);
+    }
+
     // GET /public/billing/orders — Strictly caller's own orders
     if (request.method === 'GET' && url.pathname === '/public/billing/orders') {
       const auth = await authenticateBearerUser(request, env);
@@ -447,29 +454,10 @@ export async function handlePublicRoutes(
       return jsonResponse({ ok: true, orders: results });
     }
 
-    // GET /public/billing/orders/:orderCode — Strictly caller's own order (with persistent polling rate limit)
+    // GET /public/billing/orders/:orderCode — Strictly caller's own order + live PayOS rescue
     const publicOrderMatch = url.pathname.match(/^\/public\/billing\/orders\/([^/]+)$/);
     if (publicOrderMatch && request.method === 'GET') {
-      const auth = await authenticateBearerUser(request, env);
-      if (!auth.ok) return authErrorResponse(auth);
-
-      const pollKey = `order-poll::${auth.user.id}`;
-      const pollRate = await checkRateLimitPersistent(env.DB, pollKey, MAX_ORDER_POLL_PER_WINDOW);
-      if (!pollRate.allowed) {
-        return jsonResponse(
-          { error: 'Bạn kiểm tra đơn hàng quá nhanh. Vui lòng thử lại sau giây lát.' },
-          429,
-          { 'Retry-After': String(pollRate.retryAfterSec || 15) }
-        );
-      }
-      await recordRateFailurePersistent(env.DB, pollKey, ORDER_POLL_WINDOW_MS);
-
-      await ensureCommercialTables(env.DB);
-      const orderCode = decodeURIComponent(publicOrderMatch[1]).trim();
-      const row = await env.DB.prepare('SELECT * FROM orders WHERE order_code = ? AND user_id = ?')
-        .bind(orderCode, auth.user.id)
-        .first();
-      return jsonResponse({ ok: true, order: row || null });
+      return handlePublicBillingOrderStatus(request, publicOrderMatch[1], env, ctx);
     }
 
     // POST /public/billing/redeem-club — Atomic club activation code redemption bound to auth.user.id
@@ -660,9 +648,11 @@ export async function handlePublicRoutes(
 
     return jsonResponse({ error: 'Not Found' }, 404);
   } catch (err) {
-    return jsonResponse(
-      { error: err instanceof Error ? err.message : 'Internal Cloud Gateway error' },
-      500
+    // Log only safe diagnostic metadata (route path + error class name); NEVER return raw err.message or secrets
+    console.error(
+      `[Worker ${request.method} ${url.pathname}] Unexpected error:`,
+      err instanceof Error ? err.name : 'UnknownError'
     );
+    return jsonResponse({ ok: false, error: 'Internal Cloud Gateway error' }, 500);
   }
 }

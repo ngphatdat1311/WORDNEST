@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isCloudGatewayMode } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
-import { commercialGetOrderByCode } from '@/lib/commercial-db.server';
+import {
+  commercialGetOrderByCode,
+  commercialPollOrderCloudGateway,
+} from '@/lib/commercial-db.server';
 import { fulfillPaidOrderOnce, queryPayosOrderLiveStatus } from '@/lib/payos.server';
 import { SlidingWindowRateLimiter } from '@/lib/server-cache';
 
@@ -20,6 +24,7 @@ export async function GET(
     return NextResponse.json(
       {
         ok: false,
+        retryable: true,
         error: `Bạn kiểm tra trạng thái đơn quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
       },
       {
@@ -34,6 +39,44 @@ export async function GET(
 
   try {
     const { orderCode } = await context.params;
+
+    // Phase 3 Desktop Cloud Gateway path: forward authenticated poll to Worker
+    // `/public/billing/orders/:orderCode` (Worker runs live PayOS rescue + atomic D1 fulfillment;
+    // `commercialPollOrderCloudGateway` invalidates `cloudMe` cache immediately when Worker confirms `paid`).
+    if (isCloudGatewayMode()) {
+      const cloudRes = await commercialPollOrderCloudGateway({
+        orderCode,
+        bearerToken: auth.sessionToken,
+      });
+      if (!cloudRes.ok) {
+        const { httpStatus, retryAfterSec, ...errPayload } = cloudRes;
+        return NextResponse.json(errPayload, {
+          status: httpStatus,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            ...(retryAfterSec ? { 'Retry-After': String(retryAfterSec) } : {}),
+          },
+        });
+      }
+      const order = cloudRes.order;
+      if (!order || (order.userId !== auth.user.id && auth.user.role !== 'admin')) {
+        return NextResponse.json(
+          { ok: false, error: 'Không tìm thấy đơn hàng.' },
+          { status: 404, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      return NextResponse.json(
+        {
+          ok: true,
+          order,
+          paid: cloudRes.paid === true && order.status === 'paid',
+          ...(cloudRes.user ? { user: cloudRes.user } : {}),
+          ...(cloudRes.warning ? { warning: cloudRes.warning } : {}),
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
     const order = await commercialGetOrderByCode(orderCode);
     if (!order || (order.userId !== auth.user.id && auth.user.role !== 'admin')) {
       return NextResponse.json(
@@ -69,9 +112,9 @@ export async function GET(
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[GET /api/billing/orders/:orderCode]', err);
+    console.error('[GET /api/billing/orders/:orderCode]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
-      { ok: false, error: 'Lỗi kiểm tra trạng thái đơn hàng.' },
+      { ok: false, retryable: true, error: 'Lỗi kiểm tra trạng thái đơn hàng.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }

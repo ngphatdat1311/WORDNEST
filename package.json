@@ -77,7 +77,21 @@
         "to": "standalone",
         "filter": [
           "**/*",
-          "!**/.env*"
+          "!**/.env*",
+          "!data",
+          "!data/**",
+          "!.wordnest-data",
+          "!.wordnest-data/**",
+          "!drafts",
+          "!drafts/**",
+          "!**/wordnest-ai-keys.json",
+          "!**/wordnest-auth-db.json",
+          "!**/wordnest-commercial-db.json",
+          "!**/wordnest-telemetry.json",
+          "!**/question-reports.jsonl",
+          "!**/teacher-portal-db.json",
+          "!**/wordnest-transcript-cache.json",
+          "!**/wordnest.env"
         ]
       },
       {

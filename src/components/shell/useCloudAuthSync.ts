@@ -4,6 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { resolveSupabaseEndpoints, syncTwoWayWithSupabase } from '@/lib/cloud-sync';
 import {
+  ENTITLEMENT_DOM_EVENT,
+  fetchAuthMeWithRetry,
+  isValidVerifiedUserEntitlement,
+  shouldApplyIncomingEntitlement,
+  subscribeEntitlementBroadcast,
+} from '@/lib/entitlement-sync';
+import {
   markLocalMutationPending,
   markSyncFailed,
   markSyncSucceeded,
@@ -68,7 +75,12 @@ export function useCloudAuthSync({
   const skipNextAutoSyncRef = useRef(false);
   const stateRevisionRef = useRef(0);
   const mountedRef = useRef(true);
+  const latestUserRef = useRef<PublicAuthUser | null>(null);
   const onDevAutoLoginRef = useRef(onDevAutoLogin);
+
+  useEffect(() => {
+    latestUserRef.current = authState.user;
+  }, [authState.user]);
 
   useEffect(() => {
     onDevAutoLoginRef.current = onDevAutoLogin;
@@ -208,6 +220,71 @@ export function useCloudAuthSync({
       active = false;
     };
   }, [hydrateUserProgressFromDb]);
+
+  // Phase 3 (P3-MED-1 & P3-MED-3): Immediately refresh user & plan entitlement across current window
+  // AND sibling tabs (`BroadcastChannel('wordnest-entitlement-v1')`) without creating broadcast/refetch loops.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let refetchInFlight = false;
+    const refetchAbort = new AbortController();
+
+    const applyFreshUser = (nextUser: PublicAuthUser, explicitTier?: EffectivePlanTier) => {
+      if (!mountedRef.current) return;
+      if (!isValidVerifiedUserEntitlement(nextUser)) return;
+      if (!shouldApplyIncomingEntitlement(latestUserRef.current, nextUser)) return;
+      latestUserRef.current = nextUser;
+      useWordNestStore
+        .getState()
+        .setActivePlanTier(explicitTier || resolveEffectivePlanTier(nextUser));
+      setAuthState((prev) => ({
+        ...prev,
+        checking: false,
+        user: nextUser,
+      }));
+    };
+
+    const refetchFromServer = async () => {
+      if (refetchInFlight) return;
+      refetchInFlight = true;
+      try {
+        const res = await fetchAuthMeWithRetry({
+          maxAttempts: 2,
+          baseDelayMs: 600,
+          signal: refetchAbort.signal,
+        });
+        if (res.ok && res.data?.authenticated && res.data.user) {
+          applyFreshUser(res.data.user, res.data.effectivePlanTier);
+        }
+      } finally {
+        refetchInFlight = false;
+      }
+    };
+
+    const handleEntitlementUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent<{
+        authenticated?: boolean;
+        user?: PublicAuthUser | null;
+        effectivePlanTier?: EffectivePlanTier;
+      }>).detail;
+      if (detail?.authenticated && detail.user) {
+        applyFreshUser(detail.user, detail.effectivePlanTier);
+        return;
+      }
+      void refetchFromServer();
+    };
+
+    window.addEventListener(ENTITLEMENT_DOM_EVENT, handleEntitlementUpdated);
+    const unsubscribeBroadcast = subscribeEntitlementBroadcast(() => {
+      // Strictly refetch from server — NEVER re-broadcast back onto the channel (loop-free)
+      void refetchFromServer();
+    });
+
+    return () => {
+      refetchAbort.abort();
+      window.removeEventListener(ENTITLEMENT_DOM_EVENT, handleEntitlementUpdated);
+      unsubscribeBroadcast();
+    };
+  }, []);
 
   const runAuthProgressSync = useCallback(
     async (opts?: { showSuccessBanner?: boolean }) => {

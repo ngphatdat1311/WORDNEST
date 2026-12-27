@@ -27,19 +27,31 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as { code?: string };
+    let body: { code?: string };
+    try {
+      body = JSON.parse(raw.text) as { code?: string };
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: 'Dữ liệu mã kích hoạt JSON không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const result = await redeemClubActivationCode({
       user: auth.user,
       code: String(body?.code || ''),
+      bearerToken: auth.sessionToken,
     });
 
-    if (!result.ok) {
-      return NextResponse.json(result, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
-    }
-    return NextResponse.json(result, { headers: PRIVATE_NO_STORE_HEADERS });
+    const { httpStatus, retryAfterSec, ...publicPayload } = result;
+    const status = httpStatus ?? (result.ok ? 200 : 400);
+    const headers: Record<string, string> = {
+      ...PRIVATE_NO_STORE_HEADERS,
+      ...(retryAfterSec ? { 'Retry-After': String(retryAfterSec) } : {}),
+    };
+    return NextResponse.json(publicPayload, { status, headers });
   } catch (err) {
     captureServerError(err, { route: 'POST /api/billing/redeem' });
-    console.error('[POST /api/billing/redeem]', err);
+    console.error('[POST /api/billing/redeem]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { ok: false, error: 'Không thể kích hoạt mã CLB lúc này.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

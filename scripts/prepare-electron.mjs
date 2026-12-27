@@ -1,7 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const {
+  assertPackagedResourcesClean,
+  stripRuntimeDataFromStandalone,
+} = require('./verify-packaging-security.cjs');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = process.cwd();
@@ -48,18 +55,15 @@ fs.rmSync(serverExplanationsDst, { recursive: true, force: true });
 fs.mkdirSync(path.dirname(serverExplanationsDst), { recursive: true });
 fs.cpSync(serverExplanationsSrc, serverExplanationsDst, { recursive: true, force: true });
 
-// Strip any accidental local .env* files recursively from standalone output
-function stripEnvFilesRecursive(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.name.startsWith('.env')) {
-      fs.rmSync(full, { recursive: true, force: true });
-    } else if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.next') {
-      stripEnvFilesRecursive(full);
-    }
-  }
+// Strip any accidental local .env* files and build-host runtime data directories/files
+// (e.g. data/wordnest-ai-keys.json, wordnest-auth-db.json) from standalone output.
+// Never touches repository-root data/.
+const { removedPaths } = stripRuntimeDataFromStandalone(standaloneDir);
+if (removedPaths.length > 0) {
+  console.log(
+    `[prepare-electron] Stripped ${removedPaths.length} local runtime/env item(s) from .next/standalone (${removedPaths.join(', ')}).`
+  );
 }
-stripEnvFilesRecursive(standaloneDir);
 
 // WordNest uses `images: { unoptimized: true }` and renders PDFs in the browser canvas,
 // so native sharp/@img/@napi-rs binaries are never needed at runtime and break macOS Universal merges.
@@ -118,5 +122,13 @@ if (!includeExternalExams) {
 } else {
   console.warn('[prepare-electron] WORDNEST_INCLUDE_EXTERNAL_EXAMS=1 set — skipping commercial asset scrub.');
 }
+
+const securityAudit = assertPackagedResourcesClean({
+  standaloneDir,
+  projectDir: root,
+});
+console.log(
+  `[prepare-electron] Packaging security gate passed: scanned ${securityAudit.scannedFiles} standalone files (0 secret/runtime-data leaks).`
+);
 
 console.log('Prepared .next/standalone with static assets and commercial-clean public/ for Electron.');

@@ -3,15 +3,18 @@ import QRCode from 'qrcode';
 import { SUPPORT_EMAIL } from './app-config.ts';
 import {
   dbFindUserById,
+  isCloudGatewayMode,
   type PlanTier,
   type PublicAuthUser,
 } from './auth-db.server.ts';
 import {
+  commercialCheckoutCloudGateway,
   commercialCreateOrder,
   commercialFindCoupon,
   commercialGetOrderByCode,
   commercialGrantSubscription,
   commercialListAllOrders,
+  commercialRedeemClubCodeCloudGateway,
   commercialRedeemCoupon,
   commercialTransitionOrderToPaidAtomic,
   commercialUpdateOrderStatus,
@@ -20,20 +23,26 @@ import {
 } from './commercial-db.server.ts';
 import { sendWordNestReceiptEmail } from './email-resend.server.ts';
 import { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec } from './billing-catalog.ts';
+import {
+  buildPayosDataCanonical,
+  buildPayosPaymentRequestCanonical,
+  calculateCouponDiscountCore,
+  computeNextExpirationIsoCore,
+  detectSelfStudyToProPlanSwitch,
+  generatePayosOrderCodeWeb,
+  getSharedBillingSku,
+  PAYOS_API_BASE_URL,
+  PAYOS_PLAN_LABELS_VI,
+} from './shared-payos-core.ts';
 
 export { BILLING_SKUS, type BillingSkuId, type BillingSkuSpec };
 
 export function getBillingSku(skuId: string): BillingSkuSpec | null {
-  const spec = BILLING_SKUS[skuId as BillingSkuId];
-  if (!spec) return null;
-  if (
-    spec.testOnly &&
-    process.env.NODE_ENV === 'production' &&
-    process.env.WORDNEST_ENABLE_2K_TEST_SKU !== '1'
-  ) {
-    return null;
-  }
-  return spec;
+  const allowTestSku =
+    process.env.NODE_ENV !== 'production' || process.env.WORDNEST_ENABLE_2K_TEST_SKU === '1';
+  const core = getSharedBillingSku(skuId, { allowTestSku });
+  if (!core) return null;
+  return BILLING_SKUS[core.id];
 }
 
 export function getPayosConfig(): {
@@ -52,9 +61,7 @@ export function getPayosConfig(): {
  * Generates a unique numeric PayOS orderCode (10 digits, safely under JS MAX_SAFE_INTEGER).
  */
 export function generatePayosOrderCode(): string {
-  const tsPart = Math.floor(Date.now() / 1000) % 10_000_000; // 7 digits
-  const randPart = crypto.randomInt(100, 999); // 3 digits
-  return `${tsPart}${randPart}`;
+  return generatePayosOrderCodeWeb();
 }
 
 /**
@@ -71,7 +78,7 @@ export function signPayosPaymentRequest(
   },
   checksumKey: string
 ): string {
-  const canonical = `amount=${params.amount}&cancelUrl=${params.cancelUrl}&description=${params.description}&orderCode=${params.orderCode}&returnUrl=${params.returnUrl}`;
+  const canonical = buildPayosPaymentRequestCanonical(params);
   return crypto.createHmac('sha256', checksumKey).update(canonical).digest('hex');
 }
 
@@ -84,18 +91,8 @@ export function computePayosDataSignature(
   data: Record<string, unknown>,
   checksumKey: string
 ): string {
-  const sortedKeys = Object.keys(data).sort();
-  const parts = sortedKeys.map((k) => {
-    const val = data[k];
-    if (val === null || val === undefined || val === 'null' || val === 'undefined') {
-      return `${k}=`;
-    }
-    if (typeof val === 'object') {
-      return `${k}=${JSON.stringify(val)}`;
-    }
-    return `${k}=${String(val)}`;
-  });
-  return crypto.createHmac('sha256', checksumKey).update(parts.join('&')).digest('hex');
+  const canonical = buildPayosDataCanonical(data);
+  return crypto.createHmac('sha256', checksumKey).update(canonical).digest('hex');
 }
 
 export function verifyPayosWebhookSignature(
@@ -103,9 +100,23 @@ export function verifyPayosWebhookSignature(
   signature: string,
   checksumKey: string
 ): boolean {
-  if (!signature || !checksumKey || !data || typeof data !== 'object') return false;
+  if (
+    typeof signature !== 'string' ||
+    typeof checksumKey !== 'string' ||
+    !signature ||
+    !checksumKey ||
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data)
+  ) {
+    return false;
+  }
+  const cleanSig = signature.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(cleanSig)) {
+    return false;
+  }
   const expected = computePayosDataSignature(data, checksumKey);
-  const a = Buffer.from(signature.trim().toLowerCase(), 'utf8');
+  const a = Buffer.from(cleanSig, 'utf8');
   const b = Buffer.from(expected.toLowerCase(), 'utf8');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
@@ -115,31 +126,7 @@ export function calculateCouponDiscount(
   baseAmountVnd: number,
   coupon: CouponRecord | null
 ): { discountVnd: number; finalAmountVnd: number; error?: string } {
-  if (!coupon) return { discountVnd: 0, finalAmountVnd: baseAmountVnd };
-  if (!coupon.active) {
-    return { discountVnd: 0, finalAmountVnd: baseAmountVnd, error: 'Mã giảm giá đã tạm ngưng.' };
-  }
-  if (coupon.expiresAt && coupon.expiresAt < new Date().toISOString()) {
-    return { discountVnd: 0, finalAmountVnd: baseAmountVnd, error: 'Mã giảm giá đã hết hạn.' };
-  }
-  if (coupon.usedCount >= coupon.maxUses) {
-    return { discountVnd: 0, finalAmountVnd: baseAmountVnd, error: 'Mã giảm giá đã hết lượt sử dụng.' };
-  }
-  if (coupon.kind === 'club_activation') {
-    return {
-      discountVnd: 0,
-      finalAmountVnd: baseAmountVnd,
-      error: 'Đây là mã kích hoạt Lớp / CLB — vui lòng nhập ở tab "Mã kích hoạt CLB".',
-    };
-  }
-  const discountVnd =
-    coupon.kind === 'percent'
-      ? Math.min(baseAmountVnd, Math.round((baseAmountVnd * Math.min(100, coupon.discountValue)) / 100))
-      : Math.min(baseAmountVnd, Math.max(0, coupon.discountValue));
-  return {
-    discountVnd,
-    finalAmountVnd: Math.max(0, baseAmountVnd - discountVnd),
-  };
+  return calculateCouponDiscountCore(baseAmountVnd, coupon);
 }
 
 /**
@@ -152,21 +139,16 @@ export function computeNextExpirationIso(
   durationDays: number,
   nowMs: number = Date.now()
 ): string {
-  let baseMs = nowMs;
-  if (currentPlanTier && currentPlanTier === nextPlanTier && currentExpiresAt) {
-    const expMs = Date.parse(currentExpiresAt);
-    if (Number.isFinite(expMs) && expMs > nowMs) {
-      baseMs = expMs;
-    }
-  }
-  return new Date(baseMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
+  return computeNextExpirationIsoCore(
+    currentPlanTier,
+    currentExpiresAt,
+    nextPlanTier,
+    durationDays,
+    nowMs
+  );
 }
 
-const PLAN_LABELS_VI: Record<Exclude<PlanTier, 'free'>, string> = {
-  self_study: 'Tự Học',
-  pro: 'Gia Sư Pro',
-  club: 'Lớp Học / CLB',
-};
+const PLAN_LABELS_VI = PAYOS_PLAN_LABELS_VI;
 
 /**
  * Idempotent Order Fulfillment (Anti-Double-Stacking):
@@ -300,6 +282,7 @@ export async function fulfillPaidOrderOnce(params: {
 
 export interface CreateCheckoutResult {
   ok: boolean;
+  httpStatus?: number;
   instantActivated?: boolean;
   sandboxMode?: boolean;
   order?: OrderRecord;
@@ -313,6 +296,15 @@ export interface CreateCheckoutResult {
     accountName: string;
   };
   expiresAt?: string;
+  user?: PublicAuthUser;
+  code?: string;
+  requiresAcknowledgement?: boolean;
+  currentPlanTier?: string;
+  targetPlanTier?: string;
+  remainingDays?: number;
+  retryable?: boolean;
+  pendingOrderCode?: string;
+  retryAfterSec?: number;
   error?: string;
 }
 
@@ -321,10 +313,54 @@ export async function createVietQrCheckout(params: {
   skuId: string;
   couponCode?: string;
   appOrigin: string;
+  acknowledgePlanSwitch?: boolean;
+  bearerToken?: string;
 }): Promise<CreateCheckoutResult> {
+  // Phase 3 Desktop Cloud Gateway path: delegate checkout strictly to Cloudflare Worker
+  // `/public/billing/checkout` (PayOS secrets NEVER exist in Electron or Next.js local runtime).
+  if (isCloudGatewayMode()) {
+    const cloudRes = await commercialCheckoutCloudGateway({
+      skuId: params.skuId,
+      couponCode: params.couponCode,
+      acknowledgePlanSwitch: params.acknowledgePlanSwitch,
+      bearerToken: params.bearerToken,
+    });
+    if (!cloudRes.ok) {
+      return cloudRes;
+    }
+    let qrDataUrl: string | undefined;
+    if (!cloudRes.instantActivated && cloudRes.qrCode) {
+      qrDataUrl = await QRCode.toDataURL(cloudRes.qrCode, { width: 260, margin: 1 });
+    }
+    return {
+      ...cloudRes,
+      ...(qrDataUrl ? { qrDataUrl } : {}),
+    };
+  }
+
   const sku = getBillingSku(params.skuId);
   if (!sku) {
-    return { ok: false, error: 'Gói học không hợp lệ hoặc đã ngừng áp dụng.' };
+    return { ok: false, httpStatus: 400, error: 'Gói học không hợp lệ hoặc đã ngừng áp dụng.' };
+  }
+
+  // Policy PA3 Guard (consistent across both Cloud Gateway and Local/Direct D1):
+  // Require explicit acknowledgement when an active `self_study` user upgrades to `pro`.
+  const switchCheck = detectSelfStudyToProPlanSwitch({
+    currentPlanTier: params.user.planTier,
+    currentExpiresAt: params.user.planExpiresAt,
+    targetPlanTier: sku.planTier,
+  });
+  if (switchCheck.requiresAcknowledgement && params.acknowledgePlanSwitch !== true) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: 'PLAN_SWITCH_ACK_REQUIRED',
+      requiresAcknowledgement: true,
+      currentPlanTier: 'self_study',
+      targetPlanTier: sku.planTier,
+      remainingDays: switchCheck.remainingDays,
+      error: `Bạn đang có gói Tự Học còn ${switchCheck.remainingDays} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học). Vui lòng xác nhận để tiếp tục tạo đơn.`,
+    };
   }
 
   let coupon: CouponRecord | null = null;
@@ -403,7 +439,7 @@ export async function createVietQrCheckout(params: {
       payosCfg.checksumKey
     );
 
-    const res = await fetch('https://api-merchant.payos.vn/v2/payment-requests', {
+    const res = await fetch(`${PAYOS_API_BASE_URL}/v2/payment-requests`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -516,7 +552,7 @@ export async function queryPayosOrderLiveStatus(
   if (!cfg) return null;
   try {
     const res = await fetch(
-      `https://api-merchant.payos.vn/v2/payment-requests/${encodeURIComponent(orderCode)}`,
+      `${PAYOS_API_BASE_URL}/v2/payment-requests/${encodeURIComponent(orderCode)}`,
       {
         method: 'GET',
         headers: {
@@ -600,13 +636,21 @@ export async function reconcilePendingPayosOrders(): Promise<{
 export async function redeemClubActivationCode(params: {
   user: PublicAuthUser;
   code: string;
+  bearerToken?: string;
 }): Promise<{
   ok: boolean;
+  httpStatus?: number;
   planTier?: Exclude<PlanTier, 'free'>;
   clubName?: string | null;
   expiresAt?: string;
+  user?: PublicAuthUser;
+  retryable?: boolean;
+  retryAfterSec?: number;
   error?: string;
 }> {
+  if (isCloudGatewayMode()) {
+    return commercialRedeemClubCodeCloudGateway(params.code, params.bearerToken);
+  }
   const cleanCode = String(params.code || '').trim().toUpperCase();
   if (!cleanCode) {
     return { ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };

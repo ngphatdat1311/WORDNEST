@@ -136,12 +136,14 @@ export function invalidateD1UsersCache(): void {
 // Short-TTL cache for Cloud Gateway `/public/auth/me` verification (keyed by SHA-256 of session token)
 const CLOUD_ME_CACHE_TTL_MS = 15_000;
 const MAX_CLOUD_ME_CACHE_ENTRIES = 500;
+let cloudMeCacheEpoch = 0;
 const cloudMeCache = new Map<
   string,
   { user: PublicAuthUser; deviceId?: string; fetchedAt: number }
 >();
 
 export function invalidateCloudMeCache(token?: string | null): void {
+  cloudMeCacheEpoch += 1;
   if (!token) {
     cloudMeCache.clear();
     return;
@@ -719,6 +721,9 @@ export async function cloudGatewayGetMeDetailed(token: string): Promise<{
   if (cached && Date.now() - cached.fetchedAt < CLOUD_ME_CACHE_TTL_MS) {
     return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
   }
+  // FR-MED-2: Snapshot invalidation epoch BEFORE calling Worker so a slow in-flight `/public/auth/me`
+  // that started before `invalidateCloudMeCache()` can NEVER write stale entitlement back into cache.
+  const requestEpoch = cloudMeCacheEpoch;
   try {
     const res = await fetch(`${cloudUrl}/public/auth/me`, {
       method: 'GET',
@@ -743,15 +748,17 @@ export async function cloudGatewayGetMeDetailed(token: string): Promise<{
     }
     const deviceId =
       typeof body.deviceId === 'string' && body.deviceId.trim() ? body.deviceId.trim() : undefined;
-    if (cloudMeCache.size >= MAX_CLOUD_ME_CACHE_ENTRIES) {
-      const oldest = cloudMeCache.keys().next().value;
-      if (oldest !== undefined) cloudMeCache.delete(oldest);
+    if (cloudMeCacheEpoch === requestEpoch) {
+      if (cloudMeCache.size >= MAX_CLOUD_ME_CACHE_ENTRIES) {
+        const oldest = cloudMeCache.keys().next().value;
+        if (oldest !== undefined) cloudMeCache.delete(oldest);
+      }
+      cloudMeCache.set(cacheKey, { user: body.user, deviceId, fetchedAt: Date.now() });
     }
-    cloudMeCache.set(cacheKey, { user: body.user, deviceId, fetchedAt: Date.now() });
     return { user: body.user, deviceEvicted: false, deviceId };
   } catch {
-    // If temporarily offline but recently verified (< 5 min), avoid kicking user out abruptly
-    if (cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
+    // If temporarily offline but recently verified (< 5 min) and cache was NOT invalidated, avoid abrupt logout
+    if (cached && cloudMeCacheEpoch === requestEpoch && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
       return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
     }
     return { user: null, deviceEvicted: false };

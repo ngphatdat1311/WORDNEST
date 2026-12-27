@@ -11,6 +11,7 @@ import {
   dbUpdateUser,
   getCloudGatewayUrl,
   getLocalAuthDbPath,
+  getRequestBearerToken,
   getStorageMode,
   invalidateCloudMeCache,
   invalidateD1UsersCache,
@@ -949,42 +950,446 @@ export async function commercialRedeemCoupon(code: string): Promise<{
   });
 }
 
-export async function commercialRedeemClubCodeCloudGateway(code: string): Promise<{
+function normalizeWorkerOrderRow(r: Record<string, unknown>): OrderRecord {
+  if (typeof r.orderCode === 'string' && typeof r.userId === 'string') {
+    return {
+      id: String(r.id || ''),
+      orderCode: String(r.orderCode),
+      userId: String(r.userId),
+      planTier: (r.planTier as Exclude<PlanTier, 'free'>) || 'pro',
+      durationDays: Number(r.durationDays) || 30,
+      amountVnd: Number(r.amountVnd) || 0,
+      discountVnd: Number(r.discountVnd) || 0,
+      finalAmountVnd: Number(r.finalAmountVnd) || 0,
+      couponCode: r.couponCode ? String(r.couponCode) : null,
+      status: (r.status as OrderStatus) || 'pending',
+      paymentProvider: (r.paymentProvider as OrderProvider) || 'payos',
+      providerTxId: r.providerTxId ? String(r.providerTxId) : null,
+      checkoutUrl: r.checkoutUrl ? String(r.checkoutUrl) : null,
+      qrCode: r.qrCode ? String(r.qrCode) : null,
+      paidAt: r.paidAt ? String(r.paidAt) : null,
+      createdAt: String(r.createdAt || ''),
+      updatedAt: String(r.updatedAt || ''),
+    };
+  }
+  return mapD1OrderRow(r);
+}
+
+function isAbortOrTimeoutError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const name = 'name' in err ? String((err as { name?: unknown }).name || '') : '';
+  return name === 'AbortError' || name === 'TimeoutError';
+}
+
+export interface CloudGatewayCheckoutResult {
   ok: boolean;
+  httpStatus: number;
+  instantActivated?: boolean;
+  sandboxMode?: boolean;
+  order?: OrderRecord;
+  qrCode?: string;
+  checkoutUrl?: string | null;
+  transferContent?: string;
+  bankInfo?: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  };
+  expiresAt?: string;
+  user?: PublicAuthUser;
+  code?: string;
+  requiresAcknowledgement?: boolean;
+  currentPlanTier?: string;
+  targetPlanTier?: string;
+  remainingDays?: number;
+  retryable?: boolean;
+  pendingOrderCode?: string;
+  retryAfterSec?: number;
+  error?: string;
+}
+
+export async function commercialCheckoutCloudGateway(params: {
+  skuId: string;
+  couponCode?: string;
+  acknowledgePlanSwitch?: boolean;
+  bearerToken?: string;
+}): Promise<CloudGatewayCheckoutResult> {
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      retryable: true,
+      error: 'Máy chủ thanh toán WordNest Cloud chưa sẵn sàng. Vui lòng thử lại sau.',
+    };
+  }
+  const token = (params.bearerToken || getRequestBearerToken() || '').trim();
+  if (!token) {
+    return {
+      ok: false,
+      httpStatus: 401,
+      error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập.',
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${cloudUrl}/public/billing/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        skuId: String(params.skuId || '').trim(),
+        ...(params.couponCode ? { couponCode: String(params.couponCode).trim() } : {}),
+        ...(params.acknowledgePlanSwitch === true ? { acknowledgePlanSwitch: true } : {}),
+      }),
+      signal: AbortSignal.timeout(15_000),
+      cache: 'no-store',
+    });
+  } catch (err) {
+    const isTimeout = isAbortOrTimeoutError(err);
+    return {
+      ok: false,
+      httpStatus: isTimeout ? 504 : 503,
+      retryable: true,
+      error: isTimeout
+        ? 'Kết nối tới máy chủ thanh toán WordNest Cloud quá thời gian chờ. Vui lòng thử lại sau vài giây.'
+        : 'Không thể kết nối máy chủ thanh toán WordNest Cloud. Vui lòng kiểm tra kết nối Internet và thử lại.',
+    };
+  }
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const retryAfterHeader = Number(res.headers.get('Retry-After') || 0);
+  const retryAfterSec =
+    Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined;
+
+  if (res.status === 401) {
+    invalidateCloudMeCache(token);
+    return {
+      ok: false,
+      httpStatus: 401,
+      error:
+        typeof body.error === 'string'
+          ? body.error
+          : 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  if (res.status === 409 && body.code === 'PLAN_SWITCH_ACK_REQUIRED') {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: 'PLAN_SWITCH_ACK_REQUIRED',
+      requiresAcknowledgement: true,
+      currentPlanTier:
+        typeof body.currentPlanTier === 'string' ? body.currentPlanTier : 'self_study',
+      targetPlanTier: typeof body.targetPlanTier === 'string' ? body.targetPlanTier : 'pro',
+      remainingDays:
+        typeof body.remainingDays === 'number' && Number.isFinite(body.remainingDays)
+          ? body.remainingDays
+          : 0,
+      error:
+        typeof body.error === 'string'
+          ? body.error
+          : 'Vui lòng xác nhận trước khi nâng cấp từ gói Tự Học sang Gia Sư Pro.',
+    };
+  }
+
+  if (!res.ok || body.ok !== true) {
+    const isRetryable =
+      body.retryable === true || res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504;
+    return {
+      ok: false,
+      httpStatus: res.status || 502,
+      ...(typeof body.code === 'string' ? { code: body.code } : {}),
+      ...(isRetryable ? { retryable: true } : {}),
+      ...(typeof body.pendingOrderCode === 'string'
+        ? { pendingOrderCode: body.pendingOrderCode }
+        : {}),
+      ...(retryAfterSec ? { retryAfterSec } : {}),
+      error:
+        typeof body.error === 'string'
+          ? body.error
+          : 'Không thể khởi tạo đơn thanh toán từ WordNest Cloud lúc này.',
+    };
+  }
+
+  const orderObj =
+    body.order && typeof body.order === 'object' && !Array.isArray(body.order)
+      ? normalizeWorkerOrderRow(body.order as Record<string, unknown>)
+      : undefined;
+
+  if (!orderObj) {
+    return {
+      ok: false,
+      httpStatus: 502,
+      retryable: true,
+      error: 'Phản hồi đơn thanh toán từ máy chủ không hợp lệ.',
+    };
+  }
+
+  const instantActivated = body.instantActivated === true && orderObj.status === 'paid';
+  // ONLY invalidate cloudMe cache when Worker explicitly confirmed instant activation (`paid`),
+  // NEVER when returning a pending VietQR code or checkoutUrl.
+  if (instantActivated) {
+    invalidateCloudMeCache(token);
+  }
+
+  const rawBank =
+    body.bankInfo && typeof body.bankInfo === 'object' && !Array.isArray(body.bankInfo)
+      ? (body.bankInfo as Record<string, unknown>)
+      : null;
+
+  return {
+    ok: true,
+    httpStatus: 200,
+    instantActivated,
+    sandboxMode: false,
+    order: orderObj,
+    ...(typeof body.qrCode === 'string' && body.qrCode ? { qrCode: body.qrCode } : {}),
+    ...(body.checkoutUrl !== undefined
+      ? { checkoutUrl: typeof body.checkoutUrl === 'string' ? body.checkoutUrl : null }
+      : {}),
+    ...(typeof body.transferContent === 'string' ? { transferContent: body.transferContent } : {}),
+    ...(rawBank
+      ? {
+          bankInfo: {
+            bankName: String(rawBank.bankName || 'VietQR PayOS'),
+            accountNumber: String(rawBank.accountNumber || ''),
+            accountName: String(rawBank.accountName || 'WORDNEST'),
+          },
+        }
+      : {}),
+    ...(typeof body.expiresAt === 'string' ? { expiresAt: body.expiresAt } : {}),
+    ...(body.user && typeof body.user === 'object' ? { user: body.user as PublicAuthUser } : {}),
+  };
+}
+
+export interface CloudGatewayPollOrderResult {
+  ok: boolean;
+  httpStatus: number;
+  order?: OrderRecord | null;
+  paid?: boolean;
+  user?: PublicAuthUser;
+  warning?: string;
+  retryable?: boolean;
+  retryAfterSec?: number;
+  error?: string;
+}
+
+export async function commercialPollOrderCloudGateway(params: {
+  orderCode: string;
+  bearerToken?: string;
+}): Promise<CloudGatewayPollOrderResult> {
+  const code = String(params.orderCode || '').trim();
+  if (!code) {
+    return { ok: false, httpStatus: 400, error: 'Mã đơn hàng không hợp lệ.' };
+  }
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      retryable: true,
+      error: 'Máy chủ WordNest Cloud chưa sẵn sàng.',
+    };
+  }
+  const token = (params.bearerToken || getRequestBearerToken() || '').trim();
+  if (!token) {
+    return {
+      ok: false,
+      httpStatus: 401,
+      error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập.',
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${cloudUrl}/public/billing/orders/${encodeURIComponent(code)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    });
+  } catch (err) {
+    const isTimeout = isAbortOrTimeoutError(err);
+    return {
+      ok: false,
+      httpStatus: isTimeout ? 504 : 503,
+      retryable: true,
+      error: 'Tạm thời không kết nối được máy chủ WordNest Cloud để kiểm tra đơn hàng.',
+    };
+  }
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const retryAfterHeader = Number(res.headers.get('Retry-After') || 0);
+  const retryAfterSec =
+    Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined;
+
+  if (res.status === 401) {
+    invalidateCloudMeCache(token);
+    return {
+      ok: false,
+      httpStatus: 401,
+      error:
+        typeof body.error === 'string'
+          ? body.error
+          : 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  if (res.status === 429) {
+    return {
+      ok: false,
+      httpStatus: 429,
+      retryable: true,
+      retryAfterSec: retryAfterSec || 15,
+      error:
+        typeof body.error === 'string'
+          ? body.error
+          : 'Bạn kiểm tra trạng thái đơn quá nhanh. Vui lòng thử lại sau giây lát.',
+    };
+  }
+
+  if (!res.ok) {
+    const isRetryable = res.status >= 500;
+    return {
+      ok: false,
+      httpStatus: res.status >= 500 ? 503 : res.status,
+      ...(isRetryable ? { retryable: true } : {}),
+      error:
+        typeof body.error === 'string' ? body.error : 'Lỗi kiểm tra trạng thái đơn hàng từ Cloud.',
+    };
+  }
+
+  if (!body.order || typeof body.order !== 'object' || Array.isArray(body.order)) {
+    return {
+      ok: false,
+      httpStatus: 404,
+      order: null,
+      paid: false,
+      error: 'Không tìm thấy đơn hàng.',
+    };
+  }
+
+  const mappedOrder = normalizeWorkerOrderRow(body.order as Record<string, unknown>);
+  // Trust ONLY Worker-confirmed paid status matching order.status === 'paid'
+  const confirmedPaid = body.paid === true && mappedOrder.status === 'paid';
+  if (confirmedPaid) {
+    invalidateCloudMeCache(token);
+  }
+
+  return {
+    ok: true,
+    httpStatus: 200,
+    order: mappedOrder,
+    paid: confirmedPaid,
+    ...(body.user && typeof body.user === 'object' ? { user: body.user as PublicAuthUser } : {}),
+    ...(typeof body.warning === 'string' && body.warning ? { warning: body.warning } : {}),
+  };
+}
+
+export async function commercialRedeemClubCodeCloudGateway(
+  code: string,
+  bearerToken?: string
+): Promise<{
+  ok: boolean;
+  httpStatus?: number;
   planTier?: Exclude<PlanTier, 'free'>;
   clubName?: string | null;
   expiresAt?: string;
   user?: PublicAuthUser;
+  retryable?: boolean;
+  retryAfterSec?: number;
   error?: string;
 }> {
   const cleanCode = String(code || '').trim().toUpperCase();
-  if (!cleanCode) return { ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };
-  try {
-    const res = await callD1WorkerJson<{
-      ok?: boolean;
-      planTier?: Exclude<PlanTier, 'free'>;
-      clubName?: string | null;
-      expiresAt?: string;
-      user?: PublicAuthUser;
-      error?: string;
-    }>('/public/billing/redeem-club', {
-      method: 'POST',
-      body: JSON.stringify({ code: cleanCode }),
-    });
-    if (!res.ok) {
-      return { ok: false, error: res.error || 'Không thể kích hoạt mã CLB lúc này.' };
-    }
-    invalidateCloudMeCache();
-    return {
-      ok: true,
-      planTier: res.planTier,
-      clubName: res.clubName ?? null,
-      expiresAt: res.expiresAt,
-      user: res.user,
-    };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Không thể kích hoạt mã CLB.' };
+  if (!cleanCode) {
+    return { ok: false, httpStatus: 400, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };
   }
+  const cloudUrl = getCloudGatewayUrl();
+  if (!cloudUrl) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      retryable: true,
+      error: 'Máy chủ WordNest Cloud chưa sẵn sàng. Vui lòng thử lại sau.',
+    };
+  }
+  const token = (bearerToken || getRequestBearerToken() || '').trim();
+  if (!token) {
+    return {
+      ok: false,
+      httpStatus: 401,
+      error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập.',
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${cloudUrl}/public/billing/redeem-club`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ code: cleanCode }),
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    });
+  } catch (err) {
+    const isTimeout = isAbortOrTimeoutError(err);
+    return {
+      ok: false,
+      httpStatus: isTimeout ? 504 : 503,
+      retryable: true,
+      error: 'Không thể kết nối máy chủ WordNest Cloud để kích hoạt mã CLB. Vui lòng kiểm tra Internet.',
+    };
+  }
+
+  const body = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    planTier?: Exclude<PlanTier, 'free'>;
+    clubName?: string | null;
+    expiresAt?: string;
+    user?: PublicAuthUser;
+    error?: string;
+  };
+  const retryAfterHeader = Number(res.headers.get('Retry-After') || 0);
+  const retryAfterSec =
+    Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined;
+
+  if (res.status === 401) {
+    invalidateCloudMeCache(token);
+    return {
+      ok: false,
+      httpStatus: 401,
+      error: body.error || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  if (!res.ok || !body.ok) {
+    const isRetryable = res.status === 429 || res.status >= 500;
+    return {
+      ok: false,
+      httpStatus: res.status || 400,
+      ...(isRetryable ? { retryable: true } : {}),
+      ...(retryAfterSec ? { retryAfterSec } : {}),
+      error: body.error || 'Không thể kích hoạt mã CLB lúc này.',
+    };
+  }
+
+  invalidateCloudMeCache(token);
+  return {
+    ok: true,
+    httpStatus: 200,
+    planTier: body.planTier,
+    clubName: body.clubName ?? null,
+    expiresAt: body.expiresAt,
+    user: body.user,
+  };
 }
 
 // ─── 5. QUOTA COUNTERS ───────────────────────────────────────────────────────

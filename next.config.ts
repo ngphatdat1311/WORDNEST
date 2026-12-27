@@ -53,6 +53,14 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/opengraph-image': ['./src/assets/fonts/**/*'],
   },
+  outputFileTracingExcludes: {
+    '*': [
+      './data/**/*',
+      './.wordnest-data/**/*',
+      './.env*',
+      './drafts/**/*',
+    ],
+  },
   images: {
     unoptimized: isElectronBuild,
     formats: ['image/avif', 'image/webp'],

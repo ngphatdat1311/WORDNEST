@@ -31,23 +31,36 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as { skuId?: string; couponCode?: string };
+    let body: { skuId?: string; couponCode?: string; acknowledgePlanSwitch?: boolean };
+    try {
+      body = JSON.parse(raw.text) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: 'Dữ liệu tạo đơn JSON không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const appOrigin = resolvePublicAppOrigin(req);
 
     const result = await createVietQrCheckout({
       user: auth.user,
       skuId: String(body?.skuId || ''),
       couponCode: body?.couponCode,
+      acknowledgePlanSwitch: body?.acknowledgePlanSwitch === true,
       appOrigin,
+      bearerToken: auth.sessionToken,
     });
 
-    if (!result.ok) {
-      return NextResponse.json(result, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
-    }
-    return NextResponse.json(result, { headers: PRIVATE_NO_STORE_HEADERS });
+    const { httpStatus, retryAfterSec, ...publicPayload } = result;
+    const status = httpStatus ?? (result.ok ? 200 : 400);
+    const headers: Record<string, string> = {
+      ...PRIVATE_NO_STORE_HEADERS,
+      ...(retryAfterSec ? { 'Retry-After': String(retryAfterSec) } : {}),
+    };
+    return NextResponse.json(publicPayload, { status, headers });
   } catch (err) {
     captureServerError(err, { route: 'POST /api/billing/checkout' });
-    console.error('[POST /api/billing/checkout]', err);
+    console.error('[POST /api/billing/checkout]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { ok: false, error: 'Không thể khởi tạo đơn thanh toán lúc này.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

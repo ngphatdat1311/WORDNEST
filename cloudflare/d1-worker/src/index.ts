@@ -24,6 +24,7 @@ import {
   jsonResponse,
   resetInMemorySecurityCaches,
 } from './helpers.ts';
+import { handlePayosWebhookRoute } from './payos-routes.ts';
 import { handlePublicRoutes } from './public-routes.ts';
 import { ensureSchema } from './schema.ts';
 import type { Env, ExecutionContext } from './types.ts';
@@ -46,6 +47,20 @@ const worker = {
 
     if (!env.WORKER_SECRET) {
       return jsonResponse({ error: 'Worker secret is not configured.' }, 500);
+    }
+
+    // ═══ 0.5. PUBLIC PAYOS v2 HTTPS WEBHOOK (`/webhooks/payos`) — HMAC-SHA256 VERIFIED ═══
+    if (request.method === 'POST' && url.pathname === '/webhooks/payos') {
+      try {
+        return await handlePayosWebhookRoute(request, env, ctx);
+      } catch (err) {
+        // Log only error class name — never raw error messages or payload details that could contain secrets
+        console.error(
+          '[POST /webhooks/payos] Unexpected error:',
+          err instanceof Error ? err.name : 'UnknownError'
+        );
+        return jsonResponse({ ok: false, error: 'Webhook processing error' }, 500);
+      }
     }
 
     // ═══ 1. ZERO-SECRET PUBLIC CLOUD GATEWAY (`/public/*`) FOR PACKAGED DESKTOP APPS ═══

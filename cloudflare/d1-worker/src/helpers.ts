@@ -14,6 +14,7 @@ import {
   verifyScopedTokenAsync,
   verifyTotpCodeAsync,
 } from '../../../src/lib/shared-auth-core.ts';
+import { computeNextExpirationIsoCore } from '../../../src/lib/shared-payos-core.ts';
 import {
   ensureAiKeysTable,
   ensureCommercialTables,
@@ -418,14 +419,13 @@ export function computeNextExpirationIsoWorker(
   durationDays: number,
   nowMs: number = Date.now()
 ): string {
-  let baseMs = nowMs;
-  if (currentPlanTier && currentPlanTier === nextPlanTier && currentExpiresAt) {
-    const expMs = Date.parse(currentExpiresAt);
-    if (Number.isFinite(expMs) && expMs > nowMs) {
-      baseMs = expMs;
-    }
-  }
-  return new Date(baseMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
+  return computeNextExpirationIsoCore(
+    currentPlanTier,
+    currentExpiresAt,
+    nextPlanTier,
+    durationDays,
+    nowMs
+  );
 }
 
 export function mapDeviceRow(r: Record<string, unknown>): DeviceRow {

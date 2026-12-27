@@ -22,10 +22,22 @@ import {
   X,
 } from 'lucide-react';
 import { COPYRIGHT_YEAR } from '@/lib/app-config';
+import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import {
   getPublicCheckoutSkuOptions,
   type BillingSkuId,
 } from '@/lib/billing-catalog';
+import {
+  broadcastEntitlementRefetch,
+  buildVerifiedEntitlementSnapshot,
+  ENTITLEMENT_DOM_EVENT,
+  fetchAuthMeWithRetry,
+  isValidVerifiedUserEntitlement,
+  shouldApplyIncomingEntitlement,
+  startOrderPollingLoop,
+  type AuthMeEntitlementSnapshot,
+  type EntitlementSyncReason,
+} from '@/lib/entitlement-sync';
 import { formatVnd } from '@/lib/format';
 import { trackProductEvent } from '@/lib/observability.client';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
@@ -108,11 +120,162 @@ export function BillingCheckoutModal({
     detail: string;
   } | null>(null);
 
+  // Phase 3 PA3 plan switch confirmation + timeout recovery + transient poll notice
+  const [planSwitchWarning, setPlanSwitchWarning] = useState<{
+    remainingDays: number;
+    message: string;
+  } | null>(null);
+  const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
+  const [pollNotice, setPollNotice] = useState<string | null>(null);
+
   // Club code tab state
   const [clubCode, setClubCode] = useState('');
   const [redeemingClub, setRedeemingClub] = useState(false);
 
+  const MAX_SETTLED_ORDER_CODES = 50;
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const mountedRef = useRef(true);
+  const syncAbortRef = useRef<AbortController | null>(null);
+  const onActivatedRef = useRef(onActivated);
+  const showToastRef = useRef(showToast);
+  const settledOrderCodesRef = useRef<Set<string>>(new Set());
+
+  const recordSettledOrderCode = (orderCode: string) => {
+    const clean = String(orderCode || '').trim();
+    if (!clean) return;
+    const set = settledOrderCodesRef.current;
+    if (set.has(clean)) return;
+    set.add(clean);
+    while (set.size > MAX_SETTLED_ORDER_CODES) {
+      const oldest = set.values().next().value;
+      if (oldest === undefined) break;
+      set.delete(oldest);
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      syncAbortRef.current?.abort();
+      syncAbortRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    onActivatedRef.current = onActivated;
+    showToastRef.current = showToast;
+  }, [onActivated, showToast]);
+
+  const applyVerifiedEntitlement = (
+    snapshot: AuthMeEntitlementSnapshot,
+    reason: EntitlementSyncReason,
+    shouldBroadcast: boolean
+  ) => {
+    if (!snapshot.authenticated || !snapshot.user) return;
+    if (snapshot.effectivePlanTier) {
+      useWordNestStore.getState().setActivePlanTier(snapshot.effectivePlanTier);
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(ENTITLEMENT_DOM_EVENT, { detail: snapshot }));
+    }
+    if (shouldBroadcast) {
+      broadcastEntitlementRefetch(reason);
+    }
+  };
+
+  /**
+   * P3-MED-1, P3-MED-3, FR-MED-1, FR-MED-2 & FR-LOW-1:
+   * - ONLY invoked after Worker/server explicitly confirmed `paid`, `instantActivated`, or `redeem` success.
+   * - Strictly validates `verifiedUser` (tier/role allowlists, not disabled, unexpired ISO `planExpiresAt`).
+   * - Applies valid Worker fallback immediately to global store + broadcasts refetch signal so global
+   *   entitlement is preserved even if modal closes or `/api/auth/me` fails transiently.
+   * - Runs bounded retry (max 3 attempts, aborted on unmount) on `/api/auth/me` and refuses to overwrite
+   *   a newer verified Worker user with a stale or timestamp-invalid `/api/auth/me` response.
+   */
+  const syncVerifiedEntitlement = async (opts: {
+    reason: EntitlementSyncReason;
+    verifiedUser?: unknown;
+  }) => {
+    let broadcasted = false;
+    let appliedWorkerUser: PublicAuthUser | null = null;
+
+    if (isValidVerifiedUserEntitlement(opts.verifiedUser, { requireUnexpiredPaid: true })) {
+      appliedWorkerUser = opts.verifiedUser;
+      applyVerifiedEntitlement(
+        buildVerifiedEntitlementSnapshot(opts.verifiedUser),
+        opts.reason,
+        true
+      );
+      broadcasted = true;
+    }
+
+    syncAbortRef.current?.abort();
+    const controller = new AbortController();
+    syncAbortRef.current = controller;
+
+    const meResult = await fetchAuthMeWithRetry({
+      maxAttempts: 3,
+      baseDelayMs: 800,
+      signal: controller.signal,
+    });
+    if (syncAbortRef.current === controller) {
+      syncAbortRef.current = null;
+    }
+
+    if (meResult.aborted) {
+      return;
+    }
+
+    if (meResult.ok && meResult.data?.user) {
+      if (shouldApplyIncomingEntitlement(appliedWorkerUser, meResult.data.user)) {
+        applyVerifiedEntitlement(meResult.data, opts.reason, !broadcasted);
+        broadcasted = true;
+      }
+    } else if (!broadcasted) {
+      // Even if `/api/auth/me` failed all retries and no inline user was returned, notify sibling tabs to refetch
+      broadcastEntitlementRefetch(opts.reason);
+    }
+  };
+
+  const handleConfirmedOrderPaid = (opts: {
+    orderCode: string;
+    planTier: string;
+    finalAmountVnd: number;
+    method: 'vietqr' | 'coupon_100' | 'sandbox';
+    title: string;
+    detail: string;
+    toastMessage: string;
+    verifiedUser?: unknown;
+  }) => {
+    if (settledOrderCodesRef.current.has(opts.orderCode)) return;
+    recordSettledOrderCode(opts.orderCode);
+
+    setPollNotice(null);
+    setPendingRecoveryCode(null);
+    trackProductEvent('checkout_paid', {
+      method: opts.method,
+      plan_tier: opts.planTier,
+      amount_vnd: opts.finalAmountVnd,
+    });
+    setPaidSuccess({
+      title: opts.title,
+      detail: opts.detail,
+    });
+    showToastRef.current(opts.toastMessage, 'success');
+
+    const reason: EntitlementSyncReason =
+      opts.method === 'coupon_100'
+        ? 'coupon_100'
+        : opts.method === 'sandbox'
+          ? 'sandbox'
+          : 'paid';
+    void syncVerifiedEntitlement({ reason, verifiedUser: opts.verifiedUser }).finally(() => {
+      if (mountedRef.current) {
+        onActivatedRef.current?.();
+      }
+    });
+  };
 
   // T3-06: Sync initialTab/initialSku and reset all transient checkout state whenever reopened
   const [prevModalSyncKey, setPrevModalSyncKey] = useState<string>(
@@ -128,6 +291,9 @@ export function BillingCheckoutModal({
       setError(null);
       setAuthRequired(false);
       setPaidSuccess(null);
+      setPlanSwitchWarning(null);
+      setPendingRecoveryCode(null);
+      setPollNotice(null);
       setLoading(false);
       setRedeemingClub(false);
       setCopiedField(null);
@@ -161,43 +327,50 @@ export function BillingCheckoutModal({
     };
   }, [open, initialSku, initialTab]);
 
-  // Poll order status every 3s while QR is open
+  // P3-MED-2 & P3-LOW-1: Concurrency-safe recursive setTimeout polling (inFlight + settled + AbortController + Retry-After)
   useEffect(() => {
     if (!open || !activeOrder || paidSuccess) return;
-    let active = true;
-
-    const poll = async () => {
-      try {
-        const res = await fetch(
-          `/api/billing/orders/${encodeURIComponent(activeOrder.orderCode)}`,
-          { cache: 'no-store' }
-        );
-        if (!res.ok || !active) return;
-        const data = (await res.json()) as { ok?: boolean; paid?: boolean };
-        if (data.ok && data.paid && active) {
-          trackProductEvent('checkout_paid', {
-            method: 'vietqr',
-            plan_tier: activeOrder.planTier,
-            amount_vnd: activeOrder.finalAmountVnd,
-          });
-          setPaidSuccess({
-            title: 'Thanh toán thành công — Gói học đã mở khóa!',
-            detail: `Đơn #${activeOrder.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
-          });
-          showToast('Đã kích hoạt gói học WordNest thành công!', 'success');
-          onActivated?.();
+    const currentOrder = activeOrder;
+    const loop = startOrderPollingLoop({
+      orderCode: currentOrder.orderCode,
+      baseDelayMs: 3_000,
+      maxDelayMs: 60_000,
+      onPaid: (data) => {
+        handleConfirmedOrderPaid({
+          orderCode: currentOrder.orderCode,
+          planTier: currentOrder.planTier,
+          finalAmountVnd: currentOrder.finalAmountVnd,
+          method: 'vietqr',
+          title: 'Thanh toán thành công — Gói học đã mở khóa!',
+          detail: `Đơn #${currentOrder.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
+          toastMessage: 'Đã kích hoạt gói học WordNest thành công!',
+          verifiedUser: data.user,
+        });
+      },
+      onTerminalError: (reason, message) => {
+        // FR-LOW-2: ONLY mark confirmed cancelled/expired as settled (NEVER `not_found`!)
+        if (reason === 'cancelled' || reason === 'expired') {
+          recordSettledOrderCode(currentOrder.orderCode);
         }
-      } catch {
-        // Ignore transient network hiccup; next tick retries
-      }
-    };
-
-    const timer = window.setInterval(() => void poll(), 3000);
+        setActiveOrder(null);
+        setPollNotice(null);
+        setError(message);
+      },
+      onAuthExpired: (message) => {
+        setAuthRequired(true);
+        setActiveOrder(null);
+        setPollNotice(null);
+        setError(message);
+      },
+      onNotice: (notice) => {
+        setPollNotice(notice);
+      },
+    });
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      loop.stop();
     };
-  }, [open, activeOrder, paidSuccess, onActivated, showToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, activeOrder?.orderCode, paidSuccess]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -208,10 +381,14 @@ export function BillingCheckoutModal({
     window.setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1800);
   };
 
-  const handleCreateCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCheckout = async (acknowledgePlanSwitch: boolean) => {
     setError(null);
     setAuthRequired(false);
+    setPendingRecoveryCode(null);
+    setPollNotice(null);
+    if (acknowledgePlanSwitch) {
+      setPlanSwitchWarning(null);
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/billing/checkout', {
@@ -220,19 +397,27 @@ export function BillingCheckoutModal({
         body: JSON.stringify({
           skuId: selectedSku,
           couponCode: couponCode.trim() || undefined,
+          ...(acknowledgePlanSwitch ? { acknowledgePlanSwitch: true } : {}),
         }),
       });
       if (res.status === 401) {
         setAuthRequired(true);
+        setPlanSwitchWarning(null);
         setError('Vui lòng đăng nhập tài khoản WordNest trước khi tạo mã VietQR để gói được gắn đúng tài khoản của bạn.');
         return;
       }
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        code?: string;
+        requiresAcknowledgement?: boolean;
+        remainingDays?: number;
+        retryable?: boolean;
+        pendingOrderCode?: string;
         instantActivated?: boolean;
         sandboxMode?: boolean;
         order?: {
           orderCode: string;
+          status?: string;
           finalAmountVnd: number;
           discountVnd: number;
           amountVnd: number;
@@ -246,30 +431,54 @@ export function BillingCheckoutModal({
           accountNumber: string;
           accountName: string;
         };
+        user?: PublicAuthUser;
         error?: string;
       };
 
+      // Policy PA3: active `self_study` user upgrading to `pro` MUST explicitly acknowledge remaining days
+      if (
+        res.status === 409 &&
+        (data.code === 'PLAN_SWITCH_ACK_REQUIRED' || data.requiresAcknowledgement)
+      ) {
+        const remaining =
+          typeof data.remainingDays === 'number' && Number.isFinite(data.remainingDays)
+            ? data.remainingDays
+            : 0;
+        setPlanSwitchWarning({
+          remainingDays: remaining,
+          message:
+            data.error ||
+            `Bạn đang có gói Tự Học còn ${remaining} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học).`,
+        });
+        return;
+      }
+
       if (!res.ok || !data.ok || !data.order) {
+        if (data.retryable && data.pendingOrderCode) {
+          setPendingRecoveryCode(data.pendingOrderCode);
+        }
         setError(data.error || 'Chưa thể tạo mã VietQR lúc này.');
         return;
       }
 
-      if (data.instantActivated) {
-        trackProductEvent('checkout_paid', {
+      setPlanSwitchWarning(null);
+
+      // Only grant instant success when server explicitly confirmed `instantActivated` + `paid`
+      if (data.instantActivated && data.order.status === 'paid') {
+        handleConfirmedOrderPaid({
+          orderCode: data.order.orderCode,
+          planTier: data.order.planTier,
+          finalAmountVnd: data.order.finalAmountVnd,
           method: 'coupon_100',
-          sku: selectedSku,
-          plan_tier: data.order.planTier,
-          amount_vnd: data.order.finalAmountVnd,
-        });
-        setPaidSuccess({
           title: 'Kích hoạt thành công với mã ưu đãi 100%!',
           detail: `Đơn #${data.order.orderCode} đã được mở khóa tức thì trên tài khoản của bạn.`,
+          toastMessage: 'Đã kích hoạt gói học thành công!',
+          verifiedUser: data.user,
         });
-        showToast('Đã kích hoạt gói học thành công!', 'success');
-        onActivated?.();
         return;
       }
 
+      // Pending VietQR / checkoutUrl: NEVER grant entitlement until Worker confirms payment!
       const matchedSku = SKU_OPTIONS.find((s) => s.id === selectedSku);
       setActiveOrder({
         ...data.order,
@@ -281,14 +490,82 @@ export function BillingCheckoutModal({
         bankInfo: data.bankInfo,
       });
     } catch {
-      setError('Không thể kết nối máy chủ thanh toán. Vui lòng thử lại.');
+      setError('Không thể kết nối máy chủ thanh toán. Vui lòng kiểm tra kết nối Internet và thử lại.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    await submitCheckout(false);
+  };
+
+  const handleCheckPendingRecovery = async () => {
+    if (!pendingRecoveryCode || loading) return;
+    setLoading(true);
+    setError(null);
+    setAuthRequired(false);
+    try {
+      const res = await fetch(
+        `/api/billing/orders/${encodeURIComponent(pendingRecoveryCode)}`,
+        { cache: 'no-store' }
+      );
+      // P3-LOW-2: Explicitly handle expired session (HTTP 401) during pending recovery
+      if (res.status === 401) {
+        setAuthRequired(true);
+        setPendingRecoveryCode(null);
+        setError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại để tiếp tục kiểm tra trạng thái đơn hàng.');
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        paid?: boolean;
+        error?: string;
+        user?: PublicAuthUser;
+        order?: {
+          orderCode: string;
+          status?: string;
+          finalAmountVnd: number;
+          discountVnd: number;
+          amountVnd: number;
+          planTier: string;
+        };
+      };
+      if (res.ok && data.ok && data.order) {
+        if (data.paid === true && data.order.status === 'paid') {
+          handleConfirmedOrderPaid({
+            orderCode: data.order.orderCode,
+            planTier: data.order.planTier,
+            finalAmountVnd: data.order.finalAmountVnd,
+            method: 'vietqr',
+            title: 'Thanh toán thành công — Gói học đã mở khóa!',
+            detail: `Đơn #${data.order.orderCode} đã được xác nhận tự động. Toàn bộ quyền lợi của bạn đã sẵn sàng ngay bây giờ.`,
+            toastMessage: 'Đã kích hoạt gói học WordNest thành công!',
+            verifiedUser: data.user,
+          });
+          return;
+        }
+        if (data.order.status === 'cancelled' || data.order.status === 'expired') {
+          recordSettledOrderCode(data.order.orderCode);
+          setPendingRecoveryCode(null);
+          setError(`Đơn hàng #${data.order.orderCode} đã ${data.order.status === 'cancelled' ? 'bị hủy' : 'hết hạn'}. Bạn có thể tạo mã VietQR mới.`);
+          return;
+        }
+        setError(`Đơn #${data.order.orderCode} vẫn đang chờ đối soát từ ngân hàng. Vui lòng kiểm tra lại sau vài giây.`);
+        return;
+      }
+      setError(data.error || 'Chưa thể kiểm tra trạng thái đơn hàng lúc này.');
+    } catch {
+      setError('Không thể kết nối máy chủ để kiểm tra đơn hàng.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleSandboxConfirm = async () => {
-    if (!activeOrder) return;
+    if (!activeOrder || loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -302,17 +579,15 @@ export function BillingCheckoutModal({
         setError(data.error || 'Không thể giả lập xác nhận đơn.');
         return;
       }
-      trackProductEvent('checkout_paid', {
+      handleConfirmedOrderPaid({
+        orderCode: activeOrder.orderCode,
+        planTier: activeOrder.planTier,
+        finalAmountVnd: activeOrder.finalAmountVnd,
         method: 'sandbox',
-        plan_tier: activeOrder.planTier,
-        amount_vnd: activeOrder.finalAmountVnd,
-      });
-      setPaidSuccess({
         title: 'Thanh toán thành công — Gói học đã mở khóa!',
         detail: `Đơn #${activeOrder.orderCode} (${formatVnd(activeOrder.finalAmountVnd)}) đã tự động kích hoạt gói & gửi biên lai.`,
+        toastMessage: 'Đã kích hoạt gói học WordNest thành công!',
       });
-      showToast('Đã kích hoạt gói học WordNest thành công!', 'success');
-      onActivated?.();
     } catch {
       setError('Lỗi kết nối khi giả lập xác nhận đơn.');
     } finally {
@@ -322,6 +597,7 @@ export function BillingCheckoutModal({
 
   const handleRedeemClub = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (redeemingClub) return;
     setError(null);
     setAuthRequired(false);
     const clean = clubCode.trim().toUpperCase();
@@ -345,6 +621,7 @@ export function BillingCheckoutModal({
         ok?: boolean;
         clubName?: string | null;
         expiresAt?: string;
+        user?: PublicAuthUser;
         error?: string;
       };
       if (!res.ok || !data.ok) {
@@ -363,7 +640,14 @@ export function BillingCheckoutModal({
         detail: `Tài khoản của bạn đã mở khóa toàn bộ quyền lợi Gia Sư Pro${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,
       });
       showToast('Đã kích hoạt mã CLB thành công!', 'success');
-      onActivated?.();
+      void syncVerifiedEntitlement({
+        reason: 'club_redeem',
+        verifiedUser: data.user,
+      }).finally(() => {
+        if (mountedRef.current) {
+          onActivatedRef.current?.();
+        }
+      });
     } catch {
       setError('Không thể kết nối kiểm tra mã kích hoạt lúc này.');
     } finally {
@@ -482,6 +766,8 @@ export function BillingCheckoutModal({
                   onClick={() => {
                     setTab('vietqr');
                     setError(null);
+                    setPlanSwitchWarning(null);
+                    setPendingRecoveryCode(null);
                   }}
                   className="py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   style={{
@@ -498,6 +784,8 @@ export function BillingCheckoutModal({
                   onClick={() => {
                     setTab('club');
                     setError(null);
+                    setPlanSwitchWarning(null);
+                    setPendingRecoveryCode(null);
                   }}
                   className="py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   style={{
@@ -534,6 +822,57 @@ export function BillingCheckoutModal({
                 </div>
               )}
 
+              {planSwitchWarning && (
+                <div
+                  role="alert"
+                  data-testid="billing-pa3-warning"
+                  className="rounded-2xl border p-4 text-xs space-y-3"
+                  style={{
+                    backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                    borderColor: 'rgba(217, 119, 6, 0.35)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <div className="space-y-1">
+                      <div className="font-bold text-amber-700 dark:text-amber-400">
+                        Xác nhận chuyển đổi gói Tự Học ({planSwitchWarning.remainingDays} ngày còn lại) → Gia Sư Pro
+                      </div>
+                      <p className="leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        {planSwitchWarning.message}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="billing-pa3-confirm-btn"
+                      disabled={loading}
+                      onClick={() => void submitCheckout(true)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-55 hover:opacity-90"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {loading ? 'Đang tạo đơn...' : 'Tôi đã hiểu, tiếp tục mua Gia Sư Pro'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="billing-pa3-cancel-btn"
+                      disabled={loading}
+                      onClick={() => setPlanSwitchWarning(null)}
+                      className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-80"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text2)',
+                      }}
+                    >
+                      Hủy, giữ gói Tự Học
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {error && (
                 <div
                   role="alert"
@@ -559,6 +898,20 @@ export function BillingCheckoutModal({
                       Đi tới trang Đăng nhập →
                     </Link>
                   )}
+                  {pendingRecoveryCode && (
+                    <button
+                      type="button"
+                      data-testid="billing-check-pending-btn"
+                      disabled={loading}
+                      onClick={() => void handleCheckPendingRecovery()}
+                      className="self-start px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-55"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {loading
+                        ? 'Đang kiểm tra...'
+                        : `Kiểm tra trạng thái đơn #${pendingRecoveryCode}`}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -576,6 +929,20 @@ export function BillingCheckoutModal({
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         Đang chờ ngân hàng xác nhận · Tự mở gói sau ~5 giây
                       </div>
+
+                      {pollNotice && (
+                        <div
+                          data-testid="billing-poll-notice"
+                          className="w-full rounded-xl border px-3 py-2 text-[11px] leading-snug text-left"
+                          style={{
+                            backgroundColor: 'rgba(217, 119, 6, 0.08)',
+                            borderColor: 'rgba(217, 119, 6, 0.25)',
+                            color: 'var(--text2)',
+                          }}
+                        >
+                          {pollNotice}
+                        </div>
+                      )}
 
                       {activeOrder.skuTitle && (
                         <div className="text-xs font-bold" style={{ color: 'var(--text)' }}>
@@ -790,7 +1157,10 @@ export function BillingCheckoutModal({
                               key={sku.id}
                               type="button"
                               data-testid={`sku-option-${sku.id}`}
-                              onClick={() => setSelectedSku(sku.id)}
+                              onClick={() => {
+                                setSelectedSku(sku.id);
+                                setPlanSwitchWarning(null);
+                              }}
                               className="w-full text-left rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
                               style={{
                                 backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
@@ -843,7 +1213,10 @@ export function BillingCheckoutModal({
                           data-testid="billing-coupon-input"
                           type="text"
                           value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          onChange={(e) => {
+                            setCouponCode(e.target.value.toUpperCase());
+                            setPlanSwitchWarning(null);
+                          }}
                           placeholder="Ví dụ: FOUNDER300"
                           className="w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm font-mono uppercase outline-none"
                           style={{

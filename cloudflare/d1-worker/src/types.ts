@@ -29,6 +29,10 @@ export interface Env {
   APP_ORIGIN?: string;
   APP_RECONCILE_URL?: string;
   CRON_SECRET?: string;
+  PAYOS_CLIENT_ID?: string;
+  PAYOS_API_KEY?: string;
+  PAYOS_CHECKSUM_KEY?: string;
+  WORDNEST_ENABLE_2K_TEST_SKU?: string;
 }
 
 export type PlanTier = SharedPlanTier;
@@ -100,6 +104,11 @@ export const MAX_IP_LOGIN_FAILURES = 24;
 export const MAX_2FA_FAILURES = 6;
 export const MAX_OTP_VERIFY_PER_WINDOW = 20;
 export const MAX_ORDER_POLL_PER_WINDOW = 60;
+export const MAX_PUBLIC_CHECKOUT_PER_WINDOW = 10;
+export const MAX_WEBHOOK_PAYOS_PER_WINDOW = 120;
+export const WEBHOOK_PAYOS_WINDOW_MS = 60 * 1000;
+export const MAX_PAYOS_WEBHOOK_BYTES = 32 * 1024; // 32 KB
+export const PAYOS_ORPHAN_NOT_FOUND_GRACE_MS = 15 * 60 * 1000; // 15 minutes
 export const MAX_PUBLIC_WAITLIST_PER_WINDOW = 10;
 export const MAX_PUBLIC_FEEDBACK_PER_WINDOW = 15;
 export const MAX_PUBLIC_REDEEM_CLUB_PER_WINDOW = 10;

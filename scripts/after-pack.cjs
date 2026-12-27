@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { assertPackagedResourcesClean } = require('./verify-packaging-security.cjs');
 
 const MANAGED_EXAM_DIRS = [
   'exams-latex',
@@ -47,19 +48,6 @@ exports.default = async function afterPack(context) {
   if (!fs.existsSync(standaloneDir)) {
     throw new Error(`[afterPack] Expected standalone directory at ${standaloneDir}`);
   }
-
-  // Ensure no accidental local .env* secrets ever end up in packaged resources
-  function stripEnvRecursive(dir) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.name.startsWith('.env')) {
-        fs.rmSync(full, { recursive: true, force: true });
-      } else if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.next') {
-        stripEnvRecursive(full);
-      }
-    }
-  }
-  stripEnvRecursive(standaloneDir);
 
   fs.rmSync(dstNodeModules, { recursive: true, force: true });
   fs.cpSync(srcNodeModules, dstNodeModules, {
@@ -146,7 +134,16 @@ exports.default = async function afterPack(context) {
     }
   }
 
+  // Hard packaging security gate (P35-CRIT-1): scan resources/standalone, resources/app.asar,
+  // resources/app.asar.unpacked, and all other packaged resources for local runtime DBs, .env*,
+  // API keys, PayOS/D1 secrets, and Bearer tokens. Fails build immediately on any violation.
+  const securityAudit = assertPackagedResourcesClean({
+    resourcesDir,
+    standaloneDir,
+    projectDir,
+  });
+
   console.log(
-    `[afterPack] Verified commercial-clean standalone runtime (${context.electronPlatformName}/${context.arch}): ${dstNodeModules}`
+    `[afterPack] Verified commercial-clean & secret-clean standalone runtime (${context.electronPlatformName}/${context.arch}): ${dstNodeModules} (scanned ${securityAudit.scannedFiles} files + ${securityAudit.scannedAsarEntries} app.asar entries, 0 security violations)`
   );
 };

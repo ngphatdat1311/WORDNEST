@@ -147,6 +147,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status ON subscriptions(user_id, status, expires_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscriptions_source_order_unique ON subscriptions(source_order_id) WHERE source_order_id IS NOT NULL;
 
 -- 4. PayOS & manual orders ledger (idempotent by order_code)
 CREATE TABLE IF NOT EXISTS orders (
