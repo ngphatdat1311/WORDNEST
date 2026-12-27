@@ -100,7 +100,8 @@ test('Phase 17 — Format filter & priorityIds work accurately', () => {
     questionCount: 15,
     seed: 777,
   });
-  assert.equal(part6.totalSelected, 15);
+  // MR-21: Part 6 passages are atomic 4-blank groups; requesting 15 returns 12 (3 complete passages, <= requested)
+  assert.equal(part6.totalSelected, 12);
   assert.ok(part6.selectedQuestions.every((q) => q.format === 'part6_cloze'));
 
   const miniL = previewCustomExam({

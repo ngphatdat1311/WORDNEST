@@ -331,20 +331,22 @@ describe('Đợt Fix 8 — Desktop Zero-Secret Cloud Gateway Mode (T5-02 & T8-02
       assert.ok(loginRouteRes.cookies.get(authDb.SESSION_COOKIE_NAME)?.value);
       assert.ok(loginRouteRes.cookies.get(authDb.DEVICE_COOKIE_NAME)?.value);
 
-      // ─── 2. CÔ MY & AOEDE QUOTA GUARD (T5-02) + ANTI-IDOR ──────────────────
+      // ─── 2. CÔ MY & AOEDE QUOTA GUARD (T5-02 + R2-CRIT-1) + ANTI-IDOR ──────
+      // In Cloud Gateway mode, Next.js performs read-only prechecks (0 mutations) and
+      // Cloudflare Worker `POST /public/ai/gemini` is the sole post-success deduction authority.
       let currentTokenA = loginA.sessionToken;
       authDb.setRequestBearerToken(currentTokenA);
 
       const tutorCheck = await quotaGuard.checkAndConsumeTutorQuota(loginA.user);
       assert.equal(tutorCheck.allowed, true);
-      assert.equal(tutorCheck.used, 1);
+      assert.equal(tutorCheck.used, 0, 'Cloud Gateway precheck must be read-only (no double deduction)');
       assert.equal(tutorCheck.limit, 600);
 
       const aoede1 = await quotaGuard.evaluateAndConsumeAoedePolicy(loginA.user, {
         turnId: 'desktop-turn-01',
       });
       assert.equal(aoede1.allowAoede, true);
-      assert.equal(aoede1.aoedeUsed, 1);
+      assert.equal(aoede1.aoedeUsed, 0, 'Cloud Gateway Aoede precheck must be read-only');
       assert.equal(aoede1.aoedeLimit, 200);
 
       // Same turnId must deduplicate and still succeed via /public/commercial/quota GET
@@ -352,12 +354,12 @@ describe('Đợt Fix 8 — Desktop Zero-Secret Cloud Gateway Mode (T5-02 & T8-02
         turnId: 'desktop-turn-01',
       });
       assert.equal(aoede1Clause2.allowAoede, true);
-      assert.equal(aoede1Clause2.aoedeUsed, 1);
+      assert.equal(aoede1Clause2.aoedeUsed, 0);
       assert.equal(aoede1Clause2.deduplicatedByTurnId, true);
 
       const liveSummary = await quotaGuard.getUserLiveTutorQuotaSummary(loginA.user);
-      assert.equal(liveSummary.used, 1);
-      assert.equal(liveSummary.aoedeUsed, 1);
+      assert.equal(liveSummary.used, 0);
+      assert.equal(liveSummary.aoedeUsed, 0);
 
       // Learner B logs in on Device 1 and attempts quota IDOR + hits free limit atomically
       const loginB1 = await authDb.cloudGatewayLogin({

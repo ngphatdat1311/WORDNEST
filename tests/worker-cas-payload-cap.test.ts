@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import ts from 'typescript';
 import worker from '../cloudflare/d1-worker/src/index.ts';
 import {
   createSessionToken,
@@ -22,10 +26,73 @@ import {
 import { hashPasswordPbkdf2 } from '../src/lib/shared-auth-core.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
+const SRC_ROOT = path.join(REPO_ROOT, 'src');
 const SCHEMA_SQL = fs.readFileSync(
   path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'schema.sql'),
   'utf8'
 );
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'next/server') {
+      const nextServerEntry = path.join(REPO_ROOT, 'node_modules', 'next', 'server.js');
+      return nextResolve(pathToFileURL(nextServerEntry).href, context);
+    }
+    if (specifier.startsWith('@/')) {
+      const candidateBase = path.join(SRC_ROOT, specifier.slice(2));
+      for (const ext of ['', '.ts', '.tsx', '/index.ts']) {
+        const full = candidateBase + ext;
+        if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+          return nextResolve(pathToFileURL(full).href, context);
+        }
+      }
+    }
+    if (
+      (specifier.startsWith('./') || specifier.startsWith('../')) &&
+      context.parentURL?.startsWith('file://')
+    ) {
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
+      const candidateBase = path.resolve(parentDir, specifier);
+      if (!fs.existsSync(candidateBase)) {
+        for (const ext of ['.ts', '.tsx']) {
+          const full = candidateBase + ext;
+          if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+            return nextResolve(pathToFileURL(full).href, context);
+          }
+        }
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (
+      url.startsWith('file://') &&
+      url.endsWith('.ts') &&
+      (url.includes('/src/app/api/') || url.endsWith('/src/lib/auth-session.server.ts'))
+    ) {
+      const filePath = fileURLToPath(url);
+      const source = fs.readFileSync(filePath, 'utf8');
+      const transpiled = ts.transpileModule(source, {
+        fileName: filePath,
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.ES2022,
+          verbatimModuleSyntax: false,
+        },
+      });
+      return { format: 'module', shortCircuit: true, source: transpiled.outputText };
+    }
+    return nextLoad(url, context);
+  },
+});
+
+const { NextRequest } = (await import('next/server')) as typeof import('next/server');
+const progressRoute = (await import(
+  '../src/app/api/auth/progress/route.ts'
+)) as typeof import('../src/app/api/auth/progress/route.ts');
+const authDb = (await import(
+  '../src/lib/auth-db.server.ts'
+)) as typeof import('../src/lib/auth-db.server.ts');
 
 const TEST_WORKER_SECRET = 'test_worker_secret_cas_cap_987654';
 
@@ -350,5 +417,150 @@ test('MR-06: /api/* 500 handler logs only error class name and NEVER leaks raw e
     );
   } finally {
     console.error = origError;
+  }
+});
+
+test('MR-15 / PR-MED-3: PUT /api/auth/progress enforces resolveMaxProgressBytes() + 64KB envelope and returns typed 413 PAYLOAD_TOO_LARGE without substring matching', async () => {
+  const routeSrc = fs.readFileSync(
+    path.join(SRC_ROOT, 'app', 'api', 'auth', 'progress', 'route.ts'),
+    'utf8'
+  );
+  assert.equal(
+    routeSrc.includes("msg.includes('vượt quá giới hạn')"),
+    false,
+    'Route MUST NOT map 413 errors via Vietnamese substring matching'
+  );
+  assert.equal(
+    routeSrc.includes("msg.includes('không hợp lệ')"),
+    false,
+    'Route MUST NOT map validation errors via Vietnamese substring matching'
+  );
+  assert.match(routeSrc, /instanceof ProgressPayloadTooLargeError/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-progress-413-'));
+  const dbPath = path.join(tmpDir, 'auth-db.json');
+  const envKeys = [
+    'WORDNEST_AUTH_MODE',
+    'WORDNEST_AUTH_DB_PATH',
+    'WORDNEST_D1_WORKER_URL',
+    'WORDNEST_D1_API_SECRET',
+    'WORDNEST_CLOUD_URL',
+    'WORDNEST_MAX_PROGRESS_BYTES',
+  ] as const;
+  const saved: Record<string, string | undefined> = {};
+  for (const k of envKeys) saved[k] = process.env[k];
+
+  try {
+    process.env.WORDNEST_AUTH_MODE = 'local_file';
+    process.env.WORDNEST_AUTH_DB_PATH = dbPath;
+    delete process.env.WORDNEST_D1_WORKER_URL;
+    delete process.env.WORDNEST_D1_API_SECRET;
+    delete process.env.WORDNEST_CLOUD_URL;
+    delete process.env.WORDNEST_MAX_PROGRESS_BYTES;
+    authDb.invalidateLocalAuthDbCache();
+
+    const created = await authDb.dbCreateUser({
+      username: 'progress_cap_user',
+      displayName: 'Cap User',
+      password: 'TestPassword123!',
+      role: 'learner',
+      actor: 'test_seed',
+    });
+    const user = await authDb.dbFindUserById(created.id);
+    assert.ok(user);
+    const token = authDb.createSessionToken(user);
+    const cookie = `${authDb.SESSION_COOKIE_NAME}=${token}`;
+
+    // 1. Default provisional 900KB cap: 910KB payload (fits inside 900KB + 64KB envelope) -> typed 413 from ProgressPayloadTooLargeError
+    const overPayloadRes = await progressRoute.PUT(
+      new NextRequest('http://127.0.0.1:3000/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: JSON.stringify({
+          payload: { words: [], note: 'a'.repeat(910 * 1024) },
+          expectedUpdatedAt: null,
+        }),
+      })
+    );
+    assert.equal(overPayloadRes.status, 413);
+    const overPayloadJson = (await overPayloadRes.json()) as {
+      code?: string;
+      maxBytes?: number;
+      payloadBytes?: number;
+      error?: string;
+    };
+    assert.equal(overPayloadJson.code, 'PAYLOAD_TOO_LARGE');
+    assert.equal(overPayloadJson.maxBytes, 900 * 1024);
+    assert.ok(
+      typeof overPayloadJson.payloadBytes === 'number' && overPayloadJson.payloadBytes > 900 * 1024
+    );
+
+    // 2. Raw request body exceeding 900KB + 64KB envelope (1000KB) -> typed 413 before JSON parse
+    const overEnvelopeRes = await progressRoute.PUT(
+      new NextRequest('http://127.0.0.1:3000/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: JSON.stringify({
+          payload: { words: [], note: 'b'.repeat(1000 * 1024) },
+          expectedUpdatedAt: null,
+        }),
+      })
+    );
+    assert.equal(overEnvelopeRes.status, 413);
+    const overEnvelopeJson = (await overEnvelopeRes.json()) as {
+      code?: string;
+      maxBytes?: number;
+      payloadBytes?: number;
+    };
+    assert.equal(overEnvelopeJson.code, 'PAYLOAD_TOO_LARGE');
+    assert.equal(overEnvelopeJson.maxBytes, 900 * 1024);
+    assert.ok(
+      typeof overEnvelopeJson.payloadBytes === 'number' &&
+        overEnvelopeJson.payloadBytes > 900 * 1024 + 64 * 1024
+    );
+
+    // 3. Configurable WORDNEST_MAX_PROGRESS_BYTES override (16KB) -> dynamically updates both cap and forwarded maxBytes
+    process.env.WORDNEST_MAX_PROGRESS_BYTES = String(16 * 1024);
+    const smallCapOverRes = await progressRoute.PUT(
+      new NextRequest('http://127.0.0.1:3000/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: JSON.stringify({
+          payload: { words: [], note: 'c'.repeat(20 * 1024) },
+          expectedUpdatedAt: null,
+        }),
+      })
+    );
+    assert.equal(smallCapOverRes.status, 413);
+    const smallCapJson = (await smallCapOverRes.json()) as {
+      code?: string;
+      maxBytes?: number;
+      payloadBytes?: number;
+    };
+    assert.equal(smallCapJson.code, 'PAYLOAD_TOO_LARGE');
+    assert.equal(smallCapJson.maxBytes, 16 * 1024);
+    assert.ok(
+      typeof smallCapJson.payloadBytes === 'number' && smallCapJson.payloadBytes > 16 * 1024
+    );
+
+    // 4. Valid small payload under 16KB succeeds cleanly
+    const okRes = await progressRoute.PUT(
+      new NextRequest('http://127.0.0.1:3000/api/auth/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: JSON.stringify({
+          payload: { words: [], note: 'ok' },
+          expectedUpdatedAt: null,
+        }),
+      })
+    );
+    assert.equal(okRes.status, 200);
+  } finally {
+    for (const k of envKeys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    authDb.invalidateLocalAuthDbCache();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

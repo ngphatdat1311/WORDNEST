@@ -92,9 +92,19 @@ test('UX-304 — 3-device paid cap & cloud sync merge for examDrafts and 6-game 
       'toeic-ai-600-t1-lc': { updatedAt: '2026-12-27T02:00:00.000Z', answers: { q1: 'B' } },
     },
     arcadeSync: {
-      profile: { xp: 120, level: 2, totalGamesPlayed: 5, bestComboEver: 6 },
+      profile: {
+        xp: 120,
+        coins: 45,
+        daily: {
+          date: '2026-12-27',
+          gamesPlayed: 5,
+          maxCombo: 6,
+          correctWords: 32,
+          claimedIds: ['q_daily_1'],
+        },
+      },
       scoreBoard: {
-        flash_sprint: { bestScore: 420, bestStreak: 7, plays: 3, lastPlayedAt: '2026-12-27T01:00:00.000Z' },
+        flash_sprint: { bestScore: 420, bestStreak: 7, gamesPlayed: 3, lastPlayedAt: '2026-12-27T01:00:00.000Z' },
       },
     },
   });
@@ -104,10 +114,20 @@ test('UX-304 — 3-device paid cap & cloud sync merge for examDrafts and 6-game 
       'toeic-ai-600-t1-lc': { updatedAt: '2026-12-26T20:00:00.000Z', answers: { q1: 'A' } },
     },
     arcadeSync: {
-      profile: { xp: 240, level: 3, totalGamesPlayed: 4, bestComboEver: 9 },
+      profile: {
+        xp: 240,
+        coins: 80,
+        daily: {
+          date: '2026-12-27',
+          gamesPlayed: 4,
+          maxCombo: 9,
+          correctWords: 48,
+          claimedIds: ['q_daily_2'],
+        },
+      },
       scoreBoard: {
-        flash_sprint: { bestScore: 380, bestStreak: 11, plays: 5, lastPlayedAt: '2026-12-27T02:30:00.000Z' },
-        boss_battle: { bestScore: 950, bestStreak: 5, plays: 2, lastPlayedAt: '2026-12-27T02:00:00.000Z' },
+        flash_sprint: { bestScore: 380, bestStreak: 11, gamesPlayed: 5, lastPlayedAt: '2026-12-27T02:30:00.000Z' },
+        boss_battle: { bestScore: 950, bestStreak: 5, gamesPlayed: 2, lastPlayedAt: '2026-12-27T02:00:00.000Z' },
       },
     },
   });
@@ -118,15 +138,22 @@ test('UX-304 — 3-device paid cap & cloud sync merge for examDrafts and 6-game 
   assert.equal(rcDraft?.answers?.q101, 'C', 'Newer remote draft must win');
   assert.equal(lcDraft?.answers?.q1, 'B', 'Newer local draft must win');
 
-  const arcadeProfile = merged.arcadeSync?.profile as Record<string, number>;
+  const arcadeProfile = merged.arcadeSync?.profile as {
+    xp: number;
+    coins: number;
+    daily: { gamesPlayed: number; maxCombo: number; correctWords: number; claimedIds: string[] };
+  };
   assert.equal(arcadeProfile.xp, 240);
-  assert.equal(arcadeProfile.totalGamesPlayed, 5);
-  assert.equal(arcadeProfile.bestComboEver, 9);
+  assert.equal(arcadeProfile.coins, 80);
+  assert.equal(arcadeProfile.daily.gamesPlayed, 5);
+  assert.equal(arcadeProfile.daily.maxCombo, 9);
+  assert.equal(arcadeProfile.daily.correctWords, 48);
+  assert.deepEqual([...arcadeProfile.daily.claimedIds].sort(), ['q_daily_1', 'q_daily_2']);
 
   const sprint = merged.arcadeSync?.scoreBoard?.flash_sprint as Record<string, unknown>;
   assert.equal(sprint.bestScore, 420);
   assert.equal(sprint.bestStreak, 11);
-  assert.equal(sprint.plays, 5);
+  assert.equal(sprint.gamesPlayed, 5);
   assert.ok(merged.arcadeSync?.scoreBoard?.boss_battle);
 });
 

@@ -55,8 +55,9 @@ test('Phase 18 — gradeExamAttempt automatically records toeic_part1..7 in skil
     durationSec: 420,
   });
 
+  // MR-21: Atomic 4-blank Part 6 passages fit 2 complete passages (8 questions) within requested questionCount=10
   assert.equal(graded.summary.correctCount, 7);
-  assert.deepEqual(graded.summary.skillBreakdown.toeic_part6, { correct: 7, total: 10 });
+  assert.deepEqual(graded.summary.skillBreakdown.toeic_part6, { correct: 7, total: 8 });
 
   // Also check full LC exam numbering Q1..100 records Part 1, 2, 3, 4
   const mockLc: ExamPaper = {

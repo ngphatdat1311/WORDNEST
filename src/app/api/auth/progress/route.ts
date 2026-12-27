@@ -5,12 +5,16 @@ import {
   getStorageMode,
   ProgressConflictError,
 } from '@/lib/auth-db.server';
+import {
+  ProgressPayloadTooLargeError,
+  resolveMaxProgressBytes,
+} from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
-const MAX_PROGRESS_REQ_BYTES = 5_500_000;
+const PROGRESS_ENVELOPE_OVERHEAD_BYTES = 64 * 1024;
 
 function extractProgressCounts(payload: unknown): { words: number; customLessons: number } {
   if (!payload || typeof payload !== 'object') {
@@ -57,15 +61,28 @@ export async function PUT(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
   try {
-    const rawBody = await readRequestTextWithByteLimit(req, MAX_PROGRESS_REQ_BYTES);
+    const maxProgressBytes = resolveMaxProgressBytes();
+    const rawEnvelopeLimit = maxProgressBytes + PROGRESS_ENVELOPE_OVERHEAD_BYTES;
+    const rawBody = await readRequestTextWithByteLimit(req, rawEnvelopeLimit);
     if (!rawBody.ok) {
+      if (rawBody.status === 413) {
+        const declaredLen = Number(req.headers.get('content-length') || '0');
+        const payloadBytes =
+          Number.isFinite(declaredLen) && declaredLen > rawEnvelopeLimit
+            ? Math.floor(declaredLen)
+            : rawEnvelopeLimit + 1;
+        return NextResponse.json(
+          {
+            error: `Dữ liệu tiến độ vượt quá giới hạn tạm thời ${Math.floor(maxProgressBytes / 1024)}KB (PAYLOAD_TOO_LARGE).`,
+            code: 'PAYLOAD_TOO_LARGE',
+            maxBytes: maxProgressBytes,
+            payloadBytes,
+          },
+          { status: 413, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
       return NextResponse.json(
-        {
-          error:
-            rawBody.status === 413
-              ? 'Dữ liệu tiến độ vượt quá giới hạn 5MB.'
-              : 'Dữ liệu đồng bộ không hợp lệ.',
-        },
+        { error: 'Dữ liệu đồng bộ không hợp lệ.', code: 'INVALID_PAYLOAD' },
         { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
@@ -77,7 +94,16 @@ export async function PUT(req: NextRequest) {
     }
     if (!body || !body.payload) {
       return NextResponse.json(
-        { error: 'Thiếu dữ liệu payload để đồng bộ.' },
+        { error: 'Thiếu dữ liệu payload để đồng bộ.', code: 'INVALID_PAYLOAD' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (typeof body.payload !== 'object' || Array.isArray(body.payload)) {
+      return NextResponse.json(
+        {
+          error: 'Dữ liệu tiến độ học không hợp lệ (phải là JSON object).',
+          code: 'INVALID_PAYLOAD',
+        },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
@@ -193,13 +219,21 @@ export async function PUT(req: NextRequest) {
         { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+    if (err instanceof ProgressPayloadTooLargeError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+          maxBytes: err.maxBytes,
+          payloadBytes: err.payloadBytes,
+        },
+        { status: 413, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     console.error('[PUT /api/auth/progress]', err);
-    const msg = err instanceof Error ? err.message : '';
-    const isValidation = msg.includes('không hợp lệ') || msg.includes('vượt quá giới hạn');
-    const status = msg.includes('vượt quá giới hạn') ? 413 : isValidation ? 400 : 500;
     return NextResponse.json(
-      { error: isValidation ? msg : 'Không thể lưu tiến độ học lên DB.' },
-      { status, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: 'Không thể lưu tiến độ học lên DB.' },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
