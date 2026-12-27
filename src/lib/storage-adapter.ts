@@ -546,3 +546,58 @@ export const wordNestStateStorage: StateStorage = {
     }
   },
 };
+
+/**
+ * Purges all persisted learning state and local audio blobs from IndexedDB (`wordnest-idb`),
+ * Desktop disk bridge, and localStorage fallback keys (MR-04 cross-account isolation).
+ */
+export async function clearAllWordNestIndexedDbStores(
+  primaryStorageKey = 'wordnest-v2-storage'
+): Promise<void> {
+  pendingDesktopWrites.clear();
+  pendingIdbWrites.clear();
+
+  if (typeof window === 'undefined') return;
+
+  const desktopStorage = getDesktopStorage();
+  if (desktopStorage) {
+    try {
+      await desktopStorage.removeItem(primaryStorageKey);
+    } catch {
+      // Best-effort cleanup
+    }
+  }
+
+  try {
+    window.localStorage.removeItem(primaryStorageKey);
+    window.localStorage.removeItem(`${primaryStorageKey}${LS_FALLBACK_TS_SUFFIX}`);
+    window.localStorage.removeItem(`${primaryStorageKey}.corrupt`);
+  } catch {
+    // Ignore storage cleanup errors
+  }
+
+  const db = await openWordNestIdb();
+  if (!db) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const storeNames = [IDB_STORE, IDB_AUDIO_STORE].filter((name) =>
+        db.objectStoreNames.contains(name)
+      );
+      if (storeNames.length === 0) {
+        resolve();
+        return;
+      }
+      const tx = db.transaction(storeNames, 'readwrite');
+      for (const storeName of storeNames) {
+        tx.objectStore(storeName).clear();
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      idbPromise = null;
+      resolve();
+    }
+  });
+}

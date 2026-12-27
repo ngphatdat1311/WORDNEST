@@ -3,6 +3,12 @@ import type {
   ExamMistakeRecord,
   TeacherSettings,
 } from '../types/exam.ts';
+import type { SeenBankHistory } from './custom-bank-history.ts';
+import {
+  SW_DRAFT_SYNC_MAX_CHARS,
+  SW_DRAFT_SYNC_MAX_ENTRIES,
+  type SwPromptDraftRecord,
+} from './sw-draft-storage.ts';
 import { migrateTeacherSettingsVoice } from './tutor-voices.ts';
 import type {
   AirCombatStats,
@@ -22,6 +28,15 @@ import type {
   WordItem,
   WordNestBackupV1,
 } from '../types/wordnest.ts';
+
+export interface WordNestBackupWithSidecars extends WordNestBackupV1 {
+  /** Deletion tombstones for cleared/submitted exam drafts (examId -> ISO timestamp) (MR-12) */
+  examDraftDeletedAt?: Record<string, string>;
+  /** Capped IELTS Speaking & Writing prompt drafts (MR-13) */
+  swPromptDrafts?: Record<string, SwPromptDraftRecord>;
+  /** Capped Custom Question Bank seen history (MR-13) */
+  customBankHistory?: SeenBankHistory;
+}
 
 const ISO_DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_STUDY_TRACKS = new Set<StudyGoalTrack>([
@@ -617,15 +632,185 @@ function mergeTeacherSettings(
     : migrateTeacherSettingsVoice({ ...normRemote, ...normLocal });
 }
 
+interface ArcadeDailyShape {
+  date: string;
+  gamesPlayed: number;
+  maxCombo: number;
+  correctWords: number;
+  claimedIds: string[];
+}
+
+function sanitizeArcadeDaily(raw: unknown): ArcadeDailyShape | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const date = typeof obj.date === 'string' && ISO_DATE_KEY_RE.test(obj.date) ? obj.date : '';
+  if (!date) return undefined;
+  const claimedIds = Array.isArray(obj.claimedIds)
+    ? Array.from(
+        new Set(obj.claimedIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0))
+      )
+    : [];
+  return {
+    date,
+    gamesPlayed: Math.max(0, Math.round(safeNum(obj.gamesPlayed))),
+    maxCombo: Math.max(0, Math.round(safeNum(obj.maxCombo))),
+    correctWords: Math.max(0, Math.round(safeNum(obj.correctWords))),
+    claimedIds,
+  };
+}
+
+/**
+ * Merges 6-game Vocab Arcade profile & scoreboard using real schema fields:
+ * - profile: `xp`, `coins`, `daily` (newer date wins; same date merges max stats + union claimedIds)
+ * - scoreBoard[gid]: `bestScore`, `bestStreak`, `gamesPlayed`, newer `lastPlayedAt`
+ * Removes phantom legacy fields (`plays`, `totalGamesPlayed`, `bestComboEver`) (MR-11).
+ */
+export function mergeArcadeSync(
+  localArcade?: WordNestBackupV1['arcadeSync'],
+  remoteArcade?: WordNestBackupV1['arcadeSync']
+): WordNestBackupV1['arcadeSync'] | undefined {
+  const lp = localArcade?.profile;
+  const rp = remoteArcade?.profile;
+  const ls = localArcade?.scoreBoard;
+  const rs = remoteArcade?.scoreBoard;
+  if (!lp && !rp && !ls && !rs) return undefined;
+
+  let mergedProfile: Record<string, unknown> | undefined;
+  if (lp || rp) {
+    const ld = sanitizeArcadeDaily(lp?.daily);
+    const rd = sanitizeArcadeDaily(rp?.daily);
+    let mergedDaily: ArcadeDailyShape | undefined;
+    if (ld && rd) {
+      if (ld.date > rd.date) {
+        mergedDaily = ld;
+      } else if (rd.date > ld.date) {
+        mergedDaily = rd;
+      } else {
+        mergedDaily = {
+          date: ld.date,
+          gamesPlayed: Math.max(ld.gamesPlayed, rd.gamesPlayed),
+          maxCombo: Math.max(ld.maxCombo, rd.maxCombo),
+          correctWords: Math.max(ld.correctWords, rd.correctWords),
+          claimedIds: Array.from(new Set([...ld.claimedIds, ...rd.claimedIds])),
+        };
+      }
+    } else {
+      mergedDaily = ld || rd;
+    }
+
+    mergedProfile = {
+      xp: Math.max(0, Math.round(Math.max(safeNum(lp?.xp), safeNum(rp?.xp)))),
+      coins: Math.max(0, Math.round(Math.max(safeNum(lp?.coins), safeNum(rp?.coins)))),
+      ...(mergedDaily ? { daily: mergedDaily } : {}),
+    };
+  }
+
+  const mergedScoreBoard: Record<string, Record<string, unknown>> = {};
+  const gameIds = new Set([...Object.keys(ls || {}), ...Object.keys(rs || {})]);
+  for (const gid of gameIds) {
+    const a = ls?.[gid];
+    const b = rs?.[gid];
+    if (!a && !b) continue;
+    const aPlayedMs = typeof a?.lastPlayedAt === 'string' ? parseIsoMs(a.lastPlayedAt) : 0;
+    const bPlayedMs = typeof b?.lastPlayedAt === 'string' ? parseIsoMs(b.lastPlayedAt) : 0;
+    let lastPlayedAt: string | undefined;
+    if (aPlayedMs > 0 || bPlayedMs > 0) {
+      lastPlayedAt = bPlayedMs > aPlayedMs
+        ? (b?.lastPlayedAt as string)
+        : (a?.lastPlayedAt as string) || (b?.lastPlayedAt as string);
+    } else if (typeof b?.lastPlayedAt === 'string' && b.lastPlayedAt) {
+      lastPlayedAt = b.lastPlayedAt;
+    } else if (typeof a?.lastPlayedAt === 'string' && a.lastPlayedAt) {
+      lastPlayedAt = a.lastPlayedAt;
+    }
+
+    mergedScoreBoard[gid] = {
+      bestScore: Math.max(0, Math.round(Math.max(safeNum(a?.bestScore), safeNum(b?.bestScore)))),
+      bestStreak: Math.max(0, Math.round(Math.max(safeNum(a?.bestStreak), safeNum(b?.bestStreak)))),
+      gamesPlayed: Math.max(
+        0,
+        Math.round(Math.max(safeNum(a?.gamesPlayed), safeNum(b?.gamesPlayed)))
+      ),
+      ...(lastPlayedAt ? { lastPlayedAt } : {}),
+    };
+  }
+
+  return {
+    ...(mergedProfile ? { profile: mergedProfile } : {}),
+    ...(Object.keys(mergedScoreBoard).length > 0 ? { scoreBoard: mergedScoreBoard } : {}),
+  };
+}
+
+function mergeSwPromptDrafts(
+  local?: Record<string, SwPromptDraftRecord>,
+  remote?: Record<string, SwPromptDraftRecord>
+): Record<string, SwPromptDraftRecord> | undefined {
+  if (!local && !remote) return undefined;
+  const byKey = new Map<string, SwPromptDraftRecord>();
+  for (const src of [local, remote]) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+    for (const [key, rec] of Object.entries(src)) {
+      if (!rec || typeof rec !== 'object') continue;
+      if (rec.skill !== 'writing' && rec.skill !== 'speaking') continue;
+      const promptId = String(rec.promptId || '').trim();
+      const text = typeof rec.text === 'string' ? rec.text.slice(0, SW_DRAFT_SYNC_MAX_CHARS) : '';
+      if (!promptId || !text.trim()) continue;
+      const normKey = key || `${rec.skill}:${promptId}`;
+      const normalized: SwPromptDraftRecord = {
+        skill: rec.skill,
+        promptId,
+        text,
+        updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : '',
+      };
+      const prev = byKey.get(normKey);
+      if (!prev || parseIsoMs(normalized.updatedAt) >= parseIsoMs(prev.updatedAt)) {
+        byKey.set(normKey, normalized);
+      }
+    }
+  }
+  const sorted = Array.from(byKey.entries())
+    .sort((a, b) => parseIsoMs(b[1].updatedAt) - parseIsoMs(a[1].updatedAt))
+    .slice(0, SW_DRAFT_SYNC_MAX_ENTRIES);
+  if (sorted.length === 0) return undefined;
+  return Object.fromEntries(sorted);
+}
+
+function mergeCustomBankHistory(
+  local?: SeenBankHistory,
+  remote?: SeenBankHistory
+): SeenBankHistory | undefined {
+  if (!local && !remote) return undefined;
+  const cleanIds = (arr: unknown): string[] =>
+    Array.isArray(arr)
+      ? arr.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : [];
+  const localIds = cleanIds(local?.recentIds);
+  const remoteIds = cleanIds(remote?.recentIds);
+  const localMs = parseIsoMs(local?.updatedAt);
+  const remoteMs = parseIsoMs(remote?.updatedAt);
+  const ordered = remoteMs > localMs ? [...remoteIds, ...localIds] : [...localIds, ...remoteIds];
+  const recentIds = Array.from(new Set(ordered)).slice(0, 300);
+  const sessionsCompleted = Math.max(
+    0,
+    Math.round(Math.max(safeNum(local?.sessionsCompleted), safeNum(remote?.sessionsCompleted)))
+  );
+  const updatedAt =
+    remoteMs > localMs
+      ? (remote?.updatedAt || local?.updatedAt || '')
+      : (local?.updatedAt || remote?.updatedAt || '');
+  if (recentIds.length === 0 && sessionsCompleted === 0 && !updatedAt) return undefined;
+  return { recentIds, sessionsCompleted, updatedAt };
+}
+
 /**
  * Conflict-free two-way merge between local and remote WordNest backups.
  * Supports deletion tombstones & folder ID remapping so deleting items stays deleted
  * and studying offline on multiple devices never wipes progress.
  */
 export function mergeWordNestBackups(
-  local: WordNestBackupV1,
-  remote: WordNestBackupV1
-): WordNestBackupV1 {
+  local: WordNestBackupWithSidecars,
+  remote: WordNestBackupWithSidecars
+): WordNestBackupWithSidecars {
   const mergedTrash = mergeTrash(local.trash, remote.trash);
   const deletedItems = mergeTombstones(
     local.deletedItems,
@@ -819,57 +1004,78 @@ export function mergeWordNestBackups(
       ? Boolean(local.starterChecklistDismissed) || Boolean(remote.starterChecklistDismissed)
       : undefined;
 
-  // Merge unfinished exam drafts by newest updatedAt (UX-304)
-  const mergedExamDrafts: Record<string, unknown> = {};
-  for (const src of [local.examDrafts, remote.examDrafts]) {
-    if (!src || typeof src !== 'object') continue;
-    for (const [examId, rec] of Object.entries(src)) {
-      if (!rec || typeof rec !== 'object') continue;
-      const prev = mergedExamDrafts[examId] as { updatedAt?: string } | undefined;
-      const cur = rec as { updatedAt?: string };
-      if (!prev || parseIsoMs(cur.updatedAt) >= parseIsoMs(prev.updatedAt)) {
-        mergedExamDrafts[examId] = rec;
+  const mergedExamHistory = mergeExamHistory(local.examHistory, remote.examHistory);
+
+  // Build latest submission timestamp per examId so submitted drafts never resurrect (MR-12)
+  const latestCompletedAtByExamId = new Map<string, number>();
+  for (const att of asArray<ExamAttemptSummary>(mergedExamHistory)) {
+    if (!att?.examId) continue;
+    const ms = parseIsoMs(att.completedAt);
+    if (ms > 0) {
+      latestCompletedAtByExamId.set(
+        att.examId,
+        Math.max(latestCompletedAtByExamId.get(att.examId) || 0, ms)
+      );
+    }
+  }
+
+  // Merge examDraftDeletedAt tombstones keeping newest timestamp within 90d TTL (MR-12)
+  const draftTombstoneCutoffMs = Date.now() - 90 * 24 * 60 * 60 * 1000;
+  const mergedExamDraftDeletedAt: Record<string, string> = {};
+  for (const src of [local.examDraftDeletedAt, remote.examDraftDeletedAt]) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+    for (const [examId, deletedAt] of Object.entries(src)) {
+      if (!examId || typeof deletedAt !== 'string') continue;
+      const ms = parseIsoMs(deletedAt);
+      if (ms <= 0 || ms < draftTombstoneCutoffMs) continue;
+      const prevMs = parseIsoMs(mergedExamDraftDeletedAt[examId]);
+      if (ms >= prevMs) {
+        mergedExamDraftDeletedAt[examId] = deletedAt;
       }
     }
   }
 
-  // Merge 6-game Vocab Arcade profile & scoreboard keeping max XP / bestScore / bestStreak (UX-304)
-  const mergeArcadeSync = (): WordNestBackupV1['arcadeSync'] | undefined => {
-    const lp = local.arcadeSync?.profile;
-    const rp = remote.arcadeSync?.profile;
-    const ls = local.arcadeSync?.scoreBoard;
-    const rs = remote.arcadeSync?.scoreBoard;
-    if (!lp && !rp && !ls && !rs) return undefined;
-    const mergedProfile: Record<string, unknown> | undefined =
-      lp || rp
-        ? {
-            ...(lp || {}),
-            ...(rp || {}),
-            xp: Math.max(safeNum(lp?.xp), safeNum(rp?.xp)),
-            totalGamesPlayed: Math.max(safeNum(lp?.totalGamesPlayed), safeNum(rp?.totalGamesPlayed)),
-            bestComboEver: Math.max(safeNum(lp?.bestComboEver), safeNum(rp?.bestComboEver)),
-          }
-        : undefined;
-    const mergedScoreBoard: Record<string, Record<string, unknown>> = {};
-    const gameIds = new Set([...Object.keys(ls || {}), ...Object.keys(rs || {})]);
-    for (const gid of gameIds) {
-      const a = ls?.[gid];
-      const b = rs?.[gid];
-      if (!a && !b) continue;
-      mergedScoreBoard[gid] = {
-        ...(a || {}),
-        ...(b || {}),
-        bestScore: Math.max(safeNum(a?.bestScore), safeNum(b?.bestScore)),
-        bestStreak: Math.max(safeNum(a?.bestStreak), safeNum(b?.bestStreak)),
-        plays: Math.max(safeNum(a?.plays), safeNum(b?.plays)),
-      };
+  // Merge unfinished exam drafts by newest updatedAt, respecting tombstones & examHistory completion (MR-12)
+  const candidateExamDrafts: Record<string, unknown> = {};
+  for (const src of [local.examDrafts, remote.examDrafts]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const [examId, rec] of Object.entries(src)) {
+      if (!rec || typeof rec !== 'object') continue;
+      const prev = candidateExamDrafts[examId] as { updatedAt?: string } | undefined;
+      const cur = rec as { updatedAt?: string };
+      if (!prev || parseIsoMs(cur.updatedAt) >= parseIsoMs(prev.updatedAt)) {
+        candidateExamDrafts[examId] = rec;
+      }
     }
-    return {
-      ...(mergedProfile ? { profile: mergedProfile } : {}),
-      ...(Object.keys(mergedScoreBoard).length > 0 ? { scoreBoard: mergedScoreBoard } : {}),
-    };
-  };
-  const mergedArcadeSync = mergeArcadeSync();
+  }
+
+  const mergedExamDrafts: Record<string, unknown> = {};
+  for (const [examId, rec] of Object.entries(candidateExamDrafts)) {
+    const cur = rec as { updatedAt?: string };
+    const draftMs = parseIsoMs(cur.updatedAt);
+    const tombstoneMs = parseIsoMs(mergedExamDraftDeletedAt[examId]);
+    const completedMs = latestCompletedAtByExamId.get(examId) || 0;
+
+    if (tombstoneMs > 0 && draftMs <= tombstoneMs) {
+      continue;
+    }
+    if (completedMs > 0 && draftMs <= completedMs) {
+      continue;
+    }
+    // Surviving newer draft supersedes an older tombstone
+    if (tombstoneMs > 0 && draftMs > tombstoneMs) {
+      delete mergedExamDraftDeletedAt[examId];
+    }
+    mergedExamDrafts[examId] = rec;
+  }
+
+  // Merge 6-game Vocab Arcade profile & scoreboard using real schema fields (MR-11)
+  const mergedArcadeSync = mergeArcadeSync(local.arcadeSync, remote.arcadeSync);
+  const mergedSwPromptDrafts = mergeSwPromptDrafts(local.swPromptDrafts, remote.swPromptDrafts);
+  const mergedCustomBankHistory = mergeCustomBankHistory(
+    local.customBankHistory,
+    remote.customBankHistory
+  );
 
   return {
     version: '2.8.2',
@@ -892,7 +1098,7 @@ export function mergeWordNestBackups(
       : {}),
     customLessons: mergedCustomLessons,
     dictationProgress: mergeDictationProgress(local.dictationProgress, remote.dictationProgress),
-    examHistory: mergeExamHistory(local.examHistory, remote.examHistory),
+    examHistory: mergedExamHistory,
     ...(local.swGradingHistory !== undefined || remote.swGradingHistory !== undefined
       ? { swGradingHistory: mergeSwGradingHistory(local.swGradingHistory, remote.swGradingHistory) }
       : {}),
@@ -913,6 +1119,11 @@ export function mergeWordNestBackups(
       ? { settingsUpdatedAt: mergedSettingsUpdatedAt }
       : {}),
     ...(Object.keys(mergedExamDrafts).length > 0 ? { examDrafts: mergedExamDrafts } : {}),
+    ...(Object.keys(mergedExamDraftDeletedAt).length > 0
+      ? { examDraftDeletedAt: mergedExamDraftDeletedAt }
+      : {}),
     ...(mergedArcadeSync ? { arcadeSync: mergedArcadeSync } : {}),
+    ...(mergedSwPromptDrafts ? { swPromptDrafts: mergedSwPromptDrafts } : {}),
+    ...(mergedCustomBankHistory ? { customBankHistory: mergedCustomBankHistory } : {}),
   };
 }

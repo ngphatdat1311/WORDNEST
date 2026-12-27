@@ -1,11 +1,18 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   createAsyncJsonFileStore,
   withPerFileLock,
   type AsyncJsonCacheStats,
 } from '../async-json-store.server.ts';
+import { resolveEffectivePlanTier } from '../plan-entitlements.ts';
+import {
+  constantTimeEqualStrings,
+  parseSignedTokenEnvelope,
+  type SharedSessionPayload,
+} from '../shared-auth-core.ts';
 import {
   decryptSecretWithMaterials,
   encryptSecretWithMaterials,
@@ -25,7 +32,38 @@ import {
   type UserProgressRecord,
 } from './auth-types.ts';
 
-const MAX_PROGRESS_BYTES = 5 * 1024 * 1024; // 5MB per learner
+/**
+ * MR-15: Provisional progress payload cap (900 KB) — pending final decision D9
+ * (keeps JSON snapshots safely below D1/SQLite 1 MB row ceiling).
+ * Configurable via `WORDNEST_MAX_PROGRESS_BYTES` prior to D9 finalization.
+ */
+export const PROVISIONAL_MAX_PROGRESS_BYTES = 900 * 1024; // 900 KB provisional (pending D9)
+
+export function resolveMaxProgressBytes(): number {
+  const configured = Number(process.env.WORDNEST_MAX_PROGRESS_BYTES);
+  if (Number.isFinite(configured) && configured >= 1024 && configured <= 5 * 1024 * 1024) {
+    return Math.floor(configured);
+  }
+  return PROVISIONAL_MAX_PROGRESS_BYTES;
+}
+
+export class ProgressPayloadTooLargeError extends Error {
+  readonly code = 'PAYLOAD_TOO_LARGE' as const;
+  readonly status = 413 as const;
+  readonly payloadBytes: number;
+  readonly maxBytes: number;
+
+  constructor(payloadBytes: number, maxBytes: number) {
+    const payloadKb = Math.ceil(payloadBytes / 1024);
+    const maxKb = Math.floor(maxBytes / 1024);
+    super(
+      `Dữ liệu tiến độ (${payloadKb}KB) vượt quá giới hạn tạm thời ${maxKb}KB (PAYLOAD_TOO_LARGE).`
+    );
+    this.name = 'ProgressPayloadTooLargeError';
+    this.payloadBytes = payloadBytes;
+    this.maxBytes = maxBytes;
+  }
+}
 
 // In-memory brute-force protection for login attempts (bounded to prevent memory DoS)
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -133,22 +171,349 @@ export function invalidateD1UsersCache(): void {
   d1UserLookupCache.clear();
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// MR-14: OFFLINE AUTH CONTINUITY & THREAT-MODEL CONTRACT (WAVE 1 INTERFACE ONLY)
+// ═══════════════════════════════════════════════════════════════════════════════
+//
+// SPECIFICATION FOR WAVE 2A ELECTRON BRIDGE (DO NOT IMPLEMENT IN WAVE 1):
+//
+// [C1] Desktop Loopback Sealer Bridge Security Contract:
+//   - Bind strictly to loopback `127.0.0.1` ONLY (never `0.0.0.0` or `::`).
+//   - Authenticate every request with a per-session `>= 256-bit` CSPRNG token
+//     (`crypto.randomBytes(32)`) held strictly in RAM (never written to disk).
+//   - Verify caller token in constant time (`crypto.timingSafeEqual`).
+//   - Rotate bridge token on every Next.js child respawn; revoke immediately on
+//     app/window close or user logout.
+//   - Accept `POST` + `Content-Type: application/json` ONLY.
+//   - Enforce strict `Host` allowlist (`127.0.0.1:<port>` / `localhost:<port>`).
+//   - Reject any request containing an `Origin` header; emit ZERO CORS headers.
+//   - Enforce strict request body cap `<= 16 KB`.
+//   - Zero logging of bridge auth token, sealed ciphertext blob, or plaintext session.
+//
+// [C4] Process Secret Passing & Same-UID Boundary:
+//   - Passing the bridge token via `process.env` is acceptable ONLY within the
+//     same-UID Electron main -> Next.js child process boundary (acknowledging
+//     same-UID `/proc/<pid>/environ` visibility on Linux).
+//   - Hardened alternative for Wave 2A: deliver the bridge token once over an
+//     inherited anonymous pipe/FD (`stdio` pipe) and close the FD immediately
+//     after reading into RAM so it never appears in `process.env`.
+
+/**
+ * OS-backed cryptographic sealer interface for offline auth continuity snapshots.
+ * Wave 2A will supply an Electron `safeStorage` bridge implementation; Wave 1 ships
+ * with a strict fail-closed default that NEVER writes plaintext or custom-obfuscated
+ * snapshots to disk.
+ */
+export interface OfflineSnapshotSealer {
+  isAvailable(): Promise<boolean>;
+  seal(plaintextUtf8: string): Promise<Buffer>;
+  unseal(ciphertext: Buffer): Promise<string>;
+  rotateOrClear(): Promise<void>;
+}
+
+/**
+ * Default fail-closed sealer: refuses disk sealing when native OS keychain/DPAPI is unavailable.
+ */
+export const FAIL_CLOSED_OFFLINE_SNAPSHOT_SEALER: OfflineSnapshotSealer = {
+  async isAvailable(): Promise<boolean> {
+    return false;
+  },
+  async seal(): Promise<Buffer> {
+    throw new Error('OS-backed OfflineSnapshotSealer is unavailable (fail-closed).');
+  },
+  async unseal(): Promise<string> {
+    throw new Error('OS-backed OfflineSnapshotSealer is unavailable (fail-closed).');
+  },
+  async rotateOrClear(): Promise<void> {
+    // No-op in fail-closed RAM-only mode
+  },
+};
+
+export interface SealedOfflineAuthSnapshot {
+  version: 1;
+  userId: string;
+  deviceId: string | null;
+  /** Hex SHA-256 of the verified session token (device/token binding) */
+  tokenHash: string;
+  /** Per-install random salt binding snapshots to this installation */
+  installSalt: string;
+  /** Monotonic revocation/logout generation counter (anti-replay) */
+  logoutGeneration: number;
+  /** Epoch ms when Worker last verified this session online */
+  verifiedAtMs: number;
+  /** Authoritative server UTC clock ms observed from Worker response */
+  lastServerUtcMs: number;
+  /** Session token `exp * 1000` upper bound (if decodable from envelope) */
+  tokenExpMs: number | null;
+  user: PublicAuthUser;
+}
+
+/**
+ * PROVISIONAL & CONFIGURABLE offline auth continuity TTL placeholder.
+ * Final production duration (e.g. 7d vs 14d) is intentionally NOT finalized in Wave 1.
+ */
+export const DEFAULT_PROVISIONAL_OFFLINE_AUTH_TTL_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_RAM_OFFLINE_GRACE_MS = 5 * 60 * 1000;
+const DEFAULT_CLOCK_ROLLBACK_TOLERANCE_MS = 5 * 60 * 1000;
+
+export interface OfflineAuthRuntimeConfig {
+  sealer?: OfflineSnapshotSealer;
+  /** Provisional & configurable offline auth continuity TTL in ms */
+  offlineAuthTtlMs?: number;
+  /** Short RAM-only grace window when OS sealer is unavailable */
+  ramOfflineGraceMs?: number;
+  /** Per-install salt bound into sealed snapshots */
+  installSalt?: string;
+  /** Optional disk path for OS-sealed ciphertext ONLY (ignored when sealer.isAvailable() is false) */
+  snapshotFilePath?: string | null;
+  /** Wall clock tolerance for minor NTP drift before flagging rollback anomaly */
+  clockRollbackToleranceMs?: number;
+  /** Injectable wall-clock function for deterministic threat-model tests */
+  nowFn?: () => number;
+}
+
+interface InternalOfflineAuthState {
+  sealer: OfflineSnapshotSealer;
+  offlineAuthTtlMs: number | null;
+  ramOfflineGraceMs: number;
+  installSalt: string;
+  snapshotFilePath: string | null;
+  clockRollbackToleranceMs: number;
+  nowFn: () => number;
+  logoutGeneration: number;
+  maxObservedWallClockMs: number;
+  lastKnownServerUtcMs: number;
+  clockRollbackDetected: boolean;
+  inMemorySealedSnapshot: Buffer | null;
+}
+
+function createInitialOfflineAuthState(): InternalOfflineAuthState {
+  return {
+    sealer: FAIL_CLOSED_OFFLINE_SNAPSHOT_SEALER,
+    offlineAuthTtlMs: null,
+    ramOfflineGraceMs: DEFAULT_RAM_OFFLINE_GRACE_MS,
+    installSalt:
+      (process.env.WORDNEST_INSTALL_SALT || '').trim() || crypto.randomBytes(16).toString('hex'),
+    snapshotFilePath: null,
+    clockRollbackToleranceMs: DEFAULT_CLOCK_ROLLBACK_TOLERANCE_MS,
+    nowFn: () => Date.now(),
+    logoutGeneration: 0,
+    maxObservedWallClockMs: 0,
+    lastKnownServerUtcMs: 0,
+    clockRollbackDetected: false,
+    inMemorySealedSnapshot: null,
+  };
+}
+
+let offlineAuthState: InternalOfflineAuthState = createInitialOfflineAuthState();
+
+function getOfflineNowMs(): number {
+  return offlineAuthState.nowFn();
+}
+
+export function resolveOfflineAuthTtlMs(): number {
+  if (
+    typeof offlineAuthState.offlineAuthTtlMs === 'number' &&
+    Number.isFinite(offlineAuthState.offlineAuthTtlMs) &&
+    offlineAuthState.offlineAuthTtlMs > 0
+  ) {
+    return Math.floor(offlineAuthState.offlineAuthTtlMs);
+  }
+  const envVal = Number(process.env.WORDNEST_OFFLINE_AUTH_TTL_MS);
+  if (Number.isFinite(envVal) && envVal >= 60_000) {
+    return Math.floor(envVal);
+  }
+  return DEFAULT_PROVISIONAL_OFFLINE_AUTH_TTL_MS;
+}
+
+export function configureOfflineAuthRuntime(opts: OfflineAuthRuntimeConfig): void {
+  if (opts.sealer) offlineAuthState.sealer = opts.sealer;
+  if (opts.offlineAuthTtlMs !== undefined) offlineAuthState.offlineAuthTtlMs = opts.offlineAuthTtlMs;
+  if (opts.ramOfflineGraceMs !== undefined) offlineAuthState.ramOfflineGraceMs = opts.ramOfflineGraceMs;
+  if (opts.installSalt !== undefined) offlineAuthState.installSalt = opts.installSalt;
+  if (opts.snapshotFilePath !== undefined) offlineAuthState.snapshotFilePath = opts.snapshotFilePath;
+  if (opts.clockRollbackToleranceMs !== undefined) {
+    offlineAuthState.clockRollbackToleranceMs = Math.max(0, opts.clockRollbackToleranceMs);
+  }
+  if (opts.nowFn) offlineAuthState.nowFn = opts.nowFn;
+}
+
+export function getOfflineAuthDiagnostics(): {
+  logoutGeneration: number;
+  maxObservedWallClockMs: number;
+  lastKnownServerUtcMs: number;
+  clockRollbackDetected: boolean;
+  hasInMemorySealedSnapshot: boolean;
+  installSalt: string;
+  offlineAuthTtlMs: number;
+} {
+  return {
+    logoutGeneration: offlineAuthState.logoutGeneration,
+    maxObservedWallClockMs: offlineAuthState.maxObservedWallClockMs,
+    lastKnownServerUtcMs: offlineAuthState.lastKnownServerUtcMs,
+    clockRollbackDetected: offlineAuthState.clockRollbackDetected,
+    hasInMemorySealedSnapshot: offlineAuthState.inMemorySealedSnapshot !== null,
+    installSalt: offlineAuthState.installSalt,
+    offlineAuthTtlMs: resolveOfflineAuthTtlMs(),
+  };
+}
+
+export function resetOfflineAuthRuntimeForTests(): void {
+  cloudMeCache.clear();
+  cloudMeCacheEpoch += 1;
+  offlineAuthState = createInitialOfflineAuthState();
+}
+
+function extractUnverifiedTokenClaims(token: string): {
+  uid?: string;
+  did?: string;
+  expMs: number | null;
+} {
+  const env = parseSignedTokenEnvelope(token);
+  if (!env) return { expMs: null };
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(env.payloadB64, 'base64url').toString('utf8')
+    ) as Partial<SharedSessionPayload>;
+    const expMs =
+      typeof parsed.exp === 'number' && Number.isFinite(parsed.exp) ? parsed.exp * 1000 : null;
+    const uid = typeof parsed.uid === 'string' && parsed.uid ? parsed.uid : undefined;
+    const did = typeof parsed.did === 'string' && parsed.did ? parsed.did : undefined;
+    return { uid, did, expMs };
+  } catch {
+    return { expMs: null };
+  }
+}
+
+async function deleteSealedSnapshotFileIfConfigured(): Promise<void> {
+  const filePath = offlineAuthState.snapshotFilePath;
+  if (!filePath) return;
+  try {
+    await fs.unlink(filePath);
+  } catch {
+    // Ignore ENOENT or cleanup errors
+  }
+}
+
+async function readSealedSnapshotCiphertext(): Promise<Buffer | null> {
+  if (offlineAuthState.inMemorySealedSnapshot) {
+    return offlineAuthState.inMemorySealedSnapshot;
+  }
+  const filePath = offlineAuthState.snapshotFilePath;
+  if (!filePath) return null;
+  try {
+    const buf = await fs.readFile(filePath);
+    return buf.length > 0 ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
+async function persistOfflineSnapshotIfSealerAvailable(params: {
+  token: string;
+  user: PublicAuthUser;
+  deviceId?: string;
+  verifiedAtMs: number;
+  lastServerUtcMs: number;
+  tokenExpMs: number | null;
+  requestEpoch: number;
+}): Promise<boolean> {
+  let available = false;
+  try {
+    available = await offlineAuthState.sealer.isAvailable();
+  } catch {
+    available = false;
+  }
+  // Pillar 1 (Fail-Closed): NEVER write plaintext or custom-obfuscated snapshots to disk
+  if (!available) return false;
+  if (cloudMeCacheEpoch !== params.requestEpoch) return false;
+
+  const sealingGeneration = offlineAuthState.logoutGeneration;
+  const snapshot: SealedOfflineAuthSnapshot = {
+    version: 1,
+    userId: params.user.id,
+    deviceId: params.deviceId ?? null,
+    tokenHash: hashTokenKey(params.token),
+    installSalt: offlineAuthState.installSalt,
+    logoutGeneration: sealingGeneration,
+    verifiedAtMs: params.verifiedAtMs,
+    lastServerUtcMs: params.lastServerUtcMs,
+    tokenExpMs: params.tokenExpMs,
+    user: params.user,
+  };
+
+  try {
+    const ciphertext = await offlineAuthState.sealer.seal(JSON.stringify(snapshot));
+    if (
+      cloudMeCacheEpoch !== params.requestEpoch ||
+      offlineAuthState.logoutGeneration !== sealingGeneration
+    ) {
+      return false;
+    }
+    offlineAuthState.inMemorySealedSnapshot = ciphertext;
+    const filePath = offlineAuthState.snapshotFilePath;
+    if (filePath) {
+      await fs.mkdir(path.dirname(filePath), { recursive: true });
+      await fs.writeFile(filePath, ciphertext, { mode: 0o600 });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Revokes cached & sealed offline auth state, increments `logoutGeneration` (Pillar 5),
+ * and calls `OfflineSnapshotSealer.rotateOrClear()`.
+ */
+export async function revokeOfflineAuthSession(opts?: {
+  token?: string | null;
+  incrementGeneration?: boolean;
+}): Promise<void> {
+  cloudMeCacheEpoch += 1;
+  if (opts?.token) {
+    cloudMeCache.delete(hashTokenKey(opts.token));
+  } else {
+    cloudMeCache.clear();
+  }
+  if (opts?.incrementGeneration !== false) {
+    offlineAuthState.logoutGeneration += 1;
+  }
+  offlineAuthState.inMemorySealedSnapshot = null;
+  await deleteSealedSnapshotFileIfConfigured();
+  try {
+    await offlineAuthState.sealer.rotateOrClear();
+  } catch {
+    // Best-effort sealer key rotation/clear
+  }
+}
+
 // Short-TTL cache for Cloud Gateway `/public/auth/me` verification (keyed by SHA-256 of session token)
 const CLOUD_ME_CACHE_TTL_MS = 15_000;
 const MAX_CLOUD_ME_CACHE_ENTRIES = 500;
 let cloudMeCacheEpoch = 0;
-const cloudMeCache = new Map<
-  string,
-  { user: PublicAuthUser; deviceId?: string; fetchedAt: number }
->();
+interface CloudMeCacheEntry {
+  user: PublicAuthUser;
+  deviceId?: string;
+  fetchedAt: number;
+  verifiedAtMs: number;
+  lastServerUtcMs: number;
+  tokenExpMs: number | null;
+  logoutGeneration: number;
+}
+const cloudMeCache = new Map<string, CloudMeCacheEntry>();
 
 export function invalidateCloudMeCache(token?: string | null): void {
   cloudMeCacheEpoch += 1;
+  offlineAuthState.logoutGeneration += 1;
+  offlineAuthState.inMemorySealedSnapshot = null;
   if (!token) {
     cloudMeCache.clear();
-    return;
+  } else {
+    cloudMeCache.delete(hashTokenKey(token));
   }
-  cloudMeCache.delete(hashTokenKey(token));
+  void deleteSealedSnapshotFileIfConfigured();
+  void offlineAuthState.sealer.rotateOrClear().catch(() => {});
 }
 
 function validateSafeWorkerUrl(raw: string): string | null {
@@ -289,8 +654,9 @@ export function summarizeProgressPayload(raw: unknown): {
   const obj = raw as Record<string, unknown>;
   const payloadJson = JSON.stringify(obj);
   const payloadBytes = Buffer.byteLength(payloadJson, 'utf8');
-  if (payloadBytes > MAX_PROGRESS_BYTES) {
-    throw new Error('Dữ liệu tiến độ vượt quá giới hạn 5MB.');
+  const maxBytes = resolveMaxProgressBytes();
+  if (payloadBytes > maxBytes) {
+    throw new ProgressPayloadTooLargeError(payloadBytes, maxBytes);
   }
   const wordsCount = Array.isArray(obj.words) ? obj.words.length : 0;
   const examsCount = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;
@@ -709,17 +1075,230 @@ export async function cloudGatewayVerify2fa(params: {
   };
 }
 
-export async function cloudGatewayGetMeDetailed(token: string): Promise<{
+export interface CloudGatewayMeResult {
   user: PublicAuthUser | null;
   deviceEvicted: boolean;
   deviceId?: string;
-}> {
+  offlineMode?: boolean;
+  clockAnomalyDetected?: boolean;
+  offlinePaidGraceDisabled?: boolean;
+}
+
+function updateWallClockAndDetectRollback(
+  nowMs: number,
+  referenceServerUtcMs?: number
+): boolean {
+  const tolerance = offlineAuthState.clockRollbackToleranceMs;
+  if (
+    (offlineAuthState.maxObservedWallClockMs > 0 &&
+      nowMs + tolerance < offlineAuthState.maxObservedWallClockMs) ||
+    (offlineAuthState.lastKnownServerUtcMs > 0 &&
+      nowMs + tolerance < offlineAuthState.lastKnownServerUtcMs) ||
+    (typeof referenceServerUtcMs === 'number' &&
+      referenceServerUtcMs > 0 &&
+      nowMs + tolerance < referenceServerUtcMs)
+  ) {
+    offlineAuthState.clockRollbackDetected = true;
+  }
+  if (nowMs > offlineAuthState.maxObservedWallClockMs) {
+    offlineAuthState.maxObservedWallClockMs = nowMs;
+  }
+  return offlineAuthState.clockRollbackDetected;
+}
+
+function applyOfflineEntitlementPolicy(
+  user: PublicAuthUser,
+  effectiveNowMs: number,
+  clockAnomaly: boolean
+): { user: PublicAuthUser; paidGraceDisabled: boolean } {
+  const resolvedTier = resolveEffectivePlanTier(user, effectiveNowMs);
+  const paidGraceDisabled = clockAnomaly && user.role !== 'admin' && resolvedTier !== 'free';
+  const finalTier = paidGraceDisabled ? 'free' : resolvedTier;
+
+  if (user.role !== 'admin' && finalTier === 'free' && user.planTier !== 'free') {
+    return {
+      user: { ...user, planTier: 'free' },
+      paidGraceDisabled,
+    };
+  }
+  return {
+    user: { ...user },
+    paidGraceDisabled,
+  };
+}
+
+async function resolveOfflineGraceSession(params: {
+  token: string;
+  cached?: CloudMeCacheEntry;
+  requestEpoch: number;
+  expectedDeviceId?: string;
+}): Promise<CloudGatewayMeResult> {
+  if (cloudMeCacheEpoch !== params.requestEpoch) {
+    return { user: null, deviceEvicted: false, offlineMode: false };
+  }
+
+  const nowMs = getOfflineNowMs();
+  const tokenClaims = extractUnverifiedTokenClaims(params.token);
+  const incomingTokenHash = hashTokenKey(params.token);
+
+  // Path A: Try OS-backed sealed snapshot when native sealer is available (Pillars 1-6)
+  let sealerAvailable = false;
+  try {
+    sealerAvailable = await offlineAuthState.sealer.isAvailable();
+  } catch {
+    sealerAvailable = false;
+  }
+
+  if (sealerAvailable) {
+    const ciphertext = await readSealedSnapshotCiphertext();
+    if (ciphertext) {
+      try {
+        const plain = await offlineAuthState.sealer.unseal(ciphertext);
+        const snap = JSON.parse(plain) as Partial<SealedOfflineAuthSnapshot>;
+        const validShape =
+          snap &&
+          snap.version === 1 &&
+          typeof snap.userId === 'string' &&
+          typeof snap.tokenHash === 'string' &&
+          typeof snap.installSalt === 'string' &&
+          typeof snap.logoutGeneration === 'number' &&
+          typeof snap.verifiedAtMs === 'number' &&
+          typeof snap.lastServerUtcMs === 'number' &&
+          snap.user &&
+          typeof snap.user.id === 'string';
+
+        if (validShape && snap.user) {
+          // Pillar 5: Anti-replay logoutGeneration check
+          if (snap.logoutGeneration !== offlineAuthState.logoutGeneration) {
+            return { user: null, deviceEvicted: false, offlineMode: false };
+          }
+          // Pillar 2: Device & token & installSalt binding check
+          const tokenHashMatches = constantTimeEqualStrings(snap.tokenHash!, incomingTokenHash);
+          const installSaltMatches = constantTimeEqualStrings(
+            snap.installSalt!,
+            offlineAuthState.installSalt
+          );
+          const userIdMatches =
+            snap.user.id === snap.userId &&
+            (!tokenClaims.uid || tokenClaims.uid === snap.userId);
+          const snapDeviceId = typeof snap.deviceId === 'string' && snap.deviceId ? snap.deviceId : null;
+          const deviceMatches =
+            (!params.expectedDeviceId || snapDeviceId === params.expectedDeviceId) &&
+            (!tokenClaims.did || !snapDeviceId || snapDeviceId === tokenClaims.did);
+
+          if (!tokenHashMatches || !installSaltMatches || !userIdMatches || !deviceMatches) {
+            return { user: null, deviceEvicted: false, offlineMode: false };
+          }
+
+          // Pillar 6: Anti-clock-rollback anomaly detection
+          const clockAnomaly = updateWallClockAndDetectRollback(nowMs, snap.lastServerUtcMs!);
+          const effectiveNowMs = Math.max(
+            nowMs,
+            offlineAuthState.maxObservedWallClockMs,
+            offlineAuthState.lastKnownServerUtcMs,
+            snap.lastServerUtcMs!
+          );
+
+          // Pillar 3: Separate auth continuity (`min(verifiedAt + offlineAuthTtlMs, tokenExpMs)`)
+          // vs paid entitlement (`resolveEffectivePlanTier(user, effectiveNowMs)`).
+          const ttlDeadlineMs = snap.verifiedAtMs! + resolveOfflineAuthTtlMs();
+          const boundTokenExpMs =
+            typeof snap.tokenExpMs === 'number' && Number.isFinite(snap.tokenExpMs)
+              ? snap.tokenExpMs
+              : tokenClaims.expMs;
+          const continuityDeadlineMs =
+            boundTokenExpMs !== null ? Math.min(ttlDeadlineMs, boundTokenExpMs) : ttlDeadlineMs;
+
+          if (effectiveNowMs > continuityDeadlineMs) {
+            return { user: null, deviceEvicted: false, offlineMode: false };
+          }
+
+          const { user: effectiveUser, paidGraceDisabled } = applyOfflineEntitlementPolicy(
+            snap.user,
+            effectiveNowMs,
+            clockAnomaly
+          );
+
+          return {
+            user: effectiveUser,
+            deviceEvicted: false,
+            deviceId: snapDeviceId ?? undefined,
+            offlineMode: true,
+            clockAnomalyDetected: clockAnomaly,
+            offlinePaidGraceDisabled: paidGraceDisabled,
+          };
+        }
+      } catch {
+        // Corrupt or tampered sealed blob -> fail closed
+        return { user: null, deviceEvicted: false, offlineMode: false };
+      }
+    }
+  }
+
+  // Path B: Fail-closed RAM-only grace (when OS sealer is unavailable, NEVER read unencrypted disk!)
+  const cached = params.cached;
+  if (cached && cached.logoutGeneration === offlineAuthState.logoutGeneration) {
+    const userIdMatches = !tokenClaims.uid || tokenClaims.uid === cached.user.id;
+    const deviceMatches =
+      (!params.expectedDeviceId || cached.deviceId === params.expectedDeviceId) &&
+      (!tokenClaims.did || !cached.deviceId || cached.deviceId === tokenClaims.did);
+    if (!userIdMatches || !deviceMatches) {
+      return { user: null, deviceEvicted: false, offlineMode: false };
+    }
+
+    const clockAnomaly = updateWallClockAndDetectRollback(nowMs, cached.lastServerUtcMs);
+    const effectiveNowMs = Math.max(
+      nowMs,
+      offlineAuthState.maxObservedWallClockMs,
+      offlineAuthState.lastKnownServerUtcMs,
+      cached.lastServerUtcMs
+    );
+    const ramDeadlineMs = cached.verifiedAtMs + offlineAuthState.ramOfflineGraceMs;
+    const boundTokenExpMs = cached.tokenExpMs ?? tokenClaims.expMs;
+    const continuityDeadlineMs =
+      boundTokenExpMs !== null ? Math.min(ramDeadlineMs, boundTokenExpMs) : ramDeadlineMs;
+
+    if (effectiveNowMs <= continuityDeadlineMs) {
+      const { user: effectiveUser, paidGraceDisabled } = applyOfflineEntitlementPolicy(
+        cached.user,
+        effectiveNowMs,
+        clockAnomaly
+      );
+      return {
+        user: effectiveUser,
+        deviceEvicted: false,
+        deviceId: cached.deviceId,
+        offlineMode: true,
+        clockAnomalyDetected: clockAnomaly,
+        offlinePaidGraceDisabled: paidGraceDisabled,
+      };
+    }
+  }
+
+  return { user: null, deviceEvicted: false, offlineMode: false };
+}
+
+export async function cloudGatewayGetMeDetailed(
+  token: string,
+  opts?: { expectedDeviceId?: string }
+): Promise<CloudGatewayMeResult> {
   const cloudUrl = getCloudGatewayUrl();
-  if (!cloudUrl || !token) return { user: null, deviceEvicted: false };
+  if (!cloudUrl || !token) return { user: null, deviceEvicted: false, offlineMode: false };
+  const nowMs = getOfflineNowMs();
   const cacheKey = hashTokenKey(token);
   const cached = cloudMeCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < CLOUD_ME_CACHE_TTL_MS) {
-    return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
+  if (
+    cached &&
+    cached.logoutGeneration === offlineAuthState.logoutGeneration &&
+    nowMs - cached.fetchedAt >= 0 &&
+    nowMs - cached.fetchedAt < CLOUD_ME_CACHE_TTL_MS
+  ) {
+    return {
+      user: cached.user,
+      deviceEvicted: false,
+      deviceId: cached.deviceId,
+      offlineMode: false,
+    };
   }
   // FR-MED-2: Snapshot invalidation epoch BEFORE calling Worker so a slow in-flight `/public/auth/me`
   // that started before `invalidateCloudMeCache()` can NEVER write stale entitlement back into cache.
@@ -731,37 +1310,100 @@ export async function cloudGatewayGetMeDetailed(token: string): Promise<{
       signal: AbortSignal.timeout(8000),
       cache: 'no-store',
     });
-    if (!res.ok) {
-      cloudMeCache.delete(cacheKey);
+
+    // MR-14 Pillar 4: Explicit 401/403 revokes RAM cache AND sealed offline snapshot immediately!
+    if (res.status === 401 || res.status === 403) {
       const errBody = (await res.json().catch(() => ({}))) as { deviceEvicted?: boolean };
+      await revokeOfflineAuthSession({ token, incrementGeneration: true });
       return {
         user: null,
         deviceEvicted: res.status === 401 && Boolean(errBody.deviceEvicted),
+        offlineMode: false,
       };
     }
+
+    // MR-14 Pillar 4: Transient 5xx / 429 preserves valid cached/sealed offline session!
+    if (res.status >= 500 || res.status === 429) {
+      return resolveOfflineGraceSession({
+        token,
+        cached,
+        requestEpoch,
+        expectedDeviceId: opts?.expectedDeviceId,
+      });
+    }
+
+    if (!res.ok) {
+      cloudMeCache.delete(cacheKey);
+      return { user: null, deviceEvicted: false, offlineMode: false };
+    }
+
     const body = (await res.json().catch(() => ({}))) as {
       user?: PublicAuthUser;
       deviceId?: string | null;
+      serverTimeMs?: number;
     };
     if (!body.user || typeof body.user.id !== 'string') {
-      return { user: null, deviceEvicted: false };
+      return { user: null, deviceEvicted: false, offlineMode: false };
     }
+
+    const verifiedAtMs = getOfflineNowMs();
+    const dateHeader = res.headers.get('date');
+    const parsedHeaderUtc = dateHeader ? Date.parse(dateHeader) : NaN;
+    const serverUtcMs =
+      typeof body.serverTimeMs === 'number' && Number.isFinite(body.serverTimeMs)
+        ? body.serverTimeMs
+        : Number.isFinite(parsedHeaderUtc)
+          ? parsedHeaderUtc
+          : verifiedAtMs;
+
+    offlineAuthState.lastKnownServerUtcMs = Math.max(
+      offlineAuthState.lastKnownServerUtcMs,
+      serverUtcMs
+    );
+    offlineAuthState.maxObservedWallClockMs = Math.max(
+      offlineAuthState.maxObservedWallClockMs,
+      verifiedAtMs,
+      serverUtcMs
+    );
+    offlineAuthState.clockRollbackDetected = false;
+
     const deviceId =
       typeof body.deviceId === 'string' && body.deviceId.trim() ? body.deviceId.trim() : undefined;
+    const tokenClaims = extractUnverifiedTokenClaims(token);
+
     if (cloudMeCacheEpoch === requestEpoch) {
       if (cloudMeCache.size >= MAX_CLOUD_ME_CACHE_ENTRIES) {
         const oldest = cloudMeCache.keys().next().value;
         if (oldest !== undefined) cloudMeCache.delete(oldest);
       }
-      cloudMeCache.set(cacheKey, { user: body.user, deviceId, fetchedAt: Date.now() });
+      cloudMeCache.set(cacheKey, {
+        user: body.user,
+        deviceId,
+        fetchedAt: verifiedAtMs,
+        verifiedAtMs,
+        lastServerUtcMs: serverUtcMs,
+        tokenExpMs: tokenClaims.expMs,
+        logoutGeneration: offlineAuthState.logoutGeneration,
+      });
+      await persistOfflineSnapshotIfSealerAvailable({
+        token,
+        user: body.user,
+        deviceId,
+        verifiedAtMs,
+        lastServerUtcMs: serverUtcMs,
+        tokenExpMs: tokenClaims.expMs,
+        requestEpoch,
+      });
     }
-    return { user: body.user, deviceEvicted: false, deviceId };
+    return { user: body.user, deviceEvicted: false, deviceId, offlineMode: false };
   } catch {
-    // If temporarily offline but recently verified (< 5 min) and cache was NOT invalidated, avoid abrupt logout
-    if (cached && cloudMeCacheEpoch === requestEpoch && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
-      return { user: cached.user, deviceEvicted: false, deviceId: cached.deviceId };
-    }
-    return { user: null, deviceEvicted: false };
+    // MR-14 Pillar 4: Network/timeout failure preserves valid cached/sealed offline session!
+    return resolveOfflineGraceSession({
+      token,
+      cached,
+      requestEpoch,
+      expectedDeviceId: opts?.expectedDeviceId,
+    });
   }
 }
 
@@ -836,6 +1478,10 @@ export async function cloudGatewaySaveProgress(
       currentUpdatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
       currentPayloadJson: payloadJson,
     });
+  }
+  if (res.status === 413) {
+    const payloadBytes = Buffer.byteLength(JSON.stringify(payload ?? {}), 'utf8');
+    throw new ProgressPayloadTooLargeError(payloadBytes, resolveMaxProgressBytes());
   }
   if (!res.ok || !body.progress) {
     throw new Error(

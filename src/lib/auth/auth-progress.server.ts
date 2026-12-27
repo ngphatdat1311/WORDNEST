@@ -71,6 +71,13 @@ export async function dbSaveUserProgress(params: {
   bearerToken?: string;
   expectedUpdatedAt?: string | null;
 }): Promise<UserProgressRecord> {
+  if (params.expectedUpdatedAt === undefined && !params.isAdminEdit) {
+    // MR-07: Keep backward-compatibility for legacy callers while logging a soft warning
+    // when CAS optimistic concurrency (`expectedUpdatedAt`) is omitted.
+    console.warn(
+      `[WordNest Progress CAS] Non-CAS write for userId=${params.userId} (expectedUpdatedAt omitted); prefer conflict-free CAS sync.`
+    );
+  }
   const summary = summarizeProgressPayload(params.payload);
   const expectedPrevMs =
     typeof params.expectedUpdatedAt === 'string' &&

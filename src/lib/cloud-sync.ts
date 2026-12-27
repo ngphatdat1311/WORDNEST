@@ -220,9 +220,32 @@ async function executeRefreshRequest(
 }
 
 const rotatedSessionByOldToken = new Map<string, { result: AuthSessionResult; expiresAt: number }>();
-const ROTATED_TOKEN_STORAGE_KEY = 'wordnest-auth-rotated-v1';
+export const ROTATED_TOKEN_STORAGE_KEY = 'wordnest-auth-rotated-v1';
 const ROTATED_TOKEN_TTL_MS = 90_000;
 let rotatedSessionCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Clears all rotated Supabase session caches (in-memory, sessionStorage, legacy localStorage)
+ * during logout or account switch (MR-04).
+ */
+export function clearRotatedSupabaseSessions(): void {
+  rotatedSessionByOldToken.clear();
+  if (rotatedSessionCleanupTimer) {
+    clearTimeout(rotatedSessionCleanupTimer);
+    rotatedSessionCleanupTimer = null;
+  }
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.removeItem(ROTATED_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    window.sessionStorage?.removeItem(ROTATED_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function clearLegacyLocalStorageRotatedToken(): void {
   if (typeof window === 'undefined') return;
@@ -423,11 +446,20 @@ function isAccountSyncReady(config: CloudSyncConfig): boolean {
   return Boolean(config.accessToken && config.userId && config.authMode !== 'code');
 }
 
+export interface SupabasePushOptions {
+  /** Optimistic concurrency CAS guard: PATCH only when row's `updated_at` equals this timestamp (MR-08). */
+  expectedUpdatedAt?: string | null;
+  /** Initial-insert CAS mode: POST with `Prefer: resolution=ignore-duplicates,return=representation` (MR-08). */
+  insertIfNotExists?: boolean;
+}
+
 export async function pushToSupabase(
   config: CloudSyncConfig,
-  payload: WordNestBackupV1
+  payload: WordNestBackupV1,
+  options?: SupabasePushOptions
 ): Promise<{
   ok: boolean;
+  conflict?: boolean;
   error?: string;
   sessionExpired?: boolean;
   syncedAt?: string;
@@ -453,23 +485,53 @@ export async function pushToSupabase(
     return { ok: false, error: 'Thiếu thông tin kết nối Supabase (đăng nhập tài khoản hoặc Mã đồng bộ).' };
   }
 
-  const syncedAt = new Date().toISOString();
+  const expectedTs =
+    typeof options?.expectedUpdatedAt === 'string' && options.expectedUpdatedAt.trim()
+      ? options.expectedUpdatedAt.trim()
+      : null;
+  const expectedPrevMs = expectedTs && Number.isFinite(Date.parse(expectedTs)) ? Date.parse(expectedTs) : 0;
+  const syncedAt = new Date(
+    Math.max(Date.now(), expectedPrevMs > 0 ? expectedPrevMs + 1 : 0)
+  ).toISOString();
+
+  const usePatchCas = Boolean(expectedTs) && !options?.insertIfNotExists;
+  const useInsertIgnoreDup = Boolean(options?.insertIfNotExists);
 
   const sendRequest = async (bearerToken: string) => {
-    const endpoint = useAccount
+    const baseTable = useAccount
       ? `${url}/rest/v1/wordnest_user_sync`
       : `${url}/rest/v1/wordnest_sync`;
+
+    if (usePatchCas && expectedTs) {
+      const filterQuery = useAccount
+        ? `user_id=eq.${encodeURIComponent(config.userId!)}&updated_at=eq.${encodeURIComponent(expectedTs)}`
+        : `sync_code=eq.${encodeURIComponent(cleanSyncCode)}&updated_at=eq.${encodeURIComponent(expectedTs)}`;
+      return fetch(`${baseTable}?${filterQuery}`, {
+        method: 'PATCH',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${bearerToken}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({ payload, updated_at: syncedAt }),
+        signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
+      });
+    }
+
     const bodyObj = useAccount
       ? { user_id: config.userId, payload, updated_at: syncedAt }
       : { sync_code: cleanSyncCode, payload, updated_at: syncedAt };
 
-    return fetch(endpoint, {
+    return fetch(baseTable, {
       method: 'POST',
       headers: {
         apikey: anonKey,
         Authorization: `Bearer ${bearerToken}`,
         'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates',
+        Prefer: useInsertIgnoreDup
+          ? 'resolution=ignore-duplicates,return=representation'
+          : 'resolution=merge-duplicates',
       },
       body: JSON.stringify(bodyObj),
       signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS),
@@ -499,6 +561,15 @@ export async function pushToSupabase(
       }
     }
 
+    if (res.status === 409 && (usePatchCas || useInsertIgnoreDup)) {
+      return {
+        ok: false,
+        conflict: true,
+        refreshedAuth,
+        error: 'Xung đột đồng bộ Cloud (CAS). Đang tải lại bản mới nhất để hợp nhất.',
+      };
+    }
+
     if (!res.ok) {
       return {
         ok: false,
@@ -507,6 +578,50 @@ export async function pushToSupabase(
         error: `Lỗi đẩy dữ liệu lên Cloud (HTTP ${res.status}).`,
       };
     }
+
+    if (usePatchCas) {
+      const rows = (await res.json().catch(() => null)) as Array<{ updated_at?: string }> | null;
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return {
+          ok: false,
+          conflict: true,
+          refreshedAuth,
+          error: 'Dữ liệu trên Cloud vừa được thiết bị khác cập nhật (CAS 0 rows).',
+        };
+      }
+      const returnedTs =
+        typeof rows[0]?.updated_at === 'string' && rows[0].updated_at
+          ? rows[0].updated_at
+          : syncedAt;
+      return { ok: true, syncedAt: returnedTs, refreshedAuth };
+    }
+
+    if (useInsertIgnoreDup) {
+      const rawText = await res.text().catch(() => '');
+      if (rawText.trim()) {
+        try {
+          const parsed = JSON.parse(rawText) as unknown;
+          if (Array.isArray(parsed) && parsed.length === 0) {
+            return {
+              ok: false,
+              conflict: true,
+              refreshedAuth,
+              error: 'Bản đồng bộ trên Cloud vừa được thiết bị khác khởi tạo trước (ignore-duplicates).',
+            };
+          }
+          if (Array.isArray(parsed) && typeof (parsed[0] as { updated_at?: unknown })?.updated_at === 'string') {
+            return {
+              ok: true,
+              syncedAt: String((parsed[0] as { updated_at: string }).updated_at),
+              refreshedAuth,
+            };
+          }
+        } catch {
+          // Non-JSON 201 response
+        }
+      }
+    }
+
     return { ok: true, syncedAt, refreshedAuth };
   } catch (err) {
     return { ok: false, refreshedAuth, error: err instanceof Error ? err.message : 'Lỗi kết nối mạng' };
@@ -611,8 +726,11 @@ export async function pullFromSupabase(
 }
 
 /**
- * Conflict-free Two-Way Sync:
- * Pulls remote snapshot -> merges per-record (with deletion tombstones) -> pushes merged result back.
+ * Conflict-free Two-Way Sync with optimistic CAS protection (MR-08):
+ * Pulls remote snapshot -> merges per-record (with deletion tombstones) ->
+ * conditionally PATCHes (`updated_at=eq.<ts>` + `Prefer: return=representation`) or
+ * inserts (`POST` + `Prefer: resolution=ignore-duplicates` when `notFound`).
+ * On CAS conflict (0 rows returned), re-pulls, re-merges, and retries up to 2 times.
  * Always preserves rotated Supabase refresh tokens even when a follow-up request or merge fails.
  */
 export async function syncTwoWayWithSupabase(
@@ -620,63 +738,95 @@ export async function syncTwoWayWithSupabase(
   localBackup: WordNestBackupV1
 ): Promise<{
   ok: boolean;
+  conflict?: boolean;
   mergedPayload?: WordNestBackupV1;
   syncedAt?: string;
   sessionExpired?: boolean;
   refreshedAuth?: Partial<CloudSyncConfig>;
   error?: string;
 }> {
-  const pullRes = await pullFromSupabase(config);
-  const workingConfig: CloudSyncConfig = pullRes.refreshedAuth
-    ? { ...config, ...pullRes.refreshedAuth }
-    : config;
+  const MAX_CAS_RETRIES = 2;
+  let workingConfig: CloudSyncConfig = config;
+  let combinedAuth: Partial<CloudSyncConfig> | undefined;
 
-  if (!pullRes.ok && !pullRes.notFound) {
+  const absorbAuth = (patch?: Partial<CloudSyncConfig>) => {
+    if (!patch) return;
+    combinedAuth = { ...(combinedAuth || {}), ...patch };
+    workingConfig = { ...workingConfig, ...patch };
+  };
+
+  for (let attempt = 0; attempt <= MAX_CAS_RETRIES; attempt++) {
+    const pullRes = await pullFromSupabase(workingConfig);
+    absorbAuth(pullRes.refreshedAuth);
+
+    if (!pullRes.ok && !pullRes.notFound) {
+      return {
+        ok: false,
+        sessionExpired: pullRes.sessionExpired,
+        refreshedAuth: combinedAuth,
+        error: pullRes.error,
+      };
+    }
+
+    let mergedPayload: WordNestBackupV1;
+    try {
+      // If remote doesn't exist yet (first-ever sync), push local directly
+      mergedPayload =
+        pullRes.ok && pullRes.payload
+          ? mergeWordNestBackups(localBackup, pullRes.payload)
+          : localBackup;
+    } catch {
+      return {
+        ok: false,
+        refreshedAuth: combinedAuth,
+        error: 'Dữ liệu trên Cloud không đúng định dạng, không thể hợp nhất.',
+      };
+    }
+
+    const pushOptions: SupabasePushOptions = pullRes.notFound
+      ? { insertIfNotExists: true }
+      : pullRes.updatedAt
+        ? { expectedUpdatedAt: pullRes.updatedAt }
+        : {};
+
+    const pushRes = await pushToSupabase(workingConfig, mergedPayload, pushOptions);
+    absorbAuth(pushRes.refreshedAuth);
+
+    if (pushRes.conflict) {
+      if (attempt < MAX_CAS_RETRIES) {
+        continue;
+      }
+      return {
+        ok: false,
+        conflict: true,
+        refreshedAuth: combinedAuth,
+        error:
+          pushRes.error ||
+          'Dữ liệu trên Cloud đang được thiết bị khác cập nhật liên tục. Vui lòng thử lại sau.',
+      };
+    }
+
+    if (!pushRes.ok) {
+      return {
+        ok: false,
+        sessionExpired: pushRes.sessionExpired,
+        refreshedAuth: combinedAuth,
+        error: pushRes.error,
+      };
+    }
+
     return {
-      ok: false,
-      sessionExpired: pullRes.sessionExpired,
-      refreshedAuth: pullRes.refreshedAuth,
-      error: pullRes.error,
-    };
-  }
-
-  let mergedPayload: WordNestBackupV1;
-  try {
-    // If remote doesn't exist yet (first-ever sync), push local directly
-    mergedPayload =
-      pullRes.ok && pullRes.payload
-        ? mergeWordNestBackups(localBackup, pullRes.payload)
-        : localBackup;
-  } catch {
-    return {
-      ok: false,
-      refreshedAuth: pullRes.refreshedAuth,
-      error: 'Dữ liệu trên Cloud không đúng định dạng, không thể hợp nhất.',
-    };
-  }
-
-  const pushRes = await pushToSupabase(workingConfig, mergedPayload);
-  const combinedAuth =
-    pullRes.refreshedAuth || pushRes.refreshedAuth
-      ? {
-          ...(pullRes.refreshedAuth || {}),
-          ...(pushRes.refreshedAuth || {}),
-        }
-      : undefined;
-
-  if (!pushRes.ok) {
-    return {
-      ok: false,
-      sessionExpired: pushRes.sessionExpired,
+      ok: true,
+      mergedPayload,
+      syncedAt: pushRes.syncedAt,
       refreshedAuth: combinedAuth,
-      error: pushRes.error,
     };
   }
 
   return {
-    ok: true,
-    mergedPayload,
-    syncedAt: pushRes.syncedAt,
+    ok: false,
+    conflict: true,
     refreshedAuth: combinedAuth,
+    error: 'Không thể hoàn tất đồng bộ Cloud do xung đột phiên bản.',
   };
 }

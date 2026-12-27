@@ -5,6 +5,7 @@ import {
   dbFindUserById,
   dbIsDeviceActive,
   dbListUsers,
+  DEVICE_COOKIE_NAME,
   ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
@@ -14,6 +15,7 @@ import {
   toPublicUser,
   verifySessionToken,
 } from './auth-db.server';
+import { revokeOfflineAuthSession } from './auth/auth-storage.server';
 import { getClientIp as resolveClientIpFromHeaders } from './server-cache';
 
 export const PRIVATE_NO_STORE_HEADERS = {
@@ -128,26 +130,40 @@ export function isLocalDevAutoLoginEnabled(): boolean {
   );
 }
 
+export async function revokeAuthenticatedOfflineSnapshot(
+  req?: NextRequest
+): Promise<void> {
+  const token = req?.cookies.get(SESSION_COOKIE_NAME)?.value;
+  await revokeOfflineAuthSession({ token, incrementGeneration: true });
+}
+
 export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
   user: PublicAuthUser | null;
   deviceEvicted: boolean;
   deviceId?: string;
+  offlineMode?: boolean;
+  clockAnomalyDetected?: boolean;
+  offlinePaidGraceDisabled?: boolean;
 }> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const expectedDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
   if (isCloudGatewayMode()) {
     // Enter AsyncLocalStorage synchronously BEFORE the first `await` so caller continuations
     // (after `await requireAuthenticatedUser(req)`) reliably inherit the Bearer token.
     setRequestBearerToken(token);
-    if (!token) return { user: null, deviceEvicted: false };
-    const cloudSession = await cloudGatewayGetMeDetailed(token);
+    if (!token) return { user: null, deviceEvicted: false, offlineMode: false };
+    const cloudSession = await cloudGatewayGetMeDetailed(token, { expectedDeviceId });
     if (!cloudSession.user || cloudSession.user.disabled) {
       setRequestBearerToken(undefined);
-      return { user: null, deviceEvicted: cloudSession.deviceEvicted };
+      return { user: null, deviceEvicted: cloudSession.deviceEvicted, offlineMode: false };
     }
     return {
       user: cloudSession.user,
       deviceEvicted: false,
       deviceId: cloudSession.deviceId,
+      offlineMode: Boolean(cloudSession.offlineMode),
+      ...(cloudSession.clockAnomalyDetected ? { clockAnomalyDetected: true } : {}),
+      ...(cloudSession.offlinePaidGraceDisabled ? { offlinePaidGraceDisabled: true } : {}),
     };
   }
 
@@ -189,8 +205,20 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuth
 export async function requireAuthenticatedUser(
   req: NextRequest
 ): Promise<
-  | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
-  | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
+  | {
+      user: PublicAuthUser;
+      sessionToken?: string;
+      deviceId?: string;
+      offlineMode?: boolean;
+      errorResponse?: never;
+    }
+  | {
+      user?: never;
+      sessionToken?: never;
+      deviceId?: never;
+      offlineMode?: never;
+      errorResponse: NextResponse;
+    }
 > {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return { errorResponse: csrfErr };
@@ -210,7 +238,12 @@ export async function requireAuthenticatedUser(
       ),
     };
   }
-  return { user: session.user, sessionToken: token, deviceId: session.deviceId };
+  return {
+    user: session.user,
+    sessionToken: token,
+    deviceId: session.deviceId,
+    ...(session.offlineMode ? { offlineMode: true } : {}),
+  };
 }
 
 export async function requireAdminUser(

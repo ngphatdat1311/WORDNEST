@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordnest-v3-offline-v1';
+const CACHE_NAME = 'wordnest-v3-offline-v2';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -6,6 +6,13 @@ const PRECACHE_URLS = [
   '/icons/icon-192.png',
 ];
 const MAX_RUNTIME_ENTRIES = 240;
+
+function isResponseCacheable(res) {
+  if (!res || res.status !== 200 || res.type !== 'basic') return false;
+  const cc = (res.headers ? res.headers.get('cache-control') || '' : '').toLowerCase();
+  if (cc.includes('no-store') || cc.includes('private')) return false;
+  return true;
+}
 
 async function trimCache(cache) {
   try {
@@ -62,16 +69,65 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  const data = event && event.data;
+  const msgType = typeof data === 'string' ? data : data && data.type;
+  if (msgType !== 'CLEAR_USER_CACHES') return;
+
+  const clearTask = (async () => {
+    try {
+      const keys = await caches.keys();
+      for (const key of keys) {
+        if (key !== CACHE_NAME) {
+          await caches.delete(key);
+          continue;
+        }
+        const cache = await caches.open(key);
+        const reqs = await cache.keys();
+        await Promise.all(
+          reqs.map((req) => {
+            try {
+              const pathname = new URL(req.url, self.location.origin).pathname;
+              const isImmutableShellAsset =
+                pathname.startsWith('/_next/static/') ||
+                pathname === '/manifest.json' ||
+                pathname === '/icon.svg' ||
+                pathname === '/icons/icon-192.png' ||
+                pathname === '/favicon.ico';
+              return isImmutableShellAsset ? Promise.resolve(false) : cache.delete(req);
+            } catch {
+              return cache.delete(req);
+            }
+          })
+        );
+      }
+    } catch {
+      // Ignore cache cleanup errors
+    }
+  })();
+
+  if (event && typeof event.waitUntil === 'function') {
+    event.waitUntil(clearTask);
+  }
+  if (event && event.ports && event.ports[0]) {
+    clearTask.finally(() => {
+      try {
+        event.ports[0].postMessage({ ok: true, type: 'CLEAR_USER_CACHES_DONE' });
+      } catch {
+        // Ignore MessageChannel close errors
+      }
+    });
+  }
+});
+
+// MR-05: Exam content paths (`/exams-latex/`, `/exams-transcripts/`, `/exam-images/`, `/exams-keys/`)
+// are intentionally excluded from Service Worker caching to prevent cross-account & entitlement leakage.
 function isCacheableStaticPath(pathname) {
   return (
     pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/lessons/') ||
     pathname.startsWith('/exams/') ||
-    pathname.startsWith('/exams-latex/') ||
     pathname.startsWith('/exam-covers/') ||
-    pathname.startsWith('/exam-images/') ||
-    pathname.startsWith('/exams-transcripts/') ||
-    pathname.startsWith('/exams-keys/') ||
     pathname.startsWith('/images/') ||
     pathname.startsWith('/icons/') ||
     pathname === '/pdf.worker.min.mjs' ||
@@ -86,11 +142,15 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept cross-origin requests, API calls, paid explanations, Service Worker script, or Next.js RSC payloads
+  // Never intercept cross-origin requests, API calls, gated exam content, Service Worker script, or Next.js RSC payloads
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/exam-explanations/') ||
+    url.pathname.startsWith('/exams-latex/') ||
+    url.pathname.startsWith('/exams-transcripts/') ||
+    url.pathname.startsWith('/exam-images/') ||
+    url.pathname.startsWith('/exams-keys/') ||
     url.pathname === '/sw.js' ||
     request.headers.get('RSC') === '1' ||
     url.searchParams.has('_rsc')
@@ -103,9 +163,7 @@ self.addEventListener('fetch', (event) => {
     const navCacheKey = url.pathname || '/';
     const networkAndCache = fetch(request).then((res) => {
       const ct = (res && res.headers ? res.headers.get('content-type') || '' : '').toLowerCase();
-      const cc = (res && res.headers ? res.headers.get('cache-control') || '' : '').toLowerCase();
-      const cacheAllowed = !cc.includes('no-store') && !cc.includes('private');
-      if (res && res.status === 200 && res.type === 'basic' && ct.includes('text/html') && cacheAllowed) {
+      if (isResponseCacheable(res) && ct.includes('text/html')) {
         const copy = res.clone();
         // Keep cache write inside the response chain instead of calling event.waitUntil asynchronously
         return putInCache(navCacheKey, copy).then(() => res);
@@ -151,7 +209,7 @@ self.addEventListener('fetch', (event) => {
         }
         return fetch(request)
           .then((res) => {
-            if (res && res.status === 200 && res.type === 'basic') {
+            if (isResponseCacheable(res)) {
               const copy = res.clone();
               return putInCache(request, copy).then(() => res);
             }
@@ -163,37 +221,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Exam LaTeX papers, transcripts, and official keys: ALWAYS Network-First so app updates
-  // immediately deliver cleaned single-column .tex files instead of stale cached copies!
-  if (
-    url.pathname.startsWith('/exams-latex/') ||
-    url.pathname.startsWith('/exams-transcripts/') ||
-    url.pathname.startsWith('/exams-keys/')
-  ) {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            return putInCache(request, copy).then(() => res);
-          }
-          return res;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then(
-              (cached) =>
-                cached || new Response('', { status: 503, statusText: 'Offline' })
-            )
-        )
-    );
-    return;
-  }
-
-  // Other static assets (lessons, icons, exam-covers, exam-images, pdf.worker.min.mjs): Stale-while-revalidate
+  // Other public static assets (lessons, icons, exam-covers, pdf.worker.min.mjs): Stale-while-revalidate
   const revalidatePromise = fetch(request).then((res) => {
-    if (res && res.status === 200 && res.type === 'basic') {
+    if (isResponseCacheable(res)) {
       const copy = res.clone();
       return putInCache(request, copy).then(() => res);
     }

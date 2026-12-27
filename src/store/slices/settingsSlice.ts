@@ -1,10 +1,25 @@
 import {
+  exportSeenBankHistory,
+  importSeenBankHistory,
+  type SeenBankHistory,
+} from '@/lib/custom-bank-history';
+import {
   exportExamDraftsMap,
+  exportExamDraftTombstones,
   importExamDraftsMap,
+  importExamDraftTombstones,
   type ExamDraftRecord,
 } from '@/lib/exam-draft-storage';
 import { deleteLocalAudioBlob } from '@/lib/storage-adapter';
-import { mergeWordNestBackups } from '@/lib/sync-merge';
+import {
+  exportSwDraftsMap,
+  importSwDraftsMap,
+  type SwPromptDraftRecord,
+} from '@/lib/sw-draft-storage';
+import {
+  mergeWordNestBackups,
+  type WordNestBackupWithSidecars,
+} from '@/lib/sync-merge';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import { migrateTeacherSettingsVoice } from '@/lib/tutor-voices';
 import type {
@@ -89,6 +104,9 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
   exportBackup: () => {
     const s = get();
     const examDrafts = exportExamDraftsMap();
+    const examDraftDeletedAt = exportExamDraftTombstones();
+    const swPromptDrafts = exportSwDraftsMap();
+    const customBankHistory = exportSeenBankHistory();
     let arcadeSync: WordNestBackupV1['arcadeSync'];
     if (typeof window !== 'undefined') {
       try {
@@ -104,7 +122,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       }
     }
     // Never include cloudSync / geminiApiKey / OAuth tokens in exported backups
-    return {
+    const backup: WordNestBackupWithSidecars = {
       version: '2.8.2',
       exportedAt: new Date().toISOString(),
       words: s.words,
@@ -132,8 +150,12 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       starterChecklistDismissed: s.starterChecklistDismissed,
       ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
       ...(Object.keys(examDrafts).length > 0 ? { examDrafts } : {}),
+      ...(Object.keys(examDraftDeletedAt).length > 0 ? { examDraftDeletedAt } : {}),
       ...(arcadeSync ? { arcadeSync } : {}),
+      ...(Object.keys(swPromptDrafts).length > 0 ? { swPromptDrafts } : {}),
+      ...(customBankHistory ? { customBankHistory } : {}),
     };
+    return backup;
   },
 
   importBackup: (raw, mode) => {
@@ -161,17 +183,41 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     let incomingStarterChecklistDismissed: boolean | undefined;
     let incomingSettingsUpdatedAt: string | undefined;
     let incomingExamDrafts: Record<string, unknown> | undefined;
+    let incomingExamDraftDeletedAt: Record<string, string> | undefined;
     let incomingArcadeSync: WordNestBackupV1['arcadeSync'];
+    let incomingSwPromptDrafts: Record<string, SwPromptDraftRecord> | undefined;
+    let incomingCustomBankHistory: SeenBankHistory | undefined;
 
     if (Array.isArray(raw)) {
       rawWords = raw;
     } else if (raw && typeof raw === 'object') {
-      const obj = raw as WordNestBackupV1;
+      const obj = raw as WordNestBackupWithSidecars;
       if (obj.examDrafts && typeof obj.examDrafts === 'object' && !Array.isArray(obj.examDrafts)) {
         incomingExamDrafts = obj.examDrafts;
       }
+      if (
+        obj.examDraftDeletedAt &&
+        typeof obj.examDraftDeletedAt === 'object' &&
+        !Array.isArray(obj.examDraftDeletedAt)
+      ) {
+        incomingExamDraftDeletedAt = obj.examDraftDeletedAt;
+      }
       if (obj.arcadeSync && typeof obj.arcadeSync === 'object') {
         incomingArcadeSync = obj.arcadeSync;
+      }
+      if (
+        obj.swPromptDrafts &&
+        typeof obj.swPromptDrafts === 'object' &&
+        !Array.isArray(obj.swPromptDrafts)
+      ) {
+        incomingSwPromptDrafts = obj.swPromptDrafts;
+      }
+      if (
+        obj.customBankHistory &&
+        typeof obj.customBankHistory === 'object' &&
+        !Array.isArray(obj.customBankHistory)
+      ) {
+        incomingCustomBankHistory = obj.customBankHistory;
       }
       if (Array.isArray(obj.words)) rawWords = obj.words;
       if (Array.isArray(obj.folders)) {
@@ -311,6 +357,40 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         }
       }
 
+      // MR-10: Explicitly write (or clear when empty/absent) sidecar localStorage stores in 'replace' mode
+      importExamDraftsMap(
+        incomingExamDrafts as Record<string, ExamDraftRecord> | undefined,
+        'replace'
+      );
+      importExamDraftTombstones(incomingExamDraftDeletedAt, 'replace');
+      importSwDraftsMap(incomingSwPromptDrafts, 'replace');
+      importSeenBankHistory(incomingCustomBankHistory, 'replace');
+      if (typeof window !== 'undefined') {
+        try {
+          if (incomingArcadeSync?.profile && Object.keys(incomingArcadeSync.profile).length > 0) {
+            window.localStorage.setItem(
+              'wordnest-arcade-profile-v1',
+              JSON.stringify(incomingArcadeSync.profile)
+            );
+          } else {
+            window.localStorage.removeItem('wordnest-arcade-profile-v1');
+          }
+          if (
+            incomingArcadeSync?.scoreBoard &&
+            Object.keys(incomingArcadeSync.scoreBoard).length > 0
+          ) {
+            window.localStorage.setItem(
+              'wordnest-arcade-scores-v1',
+              JSON.stringify(incomingArcadeSync.scoreBoard)
+            );
+          } else {
+            window.localStorage.removeItem('wordnest-arcade-scores-v1');
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
       set((s) => ({
         words: dedupedWords,
         folders: incomingFolders ?? s.folders,
@@ -348,7 +428,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     }
 
     // Conflict-free merge using mergeWordNestBackups so streak, quiz, dictation, folders & audio lessons merge cleanly
-    const currentBackup = get().exportBackup();
+    const currentBackup = get().exportBackup() as WordNestBackupWithSidecars;
     const existingSet = new Set(currentBackup.words.map((w) => (w.word || '').trim().toLowerCase()));
 
     const merged = mergeWordNestBackups(currentBackup, {
@@ -377,12 +457,24 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       starterChecklistDismissed: incomingStarterChecklistDismissed,
       settingsUpdatedAt: incomingSettingsUpdatedAt,
       ...(incomingExamDrafts ? { examDrafts: incomingExamDrafts } : {}),
+      ...(incomingExamDraftDeletedAt ? { examDraftDeletedAt: incomingExamDraftDeletedAt } : {}),
       ...(incomingArcadeSync ? { arcadeSync: incomingArcadeSync } : {}),
+      ...(incomingSwPromptDrafts ? { swPromptDrafts: incomingSwPromptDrafts } : {}),
+      ...(incomingCustomBankHistory ? { customBankHistory: incomingCustomBankHistory } : {}),
     });
 
-    // Persist merged drafts & 6-game Arcade stats back to localStorage (UX-304)
-    if (merged.examDrafts) {
-      importExamDraftsMap(merged.examDrafts as Record<string, ExamDraftRecord>, 'merge');
+    // Persist merged sidecar drafts, tombstones, SW drafts, bank history & Arcade stats back to localStorage
+    // Using 'replace' on the already-merged maps ensures tombstoned/submitted drafts are cleanly removed.
+    importExamDraftsMap(
+      merged.examDrafts as Record<string, ExamDraftRecord> | undefined,
+      'replace'
+    );
+    importExamDraftTombstones(merged.examDraftDeletedAt, 'replace');
+    if (merged.swPromptDrafts) {
+      importSwDraftsMap(merged.swPromptDrafts, 'replace');
+    }
+    if (merged.customBankHistory) {
+      importSeenBankHistory(merged.customBankHistory, 'replace');
     }
     if (merged.arcadeSync && typeof window !== 'undefined') {
       try {

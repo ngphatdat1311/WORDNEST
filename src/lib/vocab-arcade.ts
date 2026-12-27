@@ -245,7 +245,20 @@ export interface ArcadeGameRecord {
 
 export type ArcadeScoreBoard = Partial<Record<ArcadeGameId, ArcadeGameRecord>>;
 
-const ARCADE_SCORE_STORAGE_KEY = 'wordnest-arcade-scores-v1';
+export const ARCADE_SCORE_STORAGE_KEY = 'wordnest-arcade-scores-v1';
+const SIDECAR_DATA_CHANGED_EVENT = 'wordnest:sidecar-data-changed';
+
+function notifyArcadeSidecarChanged(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      window.dispatchEvent(
+        new CustomEvent(SIDECAR_DATA_CHANGED_EVENT, { detail: { source: 'vocab-arcade' } })
+      );
+    } catch {
+      // Ignore in non-DOM environments
+    }
+  }
+}
 
 export function loadArcadeScoreBoard(): ArcadeScoreBoard {
   if (typeof window === 'undefined') return {};
@@ -281,6 +294,7 @@ export function recordArcadeScore(
     } catch {
       // Ignore storage quota errors
     }
+    notifyArcadeSidecarChanged();
   }
   return next;
 }
@@ -337,7 +351,17 @@ export interface ArcadeRankInfo {
   progressPct: number;
 }
 
-const ARCADE_PROFILE_KEY = 'wordnest-arcade-profile-v1';
+export const ARCADE_PROFILE_KEY = 'wordnest-arcade-profile-v1';
+
+export function clearArcadeStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(ARCADE_PROFILE_KEY);
+    window.localStorage.removeItem(ARCADE_SCORE_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function todayDateKey(): string {
   const d = new Date();
@@ -384,6 +408,7 @@ function saveArcadeProfile(profile: ArcadeProfile): void {
   } catch {
     // ignore storage quota errors
   }
+  notifyArcadeSidecarChanged();
 }
 
 export interface DailyQuestItem {

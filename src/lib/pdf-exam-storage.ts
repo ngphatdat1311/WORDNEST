@@ -461,3 +461,56 @@ export async function updateCustomPdfLatex(
     // Non-fatal persistence miss
   }
 }
+
+/**
+ * Clears all custom PDF exam metadata and binary blobs from Desktop bridge and IndexedDB
+ * (`wordnest_pdf_exams_v1`) to guarantee cross-account isolation on logout/switch (MR-04).
+ */
+export async function clearAllCustomPdfExams(): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  const desktopBridge = getDesktopPdfBridge();
+  if (desktopBridge) {
+    try {
+      const papers = await desktopBridge.list();
+      if (Array.isArray(papers)) {
+        await Promise.allSettled(
+          papers.map((p) => desktopBridge.remove(p.id, p.pdfStorageId))
+        );
+      }
+    } catch {
+      // Best-effort desktop cleanup
+    }
+  }
+
+  if (!('indexedDB' in window)) return;
+  try {
+    const db = await openPdfExamDb();
+    try {
+      await new Promise<void>((resolve) => {
+        try {
+          const storeNames = [STORE_PAPERS, STORE_BLOBS].filter((name) =>
+            db.objectStoreNames.contains(name)
+          );
+          if (storeNames.length === 0) {
+            resolve();
+            return;
+          }
+          const tx = db.transaction(storeNames, 'readwrite');
+          for (const storeName of storeNames) {
+            tx.objectStore(storeName).clear();
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    } finally {
+      db.close();
+    }
+  } catch {
+    // Best-effort IDB cleanup
+  }
+}

@@ -87,16 +87,38 @@ export function markLocalMutationPending(
 
 export function markSyncSucceeded(
   syncedAt: string = new Date().toISOString(),
-  storage: StorageLike | null = getDefaultStorage()
+  storage: StorageLike | null = getDefaultStorage(),
+  remainingPending = 0
 ): OfflineSyncMeta {
   const prev = readOfflineSyncMeta(storage);
+  const safeRemaining =
+    typeof remainingPending === 'number' && Number.isFinite(remainingPending)
+      ? Math.max(0, Math.floor(remainingPending))
+      : 0;
   const next: OfflineSyncMeta = {
-    pendingMutations: 0,
+    pendingMutations: safeRemaining,
     lastModifiedAt: prev.lastModifiedAt,
     lastSyncedAt: syncedAt,
     lastError: null,
   };
   return writeOfflineSyncMeta(next, storage);
+}
+
+export function clearOfflineSyncMeta(
+  storage: StorageLike | null = getDefaultStorage()
+): OfflineSyncMeta {
+  if (storage) {
+    try {
+      if (typeof storage.removeItem === 'function') {
+        storage.removeItem(OFFLINE_SYNC_META_STORAGE_KEY);
+      } else {
+        storage.setItem(OFFLINE_SYNC_META_STORAGE_KEY, JSON.stringify(DEFAULT_META));
+      }
+    } catch {
+      // Ignore storage cleanup errors
+    }
+  }
+  return { ...DEFAULT_META };
 }
 
 export function markSyncFailed(
@@ -116,6 +138,7 @@ export interface ConflictFreeSyncResult {
   ok: boolean;
   offline?: boolean;
   unauthorized?: boolean;
+  payloadTooLarge?: boolean;
   mergedRemote?: boolean;
   syncedAt?: string;
   wordsCount?: number;
@@ -290,6 +313,7 @@ export async function syncAuthProgressConflictFree(params: {
         const errBody = (await putRes.json().catch(() => ({}))) as { error?: string };
         return {
           ok: false,
+          ...(putRes.status === 413 ? { payloadTooLarge: true } : {}),
           error: errBody.error || 'Chưa thể đồng bộ lên máy chủ lúc này.',
         };
       }
