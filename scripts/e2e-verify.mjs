@@ -326,7 +326,9 @@ async function run() {
       jsonLdTexts.some((t) => t.includes('"@type":"FAQPage"') || t.includes('"@type": "FAQPage"')),
       'Expected /bang-gia to render FAQPage JSON-LD'
     );
-    const pricingCta = page.getByRole('button', { name: /Nâng cấp|Chọn gói|Đăng ký|Mua ngay/i }).first();
+    const pricingCta = page
+      .locator('[data-testid="pricing-cta-pro"], [data-testid="pricing-cta-self_study"]')
+      .first();
     if (await pricingCta.isVisible().catch(() => false)) {
       await pricingCta.click();
       const dialog = page.getByRole('dialog').first();
@@ -473,7 +475,9 @@ async function run() {
     await page.locator('[data-testid="vocab-practice-quiz"]').click();
     await page.getByText(/Câu 1/).first().waitFor({ timeout: 8000 });
     await page.keyboard.press('Control+k');
-    const paletteInput = page.getByPlaceholder(/Tìm từ vựng|Tìm kiếm|Tra nhanh/i).first();
+    const paletteInput = page
+      .getByPlaceholder(/Tìm bộ đề TOEIC|Tìm từ vựng|Tìm kiếm|Tra nhanh/i)
+      .first();
     await paletteInput.waitFor({ state: 'visible', timeout: 5000 });
     await paletteInput.fill('1');
     await page.keyboard.press('Escape');

@@ -17,6 +17,33 @@ interface CachedJsonEntry<T> {
 }
 
 const perFileLocks = new Map<string, Promise<void>>();
+const WINDOWS_RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+async function renameAtomicWithRetry(tmpPath: string, targetPath: string): Promise<void> {
+  const backoffMs = [15, 30, 60, 100, 160, 250];
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= backoffMs.length; attempt += 1) {
+    try {
+      await fs.rename(/*turbopackIgnore: true*/ tmpPath, /*turbopackIgnore: true*/ targetPath);
+      return;
+    } catch (err) {
+      lastErr = err;
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (!code || !WINDOWS_RETRYABLE_RENAME_CODES.has(code)) {
+        throw err;
+      }
+      if (attempt < backoffMs.length) {
+        await new Promise((resolve) => setTimeout(resolve, backoffMs[attempt]));
+      }
+    }
+  }
+  if (process.platform === 'win32') {
+    await fs.copyFile(/*turbopackIgnore: true*/ tmpPath, /*turbopackIgnore: true*/ targetPath);
+    await fs.unlink(/*turbopackIgnore: true*/ tmpPath).catch(() => {});
+    return;
+  }
+  throw lastErr;
+}
 
 /**
  * Serializes async operations targeting the same file path in-process so concurrent
@@ -139,7 +166,7 @@ export function createAsyncJsonFileStore<T>(maxEntries = 32): AsyncJsonFileStore
             encoding: 'utf8',
             mode: 0o600,
           });
-          await fs.rename(/*turbopackIgnore: true*/ tmpPath, /*turbopackIgnore: true*/ key);
+          await renameAtomicWithRetry(tmpPath, key);
         } catch (err) {
           await fs.unlink(/*turbopackIgnore: true*/ tmpPath).catch(() => {});
           throw err;

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, MessageSquareText, QrCode, Send, Ticket, Users, X } from 'lucide-react';
@@ -30,6 +31,15 @@ export function PricingInteractive() {
   const [quoteNeedVat, setQuoteNeedVat] = useState(true);
   const [quoteSending, setQuoteSending] = useState(false);
   const [quoteDoneMsg, setQuoteDoneMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!quoteModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuoteModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [quoteModalOpen]);
 
   const handleSubmitB2bQuote = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,96 +341,99 @@ export function PricingInteractive() {
           </div>
         </section>
 
-        {/* B2B / Group Quote Request Modal */}
-        {quoteModalOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-            style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
-            onClick={() => setQuoteModalOpen(false)}
-          >
+        {/* B2B / Group Quote Request Modal (portaled directly into document.body for 0px gap) */}
+        {quoteModalOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
             <div
-              role="dialog"
-              aria-modal="true"
-              data-testid="b2b-quote-modal"
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-4 backdrop-blur-sm"
+              style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+              onClick={() => setQuoteModalOpen(false)}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-serif-display text-lg font-bold">
-                    Đăng ký tư vấn &amp; Báo giá Lớp / CLB
-                  </h3>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
-                    Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên `/giao-vien`.
-                  </p>
+              <div
+                role="dialog"
+                aria-modal="true"
+                data-testid="b2b-quote-modal"
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-serif-display text-lg font-bold">
+                      Đăng ký tư vấn &amp; Báo giá Lớp / CLB
+                    </h3>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
+                      Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên `/giao-vien`.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Đóng biểu mẫu báo giá"
+                    onClick={() => setQuoteModalOpen(false)}
+                    className="p-1.5 rounded-lg border cursor-pointer"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Đóng biểu mẫu báo giá"
-                  onClick={() => setQuoteModalOpen(false)}
-                  className="p-1.5 rounded-lg border cursor-pointer"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <form onSubmit={handleSubmitB2bQuote} className="space-y-3">
-                <select
-                  value={quoteTierId}
-                  onChange={(e) => setQuoteTierId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  {B2B_GROUP_PRICING_TIERS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  placeholder="Tên Nhóm / Lớp / CLB / Trung tâm"
-                  value={quoteOrg}
-                  onChange={(e) => setQuoteOrg(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
-                <input
-                  type="email"
-                  required
-                  placeholder="Email hoặc Zalo liên hệ của bạn"
-                  value={quoteEmail}
-                  onChange={(e) => setQuoteEmail(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
-                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <form onSubmit={handleSubmitB2bQuote} className="space-y-3">
+                  <select
+                    value={quoteTierId}
+                    onChange={(e) => setQuoteTierId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    {B2B_GROUP_PRICING_TIERS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
+                      </option>
+                    ))}
+                  </select>
                   <input
-                    type="checkbox"
-                    checked={quoteNeedVat}
-                    onChange={(e) => setQuoteNeedVat(e.target.checked)}
+                    type="text"
+                    placeholder="Tên Nhóm / Lớp / CLB / Trung tâm"
+                    value={quoteOrg}
+                    onChange={(e) => setQuoteOrg(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   />
-                  <span>Cần xuất Biên lai Đoàn–Hội / Hóa đơn VAT cho đơn vị</span>
-                </label>
-                {quoteDoneMsg && (
-                  <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-                    {quoteDoneMsg}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={quoteSending}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email hoặc Zalo liên hệ của bạn"
+                    value={quoteEmail}
+                    onChange={(e) => setQuoteEmail(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  />
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={quoteNeedVat}
+                      onChange={(e) => setQuoteNeedVat(e.target.checked)}
+                    />
+                    <span>Cần xuất Biên lai Đoàn–Hội / Hóa đơn VAT cho đơn vị</span>
+                  </label>
+                  {quoteDoneMsg && (
+                    <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                      {quoteDoneMsg}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={quoteSending}
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
+                  </button>
+                </form>
+              </div>
+            </div>,
+            document.body
+          )}
 
         {/* Comparison Table with Highlighted Pro Column */}
         <motion.div
