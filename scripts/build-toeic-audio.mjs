@@ -149,7 +149,7 @@ function toNormalizedWav(ffmpegBin, srcMp3, dstWav) {
   ], { stdio: 'ignore' });
 }
 
-async function synthLineWithRetry(text, voice, rate, outMp3, retries = 3) {
+async function synthLineWithRetry(text, voice, rate, outMp3, retries = 7) {
   let lastErr;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
@@ -158,14 +158,19 @@ async function synthLineWithRetry(text, voice, rate, outMp3, retries = 3) {
         lang: voice.slice(0, 5),
         rate,
         outputFormat: 'audio-24khz-48kbitrate-mono-mp3',
-        timeout: 20000,
+        timeout: 25000,
       });
       await tts.ttsPromise(text, outMp3);
-      if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 400) return;
+      if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 400) {
+        await new Promise((r) => setTimeout(r, 180));
+        return;
+      }
       throw new Error('Synthesized audio file too small');
     } catch (err) {
       lastErr = err;
-      await new Promise((r) => setTimeout(r, 700 * attempt));
+      const is429 = String(err?.message || err || '').includes('429');
+      const waitMs = is429 ? Math.min(25000, 3500 * attempt) : 1000 * attempt;
+      await new Promise((r) => setTimeout(r, waitMs));
     }
   }
   throw lastErr;

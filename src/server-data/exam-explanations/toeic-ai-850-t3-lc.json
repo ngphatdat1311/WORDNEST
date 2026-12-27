@@ -1,0 +1,2406 @@
+{
+  "examId": "toeic-ai-850-t3-lc",
+  "count": 100,
+  "questions": {
+    "1": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp cận cảnh mặt tiền kính hiện đại của một tòa nhà văn phòng không có người, trên đó các ô cửa sổ của tòa nhà kế cận đang phản chiếu rất rõ trên bề mặt kính tối màu.",
+      "translationVi": "4 câu mô tả nghe được: (A) Những người lau kính đang hạ dây xuống dọc theo mặt bên của một tòa tháp kính. · (B) Các cửa sổ gần đó được phản chiếu trên mặt tiền kính của một tòa nhà văn phòng. · (C) Giàn giáo đang được dựng lên trước lối vào văn phòng. · (D) Một hàng cờ được treo dọc theo mặt trước của tòa nhà.",
+      "distractorAnalysisVi": "Loại (A) vì hoàn toàn không có người lau kính nào trong khung hình; loại (C) vì không có giàn giáo hay hoạt động thi công nào đang diễn ra; loại (D) vì không hề có hàng cờ nào treo ở mặt trước tòa nhà.",
+      "evidenceQuote": "Nearby windows are reflected in the glass facade of an office building.",
+      "trapNoteVi": "Bẫy ảnh 0 người rất quen thuộc ở mức 850+: loại ngay phương án có chủ ngữ chỉ người (Window washers) và bị động tiếp diễn (is being erected) khi không hề có người thao tác.",
+      "theoryTitle": "Part 1 · Mô tả trạng thái kiến trúc không có người (Passive State)",
+      "theoryFormula": "Vật/chi tiết phản chiếu + are reflected in + bề mặt kính (trạng thái tĩnh, 0 người)",
+      "vocabItems": [
+        {
+          "word": "facade",
+          "phonetic": "/fəˈsɑːd/",
+          "meaning": "mặt tiền, mặt dựng bên ngoài tòa nhà",
+          "type": "noun"
+        },
+        {
+          "word": "scaffolding",
+          "phonetic": "/ˈskæfəldɪŋ/",
+          "meaning": "giàn giáo thi công xây dựng",
+          "type": "noun"
+        }
+      ]
+    },
+    "2": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp góc làm việc không có người với một màn hình máy tính để bàn và một chiếc laptop đang mở được đặt gọn gàng trên mặt bàn màu trắng, phía trước có bàn phím và chuột không dây.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhà thiết kế đang gõ trên bàn phím không dây bên cạnh một chiếc laptop. · (B) Vài cuốn sách đã được xếp thành chồng ngay cạnh chuột máy tính. · (C) Một chậu cây cảnh đang đặt bên cạnh chiếc loa hình vòm. · (D) Một màn hình máy tính để bàn và một chiếc laptop mở được đặt trên bàn trắng.",
+      "distractorAnalysisVi": "Loại (A) vì không có ai ngồi gõ bàn phím trong ảnh; loại (B) vì sách được xếp đứng trên kệ treo tường bên phải chứ không chồng thành đống cạnh chuột máy tính; loại (C) vì bên cạnh loa vòm trong suốt không có chậu cây nào.",
+      "evidenceQuote": "A desktop monitor and an open laptop are positioned on a white desk.",
+      "trapNoteVi": "Bẫy vị trí đồ vật có thật: sách (books), bàn phím không dây (wireless keyboard) và loa hình vòm (dome-shaped speaker) đều xuất hiện thật nhưng hành động hoặc vị trí bị đánh tráo hoàn toàn.",
+      "theoryTitle": "Part 1 · Xác minh vị trí đồ vật trên bàn làm việc không có người",
+      "theoryFormula": "Danh từ đồ vật thật + are positioned on + vị trí chính xác (khác với stacked next to)",
+      "vocabItems": [
+        {
+          "word": "positioned",
+          "phonetic": "/pəˈzɪʃnd/",
+          "meaning": "được đặt, bố trí tại một vị trí cụ thể",
+          "type": "adj"
+        },
+        {
+          "word": "dome-shaped",
+          "phonetic": "/ˈdoʊm ʃeɪpt/",
+          "meaning": "có hình mái vòm tròn",
+          "type": "adj"
+        }
+      ]
+    },
+    "3": {
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ảnh chụp không gian văn phòng loft không có người với hai chiếc ghế sofa màu xám đặt đối diện nhau qua một chiếc bàn trà dạng nan nằm trên tấm thảm có họa tiết hình học.",
+      "translationVi": "4 câu mô tả nghe được: (A) Hai chiếc ghế sofa màu xám đối diện nhau qua một chiếc bàn trà mặt nan trên tấm thảm họa tiết. · (B) Các đồng nghiệp đang ngồi quanh chiếc bàn dài gần cửa sổ phía sau. · (C) Rèm cửa cao kịch trần đã được kéo che kín cửa sổ bên hông. · (D) Một số ghế đen đang được xếp chồng sát bức tường bên phải.",
+      "distractorAnalysisVi": "Loại (B) vì hoàn toàn không có người nào ngồi quanh dãy bàn dài phía sau; loại (C) vì các ô cửa sổ bên hông để thoáng, không hề có rèm cửa; loại (D) vì các ghế đen được xếp ngay ngắn quanh bàn chứ không bị xếp chồng sát tường.",
+      "evidenceQuote": "Two gray sofas face each other across a slatted coffee table on a patterned rug.",
+      "trapNoteVi": "Từ vựng kiến trúc nội thất mức cao như \"slatted\" (làm bằng các thanh nan song song) và \"patterned rug\" (thảm có họa tiết) giúp nhận diện nhanh câu mô tả chính xác.",
+      "theoryTitle": "Part 1 · Mô tả bố cục nội thất văn phòng hiện đại",
+      "theoryFormula": "Two gray sofas + face each other across + vật ở giữa (không dùng bị động tiếp diễn)",
+      "vocabItems": [
+        {
+          "word": "slatted",
+          "phonetic": "/ˈslætɪd/",
+          "meaning": "được ghép từ các thanh nan song song",
+          "type": "adj"
+        },
+        {
+          "word": "patterned",
+          "phonetic": "/ˈpætərnd/",
+          "meaning": "có hoa văn, họa tiết trang trí",
+          "type": "adj"
+        }
+      ]
+    },
+    "4": {
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bức ảnh ghi lại cảnh duy nhất một người đang đứng ở dải đá dăm nằm chính giữa hai tuyến đường ray tàu hỏa chạy song song bên dưới gầm cầu vượt bê tông và thép.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một đoàn tàu chở hàng đang chạy qua bên dưới cây cầu đường bộ bê tông. · (B) Các đội bảo trì đang thay thanh tà vẹt gỗ dọc theo đường ray. · (C) Một người đang đứng giữa hai tuyến đường ray tàu hỏa song song bên dưới cầu vượt. · (D) Các rào chắn giao thông đã được xếp thành hàng ngang lối vào đường hầm.",
+      "distractorAnalysisVi": "Loại (A) vì không có đoàn tàu chở hàng nào xuất hiện trên đường ray; loại (B) vì chỉ có một người đứng yên chứ không có đội bảo trì đang thi công thay tà vẹt; loại (D) vì lối đi thông thoáng, không có rào chắn giao thông nào.",
+      "evidenceQuote": "A person is standing between two parallel sets of railroad tracks beneath an overpass.",
+      "trapNoteVi": "Chú ý đếm số người và phân biệt giới từ vị trí: chỉ có đúng \"a person\" đứng \"between two parallel sets of railroad tracks\" chứ không phải nhiều công nhân bảo trì (\"maintenance crews\").",
+      "theoryTitle": "Part 1 · Đếm chuẩn số người và xác định giới từ không gian",
+      "theoryFormula": "A person is standing + between [hai đối tượng song song] + beneath [cầu vượt]",
+      "vocabItems": [
+        {
+          "word": "overpass",
+          "phonetic": "/ˈoʊvərpæs/",
+          "meaning": "cầu vượt bắc qua đường bộ hoặc đường sắt",
+          "type": "noun"
+        },
+        {
+          "word": "parallel",
+          "phonetic": "/ˈpærəlel/",
+          "meaning": "song song với nhau",
+          "type": "adj"
+        }
+      ]
+    },
+    "5": {
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp cận cảnh một bàn làm việc bằng gỗ tối màu không có người, trên bàn có lắp đặt sẵn một bàn phím cơ phát sáng nền xanh cùng một chiếc micro thu âm phòng thu có màng lọc.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một kỹ sư âm thanh đang điều chỉnh độ cao của micro phòng thu. · (B) Một chiếc tai nghe chụp tai đang đặt trên đỉnh laptop gập. · (C) Các ghi chú viết tay được trải ra bên cạnh chiếc loa để bàn. · (D) Một bàn phím có đèn nền và một micro phòng thu đã được bố trí trên bàn gỗ.",
+      "distractorAnalysisVi": "Loại (A) vì khung hình hoàn toàn không có kỹ sư âm thanh nào; loại (B) vì tuy có laptop gập ở góc trái nhưng không hề có tai nghe chụp tai đặt trên đó; loại (C) vì trên mặt bàn gỗ cạnh loa không có bất kỳ tờ giấy ghi chú viết tay nào.",
+      "evidenceQuote": "A backlit keyboard and a studio microphone have been set up on a wooden desk.",
+      "trapNoteVi": "Thì hiện tại hoàn thành bị động \"have been set up\" mô tả trạng thái đồ vật đã được lắp đặt sẵn trên bàn, hoàn toàn chuẩn xác cho bức ảnh 0 người.",
+      "theoryTitle": "Part 1 · Bị động hoàn thành mô tả thiết bị lắp đặt sẵn (0 người)",
+      "theoryFormula": "Thiết bị A and thiết bị B + have been set up on + bề mặt gỗ",
+      "vocabItems": [
+        {
+          "word": "backlit",
+          "phonetic": "/ˈbæklɪt/",
+          "meaning": "có đèn nền chiếu sáng phía dưới phím",
+          "type": "adj"
+        },
+        {
+          "word": "microphone",
+          "phonetic": "/ˈmaɪkrəfoʊn/",
+          "meaning": "micro thu âm thanh",
+          "type": "noun"
+        }
+      ]
+    },
+    "6": {
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp cận cảnh duy nhất một tách cà phê sứ màu trắng phủ lớp kem tươi trên bề mặt, đặt ngay ngắn trên chiếc đĩa lót trắng trên mặt bàn gỗ sáng màu và không có người.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhân viên phục vụ đang rót sữa đánh nóng vào cốc gốm. · (B) Một tách cà phê màu trắng phủ kem tươi nằm trên đĩa lót. · (C) Một chiếc thìa kim loại đã được đặt cạnh đĩa bánh ngọt. · (D) Nhiều tách cà phê rỗng được xếp chồng gần mép quầy.",
+      "distractorAnalysisVi": "Loại (A) vì không có nhân viên phục vụ hay hành động rót sữa nào; loại (C) vì hoàn toàn không thấy thìa kim loại hay đĩa bánh ngọt nào cạnh tách; loại (D) vì chỉ có một tách duy nhất đang chứa đầy cà phê chứ không phải nhiều tách rỗng xếp chồng.",
+      "evidenceQuote": "A white cup of coffee topped with whipped cream rests on a saucer.",
+      "trapNoteVi": "Cụm phân từ rút gọn \"topped with whipped cream\" (được phủ kem tươi phía trên) đi kèm động từ trạng thái \"rests on\" (nằm yên trên) rất điển hình cho ảnh tĩnh cận cảnh.",
+      "theoryTitle": "Part 1 · Cụm phân từ rút gọn mô tả đồ uống cận cảnh",
+      "theoryFormula": "A white cup of coffee [which is] topped with whipped cream + rests on a saucer",
+      "vocabItems": [
+        {
+          "word": "saucer",
+          "phonetic": "/ˈsɔːsər/",
+          "meaning": "đĩa nhỏ lót dưới tách trà hoặc cà phê",
+          "type": "noun"
+        },
+        {
+          "word": "whipped cream",
+          "phonetic": "/ˌwɪpt ˈkriːm/",
+          "meaning": "kem tươi đánh bông",
+          "type": "phrase"
+        }
+      ]
+    },
+    "7": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"When\" hỏi thời điểm các kỹ sư kết cấu hoàn tất kiểm định mặt dựng kính giếng trời. Đáp án C trả lời trực tiếp bằng mốc thời gian kèm điều kiện chuyên môn (\"Trước chiều thứ Sáu, với giả định giấy phép giàn giáo vẫn còn hiệu lực\").",
+      "translationVi": "Câu hỏi: Khi nào các kỹ sư kết cấu sẽ kiểm định xong mặt dựng kính khu giếng trời? · (A) Trên ban công tầng lửng. · (B) Họ đã gia cố các thanh đố thép. · (C) Trước chiều thứ Sáu, với điều kiện giấy phép giàn giáo không thay đổi.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm (Where) thay vì mốc thời gian; loại (B) vì kể lại hạng mục đã làm (What) ở thì quá khứ thay vì thời điểm hoàn tất.",
+      "evidenceQuote": "By Friday afternoon, assuming the scaffolding permit holds.",
+      "trapNoteVi": "Cấu trúc \"By + mốc thời gian, assuming + mệnh đề điều kiện\" rất hay xuất hiện ở Part 2 mức 850+ để nâng độ phức tạp của câu trả lời trực tiếp.",
+      "theoryTitle": "Part 2 · Câu hỏi When kèm mệnh đề điều kiện (assuming...)",
+      "theoryFormula": "When will...? → By [mốc thời gian], assuming [điều kiện vận hành]",
+      "vocabItems": [
+        {
+          "word": "curtain wall",
+          "phonetic": "/ˈkɜːrtn wɔːl/",
+          "meaning": "mặt dựng kính bao che ngoài tòa nhà",
+          "type": "phrase"
+        },
+        {
+          "word": "structural",
+          "phonetic": "/ˈstrʌktʃərəl/",
+          "meaning": "thuộc về kết cấu chịu lực công trình",
+          "type": "adj"
+        }
+      ]
+    },
+    "8": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Who\" hỏi người phụ trách giám sát việc hiệu chỉnh âm học tại Phòng thu số 3 trong tuần này. Đáp án A nêu rõ chức danh và đơn vị công tác của người phụ trách (\"Kỹ thuật viên phát sóng cấp cao từ chi nhánh London\").",
+      "translationVi": "Câu hỏi: Ai đang giám sát việc hiệu chỉnh âm học ở Phòng thu số 3 tuần này? · (A) Kỹ thuật viên phát sóng cấp cao từ văn phòng London. · (B) Nó bao gồm ba buồng cách âm. · (C) Nhìn ra khoảng sân trung tâm.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy lặp từ \"three\" và trả lời phạm vi phòng thu chứ không phải con người; loại (C) vì bẫy gần âm giữa \"overseeing\" (giám sát) và \"overlooking\" (nhìn ra phía nào).",
+      "evidenceQuote": "Our senior broadcast technician from the London desk.",
+      "trapNoteVi": "Cặp từ dễ nhầm kinh điển: \"oversee\" (giám sát công việc) khác hoàn toàn \"overlook\" (nhìn ra khung cảnh hoặc bỏ sót).",
+      "theoryTitle": "Part 2 · Câu hỏi Who và bẫy gần âm oversee / overlook",
+      "theoryFormula": "Who is overseeing...? → Chức danh / Bộ phận phụ trách (không chọn overlooking)",
+      "vocabItems": [
+        {
+          "word": "calibration",
+          "phonetic": "/ˌkælɪˈbreɪʃn/",
+          "meaning": "sự hiệu chỉnh thông số kỹ thuật chuẩn xác",
+          "type": "noun"
+        },
+        {
+          "word": "acoustic",
+          "phonetic": "/əˈkuːstɪk/",
+          "meaning": "thuộc về âm học, tiêu âm",
+          "type": "adj"
+        }
+      ]
+    },
+    "9": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi phủ định kiểm tra xem cơ quan đường sắt khu vực đã phê chuẩn lịch chạy tàu hàng đêm chưa. Đáp án B trả lời gián tiếp theo hướng chưa phê chuẩn bằng cách nêu trở ngại hiện tại (\"Hai hội đồng hành khách đã yêu cầu tổ chức phiên điều trần tác động tiếng ồn trước đã\").",
+      "translationVi": "Câu hỏi: Không phải cơ quan đường sắt khu vực đã phê chuẩn lịch tàu hàng đêm rồi sao? · (A) Đúng vậy, toa chở hàng đã tới Đường ray số 2. · (B) Hai hội đồng hành khách đã yêu cầu một phiên điều trần cuối về tác động tiếng ồn trước đã. · (C) Ở mức giá theo giờ cao hơn nhiều.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"freight\" nhưng nói về một toa tàu cập bến chứ không liên quan tới việc phê chuẩn lịch; loại (C) vì bẫy đồng âm giữa \"ratify\" (phê chuẩn) và \"rate\" (mức giá).",
+      "evidenceQuote": "Two commuter councils requested a final noise-impact hearing first.",
+      "trapNoteVi": "Với câu hỏi phủ định \"Didn't... already...?\", đáp án đúng C1 thường bỏ qua Yes/No mà đưa ngay sự kiện cản trở khiến quy trình bị hoãn lại.",
+      "theoryTitle": "Part 2 · Câu hỏi phủ định (Negative Q) đáp gián tiếp bằng lý do trì hoãn",
+      "theoryFormula": "Didn't S already V? → Sự kiện tiền đề phát sinh (... first)",
+      "vocabItems": [
+        {
+          "word": "ratify",
+          "phonetic": "/ˈrætɪfaɪ/",
+          "meaning": "phê chuẩn, thông qua chính thức",
+          "type": "verb"
+        },
+        {
+          "word": "freight",
+          "phonetic": "/freɪt/",
+          "meaning": "hàng hóa vận chuyển bằng tàu hỏa hoặc tàu thủy",
+          "type": "noun"
+        }
+      ]
+    },
+    "10": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"Where\" hỏi vị trí lưu trữ tạm các tấm nỉ tiêu âm dự phòng cho đến đợt lắp đặt thứ Hai. Đáp án C chỉ định rõ địa điểm bảo quản đạt chuẩn (\"Trong khoang kiểm soát khí hậu ngay cạnh thang máy chở hàng\").",
+      "translationVi": "Câu hỏi: Chúng ta nên cất các tấm nỉ tiêu âm dự phòng ở đâu cho tới đợt lắp đặt thứ Hai? · (A) Tổng cộng khoảng bốn mươi mét vuông. · (B) Vâng, trần văn phòng loft trông sáng hơn nhiều rồi. · (C) Trong khoang kiểm soát khí hậu cạnh thang máy chở hàng.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời diện tích (How much/How large) thay vì nơi chốn; loại (B) vì mở đầu bằng \"Yes\" không khớp câu hỏi Where và nói lệch sang độ sáng trần nhà.",
+      "evidenceQuote": "In the climate-controlled bay beside the freight elevator.",
+      "trapNoteVi": "Câu hỏi có từ để hỏi WH không bao giờ nhận đáp án mở đầu bằng Yes/No thuần túy như phương án (B).",
+      "theoryTitle": "Part 2 · Câu hỏi Where chỉ định khu vực lưu kho kỹ thuật",
+      "theoryFormula": "Where should we store...? → In the [khu vực chuyên dụng] beside [mốc vị trí]",
+      "vocabItems": [
+        {
+          "word": "climate-controlled",
+          "phonetic": "/ˈklaɪmət kənˌtroʊld/",
+          "meaning": "được kiểm soát nhiệt độ và độ ẩm ổn định",
+          "type": "adj"
+        },
+        {
+          "word": "freight elevator",
+          "phonetic": "/freɪt ˈelɪveɪtər/",
+          "meaning": "thang máy chuyên chở hàng hóa nặng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "11": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi đuôi kiểm tra xem kiểm toán viên ESG bên ngoài đã xác minh xong nhật ký điện công tơ phụ chưa. Đáp án B hồi đáp gián tiếp rằng chưa hoàn tất êm xuôi vì họ đã đánh dấu một điểm sai lệch ở hai hợp đồng thuê bán lẻ tầng trệt.",
+      "translationVi": "Câu hỏi: Các kiểm toán viên ESG bên ngoài đã xác minh nhật ký điện công tơ phụ của chúng ta rồi, phải không? · (A) Không, những khúc gỗ xẻ đã được giao hôm qua rồi. · (B) Họ đã gắn cờ một điểm sai lệch trong hai hợp đồng thuê mặt bằng bán lẻ tầng trệt. · (C) Mọi báo cáo quý đều được lưu trữ trực tuyến.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa cực hiểm của từ \"logs\" (nhật ký dữ liệu vs. khúc gỗ cây); loại (C) vì nêu quy trình lưu trữ chung chung, không trả lời tình trạng xác minh.",
+      "evidenceQuote": "They flagged a discrepancy in two ground-floor retail leases.",
+      "trapNoteVi": "Bẫy đa nghĩa mức 900: \"power logs\" (nhật ký tiêu thụ điện) bị đánh tráo thành \"timber logs\" (khúc gỗ) ở đáp án A!",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi (Tag Q) đáp gián tiếp bằng phát hiện kiểm toán",
+      "theoryFormula": "Auditors have verified..., haven't they? → They flagged a discrepancy in... (hàm ý chưa xong)",
+      "vocabItems": [
+        {
+          "word": "discrepancy",
+          "phonetic": "/dɪˈskrepənsi/",
+          "meaning": "sự chênh lệch, sai khác giữa các số liệu",
+          "type": "noun"
+        },
+        {
+          "word": "sub-metered",
+          "phonetic": "/ˌsʌbˈmiːtərd/",
+          "meaning": "được gắn công tơ đo đếm riêng theo từng phân khu",
+          "type": "adj"
+        }
+      ]
+    },
+    "12": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Why\" hỏi lý do ủy ban cho thuê hoãn ký phụ lục mở rộng sàn văn phòng loft. Đáp án A là hồi đáp gián tiếp chuyển sang người nắm trực tiếp thông tin (\"Hãy hỏi Maya, cô ấy xử lý điều khoản miễn giảm tiền thuê cuối cùng\").",
+      "translationVi": "Câu hỏi: Tại sao ủy ban cho thuê lại hoãn ký phụ lục mở rộng sàn loft? · (A) Hỏi Maya ấy, cô ấy trực tiếp xử lý điều khoản miễn giảm tiền thuê cuối cùng. · (B) Vì phòng họp ủy ban nằm ở tầng chín. · (C) Cho tới sáng thứ Tư tuần sau.",
+      "distractorAnalysisVi": "Loại (B) dù có \"Because\" nhưng lý do vị trí phòng họp hoàn toàn vô nghĩa với việc hoãn ký phụ lục hợp đồng; loại (C) vì trả lời mốc thời gian cho đến khi nào thay vì nguyên nhân.",
+      "evidenceQuote": "Ask Maya—she handled the final rent-abatement clause.",
+      "trapNoteVi": "Bẫy \"Because\" giả: ở mức 850+, phương án mở đầu bằng \"Because\" rất hay vô lý về ngữ nghĩa để bẫy thí sinh nghe máy móc câu hỏi Why.",
+      "theoryTitle": "Part 2 · Hồi đáp gián tiếp chuyển thẩm quyền (Delegation)",
+      "theoryFormula": "Why did...? → Ask [Tên người phụ trách] + lý do họ nắm rõ hồ sơ",
+      "vocabItems": [
+        {
+          "word": "addendum",
+          "phonetic": "/əˈdendəm/",
+          "meaning": "phụ lục bổ sung của hợp đồng",
+          "type": "noun"
+        },
+        {
+          "word": "rent-abatement",
+          "phonetic": "/rent əˈbeɪtmənt/",
+          "meaning": "chính sách miễn hoặc giảm tiền thuê trong giai đoạn đầu",
+          "type": "noun"
+        }
+      ]
+    },
+    "13": {
+      "answer": "C",
+      "explanationVi": "Câu trần thuật nêu lo ngại rằng dự án cải tạo mặt tiền kính sẽ cản trở lối đi bộ dọc phố Oak. Đáp án C phản hồi gián tiếp bằng một câu hỏi ngược hợp ngữ cảnh công trường (\"Lẽ ra nhà thầu phải lắp đặt xong lối đi bộ có mái che tính đến giờ rồi chứ?\").",
+      "translationVi": "Câu nói: Tôi lo rằng việc cải tạo mặt tiền kính sẽ làm gián đoạn lối đi bộ dọc phố Oak. · (A) Đèn đường đã được sửa vào thứ Ba. · (B) Thực ra tôi thích kính màu trong phòng họp hơn. · (C) Lẽ ra đến giờ nhà thầu phải lắp đặt lối đi bộ có mái che rồi chứ?",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"street\" trong \"streetlamp\" nhưng sai chủ đề; loại (B) vì lặp từ \"glass\" nhưng lạc sang sở thích kính phòng họp.",
+      "evidenceQuote": "Shouldn't the contractor have installed a covered walkway by now?",
+      "trapNoteVi": "Câu hỏi ngược dạng \"Shouldn't S have + V3 by now?\" là mẫu hồi đáp kinh điển cho câu trần thuật nêu lo ngại vận hành.",
+      "theoryTitle": "Part 2 · Câu trần thuật (Statement) đáp bằng câu hỏi ngược giải pháp",
+      "theoryFormula": "I'm concerned [vấn đề thi công] → Shouldn't [bên phụ trách] have + V3 [biện pháp bảo vệ]?",
+      "vocabItems": [
+        {
+          "word": "retrofit",
+          "phonetic": "/ˈretroʊfɪt/",
+          "meaning": "cải tạo, nâng cấp kỹ thuật công trình cũ",
+          "type": "noun"
+        },
+        {
+          "word": "pedestrian",
+          "phonetic": "/pəˈdestriən/",
+          "meaning": "người đi bộ",
+          "type": "adj"
+        }
+      ]
+    },
+    "14": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"How long\" hỏi thời lượng đội hậu kỳ cần để xử lý hoàn chỉnh (master) một tập podcast lãnh đạo dài 40 phút. Đáp án B trả lời trực tiếp khoảng thời gian cần thiết (\"Thường là 48 giờ, đã bao gồm lọc tạp âm và cân bằng âm lượng\").",
+      "translationVi": "Câu hỏi: Đội hậu kỳ cần bao lâu để hoàn thiện âm thanh cho một tập podcast lãnh đạo dài bốn mươi phút? · (A) Khoảng mười hai nghìn người đăng ký toàn cầu. · (B) Thường là bốn mươi tám giờ, bao gồm lọc nhiễu và cân bằng âm lượng. · (C) Anh ấy có bằng thạc sĩ kỹ thuật âm thanh.",
+      "distractorAnalysisVi": "Loại (A) vì đưa số lượng người đăng ký thay vì thời lượng xử lý; loại (C) vì bẫy đa nghĩa của từ \"master\" (xử lý âm thanh chuẩn phát hành vs. bằng thạc sĩ).",
+      "evidenceQuote": "Typically forty-eight hours, including noise cleanup and leveling.",
+      "trapNoteVi": "Phân biệt động từ chuyên ngành \"master (an audio track)\" (hậu kỳ hoàn chỉnh bản thu) với danh từ \"master's degree\" (bằng thạc sĩ) ở phương án C.",
+      "theoryTitle": "Part 2 · Câu hỏi How long và bẫy từ đa nghĩa ngành phát thanh",
+      "theoryFormula": "How long does [đội ngũ] need...? → Typically [số giờ/ngày], including [hạng mục]",
+      "vocabItems": [
+        {
+          "word": "post-production",
+          "phonetic": "/ˌpoʊst prəˈdʌkʃn/",
+          "meaning": "giai đoạn hậu kỳ biên tập âm thanh hoặc hình ảnh",
+          "type": "noun"
+        },
+        {
+          "word": "leveling",
+          "phonetic": "/ˈlevəlɪŋ/",
+          "meaning": "cân bằng biên độ âm lượng đồng đều",
+          "type": "noun"
+        }
+      ]
+    },
+    "15": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi phủ định hỏi liệu hội đồng giao thông đã cấp ngân sách khẩn cấp cho máy bơm thoát nước hầm phía bắc chưa. Đáp án A giải thích gián tiếp rằng tiền chưa giải ngân vì kho bạc thành phố chỉ nhả đợt vốn sau cuộc bỏ phiếu ngày thứ Ba.",
+      "translationVi": "Câu hỏi: Không phải hội đồng giao thông đã phân bổ quỹ khẩn cấp cho các máy bơm thoát nước hầm phía bắc rồi sao? · (A) Kho bạc thành phố sẽ không giải ngân đợt vốn đó cho đến sau cuộc bỏ phiếu thứ Ba. · (B) Vâng, tàu chở khách có dừng ở Ga Phía Bắc. · (C) Tôi đã hút hết không khí ra khỏi các túi bảo quản.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy lặp từ \"north\" nhưng lạc sang điểm dừng tàu khách; loại (C) vì bẫy chuyển loại từ \"pumps\" (máy bơm nước) thành \"pumped\" (hút khí).",
+      "evidenceQuote": "The municipal treasury won't release the tranche until Tuesday's vote.",
+      "trapNoteVi": "Từ vựng tài chính công mức C1: \"tranche\" (đợt giải ngân/phần vốn phân kỳ) thay thế hoàn hảo cho \"emergency funds\" mà không lặp từ.",
+      "theoryTitle": "Part 2 · Câu hỏi phủ định (Negative Q) giải thích nút thắt phê duyệt",
+      "theoryFormula": "Hasn't [cơ quan] allocated funds? → [Kho bạc] won't release the tranche until [mốc bỏ phiếu]",
+      "vocabItems": [
+        {
+          "word": "tranche",
+          "phonetic": "/trɑːntʃ/",
+          "meaning": "đợt giải ngân vốn hoặc phần ngân sách phân kỳ",
+          "type": "noun"
+        },
+        {
+          "word": "drainage",
+          "phonetic": "/ˈdreɪnɪdʒ/",
+          "meaning": "hệ thống thoát nước",
+          "type": "noun"
+        }
+      ]
+    },
+    "16": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi Yes/No hỏi khả năng chuyển một phần ngân sách ánh sáng phòng thu sang nâng cấp bàn trộn âm thanh. Đáp án C hồi đáp gián tiếp bằng điều kiện quy trình tài chính (\"Bất kỳ khoản điều chuyển nào trên 5.000 đô la đều cần Giám đốc Tài chính ký duyệt\").",
+      "translationVi": "Câu hỏi: Chúng ta có thể phân bổ lại một phần ngân sách ánh sáng phòng thu sang nâng cấp bàn trộn âm thanh không? · (A) Cái tô trộn nằm trong phòng bếp nhỏ. · (B) Tại phòng trưng bày đèn chiếu sáng ở trung tâm thành phố. · (C) Mọi khoản chuyển ngân sách trên năm nghìn đô la đều cần chữ ký phê duyệt của Giám đốc Tài chính.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy lặp từ \"mixing\" sang dụng cụ nhà bếp (mixing bowl); loại (B) vì lặp từ \"lighting\" và trả lời địa điểm showroom.",
+      "evidenceQuote": "Any transfer above five thousand dollars requires CFO sign-off.",
+      "trapNoteVi": "Kỹ thuật paraphrase chuẩn 900: \"reallocate budget\" được thay bằng \"transfer\" và đi kèm điều kiện \"requires CFO sign-off\" (cần chữ ký duyệt của CFO).",
+      "theoryTitle": "Part 2 · Hồi đáp gián tiếp câu hỏi đề xuất bằng ngưỡng phê duyệt",
+      "theoryFormula": "Could we reallocate...? → Any transfer above [ngưỡng] requires [cấp duyệt] sign-off",
+      "vocabItems": [
+        {
+          "word": "reallocate",
+          "phonetic": "/ˌriːˈæləkeɪt/",
+          "meaning": "phân bổ lại ngân sách hoặc nguồn lực",
+          "type": "verb"
+        },
+        {
+          "word": "sign-off",
+          "phonetic": "/ˈsaɪn ɒf/",
+          "meaning": "chữ ký phê duyệt chính thức",
+          "type": "noun"
+        }
+      ]
+    },
+    "17": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi đuôi kiểm tra xem người nghe đã gửi ma trận kiểm toán rủi ro bản sửa đổi tới hội đồng quản trị chưa. Đáp án A trả lời gián tiếp rằng chưa gửi vì bộ phận pháp chế vẫn đang xóa ẩn tên hai nhà cung cấp bảo mật ở phụ lục B.",
+      "translationVi": "Câu hỏi: Bạn đã gửi ma trận kiểm toán rủi ro bản sửa đổi cho hội đồng quản trị rồi, phải không? · (A) Bộ phận pháp chế vẫn đang lược bỏ tên hai nhà cung cấp bảo mật khỏi phụ lục B. · (B) Quạt trần giúp lưu thông không khí ấm đều khắp phòng. · (C) Vâng, phòng họp hội đồng đủ chỗ cho hai mươi bốn giám đốc.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa của động từ \"circulate\" (phát hành tài liệu vs. lưu thông không khí); loại (C) vì bẫy lặp từ \"board\" trong \"boardroom\".",
+      "evidenceQuote": "Legal is still scrubbing two confidential vendor names from appendix B.",
+      "trapNoteVi": "Động từ C1 trong bối cảnh pháp chế/kiểm toán: \"scrub (names/data)\" mang nghĩa rà soát và xóa bỏ thông tin nhạy cảm trước khi phát hành.",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi (Tag Q) đáp gián tiếp bằng tiến độ chưa xong",
+      "theoryFormula": "You've already circulated..., haven't you? → [Bộ phận liên quan] is still [xử lý bước cuối]",
+      "vocabItems": [
+        {
+          "word": "circulate",
+          "phonetic": "/ˈsɜːrkjəleɪt/",
+          "meaning": "phát hành, gửi lưu hành tài liệu nội bộ",
+          "type": "verb"
+        },
+        {
+          "word": "scrub",
+          "phonetic": "/skrʌb/",
+          "meaning": "lọc bỏ, xóa sạch thông tin nhạy cảm khỏi tài liệu",
+          "type": "verb"
+        }
+      ]
+    },
+    "18": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi lựa chọn (A or B) hỏi nên xếp lịch dẫn khách thuê đi xem mặt bằng trước đợt vệ sinh mặt tiền kính hay đợi đến thứ Sáu. Đáp án B chọn phương án thứ hai kèm lý do thực tế (\"Đợi tới thứ Sáu sẽ tránh dính giàn giáo vào ảnh chụp\").",
+      "translationVi": "Câu hỏi: Bạn muốn xếp lịch dẫn khách thuê đi xem mặt bằng trước đợt rửa mặt dựng hay đợi đến thứ Sáu? · (A) Vâng, cửa kính sảnh trông sạch bong không tì vết. · (B) Đợi đến thứ Sáu sẽ tránh bị dính giàn giáo vào các bức ảnh. · (C) Đi qua lối vào chính phía tây.",
+      "distractorAnalysisVi": "Loại (A) vì câu hỏi lựa chọn \"or\" không trả lời bằng Yes/No; loại (C) vì bẫy lặp âm \"walk-through\" với giới từ \"through\".",
+      "evidenceQuote": "Waiting until Friday avoids having scaffolding in the photographs.",
+      "trapNoteVi": "Câu hỏi lựa chọn \"Would you rather A or B?\" luôn loại bỏ đáp án mở đầu bằng Yes/No; đáp án đúng thường nêu tên một vế kèm lợi ích đi kèm.",
+      "theoryTitle": "Part 2 · Câu hỏi lựa chọn (Alternative Q) chọn vế B kèm lý do",
+      "theoryFormula": "Would you rather A or B? → [Chọn B] + avoids/ensures [lợi ích thực tế]",
+      "vocabItems": [
+        {
+          "word": "walk-through",
+          "phonetic": "/ˈwɔːk θruː/",
+          "meaning": "buổi đi kiểm tra hoặc tham quan trực tiếp mặt bằng",
+          "type": "noun"
+        },
+        {
+          "word": "spotless",
+          "phonetic": "/ˈspɒtləs/",
+          "meaning": "sạch bóng không một vết bẩn",
+          "type": "adj"
+        }
+      ]
+    },
+    "19": {
+      "answer": "C",
+      "explanationVi": "Câu trần thuật phản ánh sự cố kỹ thuật rằng nguồn cấp podcast phân phối đa nền tảng chưa cập nhật trên hai thư mục phát trực tuyến lớn. Đáp án C gợi ý nguyên nhân kỹ thuật trực tiếp qua câu hỏi kiểm tra (\"Bạn đã kiểm tra xem chứng chỉ RSS có bị hết hạn qua đêm không?\").",
+      "translationVi": "Câu nói: Nguồn cấp podcast phân phối của chúng ta vẫn chưa làm mới trên hai danh mục phát trực tuyến lớn. · (A) Hãy nhập các số liệu sửa đổi vào bảng tính. · (B) Danh bạ nhân viên đã được cập nhật vào tháng Một. · (C) Bạn đã kiểm tra xem chứng chỉ RSS có hết hạn qua đêm hay không chưa?",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"feed\" (luồng dữ liệu podcast vs. nhập số liệu); loại (B) vì lặp từ \"directory\" sang danh bạ nhân viên.",
+      "evidenceQuote": "Have you checked whether the RSS certificate expired overnight?",
+      "trapNoteVi": "Cả hai phương án sai đều gài bẫy từ đa nghĩa xuất hiện ngay trong câu gốc (\"feed\" và \"directories\"), chỉ có (C) đi đúng mạch chẩn đoán lỗi kỹ thuật.",
+      "theoryTitle": "Part 2 · Câu trần thuật sự cố kỹ thuật đáp bằng câu hỏi chẩn đoán",
+      "theoryFormula": "[Hệ thống] still hasn't refreshed → Have you checked whether [lỗi kỹ thuật gốc]?",
+      "vocabItems": [
+        {
+          "word": "syndicated",
+          "phonetic": "/ˈsɪndɪkeɪtɪd/",
+          "meaning": "được phân phối phát sóng đồng thời trên nhiều nền tảng",
+          "type": "adj"
+        },
+        {
+          "word": "directory",
+          "phonetic": "/dəˈrektəri/",
+          "meaning": "danh mục, kho chỉ mục kênh phát sóng",
+          "type": "noun"
+        }
+      ]
+    },
+    "20": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"How\" hỏi phương pháp xác minh dữ liệu phát thải Phạm vi 3 từ 40 nhà thầu phụ đường sắt khu vực. Đáp án B đưa ra giải pháp công nghệ gián tiếp thay vì mẫu \"by + V-ing\" thông thường (\"Nền tảng ESG của chúng ta có thể tự động nạp các bảng kê nhiên liệu chuẩn hóa\").",
+      "translationVi": "Câu hỏi: Chúng ta sẽ xác minh phát thải Phạm vi 3 trên bốn mươi nhà thầu phụ đường sắt khu vực bằng cách nào? · (A) Ở Sân ga số 3 gần quầy bán vé. · (B) Nền tảng ESG của chúng ta có thể tự động tiếp nhận các bảng kê nhiên liệu chuẩn hóa. · (C) Cách trạm điều độ bốn mươi km về phía bắc.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy lặp số \"three\" kèm địa điểm sân ga; loại (C) vì bẫy lặp số \"forty\" kèm khoảng cách địa lý.",
+      "evidenceQuote": "Our ESG platform can ingest standardized fuel manifests automatically.",
+      "trapNoteVi": "Động từ công nghệ dữ liệu mức C1: \"ingest\" (tự động nạp/tiếp nhận dữ liệu vào hệ thống) và \"manifest\" (bảng kê hàng hóa/nhiên liệu vận tải).",
+      "theoryTitle": "Part 2 · Câu hỏi How giải đáp bằng năng lực hệ thống (không dùng by V-ing)",
+      "theoryFormula": "How are we going to verify...? → [Hệ thống/Nền tảng] can [cơ chế xử lý tự động]",
+      "vocabItems": [
+        {
+          "word": "ingest",
+          "phonetic": "/ɪnˈdʒest/",
+          "meaning": "tiếp nhận, nạp dữ liệu tự động vào hệ thống",
+          "type": "verb"
+        },
+        {
+          "word": "manifest",
+          "phonetic": "/ˈmænɪfest/",
+          "meaning": "bảng kê khai chi tiết nhiên liệu hoặc hàng hóa vận tải",
+          "type": "noun"
+        }
+      ]
+    },
+    "21": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi phủ định đề xuất ý tưởng cải tạo hệ thống ống gió điều hòa cũ của văn phòng loft cho tiết kiệm thay vì thay mới. Đáp án B phản bác gián tiếp bằng cảnh báo kỹ thuật (\"Chuyên gia tư vấn cơ điện cảnh báo hệ thống ống gió cũ bị rò rỉ áp suất quá nhiều\").",
+      "translationVi": "Câu hỏi: Cải tạo lại hệ thống ống gió điều hòa hiện có của khu loft thay vì thay mới chẳng phải sẽ tiết kiệm hơn sao? · (A) Vé hạng phổ thông đã bán hết rồi. · (B) Chuyên gia tư vấn cơ điện của chúng ta cảnh báo rằng hệ thống ống gió cũ rò rỉ áp suất quá nhiều. · (C) Vâng, tôi đã lên khu loft vài lần rồi.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy gần âm giữa \"economical\" (tiết kiệm chi phí) và \"economy class\" (hạng vé phổ thông); loại (C) vì lặp từ \"loft\" nhưng trả lời sai ngữ cảnh.",
+      "evidenceQuote": "Our mechanical consultant warned that the old ductwork leaks too much pressure.",
+      "trapNoteVi": "Khi bác bỏ đề xuất trong câu hỏi \"Wouldn't it be better/more economical...?\", người bản xứ hiếm khi nói thẳng \"No\" mà viện dẫn đánh giá chuyên gia.",
+      "theoryTitle": "Part 2 · Bác bỏ gián tiếp đề xuất trong Negative Q bằng ý kiến chuyên gia",
+      "theoryFormula": "Wouldn't it be more economical to...? → [Chuyên gia] warned that [nhược điểm kỹ thuật]",
+      "vocabItems": [
+        {
+          "word": "economical",
+          "phonetic": "/ˌekəˈnɒmɪkl/",
+          "meaning": "tiết kiệm chi phí, hiệu quả kinh tế",
+          "type": "adj"
+        },
+        {
+          "word": "ductwork",
+          "phonetic": "/ˈdʌktwɜːrk/",
+          "meaning": "hệ thống đường ống thông gió và điều hòa",
+          "type": "noun"
+        }
+      ]
+    },
+    "22": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"When\" hỏi lịch thử nghiệm ghi chuyển ray tự động của đội tín hiệu đường hầm. Đáp án A hồi đáp gián tiếp bằng cách chỉ nguồn tra cứu cập nhật mới nhất vì khung giờ liên tục thay đổi (\"Xem bản tin phong tỏa đường ray tổng đi, phòng điều độ cứ chỉnh sửa khung giờ mãi\").",
+      "translationVi": "Câu hỏi: Khi nào các đội tín hiệu đường hầm dự kiến thử nghiệm bộ chuyển ray tự động? · (A) Hãy kiểm tra bản tin phong tỏa đường ray tổng đi, bộ phận điều độ liên tục điều chỉnh khung giờ. · (B) Chúng tôi đã chuyển sang nhà cung cấp viễn thông mới từ quý trước. · (C) Dọc theo hành lang tàu tốc hành phía đông.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy chuyển loại từ \"switches\" (ghi chuyển ray) sang động từ \"switched\" (chuyển đổi nhà cung cấp); loại (C) vì trả lời tuyến địa lý thay vì thời điểm.",
+      "evidenceQuote": "Check the master possession bulletin—control keeps revising the window.",
+      "trapNoteVi": "Thuật ngữ vận hành đường sắt C1: \"track possession\" (khung giờ phong tỏa đường ray để bảo trì) và \"window\" (khung thời gian thi công).",
+      "theoryTitle": "Part 2 · Câu hỏi When đáp gián tiếp bằng nguồn tra cứu lịch cập nhật",
+      "theoryFormula": "When are... scheduled to...? → Check [tài liệu điều độ] + lý do lịch thay đổi",
+      "vocabItems": [
+        {
+          "word": "bulletin",
+          "phonetic": "/ˈbʊlətɪn/",
+          "meaning": "bản tin thông báo kỹ thuật chính thức",
+          "type": "noun"
+        },
+        {
+          "word": "window",
+          "phonetic": "/ˈwɪndoʊ/",
+          "meaning": "khung thời gian cho phép vận hành hoặc bảo trì",
+          "type": "noun"
+        }
+      ]
+    },
+    "23": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi đuôi xác nhận xem thỏa thuận cấp phép phát sóng có bao gồm quyền phân phối quốc tế không. Đáp án C trả lời gián tiếp bằng điều kiện tiên quyết (\"Chỉ khi chúng ta gỡ bỏ đoạn nhạc mở đầu của bên thứ ba trước đã\").",
+      "translationVi": "Câu hỏi: Thỏa thuận cấp phép phát sóng bao gồm cả quyền phân phối quốc tế, đúng không? · (A) Rẽ phải ở cuối hành lang khu phát sóng. · (B) Một hợp đồng thuê thương mại ba năm. · (C) Chỉ khi chúng ta gỡ bỏ đoạn nhạc mở đầu của bên thứ ba trước đã.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đồng âm cực sát giữa \"rights\" (bản quyền) và \"right\" (bên phải) kèm lặp từ \"broadcast\"; loại (B) vì lệch sang hợp đồng thuê mặt bằng.",
+      "evidenceQuote": "Only if we strip out the third-party intro music first.",
+      "trapNoteVi": "Cụm động từ C1 \"strip out\" (loại bỏ, tách bỏ hoàn toàn một thành phần khỏi bản thu/tài liệu) kết hợp với \"Only if...\" là hồi đáp có điều kiện kinh điển.",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi (Tag Q) đáp gián tiếp bằng điều kiện bắt buộc",
+      "theoryFormula": "Agreement covers..., doesn't it? → Only if + [điều kiện pháp lý cần đáp ứng trước]",
+      "vocabItems": [
+        {
+          "word": "syndication",
+          "phonetic": "/ˌsɪndɪˈkeɪʃn/",
+          "meaning": "quyền phát hành hoặc phân phối nội dung đa kênh",
+          "type": "noun"
+        },
+        {
+          "word": "strip out",
+          "phonetic": "/strɪp aʊt/",
+          "meaning": "gỡ bỏ, tách bỏ hoàn toàn khỏi bản ghi",
+          "type": "phrase"
+        }
+      ]
+    },
+    "24": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Which\" hỏi nhà cung cấp tấm kính nào chào giá thấp nhất kèm bảo hành cách nhiệt 10 năm. Đáp án A nêu đúng tên doanh nghiệp và diễn giải cụm \"lowest bid\" thành \"came in twelve percent under everyone else\" (thấp hơn mọi đối thủ 12%).",
+      "translationVi": "Câu hỏi: Nhà cung cấp tấm kính nào đã nộp hồ sơ chào giá thấp nhất kèm bảo hành cách nhiệt mười năm? · (A) ClearSpan Architectural chào giá thấp hơn tất cả các đơn vị khác mười hai phần trăm. · (B) Ở tầng mười khu nhà phụ phía nam. · (C) Họ đã gửi qua chuyển phát nhanh hôm qua.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy gần âm \"ten-year\" với \"tenth floor\"; loại (C) vì lặp động từ \"submitted\" nhưng chỉ trả lời phương thức và thời điểm nộp.",
+      "evidenceQuote": "ClearSpan Architectural came in twelve percent under everyone else.",
+      "trapNoteVi": "Thành ngữ đấu thầu thương mại C1: \"come in [X percent] under everyone else\" = chào giá thấp hơn toàn bộ các bên dự thầu khác X%.",
+      "theoryTitle": "Part 2 · Câu hỏi Which dùng paraphrase thuật ngữ đấu thầu",
+      "theoryFormula": "lowest bid → came in [X%] under everyone else",
+      "vocabItems": [
+        {
+          "word": "thermal",
+          "phonetic": "/ˈθɜːrml/",
+          "meaning": "thuộc về nhiệt, cách nhiệt",
+          "type": "adj"
+        },
+        {
+          "word": "bid",
+          "phonetic": "/bɪd/",
+          "meaning": "hồ sơ chào giá dự thầu",
+          "type": "noun"
+        }
+      ]
+    },
+    "25": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật báo cáo việc vẫn chưa nhận được bản vẽ đóng dấu thẩm định của kỹ sư kết cấu cho cầu thang tầng lửng. Đáp án B phản hồi tự nhiên bằng hành động chủ động đôn đốc ngay (\"Tôi sẽ gọi cho văn phòng cô ấy ngay sau buổi họp tuân thủ\").",
+      "translationVi": "Câu nói: Chúng ta vẫn chưa nhận được bản vẽ đã đóng dấu của kỹ sư kết cấu cho cầu thang tầng lửng. · (A) Bạn có thể mua tem bưu chính ở quầy lễ tân. · (B) Tôi sẽ gọi cho văn phòng cô ấy ngay sau buổi phổ biến về tuân thủ. · (C) Cầu thang dẫn thẳng lên sân thượng.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa của từ \"stamped\" (đóng dấu thẩm định kỹ thuật) với \"postage stamps\" (tem thư); loại (C) vì lặp từ \"stairs\" sang mô tả lối đi.",
+      "evidenceQuote": "I'll ring her office right after the compliance briefing.",
+      "trapNoteVi": "Động từ kiểu Anh/Úc phổ biến trong TOEIC đa giọng: \"ring [someone/an office]\" hoàn toàn đồng nghĩa với \"call\" (gọi điện thoại).",
+      "theoryTitle": "Part 2 · Câu trần thuật chậm hồ sơ đáp bằng cam kết xử lý ngay",
+      "theoryFormula": "We still haven't received [hồ sơ] → I'll ring/follow up with [đối tác] right after...",
+      "vocabItems": [
+        {
+          "word": "mezzanine",
+          "phonetic": "/ˈmezəniːn/",
+          "meaning": "tầng lửng giữa hai tầng chính của tòa nhà",
+          "type": "noun"
+        },
+        {
+          "word": "compliance",
+          "phonetic": "/kəmˈplaɪəns/",
+          "meaning": "sự tuân thủ quy định pháp lý và tiêu chuẩn",
+          "type": "noun"
+        }
+      ]
+    },
+    "26": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi \"Where\" hỏi nơi đội kiểm toán rủi ro lưu trữ bảng kiểm dự phòng nhà cung cấp năm ngoái. Đáp án C hồi đáp gián tiếp bằng câu hỏi xác nhận gợi đúng nơi lưu mới (\"Không phải Tariq đã chuyển toàn bộ hồ sơ tuân thủ sang kho lưu trữ mã hóa rồi sao?\").",
+      "translationVi": "Câu hỏi: Đội kiểm toán rủi ro đã lưu trữ các bảng kiểm dự phòng nhà cung cấp năm ngoái ở đâu? · (A) Đợt kiểm toán năm ngoái kéo dài trọn ba tuần. · (B) Chúng tôi kiểm tra mọi lô hàng ngay khi cập bến. · (C) Không phải Tariq đã chuyển toàn bộ hồ sơ tuân thủ sang kho lưu trữ mã hóa rồi sao?",
+      "distractorAnalysisVi": "Loại (A) vì lặp cụm \"last year's audit\" nhưng trả lời thời lượng; loại (B) vì bẫy gần từ \"checklists\" và \"check\".",
+      "evidenceQuote": "Didn't Tariq migrate all compliance files to the encrypted vault?",
+      "trapNoteVi": "Động từ CNTT mức C1 \"migrate (files)\" (di trú/chuyển toàn bộ dữ liệu sang hệ thống mới) kết hợp câu hỏi ngược phủ định để chỉ địa điểm lưu trữ.",
+      "theoryTitle": "Part 2 · Câu hỏi Where đáp gián tiếp bằng câu hỏi ngược gợi vị trí mới",
+      "theoryFormula": "Where did... archive...? → Didn't [Tên] migrate [hồ sơ] to [kho lưu trữ mới]?",
+      "vocabItems": [
+        {
+          "word": "contingency",
+          "phonetic": "/kənˈtɪndʒənsi/",
+          "meaning": "phương án dự phòng khi xảy ra sự cố bất ngờ",
+          "type": "noun"
+        },
+        {
+          "word": "encrypted",
+          "phonetic": "/ɪnˈkrɪptɪd/",
+          "meaning": "được mã hóa bảo mật dữ liệu",
+          "type": "adj"
+        }
+      ]
+    },
+    "27": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi phủ định hỏi liệu người nghe có điều phối phiên thảo luận bất động sản bền vững ngày mai không. Đáp án A trả lời gián tiếp là không thể tham gia bằng cách nêu sự cố hủy tàu nối chuyến qua Zurich và người thay thế là Claire.",
+      "translationVi": "Câu hỏi: Không phải bạn sẽ điều phối tọa đàm bất động sản bền vững tại hội nghị đầu tư ngày mai sao? · (A) Chuyến tàu nối chuyến qua Zurich của tôi bị hủy nên Claire sẽ đứng ra thay thế. · (B) Các tấm pin mặt trời tạo đủ điện cho khu vực sảnh. · (C) Vâng, thời tiết mùa này khá ôn hòa.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa \"panel\" (phiên tọa đàm chuyên gia vs. tấm pin mặt trời); loại (C) vì bẫy gần âm \"moderating\" (điều phối) và \"moderate\" (ôn hòa).",
+      "evidenceQuote": "My connecting train through Zurich got canceled, so Claire is stepping in.",
+      "trapNoteVi": "Cụm động từ công sở quan trọng: \"step in\" = đứng ra đảm nhận thay thế cho đồng nghiệp gặp sự cố đột xuất.",
+      "theoryTitle": "Part 2 · Câu hỏi phủ định xác nhận lịch công tác đáp bằng phương án thay người",
+      "theoryFormula": "Aren't you moderating...? → [Sự cố di chuyển], so [đồng nghiệp] is stepping in",
+      "vocabItems": [
+        {
+          "word": "moderate",
+          "phonetic": "/ˈmɒdəreɪt/",
+          "meaning": "điều phối, dẫn dắt phiên thảo luận",
+          "type": "verb"
+        },
+        {
+          "word": "stepping in",
+          "phonetic": "/ˈstepɪŋ ɪn/",
+          "meaning": "đứng ra thay thế, tiếp quản tạm thời",
+          "type": "phrase"
+        }
+      ]
+    },
+    "28": {
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Who\" hỏi người phê duyệt hóa đơn làm thêm giờ cho đợt chèn đá dăm hầm đường sắt cuối tuần. Đáp án B suy luận gián tiếp chắc chắn là Giám đốc Sato vì bộ phận mua sắm không thể xử lý thanh toán nếu thiếu dấu xác nhận điện tử của ông ấy.",
+      "translationVi": "Câu hỏi: Ai đã phê duyệt hóa đơn làm thêm giờ cho đợt đầm đá dăm hầm đường sắt cuối tuần? · (A) Tàu tốc hành cuối tuần chạy ba mươi phút một chuyến. · (B) Bộ phận mua sắm sẽ không xử lý thanh toán nếu thiếu dấu xác nhận số của Giám đốc Sato. · (C) Bởi vì tuyến chính phải mở lại trước năm giờ sáng.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"weekend\" nhưng lạc sang tần suất tàu chạy; loại (C) vì trả lời lý do (Why) thay vì người phê duyệt (Who).",
+      "evidenceQuote": "Procurement wouldn't have processed payment without Director Sato's digital stamp.",
+      "trapNoteVi": "Cấu trúc giả định quá khứ \"wouldn't have + V3 without [Name]\" khẳng định gián tiếp cực sắc bén rằng chính nhân vật đó đã ký duyệt.",
+      "theoryTitle": "Part 2 · Câu hỏi Who đáp gián tiếp bằng suy luận quy trình phê duyệt",
+      "theoryFormula": "Who approved...? → [Phòng ban] wouldn't have processed without [Tên lãnh đạo]",
+      "vocabItems": [
+        {
+          "word": "procurement",
+          "phonetic": "/prəˈkjʊərmənt/",
+          "meaning": "bộ phận mua sắm và thanh toán nhà thầu",
+          "type": "noun"
+        },
+        {
+          "word": "ballast",
+          "phonetic": "/ˈbæləst/",
+          "meaning": "lớp đá dăm rải nền đỡ tà vẹt đường sắt",
+          "type": "noun"
+        }
+      ]
+    },
+    "29": {
+      "answer": "C",
+      "explanationVi": "Câu hỏi đuôi kiểm tra xem các tấm tiêu âm treo trần có giúp giảm tiếng vang trong khu làm việc mở hay không. Đáp án C đồng tình ở mức cao kèm lưu ý bổ sung (\"Giảm đáng kể đấy, tuy nhiên chúng ta vẫn cần lót thêm thảm tấm dọc lối đi\").",
+      "translationVi": "Câu hỏi: Các tấm tiêu âm treo trần khu loft sẽ giảm tiếng vang ở khu làm việc mở, đúng không? · (A) Thời tiết ẩm ướt đã làm chậm việc sơn ngoại thất. · (B) Không, nhà ăn nằm ở cuối hành lang. · (C) Đáng kể đấy, dù chúng ta vẫn cần thảm tấm dọc lối đi.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy gần âm hiểm giữa động từ \"dampen\" (làm dịu, giảm tiếng vang) và tính từ \"damp\" (ẩm ướt); loại (B) vì hoàn toàn sai chủ đề sang vị trí nhà ăn.",
+      "evidenceQuote": "Considerably, though we'll still need carpet tiles along the walkway.",
+      "trapNoteVi": "Cảnh giác bẫy gần âm C1: \"dampen (echo/noise)\" nghĩa là triệt tiêu âm vang, không liên quan gì đến \"damp weather\" (thời tiết ẩm).",
+      "theoryTitle": "Part 2 · Câu hỏi đuôi (Tag Q) đáp bằng phó từ mức độ kèm lưu ý bổ sung",
+      "theoryFormula": "Will [giải pháp] dampen..., won't they? → Considerably, though we'll still need...",
+      "vocabItems": [
+        {
+          "word": "baffle",
+          "phonetic": "/ˈbæfl/",
+          "meaning": "tấm vách hoặc tấm treo trần dùng để tiêu âm",
+          "type": "noun"
+        },
+        {
+          "word": "dampen",
+          "phonetic": "/ˈdæmpən/",
+          "meaning": "làm giảm bớt cường độ âm thanh hoặc rung chấn",
+          "type": "verb"
+        }
+      ]
+    },
+    "30": {
+      "answer": "A",
+      "explanationVi": "Câu hỏi Yes/No hỏi bản cáo bạch trái phiếu xanh có vượt qua vòng rà soát công bố ESG mà không cần chỉnh sửa nào không. Đáp án A ngụ ý \"Không\" bằng cách nêu thẳng yêu cầu chỉnh sửa cụ thể (\"Họ yêu cầu chúng ta siết chặt chỉ số carbon cơ sở ở mục bốn\").",
+      "translationVi": "Câu hỏi: Bản cáo bạch trái phiếu xanh của chúng ta có qua được vòng rà soát công bố ESG mà không cần sửa đổi gì không? · (A) Họ yêu cầu chúng ta siết chặt chỉ số carbon cơ sở ở mục bốn. · (B) Đây là một buổi chiều quang đãng dọc bờ sông. · (C) Tập hồ sơ màu xanh lá nằm trên bàn tôi.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy đa nghĩa của từ \"clear\" (vượt qua vòng kiểm duyệt vs. bầu trời quang đãng); loại (C) vì lặp từ \"green\" sang màu tập hồ sơ.",
+      "evidenceQuote": "They asked us to tighten the baseline carbon metric in section four.",
+      "trapNoteVi": "Động từ \"clear (a review/customs)\" mang nghĩa vượt qua kiểm duyệt suôn sẻ; bẫy ở (B) đánh tráo thành tính từ thời tiết \"clear afternoon\".",
+      "theoryTitle": "Part 2 · Hồi đáp phủ định gián tiếp cho câu hỏi Yes/No kiểm duyệt",
+      "theoryFormula": "Did [tài liệu] clear review without revisions? → They asked us to tighten/revise [mục cụ thể]",
+      "vocabItems": [
+        {
+          "word": "prospectus",
+          "phonetic": "/prəˈspektəs/",
+          "meaning": "bản cáo bạch phát hành chứng khoán hoặc trái phiếu",
+          "type": "noun"
+        },
+        {
+          "word": "disclosure",
+          "phonetic": "/dɪsˈkloʊʒər/",
+          "meaning": "việc công bố minh bạch thông tin tài chính và ESG",
+          "type": "noun"
+        }
+      ]
+    },
+    "31": {
+      "answer": "B",
+      "explanationVi": "Câu trần thuật báo động tình trạng thiếu trầm trọng khung giờ đặt buồng thu cách âm trước loạt podcast công bố kết quả kinh doanh tuần sau. Đáp án B đề xuất phương án xử lý linh hoạt ngay lập tức (\"Sao chúng ta không cải biến Phòng Điều hành C bằng các tấm chắn cách âm di động?\").",
+      "translationVi": "Câu nói: Chúng ta đang thiếu trầm trọng khung giờ buồng cách âm trước loạt podcast báo cáo thu nhập tuần tới. · (A) Thu nhập doanh nghiệp đã vượt dự báo của giới phân tích. · (B) Sao chúng ta không tận dụng Phòng Điều hành C bằng các tấm chắn cách âm di động nhỉ? · (C) Chỉ cách lối vào phòng thu một đoạn đi bộ ngắn.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"earnings\" nhưng lạc sang kết quả phân tích tài chính; loại (C) vì bẫy đa nghĩa \"short\" (thiếu hụt vs. khoảng cách ngắn).",
+      "evidenceQuote": "Why don't we convert Executive Suite C using our portable isolation shields?",
+      "trapNoteVi": "Cấu trúc đề xuất giải pháp \"Why don't we + V0...?\" là mẫu hồi đáp kinh điển cho câu trần thuật than phiền thiếu hụt tài nguyên.",
+      "theoryTitle": "Part 2 · Câu trần thuật thiếu nguồn lực đáp bằng đề xuất giải pháp thay thế",
+      "theoryFormula": "We're running short on [tài nguyên] → Why don't we convert/use [phương án thay thế]?",
+      "vocabItems": [
+        {
+          "word": "soundproof",
+          "phonetic": "/ˈsaʊndpruːf/",
+          "meaning": "cách âm, ngăn tạp âm bên ngoài lọt vào",
+          "type": "adj"
+        },
+        {
+          "word": "isolation shield",
+          "phonetic": "/ˌaɪsəˈleɪʃn ʃiːld/",
+          "meaning": "tấm chắn tiêu âm di động quanh micro thu âm",
+          "type": "phrase"
+        }
+      ]
+    },
+    "32": {
+      "answer": "D",
+      "explanationVi": "Victor cho biết lò tôi kính của nhà cung cấp buộc phải hiệu chỉnh nhiệt ngoài kế hoạch sau sự cố tăng áp sáng hôm qua, khiến 40 tấm kính màu xuất xưởng chậm ba ngày.",
+      "translationVi": "Câu hỏi: Tại sao lô tấm kính cho Tháp Meridian sẽ đến muộn? → Đáp án đúng (D): Thiết bị tại nhà sản xuất cần hiệu chỉnh lại ngoài dự kiến.",
+      "distractorAnalysisVi": "Loại (A) không hề nhắc đến đình công ở cảng; loại (B) không có chuyện tính lại kích thước bản vẽ; loại (C) không nhắc gió lớn cản trở xe tải.",
+      "evidenceQuote": "Their tempering kiln needed an unscheduled thermal recalibration after yesterday morning's voltage spike, so our forty tinted units will ship three days late.",
+      "trapNoteVi": "Diễn đạt chuyên ngành \"tempering kiln needed an unscheduled thermal recalibration\" được paraphrase gọn thành \"Equipment at the manufacturer required unexpected recalibration\".",
+      "theoryTitle": "Part 3 · Xác định Nguyên nhân Chậm Tiến độ Cung ứng",
+      "theoryFormula": "tempering kiln + unscheduled recalibration → equipment required unexpected recalibration",
+      "vocabItems": [
+        {
+          "word": "kiln",
+          "phonetic": "/kɪln/",
+          "meaning": "lò nung hoặc lò tôi kính công nghiệp",
+          "type": "noun"
+        },
+        {
+          "word": "recalibration",
+          "phonetic": "/ˌriːkælɪˈbreɪʃn/",
+          "meaning": "việc hiệu chỉnh lại thông số thiết bị",
+          "type": "noun"
+        }
+      ]
+    },
+    "33": {
+      "answer": "A",
+      "explanationVi": "Để không lãng phí thời gian chờ kính, Victor xác nhận đội thợ sẽ bắt đầu neo các thanh đố khung nhôm và dựng hàng rào chắn cách âm an toàn dọc lối đi quảng trường ngay hôm nay.",
+      "translationVi": "Câu hỏi: Đội của Victor sẽ bắt đầu làm công việc gì ngay hôm nay? → Đáp án đúng (A): Lắp đặt khung đỡ kim loại và hàng rào an toàn ngoài quảng trường.",
+      "distractorAnalysisVi": "Loại (B) không nhắc đến việc tháo gạch trần sảnh; loại (C) không có việc kiểm tra máy biến áp tại mặt đông; loại (D) không đề cập sơn lại cửa hàng bán lẻ.",
+      "evidenceQuote": "We will anchor the aluminum perimeter mullions and set up the acoustic safety hoarding along the plaza promenade starting today.",
+      "trapNoteVi": "Paraphrase kiến trúc cao cấp: \"aluminum perimeter mullions\" = metal frame supports; \"acoustic safety hoarding\" = safety barriers.",
+      "theoryTitle": "Part 3 · Giải mã Paraphrase Hạng mục Thi công Thay thế",
+      "theoryFormula": "anchor aluminum mullions + set up safety hoarding → installing metal frame supports and safety barriers",
+      "vocabItems": [
+        {
+          "word": "mullions",
+          "phonetic": "/ˈmʌljənz/",
+          "meaning": "các thanh đố khung kim loại chia ô kính",
+          "type": "noun"
+        },
+        {
+          "word": "hoarding",
+          "phonetic": "/ˈhɔːrdɪŋ/",
+          "meaning": "hàng rào che chắn an toàn quanh công trường",
+          "type": "noun"
+        }
+      ]
+    },
+    "34": {
+      "answer": "C",
+      "explanationVi": "Ở lượt cuối, người phụ nữ nói sẽ phát hành thông báo điều chỉnh vị trí tập kết cần cẩu cho các khách thuê bán lẻ tầng trệt trước buổi trưa để tránh cản trở việc giao hàng sáng của họ.",
+      "translationVi": "Câu hỏi: Người phụ nữ sẽ làm gì trước buổi trưa? → Đáp án đúng (C): Gửi thông báo lịch tập kết cần cẩu cập nhật cho các khách thuê tầng trệt.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc thương lượng phạt chậm giao hàng; loại (B) không đề cập đi kiểm tra nhà máy kính; loại (D) không nói đến việc hoãn kiểm định an toàn thường niên.",
+      "evidenceQuote": "I will issue a revised crane-staging notice to the ground-floor retail tenants before noon so their morning deliveries are not blocked.",
+      "trapNoteVi": "Chú ý cụm \"issue a revised crane-staging notice\" tương đương \"send an updated crane schedule notice\".",
+      "theoryTitle": "Part 3 · Hành động Tiếp theo (Next Action) của Người nói",
+      "theoryFormula": "issue a revised crane-staging notice → send an updated crane schedule notice",
+      "vocabItems": [
+        {
+          "word": "promenade",
+          "phonetic": "/ˌprɒməˈnɑːd/",
+          "meaning": "lối dạo bộ rộng trước quảng trường tòa nhà",
+          "type": "noun"
+        },
+        {
+          "word": "crane-staging",
+          "phonetic": "/kreɪn ˈsteɪdʒɪŋ/",
+          "meaning": "việc bố trí và tập kết cần cẩu thi công",
+          "type": "noun"
+        }
+      ]
+    },
+    "35": {
+      "answer": "B",
+      "explanationVi": "Devon cho biết nội dung buổi phỏng vấn rất sắc bén, nhưng họng gió điều hòa ngay phía trên tạo tiếng ù tần số thấp dưới mỗi câu trả lời và các vách kính gây ra hiện tượng vọng âm rõ rệt.",
+      "translationVi": "Câu hỏi: Devon phát hiện vấn đề gì ở bản thu âm podcast? → Đáp án đúng (B): Tiếng ồn cơ học nền và tiếng vang đã làm giảm chất lượng âm thanh.",
+      "distractorAnalysisVi": "Loại (A) vì Devon khen nội dung rất sắc sảo; loại (C) không nhắc tới việc micro cài áo bị ngắt kết nối; loại (D) không nói về lỗi định dạng tệp.",
+      "evidenceQuote": "The content itself is sharp, but the air-conditioning vent directly overhead left a low-frequency rumble underneath every single answer, and the glass walls caused noticeable flutter echo.",
+      "trapNoteVi": "Thuật ngữ âm thanh phòng thu: \"air-conditioning vent... low-frequency rumble\" = background mechanical noise; \"flutter echo\" = tiếng vang dội tường kính.",
+      "theoryTitle": "Part 3 · Xác định Sự cố Kỹ thuật trong Sản xuất Podcast",
+      "theoryFormula": "air-conditioning rumble + flutter echo → background mechanical noise and echo",
+      "vocabItems": [
+        {
+          "word": "rumble",
+          "phonetic": "/ˈrʌmbl/",
+          "meaning": "tiếng ù trầm kéo dài ở tần số thấp",
+          "type": "noun"
+        },
+        {
+          "word": "echo",
+          "phonetic": "/ˈekoʊ/",
+          "meaning": "tiếng vang dội lại trong phòng kín",
+          "type": "noun"
+        }
+      ]
+    },
+    "36": {
+      "answer": "D",
+      "explanationVi": "Khi Claire nói phòng truyền thông muốn gửi link nghe thử cho ủy ban điều hành chiều nay, Devon đáp \"Tôi sẽ chưa đưa tập đó vào tầm chú ý của ban lãnh đạo ngay lúc này\" rồi đề xuất lọc nhiễu trước, ngụ ý chưa nên gửi bản thu lỗi cho lãnh đạo nghe.",
+      "translationVi": "Câu hỏi: Devon ngụ ý điều gì khi nói \"Tôi sẽ chưa đưa tập đó vào tầm mắt ban lãnh đạo vội\"? → Đáp án đúng (D): Chưa nên chia sẻ đường dẫn nghe thử cho lãnh đạo cấp cao trước khi xử lý âm thanh.",
+      "distractorAnalysisVi": "Loại (A) không hề bàn về sở thích đọc bản in của hội đồng; loại (B) quá cực đoan vì chỉ cần xử lý kỹ thuật chứ không hủy chương trình; loại (C) không nhắc tới việc dời lịch họp.",
+      "evidenceQuote": "I would not put that episode on the board's radar just yet.",
+      "trapNoteVi": "Thành ngữ công sở C1: \"put something on someone's radar\" = đưa việc gì vào sự chú ý/tầm mắt của ai đó; dạng phủ định \"would not... just yet\" là lời khuyên lịch sự hãy khoan gửi.",
+      "theoryTitle": "Part 3 · Implied Meaning (Giải mã Thành ngữ on someone's radar)",
+      "theoryFormula": "not put on the board's radar just yet → do not share with senior leaders yet",
+      "vocabItems": [
+        {
+          "word": "radar",
+          "phonetic": "/ˈreɪdɑːr/",
+          "meaning": "tầm chú ý, sự theo dõi của cấp quản lý",
+          "type": "noun"
+        },
+        {
+          "word": "spectral",
+          "phonetic": "/ˈspektrəl/",
+          "meaning": "thuộc phổ tần số âm thanh",
+          "type": "adj"
+        }
+      ]
+    },
+    "37": {
+      "answer": "A",
+      "explanationVi": "Claire cam kết rằng nếu kết quả lọc nhiễu nghe thiếu tự nhiên, cô sẽ đặt lịch 20 phút tại Buồng thu B vào sáng mai để thu âm lại phần mở đầu.",
+      "translationVi": "Câu hỏi: Claire sẽ làm gì nếu quá trình lọc nhiễu nghe không tự nhiên? → Đáp án đúng (A): Đặt một buồng cách âm để thu lại đoạn mở đầu.",
+      "distractorAnalysisVi": "Loại (B) không nhắc việc thuê phòng hậu kỳ bên ngoài; loại (C) không đề cập phát hành bản chép lời thay cho âm thanh; loại (D) không nhờ bảo trì tắt thông gió phòng họp.",
+      "evidenceQuote": "If the cleanup sounds artificial, I will block twenty minutes in Booth B tomorrow morning to re-record the opening segment.",
+      "trapNoteVi": "Động từ công sở \"block twenty minutes in Booth B\" đồng nghĩa với \"reserve a soundproof booth\" (đặt giữ khung giờ phòng thu).",
+      "theoryTitle": "Part 3 · Phương án Dự phòng (Contingency Plan) cuối Hội thoại",
+      "theoryFormula": "sounds artificial → does not sound natural · block Booth B → reserve a soundproof booth",
+      "vocabItems": [
+        {
+          "word": "artificial",
+          "phonetic": "/ˌɑːrtɪˈfɪʃl/",
+          "meaning": "giả tạo, thiếu tự nhiên sau xử lý số",
+          "type": "adj"
+        },
+        {
+          "word": "rough cut",
+          "phonetic": "/ˌrʌf ˈkʌt/",
+          "meaning": "bản dựng thô sơ bộ chưa qua hậu kỳ tinh chỉnh",
+          "type": "phrase"
+        }
+      ]
+    },
+    "38": {
+      "answer": "C",
+      "explanationVi": "Hannah cho biết Tín hiệu khối số 4 liên tục báo đường ray có tàu dù thực tế đang trống, và Kenji giải thích bản cập nhật phần sụn tối qua đã gây xung đột định thời trong rơ-le đếm trục khiến hệ thống tự chuyển đèn đỏ an toàn.",
+      "translationVi": "Câu hỏi: Điều gì gây ra tình trạng tàu chạy chậm trong Hầm North Gorge? → Đáp án đúng (C): Một bản cập nhật phần mềm đã kích hoạt tín hiệu báo có tàu giả.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới rò rỉ nước làm hỏng dây điện; loại (B) không có đầu máy hàng hóa nào chết máy; loại (D) không đề cập công nhân bỏ quên thiết bị.",
+      "evidenceQuote": "Last night's firmware update introduced a timing conflict in the axle-counter relay, so the system defaults to a red aspect as a fail-safe.",
+      "trapNoteVi": "Thuật ngữ kỹ thuật đường sắt C1: \"firmware update\" (bản cập nhật phần sụn/phần mềm nhúng) + \"triggering an occupancy alert even when the track is clear\" = false track-occupancy signals.",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Liên kết Nguyên nhân Kỹ thuật qua 2 lượt thoại",
+      "theoryFormula": "occupancy alert when track is clear + firmware update conflict → false track-occupancy signals",
+      "vocabItems": [
+        {
+          "word": "telemetry",
+          "phonetic": "/təˈlemətri/",
+          "meaning": "dữ liệu đo đạc truyền từ xa về trung tâm điều khiển",
+          "type": "noun"
+        },
+        {
+          "word": "firmware",
+          "phonetic": "/ˈfɜːrmwer/",
+          "meaning": "phần mềm nhúng điều khiển thiết bị phần cứng",
+          "type": "noun"
+        }
+      ]
+    },
+    "39": {
+      "answer": "D",
+      "explanationVi": "Khi biết Kenji chỉ cần khung giờ 90 phút từ 11 giờ đêm, Tomas đề xuất phương án chuyển hướng hai đoàn tàu chở hàng container sang tuyến nhánh ven biển trong lúc đội kỹ thuật thao tác.",
+      "translationVi": "Câu hỏi: Tomas dự định xử lý hoạt động tàu hàng ban đêm thế nào trong khung giờ sửa chữa? → Đáp án đúng (D): Chuyển hướng các đoàn tàu hàng đi theo tuyến đường ray ven biển thay thế.",
+      "distractorAnalysisVi": "Loại (A) không giữ tàu nằm chờ tới sáng; loại (B) không nhắc tới việc chuyển container sang xe tải đường bộ; loại (C) không hủy chuyến tới cuối tuần.",
+      "evidenceQuote": "I can divert two container freights onto the coastal spur line while you work, provided Hannah signs off on the temporary speed restriction.",
+      "trapNoteVi": "Động từ điều phối vận tải \"divert... onto the coastal spur line\" được paraphrase thành \"reroute... along an alternate coastal track\".",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Tách rõ Vai trò từng Diễn giả (Tomas)",
+      "theoryFormula": "divert onto the coastal spur line → reroute along an alternate coastal track",
+      "vocabItems": [
+        {
+          "word": "divert",
+          "phonetic": "/daɪˈvɜːrt/",
+          "meaning": "chuyển hướng phương tiện sang tuyến đường khác",
+          "type": "verb"
+        },
+        {
+          "word": "spur",
+          "phonetic": "/spɜːr/",
+          "meaning": "tuyến đường sắt nhánh tách từ tuyến chính",
+          "type": "noun"
+        }
+      ]
+    },
+    "40": {
+      "answer": "B",
+      "explanationVi": "Ở câu kết, Hannah đồng ý phê duyệt giới hạn tốc độ tạm thời và khẳng định sẽ gửi ngay bản tin lệnh cho phép chạy tàu tới tất cả các lái tàu ca đêm.",
+      "translationVi": "Câu hỏi: Hannah sẽ làm gì tiếp theo? → Đáp án đúng (B): Gửi thông báo lệnh cho phép tới các lái tàu ca đêm.",
+      "distractorAnalysisVi": "Loại (A) vì Kenji mới là kỹ sư xuống xử lý cảm biến; loại (C) không nhắc tới việc thông báo cho hành khách đi làm; loại (D) vì việc nạp phần sụn do Kenji đảm nhận.",
+      "evidenceQuote": "Done—I will transmit the clearance bulletin to all night-shift locomotive engineers right now.",
+      "trapNoteVi": "Chú ý từ vựng đường sắt chuẩn Mỹ: \"locomotive engineers\" chính là \"train drivers\" (người lái đầu máy tàu hỏa), không phải kỹ sư xây dựng!",
+      "theoryTitle": "Part 3 · Xác định Hành động Chốt hạ của Quản lý Điều độ",
+      "theoryFormula": "transmit the clearance bulletin to locomotive engineers → send a clearance notice to train drivers",
+      "vocabItems": [
+        {
+          "word": "fail-safe",
+          "phonetic": "/ˈfeɪl seɪf/",
+          "meaning": "cơ chế tự động chuyển về trạng thái an toàn khi có lỗi",
+          "type": "noun"
+        },
+        {
+          "word": "locomotive",
+          "phonetic": "/ˌloʊkəˈmoʊtɪv/",
+          "meaning": "đầu máy xe lửa",
+          "type": "noun"
+        }
+      ]
+    },
+    "41": {
+      "answer": "A",
+      "explanationVi": "Người đàn ông chia sẻ rằng dù nhân viên thích tường gạch trần và cửa sổ lớn, nhưng độ vang âm quanh các cột bê tông khiến việc gọi điện với khách hàng gần như bất khả thi.",
+      "translationVi": "Câu hỏi: Nhân viên đã phàn nàn vấn đề gì về văn phòng loft mới? → Đáp án đúng (A): Hiện tượng dội âm quá mức gây cản trở các cuộc gọi điện thoại.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới ánh chói lên màn hình máy tính; loại (C) không đề cập thiếu ổ cắm điện; loại (D) không nói về nhiệt độ lạnh buổi sáng.",
+      "evidenceQuote": "Since we moved our product teams in last month, everyone loves the exposed brick and towering windows, but the reverberation near the concrete pillars makes client calls almost impossible.",
+      "trapNoteVi": "Từ vựng âm học C1: \"reverberation\" (độ vang dội âm trong không gian lớn) được paraphrase chuẩn thành \"excessive sound reflection\".",
+      "theoryTitle": "Part 3 · Paraphrase Vấn đề Không gian Làm việc",
+      "theoryFormula": "reverberation makes client calls impossible → excessive sound reflection interferes with telephone calls",
+      "vocabItems": [
+        {
+          "word": "reverberation",
+          "phonetic": "/rɪˌvɜːrbəˈreɪʃn/",
+          "meaning": "sự vang dội kéo dài của âm thanh trong phòng rộng",
+          "type": "noun"
+        },
+        {
+          "word": "pillars",
+          "phonetic": "/ˈpɪlərz/",
+          "meaning": "các cột trụ bê tông chịu lực",
+          "type": "noun"
+        }
+      ]
+    },
+    "42": {
+      "answer": "D",
+      "explanationVi": "Sonia phân tích rằng nếu dựng vách thạch cao cao kịch trần thì sẽ chặn mất ánh sáng tự nhiên chiếu vào từ mặt bắc và làm mất đi nét không gian mở mà ban sáng lập mong muốn.",
+      "translationVi": "Câu hỏi: Tại sao Sonia khuyên không nên dựng vách thạch cao kịch trần? → Đáp án đúng (D): Chúng sẽ chắn ánh sáng tự nhiên và làm hỏng cảm giác không gian mở.",
+      "distractorAnalysisVi": "Loại (A) không đề cập giới hạn tải trọng sàn; loại (B) không nhắc giấy phép phòng cháy chữa cháy; loại (C) không nói thời gian thi công kéo dài hai tháng.",
+      "evidenceQuote": "If we put up full-height drywall partitions, we will cut off the daylight streaming from the north facade and lose the open character your founders wanted.",
+      "trapNoteVi": "Cụm \"cut off the daylight\" = block natural light; \"lose the open character\" = spoil the open studio feel.",
+      "theoryTitle": "Part 3 · Lý do Loại bỏ Giải pháp Kiến trúc (Advise Against)",
+      "theoryFormula": "cut off daylight + lose open character → block natural light and spoil the open feel",
+      "vocabItems": [
+        {
+          "word": "partitions",
+          "phonetic": "/pɑːrˈtɪʃnz/",
+          "meaning": "vách ngăn chia không gian văn phòng",
+          "type": "noun"
+        },
+        {
+          "word": "joists",
+          "phonetic": "/dʒɔɪsts/",
+          "meaning": "các thanh dầm ngang đỡ sàn hoặc trần nhà",
+          "type": "noun"
+        }
+      ]
+    },
+    "43": {
+      "answer": "C",
+      "explanationVi": "Cuối hội thoại, người đàn ông nhờ Sonia gửi các mẫu vật liệu (material swatches) cùng bảng báo giá lắp đặt chi tiết từng hạng mục (itemized installation quote) trước thứ Năm để trình trưởng phòng vận hành.",
+      "translationVi": "Câu hỏi: Người đàn ông nhờ Sonia gửi thứ gì trước thứ Năm? → Đáp án đúng (C): Các mẫu vật liệu và bảng kê chi phí chi tiết.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu số liệu đo âm thanh của dự án khác; loại (B) không yêu cầu bản vẽ sắp xếp lại bàn làm việc; loại (D) không xin thông tin liên hệ nhà thầu khác.",
+      "evidenceQuote": "Could you send over material swatches and an itemized installation quote by Thursday so I can present it to our operations lead?",
+      "trapNoteVi": "Cặp từ chuyên ngành nội thất & mua sắm mức 850+: \"material swatches\" = fabric/material samples; \"itemized quote\" = detailed cost breakdown.",
+      "theoryTitle": "Part 3 · Giải mã Yêu cầu Cuối Hội thoại (Request)",
+      "theoryFormula": "material swatches + itemized installation quote → fabric samples and a detailed cost breakdown",
+      "vocabItems": [
+        {
+          "word": "swatches",
+          "phonetic": "/ˈswɒtʃɪz/",
+          "meaning": "mẫu thử vải hoặc vật liệu hoàn thiện nội thất",
+          "type": "noun"
+        },
+        {
+          "word": "itemized",
+          "phonetic": "/ˈaɪtəmaɪzd/",
+          "meaning": "được liệt kê tách bạch chi tiết từng hạng mục",
+          "type": "adj"
+        }
+      ]
+    },
+    "44": {
+      "answer": "B",
+      "explanationVi": "Nữ kiểm toán viên thông báo quá trình đối chiếu công bố điện năng Phạm vi 2 gần xong, ngoại trừ hai khách thuê bán lẻ tại Crown Plaza vẫn chưa tải lên hóa đơn điện quý bốn.",
+      "translationVi": "Câu hỏi: Điều gì đang làm chậm việc hoàn tất kiểm toán điện năng ESG? → Đáp án đúng (B): Hai khách thuê bán lẻ chưa nộp hóa đơn tiện ích quý bốn.",
+      "distractorAnalysisVi": "Loại (A) không hề nói 14 tòa nhà hỏng hiệu chỉnh công tơ; loại (C) ngược thông tin vì Martin sắp truy cập cổng điện lực ngay chiều nay; loại (D) không nhắc tới việc mất hợp đồng thuê xanh.",
+      "evidenceQuote": "Martin, we are nearly done reconciling your portfolio's Scope Two electricity disclosures across fourteen downtown commercial buildings, except two retail tenants at Crown Plaza still have not uploaded their fourth-quarter utility invoices.",
+      "trapNoteVi": "Cụm \"reconciling... disclosures\" (đối chiếu dữ liệu công bố) kết hợp \"except... still have not uploaded\" chỉ thẳng điểm nghẽn duy nhất.",
+      "theoryTitle": "Part 3 · Nhận diện Nút thắt Hồ sơ Kiểm toán ESG",
+      "theoryFormula": "except two retail tenants have not uploaded utility invoices → missing tenant utility bills",
+      "vocabItems": [
+        {
+          "word": "reconciling",
+          "phonetic": "/ˈrekənsaɪlɪŋ/",
+          "meaning": "đối chiếu khớp số liệu và chứng từ kiểm toán",
+          "type": "verb"
+        },
+        {
+          "word": "extrapolate",
+          "phonetic": "/ɪkˈstræpəleɪt/",
+          "meaning": "ngoại suy, ước tính số liệu từ dữ liệu quá khứ",
+          "type": "verb"
+        }
+      ]
+    },
+    "45": {
+      "answer": "D",
+      "explanationVi": "Khi Martin gợi ý dùng dữ liệu mùa đông trước để ước tính điện năng quý bốn, nữ kiểm toán viên đáp \"Con số ước tính sẽ không lọt qua được hội đồng thẩm định đâu\" và giải thích luật mới bắt buộc có chứng từ đo đếm gốc, ngụ ý số liệu chưa xác thực sẽ bị bác bỏ.",
+      "translationVi": "Câu hỏi: Người phụ nữ có ý gì khi nói \"Một con số ước tính sẽ không thể lọt qua hội đồng thẩm định\"? → Đáp án đúng (D): Các số liệu tiêu thụ chưa được xác minh sẽ bị từ chối trong vòng thẩm định kiểm toán.",
+      "distractorAnalysisVi": "Loại (A) bẫy nghĩa đen của động từ \"fly\" (bay/di chuyển); loại (B) không nhắc việc dự báo mùa đông bị đội cao; loại (C) không có chuyện cơ quan quản lý gia hạn.",
+      "evidenceQuote": "An estimate will not fly with the assurance panel.",
+      "trapNoteVi": "Thành ngữ C1 cực phổ biến trong môi trường kiểm toán/tài chính: \"will not fly with [someone]\" = sẽ không được chấp nhận, chắc chắn bị bác bỏ.",
+      "theoryTitle": "Part 3 · Implied Meaning (Thành ngữ will not fly with...)",
+      "theoryFormula": "An estimate will not fly with the panel → Unverified figures will be rejected",
+      "vocabItems": [
+        {
+          "word": "assurance",
+          "phonetic": "/əˈʃʊrəns/",
+          "meaning": "dịch vụ thẩm định đảm bảo độ tin cậy báo cáo ESG",
+          "type": "noun"
+        },
+        {
+          "word": "metered",
+          "phonetic": "/ˈmiːtərd/",
+          "meaning": "được đo trực tiếp bằng đồng hồ công tơ",
+          "type": "adj"
+        }
+      ]
+    },
+    "46": {
+      "answer": "A",
+      "explanationVi": "Martin giải thích nhờ điều khoản phụ lục thuê xanh (green-lease rider), công ty anh có quyền truy cập chỉ đọc trực tiếp với điện lực thành phố nên sẽ tải thẳng các bảng kê hóa đơn đã chứng thực từ cổng điện lực chiều nay.",
+      "translationVi": "Câu hỏi: Martin sẽ lấy các hồ sơ điện năng còn thiếu bằng cách nào? → Đáp án đúng (A): Tải các hóa đơn đã chứng thực trực tiếp từ cổng thông tin điện lực thành phố.",
+      "distractorAnalysisVi": "Loại (B) không đến cửa hàng chụp ảnh đồng hồ điện; loại (C) không liên hệ kế toán trưởng cũ; loại (D) không xin miễn trừ từ hội đồng ESG.",
+      "evidenceQuote": "I will pull their certified billing statements straight from the utility portal this afternoon.",
+      "trapNoteVi": "Động từ \"pull [records] straight from the utility portal\" đồng nghĩa trực tiếp với \"download directly from the municipal utility portal\".",
+      "theoryTitle": "Part 3 · Xác định Giải pháp Lấy Chứng từ Xác thực",
+      "theoryFormula": "pull certified billing statements from utility portal → download certified bills directly",
+      "vocabItems": [
+        {
+          "word": "rider",
+          "phonetic": "/ˈraɪdər/",
+          "meaning": "điều khoản phụ đính kèm bổ sung vào hợp đồng gốc",
+          "type": "noun"
+        },
+        {
+          "word": "unqualified",
+          "phonetic": "/ʌnˈkwɒlɪfaɪd/",
+          "meaning": "chấp nhận toàn phần (ý kiến kiểm toán không có ngoại trừ)",
+          "type": "adj"
+        }
+      ]
+    },
+    "47": {
+      "answer": "C",
+      "explanationVi": "Người đàn ông báo lỗi rằng trong buổi tổng duyệt phát sóng cho nhà đầu tư, Máy quay số 2 liên tục xuất hiện các vệt sọc ngang mờ (horizontal banding) mỗi khi hạ độ sáng đèn LED trần xuống dưới 40 phần trăm.",
+      "translationVi": "Câu hỏi: Sự cố kỹ thuật nào đã xảy ra trong buổi tổng duyệt phát sóng trực tuyến? → Đáp án đúng (C): Nhiễu hình ảnh dạng sọc ngang xuất hiện khi giảm độ sáng đèn.",
+      "distractorAnalysisVi": "Loại (A) không nhắc mất kết nối mạng; loại (B) không có chuyện đèn quá nhiệt; loại (D) không nhắc lỗi đồng bộ âm thanh của micro.",
+      "evidenceQuote": "Rachel, during our rehearsal for Thursday's global investor webcast, Camera Two kept picking up faint horizontal banding whenever we dimmed the overhead LED panels below forty percent.",
+      "trapNoteVi": "Thuật ngữ truyền hình/phát sóng: \"horizontal banding\" (vệt sọc ngang nhấp nháy trên khung hình) = horizontal visual interference.",
+      "theoryTitle": "Part 3 · Bắt Lỗi Kỹ thuật Phát sóng & Chiếu sáng",
+      "theoryFormula": "horizontal banding when dimmed → horizontal visual interference when lights were dimmed",
+      "vocabItems": [
+        {
+          "word": "banding",
+          "phonetic": "/ˈbændɪŋ/",
+          "meaning": "hiện tượng sọc nhiễu ngang trên hình ảnh quay phim",
+          "type": "noun"
+        },
+        {
+          "word": "dimmed",
+          "phonetic": "/dɪmd/",
+          "meaning": "được giảm cường độ sáng xuống thấp",
+          "type": "verb"
+        }
+      ]
+    },
+    "48": {
+      "answer": "B",
+      "explanationVi": "Rachel cho biết cô có sẵn một bộ điều khiển DMX tần số cao chống nhấp nháy ngay trong xe công vụ và chỉ mất chưa tới một giờ để thay thế vào dàn đèn của phòng thu.",
+      "translationVi": "Câu hỏi: Rachel đề xuất khắc phục sự cố trước buổi phát sóng thứ Năm bằng cách nào? → Đáp án đúng (B): Lắp đặt bộ điều khiển ánh sáng chống nhấp nháy lấy từ xe của cô ấy.",
+      "distractorAnalysisVi": "Loại (A) không đề cập thuê ống kính thay cho Máy quay 2; loại (C) không giữ đèn ở mức sáng tối đa; loại (D) không chuyển sang phòng thu phụ.",
+      "evidenceQuote": "I keep a high-frequency flicker-free DMX controller in my service van, and swapping it onto your lighting rig takes less than an hour.",
+      "trapNoteVi": "Cụm \"swapping it onto your lighting rig\" đồng nghĩa với \"installing a flicker-free lighting controller\".",
+      "theoryTitle": "Part 3 · Xác định Biện pháp Khắc phục Tức thời",
+      "theoryFormula": "flicker-free DMX controller in service van + swapping it onto rig → installing controller from van",
+      "vocabItems": [
+        {
+          "word": "flicker-free",
+          "phonetic": "/ˈflɪkər friː/",
+          "meaning": "không gây hiện tượng nhấp nháy khi quay video",
+          "type": "adj"
+        },
+        {
+          "word": "rig",
+          "phonetic": "/rɪɡ/",
+          "meaning": "giàn khung lắp đặt hệ thống đèn chiếu sáng phòng thu",
+          "type": "noun"
+        }
+      ]
+    },
+    "49": {
+      "answer": "D",
+      "explanationVi": "Người đàn ông đề nghị ngay khi Rachel đấu nối xong thiết bị mới, hai bên sẽ chạy thử luồng phát trực tiếp dài 10 phút ở nhiều mức độ sáng khác nhau để đạo diễn phát sóng phê duyệt hình ảnh.",
+      "translationVi": "Câu hỏi: Hai người nói sẽ làm gì ngay sau khi thay phần cứng? → Đáp án đúng (D): Tiến hành một buổi phát thử ngắn qua nhiều mức độ sáng khác nhau.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc cất thiết bị cũ xuống tầng hầm; loại (B) không nhắc gửi link cho nhà đầu tư; loại (C) không bàn về bố trí chỗ ngồi diễn giả.",
+      "evidenceQuote": "Once you wire it in, let us run a ten-minute test stream at multiple dimmer levels so the broadcast director can approve the picture.",
+      "trapNoteVi": "Paraphrase tự nhiên: \"ten-minute test stream at multiple dimmer levels\" = short test broadcast across several brightness settings.",
+      "theoryTitle": "Part 3 · Xác định Bước Nghiệm thu Sau Sửa chữa",
+      "theoryFormula": "run a ten-minute test stream at multiple dimmer levels → conduct a short test broadcast across brightness settings",
+      "vocabItems": [
+        {
+          "word": "legacy",
+          "phonetic": "/ˈleɡəsi/",
+          "meaning": "đời cũ, hệ thống đã vận hành nhiều năm",
+          "type": "adj"
+        },
+        {
+          "word": "clashes",
+          "phonetic": "/ˈklæʃɪz/",
+          "meaning": "xung đột, lệch pha tần số kỹ thuật",
+          "type": "verb"
+        }
+      ]
+    },
+    "50": {
+      "answer": "A",
+      "explanationVi": "Priya giải thích sàn kỹ thuật của công ty cô bắt buộc phải lắp đặt sàn nâng kỹ thuật để đi cáp ngầm, khiến chi phí hoàn thiện vượt mức trợ cấp cải tạo mặt bằng hiện tại 40 đô la mỗi mét vuông.",
+      "translationVi": "Câu hỏi: Tại sao Priya tìm kiếm thêm hỗ trợ tài chính cho mặt bằng tại Harbor Exchange? → Đáp án đúng (A): Việc lắp đặt sàn nâng đi dây cáp vượt quá khoản trợ cấp hoàn thiện mặt bằng.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới việc gia cố thang máy chở hàng; loại (C) chỉ thuê tầng 6 và 7 chứ không mở rộng tầng 8; loại (D) không nhắc quy định lối thoát hiểm.",
+      "evidenceQuote": "We love the loft layout, Marcus, but our engineering floor requires raised access flooring for underfloor cabling.",
+      "trapNoteVi": "Thuật ngữ bất động sản thương mại C1: \"tenant improvement allowance\" (khoản chủ nhà hỗ trợ chi phí hoàn thiện cho khách thuê) và \"build-out cost\".",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Đàm phán Hợp đồng Thuê Thương mại",
+      "theoryFormula": "raised access flooring pushes build-out cost above allowance → exceeds build-out allowance",
+      "vocabItems": [
+        {
+          "word": "build-out",
+          "phonetic": "/ˈbɪld aʊt/",
+          "meaning": "quá trình thi công hoàn thiện nội thất mặt bằng thuê",
+          "type": "noun"
+        },
+        {
+          "word": "allowance",
+          "phonetic": "/əˈlaʊəns/",
+          "meaning": "khoản tiền trợ cấp hoặc định mức hỗ trợ cải tạo",
+          "type": "noun"
+        }
+      ]
+    },
+    "51": {
+      "answer": "D",
+      "explanationVi": "Elena thẳng thắn từ chối tăng trợ cấp tiền mặt trực tiếp vì quỹ sở hữu tòa nhà áp dụng mức trần cứng (hard cap) đối với các khoản chi vốn đầu tư trả trước trong năm tài chính này.",
+      "translationVi": "Câu hỏi: Tại sao Elena không thể tăng khoản trợ cấp cải tạo bằng tiền mặt trả trước? → Đáp án đúng (D): Quỹ đầu tư của cô áp dụng mức trần nghiêm ngặt đối với chi tiêu vốn trả trước.",
+      "distractorAnalysisVi": "Loại (A) không cần sự đồng thuận của các khách thuê khác; loại (B) không nhắc khách thuê cũ tiêu quỹ bảo trì; loại (C) không đề cập tái cấp vốn tòa nhà.",
+      "evidenceQuote": "Our ownership fund has a hard cap on upfront capital outlays this fiscal year, Priya, so we cannot increase the cash improvement allowance directly.",
+      "trapNoteVi": "Paraphrase tài chính chuẩn C1: \"hard cap on upfront capital outlays\" = strict ceiling on upfront capital spending.",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Nắm Ràng buộc Tài chính của Chủ nhà",
+      "theoryFormula": "hard cap on upfront capital outlays → strict ceiling on upfront capital spending",
+      "vocabItems": [
+        {
+          "word": "outlays",
+          "phonetic": "/ˈaʊtleɪz/",
+          "meaning": "các khoản chi xuất vốn đầu tư ban đầu",
+          "type": "noun"
+        },
+        {
+          "word": "abatement",
+          "phonetic": "/əˈbeɪtmənt/",
+          "meaning": "việc miễn giảm tiền thuê nhà theo thỏa thuận",
+          "type": "noun"
+        }
+      ]
+    },
+    "52": {
+      "answer": "C",
+      "explanationVi": "Elena chấp thuận cơ chế miễn giảm tiền thuê và đồng ý cấp thêm ba tháng miễn tiền thuê với điều kiện rõ ràng rằng hợp đồng thuê phải chính thức bắt đầu chậm nhất vào ngày 1 tháng Mười.",
+      "translationVi": "Câu hỏi: Elena phê duyệt thêm ba tháng miễn tiền thuê với điều kiện nào? → Đáp án đúng (C): Hợp đồng thuê chính thức bắt đầu không muộn hơn ngày 1 tháng Mười.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu kéo dài hợp đồng lên 10 năm; loại (B) không bắt buộc dùng nhà thầu sàn của chủ nhà; loại (D) không hề bàn về việc bỏ điều khoản tiền đặt cọc.",
+      "evidenceQuote": "I can authorize three extra rent-free months as long as the lease commences by October first.",
+      "trapNoteVi": "Động từ trang trọng \"commences\" (chính thức có hiệu lực/bắt đầu) đi cùng liên từ điều kiện \"as long as\" khóa chặt điều kiện duy nhất.",
+      "theoryTitle": "Part 3 · Xác định Điều kiện Chốt Thỏa thuận (Condition)",
+      "theoryFormula": "as long as the lease commences by October first → begins no later than October 1",
+      "vocabItems": [
+        {
+          "word": "commences",
+          "phonetic": "/kəˈmensɪz/",
+          "meaning": "chính thức bắt đầu, có hiệu lực",
+          "type": "verb"
+        },
+        {
+          "word": "redlined",
+          "phonetic": "/ˈredlaɪnd/",
+          "meaning": "đã được đánh dấu sửa đổi các điều khoản hợp đồng",
+          "type": "adj"
+        }
+      ]
+    },
+    "53": {
+      "answer": "B",
+      "explanationVi": "Leila chỉ rõ nguyên nhân gốc rễ nằm ngay phía trên đầu: các biểu ngữ quảng cáo cỡ lớn do phòng cho thuê thương mại treo tuần trước đã che khuất hoàn toàn các bảng điện tử báo giờ khởi hành ở sân ga từ khoảng cách 50 mét.",
+      "translationVi": "Câu hỏi: Theo Leila, nguyên nhân nào đang gây ùn tắc hành khách ở sảnh chính nhà ga? → Đáp án đúng (B): Các biểu ngữ quảng cáo cỡ lớn đang che khuất tầm nhìn bảng giờ tàu chạy.",
+      "distractorAnalysisVi": "Loại (A) không nhắc thang cuốn bị hỏng; loại (C) không nói tàu liên tục đổi sân ga; loại (D) không đề cập cổng soát vé hoạt động chậm.",
+      "evidenceQuote": "Those oversized promotional banners the commercial leasing office hung last week completely obscure the overhead platform departure boards from fifty meters back.",
+      "trapNoteVi": "Động từ C1 \"obscure\" (che khuất, làm khuất tầm nhìn) được paraphrase chính xác thành \"blocking views of\".",
+      "theoryTitle": "Part 3 · Xác định Nguyên nhân Ùn tắc Vận hành Nhà ga",
+      "theoryFormula": "oversized banners obscure departure boards → large banners blocking views of departure screens",
+      "vocabItems": [
+        {
+          "word": "obscure",
+          "phonetic": "/əbˈskjʊr/",
+          "meaning": "che khuất, làm mờ tầm nhìn",
+          "type": "verb"
+        },
+        {
+          "word": "concourse",
+          "phonetic": "/ˈkɒŋkɔːrs/",
+          "meaning": "đại sảnh trung tâm của nhà ga hoặc sân bay",
+          "type": "noun"
+        }
+      ]
+    },
+    "54": {
+      "answer": "A",
+      "explanationVi": "Người đàn ông dùng thành ngữ \"voting with their feet\" rồi giải thích ngay sau đó rằng vì hành khách không nhìn thấy bảng số sân ga từ sảnh chính nên họ đổ dồn sang các lối ra phụ có màn hình gắn tường, hàm ý hành khách đang chủ động né tuyến sảnh chính kém tầm nhìn.",
+      "translationVi": "Câu hỏi: Người đàn ông ngụ ý điều gì khi nói \"Hành khách đang biểu quyết bằng đôi chân và chen chúc ở các lối ra phụ\"? → Đáp án đúng (A): Hành khách đang tránh tuyến đại sảnh chính có tầm nhìn kém.",
+      "distractorAnalysisVi": "Loại (B) bẫy hiểu nghĩa đen từ \"voting\" thành ký đơn kiến nghị; loại (C) không có nhân viên an ninh đóng cổng vòm; loại (D) không nhắc chuyển sang xe buýt.",
+      "evidenceQuote": "Passengers are voting with their feet and crowding the side exits.",
+      "trapNoteVi": "Thành ngữ C1 \"vote with one's feet\" = bày tỏ sự không hài lòng bằng hành động rời bỏ hoặc né tránh một địa điểm/dịch vụ thay vì lên tiếng.",
+      "theoryTitle": "Part 3 · Implied Meaning (Thành ngữ vote with their feet)",
+      "theoryFormula": "voting with their feet + crowding side exits → avoiding the poorly visible main concourse",
+      "vocabItems": [
+        {
+          "word": "funnel",
+          "phonetic": "/ˈfʌnl/",
+          "meaning": "dồn chảy vào một lối đi hẹp như cổ phễu",
+          "type": "verb"
+        },
+        {
+          "word": "congested",
+          "phonetic": "/kənˈdʒestɪd/",
+          "meaning": "đông đúc, tắc nghẽn lưu thông",
+          "type": "adj"
+        }
+      ]
+    },
+    "55": {
+      "answer": "D",
+      "explanationVi": "Ở lượt thoại cuối, người đàn ông gợi ý Leila đính kèm thêm bản ảnh mô phỏng (photo mock-up) các đồ họa chỉ dẫn dán sàn vì hội đồng vận hành nhà ga phản hồi nhanh hơn nhiều khi được nhìn thấy độ tương phản trực quan.",
+      "translationVi": "Câu hỏi: Người đàn ông gợi ý Leila đưa thêm thứ gì vào bản ghi nhớ gửi hội đồng vận hành nhà ga? → Đáp án đúng (D): Bản xem trước trực quan của các đồ họa chỉ đường dán sàn đề xuất.",
+      "distractorAnalysisVi": "Loại (A) không yêu cầu ước tính doanh thu quảng cáo; loại (B) không nhắc bảng giờ tàu đến; loại (C) không thu thập khảo sát hành khách.",
+      "evidenceQuote": "Include a photo mock-up of those floor graphics—the station operations board responds much faster when they can see the visual contrast.",
+      "trapNoteVi": "Thuật ngữ thiết kế đồ họa công nghiệp: \"photo mock-up\" = visual preview; \"floor pictograms/graphics\" = floor wayfinding graphics.",
+      "theoryTitle": "Part 3 · Xác định Gợi ý Bổ sung Tài liệu Trình duyệt",
+      "theoryFormula": "photo mock-up of floor graphics → visual preview of proposed floor wayfinding graphics",
+      "vocabItems": [
+        {
+          "word": "pictograms",
+          "phonetic": "/ˈpɪktəɡræmz/",
+          "meaning": "biểu tượng đồ họa chỉ dẫn không lời",
+          "type": "noun"
+        },
+        {
+          "word": "sightline",
+          "phonetic": "/ˈsaɪtlaɪn/",
+          "meaning": "đường tầm nhìn không bị vật cản che khuất",
+          "type": "noun"
+        }
+      ]
+    },
+    "56": {
+      "answer": "C",
+      "explanationVi": "Người phụ nữ chỉ rõ điều khoản chi tiết của gói thuê bao CrestAudio chỉ cấp quyền phát nội bộ trên mạng intranet kín; một khi phát công khai trên các kho podcast mở sẽ phát sinh phí bản quyền theo từng lượt tải rất tốn kém.",
+      "translationVi": "Câu hỏi: Tại sao gói đăng ký nhạc kho hiện tại không phù hợp cho đợt ra mắt podcast sắp tới? → Đáp án đúng (C): Việc phát hành công khai sẽ phát sinh phí bản quyền tốn kém theo mỗi lượt tải.",
+      "distractorAnalysisVi": "Loại (A) không hề nói gói thuê bao đã hết hạn; loại (B) không nhắc việc thiếu nhạc dạo 30 giây; loại (D) không cấm phỏng vấn lãnh đạo nếu phát nội bộ.",
+      "evidenceQuote": "It only grants perpetual rights for closed internal intranet streaming—once an episode goes public on open podcast directories, CrestAudio charges per-download royalties that could get expensive fast.",
+      "trapNoteVi": "Thuật ngữ bản quyền truyền thông C1: \"fine print\" (điều khoản chữ nhỏ ràng buộc), \"perpetual rights\" (quyền sử dụng vĩnh viễn), \"per-download royalties\" (tiền bản quyền tính theo lượt tải).",
+      "theoryTitle": "Part 3 · Nắm Rủi ro Bản quyền Phân phối Nội dung",
+      "theoryFormula": "goes public → per-download royalties that get expensive → public distribution triggers costly royalties",
+      "vocabItems": [
+        {
+          "word": "royalties",
+          "phonetic": "/ˈrɔɪəltiz/",
+          "meaning": "tiền phí bản quyền trả cho chủ sở hữu tác phẩm",
+          "type": "noun"
+        },
+        {
+          "word": "perpetual",
+          "phonetic": "/pərˈpetʃuəl/",
+          "meaning": "vĩnh viễn, không giới hạn thời hạn",
+          "type": "adj"
+        }
+      ]
+    },
+    "57": {
+      "answer": "B",
+      "explanationVi": "Thay vì nâng cấp lên gói doanh nghiệp của CrestAudio, David đề xuất đặt hàng một nhà soạn nhạc độc lập viết bản nhạc chủ đề dài 30 giây độc quyền kèm thỏa thuận mua đứt toàn bộ bản quyền (full buyout).",
+      "translationVi": "Câu hỏi: David đề xuất giải pháp nào? → Đáp án đúng (B): Thuê một nhà soạn nhạc độc lập sáng tác nhạc chủ đề gốc kèm toàn quyền sở hữu.",
+      "distractorAnalysisVi": "Loại (A) vì David nói rõ \"Instead of upgrading CrestAudio's enterprise tier\"; loại (C) không bỏ hoàn toàn nhạc dạo; loại (D) không thu hẹp lại phạm vi phát nội bộ.",
+      "evidenceQuote": "Instead of upgrading CrestAudio's enterprise tier, how about commissioning an independent composer to write an original thirty-second theme with a full buyout?",
+      "trapNoteVi": "Cẩn thận bẫy \"Instead of upgrading...\" (Thay vì nâng cấp...): thí sinh nghe thoáng dễ chọn nhầm (A)! Chú ý \"commissioning... with a full buyout\" = hiring... with full rights.",
+      "theoryTitle": "Part 3 · Giải mã Cấu trúc Đề xuất Loại trừ (Instead of X, how about Y?)",
+      "theoryFormula": "Instead of upgrading tier → Loại A · commissioning composer with full buyout → Chọn B",
+      "vocabItems": [
+        {
+          "word": "commissioning",
+          "phonetic": "/kəˈmɪʃənɪŋ/",
+          "meaning": "đặt hàng sáng tác tác phẩm theo yêu cầu riêng",
+          "type": "verb"
+        },
+        {
+          "word": "buyout",
+          "phonetic": "/ˈbaɪaʊt/",
+          "meaning": "thỏa thuận mua đứt trọn gói toàn bộ quyền sở hữu",
+          "type": "noun"
+        }
+      ]
+    },
+    "58": {
+      "answer": "D",
+      "explanationVi": "Người phụ nữ nhận xét mua đứt tác phẩm theo dạng thuê sáng tác an toàn hơn nhiều về pháp lý và dặn David gửi bản nháp hợp đồng để cô chèn điều khoản chuyển giao bản quyền tiêu chuẩn của công ty.",
+      "translationVi": "Câu hỏi: Người phụ nữ sẽ bổ sung gì vào bản nháp hợp đồng của nhà soạn nhạc? → Đáp án đúng (D): Điều khoản tiêu chuẩn về việc chuyển giao quyền sở hữu bản quyền.",
+      "distractorAnalysisVi": "Loại (A) không nhắc điều khoản phạt giao trễ; loại (B) không đặt giới hạn số giờ hòa âm; loại (C) không nhắc việc tài trợ podcast.",
+      "evidenceQuote": "Send me the composer's draft agreement once you select someone, and I will insert our standard copyright assignment clause.",
+      "trapNoteVi": "Thuật ngữ hợp đồng sở hữu trí tuệ C1: \"copyright assignment clause\" = điều khoản chuyển nhượng quyền sở hữu bản quyền.",
+      "theoryTitle": "Part 3 · Nắm Điều khoản Pháp lý Cần Bổ sung",
+      "theoryFormula": "insert standard copyright assignment clause → add language transferring copyright ownership",
+      "vocabItems": [
+        {
+          "word": "snag",
+          "phonetic": "/snæɡ/",
+          "meaning": "trục trặc, trở ngại bất ngờ phát sinh",
+          "type": "noun"
+        },
+        {
+          "word": "assignment",
+          "phonetic": "/əˈsaɪnmənt/",
+          "meaning": "việc chuyển nhượng quyền sở hữu pháp lý",
+          "type": "noun"
+        }
+      ]
+    },
+    "59": {
+      "answer": "A",
+      "explanationVi": "Gareth cho biết đội cơ điện chỉ có thể tháo dỡ nồi hơi gas cũ trước cao điểm sưởi ấm mùa đông nếu đặt mua thiết bị trước ngày 15 tháng Bảy, vì thời gian giao hàng bơm nhiệt điện công suất lớn hiện kéo dài tới 14 tuần.",
+      "translationVi": "Câu hỏi: Tại sao đơn đặt mua các máy bơm nhiệt mới phải được gửi trước ngày 15 tháng Bảy? → Đáp án đúng (A): Thời gian giao thiết bị hiện đòi hỏi phải chờ 14 tuần.",
+      "distractorAnalysisVi": "Loại (B) không nhắc nhà cung cấp tăng giá vào cuối tháng Bảy; loại (C) không có lệnh cấm pháp lý nồi hơi gas vào tháng Mười Một; loại (D) không nói đội lắp đặt chỉ rảnh mùa thu.",
+      "evidenceQuote": "Lead times on high-capacity electric heat pumps are running fourteen weeks right now.",
+      "trapNoteVi": "Thuật ngữ chuỗi cung ứng quan trọng: \"lead times are running fourteen weeks\" = thời gian chờ từ lúc đặt hàng đến lúc giao thiết bị là 14 tuần.",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Xác định Ràng buộc Tiến độ Đặt hàng",
+      "theoryFormula": "lead times running fourteen weeks → delivery requires a fourteen-week wait",
+      "vocabItems": [
+        {
+          "word": "decommission",
+          "phonetic": "/ˌdiːkəˈmɪʃn/",
+          "meaning": "ngừng vận hành và tháo dỡ thiết bị cũ",
+          "type": "verb"
+        },
+        {
+          "word": "lead times",
+          "phonetic": "/ˈliːd taɪmz/",
+          "meaning": "thời gian chờ từ lúc đặt mua tới khi giao hàng",
+          "type": "phrase"
+        }
+      ]
+    },
+    "60": {
+      "answer": "C",
+      "explanationVi": "Ngay trước câu thành ngữ này, Samir và Nadia xác nhận khoản hoàn tiền cải tạo xanh 30 phần trăm của thành phố sẽ chấm dứt vào ngày 31 tháng 12 và phải nghiệm thu xong trước cuối năm. Do đó \"bỏ tiền trên bàn\" ngụ ý trì hoãn sẽ đánh mất khoản hoàn tiền rất giá trị này.",
+      "translationVi": "Câu hỏi: Samir có ý gì khi nói \"Đợi đến năm tài chính sau sẽ bỏ lỡ tiền trên bàn\"? → Đáp án đúng (C): Trì hoãn dự án sẽ làm mất đi một khoản hoàn tiền giá trị của thành phố.",
+      "distractorAnalysisVi": "Loại (A) không nhắc khách thuê từ chối gia hạn hợp đồng; loại (B) không nói lãi suất tín dụng tăng gấp đôi; loại (D) không đề cập giá bán thanh lý nồi hơi cũ.",
+      "evidenceQuote": "Waiting until next fiscal year would leave money on the table.",
+      "trapNoteVi": "Thành ngữ tài chính C1 kinh điển: \"leave money on the table\" = bỏ lỡ lợi ích tài chính/ưu đãi vốn nằm trong tầm tay (\"forfeit a valuable rebate\").",
+      "theoryTitle": "Part 3 · Implied Meaning (Thành ngữ leave money on the table)",
+      "theoryFormula": "rebate sunsetting Dec 31 + leave money on the table → forfeit a valuable municipal rebate",
+      "vocabItems": [
+        {
+          "word": "sunsetting",
+          "phonetic": "/ˈsʌnsetɪŋ/",
+          "meaning": "sắp hết hiệu lực, kết thúc chương trình ưu đãi",
+          "type": "verb"
+        },
+        {
+          "word": "rebate",
+          "phonetic": "/ˈriːbeɪt/",
+          "meaning": "khoản tiền hoàn trả khuyến khích đầu tư xanh",
+          "type": "noun"
+        }
+      ]
+    },
+    "61": {
+      "answer": "B",
+      "explanationVi": "Để Gareth kịp chốt đơn đặt hàng ngày 15 tháng Bảy dù quỹ dự phòng vốn đang căng, Samir quyết định giải ngân từ hạn mức tín dụng gắn liền mục tiêu bền vững (sustainability-linked credit facility) ngay tháng này.",
+      "translationVi": "Câu hỏi: Samir dự định tài trợ vốn cho đơn đặt hàng thiết bị trong tháng này bằng cách nào? → Đáp án đúng (B): Rút vốn từ hạn mức tín dụng gắn với mục tiêu bền vững.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc thu thêm phí từ khách thuê; loại (C) không đề cập bán tín chỉ carbon; loại (D) không hoãn sửa chữa cửa sổ.",
+      "evidenceQuote": "I can tap our sustainability-linked credit facility this month so Gareth can lock in the July fifteenth order.",
+      "trapNoteVi": "Động từ tài chính doanh nghiệp C1: \"tap [a credit facility]\" = rút vốn, sử dụng hạn mức tín dụng sẵn có (\"draw on a credit line\").",
+      "theoryTitle": "Part 3 · Hội thoại 3 người: Xác định Phương án Tài trợ Vốn",
+      "theoryFormula": "tap sustainability-linked credit facility → draw on sustainability-linked credit line",
+      "vocabItems": [
+        {
+          "word": "tap",
+          "phonetic": "/tæp/",
+          "meaning": "khai thác, rút tiền từ một nguồn vốn hoặc hạn mức tín dụng",
+          "type": "verb"
+        },
+        {
+          "word": "permitting",
+          "phonetic": "/ˈpɜːrmɪtɪŋ/",
+          "meaning": "quy trình xin cấp phép thi công kỹ thuật",
+          "type": "noun"
+        }
+      ]
+    },
+    "62": {
+      "answer": "D",
+      "explanationVi": "Người đàn ông báo cảnh báo gió giật mạnh khiến việc vận hành sàn treo lơ lửng (suspended cradle) không an toàn, và Naomi xác nhận phải dời lịch kiểm định khu vực đó sang tuần sau. Tra bảng: phương pháp Suspended Cradle ứng với South Tower (Floors 11–24), lịch thực hiện là thứ Năm (Thursday).",
+      "translationVi": "Câu hỏi: Nhìn vào lịch kiểm định. Đợt kiểm định mặt dựng của ngày nào sẽ phải hoãn lại? → Đáp án đúng (D): Thứ Năm (South Tower · Suspended Cradle).",
+      "distractorAnalysisVi": "Loại (A) Tuesday dùng thiết bị bay không người lái (Drone Thermal Scan); loại (B) Wednesday dùng đội đu dây (Rope-Access Crew); loại (C) Friday dùng xe nâng cần thủy lực (Hydraulic Boom Lift) ở tầng thấp.",
+      "evidenceQuote": "Sustained gusts over forty-five kilometers per hour are forecast mid-to-late week, which makes operating the suspended cradle unsafe.",
+      "trapNoteVi": "Audio cố tình KHÔNG đọc tên \"South Tower\" hay \"Thursday\", chỉ đọc phương pháp \"suspended cradle\" và tầng 20 (thuộc Floors 11–24) buộc thí sinh tra chéo bảng ra đúng cột Scheduled Day.",
+      "theoryTitle": "Part 3 · Đồ họa Bảng Lịch (Tra chéo Phương pháp → Ngày thực hiện)",
+      "theoryFormula": "Audio: suspended cradle unsafe → Tra bảng: South Tower (Floors 11–24) → Thursday",
+      "vocabItems": [
+        {
+          "word": "gusts",
+          "phonetic": "/ɡʌsts/",
+          "meaning": "những cơn gió giật mạnh đột ngột",
+          "type": "noun"
+        },
+        {
+          "word": "cradle",
+          "phonetic": "/ˈkreɪdl/",
+          "meaning": "sàn treo gondola thi công mặt ngoài nhà cao tầng",
+          "type": "noun"
+        }
+      ]
+    },
+    "63": {
+      "answer": "A",
+      "explanationVi": "Khi Naomi hỏi liệu kỹ sư có đặc biệt lo ngại phân khu đó không, người đàn ông xác nhận khách thuê đã báo hiện tượng thấm nước mưa quanh gioăng cửa sổ tầng hai mươi trong cơn bão tháng trước nên cần kiểm tra độ kín thật kỹ.",
+      "translationVi": "Câu hỏi: Tại sao các kỹ sư đặc biệt chú ý tới phân khu bị hoãn lại? → Đáp án đúng (A): Khách thuê phát hiện nước rò rỉ quanh gioăng cửa sổ các tầng trên.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới giếng trời mái bị thất thoát nhiệt; loại (C) không nhắc tấm nhôm bị lỏng; loại (D) không nói đội vệ sinh làm xước lớp phủ kính.",
+      "evidenceQuote": "Yes, tenants reported faint rainwater seepage around the twentieth-floor window gaskets during last month's storm, so we want a thorough seal audit the moment the wind dies down.",
+      "trapNoteVi": "Từ vựng kỹ thuật xây dựng C1: \"rainwater seepage\" (hiện tượng nước mưa thấm rò) và \"window gaskets\" (gioăng cao su làm kín cửa sổ).",
+      "theoryTitle": "Part 3 · Xác định Sự cố Kỹ thuật Cần Kiểm định",
+      "theoryFormula": "rainwater seepage around window gaskets → water leaking around window seals",
+      "vocabItems": [
+        {
+          "word": "seepage",
+          "phonetic": "/ˈsiːpɪdʒ/",
+          "meaning": "sự thấm rỉ nước qua khe hở kết cấu",
+          "type": "noun"
+        },
+        {
+          "word": "gaskets",
+          "phonetic": "/ˈɡæskɪts/",
+          "meaning": "gioăng cao su làm kín khung cửa kính",
+          "type": "noun"
+        }
+      ]
+    },
+    "64": {
+      "answer": "C",
+      "explanationVi": "Naomi xác nhận các đợt kiểm tra tầng thấp vẫn diễn ra đúng lịch và cô sẽ yêu cầu bảo vệ tòa nhà căng dây rào chắn lối đi bộ quảng trường tầng trệt trong suốt thời gian các đợt kiểm tra mặt ngoài còn lại diễn ra.",
+      "translationVi": "Câu hỏi: Naomi sẽ yêu cầu bộ phận an ninh tòa nhà làm gì? → Đáp án đúng (C): Rào chắn lối đi bộ tầng trệt trong suốt các đợt kiểm tra còn lại.",
+      "distractorAnalysisVi": "Loại (A) không nhờ hộ tống người điều khiển drone lên mái; loại (B) không nhắc mở khóa cầu thang dịch vụ; loại (D) không giao bảo vệ theo dõi đồng hồ đo gió.",
+      "evidenceQuote": "I will ask building security to rope off the lower plaza walkway while the remaining exterior inspections are under way.",
+      "trapNoteVi": "Cụm động từ thực địa quan trọng: \"rope off [an area]\" = căng dây phong tỏa, rào chắn khu vực (\"block off\").",
+      "theoryTitle": "Part 3 · Xác định Chỉ đạo Phối hợp An ninh Công trường",
+      "theoryFormula": "rope off the lower plaza walkway → block off a ground-level walkway",
+      "vocabItems": [
+        {
+          "word": "rope off",
+          "phonetic": "/roʊp ɒf/",
+          "meaning": "căng dây rào chắn ngăn người qua lại",
+          "type": "phrase"
+        },
+        {
+          "word": "swaying",
+          "phonetic": "/ˈsweɪɪŋ/",
+          "meaning": "đung đưa, lắc lư mạnh do gió",
+          "type": "adj"
+        }
+      ]
+    },
+    "65": {
+      "answer": "B",
+      "explanationVi": "Người đàn ông cho biết buổi thu có Tổng giám đốc cùng ba giám đốc khu vực (tổng cộng 4 người, tương đương 4 micro) và thời gian hậu kỳ 3 ngày làm việc phù hợp lịch xuất bản. Tra bảng: gói có Studio Capacity \"3–4 Microphones\" và Post-Production Turnaround \"3 Business Days\" là Executive Dialogue với mức giá 1.150 đô la.",
+      "translationVi": "Câu hỏi: Nhìn vào bảng giá. Công ty của người đàn ông nhiều khả năng sẽ trả bao nhiêu tiền cho gói thu âm? → Đáp án đúng (B): 1.150 đô la (gói Executive Dialogue · 3–4 Microphones · 3 Business Days).",
+      "distractorAnalysisVi": "Loại (A) 650 đô la vì gói Solo Brief chỉ đủ 1–2 micro; loại (C) 1.850 đô la vì người phụ nữ xác nhận không cần phòng 6 micro hay bàn giao gấp 48 giờ; loại (D) 2.600 đô la dành cho tối đa 8 micro giao trong 24 giờ.",
+      "evidenceQuote": "Three business days for final audio mastering fits our publishing calendar comfortably, so let us go with the four-channel tier.",
+      "trapNoteVi": "Bài toán cộng ngầm chuẩn 850+: \"chief executive + three regional directors = 4 voices\" kết hợp mốc \"three business days\" để tra ra hàng Executive Dialogue mà audio không hề đọc tên gói hay giá tiền.",
+      "theoryTitle": "Part 3 · Đồ họa Bảng Giá (Cộng số người + Khớp thời hạn bàn giao)",
+      "theoryFormula": "1 CEO + 3 directors = 4 mics & 3 business days → Executive Dialogue → $1,150",
+      "vocabItems": [
+        {
+          "word": "compliance",
+          "phonetic": "/kəmˈplaɪəns/",
+          "meaning": "bộ phận kiểm soát tuân thủ pháp lý và quy định nội bộ",
+          "type": "noun"
+        },
+        {
+          "word": "mastering",
+          "phonetic": "/ˈmæstərɪŋ/",
+          "meaning": "công đoạn hoàn thiện âm thanh cuối cùng trước khi phát hành",
+          "type": "noun"
+        }
+      ]
+    },
+    "66": {
+      "answer": "D",
+      "explanationVi": "Người đàn ông nêu rõ một yêu cầu thiết yếu: các chuyên viên tuân thủ của công ty cần một bản chép lời chính xác từng chữ (verbatim written transcript) trước khi tập podcast được công bố rộng rãi.",
+      "translationVi": "Câu hỏi: Người đàn ông yêu cầu thêm hạng mục bàn giao nào cho đội tuân thủ? → Đáp án đúng (D): Một bản chép lời văn bản chính xác từng từ của tập podcast.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới quay video từng giám đốc; loại (B) không yêu cầu nhạc dạo riêng; loại (C) không nhắc tới cổng xem trước có mật khẩu.",
+      "evidenceQuote": "One essential requirement, though: our compliance officers need a verbatim written transcript before anything goes public.",
+      "trapNoteVi": "Tính từ C1 cực chuẩn trong pháp chế/truyền thông: \"verbatim\" = word-for-word (nguyên văn chính xác từng từ một).",
+      "theoryTitle": "Part 3 · Nhận diện Yêu cầu Bàn giao Kèm theo (Deliverable)",
+      "theoryFormula": "verbatim written transcript → word-for-word written transcript",
+      "vocabItems": [
+        {
+          "word": "verbatim",
+          "phonetic": "/vɜːrˈbeɪtɪm/",
+          "meaning": "nguyên văn, chính xác từng chữ một",
+          "type": "adj"
+        },
+        {
+          "word": "transcription",
+          "phonetic": "/trænˈskrɪpʃn/",
+          "meaning": "bản ghi chép chuyển đổi từ lời nói sang văn bản",
+          "type": "noun"
+        }
+      ]
+    },
+    "67": {
+      "answer": "A",
+      "explanationVi": "Biết công ty có vài lãnh đạo lần đầu thu âm phòng thu, người phụ nữ chủ động nói sẽ gửi qua email bảng danh mục hướng dẫn chuẩn bị cho diễn giả ngay sau khi kết thúc cuộc gọi.",
+      "translationVi": "Câu hỏi: Người phụ nữ đề nghị gửi email cho người đàn ông thứ gì sau cuộc gọi? → Đáp án đúng (A): Danh mục hướng dẫn chuẩn bị dành cho các diễn giả khách mời.",
+      "distractorAnalysisVi": "Loại (B) không nhắc gửi hợp đồng mẫu; loại (C) không nhắc chỉ đường bãi đỗ xe; loại (D) không đề cập gửi đoạn thu mẫu từ podcast tài chính cũ.",
+      "evidenceQuote": "Since you have several first-time executives coming in, I will email you our speaker-preparation checklist right after we hang up.",
+      "trapNoteVi": "Chú ý cụm \"right after we hang up\" = after the call (ngay sau khi gác máy).",
+      "theoryTitle": "Part 3 · Xác định Tài liệu Gửi kèm Sau Cuộc gọi",
+      "theoryFormula": "email our speaker-preparation checklist right after we hang up → send preparation checklist",
+      "vocabItems": [
+        {
+          "word": "entry-level",
+          "phonetic": "/ˈentri levl/",
+          "meaning": "hạng cơ bản nhất, mức khởi điểm",
+          "type": "adj"
+        },
+        {
+          "word": "rush",
+          "phonetic": "/rʌʃ/",
+          "meaning": "gấp rút, xử lý ưu tiên trong thời gian ngắn",
+          "type": "adj"
+        }
+      ]
+    },
+    "68": {
+      "answer": "D",
+      "explanationVi": "Do phòng chế tác cạnh thang máy chở hàng (Zone 3) đang quét lớp phủ sàn bê tông chưa khô, Tessa chỉ đạo chuyển các thùng mô hình băng qua sảnh giữa vào không gian nhìn ra sân hiên ngoài trời (\"the space overlooking the outdoor terrace\"). Tra sơ đồ: phân khu có chú thích \"Terrace View\" chính là Zone 4 (Client Presentation Gallery).",
+      "translationVi": "Câu hỏi: Nhìn vào sơ đồ mặt bằng. Các thùng mô hình kiến trúc nên được đặt tạm thời ở đâu? → Đáp án đúng (D): Phân khu 4 (Phòng trưng bày khách hàng · hướng nhìn ra sân hiên).",
+      "distractorAnalysisVi": "Loại (A) Zone 1 nhìn lên giếng trời phía bắc (Skylight Bay); loại (B) Zone 2 là phòng biên tập cách âm vách đông; loại (C) Zone 3 cạnh thang máy hàng là nơi thường dùng nhưng hiện đang cấm vào vì sàn ướt.",
+      "evidenceQuote": "Direct the movers across the central lounge into the space overlooking the outdoor terrace—no client walk-throughs are booked there today.",
+      "trapNoteVi": "Bẫy hai tầng rất hay ở câu hỏi Sơ đồ: Audio nhắc \"freight elevator\" trước (Zone 3) rồi phủ định ngay lập tức, sau đó mới chốt đích đến bằng dấu hiệu \"overlooking the outdoor terrace\" (= Terrace View → Zone 4).",
+      "theoryTitle": "Part 3 · Đồ họa Sơ đồ Mặt bằng (Loại trừ Khu vực Bận → Chốt Khu vực Thay thế)",
+      "theoryFormula": "Freight Elevator (Zone 3) bị loại → Space overlooking outdoor terrace (Terrace View) → Zone 4",
+      "vocabItems": [
+        {
+          "word": "bulky",
+          "phonetic": "/ˈbʌlki/",
+          "meaning": "cồng kềnh, chiếm nhiều diện tích",
+          "type": "adj"
+        },
+        {
+          "word": "sealant",
+          "phonetic": "/ˈsiːlənt/",
+          "meaning": "chất phủ bảo vệ và chống thấm bề mặt sàn",
+          "type": "noun"
+        }
+      ]
+    },
+    "69": {
+      "answer": "B",
+      "explanationVi": "Tessa ngăn lại vì đội thi công sàn vẫn đang phủ lớp keo bảo vệ epoxy lên nền bê tông của căn phòng chế tác đó cho đến sáu giờ tối nay, nên không thể đẩy xe chở hàng nặng qua.",
+      "translationVi": "Câu hỏi: Tại sao không gian dự định ban đầu hiện không thể sử dụng? → Đáp án đúng (B): Công nhân vẫn đang thi công lớp phủ bảo vệ trên nền bê tông.",
+      "distractorAnalysisVi": "Loại (A) không liên quan tới buổi biên tập âm thanh; loại (C) ngược thông tin vì thang máy chở hàng vẫn hoạt động bình thường; loại (D) ngược thông tin vì hôm nay không có lịch đón khách.",
+      "evidenceQuote": "Hold on—normally those crates would go straight into the fabrication room right next to that elevator, but the flooring crew is still applying epoxy sealant to the concrete there until six tonight.",
+      "trapNoteVi": "Paraphrase vật liệu thi công: \"applying epoxy sealant to the concrete\" = applying a protective coating to the concrete floor.",
+      "theoryTitle": "Part 3 · Xác định Nguyên nhân Không gian Bị Phong tỏa",
+      "theoryFormula": "applying epoxy sealant to the concrete → applying a protective coating to the concrete floor",
+      "vocabItems": [
+        {
+          "word": "fabrication",
+          "phonetic": "/ˌfæbrɪˈkeɪʃn/",
+          "meaning": "việc chế tác, gia công mẫu sản phẩm hoặc mô hình",
+          "type": "noun"
+        },
+        {
+          "word": "stage",
+          "phonetic": "/steɪdʒ/",
+          "meaning": "tập kết tạm thời hàng hóa trước khi lắp đặt",
+          "type": "verb"
+        }
+      ]
+    },
+    "70": {
+      "answer": "C",
+      "explanationVi": "Tessa nói cô sẽ gọi ngay cho nhân viên trực khu bốc dỡ để mở khóa cánh cửa đôi rộng dọc hành lang dịch vụ, giúp đội vận chuyển đưa các thùng cồng kềnh vào dễ dàng.",
+      "translationVi": "Câu hỏi: Tessa sẽ làm gì ngay lập tức? → Đáp án đúng (C): Liên hệ nhân viên trực để mở khóa cửa hành lang dịch vụ.",
+      "distractorAnalysisVi": "Loại (A) vì Tessa gọi điện chứ không đích thân ra gặp xe tải; loại (B) không nhắc tới việc đổi lịch đón khách ngày mai; loại (D) không yêu cầu đội lát sàn đẩy nhanh tiến độ.",
+      "evidenceQuote": "I will call the dock attendant right now to unlock the wide double doors along the service corridor.",
+      "trapNoteVi": "Động từ \"call the dock attendant... to unlock\" khớp trực tiếp với \"contact an attendant to unlock\".",
+      "theoryTitle": "Part 3 · Xác định Hành động Tức thì (Right Away)",
+      "theoryFormula": "call the dock attendant right now to unlock double doors → contact attendant to unlock service doors",
+      "vocabItems": [
+        {
+          "word": "crated",
+          "phonetic": "/ˈkreɪtɪd/",
+          "meaning": "được đóng gói trong kiện thùng gỗ bảo vệ",
+          "type": "adj"
+        },
+        {
+          "word": "attendant",
+          "phonetic": "/əˈtendənt/",
+          "meaning": "nhân viên trực vận hành khu vực kho bến",
+          "type": "noun"
+        }
+      ]
+    },
+    "71": {
+      "answer": "A",
+      "explanationVi": "Gordon Reed gọi từ Sở Cấp phép Xây dựng để thông báo hồ sơ tính toán tải gió cho mặt dựng kính đã được duyệt, đồng thời nêu rõ hạn chế lịch tập kết cần cẩu chỉ được làm vào cuối tuần trước khi cấp giấy phép thi công chính thức.",
+      "translationVi": "Câu hỏi: Mục đích chính trong tin nhắn thoại của Gordon Reed là gì? → Đáp án đúng (A): Cung cấp cập nhật tình trạng giấy phép và giải thích một hạn chế về lịch thi công.",
+      "distractorAnalysisVi": "Loại (B) ngược thông tin vì tính toán tải gió đã được phê duyệt; loại (C) không thông báo mở lại làn xe buýt; loại (D) không yêu cầu kiểm tra thực địa.",
+      "evidenceQuote": "Our civil reviewers approved your wind-load calculations for the upper curtain wall this morning, so the engineering portion of your dossier is officially cleared.",
+      "trapNoteVi": "Từ vựng hành chính C1: \"dossier\" (bộ hồ sơ kỹ thuật nộp thẩm định) và \"officially cleared\" (chính thức được thông qua).",
+      "theoryTitle": "Part 4 · Tin nhắn Hành chính (Xác định Mục đích Chính)",
+      "theoryFormula": "approved calculations + cannot authorize weekday staging → permit update and scheduling restriction",
+      "vocabItems": [
+        {
+          "word": "dossier",
+          "phonetic": "/ˈdɒsieɪ/",
+          "meaning": "bộ hồ sơ tài liệu kỹ thuật nộp thẩm định",
+          "type": "noun"
+        },
+        {
+          "word": "glazing",
+          "phonetic": "/ˈɡleɪzɪŋ/",
+          "meaning": "hệ thống kính lắp đặt trên mặt dựng công trình",
+          "type": "noun"
+        }
+      ]
+    },
+    "72": {
+      "answer": "D",
+      "explanationVi": "Gordon giải thích rõ vì Oakridge Plaza nằm giáp một làn xe buýt chuyên dụng dành cho người đi làm dọc Đại lộ Thứ Tư, thành phố không thể cho phép tập kết cần cẩu sát lề đường vào các ngày trong tuần.",
+      "translationVi": "Câu hỏi: Tại sao hoạt động cần cẩu mặt ngoài phải giới hạn vào cuối tuần? → Đáp án đúng (D): Việc tập kết sát lề vào ngày thường sẽ cản trở một làn xe buýt chuyên dụng.",
+      "distractorAnalysisVi": "Loại (A) không hề nhắc tốc độ gió cuối tuần thấp hơn; loại (B) không lấy lý do nhân viên văn phòng làm việc ngày thường; loại (C) không nhắc lịch giám sát của thanh tra.",
+      "evidenceQuote": "However, because Oakridge Plaza borders a dedicated commuter bus lane along Fourth Avenue, we cannot authorize weekday crane staging along the curb.",
+      "trapNoteVi": "Chú ý cấu trúc nguyên nhân \"because [tòa nhà] borders a dedicated commuter bus lane\" → lý do cản trở giao thông công cộng ngày thường.",
+      "theoryTitle": "Part 4 · Xác định Lý do Quy định Hạn chế Thi công",
+      "theoryFormula": "borders dedicated commuter bus lane → curbside weekday staging would obstruct bus lane",
+      "vocabItems": [
+        {
+          "word": "curb",
+          "phonetic": "/kɜːrb/",
+          "meaning": "lề đường, mép vỉa hè dọc tuyến phố",
+          "type": "noun"
+        },
+        {
+          "word": "hoisting",
+          "phonetic": "/ˈhɔɪstɪŋ/",
+          "meaning": "việc cẩu nâng vật liệu nặng lên cao",
+          "type": "noun"
+        }
+      ]
+    },
+    "73": {
+      "answer": "B",
+      "explanationVi": "Ở câu cuối, Gordon đề nghị bà Alvarez tải sơ đồ phân luồng kiểm soát giao thông cuối tuần đã sửa đổi lên cổng cấp phép của thành phố trước buổi trưa thứ Tư để ông cấp giấy phép thi công cuối cùng.",
+      "translationVi": "Câu hỏi: Bà Alvarez phải nộp thứ gì trước trưa thứ Tư? → Đáp án đúng (B): Một sơ đồ kiểm soát giao thông cuối tuần đã được cập nhật.",
+      "distractorAnalysisVi": "Loại (A) vì phần tính toán kết cấu đã được duyệt xong; loại (C) không nhắc văn bản đồng thuận của khách thuê; loại (D) không yêu cầu chứng nhận bảo hiểm.",
+      "evidenceQuote": "Please upload your revised weekend traffic-control diagram to the city permitting portal before noon on Wednesday so I can release your final work authorization.",
+      "trapNoteVi": "Động từ hành động cuối tin nhắn thoại \"Please upload your revised...\" luôn khóa trực tiếp đáp án cho câu hỏi yêu cầu người nghe.",
+      "theoryTitle": "Part 4 · Xác định Yêu cầu Hành động của Người nhận Tin nhắn",
+      "theoryFormula": "upload revised weekend traffic-control diagram → submit updated weekend traffic-control diagram",
+      "vocabItems": [
+        {
+          "word": "confined",
+          "phonetic": "/kənˈfaɪnd/",
+          "meaning": "bị giới hạn chặt trong một phạm vi hoặc khung thời gian",
+          "type": "adj"
+        },
+        {
+          "word": "authorization",
+          "phonetic": "/ˌɔːθərəˈzeɪʃn/",
+          "meaning": "giấy phép chấp thuận triển khai chính thức",
+          "type": "noun"
+        }
+      ]
+    },
+    "74": {
+      "answer": "C",
+      "explanationVi": "Diễn giả giới thiệu xu hướng trong 18 tháng qua: ngày càng nhiều tập đoàn đa quốc gia âm thầm triển khai các kênh podcast nội bộ được mã hóa dành riêng cho đội ngũ nhân sự phân tán.",
+      "translationVi": "Câu hỏi: Diễn giả đang mô tả xu hướng truyền thông doanh nghiệp nào? → Đáp án đúng (C): Áp dụng các kênh podcast nội bộ riêng tư để tiếp cận nhân sự phân tán.",
+      "distractorAnalysisVi": "Loại (A) ngược xu hướng vì bản tin viết đang kém hiệu quả; loại (B) sai vì doanh nghiệp không thuê đài phát thanh công cộng; loại (D) không nhắc tới việc quay video tóm tắt.",
+      "evidenceQuote": "Over the past eighteen months, a growing number of multinational firms have quietly launched encrypted internal podcasts exclusively for their distributed workforce.",
+      "trapNoteVi": "Paraphrase nhân sự hiện đại: \"distributed workforce\" = dispersed staff (đội ngũ nhân sự làm việc phân tán nhiều địa điểm); \"encrypted internal podcasts\" = private internal podcasts.",
+      "theoryTitle": "Part 4 · Xác định Xu hướng Chính trong Chương trình Phát thanh",
+      "theoryFormula": "encrypted internal podcasts for distributed workforce → private internal podcasts for dispersed staff",
+      "vocabItems": [
+        {
+          "word": "distributed",
+          "phonetic": "/dɪˈstrɪbjuːtɪd/",
+          "meaning": "phân tán tại nhiều văn phòng hoặc làm việc từ xa",
+          "type": "adj"
+        },
+        {
+          "word": "candid",
+          "phonetic": "/ˈkændɪd/",
+          "meaning": "thẳng thắn, chân thực và gần gũi",
+          "type": "adj"
+        }
+      ]
+    },
+    "75": {
+      "answer": "A",
+      "explanationVi": "Ngay sau khi so sánh bản tin viết chỉ đạt 25 phần trăm lượt mở còn podcast 12 phút đạt trên 70 phần trăm tỷ lệ nghe hết, diễn giả nhấn mạnh câu nói này nhằm minh họa lý do bản tin âm thanh ngắn gọn tiện lợi và thực tế hơn hẳn các văn bản dài dòng.",
+      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"chẳng ai đọc bản ghi nhớ dài mười hai trang trên chuyến tàu đi làm đông đúc\"? → Đáp án đúng (A): Để minh họa lý do các bản cập nhật âm thanh ngắn gọn thực tế hơn tài liệu dài.",
+      "distractorAnalysisVi": "Loại (B) bẫy hiểu lệch sang chỉ trích ngành đường sắt; loại (C) không hề khuyên nhân viên ngừng làm việc lúc đi tàu; loại (D) không nhắc lệnh cấm tài liệu mật.",
+      "evidenceQuote": "After all, nobody reads a twelve-page memo on a crowded commuter train.",
+      "trapNoteVi": "Cụm nối \"After all, ...\" (Suy cho cùng thì...) luôn báo hiệu một câu ví dụ trực quan giải thích nguyên nhân cho số liệu thống kê ngay phía trước.",
+      "theoryTitle": "Part 4 · Implied Meaning (Chức năng Câu Dẫn chứng Giải thích Số liệu)",
+      "theoryFormula": "70% audio completion vs 25% newsletter + After all, nobody reads... → highlight practicality of audio",
+      "vocabItems": [
+        {
+          "word": "concise",
+          "phonetic": "/kənˈsaɪs/",
+          "meaning": "ngắn gọn, súc tích đi thẳng trọng tâm",
+          "type": "adj"
+        },
+        {
+          "word": "surpass",
+          "phonetic": "/sərˈpæs/",
+          "meaning": "vượt qua, cao hơn một ngưỡng nhất định",
+          "type": "verb"
+        }
+      ]
+    },
+    "76": {
+      "answer": "D",
+      "explanationVi": "Câu kết chương trình giới thiệu ngay sau phần nghỉ quảng cáo sẽ là cuộc phỏng vấn với giám đốc âm thanh tại Veridian Logistics về cách đội ngũ của cô đo lường mức độ tương tác thính giả một cách bảo mật.",
+      "translationVi": "Câu hỏi: Thính giả sẽ nghe nội dung gì ngay sau giờ nghỉ quảng cáo? → Đáp án đúng (D): Cuộc phỏng vấn với giám đốc âm thanh của một công ty hậu cần.",
+      "distractorAnalysisVi": "Loại (A) không có phần đánh giá micro để bàn; loại (B) không có phần trình diễn phần mềm mã hóa; loại (C) không có tọa đàm giữa các tổng giám đốc.",
+      "evidenceQuote": "Coming up after the break, we will interview the audio director at Veridian Logistics on how her team measures listener engagement securely.",
+      "trapNoteVi": "Cụm dấu hiệu chương trình phát thanh \"Coming up after the break...\" luôn mở đường cho câu hỏi nội dung phần tiếp theo.",
+      "theoryTitle": "Part 4 · Dự báo Nội dung Tiếp theo của Chương trình Phát thanh",
+      "theoryFormula": "Coming up after the break → interview audio director at Veridian Logistics",
+      "vocabItems": [
+        {
+          "word": "engagement",
+          "phonetic": "/ɪnˈɡeɪdʒmənt/",
+          "meaning": "mức độ tương tác và theo dõi của người nghe",
+          "type": "noun"
+        },
+        {
+          "word": "compact",
+          "phonetic": "/ˈkɒmpækt/",
+          "meaning": "nhỏ gọn, tiết kiệm diện tích lắp đặt",
+          "type": "adj"
+        }
+      ]
+    },
+    "77": {
+      "answer": "B",
+      "explanationVi": "Thông báo giải thích rằng từ 8 giờ tối nay, tàu tốc hành hướng đông chạy qua đường tránh một ray trong Hầm Cedar Ridge để các kỹ sư tín hiệu kiểm chứng bộ đếm trục cáp quang mới lắp đặt.",
+      "translationVi": "Câu hỏi: Tại sao tàu tốc hành hướng đông sẽ sử dụng đường tránh một ray tối nay? → Đáp án đúng (B): Các kỹ sư đang kiểm thử cảm biến tín hiệu cáp quang mới lắp đặt.",
+      "distractorAnalysisVi": "Loại (A) không nhắc mưa lớn gây ngập rãnh thoát nước; loại (C) không nhắc việc thay đường ray thép; loại (D) không có tàu hàng nào chậm chuyến cản đường.",
+      "evidenceQuote": "Starting at eight P.M. tonight, eastbound express trains will operate over a single-track bypass through the Cedar Ridge Tunnel while signaling engineers verify newly installed fiber-optic axle counters.",
+      "trapNoteVi": "Paraphrase kỹ thuật giao thông: \"verify newly installed fiber-optic axle counters\" = testing newly installed fiber-optic signaling sensors.",
+      "theoryTitle": "Part 4 · Thông báo Đường sắt (Nguyên nhân Thay đổi Khai thác)",
+      "theoryFormula": "verify newly installed fiber-optic axle counters → testing newly installed signaling sensors",
+      "vocabItems": [
+        {
+          "word": "bypass",
+          "phonetic": "/ˈbaɪpæs/",
+          "meaning": "tuyến đường tránh vòng tạm thời",
+          "type": "noun"
+        },
+        {
+          "word": "bore",
+          "phonetic": "/bɔːr/",
+          "meaning": "ống hầm khoan dành cho đường sắt chạy qua",
+          "type": "noun"
+        }
+      ]
+    },
+    "78": {
+      "answer": "D",
+      "explanationVi": "Do các đoàn tàu chạy ngược chiều phải luân phiên đi qua một ống hầm duy nhất, hành khách được cảnh báo dự trù thời gian di chuyển tăng thêm khoảng 12 phút giữa Grandview và Westbridge.",
+      "translationVi": "Câu hỏi: Việc vận hành đường ray đơn sẽ tác động thế nào đến hành khách đi tàu tối nay? → Đáp án đúng (D): Thời gian di chuyển giữa Grandview và Westbridge sẽ tăng thêm khoảng mười hai phút.",
+      "distractorAnalysisVi": "Loại (A) tàu vẫn đi tới Westbridge bình thường; loại (B) sai vì xe khách bổ trợ hoàn toàn miễn phí (\"at no extra charge\"); loại (C) tàu vẫn chạy qua đường tránh chứ không đình chỉ.",
+      "evidenceQuote": "Because opposing trains must alternate through the single active bore, passengers should anticipate approximately twelve minutes of additional transit time between Grandview and Westbridge.",
+      "trapNoteVi": "Động từ dự báo trang trọng \"anticipate approximately twelve minutes of additional transit time\" = travel time will increase by about twelve minutes.",
+      "theoryTitle": "Part 4 · Xác định Tác động Chậm Chuyến trong Thông báo Giao thông",
+      "theoryFormula": "anticipate twelve minutes of additional transit time → travel time increases by about 12 minutes",
+      "vocabItems": [
+        {
+          "word": "alternate",
+          "phonetic": "/ˈɔːltərneɪt/",
+          "meaning": "luân phiên nhau di chuyển từng chiều một",
+          "type": "verb"
+        },
+        {
+          "word": "anticipate",
+          "phonetic": "/ænˈtɪsɪpeɪt/",
+          "meaning": "dự liệu, lường trước một khoảng trễ",
+          "type": "verb"
+        }
+      ]
+    },
+    "79": {
+      "answer": "C",
+      "explanationVi": "Hành khách có vé tháng đường sắt hợp lệ muốn đi thẳng có thể lên các xe khách tốc hành bổ trợ khởi hành 10 phút một chuyến từ Sân ga Plaza B mà không mất thêm phụ phí.",
+      "translationVi": "Câu hỏi: Phương án thay thế nào dành cho hành khách có vé tháng đường sắt? → Đáp án đúng (C): Lên các chuyến xe buýt tốc hành miễn phí tại Sân ga Plaza B.",
+      "distractorAnalysisVi": "Loại (A) không nhắc hoàn tiền vé tại quầy; loại (B) không nhắc nâng hạng ghế nhất; loại (D) không cấp phiếu xe công nghệ.",
+      "evidenceQuote": "Commuters holding valid monthly rail passes who prefer a direct transfer may board our supplemental express motor coaches departing every ten minutes from Platform Plaza B at no extra charge.",
+      "trapNoteVi": "Từ vựng giao thông Anh/Úc: \"motor coaches\" = buses (xe buýt đường dài/tốc hành); \"at no extra charge\" = complimentary.",
+      "theoryTitle": "Part 4 · Xác định Phương án Di chuyển Bổ trợ",
+      "theoryFormula": "supplemental express motor coaches at no extra charge → complimentary express buses",
+      "vocabItems": [
+        {
+          "word": "supplemental",
+          "phonetic": "/ˌsʌplɪˈmentl/",
+          "meaning": "bổ sung, tăng cường hỗ trợ bên cạnh tuyến chính",
+          "type": "adj"
+        },
+        {
+          "word": "resume",
+          "phonetic": "/rɪˈzjuːm/",
+          "meaning": "khôi phục vận hành trở lại bình thường",
+          "type": "verb"
+        }
+      ]
+    },
+    "80": {
+      "answer": "A",
+      "explanationVi": "Diễn giả hướng dẫn rằng do văn phòng áp dụng chỗ ngồi linh hoạt, nhân viên chỉ cần chạm thẻ nhân viên vào bất kỳ bàn phím nào đang sáng đèn xanh dọc hành lang bắc để đặt tủ khóa theo ngày.",
+      "translationVi": "Câu hỏi: Nhân viên đặt tủ đồ cá nhân theo ngày tại văn phòng loft mới bằng cách nào? → Đáp án đúng (A): Quẹt thẻ nhân viên lên bàn phím của tủ khóa còn trống.",
+      "distractorAnalysisVi": "Loại (B) không đăng ký số tủ cố định vĩnh viễn; loại (C) không đặt qua ứng dụng di động; loại (D) không xin chìa khóa đồng ở lễ tân.",
+      "evidenceQuote": "First, because our hot-desking policy rotates seating across project sprints, please reserve your daily storage locker simply by tapping your employee badge against any illuminated green keypad along the north corridor.",
+      "trapNoteVi": "Paraphrase thao tác: \"tapping your employee badge against any illuminated green keypad\" = scanning their staff badge on an available locker keypad.",
+      "theoryTitle": "Part 4 · Hướng dẫn Nội quy Văn phòng (Quy trình Đặt tủ đồ)",
+      "theoryFormula": "tapping employee badge on illuminated green keypad → scanning staff badge on available keypad",
+      "vocabItems": [
+        {
+          "word": "hot-desking",
+          "phonetic": "/ˈhɒt deskɪŋ/",
+          "meaning": "mô hình chỗ ngồi làm việc linh hoạt không cố định",
+          "type": "noun"
+        },
+        {
+          "word": "illuminated",
+          "phonetic": "/ɪˈluːmɪneɪtɪd/",
+          "meaning": "được chiếu sáng báo hiệu trạng thái sẵn sàng",
+          "type": "adj"
+        }
+      ]
+    },
+    "81": {
+      "answer": "D",
+      "explanationVi": "Diễn giả lưu ý quy tắc âm học thứ hai: hệ xà gỗ trần để lộ làm âm thanh vang đi xa hơn so với văn phòng trải thảm, nên nhân viên cần chuyển các cuộc gọi video đột xuất vào các buồng kính cách âm cạnh cầu thang giữa.",
+      "translationVi": "Câu hỏi: Tại sao nhân viên nên dùng các buồng kính gần cầu thang trung tâm cho cuộc gọi video đột xuất? → Đáp án đúng (D): Các thanh xà gỗ trần để lộ khiến âm thanh truyền đi rất dễ dàng.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc thiếu phủ sóng không dây; loại (B) không lấy lý do thỏa thuận bảo mật khách hàng; loại (C) không nhắc tới màn hình kép trong buồng.",
+      "evidenceQuote": "Second, exposed wood beams carry voices farther than carpeted offices, so please move unscheduled video calls into the glass acoustic booths beside the central staircase.",
+      "trapNoteVi": "Cụm \"exposed wood beams carry voices farther\" được diễn đạt lại chuẩn xác thành \"exposed wooden ceiling beams cause sound to travel easily\".",
+      "theoryTitle": "Part 4 · Xác định Nguyên nhân Quy tắc Ứng xử Âm học",
+      "theoryFormula": "exposed wood beams carry voices farther → wooden ceiling beams cause sound to travel easily",
+      "vocabItems": [
+        {
+          "word": "beams",
+          "phonetic": "/biːmz/",
+          "meaning": "các thanh xà dầm gỗ lớn chịu lực trên trần",
+          "type": "noun"
+        },
+        {
+          "word": "heritage",
+          "phonetic": "/ˈherɪtɪdʒ/",
+          "meaning": "mang giá trị di sản kiến trúc lịch sử được cải tạo",
+          "type": "adj"
+        }
+      ]
+    },
+    "82": {
+      "answer": "C",
+      "explanationVi": "Cuối bài phổ biến, diễn giả cho biết ngay sau bữa trưa đặt tiệc lúc 1 giờ 30 chiều, cô sẽ dẫn đoàn đi tham quan định hướng dài 15 phút trên sân thượng trồng cây cảnh để mọi người nắm vị trí cầu thang tập kết khẩn cấp.",
+      "translationVi": "Câu hỏi: Hoạt động nào sẽ diễn ra ngay sau bữa trưa lúc một giờ ba mươi? → Đáp án đúng (C): Một chuyến đi bộ có hướng dẫn ngắn qua sân thượng.",
+      "distractorAnalysisVi": "Loại (A) không có hội thảo công thái học bàn làm việc; loại (B) không có bài phát biểu của kiến trúc sư; loại (D) chỉ xác định vị trí cầu thang tập kết chứ không diễn tập chuông báo cháy.",
+      "evidenceQuote": "Finally, right after our catered lunch wraps up at one-thirty, I will lead a fifteen-minute orientation walk across the landscaped rooftop terrace so everyone can locate the emergency assembly stairwell.",
+      "trapNoteVi": "Cụm động từ \"wraps up\" = finishes/ends; \"fifteen-minute orientation walk\" = brief guided walk.",
+      "theoryTitle": "Part 4 · Xác định Lịch trình Hoạt động Tiếp theo",
+      "theoryFormula": "fifteen-minute orientation walk across landscaped rooftop terrace → brief guided walk across rooftop",
+      "vocabItems": [
+        {
+          "word": "landscaped",
+          "phonetic": "/ˈlændskeɪpt/",
+          "meaning": "được thiết kế cảnh quan cây xanh đẹp mắt",
+          "type": "adj"
+        },
+        {
+          "word": "stairwell",
+          "phonetic": "/ˈsterwel/",
+          "meaning": "giếng thang bộ thoát hiểm trong tòa nhà",
+          "type": "noun"
+        }
+      ]
+    },
+    "83": {
+      "answer": "B",
+      "explanationVi": "Diễn giả chỉ ra điểm mù khiến ngay cả chuyên viên tuân thủ dày dạn cũng mắc phải là mức độ tập trung nhà cung cấp cấp hai: doanh nghiệp kiểm toán rất kỹ nhà thầu chính nhưng hiếm khi lập bản đồ xem ai đang cung ứng đầu vào cho các nhà thầu chính đó.",
+      "translationVi": "Câu hỏi: Diễn giả nhấn mạnh thiếu sót phổ biến nào trong kiểm toán rủi ro vận hành? → Đáp án đúng (B): Không kiểm tra các nhà cung ứng thượng nguồn đứng sau các nhà thầu chính.",
+      "distractorAnalysisVi": "Loại (A) ngược thông tin vì hầu hết doanh nghiệp đều kiểm tra hạn mức bảo hiểm của nhà thầu chính; loại (C) không nhắc tới bảng tính tài chính lỗi thời; loại (D) không nói về việc tự đặt hạn chót an toàn.",
+      "evidenceQuote": "Most firms diligently audit their primary contractors—checking balance sheets, insurance limits, and failover servers—yet rarely map who supplies those primary contractors.",
+      "trapNoteVi": "Thuật ngữ quản trị rủi ro chuỗi cung ứng C1: \"tier-two vendor concentration\" / \"who supplies those primary contractors\" = upstream suppliers behind primary vendors.",
+      "theoryTitle": "Part 4 · Hội thảo Kiểm toán (Nhận diện Điểm mù Rủi ro)",
+      "theoryFormula": "rarely map who supplies primary contractors → failing to examine upstream suppliers",
+      "vocabItems": [
+        {
+          "word": "blind spot",
+          "phonetic": "/ˈblaɪnd spɒt/",
+          "meaning": "điểm mù quản trị, khu vực dễ bị bỏ sót khi kiểm toán",
+          "type": "phrase"
+        },
+        {
+          "word": "sole-source",
+          "phonetic": "/ˌsoʊl ˈsɔːrs/",
+          "meaning": "nguồn cung độc quyền duy nhất không có bên thay thế",
+          "type": "adj"
+        }
+      ]
+    },
+    "84": {
+      "answer": "D",
+      "explanationVi": "Diễn giả đưa ví dụ ba nhà thầu bảo trì đường sắt độc lập cùng phụ thuộc vào một xưởng mạch điện duy nhất, rồi nói câu ẩn dụ \"Sợi xích chỉ đứt ngay mắt xích bạn quên kiểm tra\" và giải thích nếu nhà máy thượng nguồn đó dừng sản xuất thì kế hoạch dự phòng sụp đổ qua đêm, ngụ ý nhà cung ứng cấp hai không được giám sát có thể gây sập vận hành bất ngờ.",
+      "translationVi": "Câu hỏi: Diễn giả ngụ ý điều gì khi nói \"Sợi xích chỉ đứt ở chỗ bạn quên không nhìn tới\"? → Đáp án đúng (D): Các nhà cung ứng thứ cấp không được giám sát có thể gây ra sự cố vận hành đột ngột.",
+      "distractorAnalysisVi": "Loại (A) bẫy hiểu nghĩa đen \"chain\" thành dây xích/khớp nối đường ray vật lý; loại (B) không khuyên cắt giảm nhà cung cấp dự phòng; loại (C) không buộc tội nhà thầu chính cố tình che giấu nợ.",
+      "evidenceQuote": "A chain only snaps where you forgot to look.",
+      "trapNoteVi": "Câu ẩn dụ C1 cần ghép ngay với câu kế tiếp (\"If that single upstream plant halts production, your supposedly diversified contingency plan collapses overnight\") để chốt đáp án chuẩn.",
+      "theoryTitle": "Part 4 · Implied Meaning (Giải mã Ẩn dụ Quản trị Rủi ro)",
+      "theoryFormula": "chain snaps where you forgot to look + upstream plant halts → unmonitored secondary suppliers cause failures",
+      "vocabItems": [
+        {
+          "word": "upstream",
+          "phonetic": "/ˌʌpˈstriːm/",
+          "meaning": "thượng nguồn (các khâu cung ứng linh kiện ban đầu)",
+          "type": "adj"
+        },
+        {
+          "word": "diversified",
+          "phonetic": "/daɪˈvɜːrsɪfaɪd/",
+          "meaning": "được đa dạng hóa nhằm phân tán rủi ro",
+          "type": "adj"
+        }
+      ]
+    },
+    "85": {
+      "answer": "A",
+      "explanationVi": "Trước khi chia nhóm nhỏ thảo luận, diễn giả hướng dẫn học viên mở trang 12 của sách bài tập để xem trước biểu mẫu lập bản đồ phụ thuộc sẽ dùng cho tình huống nghiên cứu.",
+      "translationVi": "Câu hỏi: Những người tham dự hội thảo được yêu cầu xem gì trước khi chia nhóm nhỏ? → Đáp án đúng (A): Một biểu mẫu lập bản đồ phụ thuộc trong sách bài tập.",
+      "distractorAnalysisVi": "Loại (B) không mở bảng cân đối kế toán mẫu; loại (C) không xem danh bạ nhà sản xuất mạch; loại (D) không mở bảng kiểm trực tuyến cho máy chủ dự phòng.",
+      "evidenceQuote": "Before we break into small groups, open page twelve of your workbook and review the dependency-mapping template we will apply to our case study.",
+      "trapNoteVi": "Dấu hiệu chuyển hoạt động hội thảo \"Before we break into small groups, open...\" khớp thẳng với đáp án A.",
+      "theoryTitle": "Part 4 · Nắm Chỉ dẫn Tài liệu Thực hành Đào tạo",
+      "theoryFormula": "open page twelve and review dependency-mapping template → look at dependency-mapping template in workbook",
+      "vocabItems": [
+        {
+          "word": "seasoned",
+          "phonetic": "/ˈsiːznd/",
+          "meaning": "dày dạn kinh nghiệm thực chiến lâu năm",
+          "type": "adj"
+        },
+        {
+          "word": "diligently",
+          "phonetic": "/ˈdɪlɪdʒəntli/",
+          "meaning": "cẩn trọng, tỉ mỉ và chuyên cần",
+          "type": "adv"
+        }
+      ]
+    },
+    "86": {
+      "answer": "C",
+      "explanationVi": "Người dẫn chương trình giới thiệu TS. Mireille Laurent là người tiên phong kỹ thuật tái sử dụng thích ứng (adaptive-reuse engineering), cải tạo các tháp văn phòng bê tông cũ thành công trình tiết kiệm năng lượng thay vì phá dỡ gây phát thải carbon lớn.",
+      "translationVi": "Câu hỏi: TS. Mireille Laurent nổi tiếng chủ yếu về lĩnh vực nào trong kiến trúc thương mại? → Đáp án đúng (C): Chuyển đổi các tòa tháp văn phòng bê tông cũ thành các tòa nhà tiêu thụ năng lượng thấp.",
+      "distractorAnalysisVi": "Loại (A) không thiết kế nhà ga đường sắt; loại (B) không sản xuất nhà ở lắp ghép giá rẻ; loại (D) ngược hẳn thông tin vì bà phản đối phá dỡ tháp cũ.",
+      "evidenceQuote": "Rather than demolishing aging mid-century concrete office towers—which releases enormous embodied carbon—Dr. Laurent has pioneered adaptive-reuse engineering across fourteen commercial landmarks in Canada and Switzerland.",
+      "trapNoteVi": "Thuật ngữ kiến trúc bền vững C1: \"adaptive-reuse engineering\" (kỹ thuật cải tạo tái công năng công trình cũ) và \"embodied carbon\" (lượng carbon phát thải hàm chứa trong vật liệu xây dựng).",
+      "theoryTitle": "Part 4 · Bài Giới thiệu Diễn giả (Chuyên môn Cốt lõi)",
+      "theoryFormula": "adaptive-reuse of concrete towers + cutting energy by over half → transforming older towers into low-energy buildings",
+      "vocabItems": [
+        {
+          "word": "demolishing",
+          "phonetic": "/dɪˈmɒlɪʃɪŋ/",
+          "meaning": "phá dỡ hoàn toàn một công trình xây dựng",
+          "type": "verb"
+        },
+        {
+          "word": "adaptive-reuse",
+          "phonetic": "/əˌdæptɪv riːˈjuːs/",
+          "meaning": "cải tạo tái sử dụng công trình cũ cho mục đích hiện đại",
+          "type": "adj"
+        }
+      ]
+    },
+    "87": {
+      "answer": "B",
+      "explanationVi": "Phương pháp đặc trưng của bà kết hợp mặt dựng kính năng lượng mặt trời ba lớp với phần mở rộng bằng gỗ ép chéo, giúp cắt giảm hơn một nửa năng lượng vận hành đồng thời tăng thêm diện tích sàn loft có thể cho thuê.",
+      "translationVi": "Câu hỏi: Phương pháp xây dựng đặc trưng của TS. Laurent đạt được lợi ích gì? → Đáp án đúng (B): Giảm một nửa mức tiêu thụ năng lượng vận hành đồng thời mở rộng không gian loft khả dụng.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc miễn quy hoạch đô thị; loại (C) con số 50% là mức giảm năng lượng chứ không phải thời gian sản xuất kính; loại (D) không hề phá dỡ tòa nhà.",
+      "evidenceQuote": "Her signature method pairs triple-glazed solar curtain walls with cross-laminated timber vertical extensions, cutting operational energy use by more than half while adding marketable loft space.",
+      "trapNoteVi": "Cụm \"cutting operational energy use by more than half\" = halves operational energy use; \"marketable loft space\" = usable loft space.",
+      "theoryTitle": "Part 4 · Xác định Lợi ích Kép của Giải pháp Kỹ thuật",
+      "theoryFormula": "cutting energy use by more than half + adding marketable loft space → halves energy + expands loft space",
+      "vocabItems": [
+        {
+          "word": "embodied",
+          "phonetic": "/ɪmˈbɒdid/",
+          "meaning": "hàm chứa sẵn trong vòng đời vật liệu xây dựng",
+          "type": "adj"
+        },
+        {
+          "word": "marketable",
+          "phonetic": "/ˈmɑːrkɪtəbl/",
+          "meaning": "có giá trị thương mại cao, dễ cho thuê hoặc bán",
+          "type": "adj"
+        }
+      ]
+    },
+    "88": {
+      "answer": "D",
+      "explanationVi": "Ngay sau bài diễn thuyết và phần hỏi đáp ngắn, người dẫn chương trình mời đại biểu ghé phòng trưng bày tầng lửng để xem ba mô hình kết cấu mặt cắt của dự án cải tạo tòa tháp mới nhất tại Zurich.",
+      "translationVi": "Câu hỏi: Khách tham dự có thể xem gì tại phòng trưng bày tầng lửng sau phiên hỏi đáp? → Đáp án đúng (D): Các mô hình kết cấu mặt cắt của một dự án cải tạo ở Zurich.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc ký tặng sách; loại (B) không nhắc phát video trực tiếp từ công trường Montreal; loại (C) không trưng bày thép tái chế.",
+      "evidenceQuote": "Immediately following her keynote and a brief audience question-and-answer period, I encourage everyone to visit the mezzanine gallery, where Atelier Nord has displayed three cutaway structural models of her latest Zurich tower conversion.",
+      "trapNoteVi": "Thuật ngữ kiến trúc: \"cutaway structural models\" (mô hình mặt cắt để lộ kết cấu bên trong tòa nhà) và \"tower conversion\" = renovation project.",
+      "theoryTitle": "Part 4 · Hoạt động Trưng bày Sau Diễn thuyết",
+      "theoryFormula": "three cutaway structural models of Zurich tower conversion → cutaway models of Zurich renovation",
+      "vocabItems": [
+        {
+          "word": "cutaway",
+          "phonetic": "/ˈkʌtəweɪ/",
+          "meaning": "mô hình mặt cắt để lộ rõ kết cấu bên trong",
+          "type": "adj"
+        },
+        {
+          "word": "conversion",
+          "phonetic": "/kənˈvɜːrʒn/",
+          "meaning": "dự án chuyển đổi công năng công trình cũ",
+          "type": "noun"
+        }
+      ]
+    },
+    "89": {
+      "answer": "A",
+      "explanationVi": "Bản tin tài chính nêu rõ số tiền thu được từ đợt phát hành trái phiếu xanh kỳ hạn 10 năm được khoanh vùng riêng cho việc điện khí hóa 280 km tuyến ray chở hàng khu vực và loại biên 26 đầu máy diesel cũ.",
+      "translationVi": "Câu hỏi: Meridian Rail Group sẽ sử dụng nguồn vốn huy động từ đợt phát hành trái phiếu xanh như thế nào? → Đáp án đúng (A): Để điện khí hóa các tuyến đường sắt chở hàng khu vực và thay thế các đầu máy diesel cũ.",
+      "distractorAnalysisVi": "Loại (B) không nhắc mua lại đối thủ vận tải hành khách; loại (C) không tái cấp vốn bất động sản; loại (D) không xây nhà ga mới ở trung tâm.",
+      "evidenceQuote": "Proceeds from the ten-year notes are ring-fenced exclusively for electrifying two hundred eighty kilometers of regional freight track and retiring twenty-six aging diesel locomotives.",
+      "trapNoteVi": "Thuật ngữ tài chính xanh C1: \"proceeds are ring-fenced exclusively for\" (tiền thu được khoanh vùng chỉ định riêng cho) và \"retiring aging locomotives\" (cho nghỉ hưu/thay thế đầu máy cũ).",
+      "theoryTitle": "Part 4 · Bản tin Tài chính ESG (Mục đích Sử dụng Vốn Trái phiếu)",
+      "theoryFormula": "ring-fenced for electrifying freight track and retiring diesel locomotives → electrify tracks & replace locomotives",
+      "vocabItems": [
+        {
+          "word": "proceeds",
+          "phonetic": "/ˈproʊsiːdz/",
+          "meaning": "nguồn tiền thu được từ đợt phát hành trái phiếu hoặc giao dịch",
+          "type": "noun"
+        },
+        {
+          "word": "ring-fenced",
+          "phonetic": "/ˈrɪŋ fenst/",
+          "meaning": "được khoanh vùng bảo vệ, chỉ dùng cho một mục đích duy nhất",
+          "type": "adj"
+        }
+      ]
+    },
+    "90": {
+      "answer": "C",
+      "explanationVi": "Bất chấp lo ngại lãi suất ngân hàng trung ương cao làm giảm nhu cầu, diễn giả dùng hình ảnh \"các nhà đầu tư tổ chức gần như xếp hàng dài vòng quanh cả dãy phố\" rồi dẫn ngay số liệu lượng đặt mua chạm 1,1 tỷ đô la trong 4 giờ (gấp gần 3 lần quy mô 400 triệu), nhấn mạnh sức cầu cực lớn.",
+      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"các nhà đầu tư tổ chức gần như xếp hàng dài quanh cả khu phố\"? → Đáp án đúng (C): Để nhấn mạnh nhu cầu cực kỳ mạnh mẽ đối với đợt phát hành trái phiếu xanh.",
+      "distractorAnalysisVi": "Loại (A) hiểu sai thành biểu tình trước trụ sở; loại (B) sai vì 4 giờ là tốc độ đặt mua vượt mức chứ không phải trễ chốt giao dịch; loại (D) không đề cập nhà đầu tư cá nhân bị loại trừ.",
+      "evidenceQuote": "Although market analysts had worried that higher central-bank rates might dampen appetite for long-term rail debt, institutional investors practically lined up around the block.",
+      "trapNoteVi": "Thành ngữ báo chí tài chính: \"line up around the block\" (xếp hàng dài ngoằng) miêu tả tình trạng tranh mua cực nóng (oversubscribed).",
+      "theoryTitle": "Part 4 · Implied Meaning (Thành ngữ Báo chí Tài chính)",
+      "theoryFormula": "lined up around the block + orders topped $1.1B for $400M bond → exceptionally strong demand",
+      "vocabItems": [
+        {
+          "word": "appetite",
+          "phonetic": "/ˈæpɪtaɪt/",
+          "meaning": "khẩu vị đầu tư, mức độ quan tâm mua của thị trường",
+          "type": "noun"
+        },
+        {
+          "word": "guidance",
+          "phonetic": "/ˈɡaɪdns/",
+          "meaning": "mức lãi suất hoặc định giá dự kiến ban đầu",
+          "type": "noun"
+        }
+      ]
+    },
+    "91": {
+      "answer": "D",
+      "explanationVi": "Câu kết bản tin cho biết ban lãnh đạo dự kiến trao gói thầu điện khí hóa hệ thống dây tiếp điện trên cao đầu tiên trước khi kết thúc quý ba.",
+      "translationVi": "Câu hỏi: Meridian Rail Group dự kiến chốt hạng mục nào trước cuối quý ba? → Đáp án đúng (D): Hợp đồng đầu tiên cho công tác điện khí hóa đường sắt trên cao.",
+      "distractorAnalysisVi": "Loại (A) không nhắc đợt phát hành nợ thứ hai; loại (B) việc thay 26 đầu máy là mục tiêu dài hạn của cả gói vốn chứ không xong trước quý ba; loại (C) không kiểm toán lãi suất chuẩn.",
+      "evidenceQuote": "Management plans to award the first overhead-catenary electrification contract before the close of third quarter.",
+      "trapNoteVi": "Động từ đấu thầu \"award [a] contract\" = trao gói thầu / chốt hợp đồng; \"close of third quarter\" = end of the third quarter.",
+      "theoryTitle": "Part 4 · Xác định Mốc Kế hoạch Cuối Bản tin Kinh tế",
+      "theoryFormula": "award first overhead-catenary electrification contract before close of Q3 → finalize first electrification contract",
+      "vocabItems": [
+        {
+          "word": "issuance",
+          "phonetic": "/ˈɪʃuəns/",
+          "meaning": "đợt phát hành trái phiếu hoặc công cụ nợ ra thị trường",
+          "type": "noun"
+        },
+        {
+          "word": "catenary",
+          "phonetic": "/kəˈtiːnəri/",
+          "meaning": "hệ thống dây tiếp điện treo trên cao cho tàu điện",
+          "type": "noun"
+        }
+      ]
+    },
+    "92": {
+      "answer": "B",
+      "explanationVi": "Hướng dẫn viên giải thích toàn bộ phòng thu A đặt trên tấm sàn bê tông nổi đỡ bằng lò xo thép nhằm cách ly các micro tụ điện siêu nhạy khỏi tiếng rung trầm của tàu điện ngầm chạy ngay bên dưới đại lộ.",
+      "translationVi": "Câu hỏi: Tại sao Phòng thu A được xây trên sàn bê tông treo bằng lò xo? → Đáp án đúng (B): Để ngăn chặn rung chấn từ các đoàn tàu ngầm chạy bên dưới tòa nhà.",
+      "distractorAnalysisVi": "Loại (A) không phải để đỡ trọng lượng cửa kính ba lớp; loại (C) không dùng để giấu dây bàn trộn; loại (D) không nói về tiếng ồn điều hòa từ ban công.",
+      "evidenceQuote": "That is because the entire recording room sits on a floating concrete slab suspended over steel springs, isolating our sensitive condenser microphones from the low rumble of subway trains running directly underneath this avenue.",
+      "trapNoteVi": "Thuật ngữ kiến trúc phòng thu C1: \"floating concrete slab\" (sàn bê tông nổi cách rung) và \"isolating... from the low rumble of subway trains\" = block vibrations from underground trains.",
+      "theoryTitle": "Part 4 · Thuyết minh Kỹ thuật Kiến trúc Phòng thu",
+      "theoryFormula": "floating concrete slab isolating mics from subway rumble → block vibrations from underground trains",
+      "vocabItems": [
+        {
+          "word": "slab",
+          "phonetic": "/slæb/",
+          "meaning": "tấm sàn bê tông đúc nguyên khối",
+          "type": "noun"
+        },
+        {
+          "word": "isolating",
+          "phonetic": "/ˈaɪsəleɪtɪŋ/",
+          "meaning": "cách ly hoàn toàn khỏi rung chấn hoặc tạp âm",
+          "type": "verb"
+        }
+      ]
+    },
+    "93": {
+      "answer": "C",
+      "explanationVi": "Qua ô cửa kính ba lớp đặt nghiêng, khách tham quan có thể quan sát trực tiếp các kỹ sư âm thanh đang điều tuyến các luồng tín hiệu khách mời trực tiếp trên bàn trộn kỹ thuật số.",
+      "translationVi": "Câu hỏi: Khách tham quan hiện có thể quan sát cảnh gì qua ô cửa kính nghiêng? → Đáp án đúng (C): Các kỹ sư đang điều phối luồng âm thanh trực tiếp tại bàn trộn kỹ thuật số.",
+      "distractorAnalysisVi": "Loại (A) khe giãn cao su nằm ở khung cửa bước vào chứ không phải thợ đang lắp; loại (B) không nhắc diễn giả tổng duyệt; loại (D) không có thanh tra đo loa.",
+      "evidenceQuote": "Through the angled triple-pane window, you can watch our audio engineers routing live guest feeds on the digital mixing console.",
+      "trapNoteVi": "Động từ kỹ thuật phát thanh \"routing live guest feeds\" = managing live audio feeds (điều tuyến/điều phối các đường tiếng trực tiếp).",
+      "theoryTitle": "Part 4 · Xác định Hoạt động Đang Diễn ra trong Chuyến Tham quan",
+      "theoryFormula": "audio engineers routing live guest feeds on digital console → engineers managing live feeds",
+      "vocabItems": [
+        {
+          "word": "routing",
+          "phonetic": "/ˈruːtɪŋ/",
+          "meaning": "định tuyến, điều phối các luồng tín hiệu âm thanh",
+          "type": "verb"
+        },
+        {
+          "word": "console",
+          "phonetic": "/ˈkɒnsoʊl/",
+          "meaning": "bàn trộn và điều khiển âm thanh phòng thu",
+          "type": "noun"
+        }
+      ]
+    },
+    "94": {
+      "answer": "A",
+      "explanationVi": "Hướng dẫn viên yêu cầu chuyển điện thoại sang chế độ máy bay vì ngay cả máy đang tắt chuông vẫn phát xung sóng di động có thể lọt nhiễu vào các cáp phát sóng chưa bọc chống nhiễu ở khu đấu nối chính.",
+      "translationVi": "Câu hỏi: Tại sao khách tham quan được yêu cầu bật chế độ máy bay trên điện thoại? → Đáp án đúng (A): Tín hiệu di động có thể gây nhiễu cho các cáp phát sóng gần đó.",
+      "distractorAnalysisVi": "Loại (B) không nhắc đèn flash máy ảnh; loại (C) không lấy lý do cấm ghi âm trộm; loại (D) không nói về việc làm chậm mạng không dây khách.",
+      "evidenceQuote": "Before we move closer to the master patch bay, please switch your mobile phones completely to airplane mode, as even muted handsets emit cellular pulses that can bleed into unshielded broadcast cables.",
+      "trapNoteVi": "Cụm động từ kỹ thuật điện tử C1: \"bleed into [broadcast cables]\" = lọt xung nhiễu xuyên vào đường dây truyền dẫn (\"interfere with\").",
+      "theoryTitle": "Part 4 · Xác định Lý do Quy định An toàn Kỹ thuật",
+      "theoryFormula": "cellular pulses bleed into unshielded broadcast cables → cellular signals interfere with broadcast cables",
+      "vocabItems": [
+        {
+          "word": "pulses",
+          "phonetic": "/ˈpʌlsɪz/",
+          "meaning": "các xung sóng vô tuyến phát ra định kỳ",
+          "type": "noun"
+        },
+        {
+          "word": "bleed",
+          "phonetic": "/bliːd/",
+          "meaning": "lọt nhiễu tín hiệu sang kênh hoặc đường dây kế cận",
+          "type": "verb"
+        }
+      ]
+    },
+    "95": {
+      "answer": "D",
+      "explanationVi": "Diễn giả chỉ rõ sự cố ngưng tụ hơi ẩm xảy ra bên trong đoạn hầm đòi hỏi kiểm tra mỗi tuần một lần (\"requires an inspection once every week\") và hạng mục thông gió vốn xếp lịch quý 4 sẽ được đẩy sớm lên hai tháng. Tra bảng: cả Riverbend Cut và Granite Ridge đều ở trạng thái \"Scheduled Q4\", nhưng chỉ duy nhất Granite Ridge có chu kỳ kiểm tra \"Every 7 Days\".",
+      "translationVi": "Câu hỏi: Nhìn vào bảng tiêu chuẩn. Đoạn hầm nào sẽ được đẩy nhanh tiến độ nâng cấp thông gió? → Đáp án đúng (D): Granite Ridge (kiểm tra mỗi 7 ngày · nâng cấp thông gió dự kiến Quý 4).",
+      "distractorAnalysisVi": "Loại (A) Pinehurst Bore kiểm tra mỗi 14 ngày và lịch nâng cấp là Quý 3; loại (B) Riverbend Cut tuy cũng xếp lịch Quý 4 nhưng chu kỳ kiểm tra là mỗi 10 ngày chứ không phải hàng tuần; loại (C) Harbor Sub-Link kiểm tra mỗi 10 ngày và xếp lịch Quý 1.",
+      "evidenceQuote": "Following last week's telemetry review, embedded moisture sensors detected elevated condensation along the arched concrete liner inside the segment that requires an inspection once every week.",
+      "trapNoteVi": "Cả bốn đoạn hầm đều đang chờ nâng cấp thông gió (Scheduled Q3/Q4/Q4/Q1) và có tới hai đoạn cùng xếp lịch Quý 4, buộc thí sinh phải nghe chính xác khóa \"once every week\" (= Every 7 Days) mới chốt được Granite Ridge.",
+      "theoryTitle": "Part 4 · Đồ họa Bảng Tiêu chuẩn Bảo trì (Lọc kép Chu kỳ + Quý nâng cấp)",
+      "theoryFormula": "Scheduled Q4 (Riverbend Cut / Granite Ridge) + once every week (Every 7 Days) → Granite Ridge",
+      "vocabItems": [
+        {
+          "word": "condensation",
+          "phonetic": "/ˌkɒndenˈseɪʃn/",
+          "meaning": "sự ngưng tụ hơi ẩm thành nước trên bề mặt hầm",
+          "type": "noun"
+        },
+        {
+          "word": "earmarked",
+          "phonetic": "/ˈɪrmɑːrkt/",
+          "meaning": "được chỉ định phân bổ hoặc lên lịch sẵn từ trước",
+          "type": "adj"
+        }
+      ]
+    },
+    "96": {
+      "answer": "B",
+      "explanationVi": "Quyết định đẩy sớm đợt đại tu thông gió xuất phát từ đợt rà soát dữ liệu tuần trước, khi các cảm biến độ ẩm gắn ngầm phát hiện tình trạng ngưng tụ hơi nước tăng cao dọc vòm bê tông lót hầm.",
+      "translationVi": "Câu hỏi: Điều gì thúc đẩy hội đồng kỹ thuật đẩy sớm đợt đại tu hệ thống thông gió? → Đáp án đúng (B): Các cảm biến gắn ngầm ghi nhận mức độ ẩm cao hơn bình thường bên trong hầm.",
+      "distractorAnalysisVi": "Loại (A) không nhắc lái tàu phàn nàn tầm nhìn; loại (C) không nhắc nhà cung cấp quạt giảm giá; loại (D) không đề cập nâng giới hạn tốc độ đường ray.",
+      "evidenceQuote": "Following last week's telemetry review, embedded moisture sensors detected elevated condensation along the arched concrete liner inside the segment that requires an inspection once every week.",
+      "trapNoteVi": "Cụm động từ lịch trình rất hay gặp ở TOEIC 850+: \"bring [an upgrade] forward\" = move forward / accelerate (đẩy lịch lên sớm hơn).",
+      "theoryTitle": "Part 4 · Xác định Nguyên nhân Điều chỉnh Tiến độ Bảo trì",
+      "theoryFormula": "embedded moisture sensors detected elevated condensation → sensors recorded higher moisture levels",
+      "vocabItems": [
+        {
+          "word": "overhaul",
+          "phonetic": "/ˈoʊvərhɔːl/",
+          "meaning": "đợt đại tu, nâng cấp tổng thể hệ thống kỹ thuật",
+          "type": "noun"
+        },
+        {
+          "word": "embedded",
+          "phonetic": "/ɪmˈbedɪd/",
+          "meaning": "được gắn chìm cố định bên trong kết cấu",
+          "type": "adj"
+        }
+      ]
+    },
+    "97": {
+      "answer": "C",
+      "explanationVi": "Nhân dịp phong tỏa hành lang ban đêm, đội kỹ thuật đường ray cũng sẽ lắp đặt thêm các máy bơm thoát nước hố thu tự động (automated sump drainage pumps) tại cửa hầm phía dưới để ngăn xói lở đá nền.",
+      "translationVi": "Câu hỏi: Đội kỹ thuật sẽ lắp đặt thêm thiết bị phần cứng nào trong các khung giờ đóng hầm ban đêm? → Đáp án đúng (C): Các máy bơm thoát nước tự động tại cửa hầm phía dưới.",
+      "distractorAnalysisVi": "Loại (A) không nhắc đường ray sưởi nhiệt; loại (B) không nhắc camera đo tốc độ cáp quang; loại (D) không lắp tấm vòm bê tông gia cố.",
+      "evidenceQuote": "While track crews have that corridor closed during overnight possessions, they will also mount automated sump drainage pumps at the lower portal to prevent ballast washout.",
+      "trapNoteVi": "Động từ kỹ thuật \"mount\" = install (lắp đặt cố định thiết bị); \"washout\" = sự xói lở nền đá đường sắt do nước ngập.",
+      "theoryTitle": "Part 4 · Xác định Hạng mục Lắp đặt Bổ sung",
+      "theoryFormula": "mount automated sump drainage pumps at lower portal → install automated drainage pumps",
+      "vocabItems": [
+        {
+          "word": "portal",
+          "phonetic": "/ˈpɔːrtl/",
+          "meaning": "cửa hầm đường sắt tại điểm đầu hoặc cuối đoạn hầm",
+          "type": "noun"
+        },
+        {
+          "word": "washout",
+          "phonetic": "/ˈwɒʃaʊt/",
+          "meaning": "hiện tượng nước cuốn trôi gây xói lở nền đường ray",
+          "type": "noun"
+        }
+      ]
+    },
+    "98": {
+      "answer": "A",
+      "explanationVi": "Diễn giả thông báo ủy ban đầu tư quyết định cắt giảm 4 điểm phần trăm từ danh mục \"dự kiến mang lại mức cắt giảm phát thải hằng năm lớn nhất\" (\"projected to deliver the single largest annual emissions reduction\"). Tra bảng cột Annual Emissions Cut: 24.000 tấn CO2 là mức lớn nhất, ứng với Electric Rail Locomotives (29%).",
+      "translationVi": "Câu hỏi: Nhìn vào bảng ngân sách. Danh mục nào đang bị cắt giảm một phần tỷ trọng quỹ? → Đáp án đúng (A): Đầu máy Đường sắt Chạy điện (mức cắt giảm lớn nhất 24.000 tấn CO2).",
+      "distractorAnalysisVi": "Loại (B) Facade Glazing Retrofits tuy có tỷ trọng quỹ lớn nhất (34%) nhưng mức giảm phát thải chỉ đứng thứ hai (18.500 tấn CO2); loại (C) Rooftop Microgrid Storage là nơi nhận thêm tiền chuyển sang; loại (D) Carbon Audit Automation có mức giảm thấp nhất (4.800 tấn).",
+      "evidenceQuote": "The initiative projected to deliver the single largest annual emissions reduction recently qualified for a twenty-five-million-dollar federal clean-transit matching grant.",
+      "trapNoteVi": "Bẫy cực sắc giữa cột 2 và cột 3: Facade Glazing Retrofits đứng đầu về tỷ trọng tiền (34%), nhưng diễn giả căn cứ vào cột 3 (largest annual emissions reduction = 24,000 tons CO2) → Electric Rail Locomotives!",
+      "theoryTitle": "Part 4 · Đồ họa Bảng Ngân sách ESG (Phân biệt Cột Tỷ trọng vs. Cột Tác động)",
+      "theoryFormula": "largest annual emissions reduction (24,000 tons CO2 ≠ largest fund share 34%) → Electric Rail Locomotives",
+      "vocabItems": [
+        {
+          "word": "allocation",
+          "phonetic": "/ˌæləˈkeɪʃn/",
+          "meaning": "cơ cấu phân bổ nguồn vốn đầu tư theo hạng mục",
+          "type": "noun"
+        },
+        {
+          "word": "matching grant",
+          "phonetic": "/ˌmætʃɪŋ ˈɡrænt/",
+          "meaning": "khoản tài trợ đối ứng từ chính phủ cho dự án xanh",
+          "type": "phrase"
+        }
+      ]
+    },
+    "99": {
+      "answer": "C",
+      "explanationVi": "Ủy ban có thể rút bớt 4 điểm phần trăm ngân sách nội bộ ra khỏi danh mục này vì dự án vừa đủ điều kiện nhận khoản tài trợ đối ứng giao thông sạch trị giá 25 triệu đô la từ liên bang, giúp gánh một phần đáng kể nhu cầu vốn.",
+      "translationVi": "Câu hỏi: Tại sao ủy ban đầu tư có thể điều chuyển tiền ra khỏi danh mục đó? → Đáp án đúng (C): Sáng kiến đó đã giành được nguồn tài trợ bổ sung từ chính phủ liên bang.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc nhà cung cấp hạ đơn giá thiết bị sau đàm phán hợp đồng số lượng lớn; loại (B) không nhắc việc hoãn giấy phép xây dựng thành phố sang năm sau; loại (D) không nói bộ phận chủ trì vượt chỉ tiêu tiết kiệm chi phí sớm.",
+      "evidenceQuote": "Because that external grant covers a substantial slice of its capital requirement, we are trimming four percentage points from that category's share and redirecting those funds into commercial battery storage.",
+      "trapNoteVi": "Động từ tài chính C1: \"trimming [four percentage points]\" = cắt giảm nhẹ; \"redirecting those funds\" = điều chuyển nguồn vốn.",
+      "theoryTitle": "Part 4 · Xác định Nguyên nhân Tái Cơ cấu Ngân sách",
+      "theoryFormula": "federal matching grant covers substantial slice of capital → secured supplemental federal grant financing",
+      "vocabItems": [
+        {
+          "word": "trimming",
+          "phonetic": "/ˈtrɪmɪŋ/",
+          "meaning": "cắt giảm một phần tỷ trọng ngân sách",
+          "type": "verb"
+        },
+        {
+          "word": "redirecting",
+          "phonetic": "/ˌriːdəˈrektɪŋ/",
+          "meaning": "điều hướng, chuyển dòng vốn sang hạng mục ưu tiên khác",
+          "type": "verb"
+        }
+      ]
+    },
+    "100": {
+      "answer": "D",
+      "explanationVi": "Câu kết nêu rõ mục tiêu chính của đợt điều chuyển ngân sách sang lưu trữ pin tại chỗ: giúp các tòa tháp văn phòng xả điện mặt trời tích trữ vào các khung giờ phụ tải tăng vọt cuối chiều để cắt giảm mạnh hóa đơn cước điện giờ cao điểm.",
+      "translationVi": "Câu hỏi: Mục tiêu chính của việc tái phân bổ ngân sách mà diễn giả đề cập là gì? → Đáp án đúng (D): Giảm mạnh chi phí điện giờ cao điểm tại các tòa nhà văn phòng.",
+      "distractorAnalysisVi": "Loại (A) không nhắc bán điện thừa cho khu dân cư; loại (B) không liên quan đẩy nhanh báo cáo tuân thủ hằng năm; loại (C) không nhắc tài trợ hệ thống chiếu sáng dự phòng hành lang giao thông.",
+      "evidenceQuote": "Expanding on-site storage allows our office towers to discharge stored solar power during late-afternoon surges and cut peak-demand electricity charges dramatically.",
+      "trapNoteVi": "Thuật ngữ năng lượng tòa nhà C1: \"discharge stored solar power\" (xả nguồn điện mặt trời đã tích trữ) và \"peak-demand electricity charges\" (cước phí điện khung giờ phụ tải đỉnh).",
+      "theoryTitle": "Part 4 · Xác định Mục tiêu Đầu tư Năng lượng Tòa nhà",
+      "theoryFormula": "discharge stored solar power during surges → cut peak-demand electricity charges dramatically",
+      "vocabItems": [
+        {
+          "word": "discharge",
+          "phonetic": "/dɪsˈtʃɑːrdʒ/",
+          "meaning": "xả nguồn điện năng đã tích trữ ra lưới sử dụng",
+          "type": "verb"
+        },
+        {
+          "word": "surges",
+          "phonetic": "/ˈsɜːrdʒɪz/",
+          "meaning": "các đợt tăng vọt phụ tải tiêu thụ điện giờ cao điểm",
+          "type": "noun"
+        }
+      ]
+    }
+  }
+}

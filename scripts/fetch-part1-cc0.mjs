@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const TRACKER_PATH = path.join(ROOT, 'drafts', 'used-cc0-photo-urls.json');
-const OUT_DIR = path.join(ROOT, 'public', 'exam-images');
+const DEFAULT_OUT_DIR = path.join(ROOT, 'public', 'exam-images');
 const UA = 'WordNestExamFactory/1.0 (https://wordnest.vn; contact@wordnest.vn)';
 
 function loadTracker() {
@@ -44,50 +44,80 @@ const FALLBACK_QUERIES = [
   'building architecture',
   'market shop',
   'park bench',
+  'workspace laptop',
+  'hotel lobby',
+  'airport terminal',
+  'kitchen chef',
+  'warehouse boxes',
+  'construction site',
+  'museum gallery',
+  'classroom desk',
+  'subway platform',
+  'bookstore shelf',
+  'cafe barista',
+  'conference table',
+  'grocery store',
+  'bicycle street',
+  'bridge river',
+  'factory worker',
+  'garden pathway',
+  'dining room',
+  'shipping port',
+  'shopping mall',
 ];
 
-async function searchCommonsCC0(query, fallbackIdx = 0) {
+async function searchCommonsCC0(query, usedUrls, fallbackIdx = 0) {
   const words = query.trim().split(/\s+/).filter(Boolean);
   const attempts = [`unsplash ${query}`];
   if (words.length >= 2) attempts.push(`unsplash ${words.slice(0, 2).join(' ')}`, `unsplash ${words[0]}`, `unsplash ${words[1]}`);
-  attempts.push(`unsplash ${FALLBACK_QUERIES[fallbackIdx % FALLBACK_QUERIES.length]}`);
-  attempts.push(`pixabay ${words[0] || query}`);
+  attempts.push(`pixabay ${query}`, `pixabay ${words[0] || query}`);
+  for (let k = 0; k < 6; k++) {
+    const fb = FALLBACK_QUERIES[(fallbackIdx * 3 + k) % FALLBACK_QUERIES.length];
+    attempts.push(`unsplash ${fb}`);
+  }
+  const seenSr = new Set();
   for (const sr of attempts) {
-    await sleep(350);
-    const url =
-      `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=25` +
-      `&gsrsearch=${encodeURIComponent(sr)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=960&format=json`;
-    const res = await fetch(url, { headers: { 'User-Agent': UA } });
-    if (!res.ok) continue;
-    const data = await res.json();
-    const pages = Object.values(data.query?.pages || {});
-    const out = [];
-    for (const p of pages) {
-      const info = p.imageinfo?.[0];
-      if (!info || info.mime !== 'image/jpeg') continue;
-      if ((info.width || 0) < 700 || (info.height || 0) < 460) continue;
-      const ratio = info.width / info.height;
-      if (ratio < 1.05 || ratio > 2.1) continue;
-      const title = String(p.title || '');
-      if (
-        /logo|icon|map|diagram|scan|screenshot|flag|trump|biden|obama|president|19\d\d|18\d\d|wikimedia|wikipedia|sunset|bikini|skirt|wedding|dew|selfie|tattoo|nude|model|cat|dog|flower|mountain/i.test(
-          title
-        )
-      ) {
-        continue;
+    if (seenSr.has(sr)) continue;
+    seenSr.add(sr);
+    for (const offset of [0, 50]) {
+      await sleep(320);
+      const url =
+        `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=50&gsroffset=${offset}` +
+        `&gsrsearch=${encodeURIComponent(sr)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=960&format=json`;
+      const res = await fetch(url, { headers: { 'User-Agent': UA } });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data.query?.pages || {});
+      const out = [];
+      for (const p of pages) {
+        const info = p.imageinfo?.[0];
+        if (!info || info.mime !== 'image/jpeg') continue;
+        if (usedUrls.has(info.url)) continue;
+        if ((info.width || 0) < 700 || (info.height || 0) < 460) continue;
+        const ratio = info.width / info.height;
+        if (ratio < 1.05 || ratio > 2.1) continue;
+        const title = String(p.title || '');
+        if (
+          /logo|icon|map|diagram|scan|screenshot|flag|trump|biden|obama|president|19\d\d|18\d\d|wikimedia|wikipedia|sunset|bikini|skirt|wedding|dew|selfie|tattoo|nude|model|cat|dog|flower|mountain/i.test(
+            title
+          )
+        ) {
+          continue;
+        }
+        const lic = String(info.extmetadata?.LicenseShortName?.value || '');
+        if (!/\bCC0\b/i.test(lic)) continue;
+        out.push({
+          title,
+          url: info.thumburl || info.url,
+          canonicalUrl: info.url,
+          license: lic,
+          width: info.width,
+          height: info.height,
+        });
       }
-      const lic = String(info.extmetadata?.LicenseShortName?.value || '');
-      if (!/\bCC0\b/i.test(lic)) continue;
-      out.push({
-        title,
-        url: info.thumburl || info.url,
-        canonicalUrl: info.url,
-        license: lic,
-        width: info.width,
-        height: info.height,
-      });
+      if (out.length > 0) return out;
+      if (pages.length < 50) break;
     }
-    if (out.length > 0) return out;
   }
   return [];
 }
@@ -113,7 +143,7 @@ s_mean = ImageStat.Stat(hsv).mean[1]
 if s_mean < 18:
     raise SystemExit(2)
 im = ImageOps.fit(im, (640, 480), method=Image.Resampling.LANCZOS, centering=(0.5, 0.45))
-im.save(${JSON.stringify(dstPath)}, "JPEG", quality=82, optimize=True)
+im.save(${JSON.stringify(dstPath)}, "JPEG", quality=82, optimize=True, progressive=True)
 print("OK")
 `,
       ],
@@ -128,20 +158,31 @@ print("OK")
 }
 
 async function main() {
-  const [lcExamId, ...queries] = process.argv.slice(2);
+  const rawArgs = process.argv.slice(2);
+  let outDir = DEFAULT_OUT_DIR;
+  const args = [];
+  for (let i = 0; i < rawArgs.length; i++) {
+    if (rawArgs[i] === '--out' && rawArgs[i + 1]) {
+      outDir = path.resolve(ROOT, rawArgs[i + 1]);
+      i++;
+    } else {
+      args.push(rawArgs[i]);
+    }
+  }
+  const [lcExamId, ...queries] = args;
   if (!lcExamId || queries.length !== 6) {
-    console.error('Usage: node scripts/fetch-part1-cc0.mjs <lcExamId> <q1> <q2> <q3> <q4> <q5> <q6>');
+    console.error('Usage: node scripts/fetch-part1-cc0.mjs [--out <dir>] <lcExamId> <q1> <q2> <q3> <q4> <q5> <q6>');
     process.exit(1);
   }
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
   const tracker = loadTracker();
   const usedUrls = new Set(Object.values(tracker).map((v) => v.url));
 
   for (let i = 0; i < 6; i++) {
     const qNum = i + 1;
     const query = queries[i];
-    const dstPath = path.join(OUT_DIR, `${lcExamId}-q${qNum}.jpg`);
-    const candidates = await searchCommonsCC0(query, i);
+    const dstPath = path.join(outDir, `${lcExamId}-q${qNum}.jpg`);
+    const candidates = await searchCommonsCC0(query, usedUrls, i);
     let chosen = null;
     for (const c of candidates) {
       if (usedUrls.has(c.canonicalUrl)) continue;
@@ -161,6 +202,7 @@ async function main() {
     if (!chosen) {
       throw new Error(`No usable unique CC0 color photo found for ${lcExamId}-q${qNum} (query: "${query}")`);
     }
+    saveTracker(tracker);
     const kb = Math.round(fs.statSync(dstPath).size / 1024);
     console.log(`[Q${qNum}] Saved ${dstPath} (${kb}KB · ${chosen.license} · ${chosen.title.slice(0, 60)})`);
   }

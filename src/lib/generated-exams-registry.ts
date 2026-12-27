@@ -237,6 +237,94 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
         "track": "toeic_lr",
         "skill": "reading"
       }
+    },
+    {
+      "id": "toeic-ai-750-t3-lc",
+      "track": "toeic_lr",
+      "skill": "listening",
+      "targetLevel": "750-850",
+      "bookGroup": "WordNest TOEIC 750–850 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 750–850 · Bộ 3 — Listening (LC)",
+      "subtitle": "Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 750–850 Khá–Giỏi (100 câu · 45 phút)",
+      "badge": "WORDNEST · 750–850 LC",
+      "durationMin": 45,
+      "description": "Bộ đề độc quyền WordNest cho mục tiêu 750–850 (B2): tốc độ nhanh chuẩn đề khó (+3%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 bẫy tinh vi, 60%+ hồi đáp gián tiếp Part 2, hội thoại 3 người, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-750-t3-lc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-750-t3.jpg",
+      "audioUrl": "/exam-audio/toeic-ai-750-t3-lc.mp3",
+      "transcriptSegmentsUrl": "/exams-transcripts/toeic-ai-750-t3-lc.json",
+      "qSpec": {
+        "startNum": 1,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "listening"
+      }
+    },
+    {
+      "id": "toeic-ai-750-t3-rc",
+      "track": "toeic_lr",
+      "skill": "reading",
+      "targetLevel": "750-850",
+      "bookGroup": "WordNest TOEIC 750–850 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 750–850 · Bộ 3 — Reading (RC)",
+      "subtitle": "Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 750–850 Khá–Giỏi (100 câu · 75 phút)",
+      "badge": "WORDNEST · 750–850 RC",
+      "durationMin": 75,
+      "description": "Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 750–850 (B2): từ vựng công sở–hợp đồng nâng cao, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán 2 bước & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-750-t3-rc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-750-t3.jpg",
+      "qSpec": {
+        "startNum": 101,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "reading"
+      }
+    },
+    {
+      "id": "toeic-ai-850-t3-lc",
+      "track": "toeic_lr",
+      "skill": "listening",
+      "targetLevel": "850-990",
+      "bookGroup": "WordNest TOEIC 850–990 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 850–990 · Bộ 3 — Listening (LC)",
+      "subtitle": "Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 850–990 Xuất sắc C1 (100 câu · 45 phút)",
+      "badge": "WORDNEST · 850–990 LC",
+      "durationMin": 45,
+      "description": "Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (B2+–C1): tốc độ cao (+6%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 phân biệt chính xác từng chi tiết, 75%+ hồi đáp gián tiếp Part 2, 3 hội thoại 3 người, 5 bảng biểu/sơ đồ & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-850-t3-lc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-850-t3.jpg",
+      "audioUrl": "/exam-audio/toeic-ai-850-t3-lc.mp3",
+      "transcriptSegmentsUrl": "/exams-transcripts/toeic-ai-850-t3-lc.json",
+      "qSpec": {
+        "startNum": 1,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "listening"
+      }
+    },
+    {
+      "id": "toeic-ai-850-t3-rc",
+      "track": "toeic_lr",
+      "skill": "reading",
+      "targetLevel": "850-990",
+      "bookGroup": "WordNest TOEIC 850–990 · Bộ 3",
+      "testNumber": 3,
+      "title": "WordNest TOEIC 850–990 · Bộ 3 — Reading (RC)",
+      "subtitle": "Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 850–990 Xuất sắc C1 (100 câu · 75 phút)",
+      "badge": "WORDNEST · 850–990 RC",
+      "durationMin": 75,
+      "description": "Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (B2+–C1): đảo ngữ/giả định/thuật ngữ pháp lý–tài chính C1, 4 đoạn Part 6, 15 bộ Part 7 đối chiếu chéo 3 văn bản & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.",
+      "latexUrl": "/exams-latex/toeic-ai-850-t3-rc.tex",
+      "coverImageUrl": "/exam-covers/toeic-ai-850-t3.jpg",
+      "qSpec": {
+        "startNum": 101,
+        "count": 100,
+        "track": "toeic_lr",
+        "skill": "reading"
+      }
     }
   ],
   "answerKeys": {
@@ -249,7 +337,11 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
     "toeic-ai-600-t3-lc": "BDACDBACBABCABCBACBACBCABCABCABDACBDACBDACBDBCADBCADBCADBCADCBDACADBCDACDBACDBACDBACDBDACADDBCADBCAD",
     "toeic-ai-600-t3-rc": "ABDCBACCDBBACADBCDCABDDABBCADCADBCABDCADBACBDCBDACDBACDBDACABDCABDCACBDCADBACDBACADBCADBACDBACDBACDB",
     "toeic-ai-600-t4-lc": "CADBDABACBACABCBACBCABACBABCBACDACBDACBDADBCADBCADBCADBCADBCDBADCADBCACBDADCBDACBDACBDCABDCADBCBDCAD",
-    "toeic-ai-600-t4-rc": "ACBDCABDBACBDACABDBCADCBADACBDABCDDBACBDACBDACBDACDBCADBCADBCADBCADBDACDACBCADBCADBCABCDABCADBCDBACD"
+    "toeic-ai-600-t4-rc": "ACBDCABDBACBDACABDBCADCBADACBDABCDDBACBDACBDACBDACDBCADBCADBCADBCADBDACDACBCADBCADBCABCDABCADBCDBACD",
+    "toeic-ai-750-t3-lc": "BDACDBACBBCAACBACBCABACBABCABCADBACDBACDBDACBDACBDACBDACDBADCBDACBDBCADCABDCADBCADBCADBCADBCADCABDCA",
+    "toeic-ai-750-t3-rc": "BDACBADCADCBADCBADCBADCBACDABCADBCBADCDBCACDABDABCDBACDBACDBACDBACDCADBBDACBDACBDACBDCABDACBDACBDACB",
+    "toeic-ai-850-t3-lc": "BDACDBCABCBACBACABCBBACABCABCABDACBDACDBADCBDACBDADCBADCBDACBDACBDADBCADBCADBDCADCBDACBDACDBCADBCACD",
+    "toeic-ai-850-t3-rc": "CADBACDBCADCBABDACDBADCBDABCADBDACCABDDBCAACDBCABDCBDACBDCABDABCDABCADBCADBDACBDBCADCADBCACBDABDACBC"
   },
   "warmups": {
     "toeic-ai-750-t2-lc": {
@@ -2685,6 +2777,907 @@ export const GENERATED_EXAM_REGISTRY: GeneratedExamRegistryData = {
           "pattern": "Bước 1: Áp đúng khung giá theo số lượng hoặc tính lại tổng tiền hàng sau khi chỉnh đơn -> Bước 2: Kiểm tra điều kiện loại trừ chiết khấu, ngưỡng miễn phí giao hàng hoặc phụ phí khách ngoài",
           "trapVi": "Đừng dừng lại sau bước 1: luôn đối chiếu ghi chú nhỏ ở tài liệu bảng giá để kiểm tra xem chiết khấu có loại trừ phí làm gấp không, đơn hàng sau khi giảm số lượng có tụt xuống dưới ngưỡng miễn phí vận chuyển không, và khách không phải hội viên có phải trả thêm phí thiết bị thuê kèm không.",
           "example": "Đơn gốc $900 giảm 2 hộp ($80/hộp) còn $740 (< ngưỡng miễn ship $800) -> cộng $45 phí giao hàng = $785."
+        }
+      ]
+    },
+    "toeic-ai-750-t3-lc": {
+      "topicTags": [
+        "Sản Xuất Âm Thanh & Phòng Thu Media",
+        "Vận Tải Đường Bộ & Hạ Tầng Cầu Đường Đô Thị",
+        "Xuất Bản & Chuỗi Nhà Sách Độc Lập",
+        "Du Lịch Sinh Thái Ven Hồ & Chuỗi Cà Phê Đặc Sản"
+      ],
+      "grammarTags": [
+        "Part 1: Phân biệt tranh tả người cận cảnh (chủ động V-ing / trạng thái ngồi) vs. 4 tranh không người (trạng thái bị động / động từ vị trí)",
+        "Part 2: 64% Hồi đáp gián tiếp (16/25 câu), 3 Tag Q, 3 Negative Q & 3 Statement",
+        "Part 3–4: 5 câu Ngụ ý (Implied Meaning), 2 Hội thoại 3 người & 5 Bảng biểu / Sơ đồ đối chiếu chéo"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "wrap up",
+          "phonetic": "/ræp ʌp/",
+          "meaning": "hoàn tất, kết thúc một công đoạn hoặc cuộc họp",
+          "example": "The editorial team expects to wrap up the final layout checks before five o’clock.",
+          "type": "phrase",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            7,
+            30,
+            98,
+            99,
+            100
+          ]
+        },
+        {
+          "word": "dispatch",
+          "phonetic": "/dɪˈspætʃ/",
+          "meaning": "điều phối, cho xuất bến xe giao hàng hoặc nhân sự",
+          "example": "Please verify the delivery addresses before we dispatch the morning courier vans.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            8
+          ]
+        },
+        {
+          "word": "resurfacing",
+          "phonetic": "/ˌriːˈsɜːrfɪsɪŋ/",
+          "meaning": "việc trải lại bề mặt nhựa đường, sửa chữa mặt cầu đường",
+          "example": "Overnight resurfacing along the ring road will continue through the end of the month.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            22
+          ]
+        },
+        {
+          "word": "roster",
+          "phonetic": "/ˈrɑːstər/",
+          "meaning": "bảng phân công ca làm việc của nhân sự các chi nhánh",
+          "example": "Store supervisors must submit next month’s staffing roster by Thursday afternoon.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            19,
+            40
+          ]
+        },
+        {
+          "word": "retrofit",
+          "phonetic": "/ˈretroʊfɪt/",
+          "meaning": "dự án gia cố, nâng cấp kết cấu hạ tầng sẵn có",
+          "example": "The engineering firm completed the seismic retrofit of the historic station on budget.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            31
+          ]
+        },
+        {
+          "word": "misrouted",
+          "phonetic": "/ˌmɪsˈraʊtɪd/",
+          "meaning": "bị chuyển nhầm tuyến đường vận chuyển sang địa phương khác",
+          "example": "A barcode error misrouted two crates of studio monitors to the wrong regional depot.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            35,
+            36,
+            37
+          ]
+        },
+        {
+          "word": "short-handed",
+          "phonetic": "/ˌʃɔːrt ˈhændɪd/",
+          "meaning": "thiếu nhân lực, không đủ người đứng ca vào giờ cao điểm",
+          "example": "Several neighborhood cafes were short-handed during the long holiday weekend.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            38,
+            39,
+            40
+          ]
+        },
+        {
+          "word": "elbow-to-elbow",
+          "phonetic": "/ˌelboʊ tu ˈelboʊ/",
+          "meaning": "chen chúc sát nhau, chật kín không còn không gian trống",
+          "example": "The conference lobby is usually elbow-to-elbow right before the opening keynote.",
+          "type": "phrase",
+          "level": "hard",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            44,
+            45,
+            46
+          ]
+        },
+        {
+          "word": "stagger",
+          "phonetic": "/ˈstæɡər/",
+          "meaning": "giãn cách thời gian, sắp xếp lệch khung giờ để tránh ùn ứ",
+          "example": "Let’s stagger team lunch breaks by twenty minutes so the reception desk stays covered.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            44,
+            45,
+            46
+          ]
+        },
+        {
+          "word": "compostable",
+          "phonetic": "/kəmˈpoʊstəbl/",
+          "meaning": "có thể phân hủy sinh học thành phân hữu cơ thân thiện môi trường",
+          "example": "The roastery switched to compostable cups and lids across all suburban locations.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "dining_food",
+          "appearsInQuestions": [
+            53,
+            54,
+            55
+          ]
+        },
+        {
+          "word": "subsidy",
+          "phonetic": "/ˈsʌbsədi/",
+          "meaning": "khoản trợ cấp tài chính hỗ trợ chi phí đi lại hoặc phúc lợi",
+          "example": "Full-time employees can apply for a monthly childcare subsidy through the HR portal.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            56,
+            57,
+            58
+          ]
+        },
+        {
+          "word": "detour",
+          "phonetic": "/ˈdiːtʊr/",
+          "meaning": "tuyến đường vòng phân luồng tạm thời khi cầu đường bảo trì",
+          "example": "Commuters should follow the posted detour signs while crews inspect the north ramp.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            62,
+            63,
+            64
+          ]
+        },
+        {
+          "word": "bottleneck",
+          "phonetic": "/ˈbɑːtlnek/",
+          "meaning": "điểm thắt cổ chai gây ùn tắc giao thông hoặc nghẽn quy trình",
+          "example": "Adding a second barcode scanner eliminated the shipping bottleneck at Gate Three.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            74,
+            75,
+            76
+          ]
+        },
+        {
+          "word": "underperforming",
+          "phonetic": "/ˌʌndərpərˈfɔːrmɪŋ/",
+          "meaning": "đạt hiệu suất thấp hơn chỉ tiêu đề ra",
+          "example": "Regional directors reviewed marketing plans to support two underperforming outlets.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            98,
+            99,
+            100
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-750-t3-p2-indirect",
+          "title": "Part 2 mức 750–850: 64% Hồi đáp Gián tiếp, Câu hỏi Đuôi & Phủ định",
+          "pattern": "Didn’t you...? / ..., didn’t it? → \"Actually, ...\" / \"Only for...\" / Hỏi ngược bằng \"Didn’t [Name] already...?\"",
+          "trapVi": "Tránh bẫy từ đa nghĩa và từ gần âm trong ngữ cảnh công sở – kỹ thuật (như panel thiết bị vs. hội thảo, pass thẻ vs. chuyển tài liệu, sleeves bọc ly vs. tay áo). Câu trả lời đúng thường bỏ qua Yes/No để đính chính trực tiếp hoặc nêu điều kiện kèm theo.",
+          "example": "The studio soundcheck finished on schedule, didn’t it? → Actually, the technician needed twenty extra minutes to test the cables."
+        },
+        {
+          "id": "toeic-750-t3-p34-implied",
+          "title": "Part 3–4: Giải mã Thành ngữ Công sở & Câu dẫn Đối lập (Implied Meaning)",
+          "pattern": "Thành ngữ diễn tả sự quá tải không gian hoặc giấy tờ · Mệnh đề nhượng bộ kết hợp \"yet / however / so\" mở đầu cho lời trấn an",
+          "trapVi": "Tuyệt đối không dịch nghĩa đen từng từ trong thành ngữ hay câu ẩn ý. Luôn nghe liền mạch câu ngay trước câu trích dẫn và phương án giải quyết ngay sau đó để chốt đúng ý định giao tiếp của người nói.",
+          "example": "\"Our warehouse shelves are packed to the rafters this week.\" → There is no room left to store another large shipment right now."
+        },
+        {
+          "id": "toeic-750-t3-p34-graphics",
+          "title": "Part 3–4 Đồ họa: Đối chiếu Chéo Bảng biểu, Sơ đồ 4 Góc & Số liệu Chỉ tiêu",
+          "pattern": "Audio chỉ nhắc dữ kiện ở cột phụ (loại công việc, sức chứa kèm thiết bị, góc phương hướng, khung giờ hoặc chênh lệch chỉ tiêu) → Dóng sang cột cần hỏi",
+          "trapVi": "Cảnh giác bẫy hai dòng có cùng khoảng chênh lệch số liệu nhưng ngược chiều nhau (vượt chỉ tiêu vs. hụt chỉ tiêu) và bẫy trộn sự cố của hai khung giờ khác nhau. Đọc trước tên cột và 4 phương án trước khi audio bắt đầu.",
+          "example": "Audio: \"the afternoon route serving the north harbor has been paused for a routine check\" → Dóng cột tuyến đường và khung giờ trên bảng để chọn đúng tên tàu."
+        }
+      ]
+    },
+    "toeic-ai-750-t3-rc": {
+      "topicTags": [
+        "Sản xuất Âm thanh & Phòng thu Media",
+        "Vận tải Đường bộ & Hạ tầng Cầu đường Đô thị",
+        "Xuất bản & Chuỗi Nhà sách Độc lập",
+        "Du lịch Sinh thái Ven hồ & Chuỗi Cà phê Đặc sản"
+      ],
+      "grammarTags": [
+        "Đảo ngữ điều kiện (Should / Had) & Cặp thì By the time (Quá khứ/Tương lai hoàn thành)",
+        "Giới từ vs Liên từ nâng cao (Notwithstanding / Provided that / Whereas / Once) & Mệnh đề quan hệ có giới từ (in which / by whom)",
+        "Part 6–7: Chèn câu bằng từ quy chiếu, Câu hỏi NOT, Closest in meaning & Toán đối chiếu 2 bước"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "acoustics",
+          "phonetic": "/əˈkuː.stɪks/",
+          "meaning": "đặc tính âm học, chất lượng truyền âm của một không gian",
+          "example": "Architects redesigned the ceiling panels to enhance the concert hall’s natural acoustics.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            102
+          ]
+        },
+        {
+          "word": "meticulously",
+          "phonetic": "/məˈtɪk.jə.ləs.li/",
+          "meaning": "một cách tỉ mỉ, kỹ lưỡng đến từng chi tiết nhỏ",
+          "example": "Every antique violin in the museum collection is meticulously inspected once a year.",
+          "type": "adv",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            103
+          ]
+        },
+        {
+          "word": "detour",
+          "phonetic": "/ˈdiː.tʊr/",
+          "meaning": "tuyến đường vòng tạm thời khi đường chính đang thi công hoặc bị chắn",
+          "example": "Commuters had to take a ten-minute detour while crews repaired the water main.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            105,
+            131,
+            181,
+            185
+          ]
+        },
+        {
+          "word": "patronage",
+          "phonetic": "/ˈpeɪ.trə.nɪdʒ/",
+          "meaning": "sự ủng hộ thường xuyên của khách hàng đối với cửa hàng hoặc dịch vụ",
+          "example": "The family-owned bakery offered free pastries to thank neighbors for twenty years of patronage.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            108
+          ]
+        },
+        {
+          "word": "notwithstanding",
+          "phonetic": "/ˌnɑːt.wɪθˈstæn.dɪŋ/",
+          "meaning": "bất chấp, mặc dù (giới từ nhượng bộ trang trọng đứng trước cụm danh từ)",
+          "example": "Notwithstanding heavy snowstorms along the coast, ferry crews completed all scheduled morning crossings.",
+          "type": "phrase",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            110
+          ]
+        },
+        {
+          "word": "procurement",
+          "phonetic": "/prəˈkjʊr.mənt/",
+          "meaning": "quy trình thu mua vật tư, trang thiết bị cho doanh nghiệp",
+          "example": "The hospital updated its medical procurement guidelines to speed up equipment renewals.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            111
+          ]
+        },
+        {
+          "word": "consolidate",
+          "phonetic": "/kənˈsɑː.lɪ.deɪt/",
+          "meaning": "hợp nhất, gom nhiều cơ sở hoặc đầu mối vận hành về một nơi",
+          "example": "Management chose to consolidate two small shipping centers to reduce overhead expenses.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            114
+          ]
+        },
+        {
+          "word": "stipend",
+          "phonetic": "/ˈstaɪ.pend/",
+          "meaning": "khoản trợ cấp định kỳ dành cho đi lại, đào tạo hoặc công tác",
+          "example": "Graduate interns receive a monthly housing stipend in addition to their base salary.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            116,
+            143,
+            156,
+            158
+          ]
+        },
+        {
+          "word": "stringent",
+          "phonetic": "/ˈstrɪn.dʒənt/",
+          "meaning": "nghiêm ngặt, khắt khe (về tiêu chuẩn an toàn hoặc kiểm định)",
+          "example": "Food exporters must comply with stringent cold-storage standards throughout overseas transit.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "health_service",
+          "appearsInQuestions": [
+            117
+          ]
+        },
+        {
+          "word": "unanimous",
+          "phonetic": "/juːˈnæn.ə.məs/",
+          "meaning": "nhất trí hoàn toàn, đồng thuận 100% trong biểu quyết",
+          "example": "Board members reached a unanimous decision to expand the apprenticeship program.",
+          "type": "adj",
+          "level": "medium",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            120
+          ]
+        },
+        {
+          "word": "retroactive",
+          "phonetic": "/ˌret.roʊˈæk.tɪv/",
+          "meaning": "có hiệu lực hồi tố, áp dụng ngược về mốc thời gian trước đó",
+          "example": "The new salary adjustment is retroactive to January, so staff will receive an arrears payment.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            123
+          ]
+        },
+        {
+          "word": "subsidize",
+          "phonetic": "/ˈsʌb.sə.daɪz/",
+          "meaning": "trợ giá, hỗ trợ một phần chi phí cho nhân viên hoặc người dùng",
+          "example": "Several urban employers subsidize bicycle-share memberships to ease rush-hour traffic.",
+          "type": "verb",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            126
+          ]
+        },
+        {
+          "word": "reconcile",
+          "phonetic": "/ˈrek.ən.saɪl/",
+          "meaning": "đối chiếu, kiểm khớp số liệu giữa hai sổ sách hoặc chứng từ",
+          "example": "Bookkeepers reconcile credit-card receipts with monthly bank statements every Friday.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            129
+          ]
+        },
+        {
+          "word": "threshold",
+          "phonetic": "/ˈθreʃ.hoʊld/",
+          "meaning": "ngưỡng tối thiểu hoặc mức trần để đủ điều kiện hưởng ưu đãi hoặc chính sách",
+          "example": "Wholesale orders that meet the minimum weight threshold qualify for complimentary freight.",
+          "type": "noun",
+          "level": "medium",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            191,
+            192
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-750-t3-p5-inversion-relatives",
+          "title": "Part 5 · Đảo ngữ Điều kiện & Mệnh đề Quan hệ có Giới từ",
+          "pattern": "Should + S + V-bare | Had + S + V3, S + would have V3 | Noun + in which / by whom + Clause",
+          "trapVi": "Nhìn dạng động từ phía sau chủ ngữ để nhận diện đảo ngữ trong 2 giây: gặp V-bare chọn Should (loại 1), gặp V3 đi cùng would have V3 chọn Had (loại 3). Với mệnh đề quan hệ, luôn kiểm tra xem động từ bị động hoặc danh từ chỉ quy trình có đòi hỏi giới từ đi kèm (by whom / in which) hay không.",
+          "example": "Had the supplier shipped the valves earlier, technicians would have finished testing yesterday."
+        },
+        {
+          "id": "toeic-750-t3-p67-cohesion-insertion",
+          "title": "Part 6 & Part 7 · Giải câu Chèn câu bằng Từ quy chiếu & Quan hệ Nhân quả",
+          "pattern": "Câu trước giới thiệu biện pháp/kết quả cụ thể -> Câu sau nối bằng đại từ chỉ định (Those precautions / That voucher model / That joint schedule)",
+          "trapVi": "Ở mức 750–850, cả ba phương án nhiễu của câu chèn đều khớp chủ đề bài đọc. Đừng đọc lướt cảm tính mà hãy khoanh tròn cụm từ chỉ định ở câu chèn hoặc câu đứng ngay sau chỗ trống, rồi ghép chính xác với danh từ gốc đã xuất hiện ngay trước đó.",
+          "example": "Engineers ran a two-day noise trial -> Those test readings confirmed the room met studio standards."
+        },
+        {
+          "id": "toeic-750-t3-p7-crossdoc-rules",
+          "title": "Part 7 Đôi & Ba · Lọc điều kiện Miễn trừ & Toán đối chiếu 2 bước",
+          "pattern": "Bước 1: Kiểm tra từng hạng mục theo ngưỡng điều kiện (số giờ, tỷ lệ phần trăm, sức chứa, ngân sách trần) -> Bước 2: Chỉ cộng hoặc giảm giá đúng hạng mục hợp lệ",
+          "trapVi": "Các bài đọc nhiều văn bản thường cài bẫy giảm giá chỉ áp dụng cho một hạng mục nhất định (không áp dụng cho dịch vụ cộng thêm) hoặc bẫy ngưỡng tối thiểu loại trực tiếp (đủ tổng điểm nhưng thiếu điểm thành phần, hoặc chênh lệch dưới ngưỡng phần trăm miễn tính). Hãy gạch chân từng điều kiện loại trừ trước khi nhân chia.",
+          "example": "Room rental discounted 10% (4 hrs × $80 × 0.9 = $288) + full-price technician fee ($150) = $438."
+        }
+      ]
+    },
+    "toeic-ai-850-t3-lc": {
+      "topicTags": [
+        "Bất Động Sản Thương Mại & Cải Tạo Mặt Dựng Kính",
+        "Công Nghệ Phát Thanh & Sản Xuất Podcast Doanh Nghiệp",
+        "Vận Tải Đường Sắt Liên Vùng & Hạ Tầng Hầm Chui",
+        "Thiết Kế Văn Phòng Loft, Kiểm Toán Rủi Ro & Đầu Tư ESG"
+      ],
+      "grammarTags": [
+        "Part 1: Phân biệt trạng thái tĩnh 0 người (are reflected / have been set up) vs. 1 người đang đứng, loại bẫy bị động tiếp diễn (is being V3)",
+        "Part 2: 76% hồi đáp gián tiếp C1 (19/25 câu), gồm 4 Tag Questions, 4 Negative Questions và 4 Statements, tuyệt đối không lặp bẫy đồng âm",
+        "Part 3–4: 7 câu Ngụ ý thành ngữ C1, 3 hội thoại 3 người đa giọng US/UK/AU/CA & 5 bảng biểu/sơ đồ tra chéo đa điều kiện"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "facade",
+          "phonetic": "/fəˈsɑːd/",
+          "meaning": "mặt tiền, mặt dựng bên ngoài của tòa nhà thương mại",
+          "example": "Architects reinforced the exterior facade with laminated safety glass before winter.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            1,
+            13,
+            18,
+            41,
+            42,
+            43,
+            62,
+            63,
+            64,
+            98,
+            99,
+            100
+          ]
+        },
+        {
+          "word": "ratify",
+          "phonetic": "/ˈrætɪfaɪ/",
+          "meaning": "phê chuẩn, thông qua chính thức một lịch trình hoặc thỏa thuận",
+          "example": "The regional board expects to ratify the updated transit charter next month.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            9
+          ]
+        },
+        {
+          "word": "discrepancy",
+          "phonetic": "/dɪˈskrepənsi/",
+          "meaning": "sự chênh lệch, sai khác giữa hai nguồn số liệu kiểm toán",
+          "example": "Auditors traced the inventory discrepancy to a duplicate warehouse entry.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            11
+          ]
+        },
+        {
+          "word": "retrofit",
+          "phonetic": "/ˈretroʊfɪt/",
+          "meaning": "cải tạo, nâng cấp hệ thống kỹ thuật cho công trình đã có sẵn",
+          "example": "A lighting retrofit across our older warehouses cut energy bills by twenty percent.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            13,
+            21,
+            59,
+            60,
+            61,
+            71,
+            72,
+            73,
+            98,
+            99,
+            100
+          ]
+        },
+        {
+          "word": "reallocate",
+          "phonetic": "/ˌriːˈæləkeɪt/",
+          "meaning": "phân bổ lại ngân sách hoặc nguồn lực giữa các hạng mục",
+          "example": "Finance agreed to reallocate surplus travel funds to cybersecurity upgrades.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            16
+          ]
+        },
+        {
+          "word": "syndicated",
+          "phonetic": "/ˈsɪndɪkeɪtɪd/",
+          "meaning": "được phân phối phát hành đồng thời trên nhiều nền tảng truyền thông",
+          "example": "Their weekly market commentary is now syndicated across twelve audio networks.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            19
+          ]
+        },
+        {
+          "word": "telemetry",
+          "phonetic": "/təˈlemətri/",
+          "meaning": "dữ liệu đo đạc kỹ thuật được truyền tự động từ xa về trung tâm",
+          "example": "Engineers monitor real-time telemetry from every wind turbine on the ridge.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            38,
+            39,
+            40,
+            95,
+            96,
+            97
+          ]
+        },
+        {
+          "word": "reverberation",
+          "phonetic": "/rɪˌvɜːrbəˈreɪʃn/",
+          "meaning": "hiện tượng âm thanh vang dội kéo dài trong không gian mở",
+          "example": "Hanging heavy felt drapes reduced acoustic reverberation in the lecture hall.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            41,
+            42,
+            43
+          ]
+        },
+        {
+          "word": "extrapolate",
+          "phonetic": "/ɪkˈstræpəleɪt/",
+          "meaning": "ngoại suy, ước tính số liệu hiện tại dựa trên dữ liệu quá khứ",
+          "example": "Analysts should avoid trying to extrapolate annual demand from one holiday week.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            44,
+            45,
+            46
+          ]
+        },
+        {
+          "word": "abatement",
+          "phonetic": "/əˈbeɪtmənt/",
+          "meaning": "chính sách miễn hoặc giảm tiền thuê nhà theo thỏa thuận hợp đồng",
+          "example": "The landlord granted two months of rent abatement to offset renovation delays.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            12,
+            50,
+            51,
+            52
+          ]
+        },
+        {
+          "word": "obscure",
+          "phonetic": "/əbˈskjʊr/",
+          "meaning": "che khuất, làm cản trở tầm nhìn biển báo hoặc màn hình",
+          "example": "Overgrown branches near the entrance can obscure directional highway signs.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            53,
+            54,
+            55
+          ]
+        },
+        {
+          "word": "verbatim",
+          "phonetic": "/vɜːrˈbeɪtɪm/",
+          "meaning": "nguyên văn, chính xác từng từ một không lược bỏ",
+          "example": "Court stenographers must maintain a verbatim record of every witness statement.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            65,
+            66,
+            67
+          ]
+        },
+        {
+          "word": "ring-fenced",
+          "phonetic": "/ˈrɪŋ fenst/",
+          "meaning": "được khoanh vùng bảo vệ, chỉ được chi đúng một mục đích cố định",
+          "example": "Disaster relief reserves are ring-fenced so departments cannot tap them routinely.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            89,
+            90,
+            91
+          ]
+        },
+        {
+          "word": "earmarked",
+          "phonetic": "/ˈɪrmɑːrkt/",
+          "meaning": "được chỉ định phân bổ hoặc ấn định mốc triển khai từ trước",
+          "example": "Several million euros were earmarked for upgrading coastal ferry terminals.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            95,
+            96,
+            97
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-850-t3-p2-indirect",
+          "title": "Part 2 mức 850–990: Phá Bẫy Đa nghĩa Chuyên ngành & Hồi đáp Gián tiếp C1",
+          "pattern": "Negative Q / Tag Q / Statement → Chuyển thẩm quyền · Điều kiện phê duyệt · Câu hỏi chẩn đoán ngược",
+          "trapVi": "Tuyệt đối không chọn đáp án lặp từ nghe quen tai vì đề C1 gài rất nhiều từ đa nghĩa công sở (như file hồ sơ vs. nộp đơn, draft bản nháp vs. luồng gió lùa, cover trang bìa vs. chi trả chi phí, charge cước phí vs. sạc thiết bị).",
+          "example": "Did the compliance review clear our revised privacy charter? → Legal asked us to tighten the retention wording in annex two."
+        },
+        {
+          "id": "toeic-850-t3-p34-idioms",
+          "title": "Part 3–4: Giải mã Thành ngữ Ngụ ý Thương mại & Kiểm toán (Implied Meaning)",
+          "pattern": "Câu trích dẫn ẩn dụ/thành ngữ + Câu hành động hoặc lý giải ngay liền sau → Suy ra thái độ thực sự",
+          "trapVi": "Không dịch sát nghĩa đen từng danh từ hoặc động từ trong ngoặc kép. Luôn bám sát câu nói ngay trước và ngay sau câu trích để xác định diễn giả đang từ chối, cảnh báo rủi ro hay nhấn mạnh nhu cầu thị trường.",
+          "example": "Shipping an untested prototype would backfire with our flagship accounts. → Releasing unfinished hardware risks damaging key client relationships."
+        },
+        {
+          "id": "toeic-850-t3-p34-graphics",
+          "title": "Part 3–4 Đồ họa: Tra chéo Thuộc tính Ẩn & Phân biệt Cột Dữ liệu Dễ Nhầm",
+          "pattern": "Audio KHÔNG đọc tên cột khóa (tên gói/phân khu/tuyến hầm) → Đọc thuộc tính phụ (số người, chu kỳ, mức cao nhất) để tra ra đúng một hàng",
+          "trapVi": "Với bảng có nhiều cột số liệu (ví dụ tỷ trọng ngân sách và chỉ số tác động, hoặc số người và thời gian bàn giao), hãy đọc kỹ câu hỏi trước khi audio chạy để tránh nhìn nhầm sang cột đứng đầu nhưng sai tiêu chí.",
+          "example": "Audio: \"We have five panelists and need turnaround within two days.\" → Tra bảng theo đồng thời sức chứa và thời hạn để chốt đúng gói dịch vụ."
+        }
+      ]
+    },
+    "toeic-ai-850-t3-rc": {
+      "topicTags": [
+        "Bất động sản Thương mại, Mặt dựng Kính & Cải tạo Loft Sáng tạo",
+        "Phát thanh Doanh nghiệp, Phòng thu Podcast & Bản quyền Âm thanh",
+        "Vận tải Đường sắt Liên vùng, Hạ tầng Hầm chui & Chuỗi Lạnh",
+        "Kiểm toán Rủi ro Vận hành, Trái phiếu Xanh & Đầu tư ESG"
+      ],
+      "grammarTags": [
+        "Đảo ngữ Điều kiện loại 1–2–3 & Thức giả định (mệnh đề quy định bắt buộc & liên từ phòng ngừa rủi ro)",
+        "Mệnh đề quan hệ trang trọng có giới từ & Liên từ / Giới từ nhượng bộ – nguyên nhân bậc C1",
+        "Part 6–7: Chèn câu khóa quy chiếu hai chiều, Từ đa nghĩa chuyên ngành, Hàm ý thành ngữ, Lọc 4 điều kiện AND & Toán đối chiếu 2 bước"
+      ],
+      "vocabHighlights": [
+        {
+          "word": "unequivocally",
+          "phonetic": "/ˌʌn.ɪˈkwɪv.ə.kəl.i/",
+          "meaning": "một cách dứt khoát, rành mạch không úp mở",
+          "example": "The airline board unequivocally dismissed speculation about suspending its northern cargo route.",
+          "type": "adv",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            102
+          ]
+        },
+        {
+          "word": "substantiate",
+          "phonetic": "/səbˈstæn.ʃi.eɪt/",
+          "meaning": "chứng minh, củng cố tuyên bố bằng chứng từ xác thực",
+          "example": "Suppliers must submit laboratory certificates to substantiate claims of recycled aluminum content.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            105
+          ]
+        },
+        {
+          "word": "preclude",
+          "phonetic": "/prɪˈkluːd/",
+          "meaning": "ngăn cản, loại trừ khả năng thực hiện (preclude someone from V-ing)",
+          "example": "Coastal height restrictions preclude developers from constructing hotels taller than eight floors.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            108
+          ]
+        },
+        {
+          "word": "amortize",
+          "phonetic": "/ˈæm.ər.taɪz/",
+          "meaning": "phân bổ khấu hao dần chi phí vốn hoặc khoản vay theo kỳ hạn",
+          "example": "Most utilities amortize the expense of smart-grid transformers across a twenty-year schedule.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            111,
+            154
+          ]
+        },
+        {
+          "word": "unprecedented",
+          "phonetic": "/ʌnˈpres.ə.den.tɪd/",
+          "meaning": "chưa từng có tiền lệ trong lịch sử vận hành",
+          "example": "Rapid urban expansion generated an unprecedented wave of commercial warehouse conversions.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            114
+          ]
+        },
+        {
+          "word": "contingent",
+          "phonetic": "/kənˈtɪn.dʒənt/",
+          "meaning": "phụ thuộc vào điều kiện tiên quyết kèm theo (contingent upon)",
+          "example": "Release of the second construction tranche remains contingent upon passing municipal fire drills.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            117
+          ]
+        },
+        {
+          "word": "ameliorate",
+          "phonetic": "/əˈmiːl.jə.reɪt/",
+          "meaning": "làm dịu bớt, cải thiện tình trạng bất lợi hoặc rủi ro kỹ thuật",
+          "example": "Planting dense acoustic hedgerows along highway ramps can ameliorate late-night traffic noise.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            119
+          ]
+        },
+        {
+          "word": "ratify",
+          "phonetic": "/ˈræt.ə.faɪ/",
+          "meaning": "chính thức phê chuẩn, thông qua bằng biểu quyết cấp cao",
+          "example": "Union delegates will meet next Friday to ratify the updated overnight shift agreement.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "office_hr",
+          "appearsInQuestions": [
+            122
+          ]
+        },
+        {
+          "word": "discrepancy",
+          "phonetic": "/dɪˈskrep.ən.si/",
+          "meaning": "sự sai lệch, chênh lệch số liệu giữa hai chứng từ đối chiếu",
+          "example": "Accountants flagged a minor discrepancy between customs declarations and warehouse pallet counts.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            123
+          ]
+        },
+        {
+          "word": "expeditious",
+          "phonetic": "/ˌek.spəˈdɪʃ.əs/",
+          "meaning": "nhanh chóng, mau lẹ và hiệu quả trong xử lý thủ tục",
+          "example": "Exporters credited the digital manifest system for expeditious border inspections during winter storms.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "travel_hotel",
+          "appearsInQuestions": [
+            126
+          ]
+        },
+        {
+          "word": "recoup",
+          "phonetic": "/rɪˈkuːp/",
+          "meaning": "thu hồi lại khoản vốn hoặc chi phí đầu tư ban đầu",
+          "example": "By hosting weekend trade workshops, the conference center expects to recoup remodeling costs swiftly.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            127,
+            173
+          ]
+        },
+        {
+          "word": "imperative",
+          "phonetic": "/ɪmˈper.ə.tɪv/",
+          "meaning": "tối quan trọng, cấp thiết bắt buộc phải thực hiện",
+          "example": "Regularly calibrating bridge load sensors is imperative before heavy autumn freight traffic peaks.",
+          "type": "adj",
+          "level": "hard",
+          "topicTag": "construction_tech",
+          "appearsInQuestions": [
+            130
+          ]
+        },
+        {
+          "word": "scrutinize",
+          "phonetic": "/ˈskruː.tə.naɪz/",
+          "meaning": "soi xét, thẩm định kỹ lưỡng từng chi tiết hồ sơ",
+          "example": "Underwriters routinely scrutinize subcontractor safety logs before pricing commercial insurance policies.",
+          "type": "verb",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            140
+          ]
+        },
+        {
+          "word": "covenant",
+          "phonetic": "/ˈkʌv.ə.nənt/",
+          "meaning": "điều khoản cam kết ràng buộc về tài chính hoặc ESG trong hợp đồng vay",
+          "example": "Borrowers must maintain a minimum cash-reserve ratio under the syndicate's long-term debt covenant.",
+          "type": "noun",
+          "level": "hard",
+          "topicTag": "finance_shopping",
+          "appearsInQuestions": [
+            196,
+            197,
+            198,
+            199,
+            200
+          ]
+        }
+      ],
+      "preExamStructures": [
+        {
+          "id": "toeic-850-t3-p5-inversion-subjunctive",
+          "title": "Part 5 · Đảo ngữ Điều kiện, Thức Giả định & Liên từ Nâng cao",
+          "pattern": "Đảo ngữ điều kiện loại 1–2–3 (trợ động từ đảo trước chủ ngữ) | Thức giả định (động từ nguyên mẫu V0 / be V3 sau chủ ngữ số ít) | Liên từ rút gọn trước cụm giới từ hoặc tính từ",
+          "trapVi": "Ở dải điểm 850–990, đừng dịch từng thuật ngữ kỹ thuật dài mà hãy quan sát trực tiếp dạng động từ ngay sau chủ ngữ: thấy động từ nguyên mẫu không 'to' hoặc 'be + V3' sau chủ ngữ số ít thì nghĩ ngay đến thức giả định (sau động từ quy định bắt buộc hoặc liên từ phòng ngừa rủi ro) hoặc đảo ngữ điều kiện loại 1; thấy 'to V' kết hợp 'would' chốt đảo ngữ loại 2; thấy 'been V3' kết hợp 'would have V3' chốt đảo ngữ loại 3; đồng thời phân biệt rõ giới từ/liên từ rút gọn (đứng trước cụm từ) với liên từ đầy đủ (đứng trước mệnh đề S + V).",
+          "example": "Were the port authority to close Berth Four unexpectedly, shipping agents would transfer containers to an alternate pier."
+        },
+        {
+          "id": "toeic-850-t3-p67-cohesion-polysemy",
+          "title": "Part 6 & Part 7 Đơn · Khóa Quy chiếu Hai chiều, Từ Đa nghĩa & Hàm ý",
+          "pattern": "Tiền ngữ câu trước -> Câu chèn khớp đại từ chỉ định hai đầu -> Câu hệ quả liền sau | Từ đa nghĩa công sở (xét theo tân ngữ kỹ thuật) | Thành ngữ hàm ý trong trích dẫn",
+          "trapVi": "Với câu chèn Part 6 và dạng [1]–[4] Part 7, cả ba phương án nhiễu thường mượn cùng nhóm từ vựng chuyên ngành; cách lọc nhanh nhất là khoanh tròn đại từ chỉ định hoặc mốc thời gian chuyển tiếp ở cả câu chèn lẫn câu đứng ngay sau chỗ trống để khóa mạch nhân quả hai chiều. Với câu từ đồng nghĩa trong ngữ cảnh và câu hỏi hàm ý thành ngữ, tuyệt đối không chọn nghĩa đen đời thường mà phải đối chiếu trực tiếp với tân ngữ kỹ thuật và câu giải thích đứng liền kề.",
+          "example": "The safety panel imposed a strict inspection cutoff -> Those quarterly deadlines reduced equipment defects by thirty percent."
+        },
+        {
+          "id": "toeic-850-t3-p7-crossdoc-math-filter",
+          "title": "Part 7 Đôi & Ba · Lọc Đồng thời 3–4 Tiêu chí & Toán Đối chiếu 2 Bước",
+          "pattern": "Bước 1: Lập bảng kiểm tra từng điều kiện loại trừ (giới hạn tải trọng, trần giá, lãi suất cố định, hạng mục không giảm giá) -> Bước 2: Chỉ áp chiết khấu hoặc đơn giá lên đúng nhóm hợp lệ",
+          "trapVi": "Các cụm bài Đôi – Ba bậc C1 luôn gài hai bẫy chí mạng: (1) bẫy giảm giá chỉ áp dụng cho giá phòng hoặc vé chính nhưng loại trừ dịch vụ cộng thêm/tour tham quan; (2) bẫy bộ lọc AND nơi mỗi ứng viên sai đúng một điều kiện ẩn (vượt trần ngân sách, dùng lãi suất thả nổi, hoặc thiếu cổng kết nối chuẩn). Hãy tách riêng phần được giảm giá với phần nguyên giá trước khi cộng tổng.",
+          "example": "Base passes discounted 10% (4 × EUR 500 × 0.90 = EUR 1,800) + 2 non-discounted workshop tickets (2 × EUR 90 = EUR 180) = EUR 1,980."
         }
       ]
     }
