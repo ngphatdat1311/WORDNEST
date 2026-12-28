@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { AI_GENERATED_EXAM_SPECS } from '../src/lib/ai-generated-exams.ts';
 import { isCommercialBuild, isExternalCopyrightedExamsEnabled } from '../src/lib/feature-flags.ts';
 import { getMediaBaseUrl, isR2EligibleMediaPath, resolveMediaUrl } from '../src/lib/media-url.ts';
 import { parseSentryDsn, sanitizeTelemetryMessage } from '../src/lib/observability.client.ts';
@@ -39,16 +38,15 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   const errors = auditCommercialSpecs();
   assert.deepEqual(errors, []);
 
-  const setCount = AI_GENERATED_EXAM_SPECS.length / 2;
   const allowed = collectCommercialAllowedRelativePaths();
-  // Each full TOEIC set has 2 .tex + 1 cover + 1 mp3 + 1 transcript + 6 Part 1 photos = 11 exclusive public files
-  assert.equal(allowed.size, setCount * 11);
+  // Paid exam payloads are server-only; public allowlist holds catalog metadata plus free sample assets.
+  assert.equal(allowed.size, 66);
 
   const r2Files = listR2CommercialMediaFiles();
-  // Each full TOEIC set has 1 MP3 + 6 Part 1 photos + 1 cover = 8 R2 binary media files
-  assert.equal(r2Files.length, setCount * 8);
-  assert.equal(r2Files.filter((f) => f.contentType === 'audio/mpeg').length, setCount);
-  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, setCount * 7);
+  // Only the one free sample MP3, 6 free sample photos, and 12 public covers can use public R2.
+  assert.equal(r2Files.length, 19);
+  assert.equal(r2Files.filter((f) => f.contentType === 'audio/mpeg').length, 1);
+  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, 18);
 
   // Simulate scrubbing a staged standalone public/ directory containing a leaked third-party book
   const tmpPub = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-scrub-'));
@@ -72,22 +70,22 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
 test('Phase 29: Cloudflare R2 media URL resolver rewrites audio/image/cover cleanly and preserves local fallback', () => {
   assert.equal(getMediaBaseUrl('https://media.wordnest.vn/'), 'https://media.wordnest.vn');
   assert.equal(getMediaBaseUrl('not-a-url'), '');
-  assert.equal(isR2EligibleMediaPath('/exam-audio/toeic-ai-600-t2-lc.mp3'), true);
-  assert.equal(isR2EligibleMediaPath('/exam-images/toeic-ai-600-t2-lc-q6.jpg'), true);
+  assert.equal(isR2EligibleMediaPath('/exam-audio/toeic-ai-600-t2-lc.mp3'), false);
+  assert.equal(isR2EligibleMediaPath('/exam-images/toeic-ai-600-t2-lc-q6.jpg'), false);
   assert.equal(isR2EligibleMediaPath('/exam-covers/toeic-ai-600-t2.jpg'), true);
   assert.equal(isR2EligibleMediaPath('/exams-latex/toeic-ai-600-t2-lc.tex'), false);
 
   assert.equal(
     resolveMediaUrl('/exam-audio/toeic-ai-600-t2-lc.mp3', 'https://media.wordnest.vn/'),
-    'https://media.wordnest.vn/exam-audio/toeic-ai-600-t2-lc.mp3'
+    '/api/exam-pack-asset?path=exam-audio%2Ftoeic-ai-600-t2-lc.mp3'
   );
   assert.equal(
     resolveMediaUrl('/exam-audio/toeic-ai-600-t2-lc.mp3', ''),
-    '/exam-audio/toeic-ai-600-t2-lc.mp3'
+    '/api/exam-pack-asset?path=exam-audio%2Ftoeic-ai-600-t2-lc.mp3'
   );
   assert.equal(
     resolveMediaUrl('/exams-latex/toeic-ai-600-t2-lc.tex', 'https://media.wordnest.vn'),
-    '/exams-latex/toeic-ai-600-t2-lc.tex'
+    '/api/exam-pack-asset?path=exams-latex%2Ftoeic-ai-600-t2-lc.tex'
   );
 });
 

@@ -11,6 +11,7 @@ import {
   TOEIC_600_T2_RC_WARMUP,
 } from '../src/lib/exam-warmup-data.ts';
 import { SHOW_IELTS_TRACK } from '../src/lib/feature-flags.ts';
+import { examAssetPath } from './helpers/exam-asset-path.ts';
 
 const ROOT = process.cwd();
 
@@ -52,7 +53,7 @@ test('Phase 16 — WordNest TOEIC 600–700 · Bộ 2 registered with clean bran
 
   // 6 Part 1 images exist
   for (let i = 1; i <= 6; i++) {
-    const imgPath = path.join(ROOT, `public/exam-images/toeic-ai-600-t2-lc-q${i}.jpg`);
+    const imgPath = examAssetPath(ROOT, `exam-images/toeic-ai-600-t2-lc-q${i}.jpg`);
     assert.ok(fs.existsSync(imgPath), `Missing Part 1 image q${i}`);
     assert.ok(fs.statSync(imgPath).size > 5000, `Part 1 image q${i} looks empty`);
   }
@@ -68,9 +69,9 @@ test('Phase 16 — WordNest TOEIC 600–700 · Bộ 2 registered with clean bran
 });
 
 test('Phase 16 — LaTeX, Official Answer Keys, A/B/C/D balance & zero overlap with Set 1', () => {
-  const lcTex = fs.readFileSync(path.join(ROOT, 'public/exams-latex/toeic-ai-600-t2-lc.tex'), 'utf8');
-  const rcTex = fs.readFileSync(path.join(ROOT, 'public/exams-latex/toeic-ai-600-t2-rc.tex'), 'utf8');
-  const t1RcTex = fs.readFileSync(path.join(ROOT, 'public/exams-latex/toeic-ai-600-t1-rc.tex'), 'utf8');
+  const lcTex = fs.readFileSync(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t2-lc.tex'), 'utf8');
+  const rcTex = fs.readFileSync(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t2-rc.tex'), 'utf8');
+  const t1RcTex = fs.readFileSync(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t1-rc.tex'), 'utf8');
 
   assert.ok(!/\bAI\b/.test(lcTex.slice(0, 300)), 'LC LaTeX header must not mention AI');
   assert.ok(!/\bAI\b/.test(rcTex.slice(0, 300)), 'RC LaTeX header must not mention AI');
@@ -143,12 +144,12 @@ test('Phase 16 — Full 200/200 Static Vietnamese Explanations (0 raw **, 30/30 
 });
 
 test('Phase 16 — Full 4-Accent Audio MP3 & 59-Segment Timed Transcript exist and are valid', () => {
-  const mp3Path = path.join(ROOT, 'public/exam-audio/toeic-ai-600-t2-lc.mp3');
+  const mp3Path = examAssetPath(ROOT, 'exam-audio/toeic-ai-600-t2-lc.mp3');
   assert.ok(fs.existsSync(mp3Path), 'MP3 audio file must exist');
   const mp3Size = fs.statSync(mp3Path).size;
   assert.ok(mp3Size > 5_000_000, `MP3 looks too small (${mp3Size} bytes)`);
 
-  const trPath = path.join(ROOT, 'public/exams-transcripts/toeic-ai-600-t2-lc.json');
+  const trPath = examAssetPath(ROOT, 'exams-transcripts/toeic-ai-600-t2-lc.json');
   assert.ok(fs.existsSync(trPath), 'Timed transcript JSON must exist');
   const tr = JSON.parse(fs.readFileSync(trPath, 'utf8'));
   assert.equal(tr.examId, 'toeic-ai-600-t2-lc');

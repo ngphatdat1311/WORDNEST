@@ -107,7 +107,7 @@ test('T1-05 & T1-07: useWordNestStore, ExamView, AdminAiPromptPanel, and exam-ca
     'exam-catalog.ts must not have a top-level EXAM_CATALOG side-effect loop'
   );
 
-  // ExamView.tsx must NOT statically import custom-question-bank (lazy import() only)
+  // ExamView.tsx must not import the answer-bearing question bank into the client bundle.
   const examViewSrc = readRel('src/components/ExamView.tsx');
   assert.equal(
     /^import\s+[\s\S]*?from\s+['"]@\/lib\/custom-question-bank['"]/m.test(examViewSrc),
@@ -115,9 +115,9 @@ test('T1-05 & T1-07: useWordNestStore, ExamView, AdminAiPromptPanel, and exam-ca
     'ExamView.tsx must not statically import custom-question-bank'
   );
   assert.equal(
-    examViewSrc.includes("import('@/lib/custom-question-bank')"),
-    true,
-    'ExamView.tsx must lazy-load custom-question-bank via dynamic import()'
+    /(?:from\s+|import\()['"]@\/lib\/custom-question-bank(?:['"]|\.)/.test(examViewSrc),
+    false,
+    'ExamView.tsx must not load the answer-bearing custom-question-bank'
   );
 
   // AdminAiPromptPanel must import AI_EXAM_LEVELS from lightweight ai-exam-levels.ts (not ai-generated-exams.ts)

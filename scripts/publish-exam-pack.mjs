@@ -1,26 +1,25 @@
 #!/usr/bin/env node
 /**
- * WordNest OTA Exam Pack Publisher (Zero GitHub Actions · Zero App Rebuild)
+ * WordNest OTA Exam Catalog Publisher (Metadata & Free Samples Only — MR-03 / D3 / W2A-S3)
  *
- * Packages all AI-generated exams (metadata, answer keys, .tex, covers, Part 1 photos,
- * timed transcripts, and audio MP3s) into a flat release bundle (`dist-exam-pack/`)
- * and optionally uploads it directly to the public `ngphatdat1311/WORDNEST-releases`
- * release tag `exam-catalog-latest` via GitHub CLI (`gh`).
- *
- * Usage:
- *   node --experimental-strip-types scripts/publish-exam-pack.mjs [--upload]
+ * SECURITY CONTRACT:
+ * - ZERO `answerKeys` are EVER emitted into `ota-catalog.json` or public GitHub Releases.
+ * - ZERO paid exam assets (`.tex`, `.mp3`, transcripts, Part 1 `.jpg`, `mini-lc-*.mp3`) are packed
+ *   into the public GitHub Release bundle; paid assets are distributed exclusively via Worker Private R2.
+ * - Defaults to `--dry-run`; requires `--upload --confirm-public-metadata-only` for any remote upload.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { AI_GENERATED_EXAM_SPECS } from '../src/lib/ai-generated-exams.ts';
-import { OFFICIAL_EXAM_ANSWER_KEYS } from '../src/lib/exam-answer-keys.ts';
+import {
+  AI_GENERATED_EXAM_SPECS,
+  FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
+} from '../src/lib/ai-generated-exams-meta.ts';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '../src/lib/exam-catalog-version.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC_DIR = path.join(ROOT, 'public');
 const OUT_DIR = path.join(ROOT, 'dist-exam-pack');
 const RELEASE_REPO = process.env.WORDNEST_RELEASE_REPO || 'ngphatdat1311/WORDNEST-releases';
 const RELEASE_TAG = 'exam-catalog-latest';
@@ -32,114 +31,118 @@ function cleanRel(u) {
     .replace(/\\/g, '/');
 }
 
-function main() {
-  const shouldUpload = process.argv.includes('--upload');
-  fs.rmSync(OUT_DIR, { recursive: true, force: true });
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-
+export function buildPublicOtaMetadataPack(rootDir = ROOT) {
+  const publicDir = path.join(rootDir, 'public');
   const assetRelSet = new Set();
-  const answerKeys = {};
 
   for (const spec of AI_GENERATED_EXAM_SPECS) {
-    if (OFFICIAL_EXAM_ANSWER_KEYS[spec.id]) {
-      // Store compact string for minimal OTA payload size
-      const map = OFFICIAL_EXAM_ANSWER_KEYS[spec.id];
-      let compact = '';
-      for (let i = 0; i < spec.qSpec.count; i++) {
-        compact += map[spec.qSpec.startNum + i] || '';
-      }
-      if (compact.length === spec.qSpec.count) {
-        answerKeys[spec.id] = compact;
-      } else {
-        answerKeys[spec.id] = map;
-      }
+    // Always allow public covers for catalog cards
+    if (spec.coverImageUrl && !spec.coverImageUrl.startsWith('http')) {
+      const rel = cleanRel(spec.coverImageUrl);
+      if (rel.startsWith('exam-covers/')) assetRelSet.add(rel);
     }
 
-    for (const u of [spec.latexUrl, spec.coverImageUrl, spec.transcriptSegmentsUrl, spec.audioUrl, spec.pdfUrl]) {
-      if (u && !u.startsWith('http://') && !u.startsWith('https://') && !u.startsWith('/api/')) {
-        assetRelSet.add(cleanRel(u));
+    // Only operational free sample exams may include content assets in public metadata pack
+    if (FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(spec.id)) {
+      for (const u of [spec.latexUrl, spec.transcriptSegmentsUrl, spec.audioUrl]) {
+        if (u && !u.startsWith('http://') && !u.startsWith('https://') && !u.startsWith('/api/')) {
+          assetRelSet.add(cleanRel(u));
+        }
       }
-    }
-
-    // Discover embedded Part 1 / graphic images inside .tex
-    if (spec.latexUrl && !spec.latexUrl.startsWith('http')) {
-      const texFile = path.join(PUBLIC_DIR, cleanRel(spec.latexUrl));
-      if (fs.existsSync(texFile)) {
-        const tex = fs.readFileSync(texFile, 'utf8');
-        const imgRe = /\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g;
-        let m;
-        while ((m = imgRe.exec(tex)) !== null) {
-          const imgRel = cleanRel(m[1]);
-          if (imgRel && !imgRel.startsWith('http')) assetRelSet.add(imgRel);
+      if (spec.track === 'toeic_lr' && spec.skill === 'listening') {
+        for (let q = 1; q <= 6; q++) {
+          assetRelSet.add(`exam-images/${spec.id}-q${q}.jpg`);
         }
       }
     }
   }
 
   const assets = Array.from(assetRelSet).sort();
+
+  // Strictly ZERO `answerKeys` in OTA catalog (MR-03)
+  const otaCatalog = {
+    catalogVersion: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
+    updatedAt: LOCAL_EXAM_CATALOG_MANIFEST.updatedAt,
+    highlights: LOCAL_EXAM_CATALOG_MANIFEST.highlights,
+    exams: AI_GENERATED_EXAM_SPECS,
+    assets,
+  };
+
+  return { publicDir, assets, otaCatalog };
+}
+
+function main() {
+  const args = new Set(process.argv.slice(2));
+  const shouldUpload =
+    args.has('--upload') &&
+    args.has('--confirm-public-metadata-only') &&
+    !args.has('--dry-run');
+
+  fs.rmSync(OUT_DIR, { recursive: true, force: true });
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const { publicDir, assets, otaCatalog } = buildPublicOtaMetadataPack(ROOT);
   const copiedFiles = [];
 
   for (const rel of assets) {
-    const src = path.join(PUBLIC_DIR, rel);
-    if (!fs.existsSync(src)) {
-      console.warn(`[WARN] Missing asset file: public/${rel}`);
-      continue;
-    }
+    const src = path.join(publicDir, rel);
+    if (!fs.existsSync(src)) continue;
     const flatName = rel.replace(/\//g, '__');
     const dst = path.join(OUT_DIR, flatName);
     fs.copyFileSync(src, dst);
     copiedFiles.push(dst);
   }
 
-  const otaCatalog = {
-    catalogVersion: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
-    updatedAt: LOCAL_EXAM_CATALOG_MANIFEST.updatedAt,
-    highlights: LOCAL_EXAM_CATALOG_MANIFEST.highlights,
-    exams: AI_GENERATED_EXAM_SPECS,
-    answerKeys,
-    assets,
-  };
-
   const otaCatalogPath = path.join(OUT_DIR, 'ota-catalog.json');
   fs.writeFileSync(otaCatalogPath, JSON.stringify(otaCatalog, null, 2));
   copiedFiles.push(otaCatalogPath);
 
-  const manifestPath = path.join(OUT_DIR, 'exams-manifest.json');
-  fs.copyFileSync(path.join(PUBLIC_DIR, 'exams-manifest.json'), manifestPath);
-  copiedFiles.push(manifestPath);
+  const manifestSrc = path.join(publicDir, 'exams-manifest.json');
+  if (fs.existsSync(manifestSrc)) {
+    const manifestPath = path.join(OUT_DIR, 'exams-manifest.json');
+    fs.copyFileSync(manifestSrc, manifestPath);
+    copiedFiles.push(manifestPath);
+  }
 
   console.log(
-    `Packed OTA Exam Catalog v${otaCatalog.catalogVersion} (${otaCatalog.exams.length} AI exams, ${copiedFiles.length} files) -> ${OUT_DIR}`
+    `[publish-exam-pack] Packed metadata-only OTA Catalog v${otaCatalog.catalogVersion} (${otaCatalog.exams.length} specs, 0 answerKeys, 0 paid assets, ${copiedFiles.length} files) -> ${OUT_DIR}`
   );
 
-  if (shouldUpload) {
-    console.log(`Uploading OTA Exam Pack to ${RELEASE_REPO}@${RELEASE_TAG}...`);
-    try {
-      execFileSync('gh', ['release', 'view', RELEASE_TAG, '--repo', RELEASE_REPO], { stdio: 'ignore' });
-    } catch {
-      execFileSync(
-        'gh',
-        [
-          'release',
-          'create',
-          RELEASE_TAG,
-          '--repo',
-          RELEASE_REPO,
-          '--title',
-          'WordNest OTA Exam Catalog (Live Updates)',
-          '--notes',
-          `Auto-synced WordNest Exam Catalog v${otaCatalog.catalogVersion} (${LOCAL_EXAM_CATALOG_MANIFEST.totalExams} exams). No app reinstall required.`,
-        ],
-        { stdio: 'inherit' }
-      );
-    }
+  if (!shouldUpload) {
+    console.log(
+      '[publish-exam-pack] Dry-run mode (default). Pass --upload --confirm-public-metadata-only to publish.'
+    );
+    return;
+  }
+
+  console.log(`Uploading metadata-only OTA Exam Pack to ${RELEASE_REPO}@${RELEASE_TAG}...`);
+  try {
+    execFileSync('gh', ['release', 'view', RELEASE_TAG, '--repo', RELEASE_REPO], { stdio: 'ignore' });
+  } catch {
     execFileSync(
       'gh',
-      ['release', 'upload', RELEASE_TAG, ...copiedFiles, '--repo', RELEASE_REPO, '--clobber'],
+      [
+        'release',
+        'create',
+        RELEASE_TAG,
+        '--repo',
+        RELEASE_REPO,
+        '--title',
+        'WordNest OTA Exam Catalog (Metadata Only)',
+        '--notes',
+        `Auto-synced WordNest Exam Catalog v${otaCatalog.catalogVersion} (metadata-only, zero answer keys).`,
+      ],
       { stdio: 'inherit' }
     );
-    console.log(`OTA Exam Pack v${otaCatalog.catalogVersion} published live to all Desktop/Web apps!`);
   }
+  execFileSync(
+    'gh',
+    ['release', 'upload', RELEASE_TAG, ...copiedFiles, '--repo', RELEASE_REPO, '--clobber'],
+    { stdio: 'inherit' }
+  );
+  console.log(`OTA Exam Pack v${otaCatalog.catalogVersion} published!`);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

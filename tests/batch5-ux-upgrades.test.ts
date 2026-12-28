@@ -12,18 +12,17 @@ import {
 import { resolveExamWarmupBundle } from '../src/lib/exam-warmup-data.ts';
 import { generateLatexFromExamPaper, parseLatexExamDocument } from '../src/lib/latex-exam.ts';
 import type { ExamPaper } from '../src/types/exam.ts';
+import { examAssetPath } from './helpers/exam-asset-path.ts';
 
 const ROOT = process.cwd();
-const PUBLIC = path.join(ROOT, 'public');
-
 test('UX-501: All 10 TOEIC exams achieve >=90% Warmup-to-Exam vocabulary match with appearsInQuestions & Active Recall Mini-Quiz UI', () => {
   for (const spec of AI_GENERATED_EXAM_SPECS) {
-    let corpus = fs.readFileSync(path.join(PUBLIC, spec.latexUrl.replace(/^\//, '')), 'utf8').toLowerCase();
+    let corpus = fs.readFileSync(examAssetPath(ROOT, spec.latexUrl), 'utf8').toLowerCase();
     if (spec.transcriptSegmentsUrl) {
       corpus +=
         ' ' +
         fs
-          .readFileSync(path.join(PUBLIC, spec.transcriptSegmentsUrl.replace(/^\//, '')), 'utf8')
+          .readFileSync(examAssetPath(ROOT, spec.transcriptSegmentsUrl), 'utf8')
           .toLowerCase();
     }
     const stubExam = {
@@ -76,20 +75,20 @@ test('UX-502: 600-t2-rc Part 7 balanced with 600-t1-rc, clean LaTeX escapes acro
     return visible.trim().split(/\s+/).filter(Boolean).length;
   };
 
-  const t1Words = countVisiblePart7Words(path.join(PUBLIC, 'exams-latex', 'toeic-ai-600-t1-rc.tex'));
-  const t2Words = countVisiblePart7Words(path.join(PUBLIC, 'exams-latex', 'toeic-ai-600-t2-rc.tex'));
-  const t750Words = countVisiblePart7Words(path.join(PUBLIC, 'exams-latex', 'toeic-ai-750-t1-rc.tex'));
+  const t1Words = countVisiblePart7Words(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t1-rc.tex'));
+  const t2Words = countVisiblePart7Words(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t2-rc.tex'));
+  const t750Words = countVisiblePart7Words(examAssetPath(ROOT, 'exams-latex/toeic-ai-750-t1-rc.tex'));
   assert.ok(
     t2Words <= t1Words && t2Words < t750Words && t2Words >= 3600,
     `600-t2-rc Part 7 (${t2Words}w) must be balanced with 600-t1-rc (${t1Words}w) and lighter than 750 (${t750Words}w)`
   );
 
-  const t2Tex = fs.readFileSync(path.join(PUBLIC, 'exams-latex', 'toeic-ai-600-t2-rc.tex'), 'utf8');
+  const t2Tex = fs.readFileSync(examAssetPath(ROOT, 'exams-latex/toeic-ai-600-t2-rc.tex'), 'utf8');
   assert.equal((t2Tex.match(/\\quad/g) || []).length, 0, '600-t2-rc Part 5 must not use horizontal \\quad layout');
 
   // Verify zero unescaped $ and zero unescaped & outside tabular across all 10 .tex files
   for (const spec of AI_GENERATED_EXAM_SPECS) {
-    const tex = fs.readFileSync(path.join(PUBLIC, spec.latexUrl.replace(/^\//, '')), 'utf8');
+    const tex = fs.readFileSync(examAssetPath(ROOT, spec.latexUrl), 'utf8');
     let inTabular = false;
     for (const line of tex.split('\n')) {
       if (line.includes('\\begin{tabular}')) inTabular = true;
@@ -103,7 +102,7 @@ test('UX-502: 600-t2-rc Part 7 balanced with 600-t1-rc, clean LaTeX escapes acro
 
   // Verify 600-t2-lc speaker tags standardized to [speaker1/2/3 · XX]
   const t2lc = JSON.parse(
-    fs.readFileSync(path.join(PUBLIC, 'exams-transcripts', 'toeic-ai-600-t2-lc.json'), 'utf8')
+    fs.readFileSync(examAssetPath(ROOT, 'exams-transcripts/toeic-ai-600-t2-lc.json'), 'utf8')
   ) as { segments: Array<{ part: string; text: string }> };
   const allTags = t2lc.segments.flatMap((s) => s.text.match(/\[[^\]]+\]/g) || []);
   assert.ok(allTags.length >= 100, '600-t2-lc should have speaker tags');
@@ -195,7 +194,7 @@ test('UX-504: Custom Bank expanded with 36 Mini-Part 7 Qs (12 passages × 6 topi
   assert.equal(miniLc.length, 50, 'Must have exactly 50 Mini-Listening questions');
   for (const q of miniLc) {
     assert.ok(q.audioUrl && q.audioUrl.startsWith('/audio/mini-lc-'), `Missing audioUrl on ${q.id}`);
-    const mp3Path = path.join(PUBLIC, q.audioUrl.replace(/^\//, ''));
+    const mp3Path = examAssetPath(ROOT, q.audioUrl);
     assert.ok(fs.existsSync(mp3Path), `Missing Mini-Listening MP3 on disk: ${q.audioUrl}`);
     assert.ok(fs.statSync(mp3Path).size >= 2000, `Tiny Mini-Listening MP3: ${q.audioUrl}`);
   }

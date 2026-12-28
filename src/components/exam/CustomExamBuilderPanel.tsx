@@ -22,18 +22,16 @@ import {
   type SeenBankHistory,
 } from '@/lib/custom-bank-history';
 import {
-  assembleCustomExamPaper,
-  assembleMistakeDrillPaper,
-  CUSTOM_QUESTION_BANK,
+  CUSTOM_BANK_STATS,
   CUSTOM_QUESTION_FORMATS,
+  FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
   GRAMMAR_PATTERNS,
-  previewCustomExam,
-  resolveMistakeBankMatches,
+  resolveMistakeBankMeta,
   VOCAB_TOPICS,
   type CustomQuestionFormat,
   type GrammarPatternId,
   type VocabTopicId,
-} from '@/lib/custom-question-bank';
+} from '@/lib/custom-question-bank-meta';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { AiExamTargetLevel, ExamPaper } from '@/types/exam';
 
@@ -43,7 +41,6 @@ interface CustomExamBuilderPanelProps {
 }
 
 const QUESTION_COUNTS = [10, 15, 20, 30] as const;
-const FREE_CUSTOM_BUILDER_MAX_QUESTIONS = 15;
 
 export function CustomExamBuilderPanel({
   onStartExam,
@@ -70,61 +67,27 @@ export function CustomExamBuilderPanel({
   const [questionCount, setQuestionCount] = useState<number>(15);
   const [seed, setSeed] = useState<number>(20270130);
   const [seenHistory, setSeenHistory] = useState<SeenBankHistory>(() => loadSeenBankHistory());
+  const [assembling, setAssembling] = useState(false);
   const effectiveQuestionCount = unlimitedBuilder
     ? questionCount
     : Math.min(questionCount, FREE_CUSTOM_BUILDER_MAX_QUESTIONS);
 
-  const mistakeMatches = useMemo(() => resolveMistakeBankMatches(examMistakes), [examMistakes]);
+  const mistakeMatches = useMemo(() => resolveMistakeBankMeta(examMistakes), [examMistakes]);
 
-  const topicCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const q of CUSTOM_QUESTION_BANK) {
-      map[q.topic] = (map[q.topic] || 0) + 1;
-    }
-    return map;
-  }, []);
-
-  const grammarCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const q of CUSTOM_QUESTION_BANK) {
-      map[q.grammar] = (map[q.grammar] || 0) + 1;
-    }
-    return map;
-  }, []);
-
-  const formatCounts = useMemo(() => {
-    const map: Record<string, number> = { all: CUSTOM_QUESTION_BANK.length };
-    for (const q of CUSTOM_QUESTION_BANK) {
-      const f = q.format || 'part5';
-      map[f] = (map[f] || 0) + 1;
-    }
-    return map;
-  }, []);
+  const topicCounts = CUSTOM_BANK_STATS.topicCounts;
+  const grammarCounts = CUSTOM_BANK_STATS.grammarCounts;
+  const formatCounts = CUSTOM_BANK_STATS.formatCounts;
 
   const preview = useMemo(
-    () =>
-      previewCustomExam({
-        mode: builderMode,
-        topics: selectedTopics,
-        grammars: selectedGrammars,
-        levelFilter,
-        formatFilter,
-        questionCount: effectiveQuestionCount,
-        seed,
-        excludeIds: seenHistory.recentIds,
-        priorityIds: mistakeMatches.directBankIds,
-      }),
-    [
-      builderMode,
-      selectedTopics,
-      selectedGrammars,
-      levelFilter,
-      formatFilter,
-      effectiveQuestionCount,
-      seed,
-      seenHistory.recentIds,
-      mistakeMatches.directBankIds,
-    ]
+    () => ({
+      totalSelected: effectiveQuestionCount,
+      unseenCount: Math.max(0, Math.min(effectiveQuestionCount, CUSTOM_BANK_STATS.total - seenHistory.recentIds.length)),
+      vocabCount: Math.min(effectiveQuestionCount, 24),
+      structureCount: builderMode === 'random' ? GRAMMAR_PATTERNS.length : Math.max(1, selectedGrammars.length),
+      exactMatchCount: effectiveQuestionCount,
+      partialMatchCount: 0,
+    }),
+    [builderMode, effectiveQuestionCount, seenHistory.recentIds.length, selectedGrammars.length]
   );
 
   const toggleTopic = (id: VocabTopicId) => {
@@ -139,38 +102,95 @@ export function CustomExamBuilderPanel({
     );
   };
 
-  const buildPaper = () =>
-    assembleCustomExamPaper({
-      mode: builderMode,
-      topics: selectedTopics,
-      grammars: selectedGrammars,
-      levelFilter,
-      formatFilter,
-      questionCount: effectiveQuestionCount,
-      seed,
-      excludeIds: seenHistory.recentIds,
-      priorityIds: mistakeMatches.directBankIds,
-    });
-
-  const handleLaunchBuiltExam = (mode: 'tutor' | 'mock') => {
-    const paper = buildPaper();
-    const usedIds = preview.selectedQuestions.map((q) => q.id);
-    const updated = recordSeenBankQuestionIds(usedIds);
-    setSeenHistory(updated);
-    setSeed((s) => s + 137);
-    onStartExam(paper, mode);
+  const requestAssembledPaper = async (
+    examMode: 'tutor' | 'mock'
+  ): Promise<{ paper: ExamPaper; usedBankIds: string[] } | null> => {
+    setAssembling(true);
+    try {
+      const res = await fetch('/api/custom-exam/assemble', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action: 'assemble',
+          examMode,
+          config: {
+            mode: builderMode,
+            topics: selectedTopics,
+            grammars: selectedGrammars,
+            levelFilter,
+            formatFilter,
+            questionCount: effectiveQuestionCount,
+            seed,
+            excludeIds: seenHistory.recentIds,
+            priorityIds: mistakeMatches.directBankIds,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok || !data.paper) {
+        showToast(data?.error || 'Không thể lắp đề từ máy chủ lúc này.', 'error');
+        return null;
+      }
+      return {
+        paper: data.paper as ExamPaper,
+        usedBankIds: Array.isArray(data.usedBankIds) ? data.usedBankIds : [],
+      };
+    } catch {
+      showToast('Không thể kết nối máy chủ lắp đề. Kiểm tra kết nối mạng nhé!', 'error');
+      return null;
+    } finally {
+      setAssembling(false);
+    }
   };
 
-  const handleLaunchMistakeDrill = () => {
-    const drillPaper = assembleMistakeDrillPaper(examMistakes, {
-      maxQuestions: unlimitedBuilder ? 20 : FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
-      seed,
-    });
-    if (!drillPaper) {
+  const handleLaunchBuiltExam = async (mode: 'tutor' | 'mock') => {
+    if (assembling) return;
+    const built = await requestAssembledPaper(mode);
+    if (!built) return;
+    const updated = recordSeenBankQuestionIds(built.usedBankIds);
+    setSeenHistory(updated);
+    setSeed((s) => s + 137);
+    onStartExam(built.paper, mode);
+  };
+
+  const handleOpenWarmup = async () => {
+    if (assembling) return;
+    const built = await requestAssembledPaper('tutor');
+    if (built) onOpenWarmup(built.paper);
+  };
+
+  const handleLaunchMistakeDrill = async () => {
+    if (assembling) return;
+    if (examMistakes.length === 0) {
       showToast('Bạn chưa có lỗi sai nào trong Sổ lỗi. Làm thử 1 đề trước nhé!', 'default');
       return;
     }
-    onStartExam(drillPaper, 'tutor');
+    setAssembling(true);
+    try {
+      const res = await fetch('/api/custom-exam/assemble', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action: 'mistake_drill',
+          examMode: 'tutor',
+          mistakes: examMistakes,
+          maxQuestions: unlimitedBuilder ? 20 : FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
+          seed,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok || !data.paper) {
+        showToast(data?.error || 'Không thể tạo đề ôn lỗi sai lúc này.', 'error');
+        return;
+      }
+      onStartExam(data.paper as ExamPaper, 'tutor');
+    } catch {
+      showToast('Không thể kết nối máy chủ lắp đề. Kiểm tra kết nối mạng nhé!', 'error');
+    } finally {
+      setAssembling(false);
+    }
   };
 
   const handleResetSeenHistory = () => {
@@ -178,7 +198,7 @@ export function CustomExamBuilderPanel({
     setSeenHistory(cleared);
     setSeed((s) => s + 97);
     showToast(
-      `Đã làm mới danh sách câu đã luyện — toàn bộ ${CUSTOM_QUESTION_BANK.length} câu sẵn sàng trở lại!`,
+      `Đã làm mới danh sách câu đã luyện — toàn bộ ${CUSTOM_BANK_STATS.total} câu sẵn sàng trở lại!`,
       'default'
     );
   };
@@ -207,7 +227,7 @@ export function CustomExamBuilderPanel({
               className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
-              Ngân hàng {CUSTOM_QUESTION_BANK.length} câu · Đã luyện {seenHistory.recentIds.length}/{CUSTOM_QUESTION_BANK.length}
+              Ngân hàng {CUSTOM_BANK_STATS.total} câu · Đã luyện {seenHistory.recentIds.length}/{CUSTOM_BANK_STATS.total}
             </span>
             {seenHistory.recentIds.length > 0 && (
               <button
@@ -604,7 +624,7 @@ export function CustomExamBuilderPanel({
             </div>
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
               {builderMode === 'random'
-                ? `Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho ${CUSTOM_QUESTION_BANK.length} câu chuẩn WordNest.`
+                ? `Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho ${CUSTOM_BANK_STATS.total} câu chuẩn WordNest.`
                 : `Khớp đúng tiêu chí: ${preview.exactMatchCount} câu` +
                   (preview.partialMatchCount > 0
                     ? ` · Ghép mở rộng liên quan: ${preview.partialMatchCount} câu để đủ ${preview.totalSelected} câu.`
@@ -616,8 +636,9 @@ export function CustomExamBuilderPanel({
             <button
               type="button"
               data-testid="btn-builder-warmup"
-              onClick={() => onOpenWarmup(buildPaper())}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              disabled={assembling}
+              onClick={() => void handleOpenWarmup()}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--accent)',
@@ -630,8 +651,9 @@ export function CustomExamBuilderPanel({
             <button
               type="button"
               data-testid="btn-builder-start-mock"
-              onClick={() => handleLaunchBuiltExam('mock')}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              disabled={assembling}
+              onClick={() => void handleLaunchBuiltExam('mock')}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -644,8 +666,9 @@ export function CustomExamBuilderPanel({
             <button
               type="button"
               data-testid="btn-builder-start-tutor"
-              onClick={() => handleLaunchBuiltExam('tutor')}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              disabled={assembling}
+              onClick={() => void handleLaunchBuiltExam('tutor')}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               <GraduationCap className="w-3.5 h-3.5" />

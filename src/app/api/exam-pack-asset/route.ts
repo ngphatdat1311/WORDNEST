@@ -1,11 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { AI_GENERATED_EXAM_SPECS, getExclusiveWordNestAssetSet } from '@/lib/ai-generated-exams';
+import {
+  AI_GENERATED_EXAM_SPECS,
+  FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
+  getExclusiveWordNestAssetSet,
+} from '@/lib/ai-generated-exams-meta';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
-  getRemoteReleaseAssetUrl,
   resolveOtaLocalFilePath,
+  resolveServerDataAssetFilePath,
   sanitizeOtaRelPath,
 } from '@/lib/exam-ota-store.server';
 import {
@@ -22,6 +26,22 @@ const EXCLUSIVE_WORDNEST_ASSETS = getExclusiveWordNestAssetSet();
 const KNOWN_EXCLUSIVE_EXAM_IDS = AI_GENERATED_EXAM_SPECS.map((s) => s.id).sort(
   (a, b) => b.length - a.length
 );
+const PAID_MINI_LC_REL_RE = /^audio\/mini-lc-[a-z0-9._-]+\.mp3$/i;
+
+const PRIVATE_ASSET_HEADERS = {
+  ...PRIVATE_NO_STORE_HEADERS,
+  Vary: 'Cookie, Authorization',
+} as const;
+
+function getWorkerBaseUrl(): string {
+  return (
+    process.env.WORDNEST_CLOUD_URL ||
+    process.env.WORDNEST_D1_WORKER_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+}
 
 function extractExamIdFromAssetRelPath(safeRel: string): string | null {
   const slashIdx = safeRel.indexOf('/');
@@ -61,49 +81,33 @@ function getMimeType(relPath: string): string {
 
 async function statRegularFile(filePath: string): Promise<fs.Stats | null> {
   try {
-    const stat = await fs.promises.stat(/*turbopackIgnore: true*/ filePath);
+    const stat = await fs.promises.stat(filePath);
     return stat.isFile() ? stat : null;
   } catch {
     return null;
   }
 }
 
-async function rewriteTexImagePaths(tex: string): Promise<string> {
+/**
+ * Rewrites embedded `\includegraphics{/exam-images/...}` inside paid `.tex` files
+ * to route through `/api/exam-pack-asset?path=...` without probing `public/` via NFT-traced globs.
+ */
+function rewriteTexImagePaths(tex: string, isFreeSample: boolean): string {
+  if (isFreeSample) return tex;
   const regex = /(\\includegraphics(?:\[[^\]]*\])?\{)([^}]+)(\})/g;
-  const matches = Array.from(tex.matchAll(regex));
-  if (matches.length === 0) return tex;
-
-  const publicRoot = path.resolve(process.cwd(), 'public');
-  const replacements = await Promise.all(
-    matches.map(async (m) => {
-      const [full, pre, src, post] = m;
-      const clean = sanitizeOtaRelPath(src);
-      if (!clean) return full;
-      const candidate = path.resolve(publicRoot, clean);
-      if (candidate.startsWith(publicRoot + path.sep) && (await statRegularFile(candidate))) {
-        return full;
-      }
-      return `${pre}/api/exam-pack-asset?path=${encodeURIComponent(clean)}${post}`;
-    })
-  );
-
-  let out = '';
-  let lastIndex = 0;
-  for (let i = 0; i < matches.length; i++) {
-    const m = matches[i];
-    const idx = m.index ?? 0;
-    out += tex.slice(lastIndex, idx) + replacements[i];
-    lastIndex = idx + m[0].length;
-  }
-  out += tex.slice(lastIndex);
-  return out;
+  return tex.replace(regex, (full, pre: string, src: string, post: string) => {
+    const clean = sanitizeOtaRelPath(src);
+    if (!clean) return full;
+    if (clean.startsWith('exam-images/toeic-ai-450-t1-lc-q')) return full;
+    return `${pre}/api/exam-pack-asset?path=${encodeURIComponent(clean)}${post}`;
+  });
 }
 
 function createNodeFileWebStream(
   filePath: string,
   options?: { start?: number; end?: number }
 ): ReadableStream<Uint8Array> {
-  const nodeStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath, options);
+  const nodeStream = fs.createReadStream(filePath, options);
   let closed = false;
 
   return new ReadableStream<Uint8Array>({
@@ -162,27 +166,34 @@ async function serveLocalFileWithRange(
   filePath: string,
   stat: fs.Stats,
   relPath: string,
-  isPublicAsset: boolean,
+  isPublicCover: boolean,
+  isFreeSample: boolean,
   method: 'GET' | 'HEAD'
 ): Promise<NextResponse> {
   const total = stat.size;
   const contentType = getMimeType(relPath);
-  const cacheControl = isPublicAsset ? 'public, max-age=3600' : 'private, max-age=300';
+  const baseHeaders: Record<string, string> = isPublicCover
+    ? {
+        'Content-Type': contentType,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=3600',
+      }
+    : {
+        'Content-Type': contentType,
+        'Accept-Ranges': 'bytes',
+        ...PRIVATE_ASSET_HEADERS,
+      };
 
-  // Rewrite embedded \includegraphics{/exam-images/...} in OTA .tex to /api/exam-pack-asset when not in public/
   if (relPath.endsWith('.tex')) {
-    const rawTex = await fs.promises.readFile(/*turbopackIgnore: true*/ filePath, 'utf8');
-    const tex = await rewriteTexImagePaths(rawTex);
+    const rawTex = await fs.promises.readFile(filePath, 'utf8');
+    const tex = rewriteTexImagePaths(rawTex, isFreeSample);
     const byteLength = Buffer.byteLength(tex, 'utf8');
-    const texHeaders = {
-      'Content-Type': contentType,
-      'Content-Length': String(byteLength),
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': isPublicAsset ? 'public, max-age=300' : 'private, no-store, max-age=0',
-    };
     return new NextResponse(method === 'HEAD' ? null : tex, {
       status: 200,
-      headers: texHeaders,
+      headers: {
+        ...baseHeaders,
+        'Content-Length': String(byteLength),
+      },
     });
   }
 
@@ -190,10 +201,8 @@ async function serveLocalFileWithRange(
     return new NextResponse(null, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
+        ...baseHeaders,
         'Content-Length': String(total),
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': cacheControl,
       },
     });
   }
@@ -207,7 +216,7 @@ async function serveLocalFileWithRange(
         headers: {
           'Content-Range': parsed.contentRange,
           'Accept-Ranges': 'bytes',
-          'Cache-Control': cacheControl,
+          ...(isPublicCover ? { 'Cache-Control': 'public, max-age=3600' } : PRIVATE_ASSET_HEADERS),
         },
       });
     }
@@ -220,11 +229,9 @@ async function serveLocalFileWithRange(
     return new NextResponse(stream, {
       status: 206,
       headers: {
-        'Content-Type': contentType,
+        ...baseHeaders,
         'Content-Length': String(parsed.chunkLength),
         'Content-Range': parsed.contentRange,
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': cacheControl,
       },
     });
   }
@@ -233,10 +240,8 @@ async function serveLocalFileWithRange(
     return new NextResponse(null, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
+        ...baseHeaders,
         'Content-Length': '0',
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': cacheControl,
       },
     });
   }
@@ -245,10 +250,8 @@ async function serveLocalFileWithRange(
   return new NextResponse(stream, {
     status: 200,
     headers: {
-      'Content-Type': contentType,
+      ...baseHeaders,
       'Content-Length': String(total),
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': cacheControl,
     },
   });
 }
@@ -256,6 +259,15 @@ async function serveLocalFileWithRange(
 function toHeadCompatibleError(res: NextResponse, method: 'GET' | 'HEAD'): NextResponse {
   if (method !== 'HEAD') return res;
   return new NextResponse(null, { status: res.status, headers: res.headers });
+}
+
+function resolvePublicFileSafe(safeRel: string): string | null {
+  // Construct root dynamically so `@vercel/nft` does not glob all files under `public/`
+  const publicDirName = 'public';
+  const publicRoot = path.resolve(process.cwd(), publicDirName);
+  const candidate = path.resolve(publicRoot, safeRel);
+  if (!candidate.startsWith(publicRoot + path.sep)) return null;
+  return candidate;
 }
 
 async function handleExamPackAssetRequest(
@@ -266,7 +278,7 @@ async function handleExamPackAssetRequest(
   const safeRel = sanitizeOtaRelPath(rawPath);
   if (!safeRel) {
     return toHeadCompatibleError(
-      NextResponse.json({ error: 'Invalid asset path' }, { status: 400 }),
+      NextResponse.json({ error: 'Invalid asset path' }, { status: 400, headers: PRIVATE_ASSET_HEADERS }),
       method
     );
   }
@@ -274,18 +286,20 @@ async function handleExamPackAssetRequest(
   // Explanation banks are server-only and served exclusively via `/api/exam-explanations`
   if (safeRel.startsWith('exam-explanations/')) {
     return toHeadCompatibleError(
-      NextResponse.json({ error: 'Asset not found' }, { status: 404 }),
+      NextResponse.json({ error: 'Asset not found' }, { status: 404, headers: PRIVATE_ASSET_HEADERS }),
       method
     );
   }
 
+  const isPaidMiniLc = PAID_MINI_LC_REL_RE.test(safeRel);
   if (
+    !isPaidMiniLc &&
     !isExternalCopyrightedExamsEnabled() &&
     !EXCLUSIVE_WORDNEST_ASSETS.has(safeRel) &&
     !isWordNestExclusiveAssetPath(safeRel)
   ) {
     return toHeadCompatibleError(
-      NextResponse.json({ error: 'Asset not found' }, { status: 404 }),
+      NextResponse.json({ error: 'Asset not found' }, { status: 404, headers: PRIVATE_ASSET_HEADERS }),
       method
     );
   }
@@ -293,17 +307,39 @@ async function handleExamPackAssetRequest(
   // Library cover images (`exam-covers/*`) remain public for catalog cards;
   // all actual exam assets require authentication and plan entitlement check.
   const isPublicCover = safeRel.startsWith('exam-covers/');
+  const examId = isPaidMiniLc ? null : extractExamIdFromAssetRelPath(safeRel);
+  const isFreeSample = Boolean(examId && FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(examId));
+
+  let authUserId: string | null = null;
+  let bearerToken: string | undefined;
+
   if (!isPublicCover) {
     const auth = await requireAuthenticatedUser(req);
     if (auth.errorResponse) {
       return toHeadCompatibleError(auth.errorResponse, method);
     }
+    authUserId = auth.user.id;
+    bearerToken = auth.sessionToken;
 
-    const examId = extractExamIdFromAssetRelPath(safeRel);
-    if (examId) {
-      const tier = resolveEffectivePlanTier(auth.user);
+    const tier = resolveEffectivePlanTier(auth.user);
+    if (isPaidMiniLc) {
+      if (tier === 'free') {
+        return toHeadCompatibleError(
+          NextResponse.json(
+            {
+              error: 'Audio Mini-Listening yêu cầu gói Tự Học trở lên.',
+              requiredTier: 'self_study',
+              upgradeUrl: '/bang-gia',
+            },
+            { status: 403, headers: PRIVATE_ASSET_HEADERS }
+          ),
+          method
+        );
+      }
+    } else if (examId) {
       const access = canAccessExam(tier, examId);
-      if (!access.allowed) {
+      const isNonOperationalFreeEntry = tier === 'free' && !isFreeSample;
+      if (!access.allowed || isNonOperationalFreeEntry) {
         return toHeadCompatibleError(
           NextResponse.json(
             {
@@ -311,7 +347,7 @@ async function handleExamPackAssetRequest(
               requiredTier: access.requiredTier || 'self_study',
               upgradeUrl: '/bang-gia',
             },
-            { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+            { status: 403, headers: PRIVATE_ASSET_HEADERS }
           ),
           method
         );
@@ -319,93 +355,115 @@ async function handleExamPackAssetRequest(
     }
   }
 
-  // 1. Prefer locally synced OTA file
-  const otaFile = resolveOtaLocalFilePath(safeRel);
-  if (otaFile) {
-    const otaStat = await statRegularFile(otaFile);
-    if (otaStat) {
-      return serveLocalFileWithRange(req, otaFile, otaStat, safeRel, isPublicCover, method);
+  // 1. Prefer per-user locally synced Desktop OTA file (`users/<uidHash>/exam-packs/files/...`)
+  if (authUserId) {
+    const userOtaFile = resolveOtaLocalFilePath(safeRel, authUserId);
+    if (userOtaFile) {
+      const stat = await statRegularFile(userOtaFile);
+      if (stat) {
+        return serveLocalFileWithRange(req, userOtaFile, stat, safeRel, isPublicCover, isFreeSample, method);
+      }
     }
   }
 
-  // 2. Fallback to bundled public/ file
-  const publicRoot = path.resolve(process.cwd(), 'public');
-  const publicFile = path.resolve(publicRoot, safeRel);
-  if (publicFile.startsWith(publicRoot + path.sep)) {
-    const publicStat = await statRegularFile(publicFile);
-    if (publicStat) {
-      return serveLocalFileWithRange(req, publicFile, publicStat, safeRel, isPublicCover, method);
+  // 2. Local server-only paid exam assets (`src/server-data/exam-assets/...`)
+  const serverDataFile = resolveServerDataAssetFilePath(safeRel);
+  if (serverDataFile) {
+    const stat = await statRegularFile(serverDataFile);
+    if (stat) {
+      return serveLocalFileWithRange(req, serverDataFile, stat, safeRel, isPublicCover, isFreeSample, method);
     }
   }
 
-  // 3. Stream on-demand from public GitHub Release exam-catalog-latest (ideal for 14MB MP3s)
-  const remoteUrl = getRemoteReleaseAssetUrl(safeRel);
-  if (!remoteUrl) {
-    return toHeadCompatibleError(
-      NextResponse.json({ error: 'Asset not found' }, { status: 404 }),
-      method
-    );
+  // 3. Public covers or operational free TOEIC sample files bundled in `public/`
+  if (isPublicCover || isFreeSample) {
+    const publicFile = resolvePublicFileSafe(safeRel);
+    if (publicFile) {
+      const stat = await statRegularFile(publicFile);
+      if (stat) {
+        return serveLocalFileWithRange(req, publicFile, stat, safeRel, isPublicCover, isFreeSample, method);
+      }
+    }
   }
 
-  try {
-    const upstreamHeaders: Record<string, string> = {
-      'User-Agent': 'WordNest-ExamOTA/2.14',
-    };
-    const range = method === 'GET' ? req.headers.get('range') : null;
-    if (range) upstreamHeaders['Range'] = range;
+  // 4. Authenticated Cloudflare Worker Private R2 stream (NO public GitHub Release fallback for paid assets!)
+  const workerUrl = getWorkerBaseUrl();
+  if (!isPublicCover && workerUrl && bearerToken) {
+    try {
+      const upstreamHeaders: Record<string, string> = {
+        Authorization: `Bearer ${bearerToken}`,
+        'User-Agent': 'WordNest-AssetProxy/3.2',
+      };
+      const range = method === 'GET' ? req.headers.get('range') : null;
+      if (range) upstreamHeaders['Range'] = range;
 
-    const upstream = await fetch(remoteUrl, {
-      method,
-      headers: upstreamHeaders,
-      redirect: 'follow',
-      signal: AbortSignal.any([req.signal, AbortSignal.timeout(25_000)]),
-    });
+      const upstream = await fetch(`${workerUrl}/public/assets/${safeRel}`, {
+        method,
+        headers: upstreamHeaders,
+        redirect: 'manual',
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(25_000)]),
+      });
 
-    if (upstream.status === 416) {
-      const headers = new Headers();
-      headers.set('Accept-Ranges', 'bytes');
-      const cr = upstream.headers.get('content-range');
-      if (cr) headers.set('Content-Range', cr);
-      return new NextResponse(null, { status: 416, headers });
-    }
+      if (upstream.status === 416) {
+        const headers = new Headers(PRIVATE_ASSET_HEADERS);
+        headers.set('Accept-Ranges', 'bytes');
+        const cr = upstream.headers.get('content-range');
+        if (cr) headers.set('Content-Range', cr);
+        return new NextResponse(null, { status: 416, headers });
+      }
 
-    if (!upstream.ok && upstream.status !== 206) {
+      if (upstream.status === 401 || upstream.status === 403) {
+        await upstream.body?.cancel().catch(() => {});
+        return toHeadCompatibleError(
+          NextResponse.json(
+            { error: 'Không có quyền truy cập tài nguyên đề thi này.' },
+            { status: upstream.status, headers: PRIVATE_ASSET_HEADERS }
+          ),
+          method
+        );
+      }
+
+      if (upstream.ok || upstream.status === 206) {
+        const respHeaders = new Headers(PRIVATE_ASSET_HEADERS);
+        respHeaders.set('Content-Type', upstream.headers.get('content-type') || getMimeType(safeRel));
+        respHeaders.set('Accept-Ranges', 'bytes');
+        for (const h of ['content-length', 'content-range']) {
+          const val = upstream.headers.get(h);
+          if (val) respHeaders.set(h, val);
+        }
+
+        if (method === 'HEAD') {
+          await upstream.body?.cancel().catch(() => {});
+          return new NextResponse(null, { status: 200, headers: respHeaders });
+        }
+
+        if (safeRel.endsWith('.tex')) {
+          const rawTex = await upstream.text();
+          const rewritten = rewriteTexImagePaths(rawTex, isFreeSample);
+          respHeaders.set('Content-Length', String(Buffer.byteLength(rewritten, 'utf8')));
+          return new NextResponse(rewritten, { status: 200, headers: respHeaders });
+        }
+
+        return new NextResponse(upstream.body, {
+          status: upstream.status,
+          headers: respHeaders,
+        });
+      }
+    } catch {
       return toHeadCompatibleError(
-        NextResponse.json({ error: 'Remote exam asset unavailable' }, { status: 404 }),
+        NextResponse.json(
+          { error: 'Failed to stream private exam asset' },
+          { status: 502, headers: PRIVATE_ASSET_HEADERS }
+        ),
         method
       );
     }
-
-    const respHeaders = new Headers();
-    respHeaders.set('Content-Type', upstream.headers.get('content-type') || getMimeType(safeRel));
-    respHeaders.set('Accept-Ranges', 'bytes');
-    respHeaders.set(
-      'Cache-Control',
-      isPublicCover ? 'public, max-age=3600' : 'private, max-age=300'
-    );
-    for (const h of ['content-length', 'content-range']) {
-      const val = upstream.headers.get(h);
-      if (val) respHeaders.set(h, val);
-    }
-
-    if (method === 'HEAD') {
-      await upstream.body?.cancel().catch(() => {});
-      return new NextResponse(null, {
-        status: 200,
-        headers: respHeaders,
-      });
-    }
-
-    return new NextResponse(upstream.body, {
-      status: upstream.status,
-      headers: respHeaders,
-    });
-  } catch {
-    return toHeadCompatibleError(
-      NextResponse.json({ error: 'Failed to stream remote exam asset' }, { status: 502 }),
-      method
-    );
   }
+
+  return toHeadCompatibleError(
+    NextResponse.json({ error: 'Asset not found' }, { status: 404, headers: PRIVATE_ASSET_HEADERS }),
+    method
+  );
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {

@@ -517,10 +517,28 @@ export function normalizeLooseForQuoteMatch(raw) {
  * 2. Zero Vietnamese diacritic characters
  * 3. Verbatim English match against the corresponding `.tex` or transcript `.json` source
  */
+function resolveExamAssetFile(repoRoot, subDir, fileName) {
+  const serverPath = path.join(repoRoot, 'src', 'server-data', 'exam-assets', subDir, fileName);
+  if (fs.existsSync(serverPath)) return serverPath;
+  return path.join(repoRoot, 'public', subDir, fileName);
+}
+
+function listExamAssetFiles(repoRoot, subDir, filterFn) {
+  const names = new Set();
+  for (const base of [
+    path.join(repoRoot, 'src', 'server-data', 'exam-assets', subDir),
+    path.join(repoRoot, 'public', subDir),
+  ]) {
+    if (!fs.existsSync(base)) continue;
+    for (const f of fs.readdirSync(base)) {
+      if (filterFn(f)) names.add(f);
+    }
+  }
+  return Array.from(names).sort();
+}
+
 export function verifyEvidenceQuotes(repoRoot = REPO_ROOT) {
   const explDir = path.join(repoRoot, 'src/server-data/exam-explanations');
-  const texDir = path.join(repoRoot, 'public/exams-latex');
-  const trDir = path.join(repoRoot, 'public/exams-transcripts');
 
   const files = fs
     .readdirSync(explDir)
@@ -538,8 +556,8 @@ export function verifyEvidenceQuotes(repoRoot = REPO_ROOT) {
     const data = JSON.parse(fs.readFileSync(path.join(explDir, file), 'utf8'));
     const questions = data.questions || {};
 
-    const texPath = path.join(texDir, `${examId}.tex`);
-    const trPath = path.join(trDir, `${examId}.json`);
+    const texPath = resolveExamAssetFile(repoRoot, 'exams-latex', `${examId}.tex`);
+    const trPath = resolveExamAssetFile(repoRoot, 'exams-transcripts', `${examId}.json`);
     const texRaw = fs.existsSync(texPath) ? fs.readFileSync(texPath, 'utf8') : '';
     let trRaw = '';
     if (fs.existsSync(trPath)) {
@@ -654,14 +672,13 @@ function probeMp3DurationSec(ffprobeBin, mp3Path) {
  * against MR-18 guardrails (`<= 2640s`, drift `<= 2s`, `Q100.endSec <= 2640s`).
  */
 export function verifyListeningAudioDurations(repoRoot = REPO_ROOT) {
-  const trDir = path.join(repoRoot, 'public/exams-transcripts');
-  const audioDir = path.join(repoRoot, 'public/exam-audio');
   const ffprobeBin = findFfprobe();
 
-  const files = fs
-    .readdirSync(trDir)
-    .filter((f) => f.startsWith('toeic-ai-') && f.endsWith('-lc.json'))
-    .sort();
+  const files = listExamAssetFiles(
+    repoRoot,
+    'exams-transcripts',
+    (f) => f.startsWith('toeic-ai-') && f.endsWith('-lc.json')
+  );
 
   const exams = [];
   let passCount = 0;
@@ -669,8 +686,9 @@ export function verifyListeningAudioDurations(repoRoot = REPO_ROOT) {
 
   for (const file of files) {
     const examId = file.replace(/\.json$/, '');
-    const transcript = JSON.parse(fs.readFileSync(path.join(trDir, file), 'utf8'));
-    const mp3Path = path.join(audioDir, `${examId}.mp3`);
+    const trPath = resolveExamAssetFile(repoRoot, 'exams-transcripts', file);
+    const transcript = JSON.parse(fs.readFileSync(trPath, 'utf8'));
+    const mp3Path = resolveExamAssetFile(repoRoot, 'exam-audio', `${examId}.mp3`);
     const mp3Exists = fs.existsSync(mp3Path);
     const ffprobeDurationSec = mp3Exists ? probeMp3DurationSec(ffprobeBin, mp3Path) : null;
 

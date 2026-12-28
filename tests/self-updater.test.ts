@@ -183,6 +183,7 @@ sha512: ${expectedSha512B64}
     await assert.rejects(
       () =>
         selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
+          noNewPrivs: false,
           execFileRunner: async () => {
             throw new Error('should not execute pkexec without expectedSpec');
           },
@@ -193,6 +194,7 @@ sha512: ${expectedSha512B64}
     const calls: Array<{ cmd: string; args: string[] }> = [];
     const okRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
       expectedSpec: validSpec,
+      noNewPrivs: false,
       execFileRunner: async (cmd: string, args: string[]) => {
         calls.push({ cmd, args });
         return { error: null, code: 0, errnoCode: null, stdout: 'Setting up wordnest', stderr: '' };
@@ -204,6 +206,7 @@ sha512: ${expectedSha512B64}
 
     const cancelRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
       expectedSpec: validSpec,
+      noNewPrivs: false,
       execFileRunner: async () => ({
         error: new Error('cancelled'),
         code: 126,
@@ -217,6 +220,7 @@ sha512: ${expectedSha512B64}
 
     const missingRes = await selfUpdater.installLinuxDebPackage('/tmp/wordnest_2.6.1_amd64.deb', {
       expectedSpec: validSpec,
+      noNewPrivs: false,
       execFileRunner: async () => ({
         error: new Error('ENOENT'),
         code: 1,
@@ -232,6 +236,7 @@ sha512: ${expectedSha512B64}
     const verifiedCalls: Array<{ cmd: string; args: string[] }> = [];
     const verifiedRes = await selfUpdater.installLinuxDebPackage('/private/wordnest_2.6.5_amd64.deb', {
       expectedSpec: validSpec,
+      noNewPrivs: false,
       execFileRunner: async (cmd: string, args: string[]) => {
         verifiedCalls.push({ cmd, args });
         return { error: null, code: 0, errnoCode: null, stdout: '', stderr: '' };

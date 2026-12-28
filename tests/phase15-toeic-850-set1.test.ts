@@ -10,6 +10,7 @@ import {
   TOEIC_850_T1_LC_WARMUP,
   TOEIC_850_T1_RC_WARMUP,
 } from '../src/lib/exam-warmup-data.ts';
+import { examAssetPath } from './helpers/exam-asset-path.ts';
 
 const ROOT = process.cwd();
 
@@ -51,7 +52,7 @@ test('Phase 15: LaTeX papers have exact Q1-100 & Q101-200 items, zero AI leaks, 
   ];
 
   for (const { id, start, end } of specs) {
-    const texPath = path.join(ROOT, 'public', 'exams-latex', `${id}.tex`);
+    const texPath = examAssetPath(ROOT, `exams-latex/${id}.tex`);
     assert.ok(fs.existsSync(texPath), `Missing ${texPath}`);
     const tex = fs.readFileSync(texPath, 'utf8');
 
@@ -144,19 +145,19 @@ test('Phase 15: Warmup bundles, 6 Part 1 photos, cover (<25KB), 4-accent MP3, an
   }
 
   for (let i = 1; i <= 6; i++) {
-    const imgPath = path.join(ROOT, 'public', 'exam-images', `toeic-ai-850-t1-lc-q${i}.jpg`);
+    const imgPath = examAssetPath(ROOT, `exam-images/toeic-ai-850-t1-lc-q${i}.jpg`);
     assert.ok(fs.existsSync(imgPath) && fs.statSync(imgPath).size > 10_000, `Missing Part 1 photo q${i}`);
   }
 
-  const coverPath = path.join(ROOT, 'public', 'exam-covers', 'toeic-ai-850-t1.jpg');
+  const coverPath = examAssetPath(ROOT, 'exam-covers/toeic-ai-850-t1.jpg');
   assert.ok(fs.existsSync(coverPath), 'Missing cover image');
   const coverSize = fs.statSync(coverPath).size;
   assert.ok(coverSize > 5_000 && coverSize < 25_000, `Cover must be 5KB..25KB, got ${coverSize}`);
 
-  const audioPath = path.join(ROOT, 'public', 'exam-audio', 'toeic-ai-850-t1-lc.mp3');
+  const audioPath = examAssetPath(ROOT, 'exam-audio/toeic-ai-850-t1-lc.mp3');
   assert.ok(fs.existsSync(audioPath) && fs.statSync(audioPath).size > 1_000_000, 'Missing LC MP3 audio');
 
-  const transcriptPath = path.join(ROOT, 'public', 'exams-transcripts', 'toeic-ai-850-t1-lc.json');
+  const transcriptPath = examAssetPath(ROOT, 'exams-transcripts/toeic-ai-850-t1-lc.json');
   assert.ok(fs.existsSync(transcriptPath), 'Missing timed transcript JSON');
   const tr = JSON.parse(fs.readFileSync(transcriptPath, 'utf8')) as {
     examId: string;

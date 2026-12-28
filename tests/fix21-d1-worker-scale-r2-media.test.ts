@@ -823,7 +823,7 @@ describe('Đợt Fix 21 — D1 Worker Modularization, Scale/Drift Fixes & R2 Med
     assert.equal(getMediaBaseUrl('https://media.wordnest.vn/a/../b'), '');
 
     // 2. isR2EligibleMediaPath blocks traversal
-    assert.equal(isR2EligibleMediaPath('/exam-audio/toeic-ai-600-t2-lc.mp3'), true);
+    assert.equal(isR2EligibleMediaPath('/exam-audio/toeic-ai-600-t2-lc.mp3'), false);
     assert.equal(isR2EligibleMediaPath('/exam-audio/../../etc/passwd'), false);
     assert.equal(isR2EligibleMediaPath('/exam-images/%2e%2e/secret.jpg'), false);
     assert.equal(isR2EligibleMediaPath('/exam-covers/..\\secret.jpg'), false);
@@ -832,12 +832,12 @@ describe('Đợt Fix 21 — D1 Worker Modularization, Scale/Drift Fixes & R2 Med
     // 3. resolveMediaUrl security & fallback
     assert.equal(
       resolveMediaUrl('/exam-audio/toeic-ai-600-t2-lc.mp3', 'https://media.wordnest.vn/'),
-      'https://media.wordnest.vn/exam-audio/toeic-ai-600-t2-lc.mp3'
+      '/api/exam-pack-asset?path=exam-audio%2Ftoeic-ai-600-t2-lc.mp3'
     );
     assert.equal(
       resolveMediaUrl('/exam-audio/toeic-ai-600-t2-lc.mp3', 'http://media.wordnest.vn'),
-      '/exam-audio/toeic-ai-600-t2-lc.mp3',
-      'Insecure base URL must cleanly fall back to safe local relative path'
+      '/api/exam-pack-asset?path=exam-audio%2Ftoeic-ai-600-t2-lc.mp3',
+      'Paid audio must stay behind the authenticated asset route'
     );
     assert.equal(resolveMediaUrl('http://evil.example/audio.mp3'), undefined);
     assert.equal(resolveMediaUrl('javascript:alert(1)'), undefined);

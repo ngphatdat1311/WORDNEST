@@ -22,6 +22,7 @@ import {
   type LatexInlineNode,
   type LatexTableCell,
 } from '../src/lib/latex-exam.ts';
+import { examAssetPath } from './helpers/exam-asset-path.ts';
 import { HIGHLIGHT_FILL, STUDENT_BRUSH_COLORS } from '../src/components/exam/pdf/pdf-types.ts';
 import {
   classifyBookTier,
@@ -189,7 +190,7 @@ test('Fix 16 (T4-06): parses \\multicolumn with colSpan, alignment, and inline f
   ];
 
   for (const item of targetFiles) {
-    const texPath = path.join(REPO_ROOT, 'public/exams-latex', item.file);
+    const texPath = examAssetPath(REPO_ROOT, `exams-latex/${item.file}`);
     const tex = fs.readFileSync(texPath, 'utf8');
     const blocks = parseLatexExamDocument(tex);
     const tables = collectAllTables(blocks);

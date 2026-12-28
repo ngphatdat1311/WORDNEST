@@ -30,12 +30,11 @@ export interface PlanEntitlementSpec {
 
 /**
  * Sample exam IDs unlocked permanently for the Free (`Trải Nghiệm`) tier.
- * Includes full TOEIC 450-550 Bộ 1 (LC + RC) and Wave-2 IELTS sample.
+ * Includes only the two operational TOEIC 450-550 Bộ 1 (LC + RC) papers (D3/C-3).
  */
 export const FREE_SAMPLE_EXAM_IDS = new Set<string>([
   'toeic-ai-450-t1-lc',
   'toeic-ai-450-t1-rc',
-  'ielts-ai-b1',
 ]);
 
 function quotaPeriodToVi(period: 'day' | 'month'): 'ngày' | 'tháng' {

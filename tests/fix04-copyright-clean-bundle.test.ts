@@ -10,6 +10,7 @@ import { AI_EXAM_ANSWER_KEYS } from '../src/lib/ai-exam-answer-keys.ts';
 import {
   AI_GENERATED_EXAM_SPECS,
   AI_GENERATED_EXAMS,
+  FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
   getExclusiveWordNestAssetSet,
 } from '../src/lib/ai-generated-exams.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from '../src/lib/exam-answer-keys.ts';
@@ -136,31 +137,60 @@ test('Fix 04 (T1-02/T4-03): ExamView & ai-generated-exams have 0 static imports 
 
   const aiExamsSrc = fs.readFileSync(path.join(SRC_ROOT, 'lib/ai-generated-exams.ts'), 'utf8');
   assert.equal(aiExamsSrc.includes('./exam-answer-keys'), false, 'ai-generated-exams must not import exam-answer-keys.ts');
-  assert.equal(aiExamsSrc.includes('./ai-exam-answer-keys'), true, 'ai-generated-exams must use ai-exam-answer-keys.ts');
+  assert.equal(aiExamsSrc.includes('./ai-exam-answer-keys'), false, 'ai-generated-exams client facade must not import ai-exam-answer-keys.ts');
+  assert.equal(aiExamsSrc.includes('./ai-generated-exams-meta'), true, 'ai-generated-exams client facade must import metadata-only ai-generated-exams-meta.ts');
 
-  // Verify exclusive keys are cleanly separated (all exclusive exams = 100 answers each, 0 third-party keys)
+  const aiExamsMetaSrc = fs.readFileSync(path.join(SRC_ROOT, 'lib/ai-generated-exams-meta.ts'), 'utf8');
+  assert.equal(aiExamsMetaSrc.includes('exam-answer-keys'), false, 'ai-generated-exams-meta must not import any answer-key module');
+
+  // Verify separately imported server answer keys are cleanly separated (all exclusive exams = 100 answers each, 0 third-party keys)
   const exclusiveIds = Object.keys(AI_EXAM_ANSWER_KEYS);
   assert.equal(exclusiveIds.length, AI_GENERATED_EXAM_SPECS.length);
   for (const id of exclusiveIds) {
     assert.equal(isWordNestExclusiveExamId(id), true, `Unexpected non-exclusive key in AI_EXAM_ANSWER_KEYS: ${id}`);
     assert.equal(Object.keys(AI_EXAM_ANSWER_KEYS[id]).length, 100);
-    // Backward compatibility: OFFICIAL_EXAM_ANSWER_KEYS still merges all 10 exclusive exams
+    // Backward compatibility: OFFICIAL_EXAM_ANSWER_KEYS still merges all exclusive exams
     assert.deepEqual(OFFICIAL_EXAM_ANSWER_KEYS[id], AI_EXAM_ANSWER_KEYS[id]);
   }
 
-  // Built client-safe exams match AI_GENERATED_EXAM_SPECS and carry authentic exclusive answer keys
+  // Built client-safe exams match AI_GENERATED_EXAM_SPECS and expose ZERO usable answer keys
   assert.equal(AI_GENERATED_EXAMS.length, AI_GENERATED_EXAM_SPECS.length);
   for (const exam of AI_GENERATED_EXAMS) {
     assert.equal(exam.examOrigin, 'ai_generated');
     assert.equal(exam.questions.length, 100);
-    assert.equal(exam.questions.every((q) => q.hasAnswerKey && /^[ABCD]$/.test(q.correctAnswer)), true);
+    assert.equal(
+      exam.questions.every((q) => q.hasAnswerKey === false && q.correctAnswer === ''),
+      true,
+      `Client exam ${exam.id} must not contain usable answer keys or correctAnswer values`
+    );
   }
 });
 
 test('Fix 04 (T4-04/T10-02): Next.js 16 src/proxy.ts blocks all third-party static exam assets with 404 and allows WordNest exclusive assets', async () => {
   const allowedFromDisk = collectCommercialAllowedRelativePaths();
   const allowedStaticSet = getExclusiveWordNestAssetSet();
-  assert.equal(allowedFromDisk.size, (AI_GENERATED_EXAM_SPECS.length / 2) * 11);
+  // Owner Ruling C-3 (free two-sample policy):
+  // - Every LC/RC pair in AI_GENERATED_EXAM_SPECS contributes 5 declared URLs (2 .tex + 1 shared cover + 1 audio + 1 transcript).
+  // - Only the free operational sample .tex files exist on disk in public/exams-latex/, so only free Listening samples contribute 6 Part 1 images.
+  assert.equal(FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.size, 2);
+  const freeListeningSampleCount = AI_GENERATED_EXAM_SPECS.filter(
+    (spec) => FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(spec.id) && spec.skill === 'listening'
+  ).length;
+  const expectedAllowedFromDiskCount =
+    (AI_GENERATED_EXAM_SPECS.length / 2) * 5 + freeListeningSampleCount * 6;
+  assert.equal(allowedFromDisk.size, expectedAllowedFromDiskCount);
+  assert.equal(allowedStaticSet.size, (AI_GENERATED_EXAM_SPECS.length / 2) * 11);
+  assert.deepEqual(
+    [...allowedFromDisk].filter((rel) => rel.startsWith('exam-images/')).sort(),
+    [
+      'exam-images/toeic-ai-450-t1-lc-q1.jpg',
+      'exam-images/toeic-ai-450-t1-lc-q2.jpg',
+      'exam-images/toeic-ai-450-t1-lc-q3.jpg',
+      'exam-images/toeic-ai-450-t1-lc-q4.jpg',
+      'exam-images/toeic-ai-450-t1-lc-q5.jpg',
+      'exam-images/toeic-ai-450-t1-lc-q6.jpg',
+    ]
+  );
   for (const rel of allowedFromDisk) {
     assert.equal(isWordNestExclusiveAssetPath(rel), true, `Exclusive path should be allowed: ${rel}`);
     assert.equal(allowedStaticSet.has(rel), true, `Exclusive path should exist in static set: ${rel}`);
@@ -195,22 +225,35 @@ test('Fix 04 (T4-04/T10-02): Next.js 16 src/proxy.ts blocks all third-party stat
         'https://wordnest.vn/exam-covers/toeic-hackers-1000-2-lc.jpg',
         'https://wordnest.vn/exam-images/toeic-ets-2024-lc-q1.jpg',
         'https://wordnest.vn/exams-transcripts/toeic-ybm-vol1-lc.json',
-        'https://wordnest.vn/exams/ielts-academic-sample-1.pdf',
+        'https://wordnest.vn/exams/cambridge-18-academic.pdf',
+        'https://wordnest.vn/exams/toeic-ets-2024-lc.pdf',
       ]) {
         const res = proxyMod.proxy(new NextRequest(blockedUrl));
         assert.equal(res.status, 404, `Proxy must return 404 for ${blockedUrl}`);
       }
 
-      // Exclusive WordNest URLs -> pass through (NextResponse.next())
-      for (const allowedUrl of [
-        'https://wordnest.vn/exams-latex/toeic-ai-450-t1-lc.tex',
-        'https://wordnest.vn/exam-covers/toeic-ai-600-t2.jpg',
+      // Paid WordNest static URLs (C-3 / W2A-S3) -> 404 (must go through authenticated /api/exam-pack-asset)
+      for (const paidBlockedUrl of [
+        'https://wordnest.vn/exams-latex/toeic-ai-600-t1-lc.tex',
+        'https://wordnest.vn/exam-audio/toeic-ai-600-t1-lc.mp3',
         'https://wordnest.vn/exam-images/toeic-ai-850-t1-lc-q6.jpg',
         'https://wordnest.vn/exams-transcripts/toeic-ai-750-t1-lc.json',
+      ]) {
+        const res = proxyMod.proxy(new NextRequest(paidBlockedUrl));
+        assert.equal(res.status, 404, `Proxy must return 404 for paid static asset ${paidBlockedUrl}`);
+      }
+
+      // Free operational WordNest sample URLs & public covers -> pass through (NextResponse.next())
+      for (const allowedUrl of [
+        'https://wordnest.vn/exams-latex/toeic-ai-450-t1-lc.tex',
+        'https://wordnest.vn/exams-latex/toeic-ai-450-t1-rc.tex',
+        'https://wordnest.vn/exam-covers/toeic-ai-600-t2.jpg',
+        'https://wordnest.vn/exam-images/toeic-ai-450-t1-lc-q6.jpg',
+        'https://wordnest.vn/exams-transcripts/toeic-ai-450-t1-lc.json',
         'https://wordnest.vn/exam-audio/toeic-ai-450-t1-lc.mp3',
       ]) {
         const res = proxyMod.proxy(new NextRequest(allowedUrl));
-        assert.notEqual(res.status, 404, `Proxy must allow exclusive asset ${allowedUrl}`);
+        assert.notEqual(res.status, 404, `Proxy must allow free operational asset/cover ${allowedUrl}`);
       }
     }
   );
@@ -324,6 +367,17 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
     fs.mkdirSync(srcNodeModules, { recursive: true });
     fs.writeFileSync(path.join(srcNodeModules, 'package.json'), '{"name":"next"}');
 
+    const srcExplDir = path.join(tmpRoot, 'src', 'server-data', 'exam-explanations');
+    fs.mkdirSync(srcExplDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(srcExplDir, 'toeic-ai-450-t1-lc.json'),
+      '{"examId":"toeic-ai-450-t1-lc","count":100,"questions":{}}'
+    );
+    fs.writeFileSync(
+      path.join(srcExplDir, 'toeic-ai-450-t1-rc.json'),
+      '{"examId":"toeic-ai-450-t1-rc","count":100,"questions":{}}'
+    );
+
     const appOutDir = path.join(tmpRoot, 'out');
     const resourcesDir = path.join(appOutDir, 'resources');
     const standaloneDir = path.join(resourcesDir, 'standalone');
@@ -341,11 +395,6 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
     fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex'), 'exclusive');
     fs.writeFileSync(path.join(pubDir, 'exam-covers', 'toeic-ai-450-t1.jpg'), 'exclusive');
     fs.writeFileSync(path.join(pubDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json'), '{}');
-    fs.mkdirSync(path.join(standaloneDir, 'src', 'server-data', 'exam-explanations'), { recursive: true });
-    fs.writeFileSync(
-      path.join(standaloneDir, 'src', 'server-data', 'exam-explanations', 'toeic-ai-450-t1-rc.json'),
-      '{"examId":"toeic-ai-450-t1-rc","count":100,"questions":{}}'
-    );
     fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ets-2024-lc.tex'), 'third-party');
     fs.writeFileSync(path.join(pubDir, 'exams', 'ielts-academic-sample-1.pdf'), 'third-party');
 
@@ -370,8 +419,13 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
       },
     };
 
-    // Clean standalone passes afterPack gate
+    // Clean standalone passes afterPack gate and bundles only the 2 allowed free explanations
     await afterPackMod.default(fakeContext);
+    const dstExplDir = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
+    assert.deepEqual(fs.readdirSync(dstExplDir).sort(), [
+      'toeic-ai-450-t1-lc.json',
+      'toeic-ai-450-t1-rc.json',
+    ]);
 
     // Leaking a third-party file must fail afterPack gate hard
     fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ets-2024-lc.tex'), 'leaked');

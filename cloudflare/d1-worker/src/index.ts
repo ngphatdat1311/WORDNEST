@@ -17,6 +17,7 @@
 import { MAX_ACTIVE_DEVICES_PER_USER } from '../../../src/lib/shared-auth-core.ts';
 import { handleAdminRoutes } from './admin-routes.ts';
 import { handleAdminAiRoutes } from './ai-routes.ts';
+import { handlePublicAssetRoutes } from './asset-routes.ts';
 import { handleCommercialRoutes } from './commercial-routes.ts';
 import { handleScheduled } from './cron.ts';
 import {
@@ -65,6 +66,8 @@ const worker = {
 
     // ═══ 1. ZERO-SECRET PUBLIC CLOUD GATEWAY (`/public/*`) FOR PACKAGED DESKTOP APPS ═══
     if (url.pathname.startsWith('/public/')) {
+      const assetRes = await handlePublicAssetRoutes(request, url, env);
+      if (assetRes) return assetRes;
       return handlePublicRoutes(request, url, env, ctx);
     }
 

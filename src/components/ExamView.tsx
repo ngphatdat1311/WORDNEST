@@ -30,8 +30,8 @@ import {
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-exam-levels';
 import {
   AI_GENERATED_EXAM_SPECS,
-  buildAiGeneratedExams,
-} from '@/lib/ai-generated-exams';
+  buildAiGeneratedExamsMeta as buildAiGeneratedExams,
+} from '@/lib/ai-generated-exams-meta';
 import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
@@ -412,7 +412,7 @@ export function ExamView() {
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
       setExamUpdateInfo(data);
-      if (data.hasExamUpdate) {
+      if (data.hasExamUpdate && data.canOtaSync) {
         await handleSyncExamOta();
       } else {
         await reloadOtaCatalog();
@@ -987,9 +987,23 @@ export function ExamView() {
                     if (loadingMistakeDrill) return;
                     setLoadingMistakeDrill(true);
                     try {
-                      const { assembleMistakeDrillPaper } = await import('@/lib/custom-question-bank');
-                      const paper = assembleMistakeDrillPaper(examMistakes, { maxQuestions: 20 });
-                      if (paper) handleStartExam(paper, 'tutor');
+                      const res = await fetch('/api/custom-exam/assemble', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                          action: 'mistake_drill',
+                          examMode: 'tutor',
+                          mistakes: examMistakes,
+                          maxQuestions: 20,
+                        }),
+                      });
+                      const data = await res.json().catch(() => null);
+                      if (res.ok && data?.ok && data.paper) {
+                        handleStartExam(data.paper, 'tutor');
+                      } else {
+                        showToast(data?.error || 'Không thể tạo đề ôn lỗi sai lúc này.', 'error');
+                      }
                     } finally {
                       setLoadingMistakeDrill(false);
                     }

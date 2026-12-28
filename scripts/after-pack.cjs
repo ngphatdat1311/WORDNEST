@@ -1,6 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { assertPackagedResourcesClean } = require('./verify-packaging-security.cjs');
+const {
+  FREE_SAMPLE_EXPLANATION_FILES,
+  assertPackagedResourcesClean,
+} = require('./verify-packaging-security.cjs');
 
 const MANAGED_EXAM_DIRS = [
   'exams-latex',
@@ -56,12 +59,30 @@ exports.default = async function afterPack(context) {
     dereference: true,
   });
 
-  // Ensure server-only exam explanations exist inside packaged standalone runtime
+  // Owner Ruling C-3: Replace packaged server-only exam explanations with ONLY the 2 free operational
+  // TOEIC 450 T1 sample JSONs, failing closed if either required source file is missing.
   const srcServerExplanations = path.join(projectDir, 'src', 'server-data', 'exam-explanations');
   const dstServerExplanations = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
-  if (fs.existsSync(srcServerExplanations) && !fs.existsSync(dstServerExplanations)) {
-    fs.mkdirSync(path.dirname(dstServerExplanations), { recursive: true });
-    fs.cpSync(srcServerExplanations, dstServerExplanations, { recursive: true, force: true });
+  if (!fs.existsSync(srcServerExplanations)) {
+    throw new Error(
+      `[afterPack] Missing required server explanations directory: ${srcServerExplanations}`
+    );
+  }
+  for (const freeFile of FREE_SAMPLE_EXPLANATION_FILES) {
+    const srcFile = path.join(srcServerExplanations, freeFile);
+    if (!fs.existsSync(srcFile) || !fs.statSync(srcFile).isFile()) {
+      throw new Error(
+        `[afterPack] Missing required free sample explanation JSON: ${srcFile}`
+      );
+    }
+  }
+  fs.rmSync(dstServerExplanations, { recursive: true, force: true });
+  fs.mkdirSync(dstServerExplanations, { recursive: true });
+  for (const freeFile of FREE_SAMPLE_EXPLANATION_FILES) {
+    fs.copyFileSync(
+      path.join(srcServerExplanations, freeFile),
+      path.join(dstServerExplanations, freeFile)
+    );
   }
 
   // Hard verification gate so CI can NEVER publish an unbootable or copyright-leaking installer
@@ -74,7 +95,8 @@ exports.default = async function afterPack(context) {
   const exclusiveSampleTex = path.join(standalonePublicDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex');
   const exclusiveCover = path.join(standalonePublicDir, 'exam-covers', 'toeic-ai-450-t1.jpg');
   const exclusiveTranscript = path.join(standalonePublicDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json');
-  const serverExplanationSample = path.join(dstServerExplanations, 'toeic-ai-450-t1-rc.json');
+  const serverExplanationSampleLc = path.join(dstServerExplanations, 'toeic-ai-450-t1-lc.json');
+  const serverExplanationSampleRc = path.join(dstServerExplanations, 'toeic-ai-450-t1-rc.json');
   const examsManifest = path.join(standalonePublicDir, 'exams-manifest.json');
   const examsLatexDir = path.join(standalonePublicDir, 'exams-latex');
   const examImagesDir = path.join(standalonePublicDir, 'exam-images');
@@ -90,7 +112,8 @@ exports.default = async function afterPack(context) {
     exclusiveSampleTex,
     exclusiveCover,
     exclusiveTranscript,
-    serverExplanationSample,
+    serverExplanationSampleLc,
+    serverExplanationSampleRc,
     examsManifest,
     examsLatexDir,
     examImagesDir,
@@ -141,6 +164,7 @@ exports.default = async function afterPack(context) {
     resourcesDir,
     standaloneDir,
     projectDir,
+    requireFreeSampleExplanations: true,
   });
 
   console.log(

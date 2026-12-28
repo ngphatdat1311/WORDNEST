@@ -18,6 +18,96 @@ const FORBIDDEN_RUNTIME_DATA_FILES = new Set(RUNTIME_DATA_FILE_STEMS);
 
 const FORBIDDEN_STANDALONE_RUNTIME_DIRS = new Set(['data', '.wordnest-data', 'drafts']);
 
+const FREE_SAMPLE_EXPLANATION_FILES = [
+  'toeic-ai-450-t1-lc.json',
+  'toeic-ai-450-t1-rc.json',
+];
+
+const FREE_SAMPLE_EXPLANATION_SET = new Set(FREE_SAMPLE_EXPLANATION_FILES);
+
+const PAID_WORDNEST_EXAM_IDS = [
+  'toeic-ai-450-t2-lc',
+  'toeic-ai-450-t2-rc',
+  'toeic-ai-600-t1-lc',
+  'toeic-ai-600-t1-rc',
+  'toeic-ai-600-t2-lc',
+  'toeic-ai-600-t2-rc',
+  'toeic-ai-600-t3-lc',
+  'toeic-ai-600-t3-rc',
+  'toeic-ai-600-t4-lc',
+  'toeic-ai-600-t4-rc',
+  'toeic-ai-750-t1-lc',
+  'toeic-ai-750-t1-rc',
+  'toeic-ai-750-t2-lc',
+  'toeic-ai-750-t2-rc',
+  'toeic-ai-750-t3-lc',
+  'toeic-ai-750-t3-rc',
+  'toeic-ai-850-t1-lc',
+  'toeic-ai-850-t1-rc',
+  'toeic-ai-850-t2-lc',
+  'toeic-ai-850-t2-rc',
+  'toeic-ai-850-t3-lc',
+  'toeic-ai-850-t3-rc',
+];
+
+const PAID_WORDNEST_EXAM_ID_SET = new Set(PAID_WORDNEST_EXAM_IDS);
+const PAID_MINI_LC_FILE_RE = /^mini-lc-[a-z0-9._-]+\.mp3$/i;
+
+function isPaidExamAssetFileName(relPath, fileName) {
+  const lowerRel = String(relPath || '').replace(/\\/g, '/').toLowerCase();
+  const lowerName = String(fileName || '').toLowerCase();
+  if (PAID_MINI_LC_FILE_RE.test(lowerName)) return true;
+  if (lowerRel.includes('/exam-covers/') || lowerRel.startsWith('exam-covers/')) return false;
+  const stem = lowerName.replace(/\.(?:tex|mp3|json|jpg|jpeg|png|webp)$/i, '');
+  if (PAID_WORDNEST_EXAM_ID_SET.has(stem)) return true;
+  const imgStem = stem.replace(/-q\d+$/i, '');
+  if (PAID_WORDNEST_EXAM_ID_SET.has(imgStem)) return true;
+  return false;
+}
+
+/**
+ * Removes any paid exam assets from a standalone build directory (`src/server-data/exam-assets`,
+ * paid explanation JSONs, and any paid `.tex`/`.mp3`/`.json`/Part 1 `.jpg`/`mini-lc-*.mp3` under `public/`).
+ */
+function stripPaidAssetsFromStandalone(standaloneDir) {
+  const resolved = path.resolve(standaloneDir);
+  if (!fs.existsSync(resolved) || path.basename(resolved) !== 'standalone') {
+    return { removedPaths: [] };
+  }
+  const removedPaths = [];
+  const paidAssetsDir = path.join(resolved, 'src', 'server-data', 'exam-assets');
+  if (fs.existsSync(paidAssetsDir)) {
+    fs.rmSync(paidAssetsDir, { recursive: true, force: true });
+    removedPaths.push('src/server-data/exam-assets');
+  }
+  const explDir = path.join(resolved, 'src', 'server-data', 'exam-explanations');
+  if (fs.existsSync(explDir)) {
+    for (const entry of fs.readdirSync(explDir, { withFileTypes: true })) {
+      if (!FREE_SAMPLE_EXPLANATION_SET.has(entry.name)) {
+        fs.rmSync(path.join(explDir, entry.name), { recursive: true, force: true });
+        removedPaths.push(`src/server-data/exam-explanations/${entry.name}`);
+      }
+    }
+  }
+  const pubDir = path.join(resolved, 'public');
+  if (fs.existsSync(pubDir)) {
+    const walk = (dir, prefix) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          walk(full, rel);
+        } else if (isPaidExamAssetFileName(rel, entry.name)) {
+          fs.rmSync(full, { force: true });
+          removedPaths.push(`public/${rel}`);
+        }
+      }
+    };
+    walk(pubDir, '');
+  }
+  return { removedPaths };
+}
+
 const SENSITIVE_ENV_KEYS = [
   'GEMINI_API_KEY',
   'PAYOS_CLIENT_ID',
@@ -598,6 +688,7 @@ function auditPackagedResources({
   standaloneDir,
   projectDir,
   extraLiveSecrets = [],
+  requireFreeSampleExplanations = false,
 }) {
   const violations = [];
   let scannedFiles = 0;
@@ -1051,6 +1142,106 @@ function auditPackagedResources({
     scanFilesystemDir(resolvedStandalone, 'standalone');
   }
 
+  // Owner Ruling C-3: Paid exam assets, paid explanations & NFT tracing verification
+  const auditPaidContentInTree = (treeRoot, displayPrefix) => {
+    if (!treeRoot || !fs.existsSync(treeRoot)) return;
+
+    const paidAssetsDir = path.join(treeRoot, 'src', 'server-data', 'exam-assets');
+    if (fs.existsSync(paidAssetsDir)) {
+      violations.push({
+        rule: 'FORBIDDEN_PAID_EXAM_ASSETS_DIR',
+        path: `${displayPrefix}/src/server-data/exam-assets`,
+        detail: 'Paid exam-assets directory must not exist in free Desktop standalone output',
+      });
+    }
+
+    const explDir = path.join(treeRoot, 'src', 'server-data', 'exam-explanations');
+    const explDirExists = fs.existsSync(explDir);
+    if (explDirExists || requireFreeSampleExplanations) {
+      if (!explDirExists) {
+        violations.push({
+          rule: 'MISSING_FREE_SAMPLE_EXPLANATION',
+          path: `${displayPrefix}/src/server-data/exam-explanations`,
+          detail: 'Required free sample explanations directory is missing',
+        });
+      } else {
+        const present = new Set(fs.readdirSync(explDir));
+        for (const reqFree of FREE_SAMPLE_EXPLANATION_FILES) {
+          if (!present.has(reqFree)) {
+            violations.push({
+              rule: 'MISSING_FREE_SAMPLE_EXPLANATION',
+              path: `${displayPrefix}/src/server-data/exam-explanations/${reqFree}`,
+              detail: `Required free sample explanation JSON "${reqFree}" is missing`,
+            });
+          }
+        }
+        for (const name of present) {
+          if (!FREE_SAMPLE_EXPLANATION_SET.has(name)) {
+            violations.push({
+              rule: 'FORBIDDEN_PAID_EXPLANATION_JSON',
+              path: `${displayPrefix}/src/server-data/exam-explanations/${name}`,
+              detail: 'Paid or non-allowlisted explanation JSON must not ship in free Desktop installer',
+            });
+          }
+        }
+      }
+    }
+
+    // Walk tree for any stray paid exam asset files or `.nft.json` paid asset references
+    const walkPaid = (dir, relPrefix) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.name === 'node_modules') continue;
+        const full = path.join(dir, entry.name);
+        const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          walkPaid(full, rel);
+          continue;
+        }
+        if (isPaidExamAssetFileName(rel, entry.name)) {
+          violations.push({
+            rule: 'FORBIDDEN_PAID_EXAM_ASSET',
+            path: `${displayPrefix}/${rel}`,
+            detail: 'Paid exam asset or mini-lc clip must not be present in free Desktop package',
+          });
+        }
+        if (entry.name.endsWith('.nft.json')) {
+          try {
+            const nft = JSON.parse(fs.readFileSync(full, 'utf8'));
+            const files = Array.isArray(nft?.files) ? nft.files : [];
+            for (const f of files) {
+              const s = String(f || '').replace(/\\/g, '/');
+              if (
+                s.includes('src/server-data/exam-assets/') ||
+                (s.includes('src/server-data/exam-explanations/') &&
+                  !FREE_SAMPLE_EXPLANATION_FILES.some((freeName) => s.endsWith(`/${freeName}`)))
+              ) {
+                violations.push({
+                  rule: 'FORBIDDEN_NFT_PAID_ASSET_REFERENCE',
+                  path: `${displayPrefix}/${rel}`,
+                  detail: `NFT manifest traces paid asset: ${s}`,
+                });
+                break;
+              }
+            }
+          } catch {
+            // ignore unreadable nft json
+          }
+        }
+      }
+    };
+    walkPaid(treeRoot, '');
+  };
+
+  if (resolvedStandalone && fs.existsSync(resolvedStandalone)) {
+    auditPaidContentInTree(resolvedStandalone, 'standalone');
+  }
+
   return {
     ok: violations.length === 0,
     scannedFiles,
@@ -1080,12 +1271,16 @@ module.exports = {
   FORBIDDEN_RUNTIME_DATA_FILES,
   FORBIDDEN_STANDALONE_RUNTIME_DIRS,
   FORBIDDEN_STANDALONE_TOP_DIRS: FORBIDDEN_STANDALONE_RUNTIME_DIRS,
+  FREE_SAMPLE_EXPLANATION_FILES,
+  PAID_WORDNEST_EXAM_IDS,
   SENSITIVE_ENV_KEYS,
   PAYOS_SECRET_IDENTIFIERS,
   MIN_SECRET_VALUE_LENGTH,
   isForbiddenEnvFileName,
   isForbiddenRuntimeDataFileName,
+  isPaidExamAssetFileName,
   isVerifiedBinaryBuffer,
+  stripPaidAssetsFromStandalone,
   stripRuntimeDataFromStandalone,
   collectBuildHostSecretValues,
   readAsarEntries,

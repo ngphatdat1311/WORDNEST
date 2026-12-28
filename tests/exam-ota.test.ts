@@ -21,7 +21,7 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
     assert.equal(sanitizeOtaRelPath('/exam-images/test-q1.jpg'), 'exam-images/test-q1.jpg');
   });
 
-  it('loads installed OTA exams, builds 100 keyed questions, and merges without duplicates', () => {
+  it('loads installed OTA metadata without exposing answer keys and merges without duplicates', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-ota-test-'));
     const prevDataDir = process.env.WORDNEST_DATA_DIR;
     process.env.WORDNEST_DATA_DIR = tmpDir;
@@ -67,8 +67,10 @@ describe('OTA Exam Pack Store (Independent Exam Catalog Updates)', () => {
       assert.equal(otaPapers[0].id, 'toeic-ota-mock-999-rc');
       assert.equal(otaPapers[0].questions.length, 100);
       assert.equal(otaPapers[0].questions[0].number, 101);
-      assert.equal(otaPapers[0].questions[0].correctAnswer, 'A');
-      assert.equal(otaPapers[0].questions[3].correctAnswer, 'D');
+      assert.equal(otaPapers[0].questions[0].correctAnswer, '');
+      assert.equal(otaPapers[0].questions[0].hasAnswerKey, false);
+      assert.equal(otaPapers[0].questions[3].correctAnswer, '');
+      assert.equal(otaPapers[0].questions[3].hasAnswerKey, false);
       assert.equal(otaPapers[0].latexUrl, '/api/exam-pack-asset?path=exams-latex%2Ftoeic-ota-mock-999-rc.tex');
 
       const resolved = resolveOtaLocalFilePath(otaPapers[0].latexUrl!);
