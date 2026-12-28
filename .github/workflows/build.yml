@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install ffprobe (ffmpeg) for TOEIC LC audio duration audit
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - run: npm ci
       - run: npx tsc --noEmit
       - run: cd cloudflare/d1-worker && npx tsc --noEmit
