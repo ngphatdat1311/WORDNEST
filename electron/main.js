@@ -11,6 +11,7 @@ const { createExtensionCaptureServer, isSafeExternalUrl } = require('./capture-s
 const { createEmbeddedServerManager } = require('./embedded-server');
 const { setupPdfExamsIpc } = require('./ipc-exams');
 const { createStorageAndVaultIpc } = require('./ipc-storage');
+const { createOfflineSealerBridge } = require('./offline-sealer-bridge');
 const { createUpdaterBridge } = require('./updater-bridge');
 const { createMainWindow, setupAppMenu } = require('./window');
 
@@ -27,6 +28,7 @@ let aiTutorBridge = null;
 let captureServer = null;
 let storageAndVault = null;
 let embeddedServer = null;
+let offlineSealerBridge = null;
 let updaterBridge = null;
 
 let shutdownPromise = null;
@@ -48,6 +50,7 @@ async function shutdownAllResources({ flushStorage = true, createPreUpdateSnapsh
     await Promise.allSettled([
       aiTutorBridge ? aiTutorBridge.stopBridge() : Promise.resolve(),
       embeddedServer ? embeddedServer.stop() : Promise.resolve(),
+      offlineSealerBridge ? offlineSealerBridge.close() : Promise.resolve(),
       captureServer ? captureServer.stop() : Promise.resolve(),
     ]);
     shutdownCompleted = true;
@@ -184,10 +187,20 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     const userDataDir = app.getPath('userData');
 
+    offlineSealerBridge = createOfflineSealerBridge({
+      safeStorage,
+      userDataDir,
+    });
+
     embeddedServer = createEmbeddedServerManager({
       app,
       projectRootDir: path.join(__dirname, '..'),
       getBridgeRuntimeEnv: () => aiTutorBridge?.getBridgeRuntimeEnv() || {},
+      prepareOfflineSealerBootstrap: async () => {
+        if (!offlineSealerBridge) return null;
+        await offlineSealerBridge.start();
+        return offlineSealerBridge.rotateToken();
+      },
     });
 
     captureServer = createExtensionCaptureServer({

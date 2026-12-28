@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { invalidateCloudMeCache, SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
+import { DEVICE_COOKIE_NAME, SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
+import {
+  DEFAULT_REMOTE_REVOKE_TIMEOUT_MS,
+  revokeOfflineAuthSession,
+  revokeRemoteCloudSessionBounded,
+} from '@/lib/auth/auth-storage.server';
 import {
   PRIVATE_NO_STORE_HEADERS,
   shouldUseSecureCookie,
@@ -8,11 +13,43 @@ import {
 
 export const runtime = 'nodejs';
 
+const SEALER_CLEAR_BUDGET_MS = 800;
+
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
-  invalidateCloudMeCache(req.cookies.get(SESSION_COOKIE_NAME)?.value);
-  const res = NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
+
+  const sessionToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const deviceCookie = req.cookies.get(DEVICE_COOKIE_NAME)?.value;
+
+  // 1. Revoke local snapshot & RAM cache first, then bounded sealer clear (<= 800 ms)
+  const localResult = await revokeOfflineAuthSession({
+    token: sessionToken,
+    incrementGeneration: true,
+    sealerClearTimeoutMs: SEALER_CLEAR_BUDGET_MS,
+  });
+
+  // 2. Bounded remote Worker revocation (<= 700 ms) if endpoint applies; RAM-only retry (5s/15s/45s max 3) on failure
+  const remoteOutcome = await revokeRemoteCloudSessionBounded({
+    token: sessionToken,
+    deviceId: deviceCookie,
+    timeoutMs: DEFAULT_REMOTE_REVOKE_TIMEOUT_MS,
+  });
+
+  const remoteRevoked: boolean | 'pending' =
+    remoteOutcome === 'revoked' ? true : remoteOutcome === 'pending' ? 'pending' : false;
+
+  // 3. Always clear session cookie unconditionally
+  const res = NextResponse.json(
+    {
+      ok: true,
+      localRevoked: localResult.localRevoked,
+      bridgeCleared: localResult.bridgeCleared,
+      ...(localResult.bridgeWarning ? { bridgeWarning: true } : {}),
+      remoteRevoked,
+    },
+    { headers: PRIVATE_NO_STORE_HEADERS }
+  );
   res.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
