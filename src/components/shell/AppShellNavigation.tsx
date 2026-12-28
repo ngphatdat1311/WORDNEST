@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import Link from 'next/link';
 import {
+  ChevronDown,
+  ChevronRight,
+  Flag,
   Flame,
   HelpCircle,
   LogOut,
   MessageCircle,
   Moon,
   Search,
+  Settings,
   Shield,
   Sparkles,
   Sun,
+  Users,
 } from 'lucide-react';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import type { NavTab } from '@/types/wordnest';
@@ -26,6 +31,33 @@ export interface PrimaryNavItem {
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   match: boolean;
   badge?: string;
+}
+
+const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
+
+type NavGroupKey = 'study' | 'skills' | 'connect' | 'personal';
+
+function readCollapsedGroups(): Record<NavGroupKey, boolean> {
+  const defaults: Record<NavGroupKey, boolean> = {
+    study: false,
+    skills: false,
+    connect: false,
+    personal: false,
+  };
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<Record<NavGroupKey, boolean>>;
+    return {
+      study: Boolean(parsed.study),
+      skills: Boolean(parsed.skills),
+      connect: Boolean(parsed.connect),
+      personal: Boolean(parsed.personal),
+    };
+  } catch {
+    return defaults;
+  }
 }
 
 export function WordNestLogo({ size = 34 }: { size?: number }) {
@@ -74,7 +106,7 @@ interface DesktopSidebarProps {
   primaryNavItems: PrimaryNavItem[];
   activeTab: NavTab;
   chatUnreadCount: number;
-  effectiveStreak: number;
+  journeyBadge?: string;
   theme: 'light' | 'dark';
   hasAvailableUpdate: boolean;
   updateModalOpen: boolean;
@@ -94,7 +126,7 @@ export function DesktopSidebar({
   primaryNavItems,
   activeTab,
   chatUnreadCount,
-  effectiveStreak,
+  journeyBadge,
   theme,
   hasAvailableUpdate,
   updateModalOpen,
@@ -108,35 +140,155 @@ export function DesktopSidebar({
   onToggleTheme,
   onLogout,
 }: DesktopSidebarProps) {
+  const [collapsed, setCollapsed] = useState<Record<NavGroupKey, boolean>>(() =>
+    readCollapsedGroups()
+  );
+
+  const toggleGroup = (key: NavGroupKey) => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage restrictions
+        }
+      }
+      return next;
+    });
+  };
+
+  const navById = new Map(primaryNavItems.map((item) => [item.testId, item]));
+  const homeItem = navById.get('nav-home');
+  const examItem = navById.get('nav-exam');
+  const vocabItem = navById.get('nav-vocab');
+  const dictationItem = navById.get('nav-dictation');
+  const progressItem = navById.get('nav-progress');
+
+  const hasClassroomPortalAccess =
+    currentUser.role === 'teacher' ||
+    currentUser.role === 'club_leader' ||
+    currentUser.role === 'admin';
+
+  const renderTabButton = (item: {
+    id: NavTab;
+    testId: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+    active: boolean;
+    badge?: string;
+    badgeAccent?: boolean;
+  }) => {
+    const Icon = item.icon;
+    return (
+      <button
+        key={item.testId}
+        type="button"
+        data-testid={item.testId}
+        aria-current={item.active ? 'page' : undefined}
+        onPointerEnter={() => prefetchTabView(item.id)}
+        onFocus={() => prefetchTabView(item.id)}
+        onClick={() => onSelectTab(item.id)}
+        className={`relative w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+          item.active ? 'font-semibold' : 'font-medium hover:bg-black/[0.03]'
+        }`}
+        style={{
+          backgroundColor: item.active ? 'var(--accent-soft)' : 'transparent',
+          color: item.active ? 'var(--accent-text)' : 'var(--text2)',
+        }}
+      >
+        {item.active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+        )}
+        <span className="flex items-center gap-2.5 min-w-0">
+          <Icon
+            className="w-[17px] h-[17px] shrink-0"
+            style={{ color: item.active ? 'var(--accent-text)' : 'var(--text3)' }}
+          />
+          <span className="text-[13.5px] leading-tight truncate">{item.label}</span>
+        </span>
+        {item.badge && (
+          <span
+            data-testid={item.testId === 'nav-messages' ? 'desktop-chat-unread-badge' : undefined}
+            className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
+            style={{
+              backgroundColor: item.badgeAccent
+                ? 'var(--accent)'
+                : item.active
+                  ? 'var(--card)'
+                  : 'var(--bg2)',
+              color: item.badgeAccent ? '#fff' : 'var(--accent-text)',
+            }}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderGroupSection = (
+    key: NavGroupKey,
+    label: string,
+    hasActiveChild: boolean,
+    children: React.ReactNode
+  ) => {
+    const isCollapsed = collapsed[key] && !hasActiveChild;
+    return (
+      <div className="space-y-0.5" data-testid={`sidebar-group-${key}`}>
+        <button
+          type="button"
+          onClick={() => toggleGroup(key)}
+          aria-expanded={!isCollapsed}
+          className="w-full px-2.5 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider rounded-lg cursor-pointer transition-colors hover:bg-black/[0.025]"
+          style={{ color: 'var(--text3)' }}
+        >
+          <span>{label}</span>
+          {isCollapsed ? (
+            <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+          )}
+        </button>
+        {!isCollapsed && <div className="space-y-0.5">{children}</div>}
+      </div>
+    );
+  };
+
   return (
     <aside
       className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      {/* Brand */}
+      {/* Brand (click returns to Home) */}
       <button
         type="button"
         onClick={() => onSelectTab('home')}
-        className="w-full h-16 px-5 flex items-center gap-3 border-b cursor-pointer text-left"
+        title="Quay lại trang Hôm nay"
+        className="w-full h-15 px-4 flex items-center gap-3 border-b cursor-pointer text-left hover:bg-black/[0.015] transition-colors shrink-0"
         style={{ borderColor: 'var(--border)' }}
       >
-        <WordNestLogo size={34} />
-        <div>
+        <WordNestLogo size={32} />
+        <div className="min-w-0">
           <div
-            className="font-serif-display font-semibold text-lg leading-none"
+            className="font-serif-display font-semibold text-[17px] leading-none"
             style={{ color: 'var(--accent-text)' }}
           >
             WordNest
           </div>
-          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-            Học tiếng Anh
+          <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+            Học tiếng Anh mỗi ngày
           </div>
         </div>
       </button>
 
       {/* Admin Return-to-Console Switcher */}
       {currentUser.role === 'admin' && (
-        <div className="px-3 pt-3">
+        <div className="px-3 pt-3 shrink-0">
           <button
             type="button"
             data-testid="back-to-admin-portal-btn"
@@ -151,11 +303,11 @@ export function DesktopSidebar({
       )}
 
       {/* Quick Search Trigger (Ctrl+K) */}
-      <div className="px-3 pt-3">
+      <div className="px-3 pt-3 pb-1 shrink-0">
         <button
           type="button"
           onClick={onOpenPalette}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer hover:border-[var(--border2)]"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--border)',
@@ -175,118 +327,133 @@ export function DesktopSidebar({
         </button>
       </div>
 
-      {/* Primary 5-Item Navigation */}
+      {/* Grouped Navigation */}
       <nav
-        className="flex-1 overflow-y-auto px-3 py-4 space-y-1"
+        className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
         aria-label="Điều hướng chính"
         data-testid="desktop-primary-nav"
       >
-        {primaryNavItems.map((item) => {
-          const Icon = item.icon;
-          const active = item.match;
-          return (
-            <button
-              key={item.testId}
-              type="button"
-              data-testid={item.testId}
-              aria-current={active ? 'page' : undefined}
-              onPointerEnter={() => prefetchTabView(item.id)}
-              onFocus={() => prefetchTabView(item.id)}
-              onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                active ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
-              }`}
-              style={{
-                backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                color: active ? 'var(--accent-text)' : 'var(--text2)',
-              }}
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <Icon
-                  className="w-4.5 h-4.5 shrink-0"
-                  style={{ color: active ? 'var(--accent-text)' : 'var(--text3)' }}
-                />
-                <span className="min-w-0">
-                  <span className="block text-[14px] leading-tight truncate">{item.label}</span>
-                  <span
-                    className="block text-[11px] font-normal leading-tight mt-0.5 truncate"
-                    style={{
-                      color: active ? 'var(--accent-text)' : 'var(--text3)',
-                      opacity: active ? 0.85 : 1,
-                    }}
-                  >
-                    {item.subtitle}
-                  </span>
-                </span>
-              </span>
-              {item.badge && (
-                <span
-                  className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-                  style={{
-                    backgroundColor: active ? 'var(--card)' : 'var(--bg2)',
-                    color: 'var(--accent-text)',
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {/* Nhóm 1: Học */}
+        {renderGroupSection(
+          'study',
+          'Học tập',
+          activeTab === 'home' || activeTab === 'journey' || activeTab === 'exam',
+          <>
+            {homeItem &&
+              renderTabButton({
+                id: homeItem.id,
+                testId: homeItem.testId,
+                label: homeItem.label,
+                icon: homeItem.icon,
+                active: homeItem.match,
+              })}
+            {renderTabButton({
+              id: 'journey',
+              testId: 'nav-journey',
+              label: 'Hành trình',
+              icon: Flag,
+              active: activeTab === 'journey',
+              badge: journeyBadge,
+            })}
+            {examItem &&
+              renderTabButton({
+                id: examItem.id,
+                testId: examItem.testId,
+                label: examItem.label,
+                icon: examItem.icon,
+                active: examItem.match,
+              })}
+          </>
+        )}
 
-        {/* In-App Learning Chat Entry (non-intrusive secondary destination below 5 core study tabs) */}
-        <div className="pt-3 mt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-          <button
-            type="button"
-            data-testid="nav-messages"
-            aria-current={activeTab === 'messages' ? 'page' : undefined}
-            onPointerEnter={() => prefetchTabView('messages')}
-            onFocus={() => prefetchTabView('messages')}
-            onClick={() => onSelectTab('messages')}
-            className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
-              activeTab === 'messages' ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
-            }`}
-            style={{
-              backgroundColor: activeTab === 'messages' ? 'var(--accent-soft)' : 'transparent',
-              color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text2)',
-            }}
-          >
-            <span className="flex items-center gap-3 min-w-0">
-              <MessageCircle
-                className="w-4.5 h-4.5 shrink-0"
-                style={{
-                  color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text3)',
-                }}
-              />
-              <span className="min-w-0">
-                <span className="block text-[14px] leading-tight truncate">Tin nhắn</span>
-                <span
-                  className="block text-[11px] font-normal leading-tight mt-0.5 truncate"
-                  style={{
-                    color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text3)',
-                    opacity: activeTab === 'messages' ? 0.85 : 1,
-                  }}
-                >
-                  Hỗ trợ · Lớp học · Bạn bè
-                </span>
-              </span>
-            </span>
-            {chatUnreadCount > 0 && (
-              <span
-                data-testid="desktop-chat-unread-badge"
-                className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 tabular-nums text-white"
-                style={{ backgroundColor: 'var(--accent)' }}
+        {/* Nhóm 2: Luyện kỹ năng */}
+        {renderGroupSection(
+          'skills',
+          'Luyện kỹ năng',
+          Boolean(vocabItem?.match || dictationItem?.match),
+          <>
+            {vocabItem &&
+              renderTabButton({
+                id: vocabItem.id,
+                testId: vocabItem.testId,
+                label: vocabItem.label,
+                icon: vocabItem.icon,
+                active: vocabItem.match,
+                badge: vocabItem.badge,
+              })}
+            {dictationItem &&
+              renderTabButton({
+                id: dictationItem.id,
+                testId: dictationItem.testId,
+                label: dictationItem.label,
+                icon: dictationItem.icon,
+                active: dictationItem.match,
+              })}
+          </>
+        )}
+
+        {/* Nhóm 3: Kết nối */}
+        {renderGroupSection(
+          'connect',
+          'Kết nối',
+          activeTab === 'messages',
+          <>
+            {renderTabButton({
+              id: 'messages',
+              testId: 'nav-messages',
+              label: 'Tin nhắn',
+              icon: MessageCircle,
+              active: activeTab === 'messages',
+              badge: chatUnreadCount > 0 ? (chatUnreadCount > 99 ? '99+' : String(chatUnreadCount)) : undefined,
+              badgeAccent: chatUnreadCount > 0,
+            })}
+            {hasClassroomPortalAccess && (
+              <Link
+                href="/giao-vien"
+                data-testid="nav-classroom-portal"
+                className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors hover:bg-black/[0.03]"
+                style={{ color: 'var(--text2)' }}
               >
-                {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
-              </span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Users className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
+                  <span className="text-[13.5px] leading-tight truncate">Lớp học</span>
+                </span>
+              </Link>
             )}
-          </button>
-        </div>
+          </>
+        )}
+
+        {/* Nhóm 4: Cá nhân */}
+        {renderGroupSection(
+          'personal',
+          'Cá nhân',
+          Boolean(progressItem?.match),
+          <>
+            {progressItem &&
+              renderTabButton({
+                id: progressItem.id,
+                testId: progressItem.testId,
+                label: progressItem.label,
+                icon: progressItem.icon,
+                active: progressItem.match,
+              })}
+            <button
+              type="button"
+              data-testid="nav-profile-settings"
+              onClick={onOpenAccountModal}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors cursor-pointer hover:bg-black/[0.03]"
+              style={{ color: 'var(--text2)' }}
+            >
+              <Settings className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
+              <span className="text-[13.5px] leading-tight truncate">Hồ sơ &amp; Cài đặt</span>
+            </button>
+          </>
+        )}
       </nav>
 
       {/* Minimized Update Pill */}
       {hasAvailableUpdate && !updateModalOpen && (
-        <div className="px-3 pb-2">
+        <div className="px-3 pb-2 shrink-0">
           <button
             type="button"
             onClick={onOpenUpdateModal}
@@ -308,9 +475,9 @@ export function DesktopSidebar({
         </div>
       )}
 
-      {/* Footer Controls */}
-      <div className="p-3 border-t space-y-2.5" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center justify-between gap-2 px-0.5">
+      {/* Quiet Footer Controls */}
+      <div className="p-3 border-t space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             data-testid="desktop-account-profile-btn"
@@ -340,68 +507,58 @@ export function DesktopSidebar({
                 {currentUser.displayName}
               </div>
               <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
-                Hồ sơ &amp; Cài đặt
+                @{currentUser.username}
               </div>
             </div>
           </button>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <div
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
-            style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            {effectiveStreak} ngày
-          </div>
-          <div className="flex items-center gap-1.5">
+
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               data-testid="desktop-quick-help-btn"
               onClick={onOpenQuickHelp}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
-                backgroundColor: 'var(--bg2)',
+                backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
-                color: 'var(--accent-text)',
+                color: 'var(--text2)',
               }}
-              title="Hướng dẫn nhanh & Chỉ tay trên màn hình"
+              title="Hướng dẫn nhanh"
               aria-label="Mở hướng dẫn nhanh"
             >
-              <HelpCircle className="w-4 h-4" />
+              <HelpCircle className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
-                backgroundColor: 'var(--bg2)',
+                backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
-                color: 'var(--accent-text)',
+                color: 'var(--text2)',
               }}
+              title={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
               aria-label="Đổi giao diện sáng/tối"
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+            >
+              <LogOut className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
+
         <div
           className="pt-2 border-t flex items-center justify-between text-[11px] font-medium px-1"
           style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
@@ -473,7 +630,11 @@ export function MobileTopHeader({
       >
         <WordNestLogo size={30} />
         <span
-          className="font-serif-display font-semibold text-base sm:text-lg"
+          className={`font-serif-display font-semibold text-base sm:text-lg ${
+            currentUser.role === 'admin' || (hasAvailableUpdate && !updateModalOpen)
+              ? 'hidden sm:inline'
+              : ''
+          }`}
           style={{ color: 'var(--accent-text)' }}
         >
           WordNest

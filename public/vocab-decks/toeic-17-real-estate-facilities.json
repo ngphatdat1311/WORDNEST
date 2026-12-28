@@ -1,0 +1,405 @@
+{
+  "id": "toeic-17-real-estate-facilities",
+  "words": [
+    {
+      "word": "premises",
+      "phonetic": "/ˈprem.ɪ.sɪz/",
+      "meaning": "khuôn viên, mặt bằng cơ sở",
+      "example": "Smoking is strictly prohibited anywhere on the company premises.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "property",
+      "phonetic": "/ˈprɒp.ə.ti/",
+      "meaning": "bất động sản, tài sản nhà đất",
+      "example": "Our group manages commercial property across three districts.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "commercial space",
+      "phonetic": "/kəˈmɜː.ʃəl speɪs/",
+      "meaning": "mặt bằng kinh doanh thương mại",
+      "example": "Prime commercial space near the station leases quickly.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "floor plan",
+      "phonetic": "/ˈflɔː plæn/",
+      "meaning": "bản vẽ mặt bằng tầng",
+      "example": "Review the revised floor plan before ordering new desks.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "square footage",
+      "phonetic": "/ˌskweə ˈfʊt.ɪdʒ/",
+      "meaning": "diện tích sàn tính theo foot vuông",
+      "example": "The new headquarters offers twice the square footage of our old site.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "courtyard",
+      "phonetic": "/ˈkɔːt.jɑːd/",
+      "meaning": "sân trong khuôn viên tòa nhà",
+      "example": "Employees often eat lunch in the shaded central courtyard.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "mezzanine",
+      "phonetic": "/ˈmez.ə.niːn/",
+      "meaning": "tầng lửng giữa hai tầng chính",
+      "example": "Registration tables are set up on the hotel mezzanine.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "basement",
+      "phonetic": "/ˈbeɪs.mənt/",
+      "meaning": "tầng hầm",
+      "example": "Spare conference chairs are stored in the basement level.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "rooftop",
+      "phonetic": "/ˈruːf.tɒp/",
+      "meaning": "sân thượng, mái tòa nhà",
+      "example": "Technicians are servicing the rooftop cooling units today.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "facade",
+      "phonetic": "/fəˈsɑːd/",
+      "meaning": "mặt tiền bên ngoài tòa nhà",
+      "example": "Crews cleaned the historic stone facade over the weekend.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "corridor",
+      "phonetic": "/ˈkɒr.ɪ.dɔːr/",
+      "meaning": "hành lang dài trong tòa nhà",
+      "example": "Follow the east corridor to reach the training suites.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "stairwell",
+      "phonetic": "/ˈsteə.wel/",
+      "meaning": "khu vực cầu thang bộ thoát hiểm",
+      "example": "Keep the stairwell clear of boxes at all times.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "restroom",
+      "phonetic": "/ˈrest.ruːm/",
+      "meaning": "nhà vệ sinh công cộng",
+      "example": "The second-floor restroom is temporarily closed for repairs.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "storeroom",
+      "phonetic": "/ˈstɔː.ruːm/",
+      "meaning": "phòng kho nhỏ chứa vật tư",
+      "example": "Extra printer paper is stacked inside the supply storeroom.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "annex",
+      "phonetic": "/ˈæn.eks/",
+      "meaning": "tòa nhà phụ, khu mở rộng liền kề",
+      "example": "The design studio relocated to the newly built north annex.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "complex",
+      "phonetic": "/ˈkɒm.pleks/",
+      "meaning": "khu phức hợp, cụm tòa nhà",
+      "example": "A shuttle links the office complex to the subway station.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "showroom",
+      "phonetic": "/ˈʃəʊ.ruːm/",
+      "meaning": "phòng trưng bày sản phẩm",
+      "example": "Clients can inspect sample fabrics at our downtown showroom.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "storefront",
+      "phonetic": "/ˈstɔː.frʌnt/",
+      "meaning": "mặt tiền cửa hàng",
+      "example": "Bright window signs drew more foot traffic to the storefront.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sublease",
+      "phonetic": "/ˌsʌbˈliːs/",
+      "meaning": "cho thuê lại mặt bằng đang thuê",
+      "example": "Tenants need written consent before they sublease any unit.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "lessor",
+      "phonetic": "/lesˈɔːr/",
+      "meaning": "bên cho thuê bất động sản",
+      "example": "The lessor covers structural roof repairs under this agreement.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "lessee",
+      "phonetic": "/lesˈiː/",
+      "meaning": "bên đi thuê bất động sản",
+      "example": "Each lessee must maintain valid commercial liability coverage.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "realtor",
+      "phonetic": "/ˈrɪəl.tər/",
+      "meaning": "chuyên viên môi giới bất động sản",
+      "example": "Our realtor arranged tours of four waterfront warehouses.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "brokerage",
+      "phonetic": "/ˈbrəʊ.kər.ɪdʒ/",
+      "meaning": "công ty môi giới bất động sản hoặc tài chính",
+      "example": "A local brokerage handled negotiations for the flagship site.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "deed",
+      "phonetic": "/diːd/",
+      "meaning": "giấy chứng nhận quyền sở hữu nhà đất",
+      "example": "The attorney verified the property deed prior to closing.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "down payment",
+      "phonetic": "/ˌdaʊn ˈpeɪ.mənt/",
+      "meaning": "khoản tiền trả trước khi mua tài sản",
+      "example": "The company wired a twenty percent down payment on the lot.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "security deposit",
+      "phonetic": "/sɪˈkjʊə.rə.ti dɪˌpɒz.ɪt/",
+      "meaning": "tiền đặt cọc bảo đảm hợp đồng thuê",
+      "example": "The security deposit is refunded after the final inspection.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "leasehold",
+      "phonetic": "/ˈliːs.həʊld/",
+      "meaning": "quyền sử dụng mặt bằng thuê có thời hạn",
+      "example": "Our retail unit operates under a ten-year leasehold.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "freehold",
+      "phonetic": "/ˈfriː.həʊld/",
+      "meaning": "quyền sở hữu nhà đất lâu dài, vĩnh viễn",
+      "example": "Purchasing the freehold shields the firm from rent hikes.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "occupancy rate",
+      "phonetic": "/ˈɒk.jə.pən.si reɪt/",
+      "meaning": "tỷ lệ lấp đầy văn phòng hoặc căn hộ",
+      "example": "The business park achieved a ninety-five percent occupancy rate.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "vacate",
+      "phonetic": "/vəˈkeɪt/",
+      "meaning": "rời khỏi, bàn giao trả lại mặt bằng",
+      "example": "Previous tenants will vacate the fourth floor by June 30.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "refurbish",
+      "phonetic": "/ˌriːˈfɜː.bɪʃ/",
+      "meaning": "tân trang, làm mới không gian nội thất",
+      "example": "Management plans to refurbish the reception lounge in July.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "remodel",
+      "phonetic": "/ˌriːˈmɒd.əl/",
+      "meaning": "cải tạo, bố trí lại kiến trúc phòng",
+      "example": "We hired an interior firm to remodel the break room.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "insulation",
+      "phonetic": "/ˌɪn.sjəˈleɪ.ʃən/",
+      "meaning": "vật liệu cách nhiệt hoặc cách âm",
+      "example": "Upgraded wall insulation cut winter heating bills noticeably.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "thermostat",
+      "phonetic": "/ˈθɜː.mə.stæt/",
+      "meaning": "bộ điều chỉnh nhiệt độ điều hòa",
+      "example": "Smart sensors adjust the office thermostat automatically.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sprinkler",
+      "phonetic": "/ˈsprɪŋ.klər/",
+      "meaning": "đầu phun nước chữa cháy tự động",
+      "example": "Inspectors tested every ceiling sprinkler before occupancy.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fire exit",
+      "phonetic": "/ˈfaɪər ˌek.sɪt/",
+      "meaning": "lối thoát hiểm khi có hỏa hoạn",
+      "example": "Illuminated signs point clearly toward the nearest fire exit.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "emergency drill",
+      "phonetic": "/ɪˈmɜː.dʒən.si drɪl/",
+      "meaning": "buổi diễn tập ứng phó khẩn cấp",
+      "example": "All occupants must participate in Friday’s emergency drill.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "janitorial",
+      "phonetic": "/ˌdʒæn.ɪˈtɔː.ri.əl/",
+      "meaning": "thuộc dịch vụ vệ sinh, dọn dẹp tòa nhà",
+      "example": "The janitorial crew sanitizes common areas every evening.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "custodian",
+      "phonetic": "/kʌsˈtəʊ.di.ən/",
+      "meaning": "nhân viên trông coi, bảo quản cơ sở vật chất",
+      "example": "Notify the building custodian if any hallway bulbs burn out.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "groundskeeping",
+      "phonetic": "/ˈɡraʊndzˌkiː.pɪŋ/",
+      "meaning": "việc chăm sóc khuôn viên ngoài trời",
+      "example": "Monthly fees cover snow removal and summer groundskeeping.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "landscaping",
+      "phonetic": "/ˈlænd.skeɪ.pɪŋ/",
+      "meaning": "thiết kế và chăm sóc cảnh quan sân vườn",
+      "example": "Fresh landscaping brightened the entrance to the office tower.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "fixture",
+      "phonetic": "/ˈfɪks.tʃər/",
+      "meaning": "thiết bị gắn cố định (đèn, vòi nước)",
+      "example": "Electricians replaced every overhead light fixture with LEDs.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "partition",
+      "phonetic": "/pɑːˈtɪʃ.ən/",
+      "meaning": "vách ngăn phân chia không gian",
+      "example": "Glass acoustic partitions reduce noise in the open workspace.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "skylight",
+      "phonetic": "/ˈskaɪ.laɪt/",
+      "meaning": "giếng trời, cửa kính lấy sáng trên mái",
+      "example": "A wide skylight fills the central atrium with natural light.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "ramp",
+      "phonetic": "/ræmp/",
+      "meaning": "đường dốc cho xe đẩy hoặc người khuyết tật",
+      "example": "Deliveries roll smoothly up the concrete ramp at the rear door.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "turnstile",
+      "phonetic": "/ˈtɜːn.staɪl/",
+      "meaning": "cổng xoay kiểm soát thẻ ra vào",
+      "example": "Tap your staff badge at the lobby turnstile to enter.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "intercom",
+      "phonetic": "/ˈɪn.tə.kɒm/",
+      "meaning": "hệ thống liên lạc nội bộ tòa nhà",
+      "example": "Security buzzed the courier in via the front gate intercom.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "keycard",
+      "phonetic": "/ˈkiː.kɑːd/",
+      "meaning": "thẻ từ ra vào phòng hoặc thang máy",
+      "example": "Report a lost keycard immediately so IT can deactivate it.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "unoccupied",
+      "phonetic": "/ʌnˈɒk.jə.paɪd/",
+      "meaning": "đang bỏ trống, chưa có người sử dụng",
+      "example": "Sensors turn off lights automatically in unoccupied rooms.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "wheelchair-accessible",
+      "phonetic": "/ˈwiːl.tʃeər əkˌses.ə.bəl/",
+      "meaning": "có thiết kế lối đi thuận tiện cho xe lăn",
+      "example": "Every renovated entrance is fully wheelchair-accessible.",
+      "type": "adj",
+      "level": "medium"
+    }
+  ]
+}

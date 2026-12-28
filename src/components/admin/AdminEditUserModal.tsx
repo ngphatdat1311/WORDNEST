@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Loader2, Save, UserCog, X } from 'lucide-react';
 import type { PublicAuthUser, UserRole } from '@/lib/auth-db.server';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 interface AdminEditUserModalProps {
   user: PublicAuthUser;
   isSelf: boolean;
+  isOwner?: boolean;
+  canManageEducatorRole?: boolean;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
   showToast: (msg: string, tone?: 'default' | 'success' | 'error') => void;
@@ -15,10 +18,15 @@ interface AdminEditUserModalProps {
 export function AdminEditUserModal({
   user,
   isSelf,
+  isOwner = false,
+  canManageEducatorRole = false,
   onClose,
   onSaved,
   showToast,
 }: AdminEditUserModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
+  useModalEscape(true, onClose);
   const [displayName, setDisplayName] = useState(user.displayName);
   const [role, setRole] = useState<UserRole>(user.role);
   const [disabled, setDisabled] = useState(Boolean(user.disabled));
@@ -77,6 +85,7 @@ export function AdminEditUserModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
@@ -130,12 +139,25 @@ export function AdminEditUserModal({
                 data-testid="edit-user-role"
                 disabled={isSelf}
                 value={role}
-                onChange={(e) => setRole(e.target.value === 'admin' ? 'admin' : 'learner')}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === 'admin' || v === 'teacher' || v === 'club_leader' || v === 'learner') {
+                    setRole(v);
+                  }
+                }}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-medium outline-none disabled:opacity-60"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
               >
-                <option value="learner">Học viên (User)</option>
-                <option value="admin">Quản trị viên (Admin)</option>
+                <option value="learner">Học viên</option>
+                {(canManageEducatorRole || isOwner || user.role === 'teacher') && (
+                  <option value="teacher">Giáo viên</option>
+                )}
+                {(canManageEducatorRole || isOwner || user.role === 'club_leader') && (
+                  <option value="club_leader">Chủ nhiệm CLB</option>
+                )}
+                {(isOwner || user.role === 'admin') && (
+                  <option value="admin">Quản trị viên (Admin)</option>
+                )}
               </select>
             </div>
 

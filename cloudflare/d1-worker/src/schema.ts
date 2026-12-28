@@ -23,6 +23,9 @@ const examAiCacheInFlight = new WeakMap<D1Database, Promise<void>>();
 const securityTablesReadyDbs = new WeakSet<D1Database>();
 const securityTablesInFlight = new WeakMap<D1Database, Promise<void>>();
 
+const adminIdempotencyReadyDbs = new WeakSet<D1Database>();
+const adminIdempotencyInFlight = new WeakMap<D1Database, Promise<void>>();
+
 const chatTablesReadyDbs = new WeakSet<D1Database>();
 const chatTablesInFlight = new WeakMap<D1Database, Promise<void>>();
 
@@ -82,6 +85,9 @@ export async function ensureUsers2faColumns(db: D1Database): Promise<void> {
     }
     if (!existing.has('club_name')) {
       await db.prepare('ALTER TABLE users ADD COLUMN club_name TEXT').run();
+    }
+    if (!existing.has('admin_scopes')) {
+      await db.prepare('ALTER TABLE users ADD COLUMN admin_scopes TEXT').run();
     }
     await db.batch([
       db.prepare('CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)'),
@@ -573,6 +579,29 @@ export async function ensureChatTables(db: D1Database): Promise<void> {
   });
 }
 
+export async function ensureAdminIdempotencyTable(db: D1Database): Promise<void> {
+  return runSchemaOnce(db, adminIdempotencyReadyDbs, adminIdempotencyInFlight, async () => {
+    await db.batch([
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS admin_idempotency_keys (
+           composite_key TEXT PRIMARY KEY,
+           actor_id TEXT NOT NULL,
+           scope TEXT NOT NULL,
+           state TEXT NOT NULL CHECK (state IN ('in_flight', 'completed')),
+           status_code INTEGER,
+           body_json TEXT,
+           expires_at TEXT NOT NULL,
+           created_at TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_admin_idempotency_expires ON admin_idempotency_keys(expires_at)'
+      ),
+    ]);
+  });
+}
+
 /**
  * Unified schema bootstrap with per-DB in-flight promise deduplication.
  * Ensures every core, commercial, AI, cache, chat, and security table exists before cold-start queries.
@@ -586,6 +615,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
       ensureAppSettingsTable(db),
       ensureExamAiCacheTable(db),
       ensureSecurityStateTables(db),
+      ensureAdminIdempotencyTable(db),
       ensureChatTables(db),
     ]);
   });

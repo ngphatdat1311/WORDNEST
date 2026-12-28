@@ -1,0 +1,35 @@
+# WordNest Commercial Deployment Ignore (Vercel Edge CDN)
+# Guarantees ZERO third-party copyrighted publisher assets, local runtime DBs, or build artifacts
+# are ever uploaded to Vercel public static hosting.
+
+# Local runtime & build directories
+.wordnest-data/
+data/
+dist/
+dist-exam-pack/
+drafts/
+exports/
+
+# Third-party copyrighted publisher assets under public/ (255 files — never deployed commercially)
+public/exams-latex/toeic-ets-*
+public/exams-latex/toeic-hackers-*
+public/exams-latex/toeic-ybm-*
+public/exams-latex/toeic-sinagong-*
+public/exams-latex/ielts-*
+public/exams-transcripts/toeic-ets-*
+public/exams-transcripts/toeic-hackers-*
+public/exams-transcripts/toeic-ybm-*
+public/exams-transcripts/toeic-sinagong-*
+public/exams-transcripts/ielts-*
+public/exam-images/toeic-ets-*
+public/exam-images/toeic-hackers-*
+public/exam-images/toeic-ybm-*
+public/exam-images/toeic-sinagong-*
+public/exam-images/ielts-*
+public/exam-covers/toeic-ets-*
+public/exam-covers/toeic-hackers-*
+public/exam-covers/toeic-ybm-*
+public/exam-covers/toeic-sinagong-*
+public/exam-covers/ielts-*
+public/exams/ielts-*
+public/exams/toeic-lr-*

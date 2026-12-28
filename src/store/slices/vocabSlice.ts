@@ -79,7 +79,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
           'Gói Trải Nghiệm lưu tối đa 100 từ trong sổ FSRS. Nâng cấp gói Tự Học (149k/năm) để lưu không giới hạn!',
         'error'
       );
-      return { added: 0, skipped: items.length };
+      return { added: 0, skipped: items.length, blockedByPlanLimit: true };
     }
 
     const existingSet = new Set(state.words.map((w) => w.word.toLowerCase()));
@@ -130,7 +130,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
         'error'
       );
     }
-    return { added: toAdd.length, skipped };
+    return { added: toAdd.length, skipped, ...(hitPlanLimit ? { blockedByPlanLimit: true } : {}) };
   },
 
   importStarterPack: (packId) => {

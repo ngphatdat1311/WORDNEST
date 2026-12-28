@@ -7,7 +7,7 @@ import {
 import {
   getAuthenticatedUser,
   PRIVATE_NO_STORE_HEADERS,
-  requireAdminUser,
+  requireAdminScope,
   requireAuthenticatedUser,
 } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
@@ -144,7 +144,7 @@ export async function GET(req: NextRequest) {
 
   if (!remoteManifest) {
     lastRemoteFetchAt = now;
-    const appVersion = String(packageJson.version || '3.2.0');
+    const appVersion = String(packageJson.version || '3.3.0');
     for (const manifestUrl of REMOTE_MANIFEST_URLS) {
       try {
         const res = await fetch(manifestUrl, {
@@ -213,8 +213,22 @@ export async function POST(req: NextRequest) {
   const desktop = isDesktopRuntime();
 
   if (!desktop) {
-    const auth = await requireAdminUser(req);
+    const auth = await requireAdminScope(req, ['content_ops', 'sys_ops'], {
+      auditDeniedAction: 'admin_scope_denied',
+      auditTarget: 'exam_updates_ota_sync',
+    });
     if (auth.errorResponse) return auth.errorResponse;
+
+    if (process.env.VERCEL === '1') {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            'Bản Web trên Vercel dùng ổ đĩa chỉ-đọc nên không đồng bộ OTA xuống đĩa cục bộ. Hãy cập nhật kho đề qua R2 (`npm run upload:r2:all`) hoặc redeploy Web.',
+        },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
     const ip = getClientIp(req.headers);
     const limit = examUpdateLimiter.allow(`post::admin::${auth.user.id}::${ip}`);

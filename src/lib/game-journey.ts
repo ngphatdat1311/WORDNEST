@@ -875,10 +875,17 @@ export function getNextNodeForStage(record: JourneyStageRecord): JourneyNodeKey 
   return 'boss';
 }
 
-export function getJourneyRankTitleVi(xp: number, clearedCount: number): string {
-  if (clearedCount >= 6) return 'Huyền thoại 900+';
-  if (clearedCount >= 4) return 'Cao thủ Thực chiến';
-  if (clearedCount >= 2 || (clearedCount >= 1 && xp >= 250)) return 'Chiến binh Công sở';
+export function getJourneyRankTitleVi(
+  xp: number,
+  clearedCount: number,
+  highestClearedOrder?: number
+): string {
+  const topOrder = typeof highestClearedOrder === 'number' ? highestClearedOrder : 0;
+  if (clearedCount >= 6 || (clearedCount >= 1 && topOrder >= 6)) return 'Huyền thoại 900+';
+  if (clearedCount >= 4 || (clearedCount >= 1 && topOrder >= 5)) return 'Cao thủ Thực chiến';
+  if (clearedCount >= 2 || (clearedCount >= 1 && (xp >= 250 || topOrder >= 3))) {
+    return 'Chiến binh Công sở';
+  }
   return 'Người khởi hành';
 }
 
@@ -899,9 +906,13 @@ export function computeJourneySummary(
 } {
   let clearedCount = 0;
   let totalStars = 0;
+  let highestClearedOrder = 0;
   for (const stage of GAME_JOURNEY_STAGES) {
     const rec = getStageRecord(journey, stage.id);
-    if (rec.bossCleared) clearedCount += 1;
+    if (rec.bossCleared) {
+      clearedCount += 1;
+      if (stage.order > highestClearedOrder) highestClearedOrder = stage.order;
+    }
     totalStars += rec.bossStars || 0;
   }
 
@@ -944,7 +955,7 @@ export function computeJourneySummary(
     totalStars,
     maxStars: GAME_JOURNEY_STAGES.length * 3,
     xp,
-    rankTitleVi: getJourneyRankTitleVi(xp, clearedCount),
+    rankTitleVi: getJourneyRankTitleVi(xp, clearedCount, highestClearedOrder),
     entryOrder,
     activeStage,
     nextNode: getNextNodeForStage(activeRec),

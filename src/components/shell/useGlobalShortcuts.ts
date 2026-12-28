@@ -20,6 +20,9 @@ export function prefetchTabView(tab: NavTab): void {
     case 'exam':
       void import('../ExamView');
       break;
+    case 'journey':
+      void import('../journey/JourneyView');
+      break;
     case 'dictation':
       void import('../DictationView');
       break;
@@ -231,12 +234,29 @@ export function useGlobalShortcuts({
     }
   }, [activeTab, activeDictationLessonId, hydrated]);
 
-  // Register PWA Offline Service Worker (Web/PWA only — never inside Electron Desktop, M-5!)
+  // Register PWA Offline Service Worker (Production Web/PWA only — never in local dev or Electron Desktop, M-5!)
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
     const isDesktop = Boolean(window.wordnestDesktop);
+    const isLocalHost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '[::1]';
     if ('serviceWorker' in navigator && !isDesktop) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (process.env.NODE_ENV !== 'production' || isLocalHost) {
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          void window.caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k))))
+            .catch(() => {});
+        }
+      } else {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
     }
     const onQuotaError = () => {
       showToast(

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminScope } from '@/lib/admin-rbac';
 import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
@@ -50,7 +51,8 @@ export async function GET(
     // `cloudMe` & D1 user caches immediately when Worker confirms `paid`).
     // Exception: Admin inspecting another learner's order in Web direct-D1 mode uses the admin
     // D1 endpoint (`commercialGetOrderByCode`) because `/public/billing/orders/:orderCode` is strictly user-scoped.
-    const isAdminDirectD1 = auth.user.role === 'admin' && Boolean(getD1Config());
+    const canBillingInspect = hasAdminScope(auth.user, 'billing_ops');
+    const isAdminDirectD1 = canBillingInspect && Boolean(getD1Config());
     if (!isAdminDirectD1 && shouldUseWorkerBillingGateway(auth.sessionToken)) {
       const cloudRes = await commercialPollOrderCloudGateway({
         orderCode,
@@ -67,7 +69,7 @@ export async function GET(
         });
       }
       const order = cloudRes.order;
-      if (!order || (order.userId !== auth.user.id && auth.user.role !== 'admin')) {
+      if (!order || (order.userId !== auth.user.id && !canBillingInspect)) {
         return NextResponse.json(
           { ok: false, error: 'Không tìm thấy đơn hàng.' },
           { status: 404, headers: PRIVATE_NO_STORE_HEADERS }
@@ -86,7 +88,7 @@ export async function GET(
     }
 
     const order = await commercialGetOrderByCode(orderCode);
-    if (!order || (order.userId !== auth.user.id && auth.user.role !== 'admin')) {
+    if (!order || (order.userId !== auth.user.id && !canBillingInspect)) {
       return NextResponse.json(
         { ok: false, error: 'Không tìm thấy đơn hàng.' },
         { status: 404, headers: PRIVATE_NO_STORE_HEADERS }

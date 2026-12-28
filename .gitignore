@@ -28,6 +28,7 @@ next-env.d.ts
 
 # local auth/progress database, cloudflare wrangler cache, exports & AI exam review drafts
 /data/
+/.wordnest-data/
 /drafts/
 /dist-exam-pack/
 /exports/

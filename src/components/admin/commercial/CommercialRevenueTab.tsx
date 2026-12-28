@@ -15,6 +15,7 @@ import {
 interface CommercialRevenueTabProps {
   orders: AdminCommercialDashboard['orders'];
   users: AdminUserOption[];
+  initialOrderFilter?: 'all' | 'paid' | 'pending';
   busyAction: string | null;
   setBusyAction: (action: string | null) => void;
   onNotify: (msg: string, tone?: 'ok' | 'err') => void;
@@ -25,13 +26,14 @@ interface CommercialRevenueTabProps {
 export function CommercialRevenueTab({
   orders,
   users,
+  initialOrderFilter = 'all',
   busyAction,
   setBusyAction,
   onNotify,
   onReloadDashboard,
   onRefreshOverview,
 }: CommercialRevenueTabProps) {
-  const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'pending'>('all');
+  const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'pending'>(initialOrderFilter);
 
   const learnerUsers = useMemo(() => users.filter((u) => u.role !== 'admin'), [users]);
   const [grantUserId, setGrantUserId] = useState<string>(() => learnerUsers[0]?.id || '');
@@ -47,6 +49,20 @@ export function CommercialRevenueTab({
     durationDays: number;
     clubName: string;
   } | null>(null);
+  const [confirmReason, setConfirmReason] = useState('');
+  const [confirmReasonErr, setConfirmReasonErr] = useState<string | null>(null);
+  const [confirmIdemKey, setConfirmIdemKey] = useState('');
+
+  const openReasonDialog = (action: () => void) => {
+    setConfirmReason('');
+    setConfirmReasonErr(null);
+    setConfirmIdemKey(
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `wn_idem_${crypto.randomUUID()}`
+        : `wn_idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    );
+    action();
+  };
 
   const effectiveGrantUserId = grantUserId || learnerUsers[0]?.id || '';
 
@@ -55,13 +71,20 @@ export function CommercialRevenueTab({
     return orders.filter((o) => o.status === orderFilter);
   }, [orders, orderFilter]);
 
-  const executeApproveOrder = async (orderCode: string) => {
+  const executeApproveOrder = async (
+    orderCode: string,
+    reason: string,
+    idempotencyKey: string
+  ) => {
     setBusyAction(`approve:${orderCode}`);
     try {
       const res = await fetch('/api/admin/commercial/orders/manual-activate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderCode }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify({ orderCode, reason }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -74,6 +97,8 @@ export function CommercialRevenueTab({
       }
       onNotify(data.message || `Đã duyệt đơn #${orderCode}!`, 'ok');
       setPendingApproveOrder(null);
+      setConfirmReason('');
+      setConfirmReasonErr(null);
       await onReloadDashboard();
       onRefreshOverview?.();
     } finally {
@@ -92,30 +117,40 @@ export function CommercialRevenueTab({
       onNotify('Không tìm thấy tài khoản học viên đã chọn.', 'err');
       return;
     }
-    setPendingManualGrant({
-      user: targetUser,
-      planTier: grantTier,
-      durationDays: grantDays,
-      clubName: grantClubName.trim(),
-    });
+    openReasonDialog(() =>
+      setPendingManualGrant({
+        user: targetUser,
+        planTier: grantTier,
+        durationDays: grantDays,
+        clubName: grantClubName.trim(),
+      })
+    );
   };
 
-  const executeManualGrant = async (payload: {
-    user: AdminUserOption;
-    planTier: PlanTier;
-    durationDays: number;
-    clubName: string;
-  }) => {
+  const executeManualGrant = async (
+    payload: {
+      user: AdminUserOption;
+      planTier: PlanTier;
+      durationDays: number;
+      clubName: string;
+    },
+    reason: string,
+    idempotencyKey: string
+  ) => {
     setBusyAction('manual_grant');
     try {
       const res = await fetch('/api/admin/commercial/orders/manual-activate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
         body: JSON.stringify({
           userId: payload.user.id,
           planTier: payload.planTier,
           durationDays: payload.durationDays,
           clubName: payload.planTier === 'club' ? payload.clubName : undefined,
+          reason,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -129,6 +164,8 @@ export function CommercialRevenueTab({
       }
       onNotify(data.message || 'Đã bật/gia hạn gói học thành công!', 'ok');
       setPendingManualGrant(null);
+      setConfirmReason('');
+      setConfirmReasonErr(null);
       await onReloadDashboard();
       onRefreshOverview?.();
     } finally {
@@ -265,7 +302,7 @@ export function CommercialRevenueTab({
                         <button
                           type="button"
                           disabled={busyAction === `approve:${ord.orderCode}`}
-                          onClick={() => setPendingApproveOrder(ord)}
+                          onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
                           className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
                           style={{ backgroundColor: 'var(--green)' }}
                         >
@@ -377,7 +414,7 @@ export function CommercialRevenueTab({
         </button>
       </form>
 
-      {/* T3-08: Confirm Manual Payment Order Approval */}
+      {/* T3-08: Confirm Manual Payment Order Approval (with required reason + idempotency) */}
       <ConfirmDialog
         open={Boolean(pendingApproveOrder)}
         variant="warning"
@@ -385,31 +422,59 @@ export function CommercialRevenueTab({
         description="Hành động này sẽ đánh dấu đơn hàng đã thanh toán và kích hoạt quyền lợi gói học ngay lập tức cho học viên."
         details={
           pendingApproveOrder ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span>Mã đơn hàng:</span>
-                <strong className="font-mono">#{pendingApproveOrder.orderCode}</strong>
+            <div className="space-y-2.5">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Mã đơn hàng:</span>
+                  <strong className="font-mono">#{pendingApproveOrder.orderCode}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Tài khoản học viên:</span>
+                  <strong>
+                    {pendingApproveOrder.displayName} (@{pendingApproveOrder.username})
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Gói SKU kích hoạt:</span>
+                  <strong>
+                    {TIER_LABELS_VI[pendingApproveOrder.planTier] || pendingApproveOrder.planTier} (
+                    {pendingApproveOrder.durationDays} ngày)
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Số tiền xác nhận:</span>
+                  <strong className="tabular-nums" style={{ color: 'var(--green-text)' }}>
+                    {formatVnd(pendingApproveOrder.finalAmountVnd)}
+                  </strong>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span>Tài khoản học viên:</span>
-                <strong>
-                  {pendingApproveOrder.displayName} (@{pendingApproveOrder.username})
-                </strong>
+              <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                <label className="block text-[11px] font-semibold" style={{ color: 'var(--text)' }}>
+                  Lý do duyệt tay (bắt buộc lưu nhật ký kiểm toán)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={200}
+                  value={confirmReason}
+                  onChange={(e) => {
+                    setConfirmReason(e.target.value);
+                    if (confirmReasonErr) setConfirmReasonErr(null);
+                  }}
+                  placeholder="Ví dụ: Đã đối chiếu sao kê VietQR, khách ghi thiếu nội dung chuyển khoản..."
+                  className="w-full px-3 py-1.5 rounded-xl border text-xs outline-none resize-none"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: confirmReasonErr ? 'var(--red)' : 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                />
+                {confirmReasonErr && (
+                  <div className="text-[11px] font-medium" style={{ color: 'var(--red)' }}>
+                    {confirmReasonErr}
+                  </div>
+                )}
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span>Gói SKU kích hoạt:</span>
-                <strong>
-                  {TIER_LABELS_VI[pendingApproveOrder.planTier] || pendingApproveOrder.planTier} (
-                  {pendingApproveOrder.durationDays} ngày)
-                </strong>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span>Số tiền xác nhận:</span>
-                <strong className="tabular-nums" style={{ color: 'var(--green-text)' }}>
-                  {formatVnd(pendingApproveOrder.finalAmountVnd)}
-                </strong>
-              </div>
-            </>
+            </div>
           ) : null
         }
         confirmLabel="Xác nhận duyệt mở gói"
@@ -418,15 +483,24 @@ export function CommercialRevenueTab({
           pendingApproveOrder && busyAction === `approve:${pendingApproveOrder.orderCode}`
         )}
         testId="admin-approve-order-confirm-dialog"
-        onCancel={() => setPendingApproveOrder(null)}
+        onCancel={() => {
+          setPendingApproveOrder(null);
+          setConfirmReason('');
+          setConfirmReasonErr(null);
+        }}
         onConfirm={() => {
-          if (pendingApproveOrder) {
-            void executeApproveOrder(pendingApproveOrder.orderCode);
+          if (!pendingApproveOrder) return;
+          const clean = confirmReason.trim();
+          if (clean.length < 5) {
+            setConfirmReasonErr('Vui lòng nhập lý do rõ ràng (tối thiểu 5 ký tự).');
+            return;
           }
+          const idem = confirmIdemKey || `wn_idem_ord_${pendingApproveOrder.orderCode}_${Date.now()}`;
+          void executeApproveOrder(pendingApproveOrder.orderCode, clean, idem);
         }}
       />
 
-      {/* T3-08: Confirm Manual Plan Grant / Downgrade to Free */}
+      {/* T3-08: Confirm Manual Plan Grant / Downgrade to Free (with required reason + idempotency) */}
       <ConfirmDialog
         open={Boolean(pendingManualGrant)}
         variant={pendingManualGrant?.planTier === 'free' ? 'danger' : 'warning'}
@@ -442,33 +516,61 @@ export function CommercialRevenueTab({
         }
         details={
           pendingManualGrant ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span>Tài khoản học viên:</span>
-                <strong>
-                  {pendingManualGrant.user.displayName} (@{pendingManualGrant.user.username})
-                </strong>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span>Gói hiện tại → Gói mới:</span>
-                <strong>
-                  {TIER_LABELS_VI[pendingManualGrant.user.planTier || 'free']} →{' '}
-                  {TIER_LABELS_VI[pendingManualGrant.planTier] || pendingManualGrant.planTier}
-                </strong>
-              </div>
-              {pendingManualGrant.planTier !== 'free' && (
+            <div className="space-y-2.5">
+              <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span>Thời hạn áp dụng:</span>
-                  <strong>{pendingManualGrant.durationDays} ngày</strong>
+                  <span>Tài khoản học viên:</span>
+                  <strong>
+                    {pendingManualGrant.user.displayName} (@{pendingManualGrant.user.username})
+                  </strong>
                 </div>
-              )}
-              {pendingManualGrant.planTier === 'club' && pendingManualGrant.clubName && (
                 <div className="flex items-center justify-between gap-2">
-                  <span>Tên Lớp / CLB:</span>
-                  <strong>{pendingManualGrant.clubName}</strong>
+                  <span>Gói hiện tại → Gói mới:</span>
+                  <strong>
+                    {TIER_LABELS_VI[pendingManualGrant.user.planTier || 'free']} →{' '}
+                    {TIER_LABELS_VI[pendingManualGrant.planTier] || pendingManualGrant.planTier}
+                  </strong>
                 </div>
-              )}
-            </>
+                {pendingManualGrant.planTier !== 'free' && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Thời hạn áp dụng:</span>
+                    <strong>{pendingManualGrant.durationDays} ngày</strong>
+                  </div>
+                )}
+                {pendingManualGrant.planTier === 'club' && pendingManualGrant.clubName && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Tên Lớp / CLB:</span>
+                    <strong>{pendingManualGrant.clubName}</strong>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                <label className="block text-[11px] font-semibold" style={{ color: 'var(--text)' }}>
+                  Lý do đổi/gia hạn gói (bắt buộc lưu nhật ký kiểm toán)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={200}
+                  value={confirmReason}
+                  onChange={(e) => {
+                    setConfirmReason(e.target.value);
+                    if (confirmReasonErr) setConfirmReasonErr(null);
+                  }}
+                  placeholder="Ví dụ: Gia hạn hỗ trợ học viên / cấp quyền lớp CLB..."
+                  className="w-full px-3 py-1.5 rounded-xl border text-xs outline-none resize-none"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: confirmReasonErr ? 'var(--red)' : 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                />
+                {confirmReasonErr && (
+                  <div className="text-[11px] font-medium" style={{ color: 'var(--red)' }}>
+                    {confirmReasonErr}
+                  </div>
+                )}
+              </div>
+            </div>
           ) : null
         }
         confirmLabel={
@@ -479,11 +581,20 @@ export function CommercialRevenueTab({
         cancelLabel="Hủy"
         loading={busyAction === 'manual_grant'}
         testId="admin-manual-grant-confirm-dialog"
-        onCancel={() => setPendingManualGrant(null)}
+        onCancel={() => {
+          setPendingManualGrant(null);
+          setConfirmReason('');
+          setConfirmReasonErr(null);
+        }}
         onConfirm={() => {
-          if (pendingManualGrant) {
-            void executeManualGrant(pendingManualGrant);
+          if (!pendingManualGrant) return;
+          const clean = confirmReason.trim();
+          if (clean.length < 5) {
+            setConfirmReasonErr('Vui lòng nhập lý do rõ ràng (tối thiểu 5 ký tự).');
+            return;
           }
+          const idem = confirmIdemKey || `wn_idem_grant_${pendingManualGrant.user.id}_${Date.now()}`;
+          void executeManualGrant(pendingManualGrant, clean, idem);
         }}
       />
     </div>

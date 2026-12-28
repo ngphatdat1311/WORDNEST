@@ -2,12 +2,17 @@
 
 import React from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Cloud,
+  Coins,
   Database,
+  Eye,
+  Flag,
   GraduationCap,
   HardDrive,
   KeyRound,
+  MessageCircle,
   Pencil,
   Plus,
   Users,
@@ -15,8 +20,11 @@ import {
 import { formatBytes } from '@/lib/format';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import {
+  formatAdminPlanLabel,
+  formatAdminRoleLabel,
   formatDateTime,
   getInitials,
+  type AdminOpsSnapshot,
   type AdminOverviewData,
   type AdminSection,
   type AdminUserRow,
@@ -26,41 +34,116 @@ import {
 interface AdminOverviewTabProps {
   overview: AdminOverviewData | null;
   health: SystemHealthData | null;
+  opsSnapshot: AdminOpsSnapshot | null;
   aiKeys: PublicAiKey[];
   allUsers: AdminUserRow[];
   learners: AdminUserRow[];
   admins: AdminUserRow[];
-  onSelectSection: (section: AdminSection) => void;
+  canViewUsers?: boolean;
+  canSupportUsers?: boolean;
+  canOpenUserData?: boolean;
+  canViewBilling?: boolean;
+  canViewContent?: boolean;
+  canViewChatReports?: boolean;
+  canViewAiKeys?: boolean;
+  canViewTelemetry?: boolean;
+  onSelectSection: (
+    section: AdminSection,
+    opts?: {
+      commercialTab?: 'revenue' | 'coupons' | 'feedback' | 'waitlist';
+      orderFilter?: 'all' | 'paid' | 'pending';
+      userStatus?: 'all' | 'active' | 'disabled';
+    }
+  ) => void;
   onOpenCreateModal: () => void;
   onEditUser: (user: AdminUserRow) => void;
+  onInspectUser: (user: AdminUserRow) => void;
   onOpenUserData: (userId: string) => void;
 }
 
 export function AdminOverviewTab({
   overview,
   health,
+  opsSnapshot,
   aiKeys,
   allUsers,
   learners,
   admins,
+  canViewUsers = true,
+  canSupportUsers = true,
+  canOpenUserData = true,
+  canViewBilling = true,
+  canViewContent = true,
+  canViewChatReports = true,
+  canViewAiKeys = true,
+  canViewTelemetry = true,
   onSelectSection,
   onOpenCreateModal,
   onEditUser,
+  onInspectUser,
   onOpenUserData,
 }: AdminOverviewTabProps) {
+  const educatorsCount = allUsers.filter(
+    (u) => u.role === 'teacher' || u.role === 'club_leader'
+  ).length;
+  const disabledUsersCount = allUsers.filter((u) => u.disabled).length;
+  const recentNonAdmins = allUsers.filter((u) => u.role !== 'admin').slice(0, 8);
+  const triageItems = [
+    ...(canViewBilling
+      ? [
+          {
+            label: 'Đơn hàng chờ đối soát',
+            count: opsSnapshot?.pendingOrdersCount ?? 0,
+            icon: Coins,
+            onClick: () =>
+              onSelectSection('commercial', { commercialTab: 'revenue', orderFilter: 'pending' }),
+          },
+        ]
+      : []),
+    ...(canViewContent
+      ? [
+          {
+            label: 'Báo lỗi câu hỏi mở',
+            count: opsSnapshot?.openFeedbackCount ?? 0,
+            icon: Flag,
+            onClick: () => onSelectSection('commercial', { commercialTab: 'feedback' }),
+          },
+        ]
+      : []),
+    ...(canViewChatReports
+      ? [
+          {
+            label: 'Báo cáo vi phạm Chat',
+            count: opsSnapshot?.openChatReportsCount ?? 0,
+            icon: MessageCircle,
+            onClick: () => onSelectSection('messages'),
+          },
+        ]
+      : []),
+    ...(canViewUsers
+      ? [
+          {
+            label: 'Tài khoản đang khóa',
+            count: disabledUsersCount,
+            icon: AlertTriangle,
+            onClick: () => onSelectSection('users', { userStatus: 'disabled' }),
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="space-y-6">
       {/* Top 4 Calm Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[
           {
-            label: 'Học viên hoạt động',
+            label: 'Người học & Giáo viên',
             value: overview
-              ? `${learners.filter((u) => !u.disabled).length}/${learners.length}`
+              ? `${allUsers.filter((u) => u.role !== 'admin' && !u.disabled).length}/${allUsers.length - admins.length}`
               : '—',
-            sub: `${admins.length} Quản trị · ${overview?.totals.totalUsers ?? 0} tổng tài khoản`,
+            sub: `${learners.length} HV · ${educatorsCount} GV/CLB · ${admins.length} Admin`,
             icon: Users,
-            onClick: () => onSelectSection('users'),
+            onClick: canViewUsers ? () => onSelectSection('users') : undefined,
           },
           {
             label: 'Khóa Cô My sẵn sàng',
@@ -69,7 +152,7 @@ export function AdminOverviewTab({
               ? 'Đang tự động xoay vòng'
               : 'Chưa có khóa hoạt động',
             icon: KeyRound,
-            onClick: () => onSelectSection('ai_keys'),
+            onClick: canViewAiKeys ? () => onSelectSection('ai_keys') : undefined,
           },
           {
             label: 'Kho đề & Bài đã học',
@@ -78,7 +161,7 @@ export function AdminOverviewTab({
               ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ đã lưu · ${overview.totals.totalExams} lượt thi`
               : 'Đang tải...',
             icon: GraduationCap,
-            onClick: () => onSelectSection('database'),
+            onClick: canOpenUserData ? () => onSelectSection('database') : undefined,
           },
           {
             label: 'Dung lượng dữ liệu',
@@ -88,7 +171,7 @@ export function AdminOverviewTab({
                 ? 'Đồng bộ đám mây'
                 : 'Lưu trữ trên máy',
             icon: Database,
-            onClick: () => onSelectSection('telemetry'),
+            onClick: canViewTelemetry ? () => onSelectSection('telemetry') : undefined,
           },
         ].map((card) => {
           const Icon = card.icon;
@@ -96,8 +179,9 @@ export function AdminOverviewTab({
             <button
               key={card.label}
               type="button"
+              disabled={!card.onClick}
               onClick={card.onClick}
-              className="rounded-2xl border p-4 sm:p-5 text-left transition-all hover:shadow-sm cursor-pointer"
+              className={`rounded-2xl border p-4 sm:p-5 text-left transition-all ${card.onClick ? 'hover:shadow-sm cursor-pointer' : 'cursor-default opacity-90'}`}
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -119,6 +203,70 @@ export function AdminOverviewTab({
             </button>
           );
         })}
+      </div>
+
+      {/* Operational Triage Strip (Task-Focused Queue) */}
+      <div
+        data-testid="admin-triage-strip"
+        className="rounded-2xl border p-4 space-y-3"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-serif-display font-semibold text-sm sm:text-base">
+              Hàng đợi cần chú ý hôm nay
+            </h2>
+            <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+              Gom nhanh các đầu việc vận hành cần kiểm tra — bấm trực tiếp vào từng mục để mở đúng phân khu
+            </p>
+          </div>
+          {opsSnapshot && (
+            <a
+              href="/giao-vien"
+              className="text-xs font-semibold px-3 py-1.5 rounded-xl border inline-flex items-center gap-1.5 hover:opacity-85"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>
+                {opsSnapshot.totalClassesCount} lớp · {opsSnapshot.activeClassSeatsCount} học viên
+              </span>
+            </a>
+          )}
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {triageItems.map((item) => {
+            const Icon = item.icon;
+            const hasPending = item.count > 0;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="rounded-xl border px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                style={{
+                  backgroundColor: hasPending ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: hasPending ? 'var(--border2)' : 'var(--border)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium truncate" style={{ color: 'var(--text2)' }}>
+                    {item.label}
+                  </div>
+                  <div
+                    className="font-serif-display text-lg font-bold tabular-nums mt-0.5"
+                    style={{ color: hasPending ? 'var(--accent-text)' : 'var(--text)' }}
+                  >
+                    {item.count}
+                  </div>
+                </div>
+                <Icon
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: hasPending ? 'var(--accent-text)' : 'var(--text3)' }}
+                />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Clean Service Status & Quick Actions Strip */}
@@ -235,39 +383,50 @@ export function AdminOverviewTab({
             </span>
           </div>
           <div className="space-y-2">
-            <button
-              type="button"
-              onClick={onOpenCreateModal}
-              className="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-between gap-2 cursor-pointer hover:opacity-92"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <span className="inline-flex items-center gap-2">
-                <Plus className="w-4 h-4" />
-                Cấp tài khoản học viên mới
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('ai_keys')}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            >
-              <span className="inline-flex items-center gap-2">
-                <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                Quản lý khóa Gemini dùng chung
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('database')}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            >
-              <span className="inline-flex items-center gap-2">
-                <Database className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                Sao lưu &amp; xuất dữ liệu JSON
-              </span>
-            </button>
+            {canSupportUsers && (
+              <button
+                type="button"
+                onClick={onOpenCreateModal}
+                className="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-between gap-2 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Cấp tài khoản học viên mới
+                </span>
+              </button>
+            )}
+            {canViewAiKeys && (
+              <button
+                type="button"
+                onClick={() => onSelectSection('ai_keys')}
+                className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  Quản lý khóa Gemini dùng chung
+                </span>
+              </button>
+            )}
+            {canOpenUserData && (
+              <button
+                type="button"
+                onClick={() => onSelectSection('database')}
+                className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.02]"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Database className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  Sao lưu &amp; xuất dữ liệu JSON
+                </span>
+              </button>
+            )}
+            {!canSupportUsers && !canViewAiKeys && !canOpenUserData && (
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                Chọn các mục được cấp quyền ở thanh điều hướng bên trái để thao tác công việc của bạn.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -301,7 +460,7 @@ export function AdminOverviewTab({
           </button>
         </div>
         <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-          {learners.map((u) => (
+          {recentNonAdmins.map((u) => (
             <div
               key={u.id}
               data-testid={`admin-user-row-${u.username}`}
@@ -325,6 +484,12 @@ export function AdminOverviewTab({
                     <span className="text-xs" style={{ color: 'var(--text3)' }}>
                       @{u.username}
                     </span>
+                    <span
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                    >
+                      {formatAdminRoleLabel(u.role)} · {formatAdminPlanLabel(u.planTier)}
+                    </span>
                     {u.disabled && (
                       <span
                         className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
@@ -343,22 +508,35 @@ export function AdminOverviewTab({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => onEditUser(u)}
+                  onClick={() => onInspectUser(u)}
                   className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)', color: 'var(--accent-text)' }}
                 >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Sửa
+                  <Eye className="w-3.5 h-3.5" />
+                  Hồ sơ
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenUserData(u.id)}
-                  className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  Dữ liệu
-                </button>
+                {canSupportUsers && (
+                  <button
+                    type="button"
+                    onClick={() => onEditUser(u)}
+                    className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Sửa
+                  </button>
+                )}
+                {canOpenUserData && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenUserData(u.id)}
+                    className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-black/[0.02]"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    <Database className="w-3.5 h-3.5" />
+                    Dữ liệu
+                  </button>
+                )}
               </div>
             </div>
           ))}

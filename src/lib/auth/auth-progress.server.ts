@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { formatAdminAuditDetail, sanitizeAuditText } from '../admin-rbac.ts';
 import { toPublicUser } from './auth-crypto.server.ts';
 import {
   appendLocalAudit,
@@ -34,13 +35,45 @@ async function postD1AuditLog(
     method: 'POST',
     body: JSON.stringify({
       id: `log_${crypto.randomBytes(6).toString('hex')}`,
-      actor,
-      action,
-      target,
-      detail,
+      actor: sanitizeAuditText(actor, 64),
+      action: sanitizeAuditText(action, 64),
+      target: sanitizeAuditText(target, 96),
+      detail: sanitizeAuditText(detail, 460),
       createdAt,
     }),
   }).catch(() => {});
+}
+
+/**
+ * Unified server-side audit logger for sensitive Admin operations.
+ * Sanitizes secrets/tokens automatically and works transparently on both
+ * Cloudflare D1 and Local File DB. Non-fatal on storage error so logging never crashes callers.
+ */
+export async function dbRecordAuditEvent(params: {
+  actor: string;
+  action: string;
+  target: string;
+  detail: string;
+}): Promise<void> {
+  const createdAt = new Date().toISOString();
+  const safeActor = sanitizeAuditText(params.actor, 64) || 'system';
+  const safeAction = sanitizeAuditText(params.action, 64) || 'admin_event';
+  const safeTarget = sanitizeAuditText(params.target, 96) || '-';
+  const safeDetail = sanitizeAuditText(params.detail, 460);
+
+  try {
+    if (getStorageMode() === 'cloudflare_d1') {
+      await postD1AuditLog(safeActor, safeAction, safeTarget, safeDetail, createdAt);
+      return;
+    }
+    await withLocalDbLock(async () => {
+      const db = await readLocalDb();
+      appendLocalAudit(db, safeActor, safeAction, safeTarget, safeDetail);
+      await writeLocalDb(db);
+    });
+  } catch {
+    // Non-fatal audit write
+  }
 }
 
 export async function dbGetUserProgress(
@@ -68,6 +101,7 @@ export async function dbSaveUserProgress(params: {
   payload: unknown;
   actor?: string;
   isAdminEdit?: boolean;
+  reason?: string;
   bearerToken?: string;
   expectedUpdatedAt?: string | null;
 }): Promise<UserProgressRecord> {
@@ -122,7 +156,11 @@ export async function dbSaveUserProgress(params: {
         params.actor,
         'admin_edit_data',
         params.userId,
-        `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`,
+        formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`,
+          reason: params.reason,
+        }),
         savedRecord.updatedAt
       );
     }
@@ -160,7 +198,11 @@ export async function dbSaveUserProgress(params: {
         params.actor,
         'admin_edit_data',
         targetUser,
-        `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`
+        formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Admin cập nhật DB tiến độ (${summary.wordsCount} từ, ${summary.examsCount} bài thi).`,
+          reason: params.reason,
+        })
       );
     }
     await writeLocalDb(db);
@@ -171,15 +213,21 @@ export async function dbSaveUserProgress(params: {
 export async function dbDeleteUserProgress(params: {
   userId: string;
   actor: string;
+  reason?: string;
 }): Promise<void> {
   const now = new Date().toISOString();
+  const detail = formatAdminAuditDetail({
+    result: 'ok',
+    summary: 'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.',
+    reason: params.reason,
+  });
   if (getStorageMode() === 'cloudflare_d1') {
     await callD1Worker(`/api/progress/${encodeURIComponent(params.userId)}`, { method: 'DELETE' });
     await postD1AuditLog(
       params.actor,
       'admin_reset_data',
       params.userId,
-      'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.',
+      detail,
       now
     );
     return;
@@ -194,7 +242,7 @@ export async function dbDeleteUserProgress(params: {
       params.actor,
       'admin_reset_data',
       targetUser,
-      'Admin đã đặt lại (reset) toàn bộ dữ liệu học của tài khoản này.'
+      detail
     );
     await writeLocalDb(db);
   });

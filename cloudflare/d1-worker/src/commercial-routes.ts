@@ -6,21 +6,60 @@ import {
   jsonResponse,
   mapDeviceRow,
   recordRateFailurePersistent,
+  requireWorkerAdminScope,
   timingSafeEqualStr,
   upsertUserDeviceD1,
 } from './helpers.ts';
 import { ensureCommercialTables } from './schema.ts';
 import { fulfillPaidOrderAtomicD1 } from './payos-routes.ts';
-import { MAX_OTP_VERIFY_PER_WINDOW, type Env } from './types.ts';
+import { MAX_OTP_VERIFY_PER_WINDOW, type AdminAuthResult, type Env } from './types.ts';
 
 export async function handleCommercialRoutes(
   request: Request,
   url: URL,
-  env: Env
+  env: Env,
+  adminAuth?: Extract<AdminAuthResult, { ok: true }>
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/commercial/')) return null;
 
   await ensureCommercialTables(env.DB);
+
+  // Enforce scoped Admin RBAC on direct `admin_bearer` calls
+  if (adminAuth && adminAuth.mode === 'admin_bearer') {
+    if (
+      url.pathname.startsWith('/api/commercial/otps') ||
+      url.pathname.startsWith('/api/commercial/quota')
+    ) {
+      return jsonResponse(
+        {
+          error: 'Endpoint nội bộ OTP/Quota chỉ chấp nhận xác thực máy chủ.',
+          code: 'ADMIN_SCOPE_DENIED',
+        },
+        403
+      );
+    }
+    if (url.pathname.startsWith('/api/commercial/devices/')) {
+      const err = requireWorkerAdminScope(adminAuth, 'support');
+      if (err) return err;
+    } else if (
+      url.pathname.startsWith('/api/commercial/question-feedback') ||
+      url.pathname.startsWith('/api/commercial/feedback')
+    ) {
+      const err = requireWorkerAdminScope(adminAuth, 'content_ops');
+      if (err) return err;
+    } else if (
+      url.pathname.startsWith('/api/commercial/orders') ||
+      url.pathname.startsWith('/api/commercial/coupons') ||
+      url.pathname.startsWith('/api/commercial/subscriptions') ||
+      url.pathname.startsWith('/api/commercial/waitlist')
+    ) {
+      const err = requireWorkerAdminScope(adminAuth, 'billing_ops');
+      if (err) return err;
+    } else {
+      const err = requireWorkerAdminScope(adminAuth, ['billing_ops', 'sys_ops']);
+      if (err) return err;
+    }
+  }
 
   // GET /api/commercial/health
   if (request.method === 'GET' && url.pathname === '/api/commercial/health') {
@@ -187,9 +226,24 @@ export async function handleCommercialRoutes(
       });
     }
     if (request.method === 'DELETE') {
+      const revokeAll = url.searchParams.get('all') === '1';
+      const now = new Date().toISOString();
+      if (revokeAll) {
+        const updateRes = await env.DB.prepare(
+          'UPDATE user_devices SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL'
+        )
+          .bind(now, userId)
+          .run();
+        const revokedCount = Number(updateRes.meta?.changes ?? 0);
+        return jsonResponse({
+          ok: true,
+          revokedCount,
+          removed: revokedCount > 0,
+          devices: [],
+        });
+      }
       const deviceId = String(url.searchParams.get('deviceId') || '').trim();
       if (!deviceId) return jsonResponse({ error: 'Missing deviceId' }, 400);
-      const now = new Date().toISOString();
       const updateRes = await env.DB.prepare(
         'UPDATE user_devices SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL'
       )

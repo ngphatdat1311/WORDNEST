@@ -43,7 +43,10 @@
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
      ```
+     *(Lưu ý: Chạy `0009` & `0010` **trước** bước `wrangler deploy`, không chạy lặp `0009` lần 2 và không chạy lại `0005` sau khi đã có `0009`. Xác nhận đã áp bằng lệnh chỉ-đọc: `npx wrangler d1 execute wordnest-db --remote --command "PRAGMA table_info(users);"` — thấy cột `admin_scopes` là đạt.)*
 4. **Đẩy toàn bộ 19 tệp công khai (13.58 MB) + 160 tệp trả phí riêng tư (186 MB) lên R2 chỉ bằng 1 lệnh:**
    ```bash
    R2_BUCKET=wordnest-media R2_PRIVATE_BUCKET=wordnest-exam-assets-private npm run upload:r2:all
@@ -61,6 +64,8 @@
    npx wrangler secret put PAYOS_API_KEY
    npx wrangler secret put PAYOS_CHECKSUM_KEY
    npx wrangler secret put PAYOS_RETURN_BASE_URL
+   npx wrangler secret put RESEND_API_KEY
+   npx wrangler secret put WORDNEST_EMAIL_FROM
    npx wrangler secret put GEMINI_API_KEY
    npx wrangler deploy
    ```
@@ -143,3 +148,20 @@
   > *"Bạn yên tâm nhé, không mất tiền đâu ạ! Bạn chụp giúp mình ảnh biên lai chuyển khoản kèm email đăng nhập WordNest gửi qua đây, mình kiểm tra rồi bật gói thủ công ngay cho bạn trong vài phút nhé!"*
 - **Học viên hỏi chính sách hoàn tiền:**
   > *"WordNest cam kết hoàn tiền 100% trong 7 ngày đầu nếu trải nghiệm không đúng như giới thiệu bạn nhé (xem chi tiết tại wordnest.vn/chinh-sach-hoan-tien). Bạn cứ đăng ký dùng thử gói Trải Nghiệm miễn phí trước cho yên tâm hoàn toàn ạ!"*
+
+---
+
+## Phần 4 — Sao Lưu & Ứng Cứu Quay Lui Trong 1 Phút (Khi Có Sự Cố)
+
+1. **Sao lưu toàn bộ cơ sở dữ liệu D1 (làm định kỳ mỗi tuần & trước khi nâng cấp lớn):**
+   ```bash
+   npx wrangler d1 export wordnest-db --remote --output=wordnest-backup-$(date +%F).sql
+   ```
+   *(Lưu ý: Nút "Xuất dữ liệu" trong trang Admin chỉ xuất danh sách học viên + tiến độ để xem báo cáo, **không** thay thế lệnh `wrangler d1 export` ở trên để khôi phục sự cố.)*
+2. **Quay lui Cloudflare Worker về bản chạy ổn định ngay trước đó (30 giây):**
+   ```bash
+   cd cloudflare/d1-worker && npx wrangler rollback
+   ```
+3. **Quay lui Web trên Vercel (30 giây):** Mở **Vercel Dashboard → Project WordNest → Deployments** → chọn bản xanh ngay trước đó → bấm **`…` → Promote to Production**.
+4. **Khôi phục dữ liệu D1 về đúng thời điểm trước lỗi:** Chạy `npx wrangler d1 time-travel info wordnest-db` lấy mã `bookmark`, rồi chạy `npx wrangler d1 time-travel restore wordnest-db --bookmark=<MÃ>`.
+5. **Kiểm tra nhanh trước khi lên sóng:** Chạy `npm run preflight:prod` (chỉ đọc cục bộ, tự kiểm tra chuỗi migration `0002`→`0010`, `.vercelignore`, và đủ tệp âm thanh).

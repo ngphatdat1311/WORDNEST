@@ -1,0 +1,405 @@
+{
+  "id": "toeic-16-it-cybersecurity",
+  "words": [
+    {
+      "word": "software",
+      "phonetic": "/ˈsɒft.weər/",
+      "meaning": "phần mềm máy tính",
+      "example": "The IT team installed accounting software on every laptop.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hardware",
+      "phonetic": "/ˈhɑːd.weər/",
+      "meaning": "phần cứng, thiết bị máy tính",
+      "example": "Outdated hardware slows down daily graphic rendering tasks.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "firewall",
+      "phonetic": "/ˈfaɪə.wɔːl/",
+      "meaning": "tường lửa bảo vệ mạng",
+      "example": "Our corporate firewall blocks suspicious external connections.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "malware",
+      "phonetic": "/ˈmæl.weər/",
+      "meaning": "phần mềm độc hại",
+      "example": "Never open unknown attachments that may contain malware.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "phishing",
+      "phonetic": "/ˈfɪʃ.ɪŋ/",
+      "meaning": "lừa đảo đánh cắp thông tin qua email giả mạo",
+      "example": "Staff completed annual training to spot phishing emails.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "authentication",
+      "phonetic": "/ɔːˌθen.tɪˈkeɪ.ʃən/",
+      "meaning": "sự xác thực danh tính truy cập",
+      "example": "Strong authentication protects payroll records from theft.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "passcode",
+      "phonetic": "/ˈpɑːs.kəʊd/",
+      "meaning": "mã khóa bảo mật, mật mã số",
+      "example": "Enter your six-digit passcode to unlock the company tablet.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "username",
+      "phonetic": "/ˈjuː.zə.neɪm/",
+      "meaning": "tên đăng nhập tài khoản",
+      "example": "New hires receive a temporary username on their first day.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "portal",
+      "phonetic": "/ˈpɔː.təl/",
+      "meaning": "cổng thông tin trực tuyến",
+      "example": "Submit your expense claims through the employee portal.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "intranet",
+      "phonetic": "/ˈɪn.trə.net/",
+      "meaning": "mạng nội bộ doanh nghiệp",
+      "example": "Updated HR forms are posted on the company intranet.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "mainframe",
+      "phonetic": "/ˈmeɪn.freɪm/",
+      "meaning": "máy chủ trung tâm công suất lớn",
+      "example": "The bank still processes overnight transfers on a mainframe.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "router",
+      "phonetic": "/ˈruː.tər/",
+      "meaning": "bộ định tuyến mạng",
+      "example": "A technician replaced the faulty router on the third floor.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "modem",
+      "phonetic": "/ˈməʊ.dem/",
+      "meaning": "thiết bị kết nối mạng Internet",
+      "example": "Restart the office modem if the fiber line drops out.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "hotspot",
+      "phonetic": "/ˈhɒt.spɒt/",
+      "meaning": "điểm phát sóng Wi-Fi di động",
+      "example": "Consultants use a secure mobile hotspot while traveling.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "wireless",
+      "phonetic": "/ˈwaɪə.ləs/",
+      "meaning": "không dây",
+      "example": "All conference rooms provide high-speed wireless access.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "broadband",
+      "phonetic": "/ˈbrɔːd.bænd/",
+      "meaning": "mạng băng thông rộng",
+      "example": "Upgrading our broadband improved video calls with Tokyo.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "vulnerability",
+      "phonetic": "/ˌvʌl.nər.əˈbɪl.ə.ti/",
+      "meaning": "lỗ hổng bảo mật",
+      "example": "Engineers patched a critical vulnerability in the web app.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "intrusion",
+      "phonetic": "/ɪnˈtruː.ʒən/",
+      "meaning": "sự xâm nhập trái phép vào hệ thống",
+      "example": "Monitoring sensors alert staff immediately upon any intrusion.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "data breach",
+      "phonetic": "/ˈdeɪ.tə briːtʃ/",
+      "meaning": "sự cố rò rỉ hoặc đánh cắp dữ liệu",
+      "example": "The firm notified clients promptly after the data breach.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "ransomware",
+      "phonetic": "/ˈræn.səm.weər/",
+      "meaning": "mã độc tống tiền khóa dữ liệu",
+      "example": "Offline archives protect the hospital against ransomware.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "antivirus",
+      "phonetic": "/ˌæn.tiˈvaɪə.rəs/",
+      "meaning": "phần mềm diệt vi-rút",
+      "example": "Keep your antivirus definitions updated automatically.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "biometric",
+      "phonetic": "/ˌbaɪ.əʊˈmet.rɪk/",
+      "meaning": "thuộc sinh trắc học (vân tay, khuôn mặt)",
+      "example": "The server room requires biometric scanning for entry.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "two-factor",
+      "phonetic": "/ˌtuːˈfæk.tər/",
+      "meaning": "xác thực hai yếu tố, hai lớp",
+      "example": "All remote staff must enable two-factor verification.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "access control",
+      "phonetic": "/ˈæk.ses kənˌtrəʊl/",
+      "meaning": "kiểm soát phân quyền truy cập",
+      "example": "Strict access control limits who can edit billing files.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "privilege",
+      "phonetic": "/ˈprɪv.əl.ɪdʒ/",
+      "meaning": "đặc quyền truy cập hệ thống",
+      "example": "Admin privilege is revoked as soon as an employee leaves.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "unauthorized",
+      "phonetic": "/ʌnˈɔː.θər.aɪzd/",
+      "meaning": "trái phép, chưa được cấp quyền",
+      "example": "The system automatically logs every unauthorized login attempt.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "encrypted",
+      "phonetic": "/ɪnˈkrɪp.tɪd/",
+      "meaning": "đã được mã hóa bảo mật",
+      "example": "Customer payment details are stored in an encrypted format.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "decrypt",
+      "phonetic": "/diːˈkrɪpt/",
+      "meaning": "giải mã dữ liệu",
+      "example": "Only authorized officers hold the key to decrypt the archive.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "configure",
+      "phonetic": "/kənˈfɪɡ.ər/",
+      "meaning": "cấu hình, thiết lập thông số",
+      "example": "Helpdesk staff will configure your work email on your phone.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "reboot",
+      "phonetic": "/ˌriːˈbuːt/",
+      "meaning": "khởi động lại máy tính hoặc hệ thống",
+      "example": "Please reboot your workstation after the security update.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "migrate",
+      "phonetic": "/maɪˈɡreɪt/",
+      "meaning": "di chuyển dữ liệu sang nền tảng mới",
+      "example": "We plan to migrate all customer records over the weekend.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "glitch",
+      "phonetic": "/ɡlɪtʃ/",
+      "meaning": "lỗi trục trặc kỹ thuật ngắn",
+      "example": "A minor software glitch delayed automated receipt printing.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "uptime",
+      "phonetic": "/ˈʌp.taɪm/",
+      "meaning": "thời gian hệ thống vận hành ổn định",
+      "example": "Our hosting vendor guarantees ninety-nine percent uptime.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "overload",
+      "phonetic": "/ˈəʊ.və.ləʊd/",
+      "meaning": "tình trạng quá tải lưu lượng hệ thống",
+      "example": "Traffic spikes during flash sales caused a brief overload.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "helpdesk",
+      "phonetic": "/ˈhelp.desk/",
+      "meaning": "bộ phận hỗ trợ kỹ thuật CNTT",
+      "example": "Call the IT helpdesk if your printer fails to connect.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "ticket number",
+      "phonetic": "/ˈtɪk.ɪt ˌnʌm.bər/",
+      "meaning": "mã phiếu yêu cầu hỗ trợ kỹ thuật",
+      "example": "Quote your ticket number when checking on a repair status.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "remote access",
+      "phonetic": "/rɪˌməʊt ˈæk.ses/",
+      "meaning": "quyền truy cập mạng công ty từ xa",
+      "example": "Remote access requires an approved VPN client on your device.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cloud storage",
+      "phonetic": "/klaʊd ˈstɔː.rɪdʒ/",
+      "meaning": "dịch vụ lưu trữ đám mây",
+      "example": "Saving drafts to cloud storage keeps versions synchronized.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "metadata",
+      "phonetic": "/ˈmet.əˌdeɪ.tə/",
+      "meaning": "siêu dữ liệu mô tả tệp tin",
+      "example": "Strip hidden metadata from documents before external sharing.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "dashboard",
+      "phonetic": "/ˈdæʃ.bɔːd/",
+      "meaning": "bảng điều khiển tổng quan dữ liệu",
+      "example": "The analytics dashboard updates regional orders in real time.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "plugin",
+      "phonetic": "/ˈplʌɡ.ɪn/",
+      "meaning": "tiện ích mở rộng cài thêm vào phần mềm",
+      "example": "Only approved staff may install a browser plugin.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "firmware",
+      "phonetic": "/ˈfɜːm.weər/",
+      "meaning": "phần mềm lõi tích hợp trong thiết bị",
+      "example": "Updating scanner firmware resolved the barcode reading error.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "compatibility",
+      "phonetic": "/kəmˌpæt.əˈbɪl.ə.ti/",
+      "meaning": "tính tương thích giữa phần mềm và thiết bị",
+      "example": "Verify hardware compatibility before ordering twenty monitors.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "interconnect",
+      "phonetic": "/ˌɪn.tə.kəˈnekt/",
+      "meaning": "kết nối liên thông giữa các hệ thống",
+      "example": "New APIs interconnect our warehouse and billing platforms.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "redundancy",
+      "phonetic": "/rɪˈdʌn.dən.si/",
+      "meaning": "hệ thống dự phòng song song; sự dư thừa",
+      "example": "Built-in power redundancy prevents shutdowns during storms.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "recovery",
+      "phonetic": "/rɪˈkʌv.ər.i/",
+      "meaning": "sự khôi phục dữ liệu hoặc vận hành",
+      "example": "Our disaster recovery drill restored all databases in one hour.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sandbox",
+      "phonetic": "/ˈsænd.bɒks/",
+      "meaning": "môi trường thử nghiệm cô lập an toàn",
+      "example": "Developers test payment changes inside a secure sandbox first.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "quarantine",
+      "phonetic": "/ˈkwɒr.ən.tiːn/",
+      "meaning": "cách ly tệp tin nghi nhiễm mã độc",
+      "example": "Security filters automatically quarantine infected files.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "blacklist",
+      "phonetic": "/ˈblæk.lɪst/",
+      "meaning": "đưa vào danh sách chặn truy cập",
+      "example": "Administrators decided to blacklist the spam sender domain.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "decommission",
+      "phonetic": "/ˌdiː.kəˈmɪʃ.ən/",
+      "meaning": "ngừng vận hành và gỡ bỏ hệ thống cũ",
+      "example": "IT will decommission the legacy mail server on December 31.",
+      "type": "verb",
+      "level": "hard"
+    }
+  ]
+}

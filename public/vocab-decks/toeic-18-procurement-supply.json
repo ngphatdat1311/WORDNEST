@@ -1,0 +1,405 @@
+{
+  "id": "toeic-18-procurement-supply",
+  "words": [
+    {
+      "word": "purchase order",
+      "phonetic": "/ˈpɜː.tʃəs ˌɔː.dər/",
+      "meaning": "đơn đặt hàng chính thức",
+      "example": "Finance must approve every purchase order above five thousand dollars.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "requisition",
+      "phonetic": "/ˌrek.wɪˈzɪʃ.ən/",
+      "meaning": "phiếu đề nghị mua sắm vật tư",
+      "example": "Submit an internal requisition before requesting new monitors.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "sourcing",
+      "phonetic": "/ˈsɔː.sɪŋ/",
+      "meaning": "hoạt động tìm kiếm nguồn cung ứng",
+      "example": "Ethical sourcing has become a priority for global apparel brands.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bidding",
+      "phonetic": "/ˈbɪd.ɪŋ/",
+      "meaning": "quá trình đấu thầu chọn nhà cung cấp",
+      "example": "Competitive bidding lowered our packaging costs by twelve percent.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bidder",
+      "phonetic": "/ˈbɪd.ər/",
+      "meaning": "đơn vị tham gia dự thầu",
+      "example": "The contract was awarded to the lowest qualified bidder.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "quotation",
+      "phonetic": "/kwəʊˈteɪ.ʃən/",
+      "meaning": "bản báo giá chính thức",
+      "example": "This written quotation remains valid for thirty calendar days.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "unit price",
+      "phonetic": "/ˈjuː.nɪt praɪs/",
+      "meaning": "đơn giá mỗi sản phẩm",
+      "example": "Ordering five hundred cases reduces the unit price substantially.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "bulk discount",
+      "phonetic": "/bʌlk ˈdɪs.kaʊnt/",
+      "meaning": "chiết khấu khi mua số lượng lớn",
+      "example": "Ask the paper vendor whether they offer a bulk discount.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "markup",
+      "phonetic": "/ˈmɑːk.ʌp/",
+      "meaning": "mức giá cộng thêm so với giá vốn",
+      "example": "Stores apply a modest markup to seasonal promotional goods.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "markdown",
+      "phonetic": "/ˈmɑːk.daʊn/",
+      "meaning": "đợt giảm giá bán thanh lý",
+      "example": "A steep markdown helped clear last winter’s coats quickly.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reorder",
+      "phonetic": "/ˌriːˈɔː.dər/",
+      "meaning": "đặt mua bổ sung hàng hóa",
+      "example": "Our system alerts buyers to reorder filters once stock hits fifty.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "stockpile",
+      "phonetic": "/ˈstɒk.paɪl/",
+      "meaning": "tích trữ hàng hóa hoặc nguyên liệu dự phòng",
+      "example": "Factories began to stockpile aluminum ahead of winter storms.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "replenish",
+      "phonetic": "/rɪˈplen.ɪʃ/",
+      "meaning": "bổ sung, làm đầy lại lượng hàng tồn kho",
+      "example": "Night crews replenish store shelves before doors open at eight.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "out of stock",
+      "phonetic": "/ˌaʊt əv ˈstɒk/",
+      "meaning": "tạm hết hàng trong kho",
+      "example": "The ceramic travel mug is currently out of stock online.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "in transit",
+      "phonetic": "/ɪn ˈtræn.zɪt/",
+      "meaning": "đang trong quá trình vận chuyển",
+      "example": "Two crates of laboratory glassware were damaged in transit.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "packing slip",
+      "phonetic": "/ˈpæk.ɪŋ slɪp/",
+      "meaning": "phiếu đóng gói chi tiết kèm kiện hàng",
+      "example": "Compare every delivered carton against the enclosed packing slip.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "bill of lading",
+      "phonetic": "/ˌbɪl əv ˈleɪ.dɪŋ/",
+      "meaning": "vận đơn đường biển hoặc vận tải hàng hóa",
+      "example": "Customs officers requested the original bill of lading at port.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "waybill",
+      "phonetic": "/ˈweɪ.bɪl/",
+      "meaning": "phiếu gửi hàng, vận đơn chuyển phát",
+      "example": "Keep a copy of the air waybill for insurance tracking.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "airfreight",
+      "phonetic": "/ˈeə.freɪt/",
+      "meaning": "vận tải hàng hóa bằng đường hàng không",
+      "example": "Urgent replacement turbines were shipped via overnight airfreight.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "haulage",
+      "phonetic": "/ˈhɔː.lɪdʒ/",
+      "meaning": "dịch vụ vận tải đường bộ hạng nặng",
+      "example": "Rising diesel prices increased cross-border haulage charges.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "transshipment",
+      "phonetic": "/ˌtrænsˈʃɪp.mənt/",
+      "meaning": "sự chuyển tải hàng qua cảng trung gian",
+      "example": "Congestion at the Singapore port slowed transshipment schedules.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "customs duty",
+      "phonetic": "/ˈkʌs.təmz ˌdjuː.ti/",
+      "meaning": "thuế hải quan xuất nhập khẩu",
+      "example": "Buyers are responsible for paying any applicable customs duty.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "import",
+      "phonetic": "/ɪmˈpɔːt/",
+      "meaning": "nhập khẩu hàng hóa từ nước ngoài",
+      "example": "The roastery plans to import organic beans directly from Peru.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "export",
+      "phonetic": "/ɪkˈspɔːt/",
+      "meaning": "xuất khẩu hàng hóa ra thị trường quốc tế",
+      "example": "Our plant will export electric bicycles across Northern Europe.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "embargo",
+      "phonetic": "/ɪmˈbɑː.ɡəʊ/",
+      "meaning": "lệnh cấm vận thương mại",
+      "example": "A sudden trade embargo disrupted shipments of specialty steel.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "broker",
+      "phonetic": "/ˈbrəʊ.kər/",
+      "meaning": "đại lý môi giới hải quan hoặc thương mại",
+      "example": "Our licensed customs broker cleared the machinery in two hours.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "wholesaler",
+      "phonetic": "/ˈhəʊl.seɪ.lər/",
+      "meaning": "nhà bán buôn, nhà phân phối sỉ",
+      "example": "Small cafes buy paper cups from a regional wholesaler.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "retailer",
+      "phonetic": "/ˈriː.teɪ.lər/",
+      "meaning": "nhà bán lẻ",
+      "example": "The electronics retailer expanded its same-day pickup network.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "manufacturer",
+      "phonetic": "/ˌmæn.jəˈfæk.tʃər.ər/",
+      "meaning": "nhà sản xuất",
+      "example": "Contact the manufacturer directly for spare motor parts.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "subcontractor",
+      "phonetic": "/ˌsʌb.kənˈtræk.tər/",
+      "meaning": "nhà thầu phụ",
+      "example": "A certified subcontractor handled all precision metal welding.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "outsource",
+      "phonetic": "/ˈaʊt.sɔːs/",
+      "meaning": "thuê ngoài gia công hoặc vận hành dịch vụ",
+      "example": "Many startups outsource warehouse packing to focus on design.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "in-house",
+      "phonetic": "/ˌɪnˈhaʊs/",
+      "meaning": "thực hiện nội bộ trong công ty",
+      "example": "Keeping quality testing in-house improved turnaround speed.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "sole-source",
+      "phonetic": "/ˌsəʊlˈsɔːs/",
+      "meaning": "chỉ định một nguồn cung duy nhất",
+      "example": "Management reviewed the risks of a sole-source chip supplier.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "vetting",
+      "phonetic": "/ˈvet.ɪŋ/",
+      "meaning": "quá trình thẩm định năng lực nhà cung cấp",
+      "example": "Thorough vendor vetting prevents costly delivery failures later.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "prequalify",
+      "phonetic": "/ˌpriːˈkwɒl.ɪ.faɪ/",
+      "meaning": "sơ tuyển đạt điều kiện tham gia đấu thầu",
+      "example": "Suppliers must prequalify on safety standards before bidding.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "fulfillment",
+      "phonetic": "/fʊlˈfɪl.mənt/",
+      "meaning": "quy trình xử lý, đóng gói và giao đơn hàng",
+      "example": "Automated scanners cut order fulfillment time in half.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "distribution center",
+      "phonetic": "/ˌdɪs.trɪˈbjuː.ʃən ˌsen.tər/",
+      "meaning": "trung tâm phân phối hàng hóa",
+      "example": "Our new distribution center dispatches parcels to twelve states.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "hub",
+      "phonetic": "/hʌb/",
+      "meaning": "trung tâm trung chuyển đầu mối",
+      "example": "Overnight packages are sorted at the central Memphis hub.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "batch",
+      "phonetic": "/bætʃ/",
+      "meaning": "lô sản xuất hoặc lô hàng giao nhận",
+      "example": "Inspectors sampled five bottles from each production batch.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "lot number",
+      "phonetic": "/ˈlɒt ˌnʌm.bər/",
+      "meaning": "mã số lô hàng để truy xuất nguồn gốc",
+      "example": "Record the lot number printed on the bottom of every carton.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "substandard",
+      "phonetic": "/ˌsʌbˈstæn.dəd/",
+      "meaning": "kém chất lượng, không đạt tiêu chuẩn",
+      "example": "We returned the entire shipment after finding substandard fabric.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "spoiled",
+      "phonetic": "/spɔɪld/",
+      "meaning": "bị hư hỏng, ôi thiu do bảo quản kém",
+      "example": "A broken freezer left two pallets of dairy products spoiled.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "shrinkage",
+      "phonetic": "/ˈʃrɪŋ.kɪdʒ/",
+      "meaning": "tỷ lệ hao hụt hàng hóa tồn kho",
+      "example": "Tighter barcode audits reduced annual warehouse shrinkage.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "overstock",
+      "phonetic": "/ˈəʊ.və.stɒk/",
+      "meaning": "tình trạng hàng tồn kho dư thừa",
+      "example": "Seasonal promotions helped the chain clear holiday overstock.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "just-in-time",
+      "phonetic": "/ˌdʒʌst.ɪnˈtaɪm/",
+      "meaning": "cung ứng kịp thời nhằm giảm tồn kho",
+      "example": "Auto plants rely on just-in-time delivery of engine parts.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "on-demand",
+      "phonetic": "/ˌɒn.dɪˈmɑːnd/",
+      "meaning": "sản xuất hoặc cung ứng theo yêu cầu thực tế",
+      "example": "Print-on-demand books eliminate excess storage expenses.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "freight forwarder",
+      "phonetic": "/freɪt ˈfɔː.wə.dər/",
+      "meaning": "đơn vị giao nhận vận tải quốc tế",
+      "example": "Our freight forwarder coordinated ocean shipping and insurance.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "cold chain",
+      "phonetic": "/kəʊld tʃeɪn/",
+      "meaning": "chuỗi cung ứng lạnh cho hàng tươi sống hoặc thuốc",
+      "example": "Temperature loggers protect vaccines across the entire cold chain.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "shelf life",
+      "phonetic": "/ˈʃelf laɪf/",
+      "meaning": "thời hạn sử dụng bảo quản trên kệ hàng",
+      "example": "Vacuum sealing extends the shelf life of roasted coffee beans.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "drop-ship",
+      "phonetic": "/ˈdrɒp.ʃɪp/",
+      "meaning": "giao thẳng hàng từ nhà cung cấp đến tay khách",
+      "example": "Our partner agreed to drop-ship bulky sofas directly to buyers.",
+      "type": "verb",
+      "level": "hard"
+    }
+  ]
+}

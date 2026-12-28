@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Cloud,
+  Compass,
   Copy,
   Crown,
   Eye,
@@ -39,8 +40,10 @@ import {
   type OfflineSyncVisualState,
 } from '@/lib/offline-sync-queue';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import type { PreferredStudyMode, PrioritySkillFocus } from '@/types/wordnest';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
@@ -57,11 +60,25 @@ interface AccountProfileModalProps {
   syncMeta: OfflineSyncMeta;
   onClose: () => void;
   onUserUpdated: (user: PublicAuthUser) => void;
+  onEditLearningPlan?: (startAtTest?: boolean) => void;
   onSyncNow: () => void;
   onLogout: () => void;
 }
 
 const DAILY_GOAL_PRESETS = [10, 15, 20, 30, 50];
+
+const PREFERRED_MODE_LABEL: Record<PreferredStudyMode, string> = {
+  guided_journey: 'Học theo Hành trình từng bước',
+  direct_exam: 'Vào luyện đề TOEIC trực tiếp',
+  balanced: 'Kết hợp linh hoạt',
+};
+
+const PRIORITY_SKILL_LABEL: Record<PrioritySkillFocus, string> = {
+  all_round: 'Tổng hợp đều',
+  listening: 'Nghe hiểu',
+  vocab: 'Từ vựng',
+  grammar_reading: 'Ngữ pháp & Đọc',
+};
 
 function formatDeviceTime(iso: string): string {
   const dt = new Date(iso);
@@ -91,11 +108,16 @@ export function AccountProfileModal({
   syncMeta,
   onClose,
   onUserUpdated,
+  onEditLearningPlan,
   onSyncNow,
   onLogout,
 }: AccountProfileModalProps) {
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
   const setDailyGoal = useWordNestStore((s) => s.setDailyGoal);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const dailyMinutes = useWordNestStore((s) => s.dailyMinutes);
+  const learningPreferences = useWordNestStore((s) => s.learningPreferences);
+  const placementProfile = useWordNestStore((s) => s.placementProfile);
   const theme = useWordNestStore((s) => s.theme);
   const toggleTheme = useWordNestStore((s) => s.toggleTheme);
   const showToast = useWordNestStore((s) => s.showToast);
@@ -492,7 +514,7 @@ export function AccountProfileModal({
                         {resolvedExpiresAt
                           ? `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`
                           : resolvedTier === 'free'
-                            ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ FSRS'
+                            ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ trong sổ ôn tập'
                             : 'Đang mở khóa đầy đủ 12 Bộ Đề TOEIC Thực Chiến (2.400 câu) & 2.000+ từ vựng'}
                       </p>
                     </div>
@@ -943,6 +965,129 @@ export function AccountProfileModal({
             <div className="flex items-center gap-2 text-sm font-bold">
               <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
               Tùy chỉnh học tập &amp; Đồng bộ dữ liệu
+            </div>
+
+            {/* Learning Plan & Starting Point Card */}
+            <div
+              data-testid="profile-learning-plan-card"
+              className="rounded-2xl border p-3.5 sm:p-4 space-y-3"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)' }}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <Compass className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs sm:text-sm font-bold">
+                      Lộ trình &amp; Điểm bắt đầu của bạn
+                    </div>
+                    <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      WordNest dùng thiết lập này để gợi ý bài học và đề thi phù hợp nhất.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div
+                  className="rounded-xl border px-3 py-2"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                    Mục tiêu hiện tại
+                  </div>
+                  <div className="font-semibold mt-0.5">
+                    {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.shortTitle || 'TOEIC 550+'}
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl border px-3 py-2"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                    Cách học ưu tiên
+                  </div>
+                  <div className="font-semibold mt-0.5">
+                    {PREFERRED_MODE_LABEL[learningPreferences?.preferredMode ?? 'balanced']}
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl border px-3 py-2"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                    Kỹ năng ưu tiên
+                  </div>
+                  <div className="font-semibold mt-0.5">
+                    {PRIORITY_SKILL_LABEL[learningPreferences?.prioritySkill ?? 'all_round']}
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl border px-3 py-2"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                    Quỹ thời gian &amp; Kiểm tra đầu vào
+                  </div>
+                  <div className="font-semibold mt-0.5">
+                    {dailyMinutes} phút/ngày ·{' '}
+                    {placementProfile ? placementProfile.estimatedCefr : 'Chưa làm test 3 phút'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  data-testid="profile-edit-learning-plan-btn"
+                  onClick={() => {
+                    if (onEditLearningPlan) {
+                      onEditLearningPlan(false);
+                      return;
+                    }
+                    onClose();
+                    window.dispatchEvent(
+                      new CustomEvent('wordnest:open-onboarding', {
+                        detail: { startAtTest: false },
+                      })
+                    );
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  Đổi mục tiêu &amp; cách học
+                </button>
+                {!placementProfile && (
+                  <button
+                    type="button"
+                    data-testid="profile-start-placement-btn"
+                    onClick={() => {
+                      if (onEditLearningPlan) {
+                        onEditLearningPlan(true);
+                        return;
+                      }
+                      onClose();
+                      window.dispatchEvent(
+                        new CustomEvent('wordnest:open-onboarding', {
+                          detail: { startAtTest: true },
+                        })
+                      );
+                    }}
+                    className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
+                    }}
+                  >
+                    Làm test đầu vào 3 phút
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Daily Goal */}

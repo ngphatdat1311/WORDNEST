@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
 import {
+  formatRequiredScopesVi,
+  hasAdminScope,
+  sanitizeAdminScopes,
+  type AdminScope,
+} from '../../../src/lib/admin-rbac.ts';
+import {
   computePasswordVersionAsync,
   constantTimeEqualStrings,
   decryptSecretAtRestWeb,
@@ -896,6 +902,7 @@ export function mapUserRow(r: Record<string, unknown>): UserRow {
     planTier: normalizePlanTier(r.plan_tier),
     planExpiresAt: r.plan_expires_at ? String(r.plan_expires_at) : null,
     clubName: r.club_name ? String(r.club_name) : null,
+    adminScopes: sanitizeAdminScopes(r.admin_scopes),
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
     lastLoginAt: r.last_login_at ? String(r.last_login_at) : null,
@@ -1058,6 +1065,26 @@ export async function authorizeAdminRequest(
     return { ok: true, mode: 'admin_bearer', user: auth.user, payload: auth.payload };
   }
   return { ok: false, status: 401, error: 'Unauthorized worker secret' };
+}
+
+/**
+ * Enforces Admin RBAC scopes for direct `admin_bearer` requests to the Worker.
+ * Server-to-server `mode === 'secret'` calls are trusted because Next.js already
+ * enforced `requireAdminScope` on the authenticated Admin session.
+ */
+export function requireWorkerAdminScope(
+  adminAuth: Extract<AdminAuthResult, { ok: true }>,
+  required: AdminScope | readonly AdminScope[]
+): Response | null {
+  if (adminAuth.mode === 'secret') return null;
+  if (hasAdminScope(adminAuth.user, required)) return null;
+  return jsonResponse(
+    {
+      error: `Tài khoản quản trị chưa được cấp quyền "${formatRequiredScopesVi(required)}" cho thao tác này.`,
+      code: 'ADMIN_SCOPE_DENIED',
+    },
+    403
+  );
 }
 
 export async function getEnabledAiKeysPool(env: Env): Promise<AiKeyRow[]> {

@@ -10,6 +10,7 @@
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0006_teacher_portal.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0007_in_app_chat.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0008_chat_friends.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0009_admin_scopes.sql
 
 PRAGMA foreign_keys = ON;
 
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS users (
   plan_tier TEXT NOT NULL DEFAULT 'free' CHECK (plan_tier IN ('free', 'self_study', 'pro', 'club')),
   plan_expires_at TEXT,
   club_name TEXT,
+  admin_scopes TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   last_login_at TEXT
@@ -442,3 +444,18 @@ CREATE INDEX IF NOT EXISTS idx_chat_friendships_low
   ON chat_friendships(user_low_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_chat_friendships_high
   ON chat_friendships(user_high_id, created_at DESC);
+
+-- Distributed Admin Idempotency Keys (prevents duplicate manual plan grants / club code batches across serverless instances)
+CREATE TABLE IF NOT EXISTS admin_idempotency_keys (
+  composite_key TEXT PRIMARY KEY,
+  actor_id TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('in_flight', 'completed')),
+  status_code INTEGER,
+  body_json TEXT,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_admin_idempotency_expires
+  ON admin_idempotency_keys(expires_at);

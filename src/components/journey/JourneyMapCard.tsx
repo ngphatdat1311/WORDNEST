@@ -243,11 +243,13 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
         15
       );
       if (res.added > 0) {
-        showToast(
-          `Đã nạp ${res.added} từ ${activeStage.shortName} vào "${res.folderName}"!`,
-          'success'
-        );
-      } else {
+        if (!res.blockedByPlanLimit) {
+          showToast(
+            `Đã nạp ${res.added} từ ${activeStage.shortName} vào "${res.folderName}"!`,
+            'success'
+          );
+        }
+      } else if (!res.blockedByPlanLimit) {
         showToast(`Bộ từ ${activeStage.shortName} đã có sẵn trong sổ ôn của bạn!`, 'default');
       }
     } catch {
@@ -337,7 +339,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
           <span
             data-testid="journey-hud-stars"
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-semibold tabular-nums"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: '#B45309' }}
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--amber-text)' }}
           >
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
             {summary.totalStars}/{summary.maxStars}
@@ -422,7 +424,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
             }}
           >
             <div className="flex items-start gap-2">
-              <Lock className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+              <Lock className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--amber-text)' }} />
               <span className="leading-relaxed">{lockNoticeVi}</span>
             </div>
             <button

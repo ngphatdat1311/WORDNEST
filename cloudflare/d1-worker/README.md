@@ -53,7 +53,37 @@ npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrati
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
 ```
+
+> **Lưu ý an toàn khi áp `0009_admin_scopes.sql` và `0010_admin_idempotency.sql`:**
+> 1. Luôn chụp mốc khôi phục trước khi chạy migration: `npx wrangler d1 time-travel info wordnest-db`.
+> 2. Luôn chạy `0009` & `0010` **TRƯỚC** khi `wrangler deploy` bản Worker mới (nếu deploy Worker trước, cold-start có thể tự thêm cột `admin_scopes` khiến lệnh chạy tay `0009` báo `duplicate column name`).
+> 3. Tuyệt đối **không chạy lại `0005_expand_user_roles.sql`** sau khi đã có `0009_admin_scopes.sql`.
+> 4. Nạp thêm `RESEND_API_KEY` và `WORDNEST_EMAIL_FROM` cho Worker nếu muốn tự động gửi **Email biên lai PayOS** ngay khi khách chuyển khoản thành công.
+> 5. Kiểm tra trước & xác nhận sau khi áp bằng lệnh chỉ-đọc:
+>    ```bash
+>    npx wrangler d1 execute wordnest-db --remote --command "PRAGMA table_info(users);"
+>    ```
+>    Nếu thấy cột `admin_scopes` trong danh sách là đã áp thành công.
+
+## 5. Sao Lưu & Quay Lui 1 Phút (Backup & Rollback)
+
+- **Sao lưu D1 toàn bộ bảng (chạy mỗi tuần hoặc trước mỗi đợt nâng cấp):**
+  ```bash
+  npx wrangler d1 export wordnest-db --remote --output=backup-wordnest-$(date +%F).sql
+  ```
+- **Quay lui Cloudflare Worker về bản ổn định ngay trước đó (30 giây):**
+  ```bash
+  cd cloudflare/d1-worker && npx wrangler rollback
+  ```
+- **Khôi phục D1 về mốc thời gian trước sự cố (Time Travel):**
+  ```bash
+  npx wrangler d1 time-travel info wordnest-db
+  npx wrangler d1 time-travel restore wordnest-db --bookmark=<BOOKMARK_ID>
+  ```
+- **Kiểm tra Staging trước khi lên Production:** Điền `database_id` vào khối `[env.staging]` trong `wrangler.toml`, chạy `npm run preflight:prod`, sau đó deploy thử bằng `npx wrangler deploy --env staging`.
 
 ---
 

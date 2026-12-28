@@ -1,3 +1,4 @@
+import type { AdminScope } from '../../../src/lib/admin-rbac.ts';
 import type {
   SharedPlanTier,
   SharedSessionPayload,
@@ -74,6 +75,9 @@ export interface Env {
   PAYOS_CLIENT_ID?: string;
   PAYOS_API_KEY?: string;
   PAYOS_CHECKSUM_KEY?: string;
+  /** Optional Resend key & sender address for instant payment receipt emails from Worker webhook/cron. */
+  RESEND_API_KEY?: string;
+  WORDNEST_EMAIL_FROM?: string;
   WORDNEST_ENABLE_2K_TEST_SKU?: string;
   /** When '1' or 'true', PUT /public/progress rejects omitted expectedUpdatedAt with HTTP 400 (MR-07 / D6). */
   STRICT_PROGRESS_CAS?: string;
@@ -100,6 +104,7 @@ export interface UserRow {
   planTier: PlanTier;
   planExpiresAt: string | null;
   clubName: string | null;
+  adminScopes: AdminScope[] | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;

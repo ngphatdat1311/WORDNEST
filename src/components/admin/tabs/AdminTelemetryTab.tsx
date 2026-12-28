@@ -15,12 +15,14 @@ import {
 interface AdminTelemetryTabProps {
   telemetry: AdminTelemetrySummary | null;
   setTelemetry: React.Dispatch<React.SetStateAction<AdminTelemetrySummary | null>>;
+  canEditQuota?: boolean;
   showToast: AdminShowToast;
 }
 
 export function AdminTelemetryTab({
   telemetry,
   setTelemetry,
+  canEditQuota = true,
   showToast,
 }: AdminTelemetryTabProps) {
   const [showQuotaConfig, setShowQuotaConfig] = useState(false);
@@ -201,16 +203,18 @@ export function AdminTelemetryTab({
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              data-testid="admin-quota-config-toggle"
-              onClick={openQuotaConfig}
-              className="self-start sm:self-auto px-3 py-2 min-h-[36px] rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              {showQuotaConfig ? 'Đóng cấu hình' : 'Đặt mức cảnh báo'}
-            </button>
+            {canEditQuota && (
+              <button
+                type="button"
+                data-testid="admin-quota-config-toggle"
+                onClick={openQuotaConfig}
+                className="self-start sm:self-auto px-3 py-2 min-h-[36px] rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                {showQuotaConfig ? 'Đóng cấu hình' : 'Đặt mức cảnh báo'}
+              </button>
+            )}
           </div>
 
           {/* Dual Daily Progress Meters */}

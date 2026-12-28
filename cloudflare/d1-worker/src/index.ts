@@ -87,13 +87,13 @@ const worker = {
     }
 
     try {
-      const commercialRes = await handleCommercialRoutes(request, url, env);
+      const commercialRes = await handleCommercialRoutes(request, url, env, adminAuth);
       if (commercialRes) return commercialRes;
 
-      const teacherRes = await handleTeacherAdminRoutes(request, url, env);
+      const teacherRes = await handleTeacherAdminRoutes(request, url, env, adminAuth);
       if (teacherRes) return teacherRes;
 
-      const chatRes = await handleServerChatRoutes(request, url, env);
+      const chatRes = await handleServerChatRoutes(request, url, env, adminAuth);
       if (chatRes) return chatRes;
 
       const aiAdminRes = await handleAdminAiRoutes(request, url, env, adminAuth);

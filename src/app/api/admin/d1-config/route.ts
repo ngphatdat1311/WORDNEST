@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { invalidateD1UsersCache } from '@/lib/auth-db.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail, sanitizeAuditText } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent, invalidateD1UsersCache } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -131,7 +132,10 @@ function upsertEnvKeys(filePath: string, updates: Record<string, string>): void 
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'owner', {
+    auditDeniedAction: 'admin_scope_denied',
+    auditTarget: 'd1_config',
+  });
   if (auth.errorResponse) return auth.errorResponse;
 
   // Security (T7-12): Restrict live D1 reconfiguration to Desktop (WORDNEST_DATA_DIR) or non-production environments
@@ -152,12 +156,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let body: { workerUrl?: string; workerSecret?: string } | null = null;
+    let body: { workerUrl?: string; workerSecret?: string; reason?: string } | null = null;
     try {
-      body = JSON.parse(rawBody.text) as { workerUrl?: string; workerSecret?: string };
+      body = JSON.parse(rawBody.text) as {
+        workerUrl?: string;
+        workerSecret?: string;
+        reason?: string;
+      };
     } catch {
       body = null;
     }
+    const auditReason = sanitizeAuditText(body?.reason || '', 180);
 
     const rawWorkerUrl = typeof body?.workerUrl === 'string' ? body.workerUrl : '';
     const rawWorkerSecret = typeof body?.workerSecret === 'string' ? body.workerSecret : '';
@@ -206,6 +215,23 @@ export async function POST(req: NextRequest) {
         error?: string;
       };
       if (!probe.ok) {
+        const failHost = (() => {
+          try {
+            return new URL(workerUrl).hostname;
+          } catch {
+            return 'cloudflare-worker';
+          }
+        })();
+        await dbRecordAuditEvent({
+          actor: auth.user.username,
+          action: 'admin_d1_config_change',
+          target: failHost,
+          detail: formatAdminAuditDetail({
+            result: 'failed',
+            summary: `Kiểm tra kết nối D1 tới ${failHost} thất bại (HTTP ${probe.status}).`,
+            reason: auditReason,
+          }),
+        });
         return NextResponse.json(
           {
             error:
@@ -218,6 +244,23 @@ export async function POST(req: NextRequest) {
       }
       usersCount = Array.isArray(probeBody.users) ? probeBody.users.length : 0;
     } catch (err) {
+      const failHost = (() => {
+        try {
+          return new URL(workerUrl).hostname;
+        } catch {
+          return 'cloudflare-worker';
+        }
+      })();
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_d1_config_change',
+        target: failHost,
+        detail: formatAdminAuditDetail({
+          result: 'failed',
+          summary: `Kết nối D1 tới ${failHost} gặp lỗi mạng (${err instanceof Error ? err.name : 'Error'}).`,
+          reason: auditReason,
+        }),
+      });
       return NextResponse.json(
         {
           error:
@@ -231,11 +274,7 @@ export async function POST(req: NextRequest) {
       clearTimeout(timer);
     }
 
-    // Apply live to current server process & persist to desktop wordnest.env if available
-    process.env.WORDNEST_D1_WORKER_URL = workerUrl;
-    process.env.WORDNEST_D1_API_SECRET = workerSecret;
-    invalidateD1UsersCache();
-
+    // Persist to desktop wordnest.env BEFORE mutating live process.env so disk failures don't desync RAM vs disk
     const envFilePath = resolveDesktopEnvFilePath();
     let persisted = false;
     if (envFilePath) {
@@ -245,6 +284,28 @@ export async function POST(req: NextRequest) {
       });
       persisted = true;
     }
+
+    process.env.WORDNEST_D1_WORKER_URL = workerUrl;
+    process.env.WORDNEST_D1_API_SECRET = workerSecret;
+    invalidateD1UsersCache();
+
+    const safeHost = (() => {
+      try {
+        return new URL(workerUrl).hostname;
+      } catch {
+        return 'cloudflare-worker';
+      }
+    })();
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_d1_config_change',
+      target: safeHost,
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Cập nhật kết nối Cloudflare D1 tới ${safeHost} (${usersCount} tài khoản, persisted=${persisted ? 'yes' : 'no'}).`,
+        reason: auditReason,
+      }),
+    });
 
     return NextResponse.json(
       {
@@ -258,6 +319,19 @@ export async function POST(req: NextRequest) {
     );
   } catch (err) {
     console.error('[POST /api/admin/d1-config]', err);
+    try {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_d1_config_change',
+        target: 'cloudflare-worker',
+        detail: formatAdminAuditDetail({
+          result: 'failed',
+          summary: 'Lưu cấu hình Cloudflare D1 thất bại do lỗi hệ thống.',
+        }),
+      });
+    } catch {
+      // Never mask original error response
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Lỗi lưu cấu hình Cloudflare D1.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

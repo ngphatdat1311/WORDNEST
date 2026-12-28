@@ -12,9 +12,10 @@ import {
   checkRateLimitPersistent,
   jsonResponse,
   recordRateFailurePersistent,
+  requireWorkerAdminScope,
 } from './helpers.ts';
 import { ensureSchema } from './schema.ts';
-import type { D1Database, Env } from './types.ts';
+import type { AdminAuthResult, D1Database, Env } from './types.ts';
 
 const MAX_PUBLIC_TEACHER_JOIN_PER_10M = 15;
 const PUBLIC_TEACHER_JOIN_WINDOW_MS = 10 * 60_000;
@@ -382,7 +383,16 @@ export async function handlePublicTeacherRoutes(
     if (!joined.ok) {
       return jsonResponse({ error: joined.error }, joined.status);
     }
-    return jsonResponse({ ok: true, classroom: joined.classroom });
+    return jsonResponse({
+      ok: true,
+      classroom: {
+        id: joined.classroom.id,
+        name: joined.classroom.name,
+        clubName: joined.classroom.clubName,
+        ownerName: joined.classroom.ownerName,
+        joinCode: joined.classroom.joinCode,
+      },
+    });
   }
   return null;
 }
@@ -390,9 +400,14 @@ export async function handlePublicTeacherRoutes(
 export async function handleTeacherAdminRoutes(
   request: Request,
   url: URL,
-  env: Env
+  env: Env,
+  adminAuth?: Extract<AdminAuthResult, { ok: true }>
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/teacher/')) return null;
+  if (adminAuth) {
+    const scopeErr = requireWorkerAdminScope(adminAuth, 'class_ops');
+    if (scopeErr) return scopeErr;
+  }
   await ensureSchema(env.DB);
 
   // GET /api/teacher/classes?ownerUserId=...&includeAll=1

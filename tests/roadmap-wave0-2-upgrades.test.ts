@@ -20,6 +20,11 @@ import {
   chatSendMessage,
 } from '../src/lib/chat-db.server.ts';
 import {
+  formatAdminPlanLabel,
+  formatAdminRoleLabel,
+  maskEmailForAdmin,
+} from '../src/components/admin/tabs/admin-types.ts';
+import {
   applyMistakeResolution,
   MISTAKE_RESOLVE_TARGET_COUNT,
 } from '../src/lib/exam-catalog.ts';
@@ -584,6 +589,26 @@ test('Wave 2: Class Group Chat & CSV membershipConfirmed enforce membership and 
       { 'X-WordNest-Actor-User-Id': 'u_stu' }
     );
     assert.equal(sendRes.status, 201);
+    const stuMsgId = (sendRes.data.message as { id: string }).id;
+
+    // Active teacher can report student's message in class_group; spoofed targetUserId rejected with 400
+    const badReport = await workerReq(
+      env,
+      'POST',
+      '/api/chat/reports',
+      { targetUserId: 'u_out', conversationId: conv.id, messageId: stuMsgId, reason: 'spam' },
+      { 'X-WordNest-Actor-User-Id': 'u_teacher' }
+    );
+    assert.equal(badReport.status, 400);
+
+    const okReport = await workerReq(
+      env,
+      'POST',
+      '/api/chat/reports',
+      { targetUserId: 'u_stu', conversationId: conv.id, messageId: stuMsgId, reason: 'spam', note: 'Kiểm thử báo cáo nhóm lớp' },
+      { 'X-WordNest-Actor-User-Id': 'u_teacher' }
+    );
+    assert.equal(okReport.status, 201);
 
     // Outsider gets 403 on D1 class_group open
     const outRes = await workerReq(
@@ -595,8 +620,59 @@ test('Wave 2: Class Group Chat & CSV membershipConfirmed enforce membership and 
     );
     assert.equal(outRes.status, 403);
 
-    // Revoke student on D1 -> send & read immediately return 403
+    // Create an Admin support conversation for u_stu with 1 unread message so u_stu still has another active thread
+    sqlite
+      .prepare(
+        `INSERT INTO users (id, username, display_name, email, password_hash, role, disabled, created_at, updated_at)
+         VALUES ('u_admin', 'admin_d1', 'Admin WordNest', 'admin@wordnest.vn', 'hash', 'admin', 0, ?, ?)`
+      )
+      .run(now, now);
+    const supportOpen = await workerReq(
+      env,
+      'POST',
+      '/api/chat/conversations',
+      { support: true },
+      { 'X-WordNest-Actor-User-Id': 'u_stu' }
+    );
+    assert.equal(supportOpen.status, 201);
+    const supportConvId = (supportOpen.data.conversation as { id: string }).id;
+    const adminReply = await workerReq(
+      env,
+      'POST',
+      `/api/chat/conversations/${supportConvId}/messages`,
+      { body: 'Chào em, Admin hỗ trợ đây!' },
+      { 'X-WordNest-Actor-User-Id': 'u_admin' }
+    );
+    assert.equal(adminReply.status, 201);
+
+    // Revoke student on D1 -> teacher posts a new message in class_group
     sqlite.prepare("UPDATE teacher_class_members SET status = 'revoked' WHERE id = 'm_d1_1'").run();
+    const teacherPostAfterRevoke = await workerReq(
+      env,
+      'POST',
+      `/api/chat/conversations/${conv.id}/messages`,
+      { body: 'Thông báo nội bộ lớp mới' },
+      { 'X-WordNest-Actor-User-Id': 'u_teacher' }
+    );
+    assert.equal(teacherPostAfterRevoke.status, 201);
+    const teacherMsgId = (teacherPostAfterRevoke.data.message as { id: string }).id;
+
+    // summaryOnly=1 MUST count ONLY the 1 unread support message, NEVER the revoked class_group message!
+    const summaryRes = await workerReq(
+      env,
+      'GET',
+      '/api/chat/conversations?summaryOnly=1',
+      undefined,
+      { 'X-WordNest-Actor-User-Id': 'u_stu' }
+    );
+    assert.equal(summaryRes.status, 200);
+    assert.equal(
+      summaryRes.data.totalUnread,
+      1,
+      'summaryOnly=1 must exclude unread messages from revoked class_group rooms even when other conversations exist'
+    );
+
+    // Revoked student cannot send OR report inside revoked class_group
     const blockedSend = await workerReq(
       env,
       'POST',
@@ -605,7 +681,32 @@ test('Wave 2: Class Group Chat & CSV membershipConfirmed enforce membership and 
       { 'X-WordNest-Actor-User-Id': 'u_stu' }
     );
     assert.equal(blockedSend.status, 403);
+
+    const revokedReport = await workerReq(
+      env,
+      'POST',
+      '/api/chat/reports',
+      { targetUserId: 'u_teacher', conversationId: conv.id, messageId: teacherMsgId, reason: 'other' },
+      { 'X-WordNest-Actor-User-Id': 'u_stu' }
+    );
+    assert.equal(revokedReport.status, 403);
   } finally {
     sqlite.close();
   }
+});
+
+test('Admin read-only observability helpers format all 4 roles, plans, and mask email PII safely', () => {
+  assert.equal(formatAdminRoleLabel('learner'), 'Học viên');
+  assert.equal(formatAdminRoleLabel('teacher'), 'Giáo viên');
+  assert.equal(formatAdminRoleLabel('club_leader'), 'Chủ nhiệm CLB');
+  assert.equal(formatAdminRoleLabel('admin'), 'Quản trị viên');
+
+  assert.equal(formatAdminPlanLabel('free'), 'Trải Nghiệm');
+  assert.equal(formatAdminPlanLabel('self_study'), 'Tự Học');
+  assert.equal(formatAdminPlanLabel('pro'), 'Gia Sư Pro');
+  assert.equal(formatAdminPlanLabel('club'), 'Lớp Học / CLB');
+
+  assert.equal(maskEmailForAdmin('nguyenvana@sv.edu.vn'), 'ng***@sv.edu.vn');
+  assert.equal(maskEmailForAdmin('a@b.vn'), 'a***@b.vn');
+  assert.equal(maskEmailForAdmin(null), 'Chưa gắn email');
 });

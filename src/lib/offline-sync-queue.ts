@@ -239,6 +239,27 @@ export async function syncAuthProgressConflictFree(params: {
       });
 
       if (putRes.status === 401 || putRes.status === 403) {
+        if (putRes.status === 403) {
+          const forbiddenBody = (await putRes.json().catch(() => null)) as {
+            code?: unknown;
+            error?: unknown;
+            upgradeUrl?: unknown;
+          } | null;
+          const code = typeof forbiddenBody?.code === 'string' ? forbiddenBody.code : '';
+          const isPlanLimit =
+            code.startsWith('PLAN_LIMIT') ||
+            code === 'FREE_TIER_QUOTA_EXCEEDED' ||
+            Boolean(forbiddenBody?.upgradeUrl);
+          if (isPlanLimit) {
+            return {
+              ok: false,
+              error:
+                typeof forbiddenBody?.error === 'string' && forbiddenBody.error.trim()
+                  ? forbiddenBody.error
+                  : 'Tài khoản miễn phí đã chạm giới hạn lưu trữ đám mây.',
+            };
+          }
+        }
         return {
           ok: false,
           unauthorized: true,

@@ -26,6 +26,7 @@ export interface BuildSpaUrlPatch {
 
 export const VALID_NAV_TABS: readonly NavTab[] = [
   'home',
+  'journey',
   'dictation',
   'exam',
   'flashcard',

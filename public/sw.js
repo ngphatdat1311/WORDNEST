@@ -7,6 +7,15 @@ const PRECACHE_URLS = [
 ];
 const MAX_RUNTIME_ENTRIES = 240;
 
+function isLocalDevHost() {
+  try {
+    const host = self.location && self.location.hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 function isProtectedShellPath(pathname) {
   return PRECACHE_URLS.includes(pathname) || pathname.startsWith('/_next/static/');
 }
@@ -51,6 +60,10 @@ async function putInCache(cacheKey, response) {
 }
 
 self.addEventListener('install', (event) => {
+  if (isLocalDevHost()) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -66,6 +79,15 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  if (isLocalDevHost()) {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then(() => self.clients.claim())
+    );
+    return;
+  }
   event.waitUntil(
     caches
       .keys()
@@ -145,6 +167,7 @@ function isCacheableStaticPath(pathname) {
 }
 
 self.addEventListener('fetch', (event) => {
+  if (isLocalDevHost()) return;
   const { request } = event;
   if (request.method !== 'GET') return;
 

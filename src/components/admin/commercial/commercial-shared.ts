@@ -10,6 +10,10 @@ export interface AdminUserOption {
 
 export interface AdminCommercialCockpitProps {
   users: AdminUserOption[];
+  canBilling?: boolean;
+  canContent?: boolean;
+  initialSubTab?: CockpitSubTab;
+  initialOrderFilter?: 'all' | 'paid' | 'pending';
   onNotify: (msg: string, tone?: 'ok' | 'err') => void;
   onRefreshOverview?: () => void;
 }

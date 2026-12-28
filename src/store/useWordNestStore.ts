@@ -33,6 +33,7 @@ import {
   pruneExpiredTrash,
   sanitizeDailyMinutes,
   sanitizeDictationProgress,
+  sanitizeLearningPreferences,
   sanitizePlacementProfile,
   sanitizeRoadmapProgress,
   sanitizeSeenTours,
@@ -166,6 +167,11 @@ function mergePersistedState(
     dailyMinutes: sanitizeDailyMinutes(persisted.dailyMinutes) ?? currentState.dailyMinutes,
     studyGoalTrack:
       sanitizeStudyGoalTrack(persisted.studyGoalTrack) ?? currentState.studyGoalTrack,
+    learningPreferences: (() => {
+      if (!('learningPreferences' in persisted)) return currentState.learningPreferences;
+      const cleaned = sanitizeLearningPreferences(persisted.learningPreferences);
+      return cleaned !== undefined ? cleaned : currentState.learningPreferences;
+    })(),
     placementProfile: (() => {
       if (!('placementProfile' in persisted)) return currentState.placementProfile;
       const cleaned = sanitizePlacementProfile(persisted.placementProfile);
@@ -256,6 +262,7 @@ export const useWordNestStore = create<WordNestState>()(
         dailyGoal: state.dailyGoal,
         dailyMinutes: state.dailyMinutes,
         studyGoalTrack: state.studyGoalTrack,
+        learningPreferences: state.learningPreferences,
         placementProfile: state.placementProfile,
         roadmapProgress: state.roadmapProgress,
         onboardingCompleted: state.onboardingCompleted,

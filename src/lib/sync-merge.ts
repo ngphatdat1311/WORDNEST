@@ -1044,6 +1044,13 @@ export function mergeWordNestBackups(
   const mergedDailyMinutes: DailyStudyMinutes | undefined = preferRemoteSettings
     ? (remote.dailyMinutes ?? local.dailyMinutes)
     : (local.dailyMinutes ?? remote.dailyMinutes);
+  const mergedLearningPreferences = preferRemoteSettings
+    ? (remote.learningPreferences !== undefined
+        ? remote.learningPreferences
+        : local.learningPreferences)
+    : (local.learningPreferences !== undefined
+        ? local.learningPreferences
+        : remote.learningPreferences);
 
   const mergedSavedExamIds = Array.from(
     new Set([
@@ -1144,6 +1151,9 @@ export function mergeWordNestBackups(
     dailyGoal: mergedDailyGoal,
     ...(mergedStudyGoalTrack !== undefined ? { studyGoalTrack: mergedStudyGoalTrack } : {}),
     ...(mergedDailyMinutes !== undefined ? { dailyMinutes: mergedDailyMinutes } : {}),
+    ...(mergedLearningPreferences !== undefined
+      ? { learningPreferences: mergedLearningPreferences }
+      : {}),
     ...(local.placementProfile !== undefined || remote.placementProfile !== undefined
       ? { placementProfile: mergePlacementProfile(local.placementProfile, remote.placementProfile) }
       : {}),

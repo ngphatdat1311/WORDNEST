@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ALL_ADMIN_SCOPES } from '@/lib/admin-rbac';
 import { getD1EndpointUrl, getStorageMode } from '@/lib/auth-db.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
+import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import { getSharedGeminiKeySummary } from '@/lib/gemini-key-pool.server';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, ALL_ADMIN_SCOPES);
   if (auth.errorResponse) return auth.errorResponse;
 
   const storageMode = getStorageMode();
@@ -41,12 +43,15 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const totalExams = DRIVE_LIBRARY_EXAMS.length;
-  const keyedExams = DRIVE_LIBRARY_EXAMS.filter((e) =>
+  const visibleExams = isExternalCopyrightedExamsEnabled()
+    ? DRIVE_LIBRARY_EXAMS
+    : DRIVE_LIBRARY_EXAMS.filter((e) => e.examOrigin === 'ai_generated');
+  const totalExams = visibleExams.length;
+  const keyedExams = visibleExams.filter((e) =>
     e.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer))
   ).length;
-  const latexExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.latexUrl)).length;
-  const audioExams = DRIVE_LIBRARY_EXAMS.filter((e) => Boolean(e.audioUrl)).length;
+  const latexExams = visibleExams.filter((e) => Boolean(e.latexUrl)).length;
+  const audioExams = visibleExams.filter((e) => Boolean(e.audioUrl)).length;
 
   const aiSummary = await getSharedGeminiKeySummary();
   const mem = process.memoryUsage();

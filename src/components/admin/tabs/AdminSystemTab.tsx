@@ -37,6 +37,8 @@ interface AdminSystemTabProps {
   overview: AdminOverviewData | null;
   health: SystemHealthData | null;
   checkingHealth: boolean;
+  canConfigureD1?: boolean;
+  canViewAuditLogs?: boolean;
   onOpenTwoFactorModal: () => void;
   onResetAdminPassword: (admin: AdminUserRow) => void;
   onRefreshAll: () => Promise<void>;
@@ -51,6 +53,8 @@ export function AdminSystemTab({
   overview,
   health,
   checkingHealth,
+  canConfigureD1 = true,
+  canViewAuditLogs = true,
   onOpenTwoFactorModal,
   onResetAdminPassword,
   onRefreshAll,
@@ -63,18 +67,30 @@ export function AdminSystemTab({
   const [copiedD1, setCopiedD1] = useState(false);
 
   const [auditSearch, setAuditSearch] = useState('');
-  const [auditCategory, setAuditCategory] = useState<'all' | 'auth' | 'users' | 'data'>('all');
+  const [auditCategory, setAuditCategory] = useState<
+    'all' | 'auth' | 'users' | 'data' | 'commercial' | 'moderation'
+  >('all');
 
   const filteredAuditLogs = useMemo(() => {
     const q = auditSearch.trim().toLowerCase();
     return (overview?.auditLogs || []).filter((log) => {
-      if (auditCategory === 'auth' && !/login|2fa|password/i.test(log.action)) return false;
-      if (auditCategory === 'users' && !/user|password/i.test(log.action)) return false;
-      if (auditCategory === 'data' && !/data|export|db/i.test(log.action)) return false;
+      if (auditCategory === 'auth' && !/login|2fa|password|scope_denied/i.test(log.action)) return false;
+      if (auditCategory === 'users' && !/user|role|password|device/i.test(log.action)) return false;
+      if (auditCategory === 'data' && !/data|export|db|d1|progress|ai_key|ai_quota/i.test(log.action)) return false;
+      if (
+        auditCategory === 'commercial' &&
+        !/order|plan|coupon|club_codes|payos|billing|manual_/i.test(log.action)
+      ) {
+        return false;
+      }
+      if (auditCategory === 'moderation' && !/report|block|chat|feedback/i.test(log.action)) {
+        return false;
+      }
       if (
         q &&
         !log.actor.toLowerCase().includes(q) &&
         !log.action.toLowerCase().includes(q) &&
+        !(log.target || '').toLowerCase().includes(q) &&
         !log.detail.toLowerCase().includes(q)
       ) {
         return false;
@@ -131,7 +147,7 @@ export function AdminSystemTab({
                 backgroundColor: currentAdminTotpEnabled
                   ? 'rgba(22,163,74,0.12)'
                   : 'var(--amber-soft)',
-                color: currentAdminTotpEnabled ? '#15803D' : 'var(--amber-text)',
+                color: currentAdminTotpEnabled ? 'var(--green-text)' : 'var(--amber-text)',
               }}
             >
               {currentAdminTotpEnabled ? '2FA Đang bật' : '2FA Chưa bật'}
@@ -215,7 +231,7 @@ export function AdminSystemTab({
               <Cloud className="w-4 h-4" style={{ color: 'var(--accent)' }} />
               Cơ sở dữ liệu &amp; Cloudflare D1
             </h2>
-            {overview?.storageMode === 'cloudflare_d1' && (
+            {canConfigureD1 && overview?.storageMode === 'cloudflare_d1' && (
               <button
                 type="button"
                 onClick={() => {
@@ -230,14 +246,18 @@ export function AdminSystemTab({
             )}
           </div>
 
-          {overview?.storageMode === 'cloudflare_d1' && !showD1Form ? (
+          {!canConfigureD1 ? (
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+              Chỉ <strong>Chủ hệ thống (Owner)</strong> mới có quyền đổi cấu hình kết nối Cloudflare D1 hoặc xuất sao lưu toàn hệ thống.
+            </p>
+          ) : overview?.storageMode === 'cloudflare_d1' && !showD1Form ? (
             <div className="space-y-3">
               <div
                 className="rounded-xl border p-3.5 text-xs space-y-1.5"
                 style={{
                   backgroundColor: 'rgba(22,163,74,0.08)',
                   borderColor: 'rgba(22,163,74,0.25)',
-                  color: '#15803D',
+                  color: 'var(--green-text)',
                 }}
               >
                 <div className="font-semibold">
@@ -386,21 +406,35 @@ export function AdminSystemTab({
             <select
               value={auditCategory}
               onChange={(e) =>
-                setAuditCategory(e.target.value as 'all' | 'auth' | 'users' | 'data')
+                setAuditCategory(
+                  e.target.value as
+                    | 'all'
+                    | 'auth'
+                    | 'users'
+                    | 'data'
+                    | 'commercial'
+                    | 'moderation'
+                )
               }
               className="h-8 px-2.5 rounded-lg border text-xs outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               <option value="all">Tất cả sự kiện</option>
               <option value="auth">Đăng nhập &amp; 2FA</option>
-              <option value="users">Quản lý tài khoản</option>
+              <option value="users">Tài khoản &amp; Vai trò</option>
+              <option value="commercial">Đơn hàng &amp; Gói</option>
+              <option value="moderation">Kiểm duyệt &amp; Báo cáo</option>
               <option value="data">Dữ liệu &amp; DB</option>
             </select>
           </div>
         </div>
 
         <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-          {filteredAuditLogs.length === 0 ? (
+          {!canViewAuditLogs ? (
+            <p className="text-xs py-6 text-center" style={{ color: 'var(--text3)' }}>
+              Tài khoản quản trị của bạn chưa được cấp quyền xem Nhật ký hoạt động hệ thống.
+            </p>
+          ) : filteredAuditLogs.length === 0 ? (
             <p className="text-xs py-6 text-center" style={{ color: 'var(--text3)' }}>
               Chưa có nhật ký nào khớp bộ lọc.
             </p>
@@ -420,6 +454,11 @@ export function AdminSystemTab({
                     >
                       {log.action}
                     </code>
+                    {log.target && (
+                      <span className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                        → {log.target}
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
                     {log.detail}

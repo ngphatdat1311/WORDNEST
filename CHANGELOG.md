@@ -9,6 +9,25 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.3.0] - 2026-12-28
+
+Phiên bản **WordNest v3.3.0 (Calm UX, Personalized Start, Modern Chat & Hardened Ecosystem Edition)** — nâng cấp toàn diện trải nghiệm người học mới, thiết kế lại giao diện Trang chính, Thanh điều hướng, Chat Desktop/Mobile, mở rộng kho từ vựng lên **2.005 từ TOEIC Wave 1**, cùng đợt gia cố bảo mật Admin RBAC & vận hành sản xuất:
+
+- **Thiết Kế Lại Trải Nghiệm Người Mới & Trang Chính Cá Nhân Hóa:**
+  - Nâng cấp **Onboarding 4 bước ngắn gọn, dễ hiểu và có thể bỏ qua** (Mục tiêu → Tự ước lượng trình độ hoặc Test nhanh 3 phút → Cách học & Kỹ năng ưu tiên → Điểm bắt đầu gợi ý); không gán điểm hay tiến độ giả; xem và đổi lại bất cứ lúc nào trong **Hồ sơ & Cài đặt**.
+  - **Trang chính Hôm nay tinh gọn** với 1 thẻ trọng tâm và 1 nút hành động chính tự thích ứng theo mục tiêu (**Học theo Hành trình từng bước**, **Vào luyện đề TOEIC chuẩn trực tiếp**, hoặc **Kết hợp linh hoạt**), gom gọn bài làm dở và số liệu phụ.
+  - **Thanh điều hướng bên chia 4 nhóm có thể thu gọn** (`Học tập`, `Luyện kỹ năng`, `Kết nối`, `Cá nhân`), mở trang riêng cho **Hành trình 6 Chặng**, đổi nhãn `Nghe chép` & `Kết quả học` chính xác, và ẩn mục `Lớp học` với tài khoản không có quyền.
+- **Thiết Kế Lại Chat Desktop 2 Vùng & Mobile Chuẩn Ứng Dụng Nhắn Tin:**
+  - Desktop hiển thị bố cục 2 cột trái–phải trọn chiều cao (`Danh sách hội thoại` + bộ lọc `Tất cả / Chưa đọc / Lớp học` bên trái, `Nội dung tin nhắn` + dải phân cách ngày + menu ngữ cảnh `⋯` gom `Chặn / Báo cáo / Đã chặn` bên phải).
+  - Mobile tách riêng danh sách và hội thoại, tự ẩn thanh điều hướng dưới khi đang nhắn tin để tránh bàn phím che khung gõ, và **tự giữ tin nhắn đang soạn dở** khi chuyển cuộc trò chuyện hoặc chuyển tab học.
+  - Chuyển sang tab Tin nhắn hoặc tab khác trong lúc đang làm bài thi **không còn làm mất bài thi dở**.
+- **Học Liệu, Từ Vựng & Kiểm Định Kho Đề:**
+  - Bổ sung **7 bộ từ vựng TOEIC công sở (+350 từ mới)** nâng kho từ Wave 1 đạt thật **42 bộ / 2.005 từ độc nhất**, đồng bộ hiển thị **15 lượt chấm TOEIC Nói & Viết/tháng** trên `/bang-gia`.
+  - Ưu tiên 10 bài Audio MP3 TOEIC công sở lên đầu **Nghe chép** (kèm nút `Tập trung` cho bài Audio), sửa âm thanh bài test đầu vào 3 phút (`/audio/placement-l1..3.mp3`), khép kín vòng lặp **Sổ lỗi → Luyện lại**, và mở đủ 24 đề WordNest cho Cổng Giáo viên.
+- **Bảo Mật Admin RBAC, D1 Idempotency & Sẵn Sàng Vận Hành:**
+  - Siết chặt phân quyền **Admin 6 scope** (`owner`, `support`, `billing_ops`, `content_ops`, `class_ops`, `sys_ops`) trên cả Next.js API và Cloudflare D1 Worker, giới hạn truy cập Chat lớp của Admin về đúng `class_ops`/`owner`, chống thao tác lặp phân tán qua D1 (`0010_admin_idempotency.sql`).
+  - Bổ sung gửi email biên lai PayOS tự động qua Resend, kiểm tra toàn vẹn SHA-256 cho gói đề OTA, `.vercelignore` loại sạch 255 tệp sách bên thứ ba khỏi bản Web, sửa Service Worker tự dọn cache trên `localhost` dev, và bổ sung kịch bản `npm run preflight:prod` kiểm tra trước phát hành.
+
 ## [3.2.0] - 2026-12-27
 
 Phiên bản **WordNest v3.2.0 (300-User UX Upgrade & 10 Exclusive TOEIC Sets Edition)** — tổng hợp trọn bộ **6 Đợt Nâng Cấp Trải Nghiệm & Sư Phạm (`UX-101` → `UX-604`, 28/28 hạng mục)** từ Chiến dịch Thực nghiệm 300 Người Dùng & **nhân đôi kho Đề Thực Chiến TOEIC lên 10 bộ (2.000 câu)** đã qua Hội Đồng Thầy Cô Khảo Thí thẩm định mù độc lập:

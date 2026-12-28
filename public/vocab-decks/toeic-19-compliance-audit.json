@@ -1,0 +1,405 @@
+{
+  "id": "toeic-19-compliance-audit",
+  "words": [
+    {
+      "word": "auditor",
+      "phonetic": "/ˈɔː.dɪ.tər/",
+      "meaning": "kiểm toán viên",
+      "example": "An external auditor will inspect our annual tax statements.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "code of conduct",
+      "phonetic": "/ˌkəʊd əv ˈkɒn.dʌkt/",
+      "meaning": "bộ quy tắc ứng xử doanh nghiệp",
+      "example": "Every new employee must sign the corporate code of conduct.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "governance",
+      "phonetic": "/ˈɡʌv.ən.əns/",
+      "meaning": "quản trị doanh nghiệp và kiểm soát tuân thủ",
+      "example": "Strong corporate governance builds long-term investor confidence.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "regulatory",
+      "phonetic": "/ˌreɡ.jəˈleɪ.tər.i/",
+      "meaning": "thuộc quy định pháp lý, cơ quan quản lý",
+      "example": "Medical devices face strict regulatory review before release.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "statutory",
+      "phonetic": "/ˈstætʃ.ə.tər.i/",
+      "meaning": "theo luật định, bắt buộc bởi pháp luật",
+      "example": "Employers must provide statutory paid leave each year.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "noncompliance",
+      "phonetic": "/ˌnɒn.kəmˈplaɪ.əns/",
+      "meaning": "hành vi không tuân thủ quy định",
+      "example": "Repeated noncompliance can result in license suspension.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "infraction",
+      "phonetic": "/ɪnˈfræk.ʃən/",
+      "meaning": "sự vi phạm quy định hoặc nội quy",
+      "example": "Inspectors recorded only one minor safety infraction on site.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "penalty",
+      "phonetic": "/ˈpen.əl.ti/",
+      "meaning": "hình phạt, khoản phạt vi phạm",
+      "example": "Late tax submissions incur a five percent monthly penalty.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "fine",
+      "phonetic": "/faɪn/",
+      "meaning": "tiền phạt hành chính",
+      "example": "The agency issued a heavy fine for improper waste disposal.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sanction",
+      "phonetic": "/ˈsæŋk.ʃən/",
+      "meaning": "biện pháp chế tài, xử phạt",
+      "example": "The board may impose a formal sanction for policy breaches.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "remediation",
+      "phonetic": "/rɪˌmiː.diˈeɪ.ʃən/",
+      "meaning": "biện pháp khắc phục hậu quả sai phạm",
+      "example": "IT submitted a thirty-day remediation schedule after the review.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "corrective action",
+      "phonetic": "/kəˌrek.tɪv ˈæk.ʃən/",
+      "meaning": "hành động khắc phục sự cố và phòng tái diễn",
+      "example": "Supervisors must log every corrective action in the safety file.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "whistleblower",
+      "phonetic": "/ˈwɪs.əlˌbləʊ.ər/",
+      "meaning": "người tố giác sai phạm nội bộ",
+      "example": "Company policy protects any whistleblower from retaliation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "conflict of interest",
+      "phonetic": "/ˌkɒn.flɪkt əv ˈɪn.trəst/",
+      "meaning": "xung đột lợi ích cá nhân và tổ chức",
+      "example": "Board members must disclose any potential conflict of interest.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "fiduciary",
+      "phonetic": "/fɪˈdjuː.ʃər.i/",
+      "meaning": "thuộc trách nhiệm ủy thác quản lý tài sản",
+      "example": "Fund managers have a fiduciary duty to protect client assets.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "due diligence",
+      "phonetic": "/ˌdjuː ˈdɪl.ɪ.dʒəns/",
+      "meaning": "quá trình thẩm định kỹ lưỡng trước giao dịch",
+      "example": "Legal teams completed due diligence before signing the merger.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "audit trail",
+      "phonetic": "/ˈɔː.dɪt treɪl/",
+      "meaning": "dấu vết kiểm toán ghi nhận lịch sử giao dịch",
+      "example": "Digital approvals preserve a reliable audit trail for finance.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "ledger entry",
+      "phonetic": "/ˈledʒ.ər ˌen.tri/",
+      "meaning": "bút toán ghi chép trong sổ cái kế toán",
+      "example": "Each ledger entry requires an attached invoice or voucher.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "bookkeeping",
+      "phonetic": "/ˈbʊkˌkiː.pɪŋ/",
+      "meaning": "nghiệp vụ ghi chép sổ sách kế toán",
+      "example": "Accurate bookkeeping makes quarterly tax reviews much faster.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "disbursement",
+      "phonetic": "/dɪsˈbɜːs.mənt/",
+      "meaning": "khoản chi trả, giải ngân ngân sách",
+      "example": "Treasury scheduled grant disbursement for the first of May.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "accrual",
+      "phonetic": "/əˈkruː.əl/",
+      "meaning": "khoản dồn tích ghi nhận theo kỳ kế toán",
+      "example": "Accountants calculated vacation accrual at fiscal year-end.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "write-off",
+      "phonetic": "/ˈraɪt.ɒf/",
+      "meaning": "khoản xóa sổ nợ xấu hoặc khấu trừ thuế",
+      "example": "Damaged machinery qualified as a partial tax write-off.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "tax-exempt",
+      "phonetic": "/ˌtæks.ɪɡˈzempt/",
+      "meaning": "được miễn thuế theo quy định",
+      "example": "Registered charities may apply for tax-exempt purchasing status.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "deduction",
+      "phonetic": "/dɪˈdʌk.ʃən/",
+      "meaning": "khoản khấu trừ thuế hoặc trừ lương",
+      "example": "Check your payslip to verify every pension deduction.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "withholding",
+      "phonetic": "/wɪðˈhəʊl.dɪŋ/",
+      "meaning": "việc khấu lưu thuế thu nhập tại nguồn",
+      "example": "Payroll updated tax withholding forms for all salaried staff.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "filing",
+      "phonetic": "/ˈfaɪ.lɪŋ/",
+      "meaning": "hồ sơ báo cáo nộp cơ quan chức năng",
+      "example": "The firm submitted its quarterly financial filing on Friday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "declaration",
+      "phonetic": "/ˌdek.ləˈreɪ.ʃən/",
+      "meaning": "tờ khai, bản tuyên bố chính thức",
+      "example": "Travelers must complete a written declaration for commercial goods.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "affidavit",
+      "phonetic": "/ˌæf.ɪˈdeɪ.vɪt/",
+      "meaning": "bản khai có tuyên thệ trước pháp luật",
+      "example": "The witness signed a notarized affidavit confirming the dates.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "attestation",
+      "phonetic": "/ˌæt.esˈteɪ.ʃən/",
+      "meaning": "sự chứng thực, xác nhận tính xác thực",
+      "example": "Annual security attestation is required from all cloud vendors.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "certification",
+      "phonetic": "/ˌsɜː.tɪ.fɪˈkeɪ.ʃən/",
+      "meaning": "giấy chứng nhận đạt tiêu chuẩn",
+      "example": "Our factory earned international quality certification in March.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "compliance officer",
+      "phonetic": "/kəmˈplaɪ.əns ˌɒf.ɪ.sər/",
+      "meaning": "chuyên viên phụ trách giám sát tuân thủ",
+      "example": "Consult the compliance officer before launching a new promotion.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "ombudsman",
+      "phonetic": "/ˈɒm.bʊdz.mən/",
+      "meaning": "thanh tra độc lập giải quyết khiếu nại",
+      "example": "Consumers can appeal unresolved banking disputes to an ombudsman.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "bylaw",
+      "phonetic": "/ˈbaɪ.lɔː/",
+      "meaning": "điều lệ, quy chế nội bộ tổ chức",
+      "example": "Shareholders voted to amend a corporate bylaw on board terms.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "ordinance",
+      "phonetic": "/ˈɔː.dɪ.nəns/",
+      "meaning": "quy định, sắc lệnh của chính quyền địa phương",
+      "example": "A city noise ordinance restricts deliveries after ten at night.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "directive",
+      "phonetic": "/daɪˈrek.tɪv/",
+      "meaning": "chỉ thị, văn bản hướng dẫn bắt buộc",
+      "example": "Regional branches followed the new data-retention directive.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "moratorium",
+      "phonetic": "/ˌmɒr.əˈtɔː.ri.əm/",
+      "meaning": "lệnh tạm hoãn, tạm đình chỉ",
+      "example": "The council placed a six-month moratorium on billboard permits.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "injunction",
+      "phonetic": "/ɪnˈdʒʌŋk.ʃən/",
+      "meaning": "lệnh cấm tạm thời của tòa án",
+      "example": "The court granted an injunction halting unauthorized logo use.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "litigation",
+      "phonetic": "/ˌlɪt.ɪˈɡeɪ.ʃən/",
+      "meaning": "quá trình kiện tụng pháp lý",
+      "example": "Both companies settled out of court to avoid costly litigation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "mediation",
+      "phonetic": "/ˌmiː.diˈeɪ.ʃən/",
+      "meaning": "sự hòa giải tranh chấp ngoài tòa",
+      "example": "Neutral mediation resolved the contractor fee dispute amicably.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "nondisclosure",
+      "phonetic": "/ˌnɒn.dɪsˈkləʊ.ʒər/",
+      "meaning": "cam kết bảo mật không tiết lộ thông tin",
+      "example": "All external consultants signed a strict nondisclosure form.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "disclaimer",
+      "phonetic": "/dɪˈskleɪ.mər/",
+      "meaning": "tuyên bố miễn trừ trách nhiệm",
+      "example": "Include a standard legal disclaimer at the bottom of the report.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "indemnify",
+      "phonetic": "/ɪnˈdem.nɪ.faɪ/",
+      "meaning": "bồi thường, bảo đảm không chịu thiệt hại pháp lý",
+      "example": "The vendor agreed to indemnify clients against patent claims.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "liable",
+      "phonetic": "/ˈlaɪ.ə.bəl/",
+      "meaning": "chịu trách nhiệm pháp lý về tổn thất",
+      "example": "Carriers are held liable for uninsured freight damage.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "negligence",
+      "phonetic": "/ˈneɡ.lɪ.dʒəns/",
+      "meaning": "sự sơ suất, cẩu thả dẫn đến thiệt hại",
+      "example": "Regular safety checklists protect clinics from negligence claims.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "malpractice",
+      "phonetic": "/ˌmælˈpræk.tɪs/",
+      "meaning": "hành vi sai phạm nghiêm trọng về chuyên môn",
+      "example": "All licensed practitioners carry annual malpractice insurance.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "fraudulent",
+      "phonetic": "/ˈfrɔː.dʒə.lənt/",
+      "meaning": "gian lận, giả mạo nhằm trục lợi",
+      "example": "Automated alerts flag fraudulent credit card transactions fast.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "embezzlement",
+      "phonetic": "/ɪmˈbez.əl.mənt/",
+      "meaning": "hành vi biển thủ công quỹ",
+      "example": "Dual-signature checks help prevent internal embezzlement.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "counterfeit",
+      "phonetic": "/ˈkaʊn.tə.fɪt/",
+      "meaning": "hàng giả, làm giả mạo nhãn hiệu",
+      "example": "Hologram seals help buyers distinguish genuine from counterfeit bags.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "tamper",
+      "phonetic": "/ˈtæm.pər/",
+      "meaning": "can thiệp trái phép, làm sai lệch dữ liệu",
+      "example": "Sealed meters show immediately if anyone tries to tamper with them.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "rectify",
+      "phonetic": "/ˈrek.tɪ.faɪ/",
+      "meaning": "chỉnh sửa, khắc phục sai sót kịp thời",
+      "example": "Accounting moved quickly to rectify the duplicate billing error.",
+      "type": "verb",
+      "level": "medium"
+    }
+  ]
+}

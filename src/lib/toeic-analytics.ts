@@ -367,7 +367,7 @@ export function buildToeicAnalyticsReport(params: {
     return (
       idLow.startsWith('wn-custom') ||
       idLow.startsWith('wn-mistake-drill') ||
-      att.totalCount < 30
+      att.totalCount < 80
     );
   };
   const fullOrSectionAttempts = chronologicalAll.filter((att) => !isSmallDrillAttempt(att));

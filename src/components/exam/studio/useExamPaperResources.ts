@@ -269,7 +269,7 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     setTypesettingLatex(true);
     try {
       showToast(
-        'Đề thư viện đã được biên tập sẵn bằng LaTeX tĩnh (không dùng AI sinh lại đề theo chuẩn AGENTS.md).',
+        'Đề trong thư viện đã được biên soạn sẵn theo bản đọc chuẩn và không cần tạo lại.',
         'default'
       );
       return;

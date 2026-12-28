@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbExportFullSnapshot } from '@/lib/auth-db.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'owner', {
+    auditDeniedAction: 'admin_scope_denied',
+    auditTarget: 'export_all_db',
+  });
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const snapshot = await dbExportFullSnapshot(auth.user.username);

@@ -18,19 +18,15 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
 
-const DEFAULT_ASSIGNABLE_EXAMS = [
-  { id: 'toeic-ai-450-t1-lc', label: 'TOEIC 450–550 · Bộ 1 (Listening 100 câu)' },
-  { id: 'toeic-ai-450-t1-rc', label: 'TOEIC 450–550 · Bộ 1 (Reading 100 câu)' },
-  { id: 'toeic-ai-600-t1-lc', label: 'TOEIC 600–700 · Bộ 1 (Listening 100 câu)' },
-  { id: 'toeic-ai-600-t1-rc', label: 'TOEIC 600–700 · Bộ 1 (Reading 100 câu)' },
-  { id: 'toeic-ai-600-t2-rc', label: 'TOEIC 600–700 · Bộ 2 (Reading 100 câu)' },
-  { id: 'toeic-ai-750-t1-rc', label: 'TOEIC 750–850 · Bộ 1 (Reading 100 câu)' },
-  { id: 'toeic-ai-850-t1-rc', label: 'TOEIC 850–990 · Bộ 1 (Reading 100 câu)' },
-];
+const DEFAULT_ASSIGNABLE_EXAMS = AI_GENERATED_EXAM_SPECS.map((spec) => ({
+  id: spec.id,
+  label: spec.badge ? `${spec.title} · ${spec.badge}` : spec.title,
+}));
 
 export function TeacherClubPortal() {
   const [user, setUser] = useState<PublicAuthUser | null>(null);
@@ -109,17 +105,21 @@ export function TeacherClubPortal() {
                 if (catRes.ok && active) {
                   const catData = (await catRes.json()) as {
                     exams?: Array<{ id?: string; title?: string; badge?: string }>;
+                    otaExams?: Array<{ id?: string; title?: string; badge?: string }>;
                   };
-                  const dynamicList = (catData.exams || [])
-                    .filter((ex): ex is { id: string; title: string; badge?: string } =>
-                      Boolean(ex?.id && ex?.title)
-                    )
-                    .map((ex) => ({
-                      id: ex.id,
-                      label: ex.badge ? `${ex.title} · ${ex.badge}` : ex.title,
-                    }));
-                  if (dynamicList.length > 0) {
-                    setAssignableExams(dynamicList);
+                  const merged = new Map<string, { id: string; label: string }>(
+                    DEFAULT_ASSIGNABLE_EXAMS.map((ex) => [ex.id, ex])
+                  );
+                  for (const ex of [...(catData.exams || []), ...(catData.otaExams || [])]) {
+                    if (ex?.id && ex?.title) {
+                      merged.set(ex.id, {
+                        id: ex.id,
+                        label: ex.badge ? `${ex.title} · ${ex.badge}` : ex.title,
+                      });
+                    }
+                  }
+                  if (merged.size > 0) {
+                    setAssignableExams(Array.from(merged.values()));
                   }
                 }
               } catch {
@@ -407,7 +407,7 @@ export function TeacherClubPortal() {
               notice.tone === 'ok' ? 'rgba(22,163,74,0.1)' : 'rgba(220,38,38,0.1)',
             borderColor:
               notice.tone === 'ok' ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.35)',
-            color: notice.tone === 'ok' ? '#15803D' : '#B91C1C',
+            color: notice.tone === 'ok' ? 'var(--green-text)' : 'var(--red-text)',
           }}
         >
           {notice.tone === 'ok' ? (
@@ -894,7 +894,7 @@ export function TeacherClubPortal() {
                     </form>
                     {provisionedAccounts.length > 0 && (
                       <div className="rounded-xl border p-3 text-xs space-y-1" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-                        <div className="font-bold text-emerald-700">Tài khoản vừa tạo cho lớp:</div>
+                        <div className="font-bold" style={{ color: 'var(--green-text)' }}>Tài khoản vừa tạo cho lớp:</div>
                         {provisionedAccounts.map((a) => (
                           <div key={a.username} className="font-mono text-[11px]">
                             {a.studentCode} · {a.email} → user: <strong>{a.username}</strong> · pass: <strong>{a.tempPassword}</strong>

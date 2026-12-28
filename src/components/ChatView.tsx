@@ -16,6 +16,7 @@ import {
   Loader2,
   MessageCircle,
   MessageSquarePlus,
+  MoreHorizontal,
   RefreshCw,
   RotateCcw,
   Search,
@@ -23,7 +24,9 @@ import {
   ShieldCheck,
   Trash2,
   UserPlus,
+  Users,
   WifiOff,
+  X,
 } from 'lucide-react';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import {
@@ -65,7 +68,10 @@ interface ChatViewProps {
   onOpenWordLookup?: (word: string) => void;
   onBackToStudy?: () => void;
   onUnreadChange?: (totalUnread: number) => void;
+  onThreadActiveChange?: (active: boolean) => void;
 }
+
+type ConversationFilter = 'all' | 'unread' | 'class_group';
 
 const CHAT_BROADCAST_CHANNEL = 'wordnest_chat_sync_v1';
 const ACTIVE_THREAD_POLL_MS = 4000;
@@ -95,6 +101,54 @@ function formatMessageClock(iso: string): string {
   return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 }
 
+function getLocalDayKey(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateDividerVi(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const msgKey = getLocalDayKey(iso);
+  if (msgKey === getLocalDayKey(now.toISOString())) return 'Hôm nay';
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (msgKey === getLocalDayKey(yesterday.toISOString())) return 'Hôm qua';
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function isWithinMinutes(isoA: string, isoB: string, minutes: number): boolean {
+  const a = new Date(isoA).getTime();
+  const b = new Date(isoB).getTime();
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  return Math.abs(b - a) <= minutes * 60_000;
+}
+
+function getQuietRoleTag(conv: ChatConversationDTO): string | null {
+  if (conv.kind === 'class_group') return 'Lớp học';
+  if (conv.peer?.role === 'admin' || conv.kind === 'support') return 'Admin hỗ trợ';
+  if (conv.peer?.role === 'teacher') return 'Giáo viên';
+  if (conv.peer?.role === 'club_leader') return 'Chủ nhiệm CLB';
+  return null;
+}
+
+function getThreadSubtitle(conv: ChatConversationDTO): string {
+  if (conv.kind === 'class_group') return 'Phòng chat lớp học';
+  if (conv.peer?.role === 'admin' || conv.kind === 'support') return 'Hỗ trợ WordNest';
+  if (conv.peer) {
+    return `@${conv.peer.username} · ${conv.peer.relationLabel}`;
+  }
+  return 'Cuộc trò chuyện học tập';
+}
+
 function makeClientMessageId(): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -110,6 +164,7 @@ export function ChatView({
   onOpenWordLookup,
   onBackToStudy,
   onUnreadChange,
+  onThreadActiveChange,
 }: ChatViewProps) {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
@@ -126,6 +181,11 @@ export function ChatView({
   const [listError, setListError] = useState<string | null>(null);
   const [threadError, setThreadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [convFilter, setConvFilter] = useState<ConversationFilter>('all');
+
+  // Contextual overflow menus
+  const [listMenuOpen, setListMenuOpen] = useState(false);
+  const [threadMenuOpen, setThreadMenuOpen] = useState(false);
 
   // Contacts & modals
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -165,10 +225,54 @@ export function ChatView({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const lastLoadedCursorRef = useRef<{ createdAt: string; id: string } | null>(null);
   const selectedIdRef = useRef<string | null>(null);
+  const listMenuRef = useRef<HTMLDivElement | null>(null);
+  const threadMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
+
+  // Inform AppShell whether a thread is currently active (hides MobileBottomNav on mobile)
+  useEffect(() => {
+    onThreadActiveChange?.(Boolean(selectedId));
+  }, [selectedId, onThreadActiveChange]);
+
+  useEffect(() => {
+    return () => {
+      onThreadActiveChange?.(false);
+    };
+  }, [onThreadActiveChange]);
+
+  // Close contextual menus on outside click or Escape
+  useEffect(() => {
+    if (!listMenuOpen && !threadMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (listMenuOpen && listMenuRef.current && target && !listMenuRef.current.contains(target)) {
+        setListMenuOpen(false);
+      }
+      if (
+        threadMenuOpen &&
+        threadMenuRef.current &&
+        target &&
+        !threadMenuRef.current.contains(target)
+      ) {
+        setThreadMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setListMenuOpen(false);
+        setThreadMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [listMenuOpen, threadMenuOpen]);
 
   const broadcastSync = useCallback((kind: string, conversationId?: string) => {
     if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
@@ -186,16 +290,38 @@ export function ChatView({
     [conversations, selectedId]
   );
 
+  const hasClassConversations = useMemo(
+    () => conversations.some((c) => c.kind === 'class_group'),
+    [conversations]
+  );
+
+  const hasSupportConversation = useMemo(
+    () => conversations.some((c) => c.kind === 'support' || c.peer?.role === 'admin'),
+    [conversations]
+  );
+
+  const unreadConversationsCount = useMemo(
+    () => conversations.filter((c) => c.unreadCount > 0).length,
+    [conversations]
+  );
+
+  const effectiveFilter: ConversationFilter =
+    convFilter === 'class_group' && !hasClassConversations ? 'all' : convFilter;
+
   const filteredConversations = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter(
-      (c) =>
+    return conversations.filter((c) => {
+      if (effectiveFilter === 'unread' && c.unreadCount <= 0) return false;
+      if (effectiveFilter === 'class_group' && c.kind !== 'class_group') return false;
+      if (!q) return true;
+      return (
         c.title.toLowerCase().includes(q) ||
         (c.peer?.username || '').toLowerCase().includes(q) ||
+        (c.peer?.displayName || '').toLowerCase().includes(q) ||
         (c.lastMessage?.body || '').toLowerCase().includes(q)
-    );
-  }, [conversations, searchTerm]);
+      );
+    });
+  }, [conversations, effectiveFilter, searchTerm]);
 
   const fetchConversations = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -450,6 +576,8 @@ export function ChatView({
 
   const handleSelectConversation = useCallback((conversationId: string | null) => {
     setSelectedId(conversationId);
+    setThreadMenuOpen(false);
+    setListMenuOpen(false);
     if (!conversationId) {
       setMessages([]);
       setHasMoreOlder(false);
@@ -673,6 +801,8 @@ export function ChatView({
         setSelectedId(conv.id);
         setShowAdminReports(false);
         setNewChatOpen(false);
+        setThreadMenuOpen(false);
+        setListMenuOpen(false);
         broadcastSync('conversation', conv.id);
       } catch (err) {
         showToast(
@@ -709,13 +839,17 @@ export function ChatView({
   const dispatchSendMessage = useCallback(
     async (item: PendingMessageItem) => {
       if (!isOnline) {
-        setPendingMsgs((prev) =>
-          prev.map((p) =>
-            p.clientMessageId === item.clientMessageId
-              ? { ...p, status: 'failed', errorText: 'Đang mất kết nối mạng. Bấm Thử lại khi có mạng.' }
-              : p
-          )
-        );
+        setPendingMsgs((prev) => {
+          const failedItem: PendingMessageItem = {
+            ...item,
+            status: 'failed',
+            errorText: 'Đang mất kết nối mạng. Bấm Thử lại khi có mạng.',
+          };
+          const exists = prev.some((p) => p.clientMessageId === item.clientMessageId);
+          return exists
+            ? prev.map((p) => (p.clientMessageId === item.clientMessageId ? failedItem : p))
+            : [...prev, failedItem];
+        });
         return;
       }
 
@@ -763,12 +897,14 @@ export function ChatView({
         setPendingMsgs((prev) =>
           prev.filter((p) => p.clientMessageId !== item.clientMessageId)
         );
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === saved.id)) return prev;
-          const next = [...prev, saved];
-          lastLoadedCursorRef.current = { createdAt: saved.createdAt, id: saved.id };
-          return next;
-        });
+        if (selectedIdRef.current === item.conversationId) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === saved.id)) return prev;
+            const next = [...prev, saved];
+            lastLoadedCursorRef.current = { createdAt: saved.createdAt, id: saved.id };
+            return next;
+          });
+        }
         setConversations((prev) => {
           const updated = prev.map((c) =>
             c.id === item.conversationId
@@ -989,7 +1125,7 @@ export function ChatView({
       return 'Bạn đang ngoại tuyến. Tin nhắn mới cần kết nối mạng để đồng bộ.';
     }
     if (activeConversation.isBlockedByMe) {
-      return 'Bạn đang chặn tài khoản này. Bấm "Bỏ chặn" ở góc trên để nhắn lại.';
+      return 'Bạn đang chặn tài khoản này. Mở menu ⋯ ở góc trên và chọn "Bỏ chặn" để nhắn lại.';
     }
     if (activeConversation.isBlockingMe) {
       return 'Hiện không thể gửi tin nhắn vào cuộc trò chuyện này.';
@@ -1017,149 +1153,23 @@ export function ChatView({
     }
   }, [myHandle, showToast]);
 
+  const splitPaneHeightClass = embeddedInAdmin
+    ? 'rounded-2xl border h-[min(74vh,680px)] min-h-[480px]'
+    : `rounded-none border-x-0 border-t-0 border-b sm:rounded-2xl sm:border ${
+        selectedId
+          ? 'h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-5.5rem)]'
+          : 'h-[calc(100dvh-7.5rem)] sm:h-[calc(100dvh-9.5rem)]'
+      } lg:h-[calc(100dvh-5.5rem)] lg:min-h-[520px] lg:max-h-[820px]`;
+
   return (
     <section
-      className="space-y-4"
+      className="min-w-0 max-w-full"
       data-testid="chat-view"
       aria-label="Tin nhắn WordNest"
     >
-      {/* Top Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {!embeddedInAdmin && onBackToStudy && (
-              <button
-                type="button"
-                onClick={onBackToStudy}
-                className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text2)',
-                }}
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Quay lại học
-              </button>
-            )}
-            <h1 className="font-serif-display text-xl sm:text-2xl font-bold truncate">
-              Tin nhắn
-            </h1>
-            {myHandle && (
-              <button
-                type="button"
-                data-testid="chat-copy-my-handle-btn"
-                onClick={() => void handleCopyMyHandle()}
-                title="Sao chép mã WordNest để chia sẻ cho bạn học kết bạn"
-                className="px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 max-w-full"
-                style={{
-                  backgroundColor: 'var(--bg2)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text2)',
-                }}
-              >
-                <span className="truncate font-mono" style={{ color: 'var(--accent-text)' }}>
-                  {myHandle}
-                </span>
-                {copiedMyHandle ? (
-                  <Check className="w-3 h-3 shrink-0" style={{ color: 'var(--green-text)' }} />
-                ) : (
-                  <Copy className="w-3 h-3 shrink-0" />
-                )}
-              </button>
-            )}
-          </div>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text3)' }}>
-            Trao đổi học tập an toàn với Admin hỗ trợ, bạn bè đã kết bạn, giáo viên và bạn cùng lớp
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {currentUser.role === 'admin' && (
-            <button
-              type="button"
-              data-testid="admin-chat-reports-toggle"
-              onClick={() => {
-                const next = !showAdminReports;
-                setShowAdminReports(next);
-                if (next) void loadAdminReports();
-              }}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{
-                backgroundColor: showAdminReports ? 'var(--accent-soft)' : 'var(--card)',
-                borderColor: showAdminReports ? 'var(--border2)' : 'var(--border)',
-                color: showAdminReports ? 'var(--accent-text)' : 'var(--text2)',
-              }}
-            >
-              <Flag className="w-3.5 h-3.5" />
-              Báo cáo vi phạm
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="open-friends-modal-btn"
-            onClick={() => {
-              void fetchFriendsOverview();
-              setFriendsModalOpen(true);
-            }}
-            className="relative px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor:
-                incomingFriendReqs.length > 0 ? 'var(--accent-soft)' : 'var(--card)',
-              borderColor:
-                incomingFriendReqs.length > 0 ? 'var(--border2)' : 'var(--border)',
-              color:
-                incomingFriendReqs.length > 0 ? 'var(--accent-text)' : 'var(--text2)',
-            }}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            Bạn bè
-            {incomingFriendReqs.length > 0 && (
-              <span
-                data-testid="incoming-friend-reqs-badge"
-                className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white inline-flex items-center justify-center tabular-nums"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                {incomingFriendReqs.length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="open-blocked-users-btn"
-            onClick={() => {
-              void fetchContacts();
-              setBlockedModalOpen(true);
-            }}
-            className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            Đã chặn{blockedUsers.length > 0 ? ` (${blockedUsers.length})` : ''}
-          </button>
-          <button
-            type="button"
-            data-testid="open-new-chat-btn"
-            onClick={() => {
-              void fetchContacts();
-              setNewChatOpen(true);
-            }}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shadow-xs hover:opacity-95"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <MessageSquarePlus className="w-4 h-4" />
-            Tin nhắn mới
-          </button>
-        </div>
-      </div>
-
       {!isOnline && (
         <div
-          className="rounded-xl border px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium"
+          className="mb-2 mx-3 sm:mx-0 rounded-xl border px-3 py-2 flex items-center gap-2 text-xs font-medium"
           style={{
             backgroundColor: 'var(--bg2)',
             borderColor: 'var(--border2)',
@@ -1167,7 +1177,7 @@ export function ChatView({
           }}
         >
           <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--red)' }} />
-          <span>
+          <span className="min-w-0">
             Đang mất kết nối mạng. Bạn vẫn xem được các tin đã tải, nhưng cần có mạng để gửi hoặc nhận tin mới.
           </span>
         </div>
@@ -1176,7 +1186,7 @@ export function ChatView({
       {/* Admin Safety Reports Drawer Panel */}
       {showAdminReports && currentUser.role === 'admin' ? (
         <div
-          className="rounded-2xl border p-4 sm:p-5 space-y-3"
+          className="mx-3 sm:mx-0 rounded-2xl border p-4 sm:p-5 space-y-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           data-testid="admin-chat-reports-panel"
         >
@@ -1190,14 +1200,21 @@ export function ChatView({
             <button
               type="button"
               onClick={() => setShowAdminReports(false)}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
             >
               Quay lại hộp thư
             </button>
           </div>
           {loadingAdminReports ? (
-            <div className="py-10 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+            <div
+              className="py-10 flex items-center justify-center gap-2 text-xs"
+              style={{ color: 'var(--text3)' }}
+            >
               <Loader2 className="w-4 h-4 animate-spin" />
               Đang tải danh sách báo cáo...
             </div>
@@ -1307,19 +1324,214 @@ export function ChatView({
           )}
         </div>
       ) : (
-        /* Main Split-Pane Workspace */
+        /* Main Split-Pane Messenger Workspace */
         <div
-          className="rounded-2xl border overflow-hidden grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] h-[min(74vh,680px)] min-h-[480px]"
+          className={`overflow-hidden flex flex-col lg:flex-row ${splitPaneHeightClass}`}
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           {/* LEFT PANE — CONVERSATIONS LIST */}
           <div
-            className={`border-r flex flex-col min-h-0 ${
-              selectedId ? 'hidden lg:flex' : 'flex'
+            className={`w-full lg:w-[320px] lg:shrink-0 lg:border-r flex-col min-h-0 min-w-0 ${
+              selectedId ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none'
             }`}
             style={{ borderColor: 'var(--border)' }}
           >
-            <div className="p-3 border-b space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
+            {/* Compact Left Pane Header */}
+            <div
+              className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                {!embeddedInAdmin && onBackToStudy && (
+                  <button
+                    type="button"
+                    onClick={onBackToStudy}
+                    title="Quay lại học"
+                    aria-label="Quay lại học"
+                    className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
+                    }}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
+                <div className="min-w-0">
+                  <h1 className="text-[15px] font-bold leading-tight truncate">Tin nhắn</h1>
+                  {myHandle && (
+                    <button
+                      type="button"
+                      data-testid="chat-copy-my-handle-btn"
+                      onClick={() => void handleCopyMyHandle()}
+                      title="Sao chép mã WordNest để chia sẻ kết bạn"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono max-w-full cursor-pointer hover:opacity-80 transition-opacity mt-0.5"
+                      style={{ color: 'var(--text3)' }}
+                    >
+                      <span className="truncate" style={{ color: 'var(--accent-text)' }}>
+                        {myHandle}
+                      </span>
+                      {copiedMyHandle ? (
+                        <Check className="w-3 h-3 shrink-0" style={{ color: 'var(--green-text)' }} />
+                      ) : (
+                        <Copy className="w-2.5 h-2.5 shrink-0 opacity-75" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {currentUser.role === 'admin' && (
+                  <button
+                    type="button"
+                    data-testid="admin-chat-reports-toggle"
+                    onClick={() => {
+                      const next = !showAdminReports;
+                      setShowAdminReports(next);
+                      if (next) void loadAdminReports();
+                    }}
+                    title="Báo cáo vi phạm"
+                    aria-label="Báo cáo vi phạm"
+                    className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: showAdminReports ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: showAdminReports ? 'var(--border2)' : 'var(--border)',
+                      color: showAdminReports ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="open-friends-modal-btn"
+                  onClick={() => {
+                    void fetchFriendsOverview();
+                    setFriendsModalOpen(true);
+                  }}
+                  title="Bạn bè & lời mời kết bạn"
+                  className="relative h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
+                  style={{
+                    backgroundColor:
+                      incomingFriendReqs.length > 0 ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor:
+                      incomingFriendReqs.length > 0 ? 'var(--border2)' : 'var(--border)',
+                    color:
+                      incomingFriendReqs.length > 0 ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bạn bè</span>
+                  {incomingFriendReqs.length > 0 && (
+                    <span
+                      data-testid="incoming-friend-reqs-badge"
+                      className="min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-bold text-white inline-flex items-center justify-center tabular-nums"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {incomingFriendReqs.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Subtle Left Pane Overflow Menu (Blocked list & quick safety) */}
+                <div className="relative" ref={listMenuRef}>
+                  <button
+                    type="button"
+                    data-testid="chat-list-menu-btn"
+                    aria-expanded={listMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label="Tùy chọn hộp thư"
+                    title="Tùy chọn hộp thư"
+                    onClick={() => setListMenuOpen((prev) => !prev)}
+                    className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
+                    style={{
+                      backgroundColor: listMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: listMenuOpen ? 'var(--border2)' : 'var(--border)',
+                      color: listMenuOpen ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+
+                  {listMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-xl border shadow-lg py-1 z-30"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="open-blocked-users-btn"
+                        onClick={() => {
+                          setListMenuOpen(false);
+                          void fetchContacts();
+                          setBlockedModalOpen(true);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.04]"
+                        style={{ color: 'var(--text)' }}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <ShieldAlert className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
+                          <span>Danh sách đã chặn</span>
+                        </span>
+                        {blockedUsers.length > 0 && (
+                          <span
+                            className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
+                            style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                          >
+                            {blockedUsers.length}
+                          </span>
+                        )}
+                      </button>
+                      {currentUser.role !== 'admin' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={openingUserId !== null}
+                          onClick={() => {
+                            setListMenuOpen(false);
+                            void openOrStartConversation({ support: true });
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 cursor-pointer hover:bg-black/[0.04] disabled:opacity-50"
+                          style={{ color: 'var(--text)' }}
+                        >
+                          <Headphones className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                          <span>Nhắn Hỗ trợ Admin</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="open-new-chat-btn"
+                  onClick={() => {
+                    void fetchContacts();
+                    setNewChatOpen(true);
+                  }}
+                  title="Tin nhắn mới"
+                  aria-label="Tin nhắn mới"
+                  className="w-8 h-8 rounded-lg text-white flex items-center justify-center cursor-pointer shadow-xs hover:opacity-95 transition-opacity"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <MessageSquarePlus className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Search & Lightweight Filter Strip */}
+            <div
+              className="px-3 py-2.5 border-b space-y-2 shrink-0"
+              style={{ borderColor: 'var(--border)' }}
+            >
               <div className="relative">
                 <Search
                   className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1329,44 +1541,85 @@ export function ChatView({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Tìm cuộc trò chuyện..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none"
+                  placeholder="Tìm người hoặc cuộc trò chuyện..."
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border text-xs focus:outline-none"
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: 'var(--border)',
                     color: 'var(--text)',
                   }}
                 />
+                {searchTerm.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm('')}
+                    aria-label="Xóa tìm kiếm"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md cursor-pointer hover:opacity-80"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-              {currentUser.role !== 'admin' && (
+
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  data-testid="quick-support-chat-btn"
-                  disabled={openingUserId !== null}
-                  onClick={() => void openOrStartConversation({ support: true })}
-                  className="w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors hover:opacity-90 disabled:opacity-60"
+                  onClick={() => setConvFilter('all')}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
                   style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--accent-text)',
+                    backgroundColor:
+                      effectiveFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg2)',
+                    color: effectiveFilter === 'all' ? 'var(--accent-text)' : 'var(--text2)',
                   }}
                 >
-                  <span className="inline-flex items-center gap-2 truncate">
-                    <Headphones className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Nhắn Hỗ trợ Admin</span>
-                  </span>
-                  {openingUserId === '__support__' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  ) : (
-                    <span className="text-[10.5px] opacity-80 shrink-0">Mở ngay</span>
+                  Tất cả
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConvFilter('unread')}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor:
+                      effectiveFilter === 'unread' ? 'var(--accent-soft)' : 'var(--bg2)',
+                    color: effectiveFilter === 'unread' ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  <span>Chưa đọc</span>
+                  {unreadConversationsCount > 0 && (
+                    <span
+                      className="px-1.5 py-0 rounded-full text-[10px] font-bold text-white tabular-nums"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {unreadConversationsCount}
+                    </span>
                   )}
                 </button>
-              )}
+                {hasClassConversations && (
+                  <button
+                    type="button"
+                    onClick={() => setConvFilter('class_group')}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor:
+                        effectiveFilter === 'class_group' ? 'var(--accent-soft)' : 'var(--bg2)',
+                      color:
+                        effectiveFilter === 'class_group' ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
+                  >
+                    Lớp học
+                  </button>
+                )}
+              </div>
             </div>
 
+            {/* Conversation List */}
             <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
               {loadingList ? (
-                <div className="p-6 flex flex-col items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                <div
+                  className="p-6 flex flex-col items-center justify-center gap-2 text-xs"
+                  style={{ color: 'var(--text3)' }}
+                >
                   <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--accent-text)' }} />
                   <span>Đang tải hộp thư...</span>
                 </div>
@@ -1391,54 +1644,99 @@ export function ChatView({
                   </button>
                 </div>
               ) : filteredConversations.length === 0 ? (
-                <div className="p-6 text-center space-y-3" data-testid="chat-empty-list">
-                  <MessageCircle className="w-8 h-8 mx-auto opacity-35" style={{ color: 'var(--text3)' }} />
+                <div className="p-6 text-center space-y-2.5" data-testid="chat-empty-list">
+                  <MessageCircle
+                    className="w-8 h-8 mx-auto opacity-35"
+                    style={{ color: 'var(--text3)' }}
+                  />
                   <div className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
                     {searchTerm.trim()
                       ? 'Không có cuộc trò chuyện nào khớp từ khóa.'
-                      : 'Chưa có cuộc trò chuyện nào'}
+                      : effectiveFilter === 'unread'
+                        ? 'Bạn đã đọc hết tất cả tin nhắn.'
+                        : effectiveFilter === 'class_group'
+                          ? 'Chưa có phòng chat lớp học nào.'
+                          : 'Chưa có cuộc trò chuyện nào'}
                   </div>
-                  <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text3)' }}>
-                    Bấm <strong>Bạn bè</strong> để kết bạn qua @username, hoặc bấm <strong>Tin nhắn mới</strong> để hỏi bài Admin, giáo viên và bạn cùng lớp.
-                  </p>
+                  {effectiveFilter !== 'all' && !searchTerm.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => setConvFilter('all')}
+                      className="text-xs font-semibold cursor-pointer hover:underline"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      Xem tất cả cuộc trò chuyện
+                    </button>
+                  ) : (
+                    <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      Bấm <strong>Bạn bè</strong> để kết bạn qua @username, hoặc biểu tượng{' '}
+                      <strong>Tin nhắn mới</strong> để bắt đầu trao đổi.
+                    </p>
+                  )}
                 </div>
               ) : (
                 filteredConversations.map((conv) => {
                   const active = conv.id === selectedId;
+                  const isAdminPeer = conv.peer?.role === 'admin' || conv.kind === 'support';
+                  const isClassGroup = conv.kind === 'class_group';
+                  const quietRoleTag = getQuietRoleTag(conv);
+                  const previewText = conv.lastMessage
+                    ? conv.lastMessage.senderId === currentUser.id
+                      ? `Bạn: ${conv.lastMessage.body}`
+                      : isClassGroup && conv.lastMessage.senderDisplayName
+                        ? `${conv.lastMessage.senderDisplayName}: ${conv.lastMessage.body}`
+                        : conv.lastMessage.body
+                    : 'Chưa có tin nhắn nào';
+
                   return (
                     <button
                       key={conv.id}
                       type="button"
                       data-testid={`conversation-item-${conv.id}`}
                       onClick={() => handleSelectConversation(conv.id)}
-                      className="w-full p-3.5 text-left flex items-start gap-3 transition-colors cursor-pointer hover:bg-black/[0.025]"
+                      className="relative w-full px-3.5 py-2.5 text-left flex items-center gap-3 transition-colors cursor-pointer hover:bg-black/[0.025]"
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                         borderColor: 'var(--border)',
                       }}
                     >
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        />
+                      )}
+
                       <div
-                        className="w-10 h-10 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5"
+                        className="w-10 h-10 rounded-full border flex items-center justify-center text-xs font-bold shrink-0"
                         style={{
-                          backgroundColor:
-                            conv.peer?.role === 'admin' ? 'var(--accent)' : 'var(--bg2)',
-                          borderColor: 'var(--border2)',
-                          color: conv.peer?.role === 'admin' ? '#fff' : 'var(--accent-text)',
+                          backgroundColor: isAdminPeer
+                            ? 'var(--accent)'
+                            : isClassGroup
+                              ? 'var(--accent-soft)'
+                              : 'var(--bg2)',
+                          borderColor: isAdminPeer ? 'transparent' : 'var(--border2)',
+                          color: isAdminPeer ? '#fff' : 'var(--accent-text)',
                         }}
                       >
-                        {conv.peer?.role === 'admin' ? (
+                        {isAdminPeer ? (
                           <ShieldCheck className="w-4.5 h-4.5" />
+                        ) : isClassGroup ? (
+                          <Users className="w-4 h-4" />
                         ) : (
                           (conv.title || 'W').trim().charAt(0).toUpperCase()
                         )}
                       </div>
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold truncate">{conv.title}</span>
+                          <span className="text-[13.5px] font-semibold truncate">{conv.title}</span>
                           <span className="text-[10.5px] shrink-0" style={{ color: 'var(--text3)' }}>
                             {formatRelativeTimeVi(conv.lastMessage?.createdAt || conv.updatedAt)}
                           </span>
                         </div>
+
                         <div className="flex items-center justify-between gap-2 mt-0.5">
                           <p
                             className={`text-xs truncate ${
@@ -1448,9 +1746,7 @@ export function ChatView({
                               color: conv.unreadCount > 0 ? 'var(--text)' : 'var(--text3)',
                             }}
                           >
-                            {conv.lastMessage
-                              ? `${conv.lastMessage.senderId === currentUser.id ? 'Bạn: ' : ''}${conv.lastMessage.body}`
-                              : 'Chưa có tin nhắn nào'}
+                            {previewText}
                           </p>
                           {conv.unreadCount > 0 && (
                             <span
@@ -1461,14 +1757,15 @@ export function ChatView({
                             </span>
                           )}
                         </div>
-                        {(conv.isBlockedByMe || !conv.canSend || conv.peer?.role) && (
+
+                        {(quietRoleTag || conv.isBlockedByMe || !conv.canSend) && (
                           <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                            {conv.peer && (
+                            {quietRoleTag && (
                               <span
                                 className="text-[10px] px-1.5 py-0.5 rounded-md font-medium"
                                 style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
                               >
-                                {formatRoleBadgeLabel(conv.peer.role)}
+                                {quietRoleTag}
                               </span>
                             )}
                             {conv.isBlockedByMe && (
@@ -1495,17 +1792,48 @@ export function ChatView({
                 })
               )}
             </div>
+
+            {/* Sleek Pinned Support Footer (only for non-admin when no support conversation exists yet) */}
+            {currentUser.role !== 'admin' && !hasSupportConversation && (
+              <div
+                className="px-3 py-2 border-t shrink-0"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                <button
+                  type="button"
+                  data-testid="quick-support-chat-btn"
+                  disabled={openingUserId !== null}
+                  onClick={() => void openOrStartConversation({ support: true })}
+                  className="w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-60"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <Headphones className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Nhắn Hỗ trợ Admin</span>
+                  </span>
+                  {openingUserId === '__support__' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <span className="text-[10.5px] opacity-80 shrink-0">Mở ngay</span>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* RIGHT PANE — ACTIVE THREAD */}
+          {/* RIGHT PANE — ACTIVE THREAD & EMPTY STATE */}
           <div
-            className={`flex flex-col min-h-0 min-w-0 ${
+            className={`flex-1 flex-col min-h-0 min-w-0 ${
               selectedId ? 'flex' : 'hidden lg:flex'
             }`}
           >
             {!activeConversation ? (
               <div
-                className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3"
+                className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3.5"
                 data-testid="chat-no-selection"
               >
                 <div
@@ -1514,63 +1842,44 @@ export function ChatView({
                 >
                   <MessageCircle className="w-7 h-7" />
                 </div>
-                <div className="space-y-1 max-w-sm">
+                <div className="space-y-1 max-w-xs">
                   <h2 className="text-base font-semibold">Chọn một cuộc trò chuyện</h2>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                    Bạn có thể hỏi nhanh Admin về bài học/tài khoản, kết bạn qua @username với người tự học, hoặc trao đổi với giáo viên và bạn cùng lớp ngay trên WordNest.
+                    Trao đổi học tập trực tiếp với Admin hỗ trợ, giáo viên, bạn cùng lớp hoặc bạn bè WordNest.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  {currentUser.role !== 'admin' && (
-                    <button
-                      type="button"
-                      onClick={() => void openOrStartConversation({ support: true })}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <Headphones className="w-4 h-4" />
-                      Nhắn Hỗ trợ Admin
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void fetchFriendsOverview();
-                      setFriendsModalOpen(true);
-                    }}
-                    className="px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--accent-text)',
-                    }}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    Kết bạn qua @username
-                  </button>
+                <div className="flex flex-col items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => {
                       void fetchContacts();
                       setNewChatOpen(true);
                     }}
-                    className="px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text2)',
-                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shadow-xs hover:opacity-95 transition-opacity"
+                    style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <MessageSquarePlus className="w-4 h-4" />
-                    Chọn người nhận
+                    Tin nhắn mới
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void fetchFriendsOverview();
+                      setFriendsModalOpen(true);
+                    }}
+                    className="text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:underline py-1"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    Quản lý Bạn bè
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                {/* Thread Header */}
+                {/* Clean Active Thread Header */}
                 <div
-                  className="px-4 py-3 border-b flex items-center justify-between gap-3 shrink-0"
+                  className="px-3 sm:px-4 py-2.5 border-b flex items-center justify-between gap-2.5 shrink-0"
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -1579,116 +1888,197 @@ export function ChatView({
                       data-testid="mobile-chat-back-btn"
                       onClick={() => handleSelectConversation(null)}
                       aria-label="Quay lại danh sách cuộc trò chuyện"
-                      className="lg:hidden w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text2)',
-                      }}
+                      className="lg:hidden w-10 h-10 -ml-1 rounded-xl flex items-center justify-center shrink-0 cursor-pointer hover:bg-black/[0.04]"
+                      style={{ color: 'var(--text2)' }}
                     >
-                      <ArrowLeft className="w-4 h-4" />
+                      <ArrowLeft className="w-5 h-5" />
                     </button>
                     <div
                       className="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold shrink-0"
                       style={{
                         backgroundColor:
-                          activeConversation.peer?.role === 'admin'
+                          activeConversation.peer?.role === 'admin' ||
+                          activeConversation.kind === 'support'
                             ? 'var(--accent)'
                             : 'var(--accent-soft)',
-                        borderColor: 'var(--border2)',
+                        borderColor:
+                          activeConversation.peer?.role === 'admin' ||
+                          activeConversation.kind === 'support'
+                            ? 'transparent'
+                            : 'var(--border2)',
                         color:
-                          activeConversation.peer?.role === 'admin'
+                          activeConversation.peer?.role === 'admin' ||
+                          activeConversation.kind === 'support'
                             ? '#fff'
                             : 'var(--accent-text)',
                       }}
                     >
-                      {activeConversation.peer?.role === 'admin' ? (
+                      {activeConversation.peer?.role === 'admin' ||
+                      activeConversation.kind === 'support' ? (
                         <ShieldCheck className="w-4.5 h-4.5" />
+                      ) : activeConversation.kind === 'class_group' ? (
+                        <Users className="w-4 h-4" />
                       ) : (
                         (activeConversation.title || 'W').trim().charAt(0).toUpperCase()
                       )}
                     </div>
                     <div className="min-w-0">
                       <div
-                        className="text-sm font-semibold truncate"
+                        className="text-sm font-semibold truncate leading-tight"
                         data-testid="active-chat-title"
                       >
                         {activeConversation.title}
                       </div>
-                      <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                        {activeConversation.peer
-                          ? `@${activeConversation.peer.username} · ${activeConversation.peer.relationLabel}`
-                          : 'Cuộc trò chuyện học tập'}
+                      <div className="text-[11px] truncate mt-0.5" style={{ color: 'var(--text3)' }}>
+                        {getThreadSubtitle(activeConversation)}
                       </div>
                     </div>
                   </div>
 
-                  {/* Safety Controls */}
-                  {activeConversation.peer && (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {activeConversation.peer.role !== 'admin' && (
-                        <button
-                          type="button"
-                          data-testid="chat-block-toggle-btn"
-                          disabled={blockBusyUserId === activeConversation.peer.id}
-                          onClick={() =>
-                            void handleToggleBlock(
-                              activeConversation.peer!.id,
-                              !activeConversation.isBlockedByMe
-                            )
-                          }
-                          className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
-                          style={{
-                            backgroundColor: activeConversation.isBlockedByMe
-                              ? 'var(--accent-soft)'
-                              : 'var(--bg)',
-                            borderColor: 'var(--border)',
-                            color: activeConversation.isBlockedByMe
-                              ? 'var(--accent-text)'
-                              : 'var(--text2)',
-                          }}
+                  {/* Single Clean Contextual Thread Menu (⋯) */}
+                  <div className="relative shrink-0" ref={threadMenuRef}>
+                    <button
+                      type="button"
+                      data-testid="chat-thread-menu-btn"
+                      aria-expanded={threadMenuOpen}
+                      aria-haspopup="menu"
+                      aria-label="Tùy chọn cuộc trò chuyện"
+                      title="Tùy chọn cuộc trò chuyện"
+                      onClick={() => setThreadMenuOpen((prev) => !prev)}
+                      className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
+                      style={{
+                        backgroundColor: threadMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: threadMenuOpen ? 'var(--border2)' : 'var(--border)',
+                        color: threadMenuOpen ? 'var(--accent-text)' : 'var(--text2)',
+                      }}
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </button>
+
+                    {threadMenuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-xl border shadow-lg py-1.5 z-30"
+                        style={{
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--border2)',
+                        }}
+                      >
+                        {/* Conversation Info Header */}
+                        <div
+                          className="px-3 py-2 border-b space-y-0.5"
+                          style={{ borderColor: 'var(--border)' }}
                         >
-                          <Ban className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">
-                            {activeConversation.isBlockedByMe ? 'Bỏ chặn' : 'Chặn'}
-                          </span>
-                        </button>
-                      )}
-                      {activeConversation.peer.role !== 'admin' && (
-                        <button
-                          type="button"
-                          data-testid="chat-report-conv-btn"
-                          onClick={() =>
-                            setReportTarget({
-                              targetUserId: activeConversation.peer!.id,
-                              targetName: activeConversation.peer!.displayName,
-                              conversationId: activeConversation.id,
-                            })
-                          }
-                          className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                          style={{
-                            backgroundColor: 'var(--bg)',
-                            borderColor: 'var(--border)',
-                            color: 'var(--red)',
-                          }}
-                          title="Báo cáo người dùng này"
-                        >
-                          <Flag className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Báo cáo</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                          <div className="text-xs font-semibold truncate">
+                            {activeConversation.title}
+                          </div>
+                          {activeConversation.peer?.username && (
+                            <div
+                              className="text-[11px] font-mono truncate"
+                              style={{ color: 'var(--accent-text)' }}
+                            >
+                              @{activeConversation.peer.username}
+                            </div>
+                          )}
+                          <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                            {activeConversation.isBlockedByMe
+                              ? 'Đã chặn tài khoản này'
+                              : activeConversation.peer?.relationLabel ||
+                                (activeConversation.kind === 'class_group'
+                                  ? 'Phòng chat lớp học'
+                                  : 'Hỗ trợ WordNest')}
+                          </div>
+                        </div>
+
+                        {activeConversation.peer && activeConversation.peer.role !== 'admin' && (
+                          <div className="py-1 border-b" style={{ borderColor: 'var(--border)' }}>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid="chat-block-toggle-btn"
+                              disabled={blockBusyUserId === activeConversation.peer.id}
+                              onClick={() => {
+                                setThreadMenuOpen(false);
+                                void handleToggleBlock(
+                                  activeConversation.peer!.id,
+                                  !activeConversation.isBlockedByMe
+                                );
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 cursor-pointer hover:bg-black/[0.04] disabled:opacity-50"
+                              style={{
+                                color: activeConversation.isBlockedByMe
+                                  ? 'var(--accent-text)'
+                                  : 'var(--text)',
+                              }}
+                            >
+                              <Ban className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                {activeConversation.isBlockedByMe
+                                  ? 'Bỏ chặn người dùng này'
+                                  : 'Chặn người dùng này'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid="chat-report-conv-btn"
+                              onClick={() => {
+                                setThreadMenuOpen(false);
+                                setReportTarget({
+                                  targetUserId: activeConversation.peer!.id,
+                                  targetName: activeConversation.peer!.displayName,
+                                  conversationId: activeConversation.id,
+                                });
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 cursor-pointer hover:bg-black/[0.04]"
+                              style={{ color: 'var(--red)' }}
+                            >
+                              <Flag className="w-3.5 h-3.5 shrink-0" />
+                              <span>Báo cáo cuộc trò chuyện</span>
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            data-testid="open-blocked-users-btn"
+                            onClick={() => {
+                              setThreadMenuOpen(false);
+                              void fetchContacts();
+                              setBlockedModalOpen(true);
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 cursor-pointer hover:bg-black/[0.04]"
+                            style={{ color: 'var(--text2)' }}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                              <span>Danh sách đã chặn</span>
+                            </span>
+                            {blockedUsers.length > 0 && (
+                              <span
+                                className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
+                                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                              >
+                                {blockedUsers.length}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Messages Scroll Container */}
                 <div
-                  className="flex-1 overflow-y-auto p-4 space-y-3"
+                  className="flex-1 overflow-y-auto px-3 sm:px-4 py-4"
                   style={{ backgroundColor: 'var(--bg)' }}
                   data-testid="chat-messages-list"
                 >
                   {hasMoreOlder && (
-                    <div className="text-center">
+                    <div className="text-center mb-3">
                       <button
                         type="button"
                         disabled={loadingOlder}
@@ -1706,7 +2096,10 @@ export function ChatView({
                   )}
 
                   {loadingMessages ? (
-                    <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs" style={{ color: 'var(--text3)' }}>
+                    <div
+                      className="py-12 flex flex-col items-center justify-center gap-2 text-xs"
+                      style={{ color: 'var(--text3)' }}
+                    >
                       <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--accent-text)' }} />
                       <span>Đang tải tin nhắn...</span>
                     </div>
@@ -1736,120 +2129,201 @@ export function ChatView({
                         Chưa có tin nhắn nào trong cuộc trò chuyện này.
                       </p>
                       <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
-                        Gửi lời chào hoặc bấm biểu tượng kẹp giấy để đính kèm từ vựng / câu hỏi cần trao đổi.
+                        Gửi lời chào hoặc bấm biểu tượng kẹp giấy để đính kèm từ vựng / đề thi cần trao đổi.
                       </p>
                     </div>
                   ) : (
-                    <>
-                      {messages.map((msg) => {
+                    <div>
+                      {messages.map((msg, idx) => {
                         const mine = msg.senderId === currentUser.id;
+                        const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                        const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
+                        const dayKey = getLocalDayKey(msg.createdAt);
+                        const prevDayKey = prevMsg ? getLocalDayKey(prevMsg.createdAt) : '';
+                        const nextDayKey = nextMsg ? getLocalDayKey(nextMsg.createdAt) : '';
+                        const showDateDivider = Boolean(dayKey) && dayKey !== prevDayKey;
+                        const sameSenderAsPrev = Boolean(
+                          prevMsg &&
+                            !showDateDivider &&
+                            prevMsg.senderId === msg.senderId &&
+                            isWithinMinutes(prevMsg.createdAt, msg.createdAt, 5)
+                        );
+                        const sameSenderAsNext = Boolean(
+                          nextMsg &&
+                            dayKey === nextDayKey &&
+                            nextMsg.senderId === msg.senderId &&
+                            isWithinMinutes(msg.createdAt, nextMsg.createdAt, 5)
+                        );
+                        const showSenderName =
+                          !mine &&
+                          activeConversation.kind === 'class_group' &&
+                          (!prevMsg || showDateDivider || prevMsg.senderId !== msg.senderId);
                         const isLatestMine = mine && msg.id === latestOwnMessageId;
                         const seenByPeer = Boolean(
                           isLatestMine &&
                             activeConversation.peerLastReadAt &&
                             activeConversation.peerLastReadAt >= msg.createdAt
                         );
-                        return (
-                          <div
-                            key={msg.id}
-                            data-testid={`chat-msg-${mine ? 'mine' : 'peer'}`}
-                            className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
-                          >
-                            <div className="group flex items-end gap-1.5 max-w-[85%] sm:max-w-[75%]">
-                              <div
-                                className="rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap border"
-                                style={{
-                                  backgroundColor: mine ? 'var(--accent)' : 'var(--card)',
-                                  borderColor: mine ? 'transparent' : 'var(--border)',
-                                  color: mine ? '#ffffff' : 'var(--text)',
-                                }}
-                              >
-                                {msg.contentRef && (
-                                  <button
-                                    type="button"
-                                    data-testid="chat-content-ref-card"
-                                    onClick={() => handleOpenContentRef(msg.contentRef!)}
-                                    className="mb-2 w-full rounded-xl px-2.5 py-2 text-left flex items-center justify-between gap-2 text-xs cursor-pointer transition-opacity hover:opacity-90 border"
-                                    style={{
-                                      backgroundColor: mine
-                                        ? 'rgba(255,255,255,0.16)'
-                                        : 'var(--accent-soft)',
-                                      borderColor: mine
-                                        ? 'rgba(255,255,255,0.28)'
-                                        : 'var(--border2)',
-                                      color: mine ? '#ffffff' : 'var(--accent-text)',
-                                    }}
-                                  >
-                                    <span className="flex items-center gap-2 min-w-0">
-                                      {msg.contentRef.type === 'word' ? (
-                                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                                      ) : (
-                                        <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                                      )}
-                                      <span className="min-w-0">
-                                        <span className="block font-semibold truncate">
-                                          {msg.contentRef.title}
-                                        </span>
-                                        {msg.contentRef.subtitle && (
-                                          <span className="block text-[10.5px] opacity-85 truncate">
-                                            {msg.contentRef.subtitle}
-                                          </span>
-                                        )}
-                                      </span>
-                                    </span>
-                                    <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-85" />
-                                  </button>
-                                )}
-                                <span>{msg.body}</span>
-                              </div>
+                        const showTimestamp = isLatestMine || !sameSenderAsNext;
 
-                              {!mine && activeConversation.peer && activeConversation.peer.role !== 'admin' && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setReportTarget({
-                                      targetUserId: msg.senderId,
-                                      targetName: msg.senderDisplayName,
-                                      conversationId: activeConversation.id,
-                                      messageId: msg.id,
-                                      messagePreview: msg.body,
-                                    })
-                                  }
-                                  title="Báo cáo tin nhắn này"
-                                  aria-label="Báo cáo tin nhắn này"
-                                  className="opacity-40 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg cursor-pointer transition-opacity shrink-0"
-                                  style={{ color: 'var(--text3)' }}
+                        const bubbleCornerClass = mine
+                          ? `rounded-2xl ${sameSenderAsPrev ? 'rounded-tr-md' : ''} ${
+                              sameSenderAsNext ? 'rounded-br-md' : ''
+                            }`
+                          : `rounded-2xl ${sameSenderAsPrev ? 'rounded-tl-md' : ''} ${
+                              sameSenderAsNext ? 'rounded-bl-md' : ''
+                            }`;
+
+                        return (
+                          <React.Fragment key={msg.id}>
+                            {showDateDivider && (
+                              <div className="my-3 flex items-center justify-center">
+                                <span
+                                  className="px-2.5 py-0.5 rounded-full border text-[11px] font-medium"
+                                  style={{
+                                    backgroundColor: 'var(--card)',
+                                    borderColor: 'var(--border)',
+                                    color: 'var(--text3)',
+                                  }}
                                 >
-                                  <Flag className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
+                                  {formatDateDividerVi(msg.createdAt)}
+                                </span>
+                              </div>
+                            )}
 
                             <div
-                              className="mt-1 px-1 flex items-center gap-1.5 text-[10.5px]"
-                              style={{ color: 'var(--text3)' }}
+                              data-testid={`chat-msg-${mine ? 'mine' : 'peer'}`}
+                              className={`flex flex-col ${mine ? 'items-end' : 'items-start'} ${
+                                idx === 0 || showDateDivider
+                                  ? ''
+                                  : sameSenderAsPrev
+                                    ? 'mt-1'
+                                    : 'mt-3'
+                              }`}
                             >
-                              <span>{formatMessageClock(msg.createdAt)}</span>
-                              {isLatestMine && (
-                                <span
-                                  className="inline-flex items-center gap-0.5 font-medium"
-                                  data-testid="chat-read-receipt"
+                              {showSenderName && (
+                                <div
+                                  data-testid="chat-msg-sender-name"
+                                  className="mb-1 px-1 flex items-center gap-1.5 text-[11px] font-semibold"
+                                  style={{ color: 'var(--text2)' }}
                                 >
-                                  {seenByPeer ? (
-                                    <>
-                                      <CheckCheck className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
-                                      <span>Đã xem</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Check className="w-3 h-3" />
-                                      <span>Đã gửi</span>
-                                    </>
+                                  <span>{msg.senderDisplayName}</span>
+                                  {msg.senderRole !== 'learner' && (
+                                    <span
+                                      className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded"
+                                      style={{
+                                        backgroundColor: 'var(--accent-soft)',
+                                        color: 'var(--accent-text)',
+                                      }}
+                                    >
+                                      {formatRoleBadgeLabel(msg.senderRole)}
+                                    </span>
                                   )}
-                                </span>
+                                </div>
+                              )}
+
+                              <div className="group flex items-end gap-1.5 max-w-[82%] sm:max-w-[70%] min-w-0">
+                                <div
+                                  className={`${bubbleCornerClass} px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border min-w-0 max-w-full`}
+                                  style={{
+                                    backgroundColor: mine ? 'var(--accent)' : 'var(--card)',
+                                    borderColor: mine ? 'transparent' : 'var(--border)',
+                                    color: mine ? '#ffffff' : 'var(--text)',
+                                  }}
+                                >
+                                  {msg.contentRef && (
+                                    <button
+                                      type="button"
+                                      data-testid="chat-content-ref-card"
+                                      onClick={() => handleOpenContentRef(msg.contentRef!)}
+                                      className="mb-2 w-full max-w-full overflow-hidden rounded-xl px-2.5 py-2 text-left flex items-center justify-between gap-2 text-xs cursor-pointer transition-opacity hover:opacity-90 border"
+                                      style={{
+                                        backgroundColor: mine
+                                          ? 'rgba(255,255,255,0.16)'
+                                          : 'var(--accent-soft)',
+                                        borderColor: mine
+                                          ? 'rgba(255,255,255,0.28)'
+                                          : 'var(--border2)',
+                                        color: mine ? '#ffffff' : 'var(--accent-text)',
+                                      }}
+                                    >
+                                      <span className="flex items-center gap-2 min-w-0">
+                                        {msg.contentRef.type === 'word' ? (
+                                          <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                                        ) : (
+                                          <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                                        )}
+                                        <span className="min-w-0">
+                                          <span className="block font-semibold truncate">
+                                            {msg.contentRef.title}
+                                          </span>
+                                          {msg.contentRef.subtitle && (
+                                            <span className="block text-[10.5px] opacity-85 truncate">
+                                              {msg.contentRef.subtitle}
+                                            </span>
+                                          )}
+                                        </span>
+                                      </span>
+                                      <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                                    </button>
+                                  )}
+                                  <span>{msg.body}</span>
+                                </div>
+
+                                {!mine && msg.senderRole !== 'admin' && (
+                                  <button
+                                    type="button"
+                                    data-testid="chat-report-msg-btn"
+                                    onClick={() =>
+                                      setReportTarget({
+                                        targetUserId: msg.senderId,
+                                        targetName: msg.senderDisplayName,
+                                        conversationId: activeConversation.id,
+                                        messageId: msg.id,
+                                        messagePreview: msg.body,
+                                      })
+                                    }
+                                    title="Báo cáo tin nhắn này"
+                                    aria-label="Báo cáo tin nhắn này"
+                                    className="opacity-35 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg cursor-pointer transition-opacity shrink-0"
+                                    style={{ color: 'var(--text3)' }}
+                                  >
+                                    <Flag className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+
+                              {showTimestamp && (
+                                <div
+                                  className="mt-1 px-1 flex items-center gap-1.5 text-[10.5px]"
+                                  style={{ color: 'var(--text3)' }}
+                                >
+                                  <span>{formatMessageClock(msg.createdAt)}</span>
+                                  {isLatestMine && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 font-medium"
+                                      data-testid="chat-read-receipt"
+                                    >
+                                      {seenByPeer ? (
+                                        <>
+                                          <CheckCheck
+                                            className="w-3 h-3"
+                                            style={{ color: 'var(--accent-text)' }}
+                                          />
+                                          <span>Đã xem</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Check className="w-3 h-3" />
+                                          <span>Đã gửi</span>
+                                        </>
+                                      )}
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </div>
-                          </div>
+                          </React.Fragment>
                         );
                       })}
 
@@ -1858,10 +2332,10 @@ export function ChatView({
                         <div
                           key={item.clientMessageId}
                           data-testid={`chat-pending-${item.status}`}
-                          className="flex flex-col items-end"
+                          className="flex flex-col items-end mt-2"
                         >
                           <div
-                            className="max-w-[85%] sm:max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap border opacity-85"
+                            className="max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border opacity-85"
                             style={{
                               backgroundColor:
                                 item.status === 'failed' ? 'var(--card)' : 'var(--accent)',
@@ -1874,7 +2348,10 @@ export function ChatView({
                           </div>
                           <div className="mt-1 px-1 flex items-center gap-2 text-[11px]">
                             {item.status === 'sending' ? (
-                              <span className="inline-flex items-center gap-1" style={{ color: 'var(--text3)' }}>
+                              <span
+                                className="inline-flex items-center gap-1"
+                                style={{ color: 'var(--text3)' }}
+                              >
                                 <Loader2 className="w-3 h-3 animate-spin" />
                                 Đang gửi...
                               </span>
@@ -1911,13 +2388,15 @@ export function ChatView({
                           </div>
                         </div>
                       ))}
-                    </>
+                    </div>
                   )}
                   <div ref={messagesEndRef} />
                 </div>
 
-                {/* Composer */}
+                {/* Draft-Persistent Mobile-Safe Composer */}
                 <ChatComposer
+                  key={activeConversation.id}
+                  conversationId={activeConversation.id}
                   disabled={Boolean(composerDisabledReason)}
                   disabledReason={composerDisabledReason}
                   sending={visiblePendingForThread.some((p) => p.status === 'sending')}

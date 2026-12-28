@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  formatAdminAuditDetail,
+  formatRequiredScopesVi,
+  hasAdminScope,
+  type AdminScope,
+} from './admin-rbac';
+import {
   cloudGatewayGetMeDetailed,
   computePasswordVersion,
   dbFindUserById,
   dbIsDeviceActive,
   dbListUsers,
+  dbRecordAuditEvent,
   DEVICE_COOKIE_NAME,
   ensureLocalSessionSecretLoaded,
   getStorageMode,
@@ -137,7 +144,10 @@ export async function revokeAuthenticatedOfflineSnapshot(
   await revokeOfflineAuthSession({ token, incrementGeneration: true });
 }
 
-export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
+export async function resolveAuthenticatedSession(
+  req: NextRequest,
+  options?: { bypassCache?: boolean }
+): Promise<{
   user: PublicAuthUser | null;
   deviceEvicted: boolean;
   deviceId?: string;
@@ -179,7 +189,7 @@ export async function resolveAuthenticatedSession(req: NextRequest): Promise<{
     }
     return { user: null, deviceEvicted: false };
   }
-  const record = await dbFindUserById(payload.uid);
+  const record = await dbFindUserById(payload.uid, { bypassCache: options?.bypassCache });
   if (!record || record.disabled) return { user: null, deviceEvicted: false };
   // Revoke any old session immediately when the user's password has been changed/reset
   const expectedPv = computePasswordVersion(record.passwordHash);
@@ -203,7 +213,8 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<PublicAuth
 }
 
 export async function requireAuthenticatedUser(
-  req: NextRequest
+  req: NextRequest,
+  options?: { bypassCache?: boolean }
 ): Promise<
   | {
       user: PublicAuthUser;
@@ -228,7 +239,7 @@ export async function requireAuthenticatedUser(
     setRequestBearerToken(token);
   }
 
-  const session = await resolveAuthenticatedSession(req);
+  const session = await resolveAuthenticatedSession(req, options);
   if (!session.user) {
     if (isCloudGatewayMode()) setRequestBearerToken(undefined);
     return {
@@ -247,18 +258,67 @@ export async function requireAuthenticatedUser(
 }
 
 export async function requireAdminUser(
-  req: NextRequest
+  req: NextRequest,
+  options?: { bypassCache?: boolean }
 ): Promise<
   | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
   | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
 > {
-  const auth = await requireAuthenticatedUser(req);
+  const auth = await requireAuthenticatedUser(req, options);
   if (auth.errorResponse) return auth;
   if (auth.user.role !== 'admin') {
     return {
       errorResponse: NextResponse.json(
         { error: 'Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.' },
-        { status: 403 }
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+      ),
+    };
+  }
+  return auth;
+}
+
+/**
+ * Enforces fine-grained server-side Admin RBAC scopes against the fresh DB user record.
+ * - `owner` automatically satisfies every scope.
+ * - Legacy single-owner Admin accounts (`adminScopes == null`) resolve to `['owner']`.
+ * - Non-matching scoped Admins receive HTTP 403 and a safe `admin_scope_denied` audit entry
+ *   on non-GET mutations (or whenever `auditDeniedAction` is supplied).
+ */
+export async function requireAdminScope(
+  req: NextRequest,
+  required: AdminScope | readonly AdminScope[],
+  opts?: { auditDeniedAction?: string; auditTarget?: string }
+): Promise<
+  | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
+  | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
+> {
+  const isMutating = MUTATING_METHODS.has(req.method.toUpperCase());
+  const auth = await requireAdminUser(req, { bypassCache: isMutating });
+  if (auth.errorResponse) return auth;
+  if (!hasAdminScope(auth.user, required)) {
+    const missingLabel = formatRequiredScopesVi(required);
+    const shouldAudit =
+      Boolean(opts?.auditDeniedAction) ||
+      (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS');
+    if (shouldAudit) {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: opts?.auditDeniedAction || 'admin_scope_denied',
+        target: opts?.auditTarget || req.nextUrl?.pathname || 'admin_api',
+        detail: formatAdminAuditDetail({
+          result: 'denied',
+          summary: `Từ chối truy cập ${req.method} ${req.nextUrl?.pathname || ''} (thiếu quyền: ${missingLabel}).`,
+        }),
+      });
+    }
+    return {
+      errorResponse: NextResponse.json(
+        {
+          error: `Tài khoản quản trị của bạn chưa được cấp quyền "${missingLabel}" cho thao tác này.`,
+          code: 'ADMIN_SCOPE_DENIED',
+          requiredScopes: Array.isArray(required) ? [...required] : [required],
+        },
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       ),
     };
   }
@@ -281,7 +341,19 @@ export async function requireTeacherOrAdminUser(
     return {
       errorResponse: NextResponse.json(
         { error: 'Chỉ tài khoản Giáo viên, Ban Chủ Nhiệm CLB hoặc Admin mới có quyền truy cập.' },
-        { status: 403 }
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+      ),
+    };
+  }
+  if (auth.user.role === 'admin' && !hasAdminScope(auth.user, 'class_ops')) {
+    return {
+      errorResponse: NextResponse.json(
+        {
+          error:
+            'Tài khoản quản trị của bạn chưa được cấp quyền "Quản lý lớp học" cho thao tác này.',
+          code: 'ADMIN_SCOPE_DENIED',
+        },
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       ),
     };
   }

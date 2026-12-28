@@ -11,8 +11,10 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { stopAllAudioChannels } from '@/lib/audio-coordinator';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
+import { computeJourneySummary } from '@/lib/game-journey';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
@@ -43,6 +45,10 @@ import { useGlobalShortcuts } from './shell/useGlobalShortcuts';
 const HomeView = dynamic(
   () => import('./HomeView').then((m) => ({ default: m.HomeView })),
   { ssr: false, loading: () => <PageViewSkeleton label="Đang tải bàn học hôm nay..." /> }
+);
+const JourneyView = dynamic(
+  () => import('./journey/JourneyView').then((m) => ({ default: m.JourneyView })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải Hành trình 6 Chặng..." /> }
 );
 const LoginGate = dynamic(
   () => import('./LoginGate').then((m) => ({ default: m.LoginGate })),
@@ -129,8 +135,15 @@ export function AppShell() {
   const words = useWordNestStore((s) => s.words);
   const foldersCount = useWordNestStore((s) => s.folders.length);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const placementProfile = useWordNestStore((s) => s.placementProfile);
 
   const effectiveStreak = useMemo(() => getEffectiveStreakCount(streak), [streak]);
+  const journeyBadge = useMemo(() => {
+    const summary = computeJourneySummary(roadmapProgress.journey, studyGoalTrack, placementProfile);
+    return `${summary.clearedCount}/${summary.totalStages}`;
+  }, [roadmapProgress.journey, studyGoalTrack, placementProfile]);
   const srsDueCount = useMemo(() => {
     let count = 0;
     for (const w of words) {
@@ -165,6 +178,7 @@ export function AppShell() {
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
   const [onboardingInitialMode, setOnboardingInitialMode] = useState<'welcome' | 'test'>('welcome');
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [chatThreadActive, setChatThreadActive] = useState(false);
   const lastStudyTabRef = useRef<NavTab>('home');
 
   const updater = useAppUpdater(hydrated);
@@ -325,7 +339,15 @@ export function AppShell() {
       (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
   const isVocabTab = VOCAB_TABS.includes(activeTab);
+  useEffect(() => {
+    if (examStudioActive && activeTab !== 'exam') {
+      stopAllAudioChannels();
+    }
+  }, [activeTab, examStudioActive]);
+
   const hideMobileBottomNav = activeTab === 'exam' && examStudioActive;
+  const shouldHideMobileBottomNav =
+    hideMobileBottomNav || (activeTab === 'messages' && chatThreadActive);
 
   // Streamlined 5-item primary navigation (plain learner language, zero technical jargon)
   const primaryNavItems: PrimaryNavItem[] = [
@@ -333,7 +355,7 @@ export function AppShell() {
       id: 'home',
       testId: 'nav-home',
       label: 'Hôm nay',
-      subtitle: 'Hành trình & lối vào học',
+      subtitle: 'Bước học tiếp theo',
       icon: Home,
       match: activeTab === 'home',
     },
@@ -350,14 +372,14 @@ export function AppShell() {
       id: 'exam',
       testId: 'nav-exam',
       label: 'Luyện đề',
-      subtitle: 'Đề TOEIC chuẩn & Luyện kỹ năng',
+      subtitle: 'Đề TOEIC chuẩn & Luyện từng phần',
       icon: GraduationCap,
       match: activeTab === 'exam',
     },
     {
       id: 'dictation',
       testId: 'nav-dictation',
-      label: 'Nghe video',
+      label: 'Nghe chép',
       subtitle: 'Nghe chép & nói nhại',
       icon: Headphones,
       match: activeTab === 'dictation',
@@ -365,8 +387,8 @@ export function AppShell() {
     {
       id: 'progress',
       testId: 'nav-progress',
-      label: 'Tiến độ',
-      subtitle: 'Điểm số & cài đặt học',
+      label: 'Kết quả học',
+      subtitle: 'Tiến độ & lịch theo tuần',
       icon: BarChart3,
       match: activeTab === 'progress',
     },
@@ -471,7 +493,7 @@ export function AppShell() {
           primaryNavItems={primaryNavItems}
           activeTab={activeTab}
           chatUnreadCount={chatUnreadCount}
-          effectiveStreak={effectiveStreak}
+          journeyBadge={journeyBadge}
           theme={theme}
           hasAvailableUpdate={updater.hasAvailableUpdate}
           updateModalOpen={updater.modalOpen}
@@ -509,20 +531,27 @@ export function AppShell() {
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
         <main
           className={`flex-1 min-w-0 lg:pl-64 ${
-            hideMobileBottomNav ? 'pb-0 lg:pb-12' : 'pb-24 lg:pb-12'
+            shouldHideMobileBottomNav
+              ? 'pb-0 lg:pb-6'
+              : activeTab === 'messages'
+                ? 'pb-16 lg:pb-5'
+                : 'pb-24 lg:pb-12'
           }`}
         >
           <div
-            className={`mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
-              activeTab === 'dictation' ||
-              activeTab === 'game' ||
-              activeTab === 'exam' ||
-              activeTab === 'messages' ||
-              activeTab === 'admin'
-                ? 'max-w-6xl'
-                : activeTab === 'home' || isVocabTab
-                  ? 'max-w-5xl'
-                  : 'max-w-4xl'
+            className={`mx-auto ${
+              activeTab === 'messages'
+                ? 'max-w-6xl px-0 sm:px-4 lg:px-6 py-0 sm:py-4 lg:py-5'
+                : `px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
+                    activeTab === 'dictation' ||
+                    activeTab === 'game' ||
+                    activeTab === 'exam' ||
+                    activeTab === 'admin'
+                      ? 'max-w-6xl'
+                      : activeTab === 'home' || activeTab === 'journey' || isVocabTab
+                        ? 'max-w-5xl'
+                        : 'max-w-4xl'
+                  }`
             }`}
           >
             {/* Offline-First Resilience & Reconnect Sync Status Banner */}
@@ -544,13 +573,25 @@ export function AppShell() {
               onClearAll={clearExtensionInbox}
             />
 
+            {/* Keep ExamView mounted while an exam session is active so switching to Messages/other tabs never loses in-progress answers or custom drills (B-01) */}
+            {(activeTab === 'exam' || examStudioActive) && (
+              <div
+                className={activeTab === 'exam' ? undefined : 'hidden'}
+                aria-hidden={activeTab !== 'exam'}
+              >
+                <ErrorBoundary key="exam-active-studio" onGoHome={() => setActiveTab('home')}>
+                  <ExamView />
+                </ErrorBoundary>
+              </div>
+            )}
+
             {/* Per-tab ErrorBoundary resets automatically when switching between any tab or vocab sub-tab (T3-07) */}
             {/* Never render a blank page if Learner mode momentarily receives activeTab === 'admin' (T3-04) */}
             <ErrorBoundary key={activeTab} onGoHome={() => setActiveTab('home')}>
               {(activeTab === 'home' || activeTab === 'admin') && <HomeView />}
+              {activeTab === 'journey' && <JourneyView />}
               {isVocabTab && <VocabHubView />}
               {activeTab === 'dictation' && <DictationView />}
-              {activeTab === 'exam' && <ExamView />}
               {activeTab === 'progress' && <ProgressView />}
               {activeTab === 'messages' && (
                 <ChatView
@@ -559,6 +600,7 @@ export function AppShell() {
                   onOpenWordLookup={(w) => setQuickLookupWord(w)}
                   onBackToStudy={() => setActiveTab(lastStudyTabRef.current)}
                   onUnreadChange={setChatUnreadCount}
+                  onThreadActiveChange={setChatThreadActive}
                 />
               )}
             </ErrorBoundary>
@@ -652,6 +694,10 @@ export function AppShell() {
               onUserUpdated={(updatedUser) =>
                 setAuthState((prev) => ({ ...prev, user: updatedUser }))
               }
+              onEditLearningPlan={(startAtTest) => {
+                setAccountModalOpen(false);
+                handleOpenOnboardingEvent(Boolean(startAtTest));
+              }}
               onSyncNow={() => void runAuthProgressSync({ showSuccessBanner: true })}
               onLogout={() => void handleLogout()}
             />
@@ -681,8 +727,12 @@ export function AppShell() {
         )}
 
         {/* ═══ MOBILE FIXED BOTTOM NAVIGATION BAR (< lg) ═══ */}
-        {!hideMobileBottomNav && (
-          <MobileBottomNav primaryNavItems={primaryNavItems} onSelectTab={setActiveTab} />
+        {!(activeTab === 'messages' && chatThreadActive) && (
+          <>
+            {!hideMobileBottomNav && (
+              <MobileBottomNav primaryNavItems={primaryNavItems} onSelectTab={setActiveTab} />
+            )}
+          </>
         )}
 
         {/* ═══ IN-APP UPDATE & WHAT'S NEW MODAL ═══ */}
@@ -707,7 +757,7 @@ export function AppShell() {
             role="status"
             aria-live="polite"
             className={`fixed ${
-              hideMobileBottomNav ? 'bottom-4' : 'bottom-20'
+              shouldHideMobileBottomNav ? 'bottom-4' : 'bottom-20'
             } lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-50 px-4 lg:px-0 w-max max-w-[92vw] lg:max-w-md pointer-events-none`}
           >
             <div

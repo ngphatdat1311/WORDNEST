@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   PRIVATE_NO_STORE_HEADERS,
-  requireAdminUser,
+  requireAdminScope,
 } from '@/lib/auth-session.server';
 import { ChatHttpError, chatListReportsAdmin } from '@/lib/chat-db.server';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, ['support', 'class_ops', 'content_ops']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {

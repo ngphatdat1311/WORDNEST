@@ -209,6 +209,20 @@ async function run() {
     assert.match(robotsBody, /user-agent/i, 'Expected /robots.txt to include User-Agent');
     assert.match(robotsBody, /sitemap/i, 'Expected /robots.txt to include Sitemap');
 
+    // D-02 & B3: Placement Test free audio & Teacher Portal route availability
+    const placementAudioRes = await fetch(`${baseUrl}/audio/placement-l1.mp3`);
+    assert.equal(
+      placementAudioRes.status,
+      200,
+      `Expected /audio/placement-l1.mp3 HTTP 200, got ${placementAudioRes.status}`
+    );
+    const teacherPageRes = await fetch(`${baseUrl}/giao-vien`);
+    assert.equal(
+      teacherPageRes.status,
+      200,
+      `Expected /giao-vien HTTP 200, got ${teacherPageRes.status}`
+    );
+
     // T10-13: Offline local-font OpenGraph PNG
     const ogRes = await fetch(`${baseUrl}/opengraph-image`);
     assert.equal(ogRes.status, 200, `Expected /opengraph-image HTTP 200, got ${ogRes.status}`);
@@ -265,7 +279,7 @@ async function run() {
     );
 
     console.log(
-      'PASS [1/9] Security, SEO, OG PNG, ETag/304 & Branded 404 guards verified'
+      'PASS [1/11] Security, SEO, OG PNG, ETag/304 & Branded 404 guards verified'
     );
 
     browser = await chromium.launch({
@@ -362,7 +376,7 @@ async function run() {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     console.log(
-      'PASS [2/9] Commercial public pages, canonical/JSON-LD & Portal modal (0px gap, Escape) pass Desktop & Mobile'
+      'PASS [2/11] Commercial public pages, canonical/JSON-LD & Portal modal (0px gap, Escape) pass Desktop & Mobile'
     );
 
     // 3. Splash Intro + v3.0.0 Self-Signup LoginGate + Admin Portal + Create Test Learner
@@ -524,7 +538,7 @@ async function run() {
     await word0.click();
     await word0.fill('on');
     assert.equal(await word1.inputValue(), 'bag', 'Editing word 0 must preserve word 1 untouched');
-    console.log('PASS [6/9] Dictation per-word inline editing & Unikey Auto-English Guard');
+    console.log('PASS [6/11] Dictation per-word inline editing & Unikey Auto-English Guard');
 
     // 7. Exclusive WordNest TOEIC-First Exam Studio (WordNest TOEIC 450–550 · Bộ 1 — Reading RC)
     await page.locator('[data-testid="nav-exam"]').first().click();

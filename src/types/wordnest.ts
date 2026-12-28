@@ -5,6 +5,16 @@ export type WordLevel = 'easy' | 'medium' | 'hard';
 export type LearnerLevel = 'beginner' | 'intermediate' | 'advanced';
 export type StudyGoalTrack = 'foundation' | 'toeic_550' | 'toeic_750' | 'toeic_900' | 'ielts_65';
 export type DailyStudyMinutes = 15 | 30 | 45;
+export type PreferredStudyMode = 'guided_journey' | 'direct_exam' | 'balanced';
+export type PrioritySkillFocus = 'listening' | 'vocab' | 'grammar_reading' | 'all_round';
+export type SelfAssessedLevel = 'beginner' | 'elementary' | 'intermediate' | 'advanced' | 'unsure';
+
+export interface LearningPreferences {
+  preferredMode: PreferredStudyMode;
+  prioritySkill: PrioritySkillFocus;
+  selfAssessedLevel: SelfAssessedLevel;
+  updatedAt?: string;
+}
 
 export interface PlacementProfile {
   score: number;
@@ -56,6 +66,7 @@ export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
 export type DictationMode = 'tap' | 'blanks' | 'full';
 export type NavTab =
   | 'home'
+  | 'journey'
   | 'dictation'
   | 'exam'
   | 'flashcard'
@@ -251,6 +262,7 @@ export interface WordNestBackupV1 {
   dailyGoal?: number;
   studyGoalTrack?: StudyGoalTrack;
   dailyMinutes?: DailyStudyMinutes;
+  learningPreferences?: LearningPreferences | null;
   placementProfile?: PlacementProfile | null;
   roadmapProgress?: RoadmapProgressState;
   customLessons?: DictationLesson[];

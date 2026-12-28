@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Loader2, RotateCcw, Save, Upload } from 'lucide-react';
 import { formatBytes } from '@/lib/format';
+import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
 import {
   formatDateTime,
   type AdminShowToast,
@@ -12,6 +13,7 @@ import {
 interface AdminDatabaseTabProps {
   allUsers: AdminUserRow[];
   selectedUserId: string;
+  canMutateDatabase?: boolean;
   onSelectUserId: (userId: string) => void;
   onRefreshAll: () => Promise<void>;
   showToast: AdminShowToast;
@@ -20,6 +22,7 @@ interface AdminDatabaseTabProps {
 export function AdminDatabaseTab({
   allUsers,
   selectedUserId,
+  canMutateDatabase = true,
   onSelectUserId,
   onRefreshAll,
   showToast,
@@ -31,6 +34,8 @@ export function AdminDatabaseTab({
     updatedAt: string | null;
     payloadBytes: number;
   } | null>(null);
+  const [pendingDbAction, setPendingDbAction] = useState<'save' | 'reset' | null>(null);
+  const [pendingParsedJson, setPendingParsedJson] = useState<unknown>(null);
   const fileImportRef = useRef<HTMLInputElement | null>(null);
 
   const selectedUser = allUsers.find((u) => u.id === selectedUserId) || null;
@@ -72,7 +77,7 @@ export function AdminDatabaseTab({
     };
   }, [selectedUserId, showToast]);
 
-  const handleSaveUserJson = async () => {
+  const handleRequestSaveUserJson = () => {
     if (!selectedUserId) return;
     let parsed: unknown;
     try {
@@ -81,45 +86,48 @@ export function AdminDatabaseTab({
       showToast('Cú pháp JSON không hợp lệ. Vui lòng kiểm tra lại trước khi lưu.', 'error');
       return;
     }
-    setJsonSaving(true);
-    try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(selectedUserId)}/data`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payload: parsed }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error || 'Không thể lưu JSON vào DB.');
-      showToast('Đã ghi dữ liệu mới vào Database thành công!', 'success');
-      await onRefreshAll();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Lỗi lưu dữ liệu DB.', 'error');
-    } finally {
-      setJsonSaving(false);
-    }
+    setPendingParsedJson(parsed);
+    setPendingDbAction('save');
   };
 
-  const handleResetUserProgress = async () => {
-    if (!selectedUserId) return;
-    const target = allUsers.find((u) => u.id === selectedUserId);
-    if (
-      !window.confirm(
-        `Đặt lại (xóa sạch) dữ liệu học trên DB của "${target?.username || selectedUserId}"?`
-      )
-    ) {
-      return;
-    }
+  const executeDbMutation = async (reason: string, idempotencyKey: string) => {
+    if (!selectedUserId || !pendingDbAction) return;
+    setJsonSaving(true);
     try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(selectedUserId)}/data`, {
-        method: 'DELETE',
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error || 'Không thể reset dữ liệu.');
-      showToast('Đã đặt lại dữ liệu DB của tài khoản này.', 'success');
-      setJsonEditorText(JSON.stringify({ words: [], examHistory: [] }, null, 2));
-      await onRefreshAll();
+      if (pendingDbAction === 'save') {
+        const res = await fetch(`/api/admin/users/${encodeURIComponent(selectedUserId)}/data`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKey,
+          },
+          body: JSON.stringify({ payload: pendingParsedJson, reason }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) throw new Error(data.error || 'Không thể lưu JSON vào DB.');
+        showToast('Đã ghi dữ liệu mới vào Database thành công!', 'success');
+        setPendingDbAction(null);
+        await onRefreshAll();
+      } else {
+        const res = await fetch(`/api/admin/users/${encodeURIComponent(selectedUserId)}/data`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKey,
+          },
+          body: JSON.stringify({ reason }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) throw new Error(data.error || 'Không thể reset dữ liệu.');
+        showToast('Đã đặt lại dữ liệu DB của tài khoản này.', 'success');
+        setJsonEditorText(JSON.stringify({ words: [], examHistory: [] }, null, 2));
+        setPendingDbAction(null);
+        await onRefreshAll();
+      }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Lỗi đặt lại dữ liệu.', 'error');
+      showToast(err instanceof Error ? err.message : 'Lỗi cập nhật dữ liệu DB.', 'error');
+    } finally {
+      setJsonSaving(false);
     }
   };
 
@@ -157,18 +165,21 @@ export function AdminDatabaseTab({
         <div>
           <div className="text-sm font-semibold">Sao lưu toàn bộ cơ sở dữ liệu hệ thống</div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-            Tải 1 file JSON duy nhất chứa toàn bộ {allUsers.length} tài khoản và tiến độ học để lưu
-            trữ an toàn.
+            {canMutateDatabase
+              ? `Tải 1 file JSON duy nhất chứa toàn bộ ${allUsers.length} tài khoản và tiến độ học để lưu trữ an toàn.`
+              : 'Chế độ chỉ đọc: chỉ Chủ hệ thống mới được xuất toàn bộ DB hoặc chỉnh sửa/đặt lại dữ liệu học.'}
           </p>
         </div>
-        <a
-          href="/api/admin/export-all"
-          className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 shrink-0"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          <Download className="w-3.5 h-3.5" />
-          Tải bản sao lưu toàn hệ thống (.json)
-        </a>
+        {canMutateDatabase && (
+          <a
+            href="/api/admin/export-all"
+            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            Tải bản sao lưu toàn hệ thống (.json)
+          </a>
+        )}
       </div>
 
       {/* Per-Account Inspector & Editor */}
@@ -212,15 +223,17 @@ export function AdminDatabaseTab({
               onChange={handleImportJsonFile}
               className="hidden"
             />
-            <button
-              type="button"
-              onClick={() => fileImportRef.current?.click()}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Nạp JSON
-            </button>
+            {canMutateDatabase && (
+              <button
+                type="button"
+                onClick={() => fileImportRef.current?.click()}
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Nạp JSON
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadUserJson}
@@ -230,29 +243,33 @@ export function AdminDatabaseTab({
               <Download className="w-3.5 h-3.5" />
               Tải JSON
             </button>
-            <button
-              type="button"
-              onClick={() => void handleResetUserProgress()}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset tiến độ
-            </button>
-            <button
-              type="button"
-              disabled={jsonSaving || jsonLoading}
-              onClick={() => void handleSaveUserJson()}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              {jsonSaving ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
-              )}
-              Lưu vào DB
-            </button>
+            {canMutateDatabase && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPendingDbAction('reset')}
+                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset tiến độ
+                </button>
+                <button
+                  type="button"
+                  disabled={jsonSaving || jsonLoading}
+                  onClick={handleRequestSaveUserJson}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {jsonSaving ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  Lưu vào DB
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -309,6 +326,7 @@ export function AdminDatabaseTab({
         ) : (
           <textarea
             data-testid="admin-json-editor"
+            readOnly={!canMutateDatabase}
             value={jsonEditorText}
             onChange={(e) => setJsonEditorText(e.target.value)}
             spellCheck={false}
@@ -322,6 +340,27 @@ export function AdminDatabaseTab({
           />
         )}
       </div>
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingDbAction)}
+        title={
+          pendingDbAction === 'reset'
+            ? `Đặt lại toàn bộ dữ liệu học của @${selectedUser?.username || selectedUserId}?`
+            : `Ghi đè dữ liệu tiến độ của @${selectedUser?.username || selectedUserId}?`
+        }
+        description={
+          pendingDbAction === 'reset'
+            ? 'Thao tác này sẽ xóa sạch toàn bộ từ vựng, lịch sử thi và tiến độ đang lưu trên máy chủ của tài khoản này.'
+            : 'Dữ liệu JSON mới sẽ thay thế bản ghi tiến độ hiện tại trên máy chủ.'
+        }
+        variant={pendingDbAction === 'reset' ? 'danger' : 'warning'}
+        confirmLabel={pendingDbAction === 'reset' ? 'Đặt lại tiến độ' : 'Ghi vào DB'}
+        reasonPlaceholder="Ví dụ: Khôi phục bản sao lưu theo yêu cầu học viên..."
+        loading={jsonSaving}
+        testId="admin-db-mutation-confirm"
+        onCancel={() => setPendingDbAction(null)}
+        onConfirm={executeDbMutation}
+      />
     </div>
   );
 }

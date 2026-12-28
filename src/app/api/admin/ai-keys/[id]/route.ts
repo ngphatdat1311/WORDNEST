@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { deleteAiKey, toPublicAiKey, updateAiKey } from '@/lib/gemini-key-pool.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -10,7 +12,7 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const { id } = await context.params;
@@ -38,6 +40,15 @@ export async function PATCH(
         { status: 404, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_ai_key_update',
+      target: id,
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Cập nhật khóa Gemini "${updated.label}" (enabled=${updated.enabled ? 'on' : 'off'}).`,
+      }),
+    });
     return NextResponse.json(
       { ok: true, key: toPublicAiKey(updated, 'database') },
       { headers: PRIVATE_NO_STORE_HEADERS }
@@ -54,11 +65,20 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const { id } = await context.params;
     await deleteAiKey(id, auth.user.username);
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_ai_key_delete',
+      target: id,
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Xóa khóa Gemini mã ${id}.`,
+      }),
+    });
     return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(

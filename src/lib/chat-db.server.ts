@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasAdminScope } from './admin-rbac.ts';
 import { withPerFileLock } from './async-json-store.server.ts';
 import {
   callD1WorkerJson,
@@ -342,7 +343,8 @@ function checkDirectSendEligibilityLocal(
   actorRole: PublicAuthUser['role'],
   peerId: string,
   peerRole: PublicAuthUser['role'],
-  peerDisabled: boolean
+  peerDisabled: boolean,
+  actorUser?: Pick<PublicAuthUser, 'role' | 'adminScopes'> | null
 ): { allowed: boolean; reason: string | null; relationLabel?: string } {
   if (peerDisabled) {
     return { allowed: false, reason: 'Tài khoản người nhận hiện không còn hoạt động.' };
@@ -376,7 +378,9 @@ function checkDirectSendEligibilityLocal(
     return { allowed: true, reason: null, relationLabel: rel.relationLabel };
   }
   if (conv.kind === 'class_group' && conv.classId) {
-    if (actorRole === 'admin') return { allowed: true, reason: null };
+    if (actorRole === 'admin' && (!actorUser || hasAdminScope(actorUser, 'class_ops'))) {
+      return { allowed: true, reason: null };
+    }
     const cls = classes.find((c) => c.id === conv.classId);
     const inClass = Boolean(
       cls &&
@@ -397,10 +401,13 @@ function hasClassGroupReadAccessLocal(
   classes: TeacherClassroom[],
   conv: LocalConversationRecord,
   actorId: string,
-  actorRole: PublicAuthUser['role']
+  actorRole: PublicAuthUser['role'],
+  actorUser?: Pick<PublicAuthUser, 'role' | 'adminScopes'> | null
 ): boolean {
   if (conv.kind !== 'class_group' || !conv.classId) return true;
-  if (actorRole === 'admin') return true;
+  if (actorRole === 'admin') {
+    if (!actorUser || hasAdminScope(actorUser, 'class_ops')) return true;
+  }
   const cls = classes.find((c) => c.id === conv.classId);
   return Boolean(
     cls &&
@@ -434,7 +441,13 @@ function hydrateConversationLocal(
   let cannotSendReason: string | null = null;
 
   if (conv.kind === 'class_group') {
-    const allowed = hasClassGroupReadAccessLocal(classes, conv, actorId, actorRole);
+    const allowed = hasClassGroupReadAccessLocal(
+      classes,
+      conv,
+      actorId,
+      actorRole,
+      usersById.get(actorId) || null
+    );
     canSend = allowed;
     cannotSendReason = allowed ? null : 'Bạn không còn là thành viên hoạt động của lớp học này.';
   } else if (peerPart) {
@@ -466,7 +479,8 @@ function hydrateConversationLocal(
         actorRole,
         peerPart.userId,
         peerRole,
-        peerDisabled
+        peerDisabled,
+        usersById.get(actorId) || null
       );
       canSend = elig.allowed;
       cannotSendReason = elig.reason;
@@ -637,7 +651,7 @@ export async function chatListEligibleContacts(
     });
   };
 
-  if (actor.role === 'admin') {
+  if (hasAdminScope(actor, ['support', 'class_ops', 'content_ops'])) {
     for (const u of usersById.values()) {
       upsert(u, formatRoleBadgeLabel(u.role));
     }
@@ -692,7 +706,7 @@ export async function chatListEligibleContacts(
   const classRooms: ChatClassRoomSummary[] = classes
     .filter(
       (cls) =>
-        actor.role === 'admin' ||
+        hasAdminScope(actor, 'class_ops') ||
         cls.ownerUserId === actor.id ||
         cls.members.some((m) => m.status === 'active' && m.userId === actor.id)
     )
@@ -757,7 +771,7 @@ export async function chatListConversations(
   for (const part of actorParts) {
     const conv = convById.get(part.conversationId);
     if (!conv) continue;
-    if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role)) continue;
+    if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) continue;
     const dto = hydrateConversationLocal(
       store,
       conv,
@@ -829,7 +843,7 @@ export async function chatOpenOrCreateConversation(
         throw new ChatHttpError('Không tìm thấy lớp học này.', 404);
       }
       const isAuthorized =
-        actor.role === 'admin' ||
+        hasAdminScope(actor, 'class_ops') ||
         cls.ownerUserId === actor.id ||
         cls.members.some((m) => m.status === 'active' && m.userId === actor.id);
       if (!isAuthorized) {
@@ -1111,7 +1125,7 @@ export async function chatListMessages(
   if (!conv) {
     throw new ChatHttpError('Không tìm thấy cuộc trò chuyện.', 404);
   }
-  if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role)) {
+  if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) {
     throw new ChatHttpError('Bạn không còn là thành viên hoạt động của lớp học này.', 403);
   }
 
@@ -1274,7 +1288,8 @@ export async function chatSendMessage(
         actor.role,
         peerPart.userId,
         peerUser.role,
-        peerUser.disabled
+        peerUser.disabled,
+        actor
       );
       if (!elig.allowed) {
         throw new ChatHttpError(
@@ -1283,7 +1298,7 @@ export async function chatSendMessage(
         );
       }
     } else if (conv.kind === 'class_group') {
-      if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role)) {
+      if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) {
         throw new ChatHttpError('Bạn không còn là thành viên hoạt động của lớp học này.', 403);
       }
     }
@@ -1358,7 +1373,7 @@ export async function chatMarkConversationRead(
     if (!conv) {
       throw new ChatHttpError('Không tìm thấy cuộc trò chuyện.', 404);
     }
-    if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role)) {
+    if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) {
       throw new ChatHttpError('Bạn không còn là thành viên hoạt động của lớp học này.', 403);
     }
 
@@ -1528,10 +1543,16 @@ export async function chatCreateReport(
   }
 
   return withLocalChatLock(async () => {
-    const store = await readLocalChatStore();
-    const target = await dbFindUserById(targetUserId);
+    const [store, classes, target] = await Promise.all([
+      readLocalChatStore(),
+      listTeacherClassesRawLocal(),
+      dbFindUserById(targetUserId),
+    ]);
     if (!target) {
       throw new ChatHttpError('Không tìm thấy tài khoản bị báo cáo.', 404);
+    }
+    if (target.role === 'admin') {
+      throw new ChatHttpError('Không thể báo cáo tài khoản Quản trị viên WordNest.', 400);
     }
 
     let verifiedConvId = conversationId;
@@ -1541,6 +1562,13 @@ export async function chatCreateReport(
       throw new ChatHttpError('Cần gắn báo cáo với cuộc trò chuyện hoặc tin nhắn cụ thể.', 400);
     }
     if (verifiedConvId) {
+      const conv = store.conversations.find((c) => c.id === verifiedConvId);
+      if (!conv) {
+        throw new ChatHttpError('Không tìm thấy cuộc trò chuyện.', 404);
+      }
+      if (!hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) {
+        throw new ChatHttpError('Bạn không còn là thành viên hoạt động của lớp học này.', 403);
+      }
       const part = store.participants.find(
         (p) => p.conversationId === verifiedConvId && p.userId === actor.id && !p.leftAt
       );
@@ -1567,6 +1595,10 @@ export async function chatCreateReport(
           'Tin nhắn được chọn không phải do tài khoản bị báo cáo gửi.',
           400
         );
+      }
+      const conv = store.conversations.find((c) => c.id === msg.conversationId);
+      if (conv && !hasClassGroupReadAccessLocal(classes, conv, actor.id, actor.role, actor)) {
+        throw new ChatHttpError('Bạn không còn là thành viên hoạt động của lớp học này.', 403);
       }
       const part = store.participants.find(
         (p) => p.conversationId === msg.conversationId && p.userId === actor.id && !p.leftAt
@@ -1601,8 +1633,8 @@ export async function chatCreateReport(
 export async function chatListReportsAdmin(
   adminUser: PublicAuthUser
 ): Promise<{ reports: ChatReportDTO[] }> {
-  if (adminUser.role !== 'admin') {
-    throw new ChatHttpError('Chỉ Quản trị viên mới được xem báo cáo chat.', 403);
+  if (!hasAdminScope(adminUser, ['support', 'class_ops', 'content_ops'])) {
+    throw new ChatHttpError('Chỉ Quản trị viên có quyền kiểm duyệt mới được xem báo cáo chat.', 403);
   }
   if (isCloudGatewayMode()) {
     return callCloudGatewayChat('/reports', { method: 'GET' });
@@ -1628,8 +1660,8 @@ export async function chatUpdateReportStatusAdmin(
   reportId: string,
   status: unknown
 ): Promise<{ report: ChatReportDTO }> {
-  if (adminUser.role !== 'admin') {
-    throw new ChatHttpError('Chỉ Quản trị viên mới được xử lý báo cáo vi phạm.', 403);
+  if (!hasAdminScope(adminUser, ['support', 'class_ops', 'content_ops'])) {
+    throw new ChatHttpError('Chỉ Quản trị viên có quyền kiểm duyệt mới được xử lý báo cáo vi phạm.', 403);
   }
   const cleanId = String(reportId || '').trim();
   if (!cleanId) {

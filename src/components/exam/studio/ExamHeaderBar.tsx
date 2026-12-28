@@ -126,7 +126,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
                   color: paperMode === 'word' ? '#fff' : 'var(--text2)',
                 }}
               >
-                LaTeX
+                Đề chuẩn
               </button>
               <button
                 type="button"
@@ -324,7 +324,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
                   color: paperMode === 'word' ? '#fff' : 'var(--text2)',
                 }}
               >
-                LaTeX
+                Đề chuẩn
               </button>
               <button
                 type="button"

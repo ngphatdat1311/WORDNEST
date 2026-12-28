@@ -1,0 +1,405 @@
+{
+  "id": "toeic-21-workplace-communication",
+  "words": [
+    {
+      "word": "subject line",
+      "phonetic": "/ˈsʌb.dʒekt laɪn/",
+      "meaning": "dòng tiêu đề của email",
+      "example": "Include the invoice code in your email subject line.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "salutation",
+      "phonetic": "/ˌsæl.jʊˈteɪ.ʃən/",
+      "meaning": "lời chào mở đầu thư hoặc email trang trọng",
+      "example": "Begin formal client letters with a polite salutation.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "recipient",
+      "phonetic": "/rɪˈsɪp.i.ənt/",
+      "meaning": "người nhận thư, email hoặc thông báo",
+      "example": "Double-check each recipient address before hitting send.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sender",
+      "phonetic": "/ˈsen.dər/",
+      "meaning": "người gửi email hoặc bưu phẩm",
+      "example": "Verify the sender domain before clicking any reset link.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "carbon copy",
+      "phonetic": "/ˌkɑː.bən ˈkɒp.i/",
+      "meaning": "bản sao email gửi kèm cho người liên quan (CC)",
+      "example": "Please add our finance lead as a carbon copy on billing emails.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "blind copy",
+      "phonetic": "/ˌblaɪnd ˈkɒp.i/",
+      "meaning": "bản sao email gửi ẩn danh sách người nhận (BCC)",
+      "example": "Use blind copy when emailing external subscribers together.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "signature block",
+      "phonetic": "/ˈsɪɡ.nə.tʃər blɒk/",
+      "meaning": "khối chữ ký chứa chức danh và liên hệ cuối email",
+      "example": "Update your email signature block with our new office phone.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "auto-reply",
+      "phonetic": "/ˌɔː.təʊ.rɪˈplaɪ/",
+      "meaning": "thư trả lời tự động khi vắng mặt",
+      "example": "Set up an auto-reply naming your backup contact while away.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "out-of-office",
+      "phonetic": "/ˌaʊt.əvˈɒf.ɪs/",
+      "meaning": "vắng mặt tại văn phòng, đang nghỉ phép",
+      "example": "Her out-of-office message states she returns on Thursday.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "forwarding",
+      "phonetic": "/ˈfɔː.wə.dɪŋ/",
+      "meaning": "việc chuyển tiếp email hoặc cuộc gọi",
+      "example": "Enable call forwarding to your mobile during site visits.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "thread",
+      "phonetic": "/θred/",
+      "meaning": "chuỗi tin nhắn hoặc email trao đổi liên tiếp",
+      "example": "Review the earlier email thread before replying to the vendor.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "announcement",
+      "phonetic": "/əˈnaʊns.mənt/",
+      "meaning": "thông báo chính thức",
+      "example": "Human resources posted an announcement about holiday hours.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "bulletin",
+      "phonetic": "/ˈbʊl.ə.tɪn/",
+      "meaning": "bản tin nội bộ ngắn gọn",
+      "example": "Our weekly security bulletin highlights recent travel alerts.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "circular",
+      "phonetic": "/ˈsɜː.kjə.lər/",
+      "meaning": "thông tư, văn bản thông báo gửi rộng rãi",
+      "example": "Headquarters issued a circular detailing the revised meal policy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "notice",
+      "phonetic": "/ˈnəʊ.tɪs/",
+      "meaning": "thông báo, văn bản báo trước",
+      "example": "Tenants must give thirty days’ written notice before moving out.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "pamphlet",
+      "phonetic": "/ˈpæm.flət/",
+      "meaning": "tờ gấp thông tin giới thiệu ngắn",
+      "example": "Visitors can pick up a safety pamphlet at the lobby desk.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "appendix",
+      "phonetic": "/əˈpen.dɪks/",
+      "meaning": "phụ lục đính kèm cuối báo cáo",
+      "example": "Detailed regional tables appear in the appendix of the report.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "footnote",
+      "phonetic": "/ˈfʊt.nəʊt/",
+      "meaning": "chú thích giải thích ở cuối trang",
+      "example": "Check the footnote for currency conversion assumptions.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "executive summary",
+      "phonetic": "/ɪɡˌzek.jə.tɪv ˈsʌm.ər.i/",
+      "meaning": "bản tóm tắt điều hành ở đầu báo cáo",
+      "example": "Busy directors read the one-page executive summary first.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "cover letter",
+      "phonetic": "/ˈkʌv.ər ˌlet.ər/",
+      "meaning": "thư xin việc hoặc thư giới thiệu kèm hồ sơ",
+      "example": "Attach a tailored cover letter along with your updated CV.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "enclosed",
+      "phonetic": "/ɪnˈkləʊzd/",
+      "meaning": "được gửi kèm bên trong phong bì",
+      "example": "Please review the enclosed brochure and return the order card.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "attached",
+      "phonetic": "/əˈtætʃt/",
+      "meaning": "được đính kèm theo email",
+      "example": "All updated slides are attached to this message in PDF format.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "please find attached",
+      "phonetic": "/pliːz faɪnd əˈtætʃt/",
+      "meaning": "vui lòng xem tệp đính kèm (câu mở email chuẩn)",
+      "example": "Please find attached the signed contract for your records.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "as requested",
+      "phonetic": "/æz rɪˈkwes.tɪd/",
+      "meaning": "như đã yêu cầu",
+      "example": "As requested, we revised the shipping schedule for next week.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "at your earliest convenience",
+      "phonetic": "/æt jɔːr ˌɜː.li.ɪst kənˈviː.ni.əns/",
+      "meaning": "sớm nhất có thể khi bạn thuận tiện",
+      "example": "Kindly return the approval form at your earliest convenience.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "kindly",
+      "phonetic": "/ˈkaɪnd.li/",
+      "meaning": "vui lòng (dùng khi đề nghị lịch sự trong thư)",
+      "example": "Kindly confirm your dietary preferences before Wednesday noon.",
+      "type": "adv",
+      "level": "easy"
+    },
+    {
+      "word": "hereby",
+      "phonetic": "/ˌhɪəˈbaɪ/",
+      "meaning": "bằng văn bản này, theo thư này (trang trọng)",
+      "example": "We hereby notify all members that annual dues remain unchanged.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "aforementioned",
+      "phonetic": "/əˌfɔːˈmen.ʃənd/",
+      "meaning": "đã được nêu ra ở phần trên của văn bản",
+      "example": "All aforementioned guidelines take effect on September first.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "concise",
+      "phonetic": "/kənˈsaɪs/",
+      "meaning": "ngắn gọn, súc tích, đi thẳng trọng tâm",
+      "example": "Keep status updates concise so busy managers can scan them fast.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "succinct",
+      "phonetic": "/səkˈsɪŋkt/",
+      "meaning": "cô đọng, rõ ý không dài dòng",
+      "example": "Her succinct answer cleared up every billing concern on the call.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "articulate",
+      "phonetic": "/ɑːˈtɪk.jə.lət/",
+      "meaning": "diễn đạt mạch lạc, lưu loát",
+      "example": "An articulate spokesperson represented the firm at the trade fair.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "tactful",
+      "phonetic": "/ˈtækt.fəl/",
+      "meaning": "khéo léo, tế nhị trong lời nói",
+      "example": "A tactful reply helped calm the frustrated account holder.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "diplomatic",
+      "phonetic": "/ˌdɪp.ləˈmæt.ɪk/",
+      "meaning": "mềm mỏng, khéo xử mang tính ngoại giao",
+      "example": "She offered a diplomatic way to decline the unrealistic timeline.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "cordial",
+      "phonetic": "/ˈkɔː.di.əl/",
+      "meaning": "thân thiện, hòa nhã, lịch thiệp",
+      "example": "Both negotiating teams maintained a cordial tone throughout talks.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "straightforward",
+      "phonetic": "/ˌstreɪtˈfɔː.wəd/",
+      "meaning": "thẳng thắn, rõ ràng, dễ hiểu",
+      "example": "The user manual gives straightforward setup steps for newcomers.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "miscommunication",
+      "phonetic": "/ˌmɪs.kəˌmjuː.nɪˈkeɪ.ʃən/",
+      "meaning": "sự truyền đạt sai lệch dẫn đến hiểu lầm",
+      "example": "Written recaps prevent miscommunication after quick phone calls.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "misunderstanding",
+      "phonetic": "/ˌmɪs.ʌn.dəˈstæn.dɪŋ/",
+      "meaning": "sự hiểu nhầm giữa các bên",
+      "example": "A brief follow-up call cleared up the pricing misunderstanding.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "reiterate",
+      "phonetic": "/riˈɪt.ər.eɪt/",
+      "meaning": "nhắc lại, nhấn mạnh lại điểm cốt lõi",
+      "example": "Let me reiterate that safety helmets are mandatory in Zone B.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "elaborate",
+      "phonetic": "/ɪˈlæb.ə.reɪt/",
+      "meaning": "giải thích rõ thêm, trình bày chi tiết hơn",
+      "example": "Could you elaborate on the staffing costs listed in table two?",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "paraphrase",
+      "phonetic": "/ˈpær.ə.freɪz/",
+      "meaning": "diễn đạt lại ý bằng cách nói khác",
+      "example": "Good presenters paraphrase technical jargon for general audiences.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "summarize",
+      "phonetic": "/ˈsʌm.ər.aɪz/",
+      "meaning": "tóm tắt ngắn gọn các ý chính",
+      "example": "Please summarize the survey results in three bullet points.",
+      "type": "verb",
+      "level": "easy"
+    },
+    {
+      "word": "recap",
+      "phonetic": "/ˈriː.kæp/",
+      "meaning": "bản tóm lược nhanh nội dung cuộc họp",
+      "example": "I will email a quick recap of today’s decisions by five o’clock.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "acknowledge",
+      "phonetic": "/əkˈnɒl.ɪdʒ/",
+      "meaning": "xác nhận đã nhận được thông tin hoặc yêu cầu",
+      "example": "Please acknowledge receipt of the revised shipping guidelines.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "convey",
+      "phonetic": "/kənˈveɪ/",
+      "meaning": "truyền đạt thông điệp hoặc thái độ",
+      "example": "Clear charts convey quarterly trends better than long paragraphs.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "disclose",
+      "phonetic": "/dɪˈskləʊz/",
+      "meaning": "công bố, tiết lộ thông tin cần thiết",
+      "example": "Contractors may not disclose client pricing to third parties.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "divulge",
+      "phonetic": "/daɪˈvʌldʒ/",
+      "meaning": "để lộ thông tin mật ra bên ngoài",
+      "example": "Staff agreed never to divulge unreleased product specifications.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "liaise",
+      "phonetic": "/liˈeɪz/",
+      "meaning": "làm đầu mối liên hệ, phối hợp công việc",
+      "example": "Our coordinator will liaise directly with the venue caterer.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "interdepartmental",
+      "phonetic": "/ˌɪn.tə.diː.pɑːtˈmen.təl/",
+      "meaning": "liên phòng ban, giữa các bộ phận nội bộ",
+      "example": "Monthly forums improve interdepartmental coordination on launches.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "verbatim",
+      "phonetic": "/vɜːˈbeɪ.tɪm/",
+      "meaning": "nguyên văn, chính xác từng chữ một",
+      "example": "The secretary recorded the chairperson’s formal motion verbatim.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "etiquette",
+      "phonetic": "/ˈet.ɪ.ket/",
+      "meaning": "phép lịch sự, chuẩn mực giao tiếp công sở",
+      "example": "New hires attend a short workshop on business email etiquette.",
+      "type": "noun",
+      "level": "medium"
+    }
+  ]
+}

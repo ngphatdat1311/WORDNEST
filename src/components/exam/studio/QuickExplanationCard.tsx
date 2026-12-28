@@ -105,7 +105,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
       rawType === 'verb' || rawType === 'adj' || rawType === 'adv' || rawType === 'phrase'
         ? rawType
         : 'noun';
-    addWord({
+    const res = addWord({
       word: item.word,
       phonetic: item.phonetic || '',
       meaning: item.meaning,
@@ -114,6 +114,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
       level: 'medium',
       folderIds: folder ? [folder.id] : undefined,
     });
+    if (!res.ok) return;
     setSavedLocal((prev) => ({ ...prev, [key]: true }));
     showToast(`Đã lưu "${item.word}" vào Sổ từ ôn tập!`, 'success');
   };

@@ -2,7 +2,13 @@ import {
   getWorkerPayosConfig,
   reconcilePendingPayosOrdersWorker,
 } from './payos-routes.ts';
-import { ensureAiUsageTable, ensureCommercialTables, ensureSecurityStateTables } from './schema.ts';
+import {
+  ensureAdminIdempotencyTable,
+  ensureAiUsageTable,
+  ensureAppSettingsTable,
+  ensureCommercialTables,
+  ensureSecurityStateTables,
+} from './schema.ts';
 import type { Env } from './types.ts';
 
 async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
@@ -12,6 +18,7 @@ async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
       ensureSecurityStateTables(env.DB),
       ensureCommercialTables(env.DB),
       ensureAiUsageTable(env.DB),
+      ensureAdminIdempotencyTable(env.DB),
     ]);
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
@@ -29,9 +36,36 @@ async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
         ninetyDaysIso
       ),
       env.DB.prepare('DELETE FROM audit_logs WHERE created_at <= ?').bind(auditCutoffIso),
+      env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE expires_at <= ?').bind(nowIso),
     ]);
+  } catch (err) {
+    // Log error class only — never raw SQL/secret strings
+    console.error(
+      '[wordnest-d1-api cron] cleanupExpiredSecurityRows error:',
+      err instanceof Error ? err.name : 'UnknownError'
+    );
+  }
+}
+
+async function recordCronHeartbeat(
+  env: Env,
+  payload: { cronExpr: string; status: 'ok' | 'error'; detail?: string }
+): Promise<void> {
+  if (!env.DB || typeof env.DB.prepare !== 'function') return;
+  try {
+    await ensureAppSettingsTable(env.DB);
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO app_settings (key, value_json, updated_at)
+       VALUES ('cron_last_run', ?, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         value_json = excluded.value_json,
+         updated_at = excluded.updated_at`
+    )
+      .bind(JSON.stringify({ ...payload, ranAt: nowIso }), nowIso)
+      .run();
   } catch {
-    // Non-fatal cron cleanup
+    // Non-fatal heartbeat write
   }
 }
 
@@ -50,13 +84,25 @@ export async function handleScheduled(event: unknown, env: Env): Promise<void> {
       console.log(
         `[wordnest-d1-api cron:${cronExpr}] Direct Worker PayOS reconcile OK: ${JSON.stringify(summary)}`
       );
+      await recordCronHeartbeat(env, {
+        cronExpr,
+        status: 'ok',
+        detail: `checked=${summary.checked},rescued=${summary.rescued},errors=${summary.errors}`,
+      });
     } catch (err) {
       console.error(
-        `[wordnest-d1-api cron:${cronExpr}] Direct Worker PayOS reconcile error: ${err instanceof Error ? err.message : String(err)}`
+        `[wordnest-d1-api cron:${cronExpr}] Direct Worker PayOS reconcile error: ${err instanceof Error ? err.name : 'UnknownError'}`
       );
+      await recordCronHeartbeat(env, {
+        cronExpr,
+        status: 'error',
+        detail: err instanceof Error ? err.name : 'UnknownError',
+      });
     }
     return;
   }
+
+  await recordCronHeartbeat(env, { cronExpr, status: 'ok', detail: 'cleanup_only' });
 
   // Backward-compatible fallback: delegate to external Next.js reconcile URL when configured
   const rawDirectUrl = String(env.APP_RECONCILE_URL || '').trim();

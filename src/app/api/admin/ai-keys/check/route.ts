@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import {
   listRawAiKeys,
   probeSingleGeminiKey,
@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = (await req.json().catch(() => ({}))) as { id?: string };

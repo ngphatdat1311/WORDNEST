@@ -41,6 +41,7 @@ import {
   authenticateBearerUser,
   authErrorResponse,
   checkRateLimitPersistent,
+  escapeHtml,
   getClientIp,
   jsonResponse,
   mapUserRow,
@@ -1486,6 +1487,109 @@ export async function handlePublicBillingOrderStatus(
 /**
  * `POST /webhooks/payos` — Public HTTPS PayOS v2 Webhook authenticated strictly via HMAC-SHA256.
  */
+export async function sendWorkerReceiptEmail(
+  env: Env,
+  params: {
+    to: string;
+    displayName: string;
+    orderCode: string;
+    planTier: string;
+    amountVnd: number;
+    expiresAt: string | null;
+  }
+): Promise<{ sent: boolean; skipped?: boolean; error?: string }> {
+  const apiKey = String(env.RESEND_API_KEY || '').trim();
+  const toEmail = String(params.to || '').trim().toLowerCase();
+  if (!apiKey || !toEmail || !toEmail.includes('@')) {
+    return { sent: false, skipped: true };
+  }
+  const fromEmail =
+    String(env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+  const planLabel =
+    PAYOS_PLAN_LABELS_VI[params.planTier as PaidPlanTier] || params.planTier || 'WordNest';
+  const amountText = `${Math.max(0, Math.round(params.amountVnd)).toLocaleString('vi-VN')}đ`;
+  const expiryText = params.expiresAt
+    ? new Date(params.expiresAt).toLocaleDateString('vi-VN')
+    : 'Theo gói kích hoạt';
+  const appUrl =
+    String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '') || 'https://app.wordnest.vn';
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FDFBF7;color:#1F1A14;border:1px solid #E8DFD1;border-radius:16px">
+      <h2 style="margin:0 0 12px;color:#134E4A">Biên lai kích hoạt gói WordNest</h2>
+      <p style="margin:0 0 16px;line-height:1.6">Xin chào <strong>${escapeHtml(params.displayName || 'bạn')}</strong>, thanh toán VietQR của bạn đã được xác nhận và gói học đã mở tự động.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px">
+        <tr><td style="padding:8px 0;color:#6B5E4E">Mã đơn hàng</td><td style="padding:8px 0;text-align:right;font-weight:600">#${escapeHtml(params.orderCode)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B5E4E">Gói dịch vụ</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(planLabel)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B5E4E">Số tiền đã thanh toán</td><td style="padding:8px 0;text-align:right;font-weight:600;color:#15803D">${escapeHtml(amountText)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B5E4E">Hạn sử dụng</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(expiryText)}</td></tr>
+      </table>
+      <a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:10px 18px;background:#134E4A;color:#fff;text-decoration:none;border-radius:10px;font-weight:600">Vào học trên WordNest ngay</a>
+      <p style="margin:16px 0 0;font-size:12px;color:#6B5E4E">Cần hỗ trợ? Nhắn trực tiếp trong mục Tin nhắn hỗ trợ hoặc gửi email về support@wordnest.vn.</p>
+    </div>
+  `.trim();
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        subject: `[WordNest] Biên lai thanh toán đơn #${params.orderCode}`,
+        html,
+      }),
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) {
+      return { sent: false, error: `HTTP_${res.status}` };
+    }
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, error: err instanceof Error ? err.name : 'ResendError' };
+  }
+}
+
+async function dispatchWorkerReceiptForOrder(
+  env: Env,
+  orderCode: string,
+  paidAmountVnd: number
+): Promise<void> {
+  if (!String(env.RESEND_API_KEY || '').trim()) return;
+  try {
+    const row = await env.DB.prepare(
+      `SELECT o.order_code, o.plan_tier, o.final_amount_vnd, u.email, u.display_name, u.plan_expires_at
+         FROM orders o
+         JOIN users u ON u.id = o.user_id
+        WHERE o.order_code = ?
+        LIMIT 1`
+    )
+      .bind(orderCode)
+      .first<{
+        order_code?: string;
+        plan_tier?: string;
+        final_amount_vnd?: number;
+        email?: string | null;
+        display_name?: string | null;
+        plan_expires_at?: string | null;
+      }>();
+    if (!row?.email) return;
+    await sendWorkerReceiptEmail(env, {
+      to: String(row.email),
+      displayName: String(row.display_name || 'Học viên'),
+      orderCode: String(row.order_code || orderCode),
+      planTier: String(row.plan_tier || 'self_study'),
+      amountVnd: paidAmountVnd > 0 ? paidAmountVnd : Number(row.final_amount_vnd || 0),
+      expiresAt: row.plan_expires_at ? String(row.plan_expires_at) : null,
+    });
+  } catch {
+    // Non-blocking best-effort receipt email
+  }
+}
+
 export async function handlePayosWebhookRoute(
   request: Request,
   env: Env,
@@ -1608,6 +1712,10 @@ export async function handlePayosWebhookRoute(
     );
   }
 
+  if (!result.alreadyPaid) {
+    ctx.waitUntil(dispatchWorkerReceiptForOrder(env, action.orderCode, action.paidAmountVnd));
+  }
+
   return jsonResponse({
     ok: true,
     orderCode: action.orderCode,
@@ -1716,6 +1824,7 @@ export async function reconcilePendingPayosOrdersWorker(
       });
       if (fulfilled.ok && !fulfilled.alreadyPaid) {
         summary.rescued += 1;
+        await dispatchWorkerReceiptForOrder(env, ord.order_code, live.amountPaid ?? 0);
       } else if (!fulfilled.ok) {
         summary.errors += 1;
         await env.DB.prepare(

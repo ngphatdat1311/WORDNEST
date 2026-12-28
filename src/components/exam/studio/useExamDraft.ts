@@ -23,6 +23,7 @@ interface UseExamDraftParams {
   /** MR-19: Optional safe total budget (seconds) when Listening audio exceeds durationMin * 60. */
   safeTotalDurationSec?: number;
   questions: ExamQuestion[];
+  preferredQuestionId?: string;
   initialMode: 'tutor' | 'mock';
   mode: ExamMode;
   answers: Record<string, string>;
@@ -50,6 +51,7 @@ export function useExamDraft({
   durationMin,
   safeTotalDurationSec,
   questions,
+  preferredQuestionId,
   initialMode,
   mode,
   answers,
@@ -232,10 +234,13 @@ export function useExamDraft({
 
   const handleResumeDraft = useCallback(() => {
     if (!pendingDraft) return;
-    const restoredQIdx = Math.min(
-      Math.max(0, pendingDraft.qIndex),
-      Math.max(0, questions.length - 1)
-    );
+    const preferredIdx = preferredQuestionId
+      ? questions.findIndex((q) => q.id === preferredQuestionId)
+      : -1;
+    const restoredQIdx =
+      preferredIdx >= 0
+        ? preferredIdx
+        : Math.min(Math.max(0, pendingDraft.qIndex), Math.max(0, questions.length - 1));
     setAnswers(pendingDraft.answers || {});
     setFlagged(pendingDraft.flagged || {});
     setUserStruckOpts(pendingDraft.userStruckOpts || {});
@@ -273,6 +278,7 @@ export function useExamDraft({
   }, [
     pendingDraft,
     questions,
+    preferredQuestionId,
     totalExamSec,
     setAnswers,
     setFlagged,

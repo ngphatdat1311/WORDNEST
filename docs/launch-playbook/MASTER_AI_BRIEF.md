@@ -27,7 +27,7 @@
      - Tên từng bộ đề: **`WordNest TOEIC 450–550 · Bộ 1`** (KHÔNG viết "WordNest AI TOEIC...").
      - Badge thẻ đề: **`WORDNEST · 450–550 LC`**.
      - Chỉ dùng từ "AI" cho **Gia sư 1-1 Cô My**; kho đề luôn giới thiệu là **Bộ đề tự biên soạn độc quyền bởi WordNest — sát 100% cấu trúc & 4 giọng đọc đề thi thật, kiểm định 3 lớp nghiêm ngặt**.
-   - Đủ 4 mức TOEIC (mỗi mức 3 bộ Full 200 câu = 12 bộ / 24 file LC+RC / 2.400 câu): `450–550` (Bộ 1–3), `600–700` (Bộ 1–3), `750–850` (Bộ 1–3), `850–990` (Bộ 1–3). Nhánh **IELTS hiện đang ẩn (`SHOW_IELTS_TRACK = false`)** trong đợt mở bán thương mại đầu tiên để tập trung 100% chất lượng vào TOEIC.
+   - Đủ 4 mức TOEIC (tổng 12 bộ / 24 file LC+RC / 2.400 câu): `450–550` (2 bộ: Bộ 1–2), `600–700` (4 bộ: Bộ 1–4), `750–850` (3 bộ: Bộ 1–3), `850–990` (3 bộ: Bộ 1–3). Nhánh **IELTS hiện đang ẩn (`SHOW_IELTS_TRACK = false`)** trong đợt mở bán thương mại đầu tiên để tập trung 100% chất lượng vào TOEIC.
    - Bộ 1 TOEIC (`450–550`, gồm cả LC & RC) mở **MIỄN PHÍ** làm phễu trải nghiệm; 11 bộ còn lại mở khóa cho gói trả phí (`Tự Học / Gia Sư Pro / Lớp Học CLB`).
    - Toàn bộ MP3 & ảnh media của đề thương mại phải lưu & stream qua **Cloudflare R2** (hỗ trợ HTTP Range 206 cho nút loa từng câu), **không** phụ thuộc Google Drive.
    - **Kiến trúc Chữa Bài 2 Tầng (Chuẩn cho người mất gốc, tiết kiệm 70% API):**

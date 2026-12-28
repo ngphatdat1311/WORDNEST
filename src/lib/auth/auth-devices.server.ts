@@ -9,6 +9,7 @@ import {
   withLocalDbLock,
   writeLocalDb,
 } from './auth-storage.server.ts';
+import { formatAdminAuditDetail } from '../admin-rbac.ts';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '../plan-entitlements.ts';
 import { MAX_ACTIVE_DEVICES_PER_USER, type UserDeviceRecord } from './auth-types.ts';
 
@@ -27,11 +28,15 @@ export async function dbIsDeviceActive(userId: string, deviceId: string): Promis
   }
 }
 
-export async function dbListUserDevices(userId: string): Promise<UserDeviceRecord[]> {
+export async function dbListUserDevices(
+  userId: string,
+  options?: { asAdmin?: boolean }
+): Promise<UserDeviceRecord[]> {
   if (getStorageMode() === 'cloudflare_d1') {
-    const endpoint = isCloudGatewayMode()
-      ? '/public/devices'
-      : `/api/commercial/devices/${encodeURIComponent(userId)}`;
+    const endpoint =
+      isCloudGatewayMode() && !options?.asAdmin
+        ? '/public/devices'
+        : `/api/commercial/devices/${encodeURIComponent(userId)}`;
     const res = await callD1Worker<{ devices: UserDeviceRecord[] }>(endpoint, { method: 'GET' });
     if (!res || !Array.isArray(res.devices)) {
       throw new Error('Phản hồi danh sách thiết bị từ Cloudflare D1 không hợp lệ.');
@@ -131,16 +136,21 @@ export async function dbRevokeUserDevice(params: {
   userId: string;
   deviceId: string;
   actor: string;
-}): Promise<{ removed: boolean; devices: UserDeviceRecord[] }> {
+  targetLabel?: string;
+  reason?: string;
+  skipAudit?: boolean;
+  asAdmin?: boolean;
+}): Promise<{ removed: boolean; devices: UserDeviceRecord[]; revokedDevice?: UserDeviceRecord }> {
   const targetId = String(params.deviceId || '').trim();
   if (!targetId) {
     throw new Error('Thiếu mã thiết bị cần đăng xuất.');
   }
 
   if (getStorageMode() === 'cloudflare_d1') {
-    const endpoint = isCloudGatewayMode()
-      ? `/public/devices?deviceId=${encodeURIComponent(targetId)}`
-      : `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`;
+    const endpoint =
+      isCloudGatewayMode() && !params.asAdmin
+        ? `/public/devices?deviceId=${encodeURIComponent(targetId)}`
+        : `/api/commercial/devices/${encodeURIComponent(params.userId)}?deviceId=${encodeURIComponent(targetId)}`;
     const res = await callD1Worker<{ removed?: boolean; devices?: UserDeviceRecord[] }>(endpoint, {
       method: 'DELETE',
     });
@@ -160,17 +170,66 @@ export async function dbRevokeUserDevice(params: {
     const found = existing.find((d) => d.id === targetId);
     const next = existing.filter((d) => d.id !== targetId);
     db.devices[params.userId] = next;
-    if (found) {
+    if (found && !params.skipAudit) {
       appendLocalAudit(
         db,
         params.actor,
         'revoke_device',
-        params.actor,
-        `Đăng xuất từ xa thiết bị "${found.deviceLabel}" (${found.id}).`
+        params.targetLabel || params.actor,
+        formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Đăng xuất từ xa thiết bị "${found.deviceLabel}" (${found.id}).`,
+          reason: params.reason,
+        })
       );
     }
     await writeLocalDb(db);
-    return { removed: Boolean(found), devices: next };
+    return { removed: Boolean(found), devices: next, revokedDevice: found };
+  });
+}
+
+export async function dbRevokeAllUserDevices(params: {
+  userId: string;
+  actor: string;
+  targetLabel?: string;
+  reason?: string;
+  skipAudit?: boolean;
+}): Promise<{ revokedCount: number; devices: UserDeviceRecord[] }> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1Worker<{ revokedCount?: number; devices?: UserDeviceRecord[] }>(
+      `/api/commercial/devices/${encodeURIComponent(params.userId)}?all=1`,
+      { method: 'DELETE' }
+    );
+    if (!res || !Array.isArray(res.devices)) {
+      throw new Error('Phản hồi đăng xuất tất cả thiết bị từ Cloudflare D1 không hợp lệ.');
+    }
+    return {
+      revokedCount: Number(res.revokedCount || 0),
+      devices: res.devices,
+    };
+  }
+
+  return withLocalDbLock(async () => {
+    const db = await readLocalDb();
+    if (!db.devices) db.devices = {};
+    const existing = Array.isArray(db.devices[params.userId]) ? db.devices[params.userId] : [];
+    const revokedCount = existing.length;
+    db.devices[params.userId] = [];
+    if (!params.skipAudit) {
+      appendLocalAudit(
+        db,
+        params.actor,
+        'admin_device_revoke_all',
+        params.targetLabel || params.userId,
+        formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Đăng xuất tất cả thiết bị (${revokedCount} thiết bị đang hoạt động).`,
+          reason: params.reason,
+        })
+      );
+    }
+    await writeLocalDb(db);
+    return { revokedCount, devices: [] };
   });
 }
 

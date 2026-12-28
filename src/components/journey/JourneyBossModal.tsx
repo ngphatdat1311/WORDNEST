@@ -273,7 +273,7 @@ export function JourneyBossModal({
     const key = item.word.trim().toLowerCase();
     if (!key || existingWordSet.has(key) || savedVocabKeys[key]) return;
     const folder = createFolder(`Hành trình · ${stage.shortName}`);
-    addWord({
+    const res = addWord({
       word: item.word,
       phonetic: item.phonetic || '',
       meaning: item.meaning,
@@ -282,6 +282,7 @@ export function JourneyBossModal({
       level: item.level || 'medium',
       folderIds: folder ? [folder.id] : undefined,
     });
+    if (!res.ok) return;
     setSavedVocabKeys((prev) => ({ ...prev, [key]: true }));
     showToast(`Đã lưu "${item.word}" vào Sổ từ ôn tập!`, 'success');
   };

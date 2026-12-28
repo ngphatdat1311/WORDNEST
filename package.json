@@ -1,7 +1,7 @@
 {
   "name": "wordnest",
-  "version": "3.2.0",
-  "description": "WordNest v3.2 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 12 Bộ Đề Thực Chiến độc quyền 2.400 câu, 367 câu Đi chợ tự lắp đề, Cổng Giáo viên/CLB & Gia sư 1-1 Cô My.",
+  "version": "3.3.0",
+  "description": "WordNest v3.3 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 12 Bộ Đề Thực Chiến độc quyền 2.400 câu, 373 câu Đi chợ tự lắp đề, Hành trình 6 Chặng, Cổng Giáo viên/CLB & Gia sư 1-1 Cô My.",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
   "license": "MIT",
@@ -24,6 +24,7 @@
     "verify:commercial": "node --experimental-strip-types scripts/verify-commercial-clean.mjs",
     "verify:bundle": "node --experimental-strip-types scripts/verify-client-bundle-clean.mjs",
     "verify:toeic": "node scripts/verify-toeic-validity.mjs --strict",
+    "preflight:prod": "node --experimental-strip-types scripts/preflight-prod-check.mjs",
     "upload:r2": "node --experimental-strip-types scripts/upload-media-to-r2.mjs",
     "upload:r2:private": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target private",
     "upload:r2:all": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target all",

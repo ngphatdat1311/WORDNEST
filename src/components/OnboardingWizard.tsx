@@ -3,12 +3,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
   Clock,
+  Compass,
+  FileText,
   GraduationCap,
   Headphones,
   Layers,
@@ -36,7 +39,12 @@ import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   DailyStudyMinutes,
+  LearningPreferences,
+  NavTab,
   PlacementProfile,
+  PreferredStudyMode,
+  PrioritySkillFocus,
+  SelfAssessedLevel,
   StudyGoalTrack,
 } from '@/types/wordnest';
 
@@ -46,14 +54,85 @@ interface OnboardingWizardProps {
   onClose: () => void;
 }
 
+type WizardStep = 'goal' | 'level' | 'style' | 'test' | 'result';
+
 const DAILY_TIME_OPTIONS: Array<{
   minutes: DailyStudyMinutes;
   label: string;
   sub: string;
 }> = [
-  { minutes: 15, label: '15 phút / ngày', sub: 'Nhẹ nhàng, dễ duy trì' },
-  { minutes: 30, label: '30 phút / ngày', sub: 'Nhịp chuẩn sinh viên' },
-  { minutes: 45, label: '45 phút / ngày', sub: 'Tăng tốc trước kỳ thi' },
+  { minutes: 15, label: '15 phút', sub: 'Nhẹ nhàng, dễ duy trì' },
+  { minutes: 30, label: '30 phút', sub: 'Nhịp chuẩn sinh viên' },
+  { minutes: 45, label: '45 phút', sub: 'Tăng tốc trước kỳ thi' },
+];
+
+const SELF_LEVEL_OPTIONS: Array<{
+  id: Exclude<SelfAssessedLevel, 'unsure'>;
+  title: string;
+  badge: string;
+  desc: string;
+}> = [
+  {
+    id: 'beginner',
+    title: 'Mới bắt đầu / mất gốc',
+    badge: 'Nền tảng',
+    desc: 'Cần ôn lại từ vựng cốt lõi và làm quen câu ngắn cơ bản.',
+  },
+  {
+    id: 'elementary',
+    title: 'Cơ bản (~350–500)',
+    badge: 'A2 – B1',
+    desc: 'Hiểu được ý chính đơn giản, muốn chắc nền để luyện đề TOEIC.',
+  },
+  {
+    id: 'intermediate',
+    title: 'Trung cấp (~550–700)',
+    badge: 'B1 – B2',
+    desc: 'Đã quen dạng bài, cần tăng tốc độ đọc và nhận diện bẫy đề.',
+  },
+  {
+    id: 'advanced',
+    title: 'Khá vững (~750+)',
+    badge: 'B2 – C1',
+    desc: 'Tập trung đề khó, paraphrase và bứt phá điểm cao.',
+  },
+];
+
+const STUDY_MODE_OPTIONS: Array<{
+  id: PreferredStudyMode;
+  title: string;
+  desc: string;
+  icon: 'journey' | 'exam' | 'balanced';
+}> = [
+  {
+    id: 'guided_journey',
+    title: 'Học theo Hành trình từng bước',
+    desc: 'Mỗi ngày làm theo chặng 6 bước, dễ giữ nhịp.',
+    icon: 'journey',
+  },
+  {
+    id: 'direct_exam',
+    title: 'Vào luyện đề TOEIC trực tiếp',
+    desc: 'Mở thẳng phòng thi chuẩn & luyện từng Part, không qua game.',
+    icon: 'exam',
+  },
+  {
+    id: 'balanced',
+    title: 'Kết hợp linh hoạt',
+    desc: 'Vừa ôn từ/nghe mỗi ngày vừa xen kẽ luyện đề.',
+    icon: 'balanced',
+  },
+];
+
+const PRIORITY_SKILL_OPTIONS: Array<{
+  id: PrioritySkillFocus;
+  label: string;
+  sub: string;
+}> = [
+  { id: 'all_round', label: 'Tổng hợp đều', sub: 'Cân bằng cả Nghe, Đọc & Từ' },
+  { id: 'listening', label: 'Nghe hiểu', sub: 'Phản xạ âm thanh & chép chính tả' },
+  { id: 'vocab', label: 'Từ vựng', sub: 'Ghi nhớ từ cốt lõi bằng thẻ ôn tập' },
+  { id: 'grammar_reading', label: 'Ngữ pháp & Đọc', sub: 'Chắc bẫy Part 5–6 & tốc độ Part 7' },
 ];
 
 const SKILL_META: Record<PlacementSkill, { label: string; badge: string }> = {
@@ -61,6 +140,34 @@ const SKILL_META: Record<PlacementSkill, { label: string; badge: string }> = {
   vocabulary: { label: 'Từ vựng ngữ cảnh', badge: 'Vocabulary' },
   grammar: { label: 'Ngữ pháp & Bẫy đề', badge: 'Grammar' },
 };
+
+const MODE_LABELS: Record<PreferredStudyMode, string> = {
+  guided_journey: 'Học theo Hành trình từng bước',
+  direct_exam: 'Vào luyện đề TOEIC trực tiếp',
+  balanced: 'Kết hợp linh hoạt',
+};
+
+const SKILL_FOCUS_LABELS: Record<PrioritySkillFocus, string> = {
+  all_round: 'Tổng hợp đều',
+  listening: 'Nghe hiểu',
+  vocab: 'Từ vựng',
+  grammar_reading: 'Ngữ pháp & Đọc',
+};
+
+const LEVEL_LABELS: Record<SelfAssessedLevel, string> = {
+  beginner: 'Mới bắt đầu / mất gốc',
+  elementary: 'Cơ bản (~350–500)',
+  intermediate: 'Trung cấp (~550–700)',
+  advanced: 'Khá vững (~750+)',
+  unsure: 'Đo qua bài test 3 phút',
+};
+
+function defaultLevelForTrack(track: StudyGoalTrack): Exclude<SelfAssessedLevel, 'unsure'> {
+  if (track === 'foundation') return 'beginner';
+  if (track === 'toeic_550') return 'elementary';
+  if (track === 'toeic_750') return 'intermediate';
+  return 'advanced';
+}
 
 export function OnboardingWizard({
   open,
@@ -70,25 +177,45 @@ export function OnboardingWizard({
   const words = useWordNestStore((s) => s.words);
   const storedTrack = useWordNestStore((s) => s.studyGoalTrack);
   const storedMinutes = useWordNestStore((s) => s.dailyMinutes);
+  const storedLearningPrefs = useWordNestStore((s) => s.learningPreferences);
+  const storedPlacementProfile = useWordNestStore((s) => s.placementProfile);
   const completeOnboarding = useWordNestStore((s) => s.completeOnboarding);
   const setOnboardingCompleted = useWordNestStore((s) => s.setOnboardingCompleted);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const [step, setStep] = useState<'goal' | 'test' | 'result'>(() =>
+  const initialTrack: StudyGoalTrack = storedTrack || 'toeic_550';
+
+  const [step, setStep] = useState<WizardStep>(() =>
     initialMode === 'test' ? 'test' : 'goal'
   );
-  const [selectedGoal, setSelectedGoal] = useState<StudyGoalTrack>(storedTrack || 'toeic_550');
+  const [selectedGoal, setSelectedGoal] = useState<StudyGoalTrack>(initialTrack);
   const [dailyMinutes, setDailyMinutes] = useState<DailyStudyMinutes>(storedMinutes || 30);
+  const [selfAssessedLevel, setSelfAssessedLevel] = useState<SelfAssessedLevel>(
+    () => storedLearningPrefs?.selfAssessedLevel ?? defaultLevelForTrack(initialTrack)
+  );
+  const [hasTouchedLevel, setHasTouchedLevel] = useState<boolean>(
+    () => Boolean(storedLearningPrefs?.selfAssessedLevel)
+  );
+  const [preferredMode, setPreferredMode] = useState<PreferredStudyMode>(
+    () => storedLearningPrefs?.preferredMode ?? 'balanced'
+  );
+  const [prioritySkill, setPrioritySkill] = useState<PrioritySkillFocus>(
+    () => storedLearningPrefs?.prioritySkill ?? 'all_round'
+  );
 
   // Placement test state (10 questions)
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>({});
-  const [testProfile, setTestProfile] = useState<PlacementProfile | null>(null);
-  const [finalTrack, setFinalTrack] = useState<StudyGoalTrack>(storedTrack || 'toeic_550');
+  const [testProfile, setTestProfile] = useState<PlacementProfile | null>(
+    () => storedPlacementProfile ?? null
+  );
+  const [hasFreshTestAnswers, setHasFreshTestAnswers] = useState(false);
+  const [finalTrack, setFinalTrack] = useState<StudyGoalTrack>(initialTrack);
   const [selectedPacks, setSelectedPacks] = useState<string[]>(() => [
-    ...(STUDY_GOAL_TRACK_MAP[storedTrack || 'toeic_550']?.recommendedPacks || ['pack-daily-a2-b1']),
+    ...(STUDY_GOAL_TRACK_MAP[initialTrack]?.recommendedPacks || ['pack-daily-a2-b1']),
   ]);
+  const [showPacksGrid, setShowPacksGrid] = useState(false);
 
   // State initializes cleanly from initialMode on each mount (AppShell mounts only while open)
 
@@ -143,6 +270,35 @@ export function OnboardingWizard({
   const answeredCount = Object.keys(answers).length;
   const activeTrackMeta = STUDY_GOAL_TRACK_MAP[finalTrack] || STUDY_GOAL_TRACKS[1];
 
+  const primaryDestination: {
+    targetTab: NavTab;
+    ctaLabel: string;
+    hintVi: string;
+  } =
+    preferredMode === 'direct_exam'
+      ? {
+          targetTab: 'exam',
+          ctaLabel: 'Vào Kho đề TOEIC phù hợp',
+          hintVi: 'Mở thẳng Kho đề TOEIC theo đúng trình độ của bạn, sẵn sàng luyện đề ngay.',
+        }
+      : preferredMode === 'guided_journey'
+        ? {
+            targetTab: 'journey',
+            ctaLabel: 'Bắt đầu Hành trình của bạn',
+            hintVi: 'Đi thẳng vào bản đồ Hành trình 6 chặng, mỗi ngày học nhẹ theo từng bước.',
+          }
+        : prioritySkill === 'vocab'
+          ? {
+              targetTab: 'flashcard',
+              ctaLabel: 'Lưu & Bắt đầu ôn từ vựng',
+              hintVi: 'Mở ngay bộ thẻ từ vựng khởi đầu để củng cố vốn từ cốt lõi trước khi luyện đề.',
+            }
+          : {
+              targetTab: 'home',
+              ctaLabel: 'Lưu lộ trình & Bắt đầu',
+              hintVi: 'Về trang Hôm nay với kế hoạch học gọn gàng theo đúng mục tiêu và quỹ thời gian của bạn.',
+            };
+
   const playPlacementAudio = (rate: number) => {
     const q = currentQuestion;
     if (q.audioUrl) {
@@ -166,6 +322,9 @@ export function OnboardingWizard({
   const handleSelectGoal = (track: StudyGoalTrack) => {
     setSelectedGoal(track);
     setFinalTrack(track);
+    if (!hasTouchedLevel) {
+      setSelfAssessedLevel(defaultLevelForTrack(track));
+    }
     const meta = STUDY_GOAL_TRACK_MAP[track];
     if (meta) {
       setSelectedPacks([...meta.recommendedPacks]);
@@ -173,14 +332,16 @@ export function OnboardingWizard({
   };
 
   const handleStartTest = () => {
+    setSelfAssessedLevel('unsure');
+    setHasTouchedLevel(true);
     setQIndex(0);
     setAnswers({});
-    setTestProfile(null);
+    setHasFreshTestAnswers(false);
+    setShowReviewAccordion(false);
     setStep('test');
   };
 
   const handleSkipTestToResult = () => {
-    setTestProfile(null);
     setFinalTrack(selectedGoal);
     const meta = STUDY_GOAL_TRACK_MAP[selectedGoal];
     if (meta) {
@@ -198,6 +359,7 @@ export function OnboardingWizard({
       recommended_track: profile.recommendedTrack,
     });
     setTestProfile(profile);
+    setHasFreshTestAnswers(true);
     setFinalTrack(profile.recommendedTrack);
     const recMeta = STUDY_GOAL_TRACK_MAP[profile.recommendedTrack];
     if (recMeta) {
@@ -250,21 +412,37 @@ export function OnboardingWizard({
     onClose();
   };
 
-  const handleComplete = (targetTab: 'home' | 'exam' | 'flashcard') => {
+  const handleComplete = (targetTab: NavTab) => {
     const meta = STUDY_GOAL_TRACK_MAP[finalTrack] || STUDY_GOAL_TRACKS[1];
     const computedGoal = dailyMinutesToWordGoal(dailyMinutes);
+    const learningPreferences: LearningPreferences = {
+      preferredMode,
+      prioritySkill,
+      selfAssessedLevel,
+    };
     const { totalAdded } = completeOnboarding(meta.learnerLevel, computedGoal, selectedPacks, {
       studyGoalTrack: finalTrack,
       dailyMinutes,
       placementProfile: testProfile ?? undefined,
+      learningPreferences,
     });
     trackProductEvent('onboarding_completed', {
       track: finalTrack,
       daily_minutes: dailyMinutes,
       starter_words_added: totalAdded,
       completed_placement: Boolean(testProfile),
+      preferred_mode: preferredMode,
+      priority_skill: prioritySkill,
+      self_assessed_level: selfAssessedLevel,
       target_tab: targetTab,
     });
+    if (targetTab === 'exam') {
+      try {
+        window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+      } catch {
+        // ignore storage errors
+      }
+    }
     onClose();
     setActiveTab(targetTab);
     if (totalAdded > 0) {
@@ -279,10 +457,49 @@ export function OnboardingWizard({
 
   const progressPct =
     step === 'goal'
-      ? 33
-      : step === 'test'
-        ? Math.round(33 + ((qIndex + 1) / PLACEMENT_TEST_QUESTIONS.length) * 50)
-        : 100;
+      ? 25
+      : step === 'level'
+        ? 50
+        : step === 'style'
+          ? 75
+          : step === 'test'
+            ? Math.round(50 + ((qIndex + 1) / PLACEMENT_TEST_QUESTIONS.length) * 35)
+            : 100;
+
+  const headerPillText =
+    step === 'goal'
+      ? 'Bước 1/4 · Mục tiêu học'
+      : step === 'level'
+        ? 'Bước 2/4 · Trình độ hiện tại'
+        : step === 'style'
+          ? 'Bước 3/4 · Cách học & Thời gian'
+          : step === 'test'
+            ? `Bài test 3 phút · Câu ${qIndex + 1}/${PLACEMENT_TEST_QUESTIONS.length}`
+            : 'Bước 4/4 · Điểm bắt đầu gợi ý';
+
+  const headerTitle =
+    step === 'goal'
+      ? 'Mục tiêu học của bạn'
+      : step === 'level'
+        ? 'Trình độ hiện tại của bạn'
+        : step === 'style'
+          ? 'Cách học & Kỹ năng muốn ưu tiên'
+          : step === 'test'
+            ? SKILL_META[currentQuestion.skill].label
+            : testProfile
+              ? `Trình độ ước tính: ${testProfile.estimatedCefr}`
+              : 'Điểm bắt đầu gợi ý cho bạn';
+
+  const headerSubtitle =
+    step === 'goal'
+      ? 'Giúp WordNest chọn sẵn bộ đề và từ vựng đúng mục tiêu, không làm bạn rối.'
+      : step === 'level'
+        ? 'Không chấm điểm giả — chọn mức gần đúng nhất hoặc làm bài kiểm tra 3 phút.'
+        : step === 'style'
+          ? 'Để WordNest mở đúng nơi bạn muốn bắt đầu, không ép đi qua bước thừa.'
+          : step === 'test'
+            ? 'Không cần đoán bừa — câu nào chưa chắc bạn cứ bấm bỏ qua để kết quả sát nhất.'
+            : 'Bạn luôn có thể đổi lại mục tiêu và cách học bất cứ lúc nào trong Hồ sơ cá nhân.';
 
   return (
     <div
@@ -292,7 +509,7 @@ export function OnboardingWizard({
       style={{ backgroundColor: 'rgba(20, 17, 13, 0.56)' }}
       role="dialog"
       aria-modal="true"
-      aria-label="Kiểm tra đầu vào & Thiết lập lộ trình WordNest"
+      aria-label="Thiết lập mục tiêu & lộ trình học WordNest"
     >
       <div
         className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
@@ -303,32 +520,26 @@ export function OnboardingWizard({
           className="px-5 sm:px-6 pt-5 pb-4 border-b flex items-start justify-between gap-3"
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg2)' }}
         >
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <div
               className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Sparkles className="w-3 h-3" />
-              {step === 'goal' && 'Bước 1/3 · Mục tiêu & Quỹ thời gian'}
-              {step === 'test' &&
-                `Bài test nhanh 3 phút · Câu ${qIndex + 1}/${PLACEMENT_TEST_QUESTIONS.length}`}
-              {step === 'result' &&
-                (testProfile ? 'Kết quả đo trình độ đầu vào' : 'Chốt lộ trình & Bộ từ khởi đầu')}
+              <span>{headerPillText}</span>
             </div>
             <h2 className="font-serif-display text-lg sm:text-2xl font-semibold leading-snug">
-              {step === 'goal' && 'Bạn muốn WordNest đồng hành mục tiêu nào?'}
-              {step === 'test' && SKILL_META[currentQuestion.skill].label}
-              {step === 'result' &&
-                (testProfile
-                  ? `Trình độ ước tính: ${testProfile.estimatedCefr}`
-                  : 'Lộ trình cá nhân của bạn đã sẵn sàng')}
+              {headerTitle}
             </h2>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+              {headerSubtitle}
+            </p>
           </div>
 
           <button
             type="button"
             onClick={handleSkipAll}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer shrink-0 hover:opacity-80"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -351,50 +562,211 @@ export function OnboardingWizard({
 
         {/* Body */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
-          {/* ═══ STEP 1: GOAL & DAILY TIME ═══ */}
+          {/* ═══ STEP 1: GOAL ═══ */}
           {step === 'goal' && (
-            <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map(
+                (track) => {
+                  const active = selectedGoal === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      data-testid={`onboarding-goal-${track.id}`}
+                      onClick={() => handleSelectGoal(track.id)}
+                      className="text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
+                      style={{
+                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      }}
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-sm">{track.shortTitle}</span>
+                          <span
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: active ? 'var(--accent)' : 'var(--bg3)',
+                              color: active ? '#fff' : 'var(--text2)',
+                            }}
+                          >
+                            {track.badge}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                          {track.desc}
+                        </p>
+                      </div>
+                      <div
+                        className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5"
+                        style={{
+                          borderColor: active ? 'var(--accent)' : 'var(--border2)',
+                          backgroundColor: active ? 'var(--accent)' : 'transparent',
+                          color: '#fff',
+                        }}
+                      >
+                        {active && <Check className="w-3 h-3" />}
+                      </div>
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          )}
+
+          {/* ═══ STEP 2: SELF-ASSESSED LEVEL OR 3-MIN TEST ═══ */}
+          {step === 'level' && (
+            <div className="space-y-4">
+              {testProfile && (
+                <div
+                  className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)' }}
+                >
+                  <span style={{ color: 'var(--text2)' }}>
+                    Kết quả bài test gần nhất:{' '}
+                    <strong style={{ color: 'var(--accent-text)' }}>
+                      {testProfile.estimatedCefr}
+                    </strong>{' '}
+                    ({testProfile.score}/{testProfile.total} câu đúng)
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {SELF_LEVEL_OPTIONS.map((opt) => {
+                  const active = selfAssessedLevel === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`onboarding-level-${opt.id}`}
+                      onClick={() => {
+                        setSelfAssessedLevel(opt.id);
+                        setHasTouchedLevel(true);
+                      }}
+                      className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
+                      style={{
+                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      }}
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-sm">{opt.title}</span>
+                          <span
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: active ? 'var(--accent)' : 'var(--bg3)',
+                              color: active ? '#fff' : 'var(--text2)',
+                            }}
+                          >
+                            {opt.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                          {opt.desc}
+                        </p>
+                      </div>
+                      <div
+                        className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5"
+                        style={{
+                          borderColor: active ? 'var(--accent)' : 'var(--border2)',
+                          backgroundColor: active ? 'var(--accent)' : 'transparent',
+                          color: '#fff',
+                        }}
+                      >
+                        {active && <Check className="w-3 h-3" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Single clear 3-min test option */}
+              <button
+                type="button"
+                data-testid="onboarding-start-test-btn"
+                onClick={handleStartTest}
+                className="w-full text-left rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all hover:opacity-95"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--accent)',
+                }}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div
+                    className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    <Target className="w-4 h-4 shrink-0" />
+                    <span>Chưa chắc trình độ — Làm bài kiểm tra nhanh 3 phút (10 câu)</span>
+                  </div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    3 câu Nghe phản xạ, 4 câu Từ vựng và 3 câu Ngữ pháp — có bảng chữa chi tiết ngay khi xong.
+                  </p>
+                </div>
+                <span
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Bắt đầu test</span>
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* ═══ STEP 3: STUDY STYLE, PRIORITY SKILL & DAILY TIME ═══ */}
+          {step === 'style' && (
+            <div className="space-y-5">
+              {/* Part A: Preferred study mode */}
               <div className="space-y-2.5">
                 <p
                   className="text-xs font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--text3)' }}
                 >
-                  Chọn mục tiêu bạn hướng tới
+                  Cách bạn muốn bắt đầu
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map((track) => {
-                    const active = selectedGoal === track.id;
+                <div className="grid grid-cols-1 gap-2.5">
+                  {STUDY_MODE_OPTIONS.map((opt) => {
+                    const active = preferredMode === opt.id;
                     return (
                       <button
-                        key={track.id}
+                        key={opt.id}
                         type="button"
-                        data-testid={`onboarding-goal-${track.id}`}
-                        onClick={() => handleSelectGoal(track.id)}
-                        className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
+                        data-testid={`onboarding-mode-${opt.id}`}
+                        onClick={() => setPreferredMode(opt.id)}
+                        className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
                         }}
                       >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-sm">{track.shortTitle}</span>
-                            <span
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={{
-                                backgroundColor: active ? 'var(--accent)' : 'var(--bg3)',
-                                color: active ? '#fff' : 'var(--text2)',
-                              }}
-                            >
-                              {track.badge}
-                            </span>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div
+                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                            style={{
+                              backgroundColor: active ? 'var(--accent)' : 'var(--bg2)',
+                              color: active ? '#fff' : 'var(--accent-text)',
+                            }}
+                          >
+                            {opt.icon === 'journey' ? (
+                              <Compass className="w-4 h-4" />
+                            ) : opt.icon === 'exam' ? (
+                              <FileText className="w-4 h-4" />
+                            ) : (
+                              <BookOpen className="w-4 h-4" />
+                            )}
                           </div>
-                          <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                            {track.desc}
-                          </p>
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="text-sm font-semibold">{opt.title}</div>
+                            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                              {opt.desc}
+                            </p>
+                          </div>
                         </div>
                         <div
-                          className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5"
+                          className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-1"
                           style={{
                             borderColor: active ? 'var(--accent)' : 'var(--border2)',
                             backgroundColor: active ? 'var(--accent)' : 'transparent',
@@ -409,13 +781,52 @@ export function OnboardingWizard({
                 </div>
               </div>
 
+              {/* Part B: Priority skill */}
+              <div className="space-y-2.5">
+                <p
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--text3)' }}
+                >
+                  Kỹ năng muốn ưu tiên trước
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {PRIORITY_SKILL_OPTIONS.map((opt) => {
+                    const active = prioritySkill === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`onboarding-skill-${opt.id}`}
+                        onClick={() => setPrioritySkill(opt.id)}
+                        className="p-3 rounded-xl border text-left cursor-pointer transition-all"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        }}
+                      >
+                        <div
+                          className="text-xs sm:text-sm font-semibold"
+                          style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                        >
+                          {opt.label}
+                        </div>
+                        <div className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--text3)' }}>
+                          {opt.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Part C: Daily time */}
               <div className="space-y-2.5">
                 <p
                   className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
                   style={{ color: 'var(--text3)' }}
                 >
                   <Clock className="w-3.5 h-3.5" />
-                  Thời gian bạn có thể học mỗi ngày
+                  Quỹ thời gian mỗi ngày
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {DAILY_TIME_OPTIONS.map((opt) => {
@@ -446,39 +857,10 @@ export function OnboardingWizard({
                   })}
                 </div>
               </div>
-
-              {/* Prominent Diagnostic Test Invite Card */}
-              <div
-                className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                style={{
-                  backgroundColor: 'var(--bg)',
-                  borderColor: 'var(--border2)',
-                }}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
-                    <Target className="w-3.5 h-3.5" />
-                    <span>Khuyên dùng: Kiểm tra đầu vào nhanh 3 phút (10 câu)</span>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    Gồm 3 câu Nghe phản xạ, 4 câu Từ vựng và 3 câu Ngữ pháp bẫy để WordNest xếp đúng trình độ thật của bạn.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  data-testid="onboarding-start-test-btn"
-                  onClick={handleStartTest}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-xs hover:opacity-92"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Làm test 3 phút</span>
-                </button>
-              </div>
-            </>
+            </div>
           )}
 
-          {/* ═══ STEP 2: 3-MINUTE DIAGNOSTIC PLACEMENT TEST ═══ */}
+          {/* ═══ STEP 2B: 3-MINUTE DIAGNOSTIC PLACEMENT TEST ═══ */}
           {step === 'test' && (
             <div className="space-y-4" data-testid="placement-test-question-panel">
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -607,9 +989,9 @@ export function OnboardingWizard({
             </div>
           )}
 
-          {/* ═══ STEP 3: DIAGNOSTIC RESULT & STARTER PACKS ═══ */}
+          {/* ═══ STEP 4: RECOMMENDED STARTING POINT & OPTIONAL STARTER PACKS ═══ */}
           {step === 'result' && (
-            <div className="space-y-5" data-testid="placement-result-panel">
+            <div className="space-y-4" data-testid="placement-result-panel">
               {testProfile && (
                 <div
                   className="rounded-2xl border p-4 sm:p-5 space-y-4"
@@ -618,7 +1000,7 @@ export function OnboardingWizard({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
-                        Điểm kiểm tra đầu vào
+                        Kết quả kiểm tra đầu vào
                       </div>
                       <div className="font-serif-display text-2xl sm:text-3xl font-bold mt-0.5 tabular-nums">
                         {testProfile.score}/{testProfile.total} câu đúng
@@ -675,7 +1057,10 @@ export function OnboardingWizard({
                             <span className="font-medium sm:hidden" style={{ color: 'var(--text2)' }}>
                               {bar.shortLabel}
                             </span>
-                            <span className="font-medium hidden sm:inline truncate" style={{ color: 'var(--text2)' }}>
+                            <span
+                              className="font-medium hidden sm:inline truncate"
+                              style={{ color: 'var(--text2)' }}
+                            >
                               {bar.label}
                             </span>
                             <span className="font-bold tabular-nums shrink-0">
@@ -703,151 +1088,251 @@ export function OnboardingWizard({
                     {testProfile.adviceVi}
                   </p>
 
-                  {/* Expandable 10-Question Detailed Answer Key & Explanations (UX-204) */}
-                  <div
-                    className="rounded-xl border overflow-hidden"
-                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                  >
-                    <button
-                      type="button"
-                      data-testid="placement-review-toggle-btn"
-                      onClick={() => setShowReviewAccordion((v) => !v)}
-                      aria-expanded={showReviewAccordion}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-                      style={{ color: 'var(--accent-text)' }}
+                  {/* Expandable 10-Question Detailed Answer Key & Explanations (only when test taken in this session) */}
+                  {hasFreshTestAnswers && (
+                    <div
+                      className="rounded-xl border overflow-hidden"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                     >
-                      <span>Xem bảng chữa chi tiết 10 câu đầu vào (đáp án &amp; giải thích)</span>
-                      {showReviewAccordion ? (
-                        <ChevronUp className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 shrink-0" />
-                      )}
-                    </button>
-                    {showReviewAccordion && (
-                      <div
-                        data-testid="placement-review-list"
-                        className="border-t divide-y max-h-64 overflow-y-auto"
-                        style={{ borderColor: 'var(--border)' }}
+                      <button
+                        type="button"
+                        data-testid="placement-review-toggle-btn"
+                        onClick={() => setShowReviewAccordion((v) => !v)}
+                        aria-expanded={showReviewAccordion}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+                        style={{ color: 'var(--accent-text)' }}
                       >
-                        {PLACEMENT_TEST_QUESTIONS.map((q, idx) => {
-                          const picked = answers[q.id];
-                          const right = picked === q.correctAnswer;
-                          const correctOpt = q.options.find((o) => o.id === q.correctAnswer);
-                          return (
-                            <div key={q.id} className="p-3 space-y-1 text-xs">
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="font-semibold" style={{ color: 'var(--text)' }}>
-                                  Câu {idx + 1}: {q.promptEn || q.audioScript}
-                                </span>
-                                {right ? (
-                                  <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
-                                ) : (
-                                  <XCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--red)' }} />
-                                )}
+                        <span>Xem bảng chữa chi tiết 10 câu đầu vào (đáp án &amp; giải thích)</span>
+                        {showReviewAccordion ? (
+                          <ChevronUp className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 shrink-0" />
+                        )}
+                      </button>
+                      {showReviewAccordion && (
+                        <div
+                          data-testid="placement-review-list"
+                          className="border-t divide-y max-h-64 overflow-y-auto"
+                          style={{ borderColor: 'var(--border)' }}
+                        >
+                          {PLACEMENT_TEST_QUESTIONS.map((q, idx) => {
+                            const picked = answers[q.id];
+                            const right = picked === q.correctAnswer;
+                            const correctOpt = q.options.find((o) => o.id === q.correctAnswer);
+                            return (
+                              <div key={q.id} className="p-3 space-y-1 text-xs">
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="font-semibold" style={{ color: 'var(--text)' }}>
+                                    Câu {idx + 1}: {q.promptEn || q.audioScript}
+                                  </span>
+                                  {right ? (
+                                    <CheckCircle2
+                                      className="w-4 h-4 shrink-0"
+                                      style={{ color: 'var(--green-text)' }}
+                                    />
+                                  ) : (
+                                    <XCircle
+                                      className="w-4 h-4 shrink-0"
+                                      style={{ color: 'var(--red)' }}
+                                    />
+                                  )}
+                                </div>
+                                <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                                  Bạn chọn:{' '}
+                                  <strong>{picked ? `(${picked})` : 'Bỏ qua'}</strong> · Đáp án đúng:{' '}
+                                  <strong style={{ color: 'var(--green-text)' }}>
+                                    ({q.correctAnswer}) {correctOpt?.text}
+                                  </strong>
+                                </div>
+                                <p
+                                  className="text-[11px] leading-relaxed"
+                                  style={{ color: 'var(--text3)' }}
+                                >
+                                  {q.explanationVi}
+                                </p>
                               </div>
-                              <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                                Bạn chọn:{' '}
-                                <strong>{picked ? `(${picked})` : 'Bỏ qua'}</strong> · Đáp án đúng:{' '}
-                                <strong style={{ color: 'var(--green-text)' }}>
-                                  ({q.correctAnswer}) {correctOpt?.text}
-                                </strong>
-                              </div>
-                              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text3)' }}>
-                                {q.explanationVi}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Recommended Track Selector */}
+              {/* Crisp Starting Point Summary Card */}
               <div
-                className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="rounded-2xl border p-4 sm:p-5 space-y-3.5"
                 style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)' }}
               >
-                <div className="space-y-0.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-                    Lộ trình đề xuất cho bạn
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="space-y-0.5">
+                    <div
+                      className="text-[11px] font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      Gợi ý điểm bắt đầu cho bạn
+                    </div>
+                    <div className="font-serif-display text-base sm:text-lg font-semibold flex items-center gap-2 flex-wrap">
+                      <GraduationCap
+                        className="w-4.5 h-4.5 shrink-0"
+                        style={{ color: 'var(--accent-text)' }}
+                      />
+                      <span>{activeTrackMeta.title}</span>
+                    </div>
                   </div>
-                  <div className="font-serif-display text-base sm:text-lg font-semibold flex items-center gap-2 flex-wrap">
-                    <GraduationCap className="w-4.5 h-4.5" style={{ color: 'var(--accent-text)' }} />
-                    <span>{activeTrackMeta.title}</span>
-                    <span className="text-xs font-medium" style={{ color: 'var(--text2)' }}>
-                      ({activeTrackMeta.durationLabel} · {dailyMinutes} phút/ngày)
-                    </span>
+                  <select
+                    aria-label="Đổi lộ trình mục tiêu"
+                    value={finalTrack}
+                    onChange={(e) => {
+                      const next = e.target.value as StudyGoalTrack;
+                      setFinalTrack(next);
+                      setSelectedGoal(next);
+                      const m = STUDY_GOAL_TRACK_MAP[next];
+                      if (m) setSelectedPacks([...m.recommendedPacks]);
+                    }}
+                    className="px-3 py-2 rounded-xl border text-xs font-semibold outline-none cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map(
+                      (t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.shortTitle} ({t.badge})
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                      Cách học ưu tiên
+                    </div>
+                    <div className="font-semibold mt-0.5" style={{ color: 'var(--text)' }}>
+                      {MODE_LABELS[preferredMode]}
+                    </div>
+                  </div>
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                      Kỹ năng ưu tiên
+                    </div>
+                    <div className="font-semibold mt-0.5" style={{ color: 'var(--text)' }}>
+                      {SKILL_FOCUS_LABELS[prioritySkill]}
+                    </div>
+                  </div>
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                      Quỹ thời gian
+                    </div>
+                    <div className="font-semibold mt-0.5" style={{ color: 'var(--text)' }}>
+                      {dailyMinutes} phút / ngày
+                    </div>
+                  </div>
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                      Mức hiện tại
+                    </div>
+                    <div className="font-semibold mt-0.5" style={{ color: 'var(--text)' }}>
+                      {testProfile ? testProfile.estimatedCefr : LEVEL_LABELS[selfAssessedLevel]}
+                    </div>
                   </div>
                 </div>
-                <select
-                  aria-label="Đổi lộ trình mục tiêu"
-                  value={finalTrack}
-                  onChange={(e) => {
-                    const next = e.target.value as StudyGoalTrack;
-                    setFinalTrack(next);
-                    const m = STUDY_GOAL_TRACK_MAP[next];
-                    if (m) setSelectedPacks([...m.recommendedPacks]);
-                  }}
-                  className="px-3 py-2 rounded-xl border text-xs font-semibold outline-none cursor-pointer shrink-0"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  {STUDY_GOAL_TRACKS.filter((t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65').map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.shortTitle} ({t.badge})
-                    </option>
-                  ))}
-                </select>
+
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {primaryDestination.hintVi}
+                </p>
               </div>
 
-              {/* Starter Packs Pre-checked */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-                    Bộ từ vựng khởi đầu đi kèm (+{selectedWordCount} từ mới)
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {VOCAB_STARTER_PACKS.filter(
-                    (pack) => SHOW_IELTS_TRACK || pack.id !== 'pack-ielts-b2-c1'
-                  ).map((pack) => {
-                    const checked = selectedPacks.includes(pack.id);
-                    return (
-                      <button
-                        key={pack.id}
-                        type="button"
-                        onClick={() => togglePack(pack.id)}
-                        className="p-3 rounded-xl border text-left cursor-pointer flex items-start justify-between gap-2 transition-all"
-                        style={{
-                          backgroundColor: checked ? 'var(--accent-soft)' : 'var(--bg)',
-                          borderColor: checked ? 'var(--accent)' : 'var(--border)',
-                        }}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold truncate">{pack.title}</div>
-                          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                            {pack.badge} · {pack.words.length} từ
-                          </div>
-                        </div>
-                        <div
-                          className="w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 mt-0.5"
+              {/* Optional Collapsible Starter Vocab Packs */}
+              <div
+                className="rounded-2xl border overflow-hidden"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowPacksGrid((v) => !v)}
+                  aria-expanded={showPacksGrid}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Layers
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: 'var(--accent-text)' }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate">
+                        Bộ từ vựng khởi đầu đi kèm (+{selectedWordCount} từ mới)
+                      </div>
+                      <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        Đã chọn sẵn theo mục tiêu của bạn · Tùy chọn bật/tắt
+                      </div>
+                    </div>
+                  </div>
+                  {showPacksGrid ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  )}
+                </button>
+
+                {showPacksGrid && (
+                  <div
+                    className="px-4 pb-4 pt-2 border-t grid grid-cols-1 sm:grid-cols-2 gap-2"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    {VOCAB_STARTER_PACKS.filter(
+                      (pack) => SHOW_IELTS_TRACK || pack.id !== 'pack-ielts-b2-c1'
+                    ).map((pack) => {
+                      const checked = selectedPacks.includes(pack.id);
+                      return (
+                        <button
+                          key={pack.id}
+                          type="button"
+                          onClick={() => togglePack(pack.id)}
+                          className="p-3 rounded-xl border text-left cursor-pointer flex items-start justify-between gap-2 transition-all"
                           style={{
-                            borderColor: checked ? 'var(--accent)' : 'var(--border2)',
-                            backgroundColor: checked ? 'var(--accent)' : 'transparent',
-                            color: '#fff',
+                            backgroundColor: checked ? 'var(--accent-soft)' : 'var(--card)',
+                            borderColor: checked ? 'var(--accent)' : 'var(--border)',
                           }}
                         >
-                          {checked && <Check className="w-3 h-3" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold truncate">{pack.title}</div>
+                            <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                              {pack.badge} · {pack.words.length} từ
+                            </div>
+                          </div>
+                          <div
+                            className="w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 mt-0.5"
+                            style={{
+                              borderColor: checked ? 'var(--accent)' : 'var(--border2)',
+                              backgroundColor: checked ? 'var(--accent)' : 'transparent',
+                              color: '#fff',
+                            }}
+                          >
+                            {checked && <Check className="w-3 h-3" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -868,30 +1353,87 @@ export function OnboardingWizard({
               >
                 Để sau
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   data-testid="onboarding-skip-test-btn"
                   onClick={handleSkipTestToResult}
-                  className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                  className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
                   style={{
                     backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--text)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
                   }}
                 >
-                  Tôi đã biết trình độ
+                  Bỏ qua &amp; vào học nhanh
                 </button>
                 <button
                   type="button"
-                  onClick={handleStartTest}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  data-testid="onboarding-next-step-btn"
+                  onClick={() => setStep('level')}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
-                  <span>Làm test 3 phút</span>
+                  <span>Tiếp tục</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
+            </>
+          )}
+
+          {step === 'level' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setStep('goal')}
+                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Quay lại
+              </button>
+              <button
+                type="button"
+                data-testid="onboarding-level-next-btn"
+                onClick={() => setStep('style')}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span>Tiếp tục</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+
+          {step === 'style' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setStep('level')}
+                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Quay lại
+              </button>
+              <button
+                type="button"
+                data-testid="onboarding-style-next-btn"
+                onClick={() => setStep('result')}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span>Xem điểm bắt đầu</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </>
           )}
 
@@ -901,7 +1443,8 @@ export function OnboardingWizard({
                 type="button"
                 onClick={() => {
                   if (qIndex > 0) setQIndex((i) => i - 1);
-                  else setStep('goal');
+                  else if (initialMode === 'test') handleSkipAll();
+                  else setStep('level');
                 }}
                 className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
@@ -915,7 +1458,10 @@ export function OnboardingWizard({
               </button>
               <button
                 type="button"
-                onClick={handleSkipTestToResult}
+                onClick={() => {
+                  if (initialMode === 'test') handleSkipTestToResult();
+                  else setStep('style');
+                }}
                 className="text-xs font-medium cursor-pointer hover:underline"
                 style={{ color: 'var(--text3)' }}
               >
@@ -928,7 +1474,7 @@ export function OnboardingWizard({
             <>
               <button
                 type="button"
-                onClick={() => setStep('goal')}
+                onClick={() => setStep('style')}
                 className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
@@ -937,34 +1483,33 @@ export function OnboardingWizard({
                 }}
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                Chọn lại mục tiêu
+                Chỉnh lại cách học
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                {selectedWordCount > 0 && (
+                {primaryDestination.targetTab !== 'home' && (
                   <button
                     type="button"
-                    onClick={() => handleComplete('flashcard')}
-                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => handleComplete('home')}
+                    className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
                     style={{
                       backgroundColor: 'var(--card)',
-                      borderColor: 'var(--border2)',
-                      color: 'var(--text)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
                     }}
                   >
-                    <Layers className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                    Ôn thẻ ngay
+                    Về trang Hôm nay
                   </button>
                 )}
                 <button
                   type="button"
                   data-testid="onboarding-finish-btn"
-                  onClick={() => handleComplete('home')}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => handleComplete(primaryDestination.targetTab)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Lưu lộ trình &amp; Bắt đầu</span>
+                  <span>{primaryDestination.ctaLabel}</span>
                 </button>
               </div>
             </>

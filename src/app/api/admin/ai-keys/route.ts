@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import {
   addAiKey,
   listRawAiKeys,
@@ -12,7 +14,7 @@ export const runtime = 'nodejs';
 const MAX_ADMIN_BODY_BYTES = 64 * 1024;
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const { keys, source } = await listRawAiKeys(true);
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const rawBody = await readRequestTextWithByteLimit(req, MAX_ADMIN_BODY_BYTES);
@@ -62,6 +64,15 @@ export async function POST(req: NextRequest) {
     });
     // Immediately probe the newly added key live so Admin sees its status right away!
     const probed = await probeSingleGeminiKey(created);
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_ai_key_add',
+      target: created.id,
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Thêm khóa Gemini "${created.label}" (trạng thái kiểm tra: ${probed.lastStatus}).`,
+      }),
+    });
     return NextResponse.json(
       { ok: true, key: toPublicAiKey(probed, 'database') },
       { status: 201, headers: PRIVATE_NO_STORE_HEADERS }

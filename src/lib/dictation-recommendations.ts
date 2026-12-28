@@ -83,10 +83,10 @@ export function getRecommendedDictationLessons(
   const targetLevel = currentWeek.dictationLevel;
 
   const preferredCategories: Record<StudyGoalTrack, string[]> = {
-    foundation: ['daily', 'shorts', 'music', 'ted'],
-    toeic_550: ['daily', 'ted', 'shorts'],
-    toeic_750: ['ted', 'daily', 'ielts'],
-    toeic_900: ['ted', 'ielts', 'daily'],
+    foundation: ['business', 'daily', 'shorts', 'music', 'ted'],
+    toeic_550: ['business', 'daily', 'ted', 'shorts'],
+    toeic_750: ['business', 'ted', 'daily', 'ielts'],
+    toeic_900: ['business', 'ted', 'ielts', 'daily'],
     ielts_65: ['ielts', 'ted'],
   };
   const catPrefs = preferredCategories[track] || ['ted', 'daily'];

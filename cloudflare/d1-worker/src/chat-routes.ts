@@ -46,6 +46,11 @@ import {
   type ChatReportDTO,
   type ChatReportStatus,
 } from '../../../src/lib/chat-types.ts';
+import {
+  hasAdminScope,
+  sanitizeAdminScopes,
+  type AdminScope,
+} from '../../../src/lib/admin-rbac.ts';
 import { isValidUserRole, randomHexWeb, type SharedUserRole } from '../../../src/lib/shared-auth-core.ts';
 import {
   authenticateBearerUser,
@@ -55,7 +60,7 @@ import {
   recordRateFailurePersistent,
 } from './helpers.ts';
 import { ensureSchema } from './schema.ts';
-import type { D1Database, D1PreparedStatement, Env } from './types.ts';
+import type { AdminAuthResult, D1Database, D1PreparedStatement, Env } from './types.ts';
 
 interface MinimalUserRow {
   id: string;
@@ -64,6 +69,8 @@ interface MinimalUserRow {
   role: string;
   disabled: number;
   club_name: string | null;
+  admin_scopes?: string | null;
+  adminScopes?: AdminScope[] | null;
 }
 
 interface ChatConversationRow {
@@ -180,6 +187,35 @@ async function clearFriendshipAndPendingRequestsD1(
   ]);
 }
 
+function hasAdminClassOpsD1(actor: MinimalUserRow): boolean {
+  if (toRole(actor.role) !== 'admin') return false;
+  const scopes =
+    actor.adminScopes !== undefined ? actor.adminScopes : sanitizeAdminScopes(actor.admin_scopes);
+  return hasAdminScope({ role: 'admin', adminScopes: scopes }, 'class_ops');
+}
+
+function hasAdminSupportChatD1(actor: MinimalUserRow): boolean {
+  if (toRole(actor.role) !== 'admin') return false;
+  const scopes =
+    actor.adminScopes !== undefined ? actor.adminScopes : sanitizeAdminScopes(actor.admin_scopes);
+  return hasAdminScope(
+    { role: 'admin', adminScopes: scopes },
+    ['support', 'class_ops', 'content_ops']
+  );
+}
+
+async function isAdminIdWithClassOpsD1(db: D1Database, actorId: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT role, admin_scopes FROM users WHERE id = ? LIMIT 1')
+    .bind(actorId)
+    .first<{ role?: string; admin_scopes?: string | null }>();
+  if (!row || toRole(row.role) !== 'admin') return false;
+  return hasAdminScope(
+    { role: 'admin', adminScopes: sanitizeAdminScopes(row.admin_scopes) },
+    'class_ops'
+  );
+}
+
 async function checkDirectSendEligibilityD1(
   db: D1Database,
   conv: ChatConversationRow,
@@ -223,9 +259,11 @@ async function checkDirectSendEligibilityD1(
     }
     return { allowed: true, reason: null, relationLabel: rel.relationLabel };
   }
-  // Future class_group: verify active membership in teacher_classes
+  // Future class_group: verify active membership in teacher_classes (Admin requires `class_ops` or `owner`)
   if (conv.kind === 'class_group' && conv.class_id) {
-    if (actorRole === 'admin') return { allowed: true, reason: null };
+    if (actorRole === 'admin' && (await isAdminIdWithClassOpsD1(db, actorId))) {
+      return { allowed: true, reason: null };
+    }
     const inClass = await db
       .prepare(
         `SELECT 1 AS ok
@@ -258,7 +296,7 @@ async function hasClassGroupReadAccessD1(
   actorRole: SharedUserRole
 ): Promise<boolean> {
   if (conv.kind !== 'class_group' || !conv.class_id) return true;
-  if (actorRole === 'admin') return true;
+  if (actorRole === 'admin' && (await isAdminIdWithClassOpsD1(db, actorId))) return true;
   const inClass = await db
     .prepare(
       `SELECT 1 AS ok
@@ -312,11 +350,15 @@ async function getUserByIdD1(db: D1Database, userId: string): Promise<MinimalUse
   if (!userId) return null;
   const row = await db
     .prepare(
-      'SELECT id, username, display_name, role, disabled, club_name FROM users WHERE id = ?'
+      'SELECT id, username, display_name, role, disabled, club_name, admin_scopes FROM users WHERE id = ?'
     )
     .bind(userId)
     .first<MinimalUserRow>();
-  return row || null;
+  if (!row) return null;
+  return {
+    ...row,
+    adminScopes: sanitizeAdminScopes(row.admin_scopes),
+  };
 }
 
 async function findPrimarySupportAdminD1(
@@ -466,9 +508,8 @@ async function listEligibleClassRoomsD1(
   db: D1Database,
   actor: MinimalUserRow
 ): Promise<ChatClassRoomSummary[]> {
-  const actorRole = toRole(actor.role);
   const { results: clsRows } =
-    actorRole === 'admin'
+    hasAdminClassOpsD1(actor)
       ? await db
           .prepare(
             `SELECT c.id, c.name, c.club_name, c.owner_name,
@@ -526,7 +567,6 @@ async function listEligibleContactsD1(
   blockedUsers: ChatBlockEntry[];
   classRooms: ChatClassRoomSummary[];
 }> {
-  const actorRole = toRole(actor.role);
   const { results: blockRows } = await db
     .prepare(
       `SELECT b.blocker_id, b.blocked_id, b.created_at, u.username, u.display_name, u.role
@@ -589,7 +629,7 @@ async function listEligibleContactsD1(
     });
   };
 
-  if (actorRole === 'admin') {
+  if (hasAdminSupportChatD1(actor)) {
     const { results: allUsers } = await db
       .prepare(
         `SELECT id, username, display_name, role, disabled, club_name
@@ -901,6 +941,7 @@ async function listConversationsD1(
       validIds.push(r.id);
     }
     if (validIds.length > 0) {
+      const placeholders = validIds.map(() => '?').join(', ');
       const cntRow = await db
         .prepare(
           `SELECT COUNT(*) AS cnt
@@ -908,9 +949,10 @@ async function listConversationsD1(
            INNER JOIN chat_participants p
              ON p.conversation_id = m.conversation_id AND p.user_id = ? AND p.left_at IS NULL
            WHERE m.sender_id <> ?
+             AND m.conversation_id IN (${placeholders})
              AND (p.last_read_at IS NULL OR m.created_at > p.last_read_at)`
         )
-        .bind(actorId, actorId)
+        .bind(actorId, actorId, ...validIds)
         .first<{ cnt?: number }>();
       totalUnread = Number(cntRow?.cnt || 0);
     }
@@ -966,7 +1008,7 @@ async function openOrCreateClassGroupConversationD1(
   }
 
   const isOwner = clsRow.owner_user_id === actor.id;
-  let isAuthorized = actorRole === 'admin' || isOwner;
+  let isAuthorized = hasAdminClassOpsD1(actor) || isOwner;
   if (!isAuthorized) {
     const mem = await db
       .prepare(
@@ -1852,11 +1894,19 @@ async function handleChatAction(
     }
   }
 
-  // POST .../reports (user creates report) & GET .../reports (admin only)
+  // POST .../reports (user creates report) & GET .../reports (admin with moderation scope only)
   if (subPath === '/reports') {
     if (request.method === 'GET') {
-      if (toRole(actor.role) !== 'admin') {
-        return jsonResponse({ error: 'Chỉ Quản trị viên mới được xem danh sách báo cáo.' }, 403);
+      if (
+        !hasAdminScope(
+          { role: toRole(actor.role), adminScopes: actor.adminScopes },
+          ['support', 'class_ops', 'content_ops']
+        )
+      ) {
+        return jsonResponse(
+          { error: 'Chỉ Quản trị viên có quyền kiểm duyệt mới được xem danh sách báo cáo.' },
+          403
+        );
       }
       const { results } = await db
         .prepare(
@@ -1915,8 +1965,12 @@ async function handleChatAction(
       if (!target) {
         return jsonResponse({ error: 'Không tìm thấy tài khoản bị báo cáo.' }, 404);
       }
+      if (toRole(target.role) === 'admin') {
+        return jsonResponse({ error: 'Không thể báo cáo tài khoản Quản trị viên WordNest.' }, 400);
+      }
 
       // P1-2: Prevent arbitrary non-participant reporting & ensure targetUserId matches conversation/message
+      const actorRole = toRole(actor.role);
       let verifiedConversationId = conversationId;
       const verifiedMessageId = messageId;
       if (!verifiedConversationId && !verifiedMessageId) {
@@ -1926,6 +1980,22 @@ async function handleChatAction(
         );
       }
       if (verifiedConversationId) {
+        const convRow = await db
+          .prepare('SELECT * FROM chat_conversations WHERE id = ?')
+          .bind(verifiedConversationId)
+          .first<ChatConversationRow>();
+        if (!convRow) {
+          return jsonResponse({ error: 'Không tìm thấy cuộc trò chuyện.' }, 404);
+        }
+        if (
+          convRow.kind === 'class_group' &&
+          !(await hasClassGroupReadAccessD1(db, convRow, actor.id, actorRole))
+        ) {
+          return jsonResponse(
+            { error: 'Bạn không còn là thành viên hoạt động của lớp học này.' },
+            403
+          );
+        }
         const part = await db
           .prepare(
             'SELECT 1 AS ok FROM chat_participants WHERE conversation_id = ? AND user_id = ? AND left_at IS NULL'
@@ -1963,6 +2033,20 @@ async function handleChatAction(
           return jsonResponse(
             { error: 'Tin nhắn được chọn không phải do tài khoản bị báo cáo gửi.' },
             400
+          );
+        }
+        const convRow = await db
+          .prepare('SELECT * FROM chat_conversations WHERE id = ?')
+          .bind(msgRow.conversation_id)
+          .first<ChatConversationRow>();
+        if (
+          convRow &&
+          convRow.kind === 'class_group' &&
+          !(await hasClassGroupReadAccessD1(db, convRow, actor.id, actorRole))
+        ) {
+          return jsonResponse(
+            { error: 'Bạn không còn là thành viên hoạt động của lớp học này.' },
+            403
           );
         }
         const part = await db
@@ -2020,8 +2104,16 @@ async function handleChatAction(
   // PATCH .../reports/:id — Admin resolves or dismisses a safety report
   const reportPatchMatch = subPath.match(/^\/reports\/([^/]+)$/);
   if (reportPatchMatch && request.method === 'PATCH') {
-    if (toRole(actor.role) !== 'admin') {
-      return jsonResponse({ error: 'Chỉ Quản trị viên mới được xử lý báo cáo vi phạm.' }, 403);
+    if (
+      !hasAdminScope(
+        { role: toRole(actor.role), adminScopes: actor.adminScopes },
+        ['support', 'class_ops', 'content_ops']
+      )
+    ) {
+      return jsonResponse(
+        { error: 'Chỉ Quản trị viên có quyền kiểm duyệt mới được xử lý báo cáo vi phạm.' },
+        403
+      );
     }
     const reportId = decodeURIComponent(reportPatchMatch[1]);
     const parsed = await readBoundedJson(request);
@@ -2746,6 +2838,7 @@ export async function handlePublicChatRoutes(
     role: auth.user.role,
     disabled: auth.user.disabled ? 1 : 0,
     club_name: auth.user.clubName,
+    adminScopes: auth.user.adminScopes,
   };
   const subPath = url.pathname.slice('/public/chat'.length);
   return handleChatAction(request, subPath, url, env.DB, actor);
@@ -2754,9 +2847,21 @@ export async function handlePublicChatRoutes(
 export async function handleServerChatRoutes(
   request: Request,
   url: URL,
-  env: Env
+  env: Env,
+  adminAuth?: Extract<AdminAuthResult, { ok: true }>
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/chat/')) return null;
+  // Security P0: `/api/chat/*` accepts `X-WordNest-Actor-User-Id` for trusted server-to-server calls ONLY.
+  // Direct `admin_bearer` callers MUST NEVER impersonate arbitrary users (use `/public/chat/*` instead).
+  if (adminAuth && adminAuth.mode !== 'secret') {
+    return jsonResponse(
+      {
+        error: 'Endpoint nội bộ /api/chat/* chỉ chấp nhận xác thực máy chủ. Hãy dùng /public/chat/*.',
+        code: 'ADMIN_SCOPE_DENIED',
+      },
+      403
+    );
+  }
   await ensureSchema(env.DB);
 
   // Strictly derive actor from the server-to-server authenticated header (never from query/body)

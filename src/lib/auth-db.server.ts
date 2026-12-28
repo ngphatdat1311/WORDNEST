@@ -1,4 +1,10 @@
 import crypto from 'node:crypto';
+import {
+  formatAdminAuditDetail,
+  isAdminOwner,
+  sanitizeAdminScopes,
+  type AdminScope,
+} from './admin-rbac.ts';
 import { getPlanEntitlements, resolveEffectivePlanTier } from './plan-entitlements.ts';
 import {
   createSessionTokenWithSecret,
@@ -219,19 +225,22 @@ export async function dbListUsers(forceRefresh = false): Promise<AuthUserRecord[
 async function findD1UserIndexed(
   kind: 'id' | 'username' | 'email' | 'googleSub',
   value: string,
-  matchFromList: (u: AuthUserRecord) => boolean
+  matchFromList: (u: AuthUserRecord) => boolean,
+  options?: { bypassCache?: boolean }
 ): Promise<AuthUserRecord | null> {
   const cacheKey = `${kind}:${value}`;
-  const cachedSingle = getCachedD1UserLookup(cacheKey);
-  if (cachedSingle.hit) {
-    return cachedSingle.user;
-  }
+  if (!options?.bypassCache) {
+    const cachedSingle = getCachedD1UserLookup(cacheKey);
+    if (cachedSingle.hit) {
+      return cachedSingle.user;
+    }
 
-  const cachedList = getCachedD1Users();
-  if (cachedList && Date.now() - cachedList.fetchedAt < D1_USERS_CACHE_TTL_MS) {
-    const found = cachedList.users.find(matchFromList) || null;
-    setCachedD1UserLookup(cacheKey, found);
-    return found;
+    const cachedList = getCachedD1Users();
+    if (cachedList && Date.now() - cachedList.fetchedAt < D1_USERS_CACHE_TTL_MS) {
+      const found = cachedList.users.find(matchFromList) || null;
+      setCachedD1UserLookup(cacheKey, found);
+      return found;
+    }
   }
 
   const query = `/api/users/lookup?${kind}=${encodeURIComponent(value)}`;
@@ -267,11 +276,14 @@ export async function dbFindUserByUsername(username: string): Promise<AuthUserRe
   return (await readLocalDb()).users.find((u) => u.username === norm) || null;
 }
 
-export async function dbFindUserById(id: string): Promise<AuthUserRecord | null> {
+export async function dbFindUserById(
+  id: string,
+  options?: { bypassCache?: boolean }
+): Promise<AuthUserRecord | null> {
   const clean = String(id || '').trim();
   if (!clean) return null;
   if (getStorageMode() === 'cloudflare_d1') {
-    return findD1UserIndexed('id', clean, (u) => u.id === clean);
+    return findD1UserIndexed('id', clean, (u) => u.id === clean, options);
   }
   return (await readLocalDb()).users.find((u) => u.id === clean) || null;
 }
@@ -333,6 +345,7 @@ export async function dbCreateUser(params: {
   planTier?: PlanTier;
   planExpiresAt?: string | null;
   clubName?: string | null;
+  adminScopes?: readonly AdminScope[] | null;
 }): Promise<AuthUserRecord> {
   const username = normalizeUsername(params.username);
   if (!isValidUsername(username)) {
@@ -345,14 +358,20 @@ export async function dbCreateUser(params: {
   const email = params.email ? normalizeEmail(params.email) : null;
   const googleSub = params.googleSub ? String(params.googleSub).trim() : null;
   const now = new Date().toISOString();
+  const resolvedRole: UserRole =
+    params.role === 'admin' || params.role === 'teacher' || params.role === 'club_leader'
+      ? params.role
+      : 'learner';
+  // Least-privilege default — newly created admin without explicit scopes starts with `['support']`
+  // (never silently escalated to `owner`).
+  const sanitizedScopes = sanitizeAdminScopes(params.adminScopes);
+  const resolvedAdminScopes: AdminScope[] | null | undefined =
+    resolvedRole === 'admin' ? (sanitizedScopes !== null ? sanitizedScopes : ['support']) : undefined;
   const record: AuthUserRecord = {
     id: `usr_${crypto.randomBytes(6).toString('hex')}`,
     username,
     displayName,
-    role:
-      params.role === 'admin' || params.role === 'teacher' || params.role === 'club_leader'
-        ? params.role
-        : 'learner',
+    role: resolvedRole,
     passwordHash: hashPassword(params.password),
     disabled: false,
     mustChangePassword: false,
@@ -362,6 +381,7 @@ export async function dbCreateUser(params: {
     planTier: normalizePlanTier(params.planTier),
     planExpiresAt: params.planExpiresAt ?? null,
     clubName: params.clubName ?? null,
+    ...(resolvedAdminScopes !== undefined ? { adminScopes: resolvedAdminScopes } : {}),
     createdAt: now,
     updatedAt: now,
     lastLoginAt: null,
@@ -426,6 +446,8 @@ export async function dbUpdateUser(params: {
   planTier?: PlanTier;
   planExpiresAt?: string | null;
   clubName?: string | null;
+  adminScopes?: readonly AdminScope[] | null;
+  reason?: string;
 }): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
   const target = await dbFindUserById(params.userId);
   if (!target) {
@@ -438,13 +460,31 @@ export async function dbUpdateUser(params: {
   if (params.userId === params.actorId && params.role && params.role !== 'admin') {
     throw new Error('Không thể tự hạ quyền tài khoản Admin đang đăng nhập.');
   }
-  if (target.role === 'admin' && ((params.role && params.role !== 'admin') || params.disabled === true)) {
+  const nextAdminScopesCandidate =
+    params.adminScopes !== undefined ? sanitizeAdminScopes(params.adminScopes) : undefined;
+  const removesOwnerScope =
+    isAdminOwner(target) &&
+    ((params.role && params.role !== 'admin') ||
+      params.disabled === true ||
+      (nextAdminScopesCandidate !== undefined &&
+        !(nextAdminScopesCandidate === null || nextAdminScopesCandidate.includes('owner'))));
+
+  if (
+    target.role === 'admin' &&
+    ((params.role && params.role !== 'admin') || params.disabled === true || removesOwnerScope)
+  ) {
     const users = await dbListUsers(true);
     const activeAdmins = users.filter(
       (u) => u.role === 'admin' && !u.disabled && u.id !== target.id
     );
     if (activeAdmins.length === 0) {
       throw new Error('Hệ thống phải còn ít nhất 1 tài khoản Admin hoạt động.');
+    }
+    if (removesOwnerScope) {
+      const remainingOwners = activeAdmins.filter((u) => isAdminOwner(u));
+      if (remainingOwners.length === 0) {
+        throw new Error('Hệ thống phải còn ít nhất 1 Chủ hệ thống (Owner) hoạt động.');
+      }
     }
   }
 
@@ -464,13 +504,27 @@ export async function dbUpdateUser(params: {
   ) {
     patch.role = params.role;
     changes.push(`quyền=${params.role}`);
-    // 2FA Authenticator applies strictly to admin accounts; clear if demoted from admin
-    if (params.role !== 'admin' && target.totpEnabled) {
-      patch.totpEnabled = false;
-      patch.totpSecret = null;
-      patch.totpRecoveryHashes = [];
-      changes.push('gỡ 2FA Admin');
+    if (params.role !== 'admin') {
+      if (target.totpEnabled) {
+        patch.totpEnabled = false;
+        patch.totpSecret = null;
+        patch.totpRecoveryHashes = [];
+        changes.push('gỡ 2FA Admin');
+      }
+      if (target.adminScopes !== undefined) {
+        patch.adminScopes = null;
+      }
+    } else if (target.role !== 'admin' && nextAdminScopesCandidate === undefined) {
+      // Newly promoted admin defaults to least-privilege `['support']` unless explicit scopes passed
+      patch.adminScopes = ['support'];
+      changes.push('nhóm quyền=support');
     }
+  }
+  if (nextAdminScopesCandidate !== undefined && (patch.role ?? target.role) === 'admin') {
+    patch.adminScopes = nextAdminScopesCandidate;
+    changes.push(
+      `nhóm quyền=${nextAdminScopesCandidate ? nextAdminScopesCandidate.join('+') || 'none' : 'owner'}`
+    );
   }
   if (typeof params.disabled === 'boolean') {
     patch.disabled = params.disabled;
@@ -511,9 +565,12 @@ export async function dbUpdateUser(params: {
     patch.clubName = params.clubName ?? null;
   }
 
-  const detail = changes.length
+  const detailSummary = changes.length
     ? `Cập nhật ${target.username}: ${changes.join(', ')}`
     : `Cập nhật ${target.username}`;
+  const detail = params.reason
+    ? formatAdminAuditDetail({ result: 'ok', summary: detailSummary, reason: params.reason })
+    : detailSummary;
 
   if (getStorageMode() === 'cloudflare_d1') {
     const res = await callD1Worker<{ user: AuthUserRecord; refreshedSessionToken?: string }>(
@@ -583,6 +640,7 @@ export async function dbDeleteUser(params: {
   userId: string;
   actor: string;
   actorId: string;
+  reason?: string;
 }): Promise<void> {
   if (params.userId === params.actorId) {
     throw new Error('Không thể tự xóa tài khoản Admin đang đăng nhập.');
@@ -599,9 +657,20 @@ export async function dbDeleteUser(params: {
     if (remainingAdmins.length === 0) {
       throw new Error('Không thể xóa Admin cuối cùng của hệ thống.');
     }
+    if (isAdminOwner(target)) {
+      const remainingOwners = remainingAdmins.filter((u) => isAdminOwner(u));
+      if (remainingOwners.length === 0) {
+        throw new Error('Không thể xóa Chủ hệ thống (Owner) cuối cùng.');
+      }
+    }
   }
 
   const now = new Date().toISOString();
+  const deleteDetail = formatAdminAuditDetail({
+    result: 'ok',
+    summary: `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`,
+    reason: params.reason,
+  });
   if (getStorageMode() === 'cloudflare_d1') {
     await callD1Worker(`/api/users/${encodeURIComponent(target.id)}`, { method: 'DELETE' });
     invalidateD1UsersCache();
@@ -609,7 +678,7 @@ export async function dbDeleteUser(params: {
       params.actor,
       'delete_user',
       target.username,
-      `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`,
+      deleteDetail,
       now
     );
     return;
@@ -625,7 +694,7 @@ export async function dbDeleteUser(params: {
       params.actor,
       'delete_user',
       target.username,
-      `Đã xóa tài khoản ${target.username} và dữ liệu tiến độ liên quan.`
+      deleteDetail
     );
     await writeLocalDb(db);
   });

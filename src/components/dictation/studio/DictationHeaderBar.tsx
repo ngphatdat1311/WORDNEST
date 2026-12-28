@@ -195,21 +195,6 @@ export function DictationHeaderBar({
 
               <button
                 type="button"
-                onClick={onToggleFocusMode}
-                className="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
-                style={{
-                  backgroundColor: focusMode ? 'var(--accent)' : 'var(--card)',
-                  borderColor: focusMode ? 'var(--accent)' : 'var(--border)',
-                  color: focusMode ? '#fff' : 'var(--text2)',
-                }}
-                title="Ẩn danh sách câu & thanh phụ để tập trung nghe chép 100%"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{focusMode ? 'Thoát tập trung' : 'Tập trung'}</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={onToggleCompactVideo}
                 className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
                 style={{
@@ -228,6 +213,21 @@ export function DictationHeaderBar({
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={onToggleFocusMode}
+            className="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
+            style={{
+              backgroundColor: focusMode ? 'var(--accent)' : 'var(--card)',
+              borderColor: focusMode ? 'var(--accent)' : 'var(--border)',
+              color: focusMode ? '#fff' : 'var(--text2)',
+            }}
+            title="Ẩn danh sách câu & thanh phụ để tập trung nghe chép 100%"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{focusMode ? 'Thoát tập trung' : 'Tập trung'}</span>
+          </button>
 
           <button
             type="button"

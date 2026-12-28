@@ -1,4 +1,5 @@
-import type { AuditLogEntry, PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import type { AuditLogEntry, PublicAuthUser, StorageBackendMode, UserRole } from '@/lib/auth-db.server';
+import type { PlanTier } from '@/lib/auth/auth-types';
 
 export interface AdminUserRow extends PublicAuthUser {
   stats: {
@@ -9,6 +10,31 @@ export interface AdminUserRow extends PublicAuthUser {
     payloadBytes: number;
     syncedAt: string | null;
   };
+}
+
+export interface AdminClassSummary {
+  id: string;
+  name: string;
+  clubName: string;
+  ownerUserId: string;
+  ownerName: string;
+  joinCode: string;
+  seatLimit: number;
+  activeMembersCount: number;
+  members: Array<{
+    userId?: string;
+    email: string;
+    status: 'active' | 'revoked';
+  }>;
+}
+
+export interface AdminOpsSnapshot {
+  pendingOrdersCount: number;
+  openFeedbackCount: number;
+  openChatReportsCount: number;
+  totalClassesCount: number;
+  activeClassSeatsCount: number;
+  classes: AdminClassSummary[];
 }
 
 export interface AdminOverviewData {
@@ -163,4 +189,122 @@ export function getInitials(name: string): string {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }
   return String(name || 'U').slice(0, 2).toUpperCase();
+}
+
+export function formatAdminRoleLabel(role: UserRole): string {
+  if (role === 'admin') return 'Quản trị viên';
+  if (role === 'teacher') return 'Giáo viên';
+  if (role === 'club_leader') return 'Chủ nhiệm CLB';
+  return 'Học viên';
+}
+
+export function formatAdminPlanLabel(tier?: PlanTier | null): string {
+  if (tier === 'club') return 'Lớp Học / CLB';
+  if (tier === 'pro') return 'Gia Sư Pro';
+  if (tier === 'self_study') return 'Tự Học';
+  return 'Trải Nghiệm';
+}
+
+/** Minimize PII in read-only overview/inspector views while keeping support identifiability */
+export function maskEmailForAdmin(email?: string | null): string {
+  if (!email || !email.includes('@')) return 'Chưa gắn email';
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return 'Chưa gắn email';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+/** Read-only operational snapshot aggregated from existing Admin endpoints (safe graceful fallback) */
+export async function fetchAdminOpsSnapshot(options?: {
+  canCommercial?: boolean;
+  canChatReports?: boolean;
+  canClasses?: boolean;
+}): Promise<AdminOpsSnapshot> {
+  const canCommercial = options?.canCommercial !== false;
+  const canChatReports = options?.canChatReports !== false;
+  const canClasses = options?.canClasses !== false;
+  const [comRes, repRes, clsRes] = await Promise.all([
+    canCommercial
+      ? fetch('/api/admin/commercial/dashboard', { cache: 'no-store' }).catch(() => null)
+      : Promise.resolve(null),
+    canChatReports
+      ? fetch('/api/admin/chat/reports', { cache: 'no-store' }).catch(() => null)
+      : Promise.resolve(null),
+    canClasses
+      ? fetch('/api/teacher/classes', { cache: 'no-store' }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  let pendingOrdersCount = 0;
+  let openFeedbackCount = 0;
+  if (comRes && comRes.ok) {
+    const comData = (await comRes.json().catch(() => null)) as {
+      dashboard?: {
+        revenue?: { pendingOrdersCount?: number };
+        feedback?: Array<{ status?: string }>;
+      };
+    } | null;
+    pendingOrdersCount = Number(comData?.dashboard?.revenue?.pendingOrdersCount || 0);
+    openFeedbackCount = Array.isArray(comData?.dashboard?.feedback)
+      ? comData.dashboard.feedback.filter((f) => f.status === 'open').length
+      : 0;
+  }
+
+  let openChatReportsCount = 0;
+  if (repRes && repRes.ok) {
+    const repData = (await repRes.json().catch(() => null)) as {
+      reports?: Array<{ status?: string }>;
+    } | null;
+    openChatReportsCount = Array.isArray(repData?.reports)
+      ? repData.reports.filter((r) => r.status === 'open').length
+      : 0;
+  }
+
+  const classes: AdminClassSummary[] = [];
+  let activeClassSeatsCount = 0;
+  if (clsRes && clsRes.ok) {
+    const clsData = (await clsRes.json().catch(() => null)) as {
+      classes?: Array<{
+        id?: string;
+        name?: string;
+        clubName?: string;
+        ownerUserId?: string;
+        ownerName?: string;
+        joinCode?: string;
+        seatLimit?: number;
+        members?: Array<{ userId?: string; email?: string; status?: string }>;
+      }>;
+    } | null;
+    for (const c of Array.isArray(clsData?.classes) ? clsData.classes : []) {
+      const members = Array.isArray(c.members)
+        ? c.members.map((m) => ({
+            userId: m.userId ? String(m.userId) : undefined,
+            email: String(m.email || ''),
+            status: (m.status === 'revoked' ? 'revoked' : 'active') as 'active' | 'revoked',
+          }))
+        : [];
+      const activeCount = members.filter((m) => m.status === 'active').length;
+      activeClassSeatsCount += activeCount;
+      classes.push({
+        id: String(c.id || ''),
+        name: String(c.name || ''),
+        clubName: String(c.clubName || ''),
+        ownerUserId: String(c.ownerUserId || ''),
+        ownerName: String(c.ownerName || ''),
+        joinCode: String(c.joinCode || ''),
+        seatLimit: Number(c.seatLimit || 30),
+        activeMembersCount: activeCount,
+        members,
+      });
+    }
+  }
+
+  return {
+    pendingOrdersCount,
+    openFeedbackCount,
+    openChatReportsCount,
+    totalClassesCount: classes.length,
+    activeClassSeatsCount,
+    classes,
+  };
 }

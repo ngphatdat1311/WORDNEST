@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminScope } from '@/lib/admin-rbac';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { commercialGetOrderByCode } from '@/lib/commercial-db.server';
 import { fulfillPaidOrderOnce, getPayosConfig } from '@/lib/payos.server';
@@ -26,9 +27,12 @@ export async function POST(req: NextRequest) {
 
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
-  if (auth.user.role !== 'admin') {
+  if (!hasAdminScope(auth.user, 'billing_ops')) {
     return NextResponse.json(
-      { ok: false, error: 'Chỉ Quản trị viên (Admin) mới được phép xác nhận đơn giả lập.' },
+      {
+        ok: false,
+        error: 'Chỉ Quản trị viên có quyền Quản lý thanh toán mới được phép xác nhận đơn giả lập.',
+      },
       { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }

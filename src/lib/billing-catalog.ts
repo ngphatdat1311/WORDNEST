@@ -214,8 +214,14 @@ export function getPricingPlanCards(
     'Báo cáo điểm yếu 7 Part TOEIC & Dự báo điểm 990',
     `Thẻ Chứng Nhận thành tích HD · Đồng bộ ${pro.maxActiveDevices} thiết bị`,
   ];
-  if (showIelts && pro.swGradeLimit > 0) {
-    proFeatures.splice(3, 0, `${pro.swGradeLimit} lượt chấm IELTS Nói & Viết/tháng`);
+  if (pro.swGradeLimit > 0) {
+    proFeatures.splice(
+      3,
+      0,
+      showIelts
+        ? `${pro.swGradeLimit} lượt chấm TOEIC & IELTS Nói & Viết/tháng`
+        : `${pro.swGradeLimit} lượt chấm TOEIC Nói & Viết/tháng`
+    );
   }
 
   return [
@@ -374,15 +380,13 @@ export function getPricingComparisonRows(showIelts: boolean): PricingComparisonR
     },
   ];
 
-  if (showIelts) {
-    rows.splice(rows.length - 1, 0, {
-      feature: 'Chấm điểm IELTS Nói & Viết',
-      free: free.swGradeLimit > 0 ? `${free.swGradeLimit} lượt / tháng` : '—',
-      selfStudy: selfStudy.swGradeLimit > 0 ? `${selfStudy.swGradeLimit} lượt / tháng` : '—',
-      pro: pro.swGradeLimit > 0 ? `${pro.swGradeLimit} lượt / tháng` : '—',
-      club: club.swGradeLimit > 0 ? `${club.swGradeLimit} lượt / tháng` : '—',
-    });
-  }
+  rows.splice(rows.length - 1, 0, {
+    feature: showIelts ? 'Chấm điểm TOEIC & IELTS Nói & Viết' : 'Chấm điểm TOEIC Nói & Viết',
+    free: free.swGradeLimit > 0 ? `${free.swGradeLimit} lượt / tháng` : '—',
+    selfStudy: selfStudy.swGradeLimit > 0 ? `${selfStudy.swGradeLimit} lượt / tháng` : '—',
+    pro: pro.swGradeLimit > 0 ? `${pro.swGradeLimit} lượt / tháng` : '—',
+    club: club.swGradeLimit > 0 ? `${club.swGradeLimit} lượt / tháng` : '—',
+  });
 
   return rows;
 }

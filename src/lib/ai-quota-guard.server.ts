@@ -56,16 +56,17 @@ async function precheckOrConsumeQuota(params: {
   });
 }
 
-// Short-TTL dedupe cache so 1 Cô My reply (2-5 TTS clauses with same turnId) deducts at most 1 aoede_turns.
+// Short-TTL dedupe cache so 1 Cô My reply (up to 8 TTS clauses with same turnId) deducts at most 1 aoede_turns.
 const AOEDE_TURN_DEDUPE_TTL_MS = 15 * 60_000;
 const AOEDE_TURN_DEDUPE_MAX_ENTRIES = 2000;
-const consumedAoedeTurnIds = new Map<string, number>();
+const MAX_AOEDE_CLAUSES_PER_TURN = 8;
+const consumedAoedeTurnIds = new Map<string, { expiresAt: number; count: number }>();
 const inFlightAoedeTurnDecisions = new Map<string, Promise<VoiceQuotaPolicyDecision>>();
 
 function pruneExpiredAoedeTurnIds(nowMs: number): void {
   if (consumedAoedeTurnIds.size <= AOEDE_TURN_DEDUPE_MAX_ENTRIES) return;
-  for (const [k, exp] of consumedAoedeTurnIds.entries()) {
-    if (exp <= nowMs) {
+  for (const [k, entry] of consumedAoedeTurnIds.entries()) {
+    if (entry.expiresAt <= nowMs) {
       consumedAoedeTurnIds.delete(k);
     }
   }
@@ -634,8 +635,9 @@ export async function evaluateAndConsumeAoedePolicy(
   const dedupeKey = cleanTurnId ? `${user.id}::${periodKey}::${cleanTurnId}` : '';
 
   if (dedupeKey) {
-    const exp = consumedAoedeTurnIds.get(dedupeKey);
-    if (exp && exp > nowMs) {
+    const entry = consumedAoedeTurnIds.get(dedupeKey);
+    if (entry && entry.expiresAt > nowMs && entry.count < MAX_AOEDE_CLAUSES_PER_TURN) {
+      entry.count += 1;
       const currentUsed = await commercialGetQuotaCount({
         userId: user.id,
         periodKey,
@@ -653,9 +655,22 @@ export async function evaluateAndConsumeAoedePolicy(
     const existingFlight = inFlightAoedeTurnDecisions.get(dedupeKey);
     if (existingFlight) {
       const decision = await existingFlight;
-      return decision.allowAoede
-        ? { ...decision, deduplicatedByTurnId: true }
-        : decision;
+      if (decision.allowAoede) {
+        const latest = consumedAoedeTurnIds.get(dedupeKey);
+        if (latest && latest.expiresAt > nowMs) {
+          if (latest.count >= MAX_AOEDE_CLAUSES_PER_TURN) {
+            return {
+              allowAoede: false,
+              voicePolicyHeader: tier === 'pro' || tier === 'club' ? 'pro_hoaimy_eco' : 'free_hoaimy_eco',
+              aoedeUsed: decision.aoedeUsed,
+              aoedeLimit: spec.aoedeQuotaLimit,
+            };
+          }
+          latest.count += 1;
+        }
+        return { ...decision, deduplicatedByTurnId: true };
+      }
+      return decision;
     }
   }
 
@@ -678,7 +693,10 @@ export async function evaluateAndConsumeAoedePolicy(
     }
 
     if (dedupeKey) {
-      consumedAoedeTurnIds.set(dedupeKey, nowMs + AOEDE_TURN_DEDUPE_TTL_MS);
+      consumedAoedeTurnIds.set(dedupeKey, {
+        expiresAt: nowMs + AOEDE_TURN_DEDUPE_TTL_MS,
+        count: 1,
+      });
       pruneExpiredAoedeTurnIds(nowMs);
     }
 

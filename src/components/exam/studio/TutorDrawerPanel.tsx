@@ -316,7 +316,21 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 >
                   <div className="flex items-start gap-1.5 min-w-0">
                     <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>{fallbackNotice.message}</span>
+                    <div className="space-y-1.5">
+                      <span>{fallbackNotice.message}</span>
+                      {fallbackNotice.tone === 'warning' &&
+                        /lượt|quota|giới hạn|nâng cấp/i.test(fallbackNotice.message) && (
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            <a
+                              href="/bang-gia"
+                              className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90"
+                              style={{ backgroundColor: 'var(--accent)' }}
+                            >
+                              Xem gói Gia Sư Pro →
+                            </a>
+                          </div>
+                        )}
+                    </div>
                   </div>
                   {onDismissFallbackNotice ? (
                     <button

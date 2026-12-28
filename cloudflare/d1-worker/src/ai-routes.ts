@@ -21,6 +21,7 @@ import {
   jsonResponse,
   mapAiKeyRow,
   maskAiKeyRowForBearer,
+  requireWorkerAdminScope,
   resolveEffectivePlanTierWorker,
 } from './helpers.ts';
 import {
@@ -461,6 +462,8 @@ export async function handlePublicAiRoutes(
       if (!adminWriteAuth.ok) {
         return jsonResponse({ error: adminWriteAuth.error }, adminWriteAuth.status);
       }
+      const scopeErr = requireWorkerAdminScope(adminWriteAuth, ['sys_ops', 'content_ops']);
+      if (scopeErr) return scopeErr;
       await ensureExamAiCacheTable(env.DB);
       const body = (await request.json().catch(() => null)) as {
         key?: string;
@@ -500,8 +503,10 @@ export async function handleAdminAiRoutes(
   env: Env,
   adminAuth: Extract<AdminAuthResult, { ok: true }>
 ): Promise<Response | null> {
-  // GET / POST / PATCH / DELETE /api/ai-keys (Shared Gemini API Key Pool — Admin only)
+  // GET / POST / PATCH / DELETE /api/ai-keys (Shared Gemini API Key Pool — Admin sys_ops/owner only)
   if (url.pathname === '/api/ai-keys' || /^\/api\/ai-keys\/([^/]+)$/.test(url.pathname)) {
+    const scopeErr = requireWorkerAdminScope(adminAuth, 'sys_ops');
+    if (scopeErr) return scopeErr;
     await ensureAiKeysTable(env.DB);
 
     if (request.method === 'GET' && url.pathname === '/api/ai-keys') {
@@ -600,6 +605,11 @@ export async function handleAdminAiRoutes(
 
   // POST / GET /api/ai-usage (Token usage telemetry)
   if (url.pathname === '/api/ai-usage') {
+    const scopeErr = requireWorkerAdminScope(
+      adminAuth,
+      request.method === 'GET' ? ['sys_ops', 'billing_ops'] : 'sys_ops'
+    );
+    if (scopeErr) return scopeErr;
     await ensureAiUsageTable(env.DB);
 
     if (request.method === 'POST') {
@@ -653,6 +663,8 @@ export async function handleAdminAiRoutes(
 
   // GET / PUT /api/cache/exam-knowledge — Server-to-server D1 cache for extracted transcripts
   if (url.pathname === '/api/cache/exam-knowledge') {
+    const scopeErr = requireWorkerAdminScope(adminAuth, 'sys_ops');
+    if (scopeErr) return scopeErr;
     await ensureExamAiCacheTable(env.DB);
     if (request.method === 'GET') {
       const key = String(url.searchParams.get('key') || '').trim().slice(0, 140);

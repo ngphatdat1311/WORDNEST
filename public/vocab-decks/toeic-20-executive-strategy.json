@@ -1,0 +1,405 @@
+{
+  "id": "toeic-20-executive-strategy",
+  "words": [
+    {
+      "word": "strategy",
+      "phonetic": "/ˈstræt.ə.dʒi/",
+      "meaning": "chiến lược phát triển doanh nghiệp",
+      "example": "Executives unveiled a five-year digital growth strategy.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "merger",
+      "phonetic": "/ˈmɜː.dʒər/",
+      "meaning": "thương vụ sáp nhập hai doanh nghiệp",
+      "example": "Regulators approved the merger between the two regional banks.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "acquisition",
+      "phonetic": "/ˌæk.wɪˈzɪʃ.ən/",
+      "meaning": "thương vụ mua lại, thâu tóm công ty",
+      "example": "The recent acquisition expanded our presence across Southeast Asia.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "subsidiary",
+      "phonetic": "/səbˈsɪd.i.ər.i/",
+      "meaning": "công ty con trực thuộc tập đoàn",
+      "example": "Our Japanese subsidiary manages all local hardware support.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "conglomerate",
+      "phonetic": "/kənˈɡlɒm.ər.ət/",
+      "meaning": "tập đoàn kinh doanh đa ngành",
+      "example": "The media conglomerate owns television channels and publishing houses.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "affiliate",
+      "phonetic": "/əˈfɪl.i.ət/",
+      "meaning": "công ty liên kết, đơn vị thành viên",
+      "example": "Partner hotels share loyalty points with every regional affiliate.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "franchise",
+      "phonetic": "/ˈfræn.tʃaɪz/",
+      "meaning": "chuỗi nhượng quyền thương mại",
+      "example": "The bakery chain plans to open twelve new franchise outlets.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "shareholder",
+      "phonetic": "/ˈʃeəˌhəʊl.dər/",
+      "meaning": "cổ đông sở hữu cổ phần",
+      "example": "Every shareholder received an invitation to the annual meeting.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "board of directors",
+      "phonetic": "/ˌbɔːd əv daɪˈrek.təz/",
+      "meaning": "hội đồng quản trị",
+      "example": "The board of directors voted unanimously to fund the new lab.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "chairperson",
+      "phonetic": "/ˈtʃeəˌpɜː.sən/",
+      "meaning": "chủ tịch hội đồng quản trị hoặc ủy ban",
+      "example": "Our chairperson opened the summit with a review of annual earnings.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "chief executive",
+      "phonetic": "/ˌtʃiːf ɪɡˈzek.jə.tɪv/",
+      "meaning": "tổng giám đốc điều hành (CEO)",
+      "example": "The incoming chief executive emphasized customer trust above all.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "restructure",
+      "phonetic": "/ˌriːˈstrʌk.tʃər/",
+      "meaning": "tái cơ cấu bộ máy hoặc tài chính",
+      "example": "Leadership decided to restructure regional sales territories.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "downsize",
+      "phonetic": "/ˈdaʊn.saɪz/",
+      "meaning": "thu hẹp quy mô nhân sự hoặc vận hành",
+      "example": "Rising rent forced the publisher to downsize its downtown offices.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "diversify",
+      "phonetic": "/daɪˈvɜː.sɪ.faɪ/",
+      "meaning": "đa dạng hóa sản phẩm hoặc nguồn doanh thu",
+      "example": "We aim to diversify our supply base across three continents.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "divest",
+      "phonetic": "/daɪˈvest/",
+      "meaning": "thoái vốn, bán lại mảng kinh doanh không cốt lõi",
+      "example": "The group chose to divest its legacy printing division in May.",
+      "type": "verb",
+      "level": "hard"
+    },
+    {
+      "word": "spin-off",
+      "phonetic": "/ˈspɪn.ɒf/",
+      "meaning": "công ty hoặc sản phẩm tách ra hoạt động độc lập",
+      "example": "Our cloud analytics unit began as an internal research spin-off.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "synergy",
+      "phonetic": "/ˈsɪn.ə.dʒi/",
+      "meaning": "sức mạnh cộng hưởng khi hợp nhất nguồn lực",
+      "example": "Combining both logistics networks generated immediate cost synergy.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "market penetration",
+      "phonetic": "/ˌmɑː.kɪt pen.ɪˈtreɪ.ʃən/",
+      "meaning": "mức độ thâm nhập vào thị trường mục tiêu",
+      "example": "Lower entry pricing accelerated our market penetration in Korea.",
+      "type": "phrase",
+      "level": "medium"
+    },
+    {
+      "word": "flagship",
+      "phonetic": "/ˈflæɡ.ʃɪp/",
+      "meaning": "chủ lực, tiêu biểu hàng đầu của thương hiệu",
+      "example": "Tourists gathered outside our flagship store on Fifth Avenue.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "rebrand",
+      "phonetic": "/ˌriːˈbrænd/",
+      "meaning": "tái định vị, làm mới bộ nhận diện thương hiệu",
+      "example": "The hotel group hired a studio to rebrand its budget properties.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "master plan",
+      "phonetic": "/ˈmɑː.stər plæn/",
+      "meaning": "kế hoạch tổng thể dài hạn",
+      "example": "City planners endorsed the master plan for the waterfront district.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "profitability",
+      "phonetic": "/ˌprɒf.ɪ.təˈbɪl.ə.ti/",
+      "meaning": "khả năng sinh lời của doanh nghiệp",
+      "example": "Trimming shipping waste boosted quarterly profitability sharply.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "overhead",
+      "phonetic": "/ˈəʊ.və.hed/",
+      "meaning": "chi phí vận hành cố định chung",
+      "example": "Remote work policies significantly lowered monthly office overhead.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "capital",
+      "phonetic": "/ˈkæp.ɪ.təl/",
+      "meaning": "nguồn vốn đầu tư kinh doanh",
+      "example": "The startup raised sufficient capital to automate its warehouse.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "valuation",
+      "phonetic": "/ˌvæl.juˈeɪ.ʃən/",
+      "meaning": "mức định giá doanh nghiệp hoặc tài sản",
+      "example": "Analysts raised the company’s valuation after strong Q4 sales.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "equity stake",
+      "phonetic": "/ˈek.wɪ.ti steɪk/",
+      "meaning": "tỷ lệ cổ phần sở hữu trong công ty",
+      "example": "The venture fund acquired a twenty percent equity stake in June.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "buyout",
+      "phonetic": "/ˈbaɪ.aʊt/",
+      "meaning": "thương vụ mua lại toàn bộ quyền kiểm soát",
+      "example": "Senior managers organized a friendly buyout of the family firm.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "takeover",
+      "phonetic": "/ˈteɪkˌəʊ.vər/",
+      "meaning": "sự tiếp quản, thâu tóm doanh nghiệp",
+      "example": "Board directors rejected the unsolicited takeover proposal.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "bankruptcy",
+      "phonetic": "/ˈbæŋk.rʌpt.si/",
+      "meaning": "tình trạng phá sản",
+      "example": "Mounting debt forced the struggling airline into bankruptcy.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "insolvency",
+      "phonetic": "/ɪnˈsɒl.vən.si/",
+      "meaning": "tình trạng mất khả năng thanh toán nợ",
+      "example": "Early refinancing helped the manufacturer avoid insolvency.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "viability",
+      "phonetic": "/ˌvaɪ.əˈbɪl.ə.ti/",
+      "meaning": "tính khả thi và bền vững về mặt kinh doanh",
+      "example": "Finance questioned the commercial viability of the rural route.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "traction",
+      "phonetic": "/ˈtræk.ʃən/",
+      "meaning": "đà tăng trưởng và sức hút ban đầu trên thị trường",
+      "example": "Our mobile subscription gained rapid traction among freelancers.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "momentum",
+      "phonetic": "/məˈmen.təm/",
+      "meaning": "đà phát triển tăng tốc liên tục",
+      "example": "Strong holiday orders carried sales momentum into January.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "headwind",
+      "phonetic": "/ˈhed.wɪnd/",
+      "meaning": "yếu tố cản trở, thách thức từ thị trường",
+      "example": "Higher fuel costs posed a major headwind for parcel carriers.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "tailwind",
+      "phonetic": "/ˈteɪl.wɪnd/",
+      "meaning": "yếu tố thuận lợi thúc đẩy tăng trưởng",
+      "example": "Tourism recovery provided a strong tailwind for regional hotels.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "volatility",
+      "phonetic": "/ˌvɒl.əˈtɪl.ə.ti/",
+      "meaning": "sự biến động khó lường của giá cả hoặc thị trường",
+      "example": "Currency volatility prompted exporters to lock in forward rates.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "slump",
+      "phonetic": "/slʌmp/",
+      "meaning": "đợt sụt giảm mạnh về doanh số hoặc thị trường",
+      "example": "Home appliance sales recovered quickly after the brief autumn slump.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "rebound",
+      "phonetic": "/ˈriː.baʊnd/",
+      "meaning": "sự bật tăng phục hồi trở lại",
+      "example": "Analysts expect a steady retail rebound during the fourth quarter.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "uptick",
+      "phonetic": "/ˈʌp.tɪk/",
+      "meaning": "sự gia tăng nhẹ theo chiều hướng tích cực",
+      "example": "The report noted an encouraging uptick in corporate travel bookings.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "outlook",
+      "phonetic": "/ˈaʊt.lʊk/",
+      "meaning": "triển vọng, dự báo tình hình kinh doanh",
+      "example": "Our export outlook remains positive despite tighter port rules.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "projection",
+      "phonetic": "/prəˈdʒek.ʃən/",
+      "meaning": "dự phóng tài chính hoặc doanh thu tương lai",
+      "example": "Actual revenue exceeded our initial spring projection by eight percent.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "quarter-over-quarter",
+      "phonetic": "/ˌkwɔː.tər ˌəʊ.vər ˈkwɔː.tər/",
+      "meaning": "so sánh tăng trưởng giữa quý này với quý liền trước",
+      "example": "Subscription sign-ups rose nine percent quarter-over-quarter.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "year-over-year",
+      "phonetic": "/ˌjɪər ˌəʊ.vər ˈjɪər/",
+      "meaning": "so sánh cùng kỳ năm trước",
+      "example": "Online orders climbed fourteen percent year-over-year in October.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "game-changer",
+      "phonetic": "/ˈɡeɪmˌtʃeɪn.dʒər/",
+      "meaning": "nhân tố tạo bước ngoặt đột phá",
+      "example": "Same-hour drone delivery could become a game-changer for pharmacies.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "differentiator",
+      "phonetic": "/ˌdɪf.əˈren.ʃi.eɪ.tər/",
+      "meaning": "yếu tố tạo sự khác biệt so với đối thủ",
+      "example": "Round-the-clock human support is our strongest differentiator.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "moat",
+      "phonetic": "/məʊt/",
+      "meaning": "lợi thế cạnh tranh bền vững khó bị sao chép",
+      "example": "Proprietary battery patents give the automaker a deep competitive moat.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "footprint",
+      "phonetic": "/ˈfʊt.prɪnt/",
+      "meaning": "quy mô hiện diện của thương hiệu trên thị trường",
+      "example": "Opening three clinics in Lyon widened our European footprint.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "expansion",
+      "phonetic": "/ɪkˈspæn.ʃən/",
+      "meaning": "sự mở rộng quy mô sản xuất hoặc thị trường",
+      "example": "Our overseas expansion begins with a flagship office in Singapore.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "globalize",
+      "phonetic": "/ˈɡləʊ.bə.laɪz/",
+      "meaning": "toàn cầu hóa hoạt động kinh doanh",
+      "example": "Cloud platforms make it easier for small studios to globalize.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "spearhead",
+      "phonetic": "/ˈspɪə.hed/",
+      "meaning": "dẫn dắt, đứng đầu triển khai sáng kiến lớn",
+      "example": "Ms. Sato will spearhead our green packaging transition next year.",
+      "type": "verb",
+      "level": "hard"
+    }
+  ]
+}

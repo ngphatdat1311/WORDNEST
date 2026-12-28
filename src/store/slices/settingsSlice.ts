@@ -34,6 +34,7 @@ import type {
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
+  LearningPreferences,
   PlacementProfile,
   QuizStats,
   RoadmapProgressState,
@@ -52,6 +53,7 @@ import {
   pruneExpiredTrash,
   sanitizeDailyMinutes,
   sanitizeDictationProgress,
+  sanitizeLearningPreferences,
   sanitizePlacementProfile,
   sanitizeRoadmapProgress,
   sanitizeSeenTours,
@@ -140,6 +142,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       dailyGoal: s.dailyGoal,
       studyGoalTrack: s.studyGoalTrack,
       dailyMinutes: s.dailyMinutes,
+      learningPreferences: s.learningPreferences,
       placementProfile: s.placementProfile,
       roadmapProgress: s.roadmapProgress,
       customLessons: s.customLessons.map((l) =>
@@ -174,6 +177,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     let incomingDailyGoal: number | undefined;
     let incomingStudyGoalTrack: StudyGoalTrack | undefined;
     let incomingDailyMinutes: DailyStudyMinutes | undefined;
+    let hasIncomingLearningPreferences = false;
+    let incomingLearningPreferences: LearningPreferences | null | undefined;
     let hasIncomingPlacementProfile = false;
     let incomingPlacementProfile: PlacementProfile | null | undefined;
     let incomingRoadmapProgress: RoadmapProgressState | undefined;
@@ -263,6 +268,13 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       }
       incomingStudyGoalTrack = sanitizeStudyGoalTrack(obj.studyGoalTrack);
       incomingDailyMinutes = sanitizeDailyMinutes(obj.dailyMinutes);
+      if ('learningPreferences' in obj) {
+        const sanitizedPrefs = sanitizeLearningPreferences(obj.learningPreferences);
+        if (sanitizedPrefs !== undefined) {
+          hasIncomingLearningPreferences = true;
+          incomingLearningPreferences = sanitizedPrefs;
+        }
+      }
       if ('placementProfile' in obj) {
         const sanitizedPlacement = sanitizePlacementProfile(obj.placementProfile);
         if (sanitizedPlacement !== undefined) {
@@ -407,6 +419,9 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         dailyGoal: incomingDailyGoal ?? s.dailyGoal,
         studyGoalTrack: incomingStudyGoalTrack ?? s.studyGoalTrack,
         dailyMinutes: incomingDailyMinutes ?? s.dailyMinutes,
+        learningPreferences: hasIncomingLearningPreferences
+          ? (incomingLearningPreferences ?? null)
+          : s.learningPreferences,
         placementProfile: hasIncomingPlacementProfile
           ? (incomingPlacementProfile ?? null)
           : s.placementProfile,
@@ -447,6 +462,9 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       dailyGoal: incomingDailyGoal,
       studyGoalTrack: incomingStudyGoalTrack,
       dailyMinutes: incomingDailyMinutes,
+      ...(hasIncomingLearningPreferences
+        ? { learningPreferences: incomingLearningPreferences ?? null }
+        : {}),
       ...(hasIncomingPlacementProfile
         ? { placementProfile: incomingPlacementProfile ?? null }
         : {}),
@@ -519,6 +537,10 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       dailyGoal: merged.dailyGoal ?? incomingDailyGoal ?? s.dailyGoal,
       studyGoalTrack: merged.studyGoalTrack ?? s.studyGoalTrack,
       dailyMinutes: merged.dailyMinutes ?? s.dailyMinutes,
+      learningPreferences:
+        merged.learningPreferences !== undefined
+          ? merged.learningPreferences
+          : s.learningPreferences,
       placementProfile:
         merged.placementProfile !== undefined ? merged.placementProfile : s.placementProfile,
       roadmapProgress: merged.roadmapProgress ?? s.roadmapProgress,

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminResolveQuestionFeedback } from '@/lib/admin-commercial.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import type { FeedbackStatus } from '@/lib/commercial-db.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, 'content_ops');
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -33,6 +35,15 @@ export async function PATCH(req: NextRequest) {
       id,
       status,
       resolvedBy: auth.user.username,
+    });
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_feedback_update',
+      target: id,
+      detail: formatAdminAuditDetail({
+        result: updated ? 'ok' : 'failed',
+        summary: `Cập nhật báo lỗi câu hỏi #${id} → ${status}.`,
+      }),
     });
     return NextResponse.json(
       { ok: updated, id, status },

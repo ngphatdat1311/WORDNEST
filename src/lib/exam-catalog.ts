@@ -126,6 +126,14 @@ export function convertRatioToToeicScaled(ratio: number): number {
  */
 export const MISTAKE_RESOLVE_TARGET_COUNT = 2;
 
+function extractCanonicalBankQuestionId(rawId: string): string | null {
+  const trimmed = String(rawId || '').trim();
+  if (!trimmed) return null;
+  const sepIdx = trimmed.lastIndexOf('__');
+  const candidate = sepIdx >= 0 ? trimmed.slice(sepIdx + 2) : trimmed;
+  return /^(?:bank-|mini-lc-bank-)[a-z0-9-]+$/i.test(candidate) ? candidate : null;
+}
+
 /**
  * Updates Mistake Notebook progress when a learner answers previously missed questions correctly
  * during a follow-up exam retry, custom practice session, or mistake drill.
@@ -143,7 +151,15 @@ export function applyMistakeResolution(
   if (!mistakes.length || !correctQuestionIds.length) {
     return { nextMistakes: [...mistakes], newlyResolvedCount: 0, progressedCount: 0 };
   }
-  const correctSet = new Set(correctQuestionIds.map((id) => String(id || '').trim()).filter(Boolean));
+  const correctSet = new Set<string>();
+  const correctBankSet = new Set<string>();
+  for (const rawId of correctQuestionIds) {
+    const clean = String(rawId || '').trim();
+    if (!clean) continue;
+    correctSet.add(clean);
+    const canonical = extractCanonicalBankQuestionId(clean);
+    if (canonical) correctBankSet.add(canonical);
+  }
   if (correctSet.size === 0) {
     return { nextMistakes: [...mistakes], newlyResolvedCount: 0, progressedCount: 0 };
   }
@@ -155,7 +171,10 @@ export function applyMistakeResolution(
   let progressedCount = 0;
 
   const nextMistakes = mistakes.map((m) => {
-    if (!correctSet.has(m.questionId)) return m;
+    const directMatch = correctSet.has(m.questionId);
+    const canonicalBankId = isCustomContext ? extractCanonicalBankQuestionId(m.questionId) : null;
+    const bankMatch = Boolean(canonicalBankId && correctBankSet.has(canonicalBankId));
+    if (!directMatch && !bankMatch) return m;
     if (!isCustomContext && m.examId !== examId) return m;
 
     const prevCount =

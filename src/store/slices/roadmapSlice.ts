@@ -19,6 +19,7 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
   dailyGoal: 15,
   dailyMinutes: 30,
   studyGoalTrack: 'toeic_550',
+  learningPreferences: null,
   placementProfile: null,
   roadmapProgress: EMPTY_ROADMAP_PROGRESS,
   onboardingCompleted: false,
@@ -107,6 +108,12 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
 
   setDailyMinutes: (minutes) =>
     set({ dailyMinutes: minutes, settingsUpdatedAt: new Date().toISOString() }),
+
+  setLearningPreferences: (prefs) =>
+    set({
+      learningPreferences: prefs ? { ...prefs, updatedAt: new Date().toISOString() } : null,
+      settingsUpdatedAt: new Date().toISOString(),
+    }),
 
   savePlacementProfile: (profile) =>
     set((s) => {
@@ -337,6 +344,12 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
         options && 'placementProfile' in options
           ? options.placementProfile ?? null
           : s.placementProfile;
+      const nextLearningPrefs =
+        options && 'learningPreferences' in options
+          ? options.learningPreferences
+            ? { ...options.learningPreferences, updatedAt: nowIso }
+            : null
+          : s.learningPreferences;
       const entryOrder = getRecommendedStartStageOrder(
         nextPlacement?.recommendedTrack || nextTrack
       );
@@ -348,6 +361,7 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
         dailyGoal: safeGoal,
         dailyMinutes: options?.dailyMinutes ?? s.dailyMinutes,
         studyGoalTrack: nextTrack,
+        learningPreferences: nextLearningPrefs,
         placementProfile: nextPlacement,
         roadmapProgress: {
           ...s.roadmapProgress,

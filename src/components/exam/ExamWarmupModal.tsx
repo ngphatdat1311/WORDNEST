@@ -156,7 +156,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
     const folder = createFolder(
       exam.track === 'ielts_academic' ? 'IELTS · Ôn trước khi thi' : 'TOEIC · Ôn trước khi thi'
     );
-    addWord({
+    const res = addWord({
       word: item.word,
       phonetic: item.phonetic,
       meaning: item.meaning,
@@ -165,6 +165,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
       level: item.level,
       folderIds: folder ? [folder.id] : undefined,
     });
+    if (!res.ok) return;
     setSavedWordsMap((prev) => ({ ...prev, [key]: true }));
     showToast(`Đã lưu "${item.word}" vào Sổ từ của bạn!`, 'success');
   };
@@ -185,6 +186,12 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
       })),
       folder?.id
     );
+    if (res.blockedByPlanLimit) {
+      if (res.added > 0) {
+        setSavedWordsMap((prev) => ({ ...prev }));
+      }
+      return;
+    }
     const nextMap: Record<string, boolean> = {};
     for (const item of bundle.vocabHighlights) {
       nextMap[item.word.trim().toLowerCase()] = true;

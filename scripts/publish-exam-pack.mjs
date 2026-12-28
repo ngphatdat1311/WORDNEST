@@ -18,11 +18,15 @@ import {
   FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
 } from '../src/lib/ai-generated-exams-meta.ts';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '../src/lib/exam-catalog-version.ts';
+import { writeCommercialManifestInDir } from './verify-commercial-clean.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'dist-exam-pack');
-const RELEASE_REPO = process.env.WORDNEST_RELEASE_REPO || 'ngphatdat1311/WORDNEST-releases';
+const RELEASE_REPO =
+  process.env.WORDNEST_RELEASES_REPO ||
+  process.env.WORDNEST_RELEASE_REPO ||
+  'ngphatdat1311/WORDNEST-releases';
 const RELEASE_TAG = 'exam-catalog-latest';
 
 function cleanRel(u) {
@@ -107,12 +111,9 @@ function main() {
   fs.writeFileSync(otaCatalogPath, JSON.stringify(otaCatalog, null, 2));
   copiedFiles.push(otaCatalogPath);
 
-  const manifestSrc = path.join(publicDir, 'exams-manifest.json');
-  if (fs.existsSync(manifestSrc)) {
-    const manifestPath = path.join(OUT_DIR, 'exams-manifest.json');
-    fs.copyFileSync(manifestSrc, manifestPath);
-    copiedFiles.push(manifestPath);
-  }
+  // Always emit a commercial-clean manifest (24 exclusive WordNest exams, 0 third-party books)
+  writeCommercialManifestInDir(OUT_DIR);
+  copiedFiles.push(path.join(OUT_DIR, 'exams-manifest.json'));
 
   console.log(
     `[publish-exam-pack] Packed metadata-only OTA Catalog v${otaCatalog.catalogVersion} (${otaCatalog.exams.length} specs, 0 answerKeys, 0 paid assets, ${copiedFiles.length} files) -> ${OUT_DIR}`

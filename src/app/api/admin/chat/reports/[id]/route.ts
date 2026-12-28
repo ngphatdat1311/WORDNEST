@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { formatAdminAuditDetail, sanitizeAuditText } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
 import {
   PRIVATE_NO_STORE_HEADERS,
-  requireAdminUser,
+  requireAdminScope,
 } from '@/lib/auth-session.server';
 import {
   ChatHttpError,
@@ -15,7 +17,7 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const auth = await requireAdminScope(req, ['support', 'class_ops', 'content_ops']);
   if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await context.params;
@@ -35,9 +37,9 @@ export async function PATCH(
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { status?: unknown } = {};
+    let body: { status?: unknown; reason?: unknown } = {};
     try {
-      body = (JSON.parse(raw.text || '{}') || {}) as { status?: unknown };
+      body = (JSON.parse(raw.text || '{}') || {}) as { status?: unknown; reason?: unknown };
     } catch {
       return NextResponse.json(
         { error: 'Dữ liệu JSON không hợp lệ.' },
@@ -46,6 +48,16 @@ export async function PATCH(
     }
 
     const res = await chatUpdateReportStatusAdmin(auth.user, reportId, body.status);
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_chat_report_update',
+      target: reportId,
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Cập nhật trạng thái báo cáo chat #${reportId} → ${String(res.report?.status || body.status || '')}.`,
+        reason: sanitizeAuditText(body.reason || '', 180),
+      }),
+    });
     return NextResponse.json(
       { ok: true, report: res.report },
       { headers: PRIVATE_NO_STORE_HEADERS }

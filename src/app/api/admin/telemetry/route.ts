@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   type AiQuotaConfig,
@@ -12,7 +14,7 @@ export const dynamic = 'force-dynamic';
 const MAX_QUOTA_BODY_BYTES = 8 * 1024;
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdminUser(request);
+  const auth = await requireAdminScope(request, ['sys_ops', 'billing_ops']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -29,7 +31,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await requireAdminUser(request);
+  const auth = await requireAdminScope(request, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -64,6 +66,15 @@ export async function PUT(request: NextRequest) {
       },
       auth.user.username
     );
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_ai_quota_update',
+      target: 'ai_quota_config',
+      detail: formatAdminAuditDetail({
+        result: 'ok',
+        summary: `Cập nhật ngưỡng cảnh báo AI (dailyTokens=${body.dailyTokenLimit ?? '-'}, dailyReq=${body.dailyRequestLimit ?? '-'}, warn=${body.warnThresholdPct ?? '-'}%).`,
+      }),
+    });
 
     const summary = await getAdminTelemetrySummary();
     return NextResponse.json(

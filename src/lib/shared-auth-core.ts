@@ -10,6 +10,8 @@
  * identical cryptographic formats, token envelopes, TOTP RFC 6238, and auth mappers.
  */
 
+import { resolveEffectiveAdminScopes, type AdminScope } from './admin-rbac.ts';
+
 export type SharedUserRole = 'admin' | 'teacher' | 'club_leader' | 'learner';
 export type SharedPlanTier = 'free' | 'self_study' | 'pro' | 'club';
 
@@ -65,6 +67,7 @@ export interface SharedUserRecordLike {
   planTier?: SharedPlanTier | string | null;
   planExpiresAt?: string | null;
   clubName?: string | null;
+  adminScopes?: readonly AdminScope[] | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string | null;
@@ -85,6 +88,7 @@ export interface SharedPublicUser {
   planTier: SharedPlanTier;
   planExpiresAt: string | null;
   clubName: string | null;
+  adminScopes?: AdminScope[];
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
@@ -760,6 +764,7 @@ export function toPublicAuthUser(u: SharedUserRecordLike): SharedPublicUser {
     planTier: normalizePlanTier(u.planTier),
     planExpiresAt: u.planExpiresAt ?? null,
     clubName: u.clubName ?? null,
+    ...(isAdmin ? { adminScopes: resolveEffectiveAdminScopes(u) } : {}),
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     lastLoginAt: u.lastLoginAt ?? null,

@@ -10,7 +10,7 @@ import {
  * and MUST NEVER be served directly as unauthenticated static files.
  */
 const FREE_PUBLIC_EXAM_ASSET_RE =
-  /^(?:exams-latex\/toeic-ai-450-t1-(?:lc|rc)\.tex|exam-audio\/toeic-ai-450-t1-lc\.mp3|exams-transcripts\/toeic-ai-450-t1-lc\.json|exam-images\/toeic-ai-450-t1-lc-q[1-6]\.jpg|exam-covers\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.(?:jpg|jpeg|png|webp)|exams\/[a-z0-9-]+-sample-1\.pdf|audio\/dictation-toeic-[a-z0-9-]+\.mp3)$/i;
+  /^(?:exams-latex\/toeic-ai-450-t1-(?:lc|rc)\.tex|exam-audio\/toeic-ai-450-t1-lc\.mp3|exams-transcripts\/toeic-ai-450-t1-lc\.json|exam-images\/toeic-ai-450-t1-lc-q[1-6]\.jpg|exam-covers\/(?:toeic-ai|wordnest)-[a-z0-9-]+\.(?:jpg|jpeg|png|webp)|exams\/[a-z0-9-]+-sample-1\.pdf|audio\/(?:dictation-toeic-[a-z0-9-]+|placement-l\d+)\.mp3)$/i;
 
 const PAID_MINI_LC_AUDIO_RE = /^audio\/mini-lc-/i;
 

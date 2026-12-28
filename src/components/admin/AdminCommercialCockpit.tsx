@@ -41,10 +41,22 @@ const CommercialWaitlistTab = dynamic(
 
 export function AdminCommercialCockpit({
   users,
+  canBilling = true,
+  canContent = true,
+  initialSubTab,
+  initialOrderFilter = 'all',
   onNotify,
   onRefreshOverview,
 }: AdminCommercialCockpitProps) {
-  const [subTab, setSubTab] = useState<CockpitSubTab>('revenue');
+  const [subTab, setSubTab] = useState<CockpitSubTab>(
+    initialSubTab || (canBilling ? 'revenue' : 'feedback')
+  );
+  const effectiveSubTab: CockpitSubTab =
+    !canBilling && subTab !== 'feedback'
+      ? 'feedback'
+      : !canContent && subTab === 'feedback'
+        ? 'revenue'
+        : subTab;
   const [dashboard, setDashboard] = useState<AdminCommercialDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -110,8 +122,9 @@ export function AdminCommercialCockpit({
 
   return (
     <div className="space-y-6" data-testid="admin-commercial-cockpit">
-      {/* Top 4 Revenue & Margin KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* Top 4 Revenue & Margin KPI Cards (billing_ops / owner only) */}
+      {canBilling && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {[
           {
             label: 'Doanh thu hôm nay',
@@ -164,9 +177,10 @@ export function AdminCommercialCockpit({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {/* 4 Sub-Tab Bar + Refresh */}
+      {/* Sub-Tab Bar + Refresh (filtered by Admin scopes) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           className="inline-flex flex-wrap items-center p-1 rounded-2xl border gap-1"
@@ -174,13 +188,21 @@ export function AdminCommercialCockpit({
         >
           {(
             [
-              { id: 'revenue', label: 'Đơn hàng & Bật gói tay', badge: rev?.pendingOrdersCount || 0 },
-              { id: 'coupons', label: 'Mã giảm giá & CLB', badge: dashboard?.coupons.length || 0 },
-              { id: 'feedback', label: 'Báo lỗi câu hỏi', badge: openFeedbackCount },
-              { id: 'waitlist', label: 'Danh sách chờ (Waitlist)', badge: dashboard?.waitlist.length || 0 },
-            ] as const
+              ...(canBilling
+                ? ([
+                    { id: 'revenue', label: 'Đơn hàng & Bật gói tay', badge: rev?.pendingOrdersCount || 0 },
+                    { id: 'coupons', label: 'Mã giảm giá & CLB', badge: dashboard?.coupons.length || 0 },
+                  ] as const)
+                : []),
+              ...(canContent
+                ? ([{ id: 'feedback', label: 'Báo lỗi câu hỏi', badge: openFeedbackCount }] as const)
+                : []),
+              ...(canBilling
+                ? ([{ id: 'waitlist', label: 'Danh sách chờ (Waitlist)', badge: dashboard?.waitlist.length || 0 }] as const)
+                : []),
+            ] as ReadonlyArray<{ id: CockpitSubTab; label: string; badge: number }>
           ).map((t) => {
-            const active = subTab === t.id;
+            const active = effectiveSubTab === t.id;
             return (
               <button
                 key={t.id}
@@ -222,10 +244,11 @@ export function AdminCommercialCockpit({
       </div>
 
       {/* ═══ TAB 1: ORDERS & MANUAL PLAN GRANT ═══ */}
-      {subTab === 'revenue' && (
+      {canBilling && effectiveSubTab === 'revenue' && (
         <CommercialRevenueTab
           orders={dashboard?.orders || []}
           users={users}
+          initialOrderFilter={initialOrderFilter}
           busyAction={busyAction}
           setBusyAction={setBusyAction}
           onNotify={onNotify}
@@ -235,7 +258,7 @@ export function AdminCommercialCockpit({
       )}
 
       {/* ═══ TAB 2: DISCOUNT COUPONS & BULK CLUB CODES ═══ */}
-      {subTab === 'coupons' && (
+      {canBilling && effectiveSubTab === 'coupons' && (
         <CommercialCouponsTab
           coupons={dashboard?.coupons || []}
           busyAction={busyAction}
@@ -246,7 +269,7 @@ export function AdminCommercialCockpit({
       )}
 
       {/* ═══ TAB 3: QUESTION FEEDBACK INBOX ═══ */}
-      {subTab === 'feedback' && (
+      {canContent && effectiveSubTab === 'feedback' && (
         <CommercialFeedbackTab
           feedback={dashboard?.feedback || []}
           feedbackHotspots={dashboard?.feedbackHotspots || []}
@@ -258,7 +281,7 @@ export function AdminCommercialCockpit({
       )}
 
       {/* ═══ TAB 4: WAITLIST SIGNUPS & CSV EXPORT ═══ */}
-      {subTab === 'waitlist' && (
+      {canBilling && effectiveSubTab === 'waitlist' && (
         <CommercialWaitlistTab
           waitlist={dashboard?.waitlist || []}
           onNotify={onNotify}

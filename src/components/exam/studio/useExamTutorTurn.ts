@@ -736,6 +736,21 @@ export function useExamTutorTurn({
             )
           );
           showToast('Kết nối tới Cô My bị ngắt giữa chừng. Bạn bấm "Thử lại" nhé.', 'error');
+        } else if (mountedRef.current) {
+          const networkMsg =
+            'Không thể kết nối tới Cô My lúc này (mạng chập chờn hoặc máy chủ đang bận). Bạn bấm "Thử lại" nhé.';
+          if (params.recordInChat) {
+            appendTeacherMessage({
+              id: `t_err_${Date.now()}`,
+              role: 'teacher',
+              text: networkMsg,
+              interrupted: true,
+              interruptedMessage: networkMsg,
+              fallbackReason: 'client-network-error',
+              createdAt: new Date().toISOString(),
+            });
+          }
+          showToast(networkMsg, 'error');
         }
         setAvatarEmotion('idle');
       } finally {

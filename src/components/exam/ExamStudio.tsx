@@ -468,7 +468,7 @@ export function ExamStudio({
   } = useExamDraft({
     examId: exam.id, examTitle: exam.title, durationMin: exam.durationMin,
     safeTotalDurationSec: safeListeningTotalDurationSec,
-    questions: exam.questions, initialMode, mode,
+    questions: exam.questions, preferredQuestionId: initialQuestionId, initialMode, mode,
     answers, flagged, userStruckOpts, wordAnnotations, studentHighlights, qIndex,
     setAnswers, setFlagged, setUserStruckOpts, setWordAnnotations, setStudentHighlights, setQIndex,
     audioCurrentSecRef, onRestoreAudioSec: handleRestoreAudioSec,
@@ -1277,7 +1277,7 @@ export function ExamStudio({
         safeTotalDurationSec={safeListeningTotalDurationSec}
         waitingForAudioStart={waitingForAudioStart}
         listeningAudioGuardRef={listeningAudioGuardRef}
-        isPaused={isPaused}
+        isPaused={isPaused || Boolean(pendingDraft)}
         onTogglePause={() => {
           setIsPaused((prev) => {
             if (!prev) stopAllAudioChannels();

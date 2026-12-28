@@ -106,7 +106,7 @@ export function trackProductEvent(
     distinct_id: getAnonymousDistinctId(),
     properties: {
       $current_url: origin ? `${origin}${pathname}` : pathname,
-      app_version: '3.1.0',
+      app_version: OBSERVABILITY_RELEASE.replace(/^wordnest@/, ''),
       ...sanitizedProps,
     },
   };

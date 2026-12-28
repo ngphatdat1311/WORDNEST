@@ -19,7 +19,32 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: cd cloudflare/d1-worker && npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+      - run: npm run verify:commercial
+      - run: npm run verify:toeic
+      - run: npm run build:commercial
+        env:
+          COMMERCIAL_BUILD: 'true'
+          NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
+      - run: npm run verify:bundle -- --chunks-dir .next/static/chunks
+
   prepare-release:
+    needs: [verify]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -42,6 +67,11 @@ jobs:
       - name: Trích xuất nhật ký thay đổi từ CHANGELOG.md
         run: node scripts/extract-changelog.mjs "${GITHUB_REF_NAME}" > release-notes.md
 
+      # Tạo exams-manifest.json thương mại sạch (24 đề độc quyền, không gộp sách bản quyền ngoài)
+      - name: Tạo manifest thương mại sạch cho Release
+        run: |
+          node --experimental-strip-types -e "import { writeCommercialManifestInDir } from './scripts/verify-commercial-clean.mjs'; writeCommercialManifestInDir('dist-release-manifest');"
+
       - name: Kiểm tra cấu hình Public Release Mirror
         id: mirror
         env:
@@ -53,7 +83,7 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Tạo/cập nhật trước Draft Release + release notes + exams-manifest.json trên Public Mirror
+      # Tạo/cập nhật trước Draft Release + release notes + commercial exams-manifest.json trên Public Mirror
       # Chỉ công bố (draft: false) ở job `publish-release` sau khi build & E2E hoàn tất thành công!
       - name: Tạo Draft GitHub Release trên Public Mirror (WORDNEST-releases)
         if: steps.mirror.outputs.enabled == 'true'
@@ -66,7 +96,7 @@ jobs:
           body_path: release-notes.md
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: public/exams-manifest.json
+          files: dist-release-manifest/exams-manifest.json
 
       # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, tạo Draft Release trên repo hiện tại
       - name: Tạo Draft GitHub Release (repo hiện tại)
@@ -77,11 +107,11 @@ jobs:
           body_path: release-notes.md
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: public/exams-manifest.json
+          files: dist-release-manifest/exams-manifest.json
 
   build:
-    needs: [prepare-release]
-    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
+    needs: [verify, prepare-release]
+    if: always() && needs.verify.result == 'success' && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
@@ -109,16 +139,12 @@ jobs:
         run: |
           node -e "const v=require('./package.json').version; const t=process.env.GITHUB_REF_NAME; if ('v'+v !== t) { console.error('Version mismatch', t, v); process.exit(1); }"
 
-      # Chặn sớm nếu typecheck/lint/test/commercial fail — đỡ tốn phút CI cho việc build multi-OS
-      - run: npx tsc --noEmit
-      - run: npm run lint
-      - run: npm test
-      - run: npm run verify:commercial
       - run: npm run build:electron
         env:
           COMMERCIAL_BUILD: 'true'
           NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
       - run: node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks
+      - run: npm run verify:bundle -- --chunks-dir .next/static/chunks
 
       # Chạy Playwright E2E trên Ubuntu cho cả lượt release tag (vì ci.yml bỏ qua tags v*)
       - name: Chạy Playwright E2E Verification

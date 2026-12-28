@@ -16,7 +16,9 @@ export const SITE_DOMAIN = 'wordnest.vn';
 export const MARKETING_ORIGIN = 'https://wordnest.vn';
 export const APP_ORIGIN = 'https://app.wordnest.vn';
 
-export const SUPPORT_EMAIL = 'support@wordnest.vn';
+export const SUPPORT_EMAIL =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim()) ||
+  'support@wordnest.vn';
 export const SUPPORT_ZALO_OA =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SUPPORT_ZALO_OA?.trim()) ||
   'Zalo OA: WordNest Học Tiếng Anh (phản hồi 08:00–21:00)';

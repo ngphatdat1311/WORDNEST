@@ -326,18 +326,23 @@ export async function POST(request: NextRequest) {
   const preset = findTutorVoicePreset(typeof body.voiceId === 'string' ? body.voiceId : undefined);
   const numericRate =
     typeof body.rate === 'number' && Number.isFinite(body.rate)
-      ? Math.max(0.85, Math.min(1.25, body.rate))
+      ? Math.round(Math.max(0.85, Math.min(1.25, body.rate)) * 20) / 20
       : 1.0;
 
-  // Separate cache namespaces by actual provider so Edge Neural fallback audio NEVER poisons Aoede cache (T5-06)
-  const baseCacheHash = crypto
+  // Separate cache namespaces by actual provider so Edge Neural fallback audio NEVER poisons Aoede cache (T5-06).
+  // Gemini TTS does not apply client playback rate, so omit `numericRate` from `geminiCacheKey` to prevent cache busting (A-05).
+  const geminiCacheHash = crypto
+    .createHash('sha1')
+    .update(`${preset.id}|gemini|${preset.geminiVoiceName || ''}|${rawText}`)
+    .digest('hex');
+  const edgeCacheHash = crypto
     .createHash('sha1')
     .update(
       `${preset.id}|${preset.provider || 'edge'}|${preset.geminiVoiceName || ''}|${numericRate}|${preset.defaultRateOffset}|${preset.enRateOffset ?? -10}|${preset.viPitchHz ?? 0}|${rawText}`
     )
     .digest('hex');
-  const geminiCacheKey = `gemini-tts:${baseCacheHash}`;
-  const edgeCacheKey = `edge-neural:${baseCacheHash}`;
+  const geminiCacheKey = `gemini-tts:${geminiCacheHash}`;
+  const edgeCacheKey = `edge-neural:${edgeCacheHash}`;
 
   const baseVoiceHeaders = {
     'X-WordNest-Voice-Preset': preset.id,

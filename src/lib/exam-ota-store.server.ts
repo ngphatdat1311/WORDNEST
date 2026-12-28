@@ -21,6 +21,8 @@ export interface OtaExamPackManifest {
   exams: AiGeneratedExamSpec[];
   /** Optional relative asset paths to pre-download locally (tex, covers, part 1 photos, transcripts) */
   assets?: string[];
+  /** Optional SHA-256 hex checksums keyed by relative asset path for tamper protection */
+  assetChecksums?: Record<string, string>;
 }
 
 export const OTA_RELEASE_BASE_URL = OTA_EXAM_CATALOG_BASE_URL;
@@ -456,6 +458,14 @@ export async function syncOtaExamPackFromWorker(options: {
       });
       if (!res.ok) continue;
       const buf = Buffer.from(await res.arrayBuffer());
+      const expectedSha256 = manifest.assetChecksums?.[rel];
+      if (expectedSha256) {
+        const actualSha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        if (actualSha256 !== expectedSha256) {
+          console.warn(`[WordNest OTA] SHA-256 mismatch for ${rel}; skipping untrusted file.`);
+          continue;
+        }
+      }
       writeAtomicallyPrivate(dst, buf);
       downloadedFiles++;
     } catch {
@@ -517,6 +527,20 @@ export async function syncOtaExamPackFromRemote(
                   .map(String)
                   .filter((a) => a.startsWith('exam-covers/'))
               : [],
+            ...(parsed.assetChecksums && typeof parsed.assetChecksums === 'object'
+              ? {
+                  assetChecksums: Object.fromEntries(
+                    Object.entries(parsed.assetChecksums as Record<string, unknown>)
+                      .filter(
+                        ([k, v]) =>
+                          typeof k === 'string' &&
+                          typeof v === 'string' &&
+                          /^[a-f0-9]{64}$/i.test(v)
+                      )
+                      .map(([k, v]) => [k, String(v).toLowerCase()])
+                  ),
+                }
+              : {}),
           };
           break;
         }
@@ -555,6 +579,14 @@ export async function syncOtaExamPackFromRemote(
       });
       if (!res.ok) continue;
       const buf = Buffer.from(await res.arrayBuffer());
+      const expectedSha256 = pack.assetChecksums?.[safe];
+      if (expectedSha256) {
+        const actualSha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        if (actualSha256 !== expectedSha256) {
+          console.warn(`[WordNest OTA] SHA-256 mismatch for ${safe}; skipping untrusted file.`);
+          continue;
+        }
+      }
       writeAtomicallyPrivate(dst, buf);
       downloadedFiles++;
     } catch {

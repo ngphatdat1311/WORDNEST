@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { formatAdminAuditDetail } from '@/lib/admin-rbac';
+import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { reconcilePendingPayosOrders } from '@/lib/payos.server';
 
 export const runtime = 'nodejs';
@@ -16,16 +18,29 @@ function hasValidCronSecret(req: NextRequest): boolean {
 
 /**
  * 5-Minute Reconciliation Endpoint:
- * Callable either by a Cloudflare Cron Trigger (`X-WordNest-Cron-Secret`) or by Admin manually.
+ * Callable either by a Cloudflare Cron Trigger (`X-WordNest-Cron-Secret`) or by Admin (`billing_ops`).
  */
 export async function POST(req: NextRequest) {
+  let adminActor: string | null = null;
   if (!hasValidCronSecret(req)) {
-    const auth = await requireAdminUser(req);
+    const auth = await requireAdminScope(req, 'billing_ops');
     if (auth.errorResponse) return auth.errorResponse;
+    adminActor = auth.user.username;
   }
 
   try {
     const stats = await reconcilePendingPayosOrders();
+    if (adminActor) {
+      await dbRecordAuditEvent({
+        actor: adminActor,
+        action: 'admin_billing_reconcile',
+        target: 'payos_orders',
+        detail: formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Đối soát PayOS thủ công (checked=${stats.checked}, rescued=${stats.rescued}, expired=${stats.expired}).`,
+        }),
+      });
+    }
     return NextResponse.json({ ok: true, ...stats }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     console.error('[POST /api/billing/reconcile]', err);

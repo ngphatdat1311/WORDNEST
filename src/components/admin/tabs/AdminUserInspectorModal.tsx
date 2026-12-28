@@ -1,0 +1,590 @@
+'use client';
+
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Clock,
+  CreditCard,
+  Database,
+  GraduationCap,
+  Laptop,
+  Loader2,
+  LogOut,
+  Pencil,
+  RefreshCw,
+  ShieldCheck,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import type { AuditLogEntry } from '@/lib/auth-db.server';
+import { formatBytes } from '@/lib/format';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
+import {
+  formatAdminPlanLabel,
+  formatAdminRoleLabel,
+  formatDateTime,
+  getInitials,
+  maskEmailForAdmin,
+  type AdminOpsSnapshot,
+  type AdminShowToast,
+  type AdminUserRow,
+} from './admin-types';
+
+interface MinimalAdminDevice {
+  id: string;
+  deviceLabel: string;
+  browser: string;
+  os: string;
+  lastActiveAt: string;
+  createdAt: string;
+}
+
+interface AdminUserInspectorModalProps {
+  user: AdminUserRow | null;
+  opsSnapshot: AdminOpsSnapshot | null;
+  auditLogs: AuditLogEntry[];
+  canManageDevices?: boolean;
+  canEditUser?: boolean;
+  canOpenUserData?: boolean;
+  onClose: () => void;
+  onEditUser: (user: AdminUserRow) => void;
+  onOpenUserData: (userId: string) => void;
+  onRefreshAll?: () => Promise<void>;
+  showToast?: AdminShowToast;
+}
+
+export function AdminUserInspectorModal({
+  user,
+  opsSnapshot,
+  auditLogs,
+  canManageDevices = true,
+  canEditUser = true,
+  canOpenUserData = true,
+  onClose,
+  onEditUser,
+  onOpenUserData,
+  onRefreshAll,
+  showToast,
+}: AdminUserInspectorModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(Boolean(user), dialogRef);
+
+  const [devicesLoadedForId, setDevicesLoadedForId] = useState<string | null>(null);
+  const [devicesLoading, setDevicesLoading] = useState(false);
+  const [devicesError, setDevicesError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<MinimalAdminDevice[]>([]);
+  const [canForceRevoke, setCanForceRevoke] = useState(false);
+  const [sessionPolicyNote, setSessionPolicyNote] = useState('');
+  const [revokingDevice, setRevokingDevice] = useState(false);
+  const [pendingDeviceRevoke, setPendingDeviceRevoke] = useState<
+    | { mode: 'single'; device: MinimalAdminDevice }
+    | { mode: 'all' }
+    | null
+  >(null);
+
+  const loadUserDevices = async (targetUserId: string) => {
+    setDevicesLoading(true);
+    setDevicesError(null);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(targetUserId)}/devices`, {
+        cache: 'no-store',
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        devices?: MinimalAdminDevice[];
+        canForceRevokeSessions?: boolean;
+        sessionPolicyNote?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Không thể tải danh sách thiết bị.');
+      }
+      setDevices(Array.isArray(data.devices) ? data.devices : []);
+      setCanForceRevoke(Boolean(data.canForceRevokeSessions));
+      setSessionPolicyNote(data.sessionPolicyNote || '');
+      setDevicesLoadedForId(targetUserId);
+    } catch (err) {
+      setDevicesError(err instanceof Error ? err.message : 'Lỗi tải danh sách thiết bị.');
+    } finally {
+      setDevicesLoading(false);
+    }
+  };
+
+  const executeDeviceRevoke = async (reason: string, idempotencyKey: string) => {
+    if (!user || !pendingDeviceRevoke) return;
+    setRevokingDevice(true);
+    try {
+      const payload =
+        pendingDeviceRevoke.mode === 'all'
+          ? { revokeAll: true, reason }
+          : { deviceId: pendingDeviceRevoke.device.id, reason };
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/devices`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        devices?: MinimalAdminDevice[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Không thể đăng xuất thiết bị.');
+      }
+      setDevices(Array.isArray(data.devices) ? data.devices : []);
+      setPendingDeviceRevoke(null);
+      showToast?.(data.message || 'Đã đăng xuất thiết bị thành công.', 'success');
+      if (onRefreshAll) await onRefreshAll();
+    } catch (err) {
+      showToast?.(err instanceof Error ? err.message : 'Lỗi đăng xuất thiết bị.', 'error');
+    } finally {
+      setRevokingDevice(false);
+    }
+  };
+
+  useModalEscape(Boolean(user) && !pendingDeviceRevoke, onClose);
+
+  const relatedClasses = useMemo(() => {
+    if (!user || !opsSnapshot?.classes?.length) return { owned: [], enrolled: [] };
+    const normEmail = (user.email || '').trim().toLowerCase();
+    const owned = opsSnapshot.classes.filter((c) => c.ownerUserId === user.id);
+    const enrolled = opsSnapshot.classes.filter(
+      (c) =>
+        c.ownerUserId !== user.id &&
+        c.members.some(
+          (m) =>
+            m.status === 'active' &&
+            (m.userId === user.id || (normEmail && m.email.toLowerCase() === normEmail))
+        )
+    );
+    return { owned, enrolled };
+  }, [user, opsSnapshot]);
+
+  const relatedAuditLogs = useMemo(() => {
+    if (!user) return [];
+    const uname = user.username.toLowerCase();
+    const uid = user.id.toLowerCase();
+    return auditLogs
+      .filter((log) => {
+        const hay = `${log.actor} ${log.target || ''} ${log.detail}`.toLowerCase();
+        return hay.includes(uname) || hay.includes(uid);
+      })
+      .slice(0, 8);
+  }, [user, auditLogs]);
+
+  if (!user) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-user-inspector-title"
+      data-testid="admin-user-inspector-modal"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        className="w-full max-w-2xl max-h-[88vh] rounded-2xl border shadow-2xl overflow-hidden flex flex-col"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="px-5 py-4 border-b flex items-start justify-between gap-3 shrink-0"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold shrink-0"
+              style={{
+                backgroundColor: user.role === 'admin' ? 'var(--accent)' : 'var(--accent-soft)',
+                color: user.role === 'admin' ? '#fff' : 'var(--accent-text)',
+              }}
+            >
+              {getInitials(user.displayName)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  id="admin-user-inspector-title"
+                  className="font-serif-display text-lg font-bold truncate"
+                >
+                  {user.displayName}
+                </h2>
+                <span
+                  className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {formatAdminRoleLabel(user.role)}
+                </span>
+                {user.disabled ? (
+                  <span
+                    className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                    style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
+                  >
+                    Đang khóa
+                  </span>
+                ) : (
+                  <span
+                    className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                    style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                  >
+                    Hoạt động
+                  </span>
+                )}
+              </div>
+              <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+                @{user.username} · {maskEmailForAdmin(user.email)}
+                {user.emailVerified ? ' (đã xác thực)' : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hồ sơ"
+            className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
+            style={{ color: 'var(--text3)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Read-Only Body */}
+        <div className="p-5 overflow-y-auto space-y-4 text-xs">
+          {/* Privacy Notice */}
+          <div
+            className="rounded-xl border px-3.5 py-2.5 flex items-center gap-2 text-[11px]"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <span>
+              Chế độ <strong>hồ sơ tổng hợp chỉ đọc</strong>: chỉ hiển thị số liệu cần thiết để hỗ trợ, không tự mở nội dung tin nhắn riêng tư hay ghi chú cá nhân.
+            </span>
+          </div>
+
+          {/* Subscription & Account Metadata */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              className="rounded-xl border p-3.5 space-y-1.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                <CreditCard className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Gói dịch vụ &amp; Câu lạc bộ
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Gói hiện tại: <strong style={{ color: 'var(--text)' }}>{formatAdminPlanLabel(user.planTier)}</strong>
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Hạn gói: <strong>{user.planExpiresAt ? formatDateTime(user.planExpiresAt) : 'Không giới hạn / Free'}</strong>
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Đơn vị / CLB: <strong>{user.clubName || 'Tự học cá nhân'}</strong>
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border p-3.5 space-y-1.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                <UserCheck className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Tài khoản &amp; Bảo mật
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Tạo tài khoản: <strong>{formatDateTime(user.createdAt)}</strong>
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Đăng nhập gần nhất: <strong>{formatDateTime(user.lastLoginAt)}</strong>
+              </div>
+              <div style={{ color: 'var(--text2)' }}>
+                Bảo mật: <strong>{user.totpEnabled ? 'Đã bật 2FA' : 'Mật khẩu / Google'}</strong>
+                {user.mustChangePassword ? ' · Yêu cầu đổi mật khẩu' : ''}
+              </div>
+            </div>
+          </div>
+
+          {/* Learning Summary Counts */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { label: 'Từ vựng đã lưu', value: user.stats.wordsCount.toLocaleString('vi-VN') },
+              { label: 'Đề đã nộp', value: user.stats.examsCount.toLocaleString('vi-VN') },
+              { label: 'Chuỗi ngày học', value: `${user.stats.streakCount} ngày` },
+              { label: 'Dung lượng đồng bộ', value: formatBytes(user.stats.payloadBytes) },
+            ].map((m) => (
+              <div
+                key={m.label}
+                className="rounded-xl border p-3"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              >
+                <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                  {m.label}
+                </div>
+                <div className="font-serif-display text-lg font-bold mt-0.5 tabular-nums">
+                  {m.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Classrooms / Clubs */}
+          <div
+            className="rounded-xl border p-3.5 space-y-2"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+              <GraduationCap className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              Lớp học &amp; CLB liên quan
+            </div>
+            {relatedClasses.owned.length === 0 && relatedClasses.enrolled.length === 0 ? (
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Tài khoản này chưa quản lý hoặc tham gia lớp học nào.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {relatedClasses.owned.map((c) => (
+                  <div
+                    key={`own-${c.id}`}
+                    className="rounded-lg border px-3 py-2 flex items-center justify-between gap-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <span className="font-medium">
+                      Chủ lớp: <strong>{c.name}</strong> ({c.clubName})
+                    </span>
+                    <span className="font-mono text-[11px]" style={{ color: 'var(--text3)' }}>
+                      {c.joinCode} · {c.activeMembersCount}/{c.seatLimit} ghế
+                    </span>
+                  </div>
+                ))}
+                {relatedClasses.enrolled.map((c) => (
+                  <div
+                    key={`enr-${c.id}`}
+                    className="rounded-lg border px-3 py-2 flex items-center justify-between gap-2"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <span className="font-medium">
+                      Học viên lớp: <strong>{c.name}</strong> ({c.clubName})
+                    </span>
+                    <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      GV: {c.ownerName}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Devices & Active Sessions (Support / Owner — minimal metadata only) */}
+          {canManageDevices && (
+            <div
+              className="rounded-xl border p-3.5 space-y-2.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              data-testid="admin-inspector-devices-section"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                  <Laptop className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                  Thiết bị &amp; Phiên đăng nhập
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={devicesLoading}
+                    data-testid="admin-load-devices-btn"
+                    onClick={() => void loadUserDevices(user.id)}
+                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    {devicesLoading ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3 h-3" />
+                    )}
+                    {devicesLoadedForId === user.id ? 'Làm mới thiết bị' : 'Xem thiết bị đang dùng'}
+                  </button>
+                  {devicesLoadedForId === user.id && canForceRevoke && devices.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={revokingDevice}
+                      data-testid="admin-revoke-all-devices-btn"
+                      onClick={() => setPendingDeviceRevoke({ mode: 'all' })}
+                      className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                    >
+                      <LogOut className="w-3 h-3" />
+                      Đăng xuất tất cả
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {devicesError && (
+                <div className="text-[11px] font-medium" style={{ color: 'var(--red)' }}>
+                  {devicesError}
+                </div>
+              )}
+
+              {devicesLoadedForId !== user.id ? (
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Bấm <strong>Xem thiết bị đang dùng</strong> để kiểm tra tối thiểu tên trình duyệt, hệ điều hành và thời gian hoạt động (có ghi nhật ký kiểm toán, không xem token/mật khẩu).
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {sessionPolicyNote && (
+                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      {sessionPolicyNote}
+                    </p>
+                  )}
+                  {devices.length === 0 ? (
+                    <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      Tài khoản này chưa có thiết bị hoạt động nào được ghi nhận.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {devices.map((d) => (
+                        <div
+                          key={d.id}
+                          className="rounded-lg border px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
+                          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[11.5px] truncate">{d.deviceLabel}</div>
+                            <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                              {d.browser} · {d.os} · Hoạt động: {formatDateTime(d.lastActiveAt)}
+                            </div>
+                          </div>
+                          {canForceRevoke && (
+                            <button
+                              type="button"
+                              disabled={revokingDevice}
+                              onClick={() => setPendingDeviceRevoke({ mode: 'single', device: d })}
+                              className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                            >
+                              <LogOut className="w-3 h-3" />
+                              Đăng xuất máy này
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Recent Audit Trail for this User */}
+          <div
+            className="rounded-xl border p-3.5 space-y-2"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+              <Clock className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              Dấu vết quản trị gần đây ({relatedAuditLogs.length})
+            </div>
+            {relatedAuditLogs.length === 0 ? (
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Chưa có bản ghi nhật ký gần đây liên quan tới tài khoản này.
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                {relatedAuditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-lg border px-2.5 py-2 flex items-start justify-between gap-2 text-[11px]"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold">@{log.actor}</span>{' '}
+                      <code
+                        className="font-mono text-[10px] px-1.5 py-0.5 rounded"
+                        style={{ backgroundColor: 'var(--bg2)', color: 'var(--accent-text)' }}
+                      >
+                        {log.action}
+                      </code>
+                      <div className="mt-0.5" style={{ color: 'var(--text2)' }}>
+                        {log.detail}
+                      </div>
+                    </div>
+                    <span className="shrink-0 tabular-nums text-[10px]" style={{ color: 'var(--text3)' }}>
+                      {formatDateTime(log.createdAt)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div
+          className="px-5 py-3.5 border-t flex items-center justify-between gap-2 flex-wrap shrink-0"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+        >
+          <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+            Đồng bộ lần cuối: {formatDateTime(user.stats.syncedAt)}
+          </span>
+          <div className="flex items-center gap-2">
+            {canEditUser && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEditUser(user);
+                }}
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Chỉnh sửa tài khoản
+              </button>
+            )}
+            {canOpenUserData && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenUserData(user.id);
+                }}
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                <Database className="w-3.5 h-3.5" />
+                Mở Dữ liệu JSON
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingDeviceRevoke)}
+        title={
+          pendingDeviceRevoke?.mode === 'all'
+            ? `Đăng xuất toàn bộ thiết bị của @${user.username}?`
+            : `Đăng xuất thiết bị của @${user.username}?`
+        }
+        description={
+          pendingDeviceRevoke?.mode === 'all'
+            ? 'Tất cả phiên đang mở trên các máy của tài khoản này sẽ bị kết thúc ở lần tải tiếp theo.'
+            : `Thiết bị "${pendingDeviceRevoke?.device.deviceLabel || ''}" sẽ bị đăng xuất khỏi tài khoản này.`
+        }
+        confirmLabel={
+          pendingDeviceRevoke?.mode === 'all' ? 'Đăng xuất tất cả' : 'Đăng xuất thiết bị này'
+        }
+        reasonPlaceholder="Ví dụ: Học viên báo quên đăng xuất trên máy tính công cộng..."
+        loading={revokingDevice}
+        testId="admin-revoke-device-confirm"
+        onCancel={() => setPendingDeviceRevoke(null)}
+        onConfirm={executeDeviceRevoke}
+      />
+    </div>
+  );
+}

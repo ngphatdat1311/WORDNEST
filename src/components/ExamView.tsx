@@ -104,6 +104,10 @@ const ExamWarmupModal = dynamic(
   () => import('./exam/ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
   { ssr: false }
 );
+const BillingCheckoutModal = dynamic(
+  () => import('./BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })),
+  { ssr: false }
+);
 
 /**
  * Hide third-party copyrighted publisher books (ETS / Hackers / YBM / Sinagong / Cambridge)
@@ -123,6 +127,8 @@ export function ExamView() {
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
+  const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   const [shelfMode, setShelfMode] = useState<ExamShelfMode>(() => {
     if (typeof window !== 'undefined') {
@@ -197,8 +203,17 @@ export function ExamView() {
     if (typeof window === 'undefined') return null;
     let targetPaperId: string | null = null;
     let targetMode: 'tutor' | 'mock' = 'tutor';
+    let targetJumpQuestionNum: number | null = null;
     try {
       const resumeId = window.sessionStorage.getItem('wn_exam_resume_id');
+      const jumpQRaw = window.sessionStorage.getItem('wn_exam_jump_q');
+      if (jumpQRaw) {
+        const parsedQ = Number(jumpQRaw);
+        if (Number.isInteger(parsedQ) && parsedQ >= 1 && parsedQ <= 200) {
+          targetJumpQuestionNum = parsedQ;
+        }
+        window.sessionStorage.removeItem('wn_exam_jump_q');
+      }
       if (resumeId) {
         targetPaperId = resumeId;
         const savedDraft = loadExamDraft(resumeId);
@@ -221,7 +236,15 @@ export function ExamView() {
       const tier = useWordNestStore.getState().activePlanTier;
       const access = canAccessExam(tier, builtIn.id, { isCustomExam: isCustomExamPaper(builtIn) });
       if (access.allowed) {
-        return { exam: builtIn, mode: targetMode };
+        const jumpQ =
+          targetJumpQuestionNum !== null
+            ? builtIn.questions.find((q) => q.number === targetJumpQuestionNum)
+            : undefined;
+        return {
+          exam: builtIn,
+          mode: targetMode,
+          ...(jumpQ ? { questionId: jumpQ.id } : {}),
+        };
       }
       return null;
     }
@@ -280,9 +303,10 @@ export function ExamView() {
         });
         showToast(
           access.reasonVi ||
-            'Bộ đề này yêu cầu gói Tự Học trở lên. Vào mục Bảng giá để mở khóa toàn bộ 12 Bộ Đề (2.400 câu) nhé!',
+            'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 12 Bộ Đề (2.400 câu) nhé!',
           'error'
         );
+        setShowUpgradeModal(true);
         return;
       }
       pendingUrlPaperRef.current = null;
@@ -2081,6 +2105,25 @@ export function ExamView() {
         onChangeSettings={updateTeacherSettings}
         onClose={() => setShowConnectModal(false)}
       />
+
+      {showUpgradeModal && (
+        <BillingCheckoutModal
+          open={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          initialSku="self_study_year"
+          initialTab="vietqr"
+          onActivated={() => {
+            setShowUpgradeModal(false);
+            showToast('Đã mở khóa toàn bộ 12 Bộ Đề Thực Chiến WordNest!', 'success');
+            void fetch('/api/auth/me', { cache: 'no-store' })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d: { user?: { planTier?: 'free' | 'self_study' | 'pro' | 'club' } } | null) => {
+                if (d?.user?.planTier) setActivePlanTier(d.user.planTier);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

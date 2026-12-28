@@ -23,3 +23,16 @@ crons = ["*/5 * * * *"]
 # [[r2_buckets]]
 # binding = "EXAM_ASSETS"
 # bucket_name = "wordnest-exam-assets-private"
+
+# Staging environment template for safe pre-production migration & PayOS 2k testing
+# Deploy staging with: `npx wrangler deploy --env staging`
+[env.staging]
+name = "wordnest-d1-api-staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "wordnest-db-staging"
+database_id = "<YOUR_STAGING_D1_DATABASE_ID>"
+
+[env.staging.triggers]
+crons = ["*/15 * * * *"]

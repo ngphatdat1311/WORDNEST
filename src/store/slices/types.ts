@@ -10,10 +10,14 @@ import {
   FolderItem,
   JourneyNodeKey,
   LearnerLevel,
+  LearningPreferences,
   NavTab,
   PlacementProfile,
+  PreferredStudyMode,
+  PrioritySkillFocus,
   QuizStats,
   RoadmapProgressState,
+  SelfAssessedLevel,
   SrsRating,
   StreakData,
   StudyGoalTrack,
@@ -90,7 +94,7 @@ export interface VocabSlice {
       folderId?: string;
     }>,
     folderId?: string
-  ) => { added: number; skipped: number };
+  ) => { added: number; skipped: number; blockedByPlanLimit?: boolean };
   importStarterPack: (packId: string) => {
     added: number;
     skipped: number;
@@ -174,6 +178,7 @@ export interface RoadmapSlice {
   dailyGoal: number;
   dailyMinutes: DailyStudyMinutes;
   studyGoalTrack: StudyGoalTrack;
+  learningPreferences: LearningPreferences | null;
   placementProfile: PlacementProfile | null;
   roadmapProgress: RoadmapProgressState;
   onboardingCompleted: boolean;
@@ -187,6 +192,7 @@ export interface RoadmapSlice {
   setDailyGoal: (goal: number) => void;
   setStudyGoalTrack: (track: StudyGoalTrack) => void;
   setDailyMinutes: (minutes: DailyStudyMinutes) => void;
+  setLearningPreferences: (prefs: LearningPreferences | null) => void;
   savePlacementProfile: (profile: PlacementProfile | null) => void;
   markDailyMissionDone: (mission: DailyMissionKey, dateKey?: string) => void;
   toggleDailyMission: (mission: DailyMissionKey, dateKey?: string) => void;
@@ -207,6 +213,7 @@ export interface RoadmapSlice {
       studyGoalTrack?: StudyGoalTrack;
       dailyMinutes?: DailyStudyMinutes;
       placementProfile?: PlacementProfile | null;
+      learningPreferences?: LearningPreferences | null;
     }
   ) => { totalAdded: number };
   setOnboardingCompleted: (completed: boolean) => void;
@@ -483,6 +490,54 @@ export function sanitizeSeenTours(raw: unknown): Record<string, boolean> | undef
     }
   }
   return clean;
+}
+
+const VALID_PREFERRED_MODES = new Set<PreferredStudyMode>([
+  'guided_journey',
+  'direct_exam',
+  'balanced',
+]);
+const VALID_PRIORITY_SKILLS = new Set<PrioritySkillFocus>([
+  'listening',
+  'vocab',
+  'grammar_reading',
+  'all_round',
+]);
+const VALID_SELF_LEVELS = new Set<SelfAssessedLevel>([
+  'beginner',
+  'elementary',
+  'intermediate',
+  'advanced',
+  'unsure',
+]);
+
+export function sanitizeLearningPreferences(raw: unknown): LearningPreferences | null | undefined {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Partial<LearningPreferences>;
+  const preferredMode: PreferredStudyMode = VALID_PREFERRED_MODES.has(
+    obj.preferredMode as PreferredStudyMode
+  )
+    ? (obj.preferredMode as PreferredStudyMode)
+    : 'balanced';
+  const prioritySkill: PrioritySkillFocus = VALID_PRIORITY_SKILLS.has(
+    obj.prioritySkill as PrioritySkillFocus
+  )
+    ? (obj.prioritySkill as PrioritySkillFocus)
+    : 'all_round';
+  const selfAssessedLevel: SelfAssessedLevel = VALID_SELF_LEVELS.has(
+    obj.selfAssessedLevel as SelfAssessedLevel
+  )
+    ? (obj.selfAssessedLevel as SelfAssessedLevel)
+    : 'unsure';
+  return {
+    preferredMode,
+    prioritySkill,
+    selfAssessedLevel,
+    ...(typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+      ? { updatedAt: obj.updatedAt.trim() }
+      : {}),
+  };
 }
 
 export function normalizeImportedWord(raw: Partial<WordItem>): WordItem | null {

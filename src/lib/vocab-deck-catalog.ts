@@ -347,6 +347,93 @@ export const CURATED_TOEIC_DECKS: readonly VocabDeckCatalogItem[] = [
   },
 ] as const;
 
+export const CURATED_TOEIC_EXPANSION_DECKS: readonly VocabDeckCatalogItem[] = [
+  {
+    id: 'toeic-15-project-management',
+    shelf: 'toeic',
+    title: 'Quản Lý Dự Án & Tiến Độ',
+    subtitle: '50 từ cốt lõi về phạm vi dự án, lộ trình, bàn giao, đường găng và kiểm soát tiến độ công việc.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Quản lý dự án',
+    category: 'Dự án',
+    wordCount: 50,
+    previewWords: ['deliverable', 'timeline', 'roadmap', 'scope creep', 'on track'],
+    jsonUrl: '/vocab-decks/toeic-15-project-management.json',
+  },
+  {
+    id: 'toeic-16-it-cybersecurity',
+    shelf: 'toeic',
+    title: 'Công Nghệ Thông Tin & Bảo Mật',
+    subtitle: '50 từ thực chiến về phần mềm, mạng nội bộ, phân quyền truy cập, sự cố kỹ thuật và an toàn dữ liệu.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · CNTT & Bảo mật',
+    category: 'CNTT',
+    wordCount: 50,
+    previewWords: ['firewall', 'authentication', 'portal', 'data breach', 'helpdesk'],
+    jsonUrl: '/vocab-decks/toeic-16-it-cybersecurity.json',
+  },
+  {
+    id: 'toeic-17-real-estate-facilities',
+    shelf: 'toeic',
+    title: 'Bất Động Sản & Cơ Sở Vật Chất',
+    subtitle: '50 từ về mặt bằng thương mại, thuê văn phòng, cải tạo tòa nhà, an toàn cháy nổ và vận hành cơ sở.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Bất động sản & Cơ sở',
+    category: 'Cơ sở vật chất',
+    wordCount: 50,
+    previewWords: ['premises', 'floor plan', 'sublease', 'refurbish', 'keycard'],
+    jsonUrl: '/vocab-decks/toeic-17-real-estate-facilities.json',
+  },
+  {
+    id: 'toeic-18-procurement-supply',
+    shelf: 'toeic',
+    title: 'Thu Mua & Chuỗi Cung Ứng',
+    subtitle: '50 từ về đơn đặt hàng, đấu thầu báo giá, xuất nhập khẩu, tồn kho và giao nhận chuỗi cung ứng.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Thu mua & Cung ứng',
+    category: 'Thu mua',
+    wordCount: 50,
+    previewWords: ['purchase order', 'quotation', 'replenish', 'bill of lading', 'fulfillment'],
+    jsonUrl: '/vocab-decks/toeic-18-procurement-supply.json',
+  },
+  {
+    id: 'toeic-19-compliance-audit',
+    shelf: 'toeic',
+    title: 'Kiểm Toán, Quy Chuẩn & Pháp Chế',
+    subtitle: '50 từ chuyên sâu về kiểm toán, quy tắc ứng xử, thẩm định pháp lý, xử phạt và quản trị rủi ro.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Kiểm toán & Pháp chế',
+    category: 'Pháp chế',
+    wordCount: 50,
+    previewWords: ['auditor', 'code of conduct', 'due diligence', 'audit trail', 'rectify'],
+    jsonUrl: '/vocab-decks/toeic-19-compliance-audit.json',
+  },
+  {
+    id: 'toeic-20-executive-strategy',
+    shelf: 'toeic',
+    title: 'Chiến Lược & Điều Hành Doanh Nghiệp',
+    subtitle: '50 từ cấp quản lý về sáp nhập, công ty con, cổ đông, tái cơ cấu và dự báo tăng trưởng doanh nghiệp.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Chiến lược & Điều hành',
+    category: 'Điều hành',
+    wordCount: 50,
+    previewWords: ['strategy', 'merger', 'subsidiary', 'shareholder', 'spearhead'],
+    jsonUrl: '/vocab-decks/toeic-20-executive-strategy.json',
+  },
+  {
+    id: 'toeic-21-workplace-communication',
+    shelf: 'toeic',
+    title: 'Email, Báo Cáo & Giao Tiếp Công Sở',
+    subtitle: '50 từ & mẫu câu chuẩn trong email công việc, thông báo nội bộ, báo cáo điều hành và giao tiếp lịch thiệp.',
+    badge: 'Chủ đề TOEIC',
+    folderName: 'TOEIC · Email & Giao tiếp công sở',
+    category: 'Giao tiếp công sở',
+    wordCount: 50,
+    previewWords: ['subject line', 'recipient', 'executive summary', 'concise', 'etiquette'],
+    jsonUrl: '/vocab-decks/toeic-21-workplace-communication.json',
+  },
+] as const;
+
 export const CURATED_PHRASAL_DECKS: readonly VocabDeckCatalogItem[] = [
   {
     id: 'phrasal-01-workplace',
@@ -546,6 +633,7 @@ const LEGACY_STARTER_CATALOG_ITEMS: VocabDeckCatalogItem[] = VOCAB_STARTER_PACKS
 export const ALL_VOCAB_DECKS: readonly VocabDeckCatalogItem[] = [
   ...CURATED_DAILY_DECKS,
   ...CURATED_TOEIC_DECKS,
+  ...CURATED_TOEIC_EXPANSION_DECKS,
   ...CURATED_PHRASAL_DECKS,
   ...CURATED_IELTS_DECKS,
   ...LEGACY_STARTER_CATALOG_ITEMS,
@@ -566,13 +654,19 @@ export interface WarmupReadinessSummary {
 
 export function getWarmupVocabReadiness(
   warmupWords: ReadonlyArray<{ word: string }>,
-  userWords: ReadonlyArray<{ word: string; mastery?: number; fsrs?: { state?: number; stability?: number } }>
+  userWords: ReadonlyArray<{
+    word: string;
+    mastery?: number;
+    srsStability?: number;
+    fsrs?: { state?: number; stability?: number };
+  }>
 ): WarmupReadinessSummary {
   const userMap = new Map<string, WarmupWordStatus>();
   for (const uw of userWords) {
     const key = uw.word.trim().toLowerCase();
     const isMastered =
       (typeof uw.mastery === 'number' && uw.mastery >= 3) ||
+      (typeof uw.srsStability === 'number' && uw.srsStability >= 14) ||
       (uw.fsrs?.state === 2 && typeof uw.fsrs?.stability === 'number' && uw.fsrs.stability >= 14);
     const nextStatus: WarmupWordStatus = isMastered ? 'mastered' : 'in_book';
     const prev = userMap.get(key);

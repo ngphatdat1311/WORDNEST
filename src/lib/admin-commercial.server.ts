@@ -62,15 +62,27 @@ export interface AdminCommercialDashboard {
 }
 
 export async function buildAdminCommercialDashboard(
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  options: { includeBilling?: boolean; includeContent?: boolean } = {}
 ): Promise<AdminCommercialDashboard> {
+  const includeBilling = options.includeBilling !== false;
+  const includeContent = options.includeContent !== false;
   const [users, orders, orderStats, coupons, feedback, waitlist] = await Promise.all([
-    dbListUsers(true),
-    commercialListAllOrders({ limit: 300, offset: 0 }),
-    commercialGetOrdersStats(nowMs),
-    commercialListCoupons(),
-    commercialListQuestionFeedback(),
-    commercialListWaitlist(),
+    includeBilling ? dbListUsers(true) : Promise.resolve([]),
+    includeBilling ? commercialListAllOrders({ limit: 300, offset: 0 }) : Promise.resolve([]),
+    includeBilling
+      ? commercialGetOrdersStats(nowMs)
+      : Promise.resolve({
+          todayVnd: 0,
+          last7dVnd: 0,
+          last30dVnd: 0,
+          allTimeVnd: 0,
+          paidOrdersCount: 0,
+          pendingOrdersCount: 0,
+        }),
+    includeBilling ? commercialListCoupons() : Promise.resolve([]),
+    includeContent ? commercialListQuestionFeedback() : Promise.resolve([]),
+    includeBilling ? commercialListWaitlist() : Promise.resolve([]),
   ]);
 
   const userMap = new Map(users.map((u) => [u.id, u]));

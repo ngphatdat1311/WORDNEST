@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { claimAdminIdempotency, extractIdempotencyKey } from '@/lib/admin-idempotency.server';
+import { formatAdminAuditDetail, validateAdminReason } from '@/lib/admin-rbac';
 import {
   dbDeleteUserProgress,
   dbFindUserById,
   dbGetUserProgress,
+  dbRecordAuditEvent,
   dbSaveUserProgress,
   toPublicUser,
 } from '@/lib/auth-db.server';
-import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -16,10 +19,13 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const { id } = await context.params;
+  const auth = await requireAdminScope(req, ['support', 'sys_ops'], {
+    auditDeniedAction: 'admin_scope_denied',
+    auditTarget: `user_data:${id}`,
+  });
   if (auth.errorResponse) return auth.errorResponse;
   try {
-    const { id } = await context.params;
     const user = await dbFindUserById(id);
     if (!user) {
       return NextResponse.json(
@@ -36,18 +42,33 @@ export async function GET(
         payload = null;
       }
     }
+    const stats = {
+      wordsCount: rec?.wordsCount || 0,
+      examsCount: rec?.examsCount || 0,
+      lessonsCount: rec?.lessonsCount || 0,
+      streakCount: rec?.streakCount || 0,
+      payloadBytes: rec?.payloadBytes || 0,
+    };
+
+    // Mandatory privacy audit log whenever an Admin inspects another account's full learning payload
+    if (user.id !== auth.user.id) {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_user_data_read',
+        target: user.username,
+        detail: formatAdminAuditDetail({
+          result: 'ok',
+          summary: `Xem sâu dữ liệu học của @${user.username} (${stats.wordsCount} từ, ${stats.examsCount} đề, ${stats.payloadBytes}B).`,
+        }),
+      });
+    }
+
     return NextResponse.json(
       {
         ok: true,
         user: toPublicUser(user),
         updatedAt: rec?.updatedAt || null,
-        stats: {
-          wordsCount: rec?.wordsCount || 0,
-          examsCount: rec?.examsCount || 0,
-          lessonsCount: rec?.lessonsCount || 0,
-          streakCount: rec?.streakCount || 0,
-          payloadBytes: rec?.payloadBytes || 0,
-        },
+        stats,
         payload,
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
@@ -64,10 +85,15 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const { id } = await context.params;
+  const auth = await requireAdminScope(req, 'owner', {
+    auditDeniedAction: 'admin_scope_denied',
+    auditTarget: `user_data_edit:${id}`,
+  });
   if (auth.errorResponse) return auth.errorResponse;
+  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let auditReason = '';
   try {
-    const { id } = await context.params;
     const user = await dbFindUserById(id);
     if (!user) {
       return NextResponse.json(
@@ -87,9 +113,13 @@ export async function PUT(
         { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { payload?: unknown } | null = null;
+    let body: { payload?: unknown; reason?: string; idempotencyKey?: string } | null = null;
     try {
-      body = JSON.parse(rawBody.text) as { payload?: unknown };
+      body = JSON.parse(rawBody.text) as {
+        payload?: unknown;
+        reason?: string;
+        idempotencyKey?: string;
+      };
     } catch {
       body = null;
     }
@@ -99,25 +129,69 @@ export async function PUT(
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+
+    const reasonCheck = validateAdminReason(
+      body.reason ?? req.headers.get('x-admin-reason'),
+      { required: true, minLen: 5, maxLen: 200 }
+    );
+    if (!reasonCheck.ok) {
+      return NextResponse.json(
+        { error: reasonCheck.error },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    auditReason = reasonCheck.reason;
+
+    const idemKey = extractIdempotencyKey(req.headers, body.idempotencyKey);
+    claim = claimAdminIdempotency({
+      actorId: auth.user.id,
+      scope: `admin_edit_data:${id}`,
+      key: idemKey,
+    });
+    if (claim.kind === 'in_flight') {
+      return NextResponse.json(
+        { error: 'Yêu cầu ghi dữ liệu DB đang được xử lý. Vui lòng đợi vài giây.' },
+        { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (claim.kind === 'replay') {
+      return NextResponse.json(claim.body, {
+        status: claim.statusCode,
+        headers: PRIVATE_NO_STORE_HEADERS,
+      });
+    }
+
     const saved = await dbSaveUserProgress({
       userId: id,
       payload: body.payload,
       actor: auth.user.username,
       isAdminEdit: true,
+      reason: auditReason,
+    });
+    const responseBody = {
+      ok: true,
+      updatedAt: saved.updatedAt,
+      wordsCount: saved.wordsCount,
+      examsCount: saved.examsCount,
+      payloadBytes: saved.payloadBytes,
+    };
+    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
+  } catch (err) {
+    if (claim?.kind === 'proceed') claim.release();
+    const msg = err instanceof Error ? err.message : 'Không thể lưu dữ liệu DB.';
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_edit_data',
+      target: id,
+      detail: formatAdminAuditDetail({
+        result: 'failed',
+        summary: `Ghi đè dữ liệu tiến độ thất bại (${msg}).`,
+        reason: auditReason,
+      }),
     });
     return NextResponse.json(
-      {
-        ok: true,
-        updatedAt: saved.updatedAt,
-        wordsCount: saved.wordsCount,
-        examsCount: saved.examsCount,
-        payloadBytes: saved.payloadBytes,
-      },
-      { headers: PRIVATE_NO_STORE_HEADERS }
-    );
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể lưu dữ liệu DB.' },
+      { error: msg },
       { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
@@ -127,15 +201,75 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminUser(req);
+  const { id } = await context.params;
+  const auth = await requireAdminScope(req, 'owner', {
+    auditDeniedAction: 'admin_scope_denied',
+    auditTarget: `user_data_reset:${id}`,
+  });
   if (auth.errorResponse) return auth.errorResponse;
+  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let auditReason = '';
   try {
-    const { id } = await context.params;
-    await dbDeleteUserProgress({ userId: id, actor: auth.user.username });
-    return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
+    let body: { reason?: string; idempotencyKey?: string } | null = null;
+    const rawBody = await readRequestTextWithByteLimit(req, 8 * 1024);
+    if (rawBody.ok && rawBody.text.trim()) {
+      try {
+        body = JSON.parse(rawBody.text) as { reason?: string; idempotencyKey?: string };
+      } catch {
+        body = null;
+      }
+    }
+
+    const reasonCheck = validateAdminReason(
+      body?.reason ?? req.headers.get('x-admin-reason'),
+      { required: true, minLen: 5, maxLen: 200 }
+    );
+    if (!reasonCheck.ok) {
+      return NextResponse.json(
+        { error: reasonCheck.error },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    auditReason = reasonCheck.reason;
+
+    const idemKey = extractIdempotencyKey(req.headers, body?.idempotencyKey);
+    claim = claimAdminIdempotency({
+      actorId: auth.user.id,
+      scope: `admin_reset_data:${id}`,
+      key: idemKey,
+    });
+    if (claim.kind === 'in_flight') {
+      return NextResponse.json(
+        { error: 'Yêu cầu đặt lại dữ liệu đang được xử lý. Vui lòng đợi vài giây.' },
+        { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (claim.kind === 'replay') {
+      return NextResponse.json(claim.body, {
+        status: claim.statusCode,
+        headers: PRIVATE_NO_STORE_HEADERS,
+      });
+    }
+
+    await dbDeleteUserProgress({ userId: id, actor: auth.user.username, reason: auditReason });
+    const responseBody = { ok: true };
+    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
+    if (claim?.kind === 'proceed') claim.release();
+    const msg = err instanceof Error ? err.message : 'Không thể đặt lại dữ liệu DB.';
+    await dbRecordAuditEvent({
+      actor: auth.user.username,
+      action: 'admin_reset_data',
+      target: id,
+      detail: formatAdminAuditDetail({
+        result: 'failed',
+        summary: `Đặt lại dữ liệu học thất bại (${msg}).`,
+        reason: auditReason,
+      }),
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể đặt lại dữ liệu DB.' },
+      { error: msg },
       { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }

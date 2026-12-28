@@ -1,0 +1,405 @@
+{
+  "id": "toeic-15-project-management",
+  "words": [
+    {
+      "word": "deliverable",
+      "phonetic": "/dɪˈlɪv.ər.ə.bəl/",
+      "meaning": "sản phẩm bàn giao của dự án",
+      "example": "Each team must submit its Q2 deliverable before Friday afternoon.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "scope",
+      "phonetic": "/skəʊp/",
+      "meaning": "phạm vi công việc hoặc dự án",
+      "example": "The director clarified the scope of the office redesign.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "timeline",
+      "phonetic": "/ˈtaɪm.laɪn/",
+      "meaning": "dòng thời gian, lịch trình tiến độ",
+      "example": "Please attach the updated project timeline to your email.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "roadmap",
+      "phonetic": "/ˈrəʊd.mæp/",
+      "meaning": "lộ trình triển khai dài hạn",
+      "example": "Our product roadmap covers four major releases this year.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "kickoff",
+      "phonetic": "/ˈkɪk.ɒf/",
+      "meaning": "buổi họp khởi động dự án",
+      "example": "All department heads attended the project kickoff on Monday.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "phase",
+      "phonetic": "/feɪz/",
+      "meaning": "giai đoạn triển khai",
+      "example": "Construction will enter its second phase next month.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "sprint",
+      "phonetic": "/sprɪnt/",
+      "meaning": "chu kỳ làm việc nước rút ngắn hạn",
+      "example": "The engineering team finished every feature within a two-week sprint.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "dependency",
+      "phonetic": "/dɪˈpen.dən.si/",
+      "meaning": "mối phụ thuộc giữa các đầu việc",
+      "example": "We mapped every task dependency to prevent delays at launch.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "allocation",
+      "phonetic": "/ˌæl.əˈkeɪ.ʃən/",
+      "meaning": "sự phân bổ nguồn lực, ngân sách",
+      "example": "The board approved a larger budget allocation for staff training.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "feasibility",
+      "phonetic": "/ˌfiː.zəˈbɪl.ə.ti/",
+      "meaning": "tính khả thi của phương án",
+      "example": "Consultants are conducting a feasibility study for the new factory.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "charter",
+      "phonetic": "/ˈtʃɑː.tər/",
+      "meaning": "bản điều lệ, tôn chỉ dự án",
+      "example": "The project charter defines roles, goals, and key constraints.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "benchmarking",
+      "phonetic": "/ˈbentʃ.mɑː.kɪŋ/",
+      "meaning": "việc đối chuẩn năng lực với đối thủ",
+      "example": "Regular benchmarking helps us improve turnaround times.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "scope creep",
+      "phonetic": "/skəʊp kriːp/",
+      "meaning": "sự phình to phạm vi dự án ngoài kế hoạch",
+      "example": "Strict change requests prevent scope creep during development.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "critical path",
+      "phonetic": "/ˌkrɪt.ɪ.kəl ˈpɑːθ/",
+      "meaning": "đường găng tiến độ, chuỗi việc then chốt",
+      "example": "Any delay on the critical path will postpone the opening date.",
+      "type": "phrase",
+      "level": "hard"
+    },
+    {
+      "word": "contingency",
+      "phonetic": "/kənˈtɪn.dʒən.si/",
+      "meaning": "tình huống phát sinh; khoản dự phòng",
+      "example": "We set aside ten percent of the budget as a contingency fund.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "workstream",
+      "phonetic": "/ˈwɜːk.striːm/",
+      "meaning": "luồng công việc chạy song song",
+      "example": "Each manager leads one workstream under the migration program.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "oversight",
+      "phonetic": "/ˈəʊ.və.saɪt/",
+      "meaning": "sự giám sát quản lý; sơ suất bỏ sót",
+      "example": "Executive oversight kept the regional expansion under budget.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "standstill",
+      "phonetic": "/ˈstænd.stɪl/",
+      "meaning": "tình trạng đình trệ, ngưng trệ hoàn toàn",
+      "example": "Late permit approvals brought the renovation to a standstill.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "setback",
+      "phonetic": "/ˈset.bæk/",
+      "meaning": "trở ngại, bước lùi tiến độ",
+      "example": "Despite an early supply setback, the team launched on time.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "overrun",
+      "phonetic": "/ˈəʊ.və.rʌn/",
+      "meaning": "sự vượt quá ngân sách hoặc thời hạn",
+      "example": "Tighter weekly reviews prevented a major cost overrun.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "lag",
+      "phonetic": "/læɡ/",
+      "meaning": "độ trễ, sự chậm nhịp",
+      "example": "There was a brief lag between data entry and report generation.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "buffer",
+      "phonetic": "/ˈbʌf.ər/",
+      "meaning": "khoảng đệm thời gian hoặc chi phí dự phòng",
+      "example": "Add a three-day buffer before the client review session.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "handover",
+      "phonetic": "/ˈhændˌəʊ.vər/",
+      "meaning": "việc bàn giao công việc, tài liệu",
+      "example": "The outgoing lead scheduled a handover meeting for Tuesday.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "sign-off",
+      "phonetic": "/ˈsaɪn.ɒf/",
+      "meaning": "sự phê duyệt chính thức cuối cùng",
+      "example": "Printing cannot begin without final sign-off from legal.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "status report",
+      "phonetic": "/ˈsteɪ.təs rɪˌpɔːt/",
+      "meaning": "báo cáo tình trạng tiến độ dự án",
+      "example": "Managers circulate a concise status report every Friday.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "tracker",
+      "phonetic": "/ˈtræk.ər/",
+      "meaning": "bảng hoặc công cụ theo dõi tiến độ",
+      "example": "Update your completed tasks in the shared project tracker.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "workplan",
+      "phonetic": "/ˈwɜːk.plæn/",
+      "meaning": "kế hoạch hành động chi tiết",
+      "example": "The committee reviewed the annual workplan for the branch.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "subtask",
+      "phonetic": "/ˈsʌb.tɑːsk/",
+      "meaning": "nhiệm vụ con, đầu việc nhỏ",
+      "example": "Breaking each goal into a clear subtask speeds up execution.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "workload",
+      "phonetic": "/ˈwɜːk.ləʊd/",
+      "meaning": "khối lượng công việc",
+      "example": "We hired two contractors to balance the seasonal workload.",
+      "type": "noun",
+      "level": "easy"
+    },
+    {
+      "word": "headway",
+      "phonetic": "/ˈhed.weɪ/",
+      "meaning": "bước tiến đáng kể",
+      "example": "The operations group made rapid headway on warehouse upgrades.",
+      "type": "noun",
+      "level": "hard"
+    },
+    {
+      "word": "on track",
+      "phonetic": "/ɒn ˈtræk/",
+      "meaning": "đúng tiến độ, đúng hướng",
+      "example": "Both pilot stores are on track to open in September.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "behind schedule",
+      "phonetic": "/bɪˌhaɪnd ˈʃed.juːl/",
+      "meaning": "chậm tiến độ so với kế hoạch",
+      "example": "Severe rain left the bridge repair three days behind schedule.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "ahead of schedule",
+      "phonetic": "/əˌhed əv ˈʃed.juːl/",
+      "meaning": "sớm hơn dự kiến, vượt tiến độ",
+      "example": "Thanks to extra staff, the audit finished ahead of schedule.",
+      "type": "phrase",
+      "level": "easy"
+    },
+    {
+      "word": "phased",
+      "phonetic": "/feɪzd/",
+      "meaning": "được triển khai theo từng giai đoạn",
+      "example": "The company chose a phased rollout across regional offices.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "incremental",
+      "phonetic": "/ˌɪŋ.krəˈmen.təl/",
+      "meaning": "tăng dần từng bước nhỏ",
+      "example": "Small incremental updates reduced disruption for daily users.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "time-sensitive",
+      "phonetic": "/ˌtaɪmˈsen.sɪ.tɪv/",
+      "meaning": "gấp rút, nhạy cảm về mặt thời gian",
+      "example": "Flag any time-sensitive requests in the subject line.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "cross-functional",
+      "phonetic": "/ˌkrɒsˈfʌŋk.ʃən.əl/",
+      "meaning": "liên phòng ban, đa chức năng",
+      "example": "A cross-functional squad solved the checkout bottleneck quickly.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "actionable",
+      "phonetic": "/ˈæk.ʃən.ə.bəl/",
+      "meaning": "có thể triển khai hành động ngay",
+      "example": "The consultant provided actionable steps to cut wait times.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "achievable",
+      "phonetic": "/əˈtʃiː.və.bəl/",
+      "meaning": "có thể đạt được, trong tầm tay",
+      "example": "Setting achievable quarterly milestones keeps morale high.",
+      "type": "adj",
+      "level": "easy"
+    },
+    {
+      "word": "unforeseen",
+      "phonetic": "/ˌʌn.fɔːˈsiːn/",
+      "meaning": "không lường trước được",
+      "example": "Unforeseen shipping delays affected our autumn display.",
+      "type": "adj",
+      "level": "medium"
+    },
+    {
+      "word": "provisional",
+      "phonetic": "/prəˈvɪʒ.ən.əl/",
+      "meaning": "tạm thời, dự kiến ban đầu",
+      "example": "This provisional timetable will be confirmed next week.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "staggered",
+      "phonetic": "/ˈstæɡ.əd/",
+      "meaning": "được bố trí lệch giờ hoặc chia đợt xen kẽ",
+      "example": "Staggered lunch breaks keep the reception desk staffed.",
+      "type": "adj",
+      "level": "hard"
+    },
+    {
+      "word": "expeditiously",
+      "phonetic": "/ˌek.spəˈdɪʃ.əs.li/",
+      "meaning": "một cách nhanh chóng, khẩn trương",
+      "example": "Maintenance handled the power issue expeditiously.",
+      "type": "adv",
+      "level": "hard"
+    },
+    {
+      "word": "sequentially",
+      "phonetic": "/sɪˈkwen.ʃəl.i/",
+      "meaning": "theo trình tự nối tiếp nhau",
+      "example": "Each inspection step must be completed sequentially.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "concurrently",
+      "phonetic": "/kənˈkʌr.ənt.li/",
+      "meaning": "đồng thời, cùng một lúc",
+      "example": "Two design teams worked concurrently to meet the expo date.",
+      "type": "adv",
+      "level": "medium"
+    },
+    {
+      "word": "prioritization",
+      "phonetic": "/praɪˌɒr.ə.taɪˈzeɪ.ʃən/",
+      "meaning": "việc sắp xếp thứ tự ưu tiên",
+      "example": "Clear prioritization prevents teams from chasing minor tasks.",
+      "type": "noun",
+      "level": "medium"
+    },
+    {
+      "word": "reallocate",
+      "phonetic": "/ˌriːˈæl.ə.keɪt/",
+      "meaning": "phân bổ lại nhân lực hoặc ngân sách",
+      "example": "Management decided to reallocate funds toward store upgrades.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "accelerate",
+      "phonetic": "/əkˈsel.ə.reɪt/",
+      "meaning": "đẩy nhanh tiến độ, tăng tốc",
+      "example": "New automation tools will accelerate monthly reporting.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "fast-track",
+      "phonetic": "/ˈfɑːst.træk/",
+      "meaning": "ưu tiên rút ngắn quy trình thực hiện",
+      "example": "The city agreed to fast-track permits for the transit center.",
+      "type": "verb",
+      "level": "medium"
+    },
+    {
+      "word": "finalize",
+      "phonetic": "/ˈfaɪ.nə.laɪz/",
+      "meaning": "hoàn tất, chốt lần cuối",
+      "example": "We need to finalize the speaker list before printing badges.",
+      "type": "verb",
+      "level": "easy"
+    }
+  ]
+}

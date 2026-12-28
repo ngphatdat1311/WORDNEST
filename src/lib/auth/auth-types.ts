@@ -1,3 +1,4 @@
+import type { AdminScope } from '../admin-rbac.ts';
 import type {
   SharedPlanTier,
   SharedPublicUser,
@@ -36,6 +37,7 @@ export interface AuthUserRecord {
   planTier?: PlanTier;
   planExpiresAt?: string | null;
   clubName?: string | null;
+  adminScopes?: AdminScope[] | null;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string | null;
